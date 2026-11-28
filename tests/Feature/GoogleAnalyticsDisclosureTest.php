@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\TestCase;
 
 /**
@@ -284,7 +285,7 @@ class GoogleAnalyticsDisclosureTest extends TestCase
         }
 
         // Page copy lives here too (FAQ answers, comparison tables, the doc search index).
-        foreach ([app_path('Http/Controllers/MarketingController.php'), app_path('Services/Marketing/ComparisonData.php'), app_path('Services/Marketing/ReplacementData.php')] as $source) {
+        foreach (MarketingSources::php() as $source) {
             $this->assertStringNotContainsString(
                 self::NAME,
                 File::get($source),

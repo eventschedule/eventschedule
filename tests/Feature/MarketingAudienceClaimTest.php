@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\TestCase;
 
 /**
@@ -92,10 +93,8 @@ class MarketingAudienceClaimTest extends TestCase
             File::glob(resource_path('views/marketing/*/*/*.blade.php')),
             [
                 lang_path('en/marketing.php'),
-                app_path('Http/Controllers/MarketingController.php'),
-                // The comparison and replacement copy, moved out of the controller.
-                app_path('Services/Marketing/ComparisonData.php'),
-                app_path('Services/Marketing/ReplacementData.php'),
+                // The controller and the copy moved out of it (comparison, replacement ...).
+                ...MarketingSources::php(),
                 // The audience blurbs and the /use-cases samples: copy that pages print but
                 // that no views/ glob sees.
                 config_path('marketing_audiences.php'),

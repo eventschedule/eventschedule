@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\TestCase;
 
 /**
@@ -151,9 +152,7 @@ class NotifyMeCardClaimTest extends TestCase
         }
 
         // The FAQ and feature arrays for the comparison and alternative pages live here.
-        $files['MarketingController.php'] = app_path('Http/Controllers/MarketingController.php');
-        $files['ComparisonData.php'] = app_path('Services/Marketing/ComparisonData.php');
-        $files['ReplacementData.php'] = app_path('Services/Marketing/ReplacementData.php');
+        $files = [...$files, ...MarketingSources::byName()];
         $files['public/llms-full.txt'] = public_path('llms-full.txt');
 
         return $files;

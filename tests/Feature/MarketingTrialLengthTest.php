@@ -6,6 +6,7 @@ use App\Http\Controllers\MarketingController;
 use App\Services\Blog\BlogFacts;
 use App\Utils\PlatformPricing;
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\TestCase;
 
 /**
@@ -38,7 +39,7 @@ class MarketingTrialLengthTest extends TestCase
     public function test_no_marketing_copy_types_the_trial_length(): void
     {
         $files = array_merge(
-            [app_path('Http/Controllers/MarketingController.php'), app_path('Services/Marketing/ComparisonData.php'), app_path('Services/Marketing/ReplacementData.php'), config_path('blog_facts.php')],
+            [...MarketingSources::php(), config_path('blog_facts.php')],
             array_map(fn ($f) => $f->getPathname(), File::allFiles(resource_path('views/marketing'))),
             is_dir(resource_path('views/blog')) ? array_map(fn ($f) => $f->getPathname(), File::allFiles(resource_path('views/blog'))) : [],
         );

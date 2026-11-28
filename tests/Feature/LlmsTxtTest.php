@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Utils\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\Support\PlanSections;
 use Tests\TestCase;
 
@@ -214,7 +215,7 @@ class LlmsTxtTest extends TestCase
                     fn (\SplFileInfo $file) => str_ends_with($file->getFilename(), '.blade.php')
                 )
             ),
-            [app_path('Http/Controllers/MarketingController.php'), app_path('Services/Marketing/ComparisonData.php'), app_path('Services/Marketing/ReplacementData.php'), config_path('marketing_related.php')]
+            [...MarketingSources::php(), config_path('marketing_related.php')]
         );
 
         $out = [];

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\MarketingController;
 use App\Utils\PlatformPricing;
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\TestCase;
 
 /**
@@ -255,9 +256,7 @@ class MarketingPriceTest extends TestCase
         foreach ($files as $file) {
             $sources[$this->relativeName($file->getPathname())] = $file->getPathname();
         }
-        $sources['MarketingController.php'] = app_path('Http/Controllers/MarketingController.php');
-        $sources['ComparisonData.php'] = app_path('Services/Marketing/ComparisonData.php');
-        $sources['ReplacementData.php'] = app_path('Services/Marketing/ReplacementData.php');
+        $sources = [...$sources, ...MarketingSources::byName()];
         $sources['SeoUtils.php'] = app_path('Utils/SeoUtils.php');
 
         foreach ($sources as $relative => $path) {
@@ -421,7 +420,6 @@ class MarketingPriceTest extends TestCase
      */
     public function test_no_hardcoded_plan_price_in_the_marketing_controller(): void
     {
-        $path = app_path('Http/Controllers/MarketingController.php');
         $offenders = [];
 
         // Competitors' prices are quoted on purpose and must stay literal. They are stripped by
@@ -447,7 +445,7 @@ class MarketingPriceTest extends TestCase
         ];
 
         // SeoUtils builds the product node's plan offers, which every marketing page carries.
-        foreach (['MarketingController.php' => $path, 'ComparisonData.php' => app_path('Services/Marketing/ComparisonData.php'), 'ReplacementData.php' => app_path('Services/Marketing/ReplacementData.php'), 'SeoUtils.php' => app_path('Utils/SeoUtils.php')] as $file => $source) {
+        foreach ([...MarketingSources::byName(), 'SeoUtils.php' => app_path('Utils/SeoUtils.php')] as $file => $source) {
             foreach (explode("\n", File::get($source)) as $index => $line) {
                 $number = $index + 1;
                 $trimmed = ltrim($line);
@@ -581,9 +579,7 @@ class MarketingPriceTest extends TestCase
         foreach ($this->marketingViews() as $file) {
             $sources[$this->relativeName($file->getPathname())] = $file->getPathname();
         }
-        $sources['MarketingController.php'] = app_path('Http/Controllers/MarketingController.php');
-        $sources['ComparisonData.php'] = app_path('Services/Marketing/ComparisonData.php');
-        $sources['ReplacementData.php'] = app_path('Services/Marketing/ReplacementData.php');
+        $sources = [...$sources, ...MarketingSources::byName()];
         $sources['SeoUtils.php'] = app_path('Utils/SeoUtils.php');
 
         // "platform fee", "we take", "0% platform fee", "From $0/mo" - the phrases that make a
@@ -664,9 +660,7 @@ class MarketingPriceTest extends TestCase
 
         $paths = [
             'app/Models/Event.php' => app_path('Models/Event.php'),
-            'app/Http/Controllers/MarketingController.php' => app_path('Http/Controllers/MarketingController.php'),
-            'app/Services/Marketing/ComparisonData.php' => app_path('Services/Marketing/ComparisonData.php'),
-            'app/Services/Marketing/ReplacementData.php' => app_path('Services/Marketing/ReplacementData.php'),
+            ...MarketingSources::byRelativePath(),
             'app/Http/Controllers/RoleController.php' => app_path('Http/Controllers/RoleController.php'),
             // Every marketing page's plan offers, since the per-page product nodes were folded
             // into SeoUtils::softwareApplication().
@@ -674,9 +668,8 @@ class MarketingPriceTest extends TestCase
         ];
 
         foreach ($paths as $relative => $path) {
-            if (! File::exists($path)) {
-                continue;
-            }
+            // A moved file must fail here, not drop out of the scan (it used to be skipped).
+            $this->assertFileExists($path, "{$relative} is gone: point this list at where its code went");
 
             foreach (explode("\n", File::get($path)) as $index => $line) {
                 if (preg_match("~['\"]priceCurrency['\"]\s*=>\s*['\"][A-Z]{3}['\"]~", $line)) {

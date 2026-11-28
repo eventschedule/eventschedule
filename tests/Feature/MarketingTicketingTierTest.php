@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Facades\File;
+use Tests\Support\MarketingSources;
 use Tests\Support\PlanSections;
 use Tests\TestCase;
 
@@ -233,10 +234,8 @@ class MarketingTicketingTierTest extends TestCase
             // translated homepage and pricing descriptions survived three sweeps.
             File::glob(lang_path('*/marketing.php')),
             [
-                app_path('Http/Controllers/MarketingController.php'),
-                // The comparison and replacement copy, moved out of the controller.
-                app_path('Services/Marketing/ComparisonData.php'),
-                app_path('Services/Marketing/ReplacementData.php'),
+                // The controller and the copy moved out of it (comparison, replacement ...).
+                ...MarketingSources::php(),
                 // pricing.blade.php puts __('messages.feature_boost') straight into $proFeatures,
                 // so a tier claim can live here and never be seen by a views-only scan.
                 lang_path('en/messages.php'),

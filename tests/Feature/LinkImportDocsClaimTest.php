@@ -7,6 +7,7 @@ use App\Utils\IcsImportUtils;
 use App\Utils\ImportRun;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Tests\Support\MarketingSources;
 use Tests\TestCase;
 
 /**
@@ -70,7 +71,7 @@ class LinkImportDocsClaimTest extends TestCase
         foreach (File::allFiles(resource_path('views/marketing')) as $file) {
             $files['resources/views/marketing/'.$file->getRelativePathname()] = $file->getContents();
         }
-        foreach (['app/Http/Controllers/MarketingController.php', 'app/Services/Marketing/ComparisonData.php', 'app/Services/Marketing/ReplacementData.php', 'config/docs.php', 'docs/FEATURES.md', 'public/llms.txt', 'public/llms-full.txt'] as $path) {
+        foreach ([...array_keys(MarketingSources::byRelativePath()), 'config/docs.php', 'docs/FEATURES.md', 'public/llms.txt', 'public/llms-full.txt'] as $path) {
             $files[$path] = $this->source($path);
         }
 
@@ -201,7 +202,8 @@ class LinkImportDocsClaimTest extends TestCase
         $this->assertStringContainsString('offered for '.ImportRun::UNDO_HOURS.' hours', $guide);
 
         // "10 links a minute" is the limiter in EventController::parseLink(); "30 submissions a
-        // minute" is the parse route's throttle.
+        // minute" is the parse route's throttle. The file is named on purpose: this positive pin fails
+        // loudly if parseLink() moves, and the move points it at the new file (docs/REFACTOR_PLAN.md, S0.5).
         $this->assertStringContainsString('30 submissions a minute, and 10 links a minute', $guide);
         $this->assertMatchesRegularExpression('~RateLimiter::tooManyAttempts\\(\\$\\w+, 10\\)~', $this->source('app/Http/Controllers/EventController.php'));
         $this->assertContains('throttle:30,1', app('router')->getRoutes()->getByName('event.parse')->gatherMiddleware());
