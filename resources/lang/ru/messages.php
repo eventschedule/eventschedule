@@ -6410,6 +6410,7 @@ return [
     'realtime_upgrades' => 'Повышения плана',
     'realtime_deletions' => 'Удаления',
     'realtime_signups_per_hour' => 'Регистрации в час',
+    'realtime_signups_upgrades_per_hour' => 'Регистрации и повышения плана в час',
     'realtime_no_signups_24' => 'Нет регистраций за последние 24 часа',
     'realtime_last_signup' => 'Последняя регистрация :time',
     'realtime_no_schedule_yet' => 'Расписания пока нет',

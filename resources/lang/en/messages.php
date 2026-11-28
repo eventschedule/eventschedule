@@ -6481,6 +6481,7 @@ return [
     'realtime_upgrades' => 'Upgrades',
     'realtime_deletions' => 'Deletions',
     'realtime_signups_per_hour' => 'Sign-ups per hour',
+    'realtime_signups_upgrades_per_hour' => 'Sign-ups and upgrades per hour',
     'realtime_no_signups_24' => 'No sign-ups in the last 24 hours',
     'realtime_last_signup' => 'Last sign-up :time',
     'realtime_no_schedule_yet' => 'No schedule yet',

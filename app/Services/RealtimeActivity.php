@@ -182,7 +182,8 @@ class RealtimeActivity
             'stats' => $this->stats($counts, $feed),
             'feed' => $feed,
             'items' => $this->render($listed->take(self::LIMIT), $onSite, $this->deletedNames($items)),
-            'signups' => $this->signups($items->where('type', 'signup')->values(), $onSite, $excludedUsers),
+            'signups' => $this->signups($items->where('type', 'signup')->values(), $onSite, $excludedUsers)
+                + $this->upgradesByHour($items->where('type', 'upgrade')),
             'cursor' => $items->isNotEmpty() ? $items->first()['at']->getTimestamp() : null,
         ];
     }
@@ -371,7 +372,7 @@ class RealtimeActivity
                 $reached[$step]++;
             }
 
-            $hours[23 - min(23, intdiv($ago, 3600))]++;
+            $hours[self::hourSlot($ago)]++;
 
             // The per-minute chart marks the ones inside its own window.
             if ($ago < RealtimeDashboard::WINDOW_MINUTES * 60) {
@@ -437,6 +438,33 @@ class RealtimeActivity
                 : null,
             'last_ago' => null,
         ];
+    }
+
+    /**
+     * The Sign-ups card's second series: plan upgrades in the same 24 rolling hours as its sign-ups,
+     * bucketed the same way so the two line up. An upgrade is the feed's own (classify()): a new
+     * Pro or Enterprise subscription on a schedule, the one the Upgrades chip counts, so the chip
+     * and the bars always agree, and a blocked account's or an admin's is left out with the rest.
+     *
+     * @param  Collection<int, array>  $items  the classified upgrade items
+     * @return array{upgrades: int, upgrade_hours: list<int>}
+     */
+    private function upgradesByHour(Collection $items): array
+    {
+        $hours = array_fill(0, 24, 0);
+        $nowTs = now()->getTimestamp();
+
+        foreach ($items as $item) {
+            $hours[self::hourSlot(max(0, $nowTs - $item['at']->getTimestamp()))]++;
+        }
+
+        return ['upgrades' => $items->count(), 'upgrade_hours' => $hours];
+    }
+
+    /** Which of the 24 rolling hours, oldest first, something this many seconds ago falls in. */
+    private static function hourSlot(int $ago): int
+    {
+        return 23 - min(23, intdiv($ago, 3600));
     }
 
     /**

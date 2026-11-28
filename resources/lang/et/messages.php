@@ -6409,6 +6409,7 @@ return [
     'realtime_upgrades' => 'Plaani uuendused',
     'realtime_deletions' => 'Kustutamised',
     'realtime_signups_per_hour' => 'Registreerumisi tunnis',
+    'realtime_signups_upgrades_per_hour' => 'Registreerumisi ja plaani uuendusi tunnis',
     'realtime_no_signups_24' => 'Viimase 24 tunni jooksul pole registreerumisi',
     'realtime_last_signup' => 'Viimane registreerumine :time',
     'realtime_no_schedule_yet' => 'Ajakava veel pole',

@@ -6408,6 +6408,7 @@ return [
     'realtime_upgrades' => 'Hochstufungen',
     'realtime_deletions' => 'Löschungen',
     'realtime_signups_per_hour' => 'Registrierungen pro Stunde',
+    'realtime_signups_upgrades_per_hour' => 'Registrierungen und Hochstufungen pro Stunde',
     'realtime_no_signups_24' => 'Keine Registrierungen in den letzten 24 Stunden',
     'realtime_last_signup' => 'Letzte Registrierung :time',
     'realtime_no_schedule_yet' => 'Noch kein Zeitplan',

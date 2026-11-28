@@ -6408,6 +6408,7 @@ return [
     'realtime_upgrades' => 'الترقيات',
     'realtime_deletions' => 'عمليات الحذف',
     'realtime_signups_per_hour' => 'التسجيلات في الساعة',
+    'realtime_signups_upgrades_per_hour' => 'التسجيلات والترقيات في الساعة',
     'realtime_no_signups_24' => 'لا توجد تسجيلات في آخر 24 ساعة',
     'realtime_last_signup' => 'آخر تسجيل :time',
     'realtime_no_schedule_yet' => 'لا يوجد جدول بعد',

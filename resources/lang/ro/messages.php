@@ -6428,6 +6428,7 @@ return [
     'realtime_upgrades' => 'Upgrade-uri',
     'realtime_deletions' => 'Ștergeri',
     'realtime_signups_per_hour' => 'Înregistrări pe oră',
+    'realtime_signups_upgrades_per_hour' => 'Înregistrări și upgrade-uri pe oră',
     'realtime_no_signups_24' => 'Nicio înregistrare în ultimele 24 de ore',
     'realtime_last_signup' => 'Ultima înregistrare :time',
     'realtime_no_schedule_yet' => 'Niciun program încă',

@@ -205,6 +205,11 @@
     .so-far-change { color: rgb(var(--ap-ink-3)); }
     :root { --so-far-down: #c2570c; }
     .dark { --so-far-down: #f08a3c; }
+    {{-- The Sign-ups panel's upgrade bars: the feed's green for money, 3:1 or more on the card in
+         both modes (#16a34a on white, #22c55e on the dark card). --}}
+    :root { --realtime-upgrade: #16a34a; }
+    .dark { --realtime-upgrade: #22c55e; }
+    .realtime-upgrade-fill { background-color: var(--realtime-upgrade); }
 </style>
 <script {!! nonce_attr() !!}>
     document.addEventListener('DOMContentLoaded', function () {
@@ -451,7 +456,7 @@
                     return this.cards.some(function (card) { return card.rows.length > 0; }) || this.filterChips.length > 0;
                 },
                 signups: function () {
-                    return (this.p.activity && this.p.activity.signups) || { total: 0, rows: [], steps: [], stage_titles: [], hours: [] };
+                    return (this.p.activity && this.p.activity.signups) || { total: 0, rows: [], steps: [], stage_titles: [], hours: [], upgrades: 0, upgrade_hours: [] };
                 },
                 // The server sends the filtered feed; this filters what is already loaded too, so
                 // a press answers at once and the complete list replaces it a moment later.
@@ -478,16 +483,22 @@
                     var ago = this.signups.last_ago;
                     return ago === null || ago === undefined ? null : ago;
                 },
-                // One bar per rolling hour, oldest first. A lone sign-up is half height, so a busier
-                // hour still has somewhere to go.
+                // Two bars per rolling hour, oldest first: sign-ups and plan upgrades, on one scale
+                // so a taller bar is always more. A lone one is half height, so a busier hour still
+                // has somewhere to go.
                 hourBars: function () {
-                    var self = this, hours = this.signups.hours || [];
-                    var max = Math.max(2, hours.reduce(function (m, n) { return Math.max(m, n); }, 0));
+                    var self = this, hours = this.signups.hours || [], upgrades = this.signups.upgrade_hours || [];
+                    var most = function (m, n) { return Math.max(m, n); };
+                    var max = Math.max(2, hours.reduce(most, 0), upgrades.reduce(most, 0));
                     return hours.map(function (count, index) {
+                        var upgraded = upgrades[index] || 0;
                         return {
                             count: count,
                             height: Math.round(100 * count / max),
-                            title: self.fmt(count) + ' · ' + self.ago((hours.length - index) * 3600, true),
+                            upgrades: upgraded,
+                            upgradeHeight: Math.round(100 * upgraded / max),
+                            title: self.msg.signups + ': ' + self.fmt(count) + ', ' + self.msg.upgrades + ': ' + self.fmt(upgraded)
+                                + ' · ' + self.ago((hours.length - index) * 3600, true),
                         };
                     });
                 },

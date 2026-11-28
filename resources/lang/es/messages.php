@@ -6408,6 +6408,7 @@ return [
     'realtime_upgrades' => 'Mejoras de plan',
     'realtime_deletions' => 'Eliminaciones',
     'realtime_signups_per_hour' => 'Registros por hora',
+    'realtime_signups_upgrades_per_hour' => 'Registros y mejoras de plan por hora',
     'realtime_no_signups_24' => 'Ningún registro en las últimas 24 horas',
     'realtime_last_signup' => 'Último registro :time',
     'realtime_no_schedule_yet' => 'Aún sin horario',

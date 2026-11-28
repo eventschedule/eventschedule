@@ -6410,6 +6410,7 @@ return [
     'realtime_upgrades' => 'Abonnementsupgrades',
     'realtime_deletions' => 'Verwijderingen',
     'realtime_signups_per_hour' => 'Aanmeldingen per uur',
+    'realtime_signups_upgrades_per_hour' => 'Aanmeldingen en abonnementsupgrades per uur',
     'realtime_no_signups_24' => 'Geen aanmeldingen in de afgelopen 24 uur',
     'realtime_last_signup' => 'Laatste aanmelding :time',
     'realtime_no_schedule_yet' => 'Nog geen schema',

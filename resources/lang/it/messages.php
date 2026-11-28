@@ -6407,6 +6407,7 @@ return [
     'realtime_upgrades' => 'Passaggi a un piano superiore',
     'realtime_deletions' => 'Eliminazioni',
     'realtime_signups_per_hour' => 'Iscrizioni all\'ora',
+    'realtime_signups_upgrades_per_hour' => 'Iscrizioni e passaggi a un piano superiore all\'ora',
     'realtime_no_signups_24' => 'Nessuna iscrizione nelle ultime 24 ore',
     'realtime_last_signup' => 'Ultima iscrizione :time',
     'realtime_no_schedule_yet' => 'Nessun programma ancora',

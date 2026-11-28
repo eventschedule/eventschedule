@@ -6413,6 +6413,7 @@ return [
     'realtime_upgrades' => 'Passages à un plan supérieur',
     'realtime_deletions' => 'Suppressions',
     'realtime_signups_per_hour' => 'Inscriptions par heure',
+    'realtime_signups_upgrades_per_hour' => 'Inscriptions et passages à un plan supérieur par heure',
     'realtime_no_signups_24' => 'Aucune inscription ces dernières 24 heures',
     'realtime_last_signup' => 'Dernière inscription :time',
     'realtime_no_schedule_yet' => 'Pas encore de planning',

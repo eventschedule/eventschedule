@@ -1,7 +1,7 @@
-{{-- Sign-ups in the last 24 hours: the count, one bar per hour, and how far those people have
-     got. One of the four panels at the top (it was the foot of the Now card until 2026-11); the
-     Sign-ups card further down (_signups) keeps the list of who they are. Read from the audit log,
-     so it ignores the page's filters and tracking. --}}
+{{-- Sign-ups in the last 24 hours: the count, a bar per hour with that hour's plan upgrades
+     beside it, and how far those people have got. One of the four panels at the top (it was the
+     foot of the Now card until 2026-11); the Sign-ups card further down (_signups) keeps the list
+     of who they are. Read from the audit log, so it ignores the page's filters and tracking. --}}
 <section class="realtime-panel-signups ap-card rounded-xl p-4 sm:p-6" aria-labelledby="realtime-signups-panel-heading">
     <div class="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 items-end">
         <div class="flex items-center gap-3 min-w-0">
@@ -14,14 +14,27 @@
             </div>
         </div>
 
-        {{-- When they came: one bar per hour, the hour that just passed last. --}}
-        <div class="min-w-0" role="img" :aria-label="msg.perHour + ': ' + fmt(signups.total || 0)">
-            <h3 class="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400" aria-hidden="true">@{{ msg.perHour }}</h3>
-            <div class="flex items-end gap-0.5 h-12">
-                <span v-for="(bar, index) in hourBars" :key="index" class="flex-1 flex items-end h-full" :title="bar.title">
-                    <span class="w-full rounded-sm transition-all duration-200"
+        {{-- When they came, and when schedules moved to a paid plan: two bars per hour on one
+             scale, the hour that just passed last. Upgrades are the feed's (its Upgrades chip),
+             in the feed's green; the key beside the title tells the two apart. An hour with no
+             sign-up keeps its grey baseline; an hour with no upgrade has none, so the green
+             stands out. --}}
+        <div class="min-w-0" role="img" :aria-label="msg.perHour + ': ' + msg.signups + ' ' + fmt(signups.total || 0) + ', ' + msg.upgrades + ' ' + fmt(signups.upgrades || 0)">
+            <div class="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1" aria-hidden="true">
+                <h3 class="text-xs font-medium text-gray-600 dark:text-gray-400">@{{ msg.perHour }}</h3>
+                <span class="inline-flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400" data-signups-key>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--brand-blue)]"></span>@{{ msg.signups }}</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm realtime-upgrade-fill"></span>@{{ msg.upgrades }}</span>
+                </span>
+            </div>
+            {{-- An hour's two bars sit closer to each other than to the next hour's. --}}
+            <div class="flex items-end gap-1.5 h-12">
+                <span v-for="(bar, index) in hourBars" :key="index" class="flex-1 flex items-end gap-0.5 h-full" :title="bar.title">
+                    <span class="flex-1 rounded-sm transition-all duration-200"
                           :class="bar.count ? 'bg-[var(--brand-blue)]' : 'bg-gray-200 dark:bg-gray-700'"
                           :style="{ height: bar.count ? bar.height + '%' : '2px' }"></span>
+                    <span class="flex-1 rounded-sm realtime-upgrade-fill transition-all duration-200"
+                          :style="{ height: bar.upgrades ? bar.upgradeHeight + '%' : '0' }"></span>
                 </span>
             </div>
             <div class="mt-1 flex justify-between text-[11px] tabular-nums text-gray-500 dark:text-gray-400" aria-hidden="true">

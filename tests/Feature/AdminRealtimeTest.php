@@ -7,12 +7,14 @@ use App\Models\RealtimeHit;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AccountBlockService;
 use App\Services\AuditService;
 use App\Services\RealtimeDashboard;
 use App\Services\ScheduleDeletionService;
 use App\Utils\MoneyUtils;
 use App\Utils\RealtimeTracker;
 use App\Utils\UrlUtils;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -529,6 +531,52 @@ class AdminRealtimeTest extends TestCase
             $this->assertSame(1, $stat['count']);
             $this->assertSame(['type', 'label', 'count'], array_keys($stat));
         }
+    }
+
+    /**
+     * The Sign-ups panel's per-hour chart carries the day's upgrades beside its sign-ups, in the
+     * same 24 rolling hours, so the two series line up, and counts exactly what the Upgrades chip
+     * counts: a new subscription on a schedule. A plan switch is not one, nor one older than the
+     * window, nor a blocked account's. Mutation: bucket upgrades from another clock, count a swap,
+     * or drop the blocked line.
+     */
+    public function test_the_per_hour_chart_carries_upgrades_beside_sign_ups(): void
+    {
+        $owner = $this->createOwner();
+        $at = function (string $action, User $user, CarbonInterface $when, array $new = ['plan_type' => 'pro']) {
+            AuditService::log($action, $user->id, 'Role', $this->createRole($user)->id, null, $new)
+                ->forceFill(['created_at' => $when])->save();
+        };
+
+        $at(AuditService::SUBSCRIPTION_CREATE, $owner, now()->subMinutes(210));
+        $at(AuditService::SUBSCRIPTION_CREATE, $owner, now()->subMinutes(200), ['plan_type' => 'enterprise']);
+        $at(AuditService::SUBSCRIPTION_CREATE, $owner, now());
+        $at(AuditService::SUBSCRIPTION_CREATE, $owner, now()->subHours(25));
+        $at(AuditService::SUBSCRIPTION_SWAP, $owner, now()->subMinutes(30));
+
+        $spammer = $this->createOwner();
+        $at(AuditService::SUBSCRIPTION_CREATE, $spammer, now()->subMinutes(90));
+        app(AccountBlockService::class)->block($spammer, $this->admin());
+
+        $this->signUp(['name' => 'Nora New']);
+
+        $activity = (new RealtimeDashboard)->payload()['activity'];
+        $signups = $activity['signups'];
+
+        $expected = array_fill(0, 24, 0);
+        $expected[20] = 2;
+        $expected[23] = 1;
+        $this->assertSame($expected, $signups['upgrade_hours'], 'three and a half hours ago is the fourth hour back, as a sign-up then would be');
+        $this->assertSame(3, $signups['upgrades']);
+        $this->assertSame(collect($activity['stats'])->firstWhere('type', 'upgrade')['count'], array_sum($signups['upgrade_hours']), 'the bars count what the chip counts');
+        $this->assertSame(1, $signups['hours'][23], 'the sign-up stays in its own series');
+        $this->assertSame(1, array_sum($signups['hours']));
+
+        // A day with no sign-ups still draws its upgrades.
+        DB::table('audit_logs')->where('action', AuditService::AUTH_REGISTER)->delete();
+        $empty = (new RealtimeDashboard)->payload()['activity']['signups'];
+        $this->assertSame(0, $empty['total']);
+        $this->assertSame($expected, $empty['upgrade_hours']);
     }
 
     /** Mutation: drop any of the four actions from ACTIONS, or its arm in classify(). */

@@ -6407,6 +6407,7 @@ return [
     'realtime_upgrades' => 'שדרוגים',
     'realtime_deletions' => 'מחיקות',
     'realtime_signups_per_hour' => 'הרשמות לשעה',
+    'realtime_signups_upgrades_per_hour' => 'הרשמות ושדרוגים לשעה',
     'realtime_no_signups_24' => 'אין הרשמות ב-24 השעות האחרונות',
     'realtime_last_signup' => 'הרשמה אחרונה :time',
     'realtime_no_schedule_yet' => 'עדיין אין לוח זמנים',
