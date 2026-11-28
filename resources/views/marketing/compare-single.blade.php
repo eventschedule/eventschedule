@@ -994,7 +994,7 @@
 
     @if (! empty($fee_example))
     {{-- One month of sales priced on each platform. Every figure, the competitor's name
-         included, comes from the entry's fee_example (MarketingController::feeExample()). --}}
+         included, comes from the entry's fee_example (ComparisonData::feeExample()). --}}
     <section id="fees" class="es-score-sep-y scroll-mt-24 py-20 lg:py-28">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto mb-12 max-w-3xl text-center">

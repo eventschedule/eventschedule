@@ -93,6 +93,9 @@ class MarketingAudienceClaimTest extends TestCase
             [
                 lang_path('en/marketing.php'),
                 app_path('Http/Controllers/MarketingController.php'),
+                // The comparison and replacement copy, moved out of the controller.
+                app_path('Services/Marketing/ComparisonData.php'),
+                app_path('Services/Marketing/ReplacementData.php'),
                 // The audience blurbs and the /use-cases samples: copy that pages print but
                 // that no views/ glob sees.
                 config_path('marketing_audiences.php'),

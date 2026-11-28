@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\MarketingController;
 use App\Utils\PlatformPricing;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -255,6 +256,8 @@ class MarketingPriceTest extends TestCase
             $sources[$this->relativeName($file->getPathname())] = $file->getPathname();
         }
         $sources['MarketingController.php'] = app_path('Http/Controllers/MarketingController.php');
+        $sources['ComparisonData.php'] = app_path('Services/Marketing/ComparisonData.php');
+        $sources['ReplacementData.php'] = app_path('Services/Marketing/ReplacementData.php');
         $sources['SeoUtils.php'] = app_path('Utils/SeoUtils.php');
 
         foreach ($sources as $relative => $path) {
@@ -263,11 +266,12 @@ class MarketingPriceTest extends TestCase
                     continue;
                 }
 
-                // "$'.$proMonthly" / "$' . $proMonthly" / "$'.$this->planPrice()", and the
+                // "$'.$proMonthly" / "$' . $proMonthly" / "$'.$this->planPrice()" (self::planPrice() in
+                // the data classes), and the
                 // "'$'.$var" form. Anchored on our own price variables so a competitor's
                 // published USD pricing stays untouched.
-                if (preg_match('~\$\x27\s*\.\s*\$(proMonthly|proYearly|entMonthly|entYearly|this->planPrice)~', $line)
-                    || preg_match('~\x27\$\x27\s*\.\s*\$(proMonthly|proYearly|entMonthly|entYearly|this->planPrice)~', $line)) {
+                if (preg_match('~\$\x27\s*\.\s*(?:\$(proMonthly|proYearly|entMonthly|entYearly|this->planPrice)|self::planPrice)~', $line)
+                    || preg_match('~\x27\$\x27\s*\.\s*(?:\$(proMonthly|proYearly|entMonthly|entYearly|this->planPrice)|self::planPrice)~', $line)) {
                     $offenders[] = "{$relative}:".($index + 1).': '.trim(mb_substr($line, 0, 140));
                 }
             }
@@ -443,7 +447,7 @@ class MarketingPriceTest extends TestCase
         ];
 
         // SeoUtils builds the product node's plan offers, which every marketing page carries.
-        foreach (['MarketingController.php' => $path, 'SeoUtils.php' => app_path('Utils/SeoUtils.php')] as $file => $source) {
+        foreach (['MarketingController.php' => $path, 'ComparisonData.php' => app_path('Services/Marketing/ComparisonData.php'), 'ReplacementData.php' => app_path('Services/Marketing/ReplacementData.php'), 'SeoUtils.php' => app_path('Utils/SeoUtils.php')] as $file => $source) {
             foreach (explode("\n", File::get($source)) as $index => $line) {
                 $number = $index + 1;
                 $trimmed = ltrim($line);
@@ -467,7 +471,7 @@ class MarketingPriceTest extends TestCase
         }
 
         $this->assertSame([], $offenders,
-            "Hardcoded plan price in MarketingController. Use \$this->planPrice():\n"
+            "Hardcoded plan price in the marketing copy. Use planPrice():\n"
             .implode("\n", $offenders));
     }
 
@@ -483,7 +487,7 @@ class MarketingPriceTest extends TestCase
         // admin-set path is covered by PlatformPricingTest, which has a database.
         PlatformPricing::flush();
 
-        $controller = app(\App\Http\Controllers\MarketingController::class);
+        $controller = app(MarketingController::class);
         $method = new \ReflectionMethod($controller, 'planPrice');
         $method->setAccessible(true);
 
@@ -578,6 +582,8 @@ class MarketingPriceTest extends TestCase
             $sources[$this->relativeName($file->getPathname())] = $file->getPathname();
         }
         $sources['MarketingController.php'] = app_path('Http/Controllers/MarketingController.php');
+        $sources['ComparisonData.php'] = app_path('Services/Marketing/ComparisonData.php');
+        $sources['ReplacementData.php'] = app_path('Services/Marketing/ReplacementData.php');
         $sources['SeoUtils.php'] = app_path('Utils/SeoUtils.php');
 
         // "platform fee", "we take", "0% platform fee", "From $0/mo" - the phrases that make a
@@ -659,6 +665,8 @@ class MarketingPriceTest extends TestCase
         $paths = [
             'app/Models/Event.php' => app_path('Models/Event.php'),
             'app/Http/Controllers/MarketingController.php' => app_path('Http/Controllers/MarketingController.php'),
+            'app/Services/Marketing/ComparisonData.php' => app_path('Services/Marketing/ComparisonData.php'),
+            'app/Services/Marketing/ReplacementData.php' => app_path('Services/Marketing/ReplacementData.php'),
             'app/Http/Controllers/RoleController.php' => app_path('Http/Controllers/RoleController.php'),
             // Every marketing page's plan offers, since the per-page product nodes were folded
             // into SeoUtils::softwareApplication().

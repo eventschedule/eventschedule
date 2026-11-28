@@ -70,7 +70,7 @@ class LinkImportDocsClaimTest extends TestCase
         foreach (File::allFiles(resource_path('views/marketing')) as $file) {
             $files['resources/views/marketing/'.$file->getRelativePathname()] = $file->getContents();
         }
-        foreach (['app/Http/Controllers/MarketingController.php', 'config/docs.php', 'docs/FEATURES.md', 'public/llms.txt', 'public/llms-full.txt'] as $path) {
+        foreach (['app/Http/Controllers/MarketingController.php', 'app/Services/Marketing/ComparisonData.php', 'app/Services/Marketing/ReplacementData.php', 'config/docs.php', 'docs/FEATURES.md', 'public/llms.txt', 'public/llms-full.txt'] as $path) {
             $files[$path] = $this->source($path);
         }
 

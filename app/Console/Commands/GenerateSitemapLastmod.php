@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Marketing\ComparisonData;
+use App\Services\Marketing\ReplacementData;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Process;
@@ -28,8 +30,9 @@ use Illuminate\Support\Facades\Route;
  *   2. Follow @include() one level at a time, so a page whose body lives in a shared partial
  *      (both federation docs pages) tracks that partial.
  *   3. A view shared by several routes (compare-single, replace-single) also tracks the data block
- *      that distinguishes this page from its siblings - `'<key>' => [` inside the controller helper
- *      the method calls - via `git log -L`, falling back to the whole controller.
+ *      that distinguishes this page from its siblings - `'<key>' => [` inside the data the
+ *      controller helper reads (ComparisonData, ReplacementData) - via `git log -L`, falling back
+ *      to the whole file.
  *   4. The date is the newest `git log -1 --format=%cI` across that file set, as a plain Y-m-d in
  *      UTC. A source the working tree has already changed is dated TODAY instead of read from git,
  *      and a view that exists but has no history at all - a page being added in the commit being
@@ -56,6 +59,15 @@ class GenerateSitemapLastmod extends Command
     private const MANIFEST = 'config/sitemap_lastmod.php';
 
     private const CONTROLLER = 'app/Http/Controllers/MarketingController.php';
+
+    /**
+     * The controller helpers whose per-page data lives in a class of its own, and the method there
+     * that holds the array (see sharedDataSource()).
+     */
+    private const DATA_METHODS = [
+        'getComparisonData' => [ComparisonData::class, 'for'],
+        'getReplacementData' => [ReplacementData::class, 'for'],
+    ];
 
     /**
      * Routes whose view cannot be read off the method source.
@@ -267,9 +279,10 @@ class GenerateSitemapLastmod extends Command
     }
 
     /**
-     * The line range of the page's own entry in the controller helper its method calls, e.g. the
-     * `'eventbrite' => [ … ]` block inside getComparisonData(). Falls back to the whole controller
-     * file, which is coarse but never wrong.
+     * The line range of the page's own entry in the data its method asks the controller for, e.g.
+     * the `'eventbrite' => [ … ]` block that getComparisonData() reads. Falls back to the whole
+     * file that holds the data (the controller, when the helper is not a known delegate), which is
+     * coarse but never wrong.
      *
      * @return array{file: string, lines?: array{int, int}}|null
      */
@@ -287,21 +300,29 @@ class GenerateSitemapLastmod extends Command
 
         [, $helper, $key] = $call;
 
-        if (! method_exists($class, $helper)) {
+        // The controller helpers are one-line delegates now, so the array a page's block sits in
+        // is the data class's, not the helper's own body.
+        [$dataClass, $dataMethod] = self::DATA_METHODS[$helper] ?? [$class, $helper];
+
+        if (! method_exists($dataClass, $dataMethod)) {
             return $whole;
         }
 
         try {
-            $reflection = new \ReflectionMethod($class, $helper);
+            $reflection = new \ReflectionMethod($dataClass, $dataMethod);
         } catch (\ReflectionException) {
             return $whole;
         }
 
-        if ($reflection->getFileName() !== base_path(self::CONTROLLER)) {
+        $path = (string) $reflection->getFileName();
+
+        if (! str_starts_with($path, base_path().DIRECTORY_SEPARATOR)) {
             return $whole;
         }
 
-        $lines = file(base_path(self::CONTROLLER));
+        $file = substr($path, strlen(base_path()) + 1);
+        $whole = ['file' => $file];
+        $lines = file($path);
         $depth = 0;
         $start = null;
 
@@ -319,7 +340,7 @@ class GenerateSitemapLastmod extends Command
             $depth += substr_count($line, '[') - substr_count($line, ']');
 
             if ($start !== null && $depth <= 0) {
-                return ['file' => self::CONTROLLER, 'lines' => [$start, $i + 1]];
+                return ['file' => $file, 'lines' => [$start, $i + 1]];
             }
         }
 

@@ -214,7 +214,7 @@ class LlmsTxtTest extends TestCase
                     fn (\SplFileInfo $file) => str_ends_with($file->getFilename(), '.blade.php')
                 )
             ),
-            [app_path('Http/Controllers/MarketingController.php'), config_path('marketing_related.php')]
+            [app_path('Http/Controllers/MarketingController.php'), app_path('Services/Marketing/ComparisonData.php'), app_path('Services/Marketing/ReplacementData.php'), config_path('marketing_related.php')]
         );
 
         $out = [];

@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Console\Commands\GenerateSitemapLastmod;
+use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Process;
 use ReflectionMethod;
@@ -109,6 +110,40 @@ class GenerateSitemapLastmodTest extends TestCase
      * committed, which is exactly the day someone works on this command.
      */
     private const NEVER_A_COMMIT_DATE = '2031-01-01';
+
+    /**
+     * The comparison and replacement pages share one view each, so their dates come from their own
+     * block of data. That data moved out of MarketingController into ComparisonData and
+     * ReplacementData, behind one-line delegates; a block looked for in the delegate's body is
+     * never found, and every page would quietly fall back to the whole controller's date.
+     */
+    public function test_a_shared_page_is_dated_from_its_own_block_in_the_data_class(): void
+    {
+        $cases = [
+            ['getComparisonData', 'eventbrite', 'app/Services/Marketing/ComparisonData.php'],
+            ['getComparisonData', 'universe', 'app/Services/Marketing/ComparisonData.php'],
+            ['getReplacementData', 'google-forms', 'app/Services/Marketing/ReplacementData.php'],
+            ['getReplacementData', 'trello', 'app/Services/Marketing/ReplacementData.php'],
+        ];
+
+        foreach ($cases as [$helper, $key, $file]) {
+            $source = $this->invokePrivate('sharedDataSource', [
+                MarketingController::class,
+                "return view('marketing.compare-single', \$this->shownMarketingData(\$this->{$helper}('{$key}')));",
+            ]);
+
+            $this->assertSame($file, $source['file'], $key);
+            $this->assertArrayHasKey('lines', $source, "{$key}: its block was not found in {$file}");
+
+            $lines = file(base_path($file));
+            [$from, $to] = $source['lines'];
+
+            $this->assertStringContainsString("'{$key}' => [", $lines[$from - 1], $key);
+            $this->assertLessThan($to, $from, $key);
+            // The block ends on its own closing bracket, before the next competitor begins.
+            $this->assertMatchesRegularExpression('/^\s*\],\s*$/', $lines[$to - 1], $key);
+        }
+    }
 
     public function test_a_view_with_no_git_history_has_no_git_date(): void
     {

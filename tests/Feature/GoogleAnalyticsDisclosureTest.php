@@ -284,11 +284,13 @@ class GoogleAnalyticsDisclosureTest extends TestCase
         }
 
         // Page copy lives here too (FAQ answers, comparison tables, the doc search index).
-        $this->assertStringNotContainsString(
-            self::NAME,
-            File::get(app_path('Http/Controllers/MarketingController.php')),
-            'MarketingController copy cannot ask the helper per sentence; build the claim in the view'
-        );
+        foreach ([app_path('Http/Controllers/MarketingController.php'), app_path('Services/Marketing/ComparisonData.php'), app_path('Services/Marketing/ReplacementData.php')] as $source) {
+            $this->assertStringNotContainsString(
+                self::NAME,
+                File::get($source),
+                basename($source).' copy cannot ask the helper per sentence; build the claim in the view'
+            );
+        }
     }
 
     public function test_the_allow_lists_have_no_stale_entries(): void

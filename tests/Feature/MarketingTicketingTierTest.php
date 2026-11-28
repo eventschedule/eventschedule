@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Facades\File;
 use Tests\Support\PlanSections;
 use Tests\TestCase;
@@ -233,6 +234,9 @@ class MarketingTicketingTierTest extends TestCase
             File::glob(lang_path('*/marketing.php')),
             [
                 app_path('Http/Controllers/MarketingController.php'),
+                // The comparison and replacement copy, moved out of the controller.
+                app_path('Services/Marketing/ComparisonData.php'),
+                app_path('Services/Marketing/ReplacementData.php'),
                 // pricing.blade.php puts __('messages.feature_boost') straight into $proFeatures,
                 // so a tier claim can live here and never be seen by a views-only scan.
                 lang_path('en/messages.php'),
@@ -313,7 +317,7 @@ class MarketingTicketingTierTest extends TestCase
      */
     public function test_no_comparison_row_says_ticketing_is_free_or_wins_against_real_ticketing(): void
     {
-        $controller = app(\App\Http\Controllers\MarketingController::class);
+        $controller = app(MarketingController::class);
         $slugs = (new \ReflectionClassConstant($controller, 'HUB_PICKER_ORDER'))->getValue();
         $comparison = new \ReflectionMethod($controller, 'getComparisonData');
         $hub = new \ReflectionMethod($controller, 'getHubComparisonData');
