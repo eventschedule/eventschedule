@@ -279,7 +279,7 @@
         <ul class="doc-list">
             <li><strong class="text-gray-900 dark:text-white">Title</strong> is your schedule name</li>
             <li><strong class="text-gray-900 dark:text-white">Description</strong> is your short description, joined to your full description when the short one is under 50 characters, and shortened at a sentence or a word to about 155 characters. A venue adds its street and town when the text does not already give them, and while there is room it names your next three events. A schedule with nothing written starts with "View the event schedule for" and its name, followed by the street, town and upcoming events where it has them</li>
-            <li><strong class="text-gray-900 dark:text-white">Image</strong> is the header image you uploaded while your schedule uses the banner header, or else your profile image, or else the background image you uploaded. The built-in headers and backgrounds are never used. With none of these the page offers no image, so most apps show the link without a picture (Facebook may pick one from the page itself); it is never an Event Schedule image</li>
+            <li><strong class="text-gray-900 dark:text-white">Image</strong> is the header image you uploaded while your schedule uses the banner header, or else the first photo of your <a href="{{ route('marketing.docs.creating_schedules') }}#gallery" class="doc-link">gallery</a> while your page shows it, or else your profile image, or else the background image you uploaded. A picture under 200 pixels on either side is passed over for the next one, because Facebook and WhatsApp will not show it, and is used only when there is nothing else. The built-in headers and backgrounds are never used. With none of these the page offers no image, so most apps show the link without a picture (Facebook may pick one from the page itself); it is never an Event Schedule image</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-4">In search results and browser tabs, the page title also says "Upcoming Events" while you have some, and a venue's adds its town, as long as they fit.</p>
 
@@ -418,6 +418,7 @@
             <li>Repeating events are expanded into individual dated entries for the next 90 days, so a weekly night shows up as a run of entries rather than one</li>
             <li>Only events accepted onto your schedule appear. Drafts, internal and unlisted events, cancelled events and password-protected events are all left out, so an event you cancel drops out of the feed</li>
             <li>Each entry carries the event title, description, venue address and a link back to the event page</li>
+            <li>In the iCal feed, each entry also carries the event's picture: its flyer, or else a performer's photo, for the calendar apps that show one. Google Calendar does not</li>
             <li>Start and end times are exported as absolute instants, so every subscriber's calendar app shows them in that subscriber's own local time</li>
         </ul>
 

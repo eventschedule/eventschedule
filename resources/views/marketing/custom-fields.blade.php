@@ -603,7 +603,7 @@
         $landings = [
             ['On the request card', 'A visitor answers on your event request form and the answer sits on the request in the admin portal, then travels with the event once you accept it.'],
             ['In the request email', 'The email that tells you a request has arrived spells it out: the event, who asked, when, and what they answered. Search your mailbox for the event and there it is.'],
-            ['On the event page', 'Tick On event page and the answer is printed for every visitor, under the venue. Which room, which floor, what to bring.'],
+            ['On the event page', 'Tick On event page and the answer is printed for every visitor, under the venue. Which room, which floor, what to bring. A newsletter\'s Events block can print it under each event\'s name too.'],
             ['On the order', 'Checkout answers appear beside the sale in your sales table, per order and per ticket.'],
             ['On the ticket', 'The answers a buyer gave are listed on their own ticket page, under Details, so they can check what they told you.'],
             ['In the export', 'On Pro, the sales CSV gains one column per field name, so a spreadsheet of dietary counts is a download rather than an afternoon.'],

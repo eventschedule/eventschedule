@@ -1691,7 +1691,7 @@ HTML,
                             </div>
                             <h3>Partial writes that keep their nerve</h3>
                             <p>
-                                <span class="ax-k">PUT</span> takes the same body as create and applies only what you send. Recurrence configuration, ticket types and agenda parts are preserved when they are absent, so an agent that only knows the new start time cannot quietly erase a run's ticket tiers. Every write is scoped to the schedules the key's owner owns or administers, and anything outside that returns 403 rather than silently doing nothing.
+                                <span class="ax-k">PUT</span> takes the same body as create and applies only what you send. Recurrence configuration, ticket types, agenda parts and custom field answers are preserved when they are absent (send <span class="ax-k">custom_field_values</span> keyed by each field's name, and only the fields you name change), so an agent that only knows the new start time cannot quietly erase a run's ticket tiers. Every write is scoped to the schedules the key's owner owns or administers, and anything outside that returns 403 rather than silently doing nothing.
                             </p>
                             <div class="ax-exit" dir="ltr">
                                 <span aria-hidden="true">EXIT STATUS</span>

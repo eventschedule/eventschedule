@@ -592,7 +592,7 @@
             </svg>
             Pages Created for Others
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Naming a performer or a venue who is not yet on Event Schedule creates a schedule for them there and then. It carries the name you typed, any contact details you added, and every date you list them on. This happens whether or not you send them an invitation, because it is what lets their name appear on your event page at all.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Naming a performer or a venue who is not yet on Event Schedule creates a schedule for them there and then. It carries the name you typed, any contact details you added, and every date you list them on. A venue you give only by its address is named after its street, or its town when there is no street. The page's address is made from the whole name, so "Type Of Negative" gets <code class="doc-inline-code">type-of-negative</code> (with a number after it if that is taken). This happens whether or not you send them an invitation, because it is what lets their name appear on your event page at all.</p>
 
         <h3 class="doc-subheading">What the page shows</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Your event page shows the whole lineup. Every act you named appears there by name, and an act with a page of its own, claimed or not, is linked to it, so the act and anyone else can get from your event to the page made for them.</p>

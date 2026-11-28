@@ -107,6 +107,11 @@
                         <td>Venue schedules, owners and admins. Using it needs <x-doc-badge plan="enterprise" /></td>
                     </tr>
                     <tr>
+                        <td><a href="{{ route('marketing.docs.vendor_maps') }}#the-tab" class="doc-link">Vendor map</a></td>
+                        <td>The plan of a market, fair or expo you run: its spots and who is at each one on each date. The number is vendors waiting for your answer</td>
+                        <td>Venue schedules, owners and admins. The vendor link and drafting the map from photos need <x-doc-badge plan="pro" /></td>
+                    </tr>
+                    <tr>
                         <td><a href="#requests" class="doc-link">Requests</a></td>
                         <td>Submitted events and bookings waiting for your decision</td>
                         <td>Owners and admins, only while something is pending</td>
@@ -127,6 +132,11 @@
                         <td>Owners and admins</td>
                     </tr>
                     <tr>
+                        <td><a href="#promoters" class="doc-link">Promoters</a></td>
+                        <td>A link of their own for each person who sells for you, with what each one brought in</td>
+                        <td>Owners and admins. Needs <x-doc-badge plan="pro" /></td>
+                    </tr>
+                    <tr>
                         <td><a href="#plan" class="doc-link">Plan</a></td>
                         <td>Subscription, usage allowances, and billing</td>
                         <td>Owners and admins, on eventschedule.com only</td>
@@ -144,7 +154,7 @@
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Your access level changes what you see</div>
-            <p>Schedules have three access levels: <strong>owner</strong>, <strong>admin</strong>, and <strong>viewer</strong>. Viewers see only the Schedule tab (and Availability on an event schedule, where they mark their own days). They cannot see ticket sales, followers, requests, bookings or the team, and cannot open the schedule settings page. Following a schedule is not an access level and grants nothing in the admin panel. See <a href="#team" class="doc-link">Team</a>.</p>
+            <p>Schedules have three access levels: <strong>owner</strong>, <strong>admin</strong>, and <strong>viewer</strong>. Viewers see only the Schedule tab, the <a href="#participants" class="doc-link">Participants</a> tab where the schedule has one (the photos, promo text and files marked for them), and Availability on an event schedule, where they mark their own days. They cannot see ticket sales, followers, requests, bookings, the team or anyone's contacts, and cannot open the schedule settings page. Following a schedule is not an access level and grants nothing in the admin panel. See <a href="#team" class="doc-link">Team</a>.</p>
         </div>
     </section>
 
@@ -825,8 +835,8 @@
                     </tr>
                     <tr>
                         <td><strong>Viewer</strong></td>
-                        <td>Browse the Schedule tab's calendar, mark their own unavailable days and see everyone's on an event schedule, generate a graphic, grab the embed code, and scan tickets at the door</td>
-                        <td>Open any other tab (requests, followers, team, bookings, plan), add or change anything but their own availability, see ticket sales, the waitlist or the check-in dashboard, or open the schedule settings page</td>
+                        <td>Browse the Schedule tab's calendar, mark their own unavailable days and see everyone's on an event schedule, open the Participants tab's photos, promo text and the files marked for viewers, generate a graphic, grab the embed code, and scan tickets at the door</td>
+                        <td>Open any other tab (requests, followers, team, bookings, plan), see a participant's contacts or notes, add or change anything but their own availability, see ticket sales, the waitlist or the check-in dashboard, or open the schedule settings page</td>
                     </tr>
                 </tbody>
             </table>

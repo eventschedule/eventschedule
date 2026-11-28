@@ -242,7 +242,7 @@ return [
             'shot' => 'creating-events--add-event',
             'shot_alt' => 'The Add Event form',
             'published' => '2024-01-01',
-            'modified' => '2026-10-23',
+            'modified' => '2026-11-28',
         ],
 
         'ai-import' => [
@@ -364,7 +364,7 @@ return [
             'shot' => 'sharing--embed-dialog',
             'shot_alt' => 'The Embed Schedule dialog',
             'published' => '2024-01-01',
-            'modified' => '2026-10-23',
+            'modified' => '2026-11-28',
         ],
 
         'event-graphics' => [
@@ -630,7 +630,7 @@ return [
             'blurb' => 'Monitor users, revenue and analytics, and manage platform settings.',
             'icon' => 'shield',
             'published' => '2024-01-01',
-            'modified' => '2026-10-23',
+            'modified' => '2026-11-28',
         ],
 
         'selfhost/federation' => [

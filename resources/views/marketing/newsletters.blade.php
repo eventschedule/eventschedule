@@ -1422,6 +1422,8 @@
                         shows Sold Out when a date is gone, and leaves out drafts, unlisted events and anything
                         already over. Pick a window (the next 7 days, the next 30, the rest of the month, the
                         whole of next month) and it is worked out when the newsletter goes, not when you wrote it.
+                        Under each name it can add one line: the event's short description, or a custom field
+                        your event pages show (Pro).
                     </p>
                 </div>
                 <div class="es-send-card flex h-full flex-col p-6" data-reveal>
