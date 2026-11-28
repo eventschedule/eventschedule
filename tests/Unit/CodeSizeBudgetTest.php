@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use Tests\Support\MethodSizes;
+
+/**
+ * No method under app/Http, app/Repos, app/Actions or app/Services grows past LIMIT lines, and
+ * none of the long ones listed in tests/size-baseline.php grows at all (docs/REFACTOR_PLAN.md,
+ * S0.3 and target T2). The long methods are where a change is hardest to review and where the
+ * load-bearing orders live (RoleController::update() saves before it refuses), so new code goes
+ * into a method or a class of its own, and the list only gets shorter.
+ *
+ * A method is measured from its `function` keyword to its closing brace (MethodSizes), keyed
+ * by class and name. Moving a listed method (an Action, a rename) moves its key in the same
+ * commit; shrinking one may lower its number, and SIZE_BASELINE_WRITE=1 lowers every number
+ * that can be lowered and drops the entries that no longer need one. Nothing ever raises one
+ * on its own: an entry raised or added by hand says why in a comment, as in query-baseline.php.
+ */
+class CodeSizeBudgetTest extends TestCase
+{
+    public const LIMIT = 150;
+
+    public const DIRECTORIES = ['app/Http', 'app/Repos', 'app/Actions', 'app/Services'];
+
+    private const BASELINE = __DIR__.'/../size-baseline.php';
+
+    public function test_no_method_grows_past_its_budget(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $sizes = MethodSizes::under($root, self::DIRECTORIES);
+        $baseline = self::baseline();
+
+        if (getenv('SIZE_BASELINE_WRITE') === '1') {
+            $this->tighten($sizes, $baseline);
+            $baseline = self::baseline();
+        }
+
+        $problems = [];
+
+        foreach ($sizes as $method => $lines) {
+            $allowed = $baseline[$method] ?? self::LIMIT;
+            if ($lines > $allowed) {
+                $problems[] = isset($baseline[$method])
+                    ? "{$method} is {$lines} lines; it was {$allowed} and may only shrink."
+                    : "{$method} is {$lines} lines; a method not in tests/size-baseline.php may have at most ".self::LIMIT.'.';
+            }
+        }
+
+        foreach (array_keys($baseline) as $method) {
+            if (! isset($sizes[$method])) {
+                $problems[] = "{$method} is listed in tests/size-baseline.php but no longer exists: if it moved or was renamed, move its key with it; if it is gone, remove the entry.";
+            }
+        }
+
+        $this->assertSame([], $problems, "Method size budget (docs/REFACTOR_PLAN.md, S0.3):\n  ".implode("\n  ", $problems)
+            ."\n\nPut the new code in a method or a class of its own rather than raising a number. If a number truly must rise, change it by hand with a comment saying why.");
+    }
+
+    /**
+     * An entry for a method that now fits the limit would let it grow back to its old length.
+     * A method shrunk while still over the limit may keep its number (lowering it is welcome),
+     * so a change that trims a long method in passing does not fail here.
+     */
+    public function test_the_baseline_lists_only_methods_over_the_limit(): void
+    {
+        $sizes = MethodSizes::under(dirname(__DIR__, 2), self::DIRECTORIES);
+
+        foreach (self::baseline() as $method => $allowed) {
+            $now = $sizes[$method] ?? null;
+            $this->assertTrue($now === null || $now > self::LIMIT,
+                "{$method} is {$now} lines now, within the limit of ".self::LIMIT.': remove its entry (SIZE_BASELINE_WRITE=1 does).');
+        }
+    }
+
+    /** PHP keeps the last of two equal keys without a word, so an entry added twice would hide one. */
+    public function test_the_baseline_names_each_method_once(): void
+    {
+        preg_match_all("/^\s*'([^']+)' => /m", file_get_contents(self::BASELINE), $keys);
+
+        $this->assertSame([], array_keys(array_filter(array_count_values($keys[1]), fn ($n) => $n > 1)),
+            'listed more than once in tests/size-baseline.php');
+        $this->assertCount(count($keys[1]), self::baseline());
+    }
+
+    /** Read fresh: opcache serves a file rewritten within the last two seconds from its old copy. */
+    private static function baseline(): array
+    {
+        if (function_exists('opcache_invalidate')) {
+            opcache_invalidate(self::BASELINE, true);
+        }
+
+        return require self::BASELINE;
+    }
+
+    /** Lower every listed number to the method's size now, and drop what fits under the limit. */
+    private function tighten(array $sizes, array $baseline): void
+    {
+        $source = file_get_contents(self::BASELINE);
+
+        foreach ($baseline as $method => $allowed) {
+            $now = $sizes[$method] ?? null;
+            $quoted = preg_quote(var_export($method, true), '/');
+
+            if ($now !== null && $now <= self::LIMIT) {
+                $source = preg_replace("/^[ \t]*{$quoted} => \d+,.*\n/m", '', $source);
+            } elseif ($now !== null && $now < $allowed) {
+                $source = preg_replace("/^([ \t]*{$quoted} => )\d+,/m", '${1}'.$now.',', $source);
+            }
+        }
+
+        file_put_contents(self::BASELINE, $source);
+    }
+}
