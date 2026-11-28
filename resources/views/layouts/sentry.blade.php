@@ -170,7 +170,7 @@ window.sentryOnLoad = function () {
                 '_AutofillCallbackHandler',   // iOS WKWebView autofill
                 'instantSearchSDKJSBridge',   // Edge on iOS
                 'msDiscoverChatAvailable',    // Edge on iOS
-                'zaloJSV2',                   // Zalo's in-app browser on Android
+                'zaloJSV2',                   // Zalo, an in-app browser on Android
             ];
 
             // Terms that name the SOURCE rather than the message, so the giveaway is a frame path
