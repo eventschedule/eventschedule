@@ -218,10 +218,6 @@ php artisan test            # Feature and Unit tests, run against a separate eve
 - [SaaS setup](https://eventschedule.com/docs/saas) - Multi-tenant mode with subdomain routing, custom domains and subscription billing
 - [REST API](https://eventschedule.com/docs/developer/api) and [webhooks](https://eventschedule.com/docs/developer/webhooks) - Endpoints, authentication and signature verification
 
-## Contributing
-
-Contributions are welcome! Please open an [issue](https://github.com/eventschedule/eventschedule/issues) to report bugs or suggest features, or submit a pull request. Translation fixes can be made in the admin panel's translation manager and shared upstream from there.
-
 ## License
 
 Event Schedule is licensed under the [Attribution Assurance License (AAL)](LICENSE), an [OSI-approved](https://opensource.org/license/aal) BSD-style license with an attribution requirement. In practice, guest pages on a selfhosted install keep a small Event Schedule credit linking back to the project.
