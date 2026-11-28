@@ -1,8 +1,72 @@
 # Event Schedule Refactoring Playbook
 
-**Audience:** a Claude (Opus) session executing one phase per session.
-**Prime directive:** after every phase, the app behaves EXACTLY as it did before - bug-for-bug. This campaign changes structure, never behavior.
-**Survey baseline:** all line numbers and counts in this document were verified against the tree on 2026-07-10 (around commit `e4cae0d9`). Line numbers are anchors, not truth - always re-locate code by symbol name and content before cutting. If the tree contradicts this document, trust the tree, note the discrepancy in the Campaign Log (Appendix E), and proceed conservatively.
+**Audience:** a Claude session executing one step per session.
+**Prime directive:** after every step, the app behaves EXACTLY as it did before - bug-for-bug. This campaign changes structure, never behavior.
+**Refreshed 2026-11-28** against the tree at `282c6b370` (the July survey, around `e4cae0d9`, is kept below where it still holds; Appendix F lists what changed). Line numbers are anchors, not truth - always re-locate code by symbol name and content before cutting. If the tree contradicts this document, trust the tree, note it in the Campaign Log (Appendix E), and proceed conservatively.
+
+---
+
+## 0. Where we are going
+
+### 0.1 The target, derived from what the app does
+
+We know what the app must do: `docs/FEATURES.md` (every feature by plan), the user guide (`resources/views/marketing/docs/*`, `config/docs.php`), the ~127 invariant bullets in CLAUDE.md and ~9,100 test methods. So the target shape is read off the spec, not off generic Laravel advice.
+
+Most of CLAUDE.md's invariants already have a named class that holds the rule (`AccountBlockService`, `Blocklist`, `SpamWatch`, `ScheduleRealtime`, `ScheduleActivity`, `RequestNotifier`, `CustomFieldDisplay`, `TicketPresets`, `GeocodingService`, `PlaceLookupService`, `VenueMap`, `NewsletterTheme`, `BlogGate`). The ones that do not live inside god methods:
+
+| Invariant (CLAUDE.md) | Where it lives today | Target home |
+|---|---|---|
+| What a schedule save may change | `RoleController::update()` prelude, ~5871-6045 | `App\Actions\Schedules\Save\ScheduleSaveGuard` |
+| A stored mail password belongs to its server | `RoleController::mailServerMovedWithoutPassword()` ~9718 | same guard, called first |
+| What an event save may change, who owns it, presets | `EventRepo::saveEvent()` 870-3017 (2,147 lines) | `App\Actions\Events\Save\*` steps behind the `saveEvent()` facade |
+| What an API update carries over | `ApiEventController` 1145-1298, 1635-1944 | `App\Actions\Events\Api\CarryOver` |
+| The date a sale is for | `TicketController::assertSaleDateIsTheEvents()` ~1624 | `App\Services\Ticketing\SaleDate` |
+| Which admin tab a member may open | `RoleController::viewAdmin()` ~4217 | `ScheduleAdminTabs::mayOpen()` |
+
+**The target in one sentence: every business rule has a named class of its own, and thin controllers sit around those classes.**
+
+### 0.2 Layers (T1-T11) and how true each is today
+
+| # | Property | Today |
+|---|---|---|
+| T1 | `routes/web.php` stays the registration-order manifest (Landmine L8). Closures are allowed (469 of them). | true |
+| T2 | A controller: an auth check that keeps its exact failure shape, finding the records, one Action or Service call, a response. Budget: file <= 800 lines, public method <= 60. | partly: 75 of 113 controllers are under 600 lines; the top six are 4-10k |
+| T3 | Actions: `App\Actions\<Domain>\<VerbNoun>`, `final`, one public `handle()`, <= 400 lines. They may take the `Request` where the save is `fill($request->all())`-shaped. No global `request()` except in code moved verbatim, with a comment. | not yet: there is no `app/Actions` (action-shaped services exist: `ScheduleTransferService`, `SaleRefundService`) |
+| T4 | Rule classes: one invariant each, named by its CLAUDE.md bullet, tested directly. | partly (table above) |
+| T5 | Services: integrations and stateful subsystems, in domain folders. | partly: `VendorMaps`, `Feeds`, `Participants`, `Payments`, `Wallet` and `Marketing` are folders; ~120 files are flat in the root |
+| T6 | Repos and query objects hold reads; `EventRepo::saveEvent()` stays the stable entry point (~60 callers, 8 CLAUDE.md bullets). | partly |
+| T7 | FormRequests where rule 5(a) allows; Policies only at bare-403 sites (rule 5(b)). | partly: 35 FormRequests and 197 inline `validate()` calls; 2 Policies |
+| T8 | Models: relations, casts, scopes, no workflows. | not yet (`Role` 6.7k lines, `Event` 7.1k). Out of scope except P16. |
+| T9 | Guest pages read a page view-model (`app/View`). | not yet (`show-guest.blade.php` 3.2k lines) |
+| T10 | Tests: an HTTP feature test is the contract per route; rule classes and Actions also get direct tests, inside `assertQueriesDoNotGrow()` (QueryGuard does not see direct calls). Source-scanning tests walk directories, never named files. | partly |
+| T11 | Ratchets: a route-surface snapshot, an HTML snapshot, a method-size baseline that only shrinks, PHPStan with a baseline that only shrinks. | not yet |
+
+**How a feature is added in the target world:**
+1. A route in both the hosted and selfhost blocks.
+2. A controller method of 60 lines or less.
+3. A FormRequest.
+4. `App\Actions\<Domain>\DoThing`.
+5. The invariant in a rule class, which its CLAUDE.md bullet names.
+6. A feature test per route, plus a direct test of the rule.
+7. A `PageQueryScalingTest` entry if the page lists things.
+
+### 0.3 Domains: today's homes vs the target
+
+| Domain (spec) | Where the code is today | Target | Gap | Priority |
+|---|---|---|---|---|
+| Schedule settings, team, transfer, merge, claim | `RoleController` (create to update ~2,220 lines, team ~580, merge ~1,500, claim ~200) | `UpdateSchedule` + Sections + `ScheduleSaveGuard`; RoleTeam/RoleMerge/RoleClaim controllers | L | 1 (update: 117 change hunks in 90 days) |
+| Guest portal | `RoleController::viewGuest` and friends (~1,440 lines), `EventRepo` 3307-3775, `show-guest` | `RoleGuestController`, `ResolveGuestPage`, `App\View\GuestSchedulePage` | L | 2 (85 hunks) |
+| Admin tabs and dashboard | `RoleController::viewAdmin` (~460 lines), `HomeController` 129-1124 | per-tab loaders + `ScheduleAdminTabs`; `Services\Dashboard\{NextSteps,PendingActions}` | M | 3 (62 hunks) |
+| Event save and lifecycle | `EventController` (~1,600 lines), `EventRepo::saveEvent` (2,147), `ApiEventController` | `Actions\Events\Save\*`, `Actions\Events\Api\CarryOver` | L | 2 (highest risk) |
+| Submissions and engagement | `EventController` (~2,500 lines: booking requests, fan content, polls) | EventSubmission/EventFanContent/EventPoll controllers, `SubmitBookingRequest` | M | 4 |
+| Import and AI | `EventController` (~900 lines), `RoleController` AI (~700) | EventImport and RoleAi controllers | M | 6 (external APIs, thinly tested) |
+| Ticketing and checkout | `TicketController` 4,190 (checkout pipeline 1109-2350, already split into private helpers) | `Actions\Ticketing\Checkout\*`, `Ticketing\SaleDate`; Checkout/SaleAdmin/Pass controllers | M | 2 (money) |
+| Platform admin | `AdminController` 4,280 (66 methods, ~12 areas) | one controller per area | M, a pure split | 2 (low churn: practice the split recipe here) |
+| Accounts and auth | `RegisteredUserController::store` (370 lines) | `Actions\Accounts\RegisterUser` (after validation only) | M | 5 |
+| Newsletters | `NewsletterController` 1,966 (no method over 203 lines, low churn) | optional split | S | 7 |
+| Cron and ops | `AppController::translateData` (648 lines; ~9 tests parse its text) | leave until both rails read one registry | S | last |
+| Marketing, docs, blog | `MarketingController` 3,859 after P2 | `Services\Marketing` | in progress | - |
+| Seating, appointments, federation, maps, feeds, participants, realtime, boost, billing | already domain service folders or thin controllers | as is | S | leave |
 
 ---
 
@@ -10,29 +74,24 @@
 
 The owner starts a session with a prompt like:
 
-> Read REFACTOR_PLAN.md. Execute Phase P3. Follow the campaign rules and verification playbook exactly.
+> Read docs/REFACTOR_PLAN.md. Execute roadmap step S3. Follow the campaign rules and the definition of safe exactly.
 
 When you receive that prompt:
 
-1. Read Sections 2 (Campaign rules), 4 (Known landmines), and 5 (Semantic-preservation rules) in full. Read Section 3 (Verification playbook) for the artifact types your phase touches. Read your phase's work order in Section 6 in full.
-2. Check the Campaign Log (Appendix E): confirm every phase your phase depends on is marked done. If a dependency is missing, stop and tell the owner.
-3. Confirm preconditions: `git status --porcelain` is empty, and the full test suite is green (`php artisan test` - safe only after P0 is done; before P0 rely on CI).
-4. Create the phase branch: `git checkout -b refactor/p03-designs-dedup` (pattern: `refactor/<phase-id-lowercase>-<slug>`).
-5. Execute the work order: characterization tests first (committed separately), then the refactor, then the postflight checklist (Section 3.8).
-6. Update the Campaign Log row for your phase and present the phase's manual-QA checklist to the owner.
+1. Read Section 0 (the target), Section 2 (campaign rules), Section 4 (landmines) and Section 5 (semantic-preservation rules) in full. Read the Section 3 parts your step uses, and your step in Section 6.
+2. Check the Campaign Log (Appendix E): every step yours depends on is done. If one is missing, stop and tell the owner.
+3. **The shared-checkout precondition** (replaces "the tree must be clean"): other sessions work in this checkout. `git status --porcelain -- <every file in scope>` must show none of THEIR changes. If a file you need has someone else's uncommitted hunks, that step waits. Never stage, stash, revert or reformat their work.
+4. Work on `main` (CLAUDE.md: no feature branches). Characterization tests first, committed on their own and green on CI; then the refactor; then the definition of safe (Section 3.9).
+5. Commit only your own files. When a shared file also carries someone else's hunks, build the commit in a separate index (`GIT_INDEX_FILE`, `git hash-object -w` + `update-index --cacheinfo`) and test that exact tree in a `git worktree` before moving `main`. Push your commit by id (`git push origin <sha>:main`), never the branch, which may carry other sessions' commits.
+6. Update the Campaign Log row and give the owner the step's manual-QA list.
 
 **Rules of engagement:**
 
-- **One phase per session.** Never combine phases. If a large phase does not finish in one session, commit clean progress, record exact state in the Campaign Log, and stop - the next session resumes it.
-- **A phase is done** only when every gate in the postflight checklist passes, CI is green on the pushed branch, and the owner has the manual-QA list.
-- **If you cannot reach green by session end, revert.** Never leave the branch red.
-- **When in doubt, do less.** Skipping a risky sub-step and documenting it beats an unverifiable "improvement". This document marks several things NOT to touch - respect them.
-
-**Prerequisites before Phase P0 (owner tasks):**
-
-- Commit or stash all current WIP - the campaign always starts from a clean tree.
-- Confirm CI is green on `main`.
-- Be available to approve: the `eventschedule_test` database creation (P0) and `composer require --dev larastan/larastan` (P1).
+- **One step per session.** If a large step does not finish, commit clean progress, record the exact state in the Campaign Log, and stop.
+- **A step is done** only when the definition of safe passes, CI is green on the pushed commit, and the owner has the manual-QA list.
+- **If you cannot reach green by session end, revert.** Never leave main red.
+- **When in doubt, do less.** Skipping a risky sub-step and documenting it beats an unverifiable "improvement".
+- **Local test runs are limited** while other sessions work: run the files your step names, by path, in one run. CI runs everything.
 
 ---
 
@@ -55,7 +114,7 @@ Numbered so work orders can cite them.
 
 **Exception - security vulnerabilities:** stop, report privately to the owner immediately, and do NOT pin them in a committed test containing a repro recipe. The owner decides handling.
 
-**R5 - Git discipline.** One branch per phase. Small commits, each green. Move commits contain ONLY moves (verify with `git diff --color-moved=dimmed-zebra` - moved blocks must show as moves, not edits). No `Co-Authored-By` lines (CLAUDE.md rule). Never force-push over the owner's work.
+**R5 - Git discipline.** Work on `main` (CLAUDE.md), in small commits, each green on CI. Move commits contain ONLY moves (verify with `git diff --color-moved=dimmed-zebra` - moved blocks must show as moves, not edits). Commit only your own files and push your commit by id (Section 1, step 5). No `Co-Authored-By` or other attribution trailers (CLAUDE.md rule). Never force-push, and never touch another session's uncommitted work.
 
 **R6 - Style discipline.** `vendor/bin/pint --dirty` before each commit (touched files only). NEVER run bare `vendor/bin/pint` repo-wide: the repo is not pint-clean, and a sweep would destroy `git blame` and make phase diffs unreviewable - the property this whole campaign depends on.
 
@@ -68,6 +127,8 @@ Numbered so work orders can cite them.
 ---
 
 ## 3. Verification playbook
+
+**2026-11-28:** the Stage 0 nets in Section 6.1 supersede two designs below: the HTML snapshot is an opt-in PHPUnit test (S0.2), not the standalone script of 3.3, and the route snapshot is a PHP script (S0.1), not the shell script of 3.6 (its four permutations and three projections stand). PHPStan is already in vendor (S0.4), and `BladeViewsCompileTest` replaces gate 4. Section 3.9 is the checklist every refactor commit passes.
 
 ### 3.1 Shared infrastructure: `storage/refactor/`
 
@@ -219,6 +280,21 @@ Ordered. Stop at the first failure.
 | 13 | Manual QA | present the phase's Appendix C checklist to the owner | always | owner sign-off |
 | 14 | CI | push the branch; feature-tests + dusk jobs green | always | phase not done until CI passes |
 
+### 3.9 The definition of safe (2026-11-28: every refactor commit passes this, in order)
+
+1. **Nobody else's hunks** are in the files in scope (`git status --porcelain -- <files>`).
+2. **Characterization for the touched code is already on main**, and CI is green on that commit (R2).
+3. **The commit is moves only:** `git diff --color-moved=dimmed-zebra` shows moved blocks, and tokens are kept (R3). A line that had to change (`$this->` to `self::`) is the only kind of edit inside a moved block.
+4. **Style:** `vendor/bin/pint <the files you changed>` (never bare, never `--dirty` while other sessions have files open), and re-read its diff.
+5. **Static:** `php -l` on changed files; PHPStan reports no new errors (after S0.4).
+6. **Prove the tests can see the moved code:** plant one violation per source-scanning test in the new file (a banned phrase, a hardcoded price), watch each fail, restore. A green run alone does not prove a scan reached the file.
+7. **Local tests by path, never `--filter`** (it loads every file): the step's characterization files, the related files Section 6.1 names, `PageQueryScalingTest` and `TestEnvironmentTest`, in one run in your session schema.
+8. **Routes or controllers touched:** the S0.1 surface and order diffs are empty for all four permutations; `full` changes only in `action`; `route:cache && route:clear` passes.
+9. **Views or read paths touched:** the S0.2 snapshot diff is empty, flat and hosted.
+10. **Generated files regenerated:** `php artisan sitemap:lastmod` when marketing code moved (a page dated from a block of data is re-dated by the move: expected, once).
+11. **Commit the exact tree you tested:** build it in a separate index when shared files carry others' hunks, run the step's tests in a `git worktree` of that commit, then move `main` with a compare-and-swap (`git update-ref refs/heads/main <new> <old>`) and push by id.
+12. **CI green** on all shards, `query-guard` and Dusk before the next refactor commit on the same hotspot. On red: revert first, investigate after.
+
 ---
 
 ## 4. Known landmines
@@ -286,69 +362,72 @@ Mechanical because observers and boot closures ride the same model-event dispatc
 
 ## 6. Phase work orders
 
-### 6.1 Phase table
+### 6.1 The roadmap (2026-11-28)
 
-Size: S/M/L for one focused session (L may take two - see Section 1). Risk names the specific thing that can go wrong.
+Each step moves toward a target property from Section 0 (the T column), names the nets that must exist before it starts, and the oracle that proves it changed nothing. There are two kinds of refactor step:
+- **E (extract behind the route):** the controller method stays the route target, and its body moves into an Action, a rule class or a service. Routes do not change.
+- **X (split):** methods move to new controllers. The route action column changes, and the four-environment route snapshot (S0.1) is the oracle.
 
-| ID | Name | Size | Risk | Depends on |
-|----|------|------|------|-----------|
-| P0 | Test database isolation | S | Low | - |
-| P1 | Verification harness + Larastan | S | Low | P0 |
-| P2 | MarketingController data extraction | S | Low | P1 |
-| P3 | Event-graphic designs dedup | M | Med | P1 |
-| P4 | notDeleted() scope + RoleType enum | M | Low | P1 |
-| P5 | Encoded-ID finder trait | M | Low | P1 |
-| P6 | routes/web.php physical split | M | Med | P1 |
-| P7 | RoleController split A (guest/public) | L | Med | P6; P4+P5 preferred first |
-| P8 | RoleController split B (admin/team/AI) | L | Med | P7 |
-| P9 | EventController split | L | Med | P6 |
-| P10 | TicketController split | M | Med | P6 |
-| P11 | saveEvent characterization matrix (TESTS ONLY) | M | Low | P0 |
-| P12 | saveEvent extract-method decomposition | L | High | P11 |
-| P13 | saveEvent collaborator extraction | M | Med | P12 (optional) |
-| P14 | RoleController update()/viewGuest() decomposition | L | High | P8 |
-| P15 | TicketController checkout()/rsvp() decomposition | M | High | P10 |
-| P16 | Model boot() -> Observers | M | Low-Med | P1 |
-| P17 | FormRequest conversion wave | M | Med | P7-P10 |
-| P18 | Policy consolidation | S | Low | P17 (optional) |
-| F1 | event/edit JS extraction to Vite | L | Med | P1 |
-| F2a | role/edit JS extraction to Vite | L | Med | P1 |
-| F2b | role/edit jQuery/Alpine -> Vue per widget | L | High | F2a |
-| F3 | Calendar partial JS extraction (6 consumers) | L | High | F1 or F2a |
-| F4 | event/import JS extraction (graphic/show was rebuilt on 2026-10-08 as one Vue mount: nothing left to extract) | M | Med | F1 |
-| F5 | event/show-guest server-side detangle | L | Med | P14 preferred (optional) |
-| O1 | for-* marketing consolidation (34 pages) | L | Med | P1 (stretch) |
-| O2 | NoFakeEmail blocklist -> data file | S | Low | P1 (optional) |
-| O3 | AdminController + NewsletterController splits | M | Med | P6 (optional) |
-| O4 | Marketing route-block dedup | M | Med | P6 (stretch) |
+Do E steps before X steps on the same file. The churn sits in three methods of RoleController (update, viewGuest, viewAdmin), and splitting first would only carry them into new files.
 
-### 6.2 Dependency graph
+**Stage 0 - safety nets (no hotspot file is touched; start any time)**
 
-```
-P0 - P1 -+- P2                       (momentum: pure data move)
-         +- P3                       (dedup with golden-image proof)
-         +- P4 - P5                  (token conventions BEFORE splits)
-         +- P6 -+- P7 - P8 - P14     (Role axis)
-         |      +- P9
-         |      +- P10 - P15
-         |      +- O3, O4
-         +- P16
-         +- F1 -+- F4                (frontend track, parallel to backend)
-         |      +- F3 (also after F2a)
-         +- F2a - F2b
-         +- F5, O1, O2
-P0 - P11 - P12 - P13                 (EventRepo axis, independent of splits)
-P7..P10 - P17 - P18
-```
+| Step | What | T | Size |
+|---|---|---|---|
+| S0.1 | **Route-surface snapshot.** `storage/refactor/routes_snapshot.php` (PHP, not shell: in zsh `env $p` with several settings in `$p` does not split, and all four permutations silently came back identical). It runs `route:list --json` with each variable passed separately, writes `surface/full/order.<perm>.json` (Section 3.6), and asserts the domain-scoped route counts per permutation (559 hosted-nexus, 96 hosted-non-nexus, 0 selfhost, 0 testing, as measured 2026-11-28) so a broken permutation fails loudly. It refuses to run with a cached config or route file. | T11 | S |
+| S0.2 | **HTML/JSON snapshot harness.** `tests/Snapshot/HtmlSnapshotTest.php` and `tests/Snapshot/urls.php`, outside phpunit.xml's two suites so CI and `tests/shard.php` never run it. Run it by path with `SNAP_OUT=<dir>`. One fixed fixture graph (schedule, venue, talent, curator, sub-schedule, recurring, ticketed and password events, a sale), `travelTo()` a fixed instant, `Http::preventStrayRequests()`. GET every manifest URL as owner, member, guest and admin, flat and hosted (`forceEnv`), and write `{slug}.html` plus a manifest of status, redirect target and sha256. Normalise only the CSRF token, `nonce="..."` and the realtime beacon's `"t":...,"sig":"..."` pair (it varies per request). Replaces the never-built standalone `html_snapshot.php` (Section 3.3): the test bootstrap gives the session schema, pinned credentials and the Vite stub for free. The P2 move proved the approach (44 pages byte-identical). | T11 | M |
+| S0.3 | **Size ratchet.** `tests/size-baseline.php` + `tests/Unit/CodeSizeBudgetTest.php`: tokenizer method sizes for `app/Http`, `app/Repos`, `app/Actions`. A listed method may only shrink; a new or unlisted one must be <= 150 lines. Same shape as `tests/query-baseline.php`. | T2, T11 | S |
+| S0.4 | **Static analysis, report only.** PHPStan 2.3.4 is already in `vendor/` (a regular dependency, pulled in through `phpstan/phpstan-phpunit` and `phpstan/extension-installer`), so level 0 needs no install: `phpstan.neon` (paths `app`, `routes`), `phpstan-baseline.neon`, and a CI job that reports first and blocks later with a baseline that only shrinks. Owner decisions: pin `phpstan/phpstan` as an explicit dev dependency, and later `larastan/larastan` for level 2+ (Rule R8). | T11 | S |
+| S0.5 | **Source-scanning tests walk directories.** Negative scans (MarketingPriceTest, GoogleAnalyticsDisclosureTest, MarketingAudienceClaimTest and siblings) walk `app/Http`, `app/Actions` and `app/Services` instead of naming files. `MarketingPriceTest` has an `if (! File::exists($path)) continue;` that would silently drop a moved file. Positive pins that must name a file (`ScheduleFormShellTest:752`, `LinkImportDocsClaimTest:206`) get a comment saying so. Tests only get stronger. | T10 | S |
+| S0.6 | **A real list of untested routes.** Add the routes each shard hit (by name and by method+uri) to the shard JSON `QueryGuardExtension` writes, and have `tests/shard.php query-guard` print the untested set in the job summary. Today's `storage/logs/query-guard.txt` holds one shard's fifth and is noise. | T10 | S |
+| S0.7 | **Coverage, report only.** `.github/workflows/coverage.yml` on `workflow_dispatch` plus weekly (never on push): the 5-shard matrix with setup-php `coverage: pcov`, `--coverage-php` per shard, merged by a script on the `phpunit/php-code-coverage` already in vendor, printing uncovered line ranges per hotspot method. No pcov is needed locally. Owner decision: the CI minutes. | T10 | M |
+| S0.8 | **Stray-request guard everywhere.** `Http::preventStrayRequests()` in `TestCase::setUp` behind `TEST_STRICT_HTTP=1`, run in one shard set report-only, then on for good. Only 78 files call it today. | T10 | S/M |
+
+**Stage 1 - extractions in files nobody else is editing (each preceded by its characterization)**
+
+| Step | What | Nets first (N5) | T | Size / risk |
+|---|---|---|---|---|
+| S1.1 | P2 rest: `getDocSearchIndex()` (~845 lines) to `Services\Marketing\DocSearchIndex`, delegate kept (CLAUDE.md names it). Waits for the #142 session's line in it to land. | snapshot of `/docs/search-index.json` + the reflection tests that call it | T5 | S / low |
+| S1.2 | E: ticketing. `assertSaleDateIsTheEvents` to `Services\Ticketing\SaleDate`; the leg pipeline (`resolveCheckoutLegs` to `priceSaleLeg`, 1471-2280) verbatim to `Actions\Ticketing\Checkout\{ResolveLegs,PriceLeg,OpenLegSale}`; `captureAudienceOptIn*` (shared by checkout and RSVP) to one class. CLAUDE.md updated in the same commit. | `PriceSaleLegCharacterizationTest` (duplicate guest emails, payment link with individual tickets, donation range, gift card per leg), a paid Stripe leg up to the redirect out (`ApiRequestor::setHttpClient`, reset in `tearDown`), `ApiSaleStoreErrorsCharacterizationTest` (the exact JSON errors are API contract) | T3, T4 | M / medium-high (money) |
+| S1.3 | E: `HomeController` next steps and pending actions to `Services\Dashboard\{NextSteps,PendingActions}`. | golden list of next-step keys for three owners (new, has an event, Pro); dashboard HTML snapshot | T5 | M / low |
+| S1.4 | E: `ApiEventController` carry-over (`ticketRow`, `addonRow`, `partRow`, `keepAttachments`, external ids) to `Actions\Events\Api\{CarryOver,ExternalIds}`. | ApiEventUpdateProtectionTest (27) already strong | T3, T4 | M / medium |
+| S1.5 | E: `RegisteredUserController::store` after validation (language, UTM chain, timezone, create) to `Actions\Accounts\RegisterUser`. Validation stays (it is built dynamically and fails rule 5(a)). | `RegisteredUserStoreCharacterizationTest`: hosted `! is_testing` blocks via `forceEnv`, UTM fallback order (session, cookie, `es_attribution`), setup branch with a temp env path | T3 | M / medium |
+
+**Stage 2 - after the Participants work (#142) lands in RoleController, EventController, EventRepo and routes/web.php**
+
+| Step | What | Nets first | T | Size / risk |
+|---|---|---|---|---|
+| S2.1 | X: `AdminController` split by area (Users, Growth, Queue, Logs, Boost, Sales, Settings, Domains, AppUpdate). The re-auth pair stays. Practises the split recipe on low-churn admin code. | every moved GET requested by a test (S0.6 shows the gaps: queue retry/flush, logs clear/download, `app_update.check`) | T2 | M / low |
+| S2.2 | E: `ScheduleSaveGuard`. The `update()` prelude and `mailServerMovedWithoutPassword()`, keeping `$request->merge` and the position before the calendar blocks. | `RoleUpdateFieldGroupsCharacterizationTest`: one test per field group, first the ones no test names (`approved_subdomains_submitted`, `event_categories_submitted`, `gallery_known_ids`, `google_publish_rendered`, `microsoft_publish_*`, `notification_email_*`), demo mode, the `*_direction_rendered` guard, Stay22, curator defaults; plus direct guard tests | T4 | M / medium |
+| S2.3 | E: `update()` sections. (a) private methods in place, in order; (b) `Actions\Schedules\UpdateSchedule` with `Sections\*`, returning an outcome that can say "refused after a partial save". | S2.2's, plus an image refused after the settings were saved (they must persist), `groups_submitted` deletion, the custom-domain main address | T3, T2 | L (two sessions) / high |
+| S2.4 | E: `viewAdmin` per-tab loaders to `Actions\Schedules\AdminTabs\*Tab`, gate to `ScheduleAdminTabs::mayOpen()` without moving it earlier. | HTML snapshots of every tab as owner and as viewer; thin tabs first (seating, videos, participants, promoters) | T4, T2 | M / medium |
+| S2.5 | E: `viewGuest`: resolution to `Actions\Schedules\Guest\ResolveGuestPage`, assembly to `App\View\GuestSchedulePage`. `request()` tokens kept. | public feedback block, trailing slash, `?graphic=`, embed with tickets, carousel, past events, unclaimed schedule; ~10 guest URL snapshots, flat and hosted | T9, T2 | L / high |
+| S2.6 | X: RoleController split: RoleGuest, RoleMerge, RoleClaim, RoleTeam, RoleAi, RoleMailTest controllers. Shared helpers in `app/Http/Controllers/Traits/`. | `RoleMergeCharacterizationTest` (all 11 tables `performMerge` writes, including `venue_map_marks`, `gallery_images`, `carpool_offers`, vendor-map occupants); route diff in 4 permutations (111 registrations, many twice: domain group and flat) | T2 | L / medium |
+| S2.7 | E: `saveEvent` decomposition into `Actions\Events\Save\*`, the facade kept. Fresh seam map in the session (anchors: validatePassConfiguration, venue, members, custom fields, recurrence (L1), the one save, roles and curators, flyer, tickets, parts, post-save). After S2.3 has proven the discipline. | the 7 `EventSave*` characterization classes; new: hosted claim-invite block (`send_email_to_*`, `send_sms_*`, SMS token cache) and the synthesized-Request callers (L1) | T3, T4, T6 | L x2 / highest |
+| S2.8 | X: EventController split: EventImport, EventSubmission (then `SubmitBookingRequest`), EventFanContent, EventPoll. | polls and comment/photo/video moderation are Dusk-only or untested: PHPUnit tests first | T2 | L / medium |
+| S2.9 | X: TicketController split: Checkout, SaleAdmin, Pass. | S1.2's nets | T2 | M / medium |
+
+**Stage 3 - optional**
+
+Newsletter split; FormRequest and Policy waves (P17, P18); model `boot()` closures to Observers (P16: `Role` now has three `saving` closures, so it needs a rule for merging them in order); the frontend track (F1-F5: `event/edit` is now 12,739 lines, `role/edit` 11,949, the calendar partial 5,475); for-* consolidation (O1, now 44 pages).
+
+### 6.2 Conventions to adopt (goes into CLAUDE.md once the other session's CLAUDE.md edits have landed)
+
+- **Actions** live in `app/Actions/<Domain>/<VerbNoun>.php` (Schedules, Events, Ticketing, Accounts, Admin): `final`, one `handle()`, constructor injection.
+- **A rule class** holds one CLAUDE.md invariant, and the bullet names the class rather than a controller method.
+- **A controller** contains an auth check (exact failure shape), lookup, one Action or Service call and a response. A public method is 60 lines or less, a file 800 or less, held by `tests/size-baseline.php`.
+- **Controller traits** stay in `app/Http/Controllers/Traits/`. New controllers stay flat with domain-prefixed names (`RoleTeamController`).
+- **No global `request()`** in Actions or Services, except in code moved verbatim, with a comment.
+- **A move updates in the same commit:** the source-scanning tests' paths, CLAUDE.md's references (R7), and any QueryGuard baseline key naming the moved file or entry.
+- **A direct test of an Action** runs inside `assertQueriesDoNotGrow()`.
 
 ### 6.3 Ordering rationale
 
-- **P2/P3 first among real refactors:** large-win, low-ambiguity dedup that proves the whole workflow (tests-first, snapshot verification, revert discipline) before anything with real semantic risk.
-- **Conventions (P4/P5) before splits (P7-P10):** they touch the same lines; doing tokens first means every later move-diff is a PURE move, verifiable with `git diff --color-moved=dimmed-zebra`. Done after, the convention pass would straddle 10+ new files and pollute extraction diffs.
-- **Splits before god-method decomposition (P14/P15):** splits are verified by a mechanical oracle (action-only route diff) and need no deep understanding - do them while the code is still ugly. Decomposition sessions then work in 1-2k-line files instead of a 6k-line file, and the split's characterization tests are exactly the ones decomposition reuses.
-- **The saveEvent axis (P11 -> P12) is independent of splits** (EventRepo is not a controller) and can interleave anywhere after P0.
-- **The F-track shares no files with backend phases** - interleave freely to vary session types. Only F2a -> F2b (extract before convert) and F1-before-F3 (prove the pattern on a single-consumer page before the six-consumer partial) are ordered.
-- **Optional/stretch phases** (P13, P18, F5, O1-O4) can be skipped without harming the rest. O1 and O4 have byte-identical-output gates: attempt them only if the gate holds, abandon rather than approximate.
+- **Nets before moves.** Stage 0 touches no hotspot and makes every later step checkable by machine.
+- **E before X.** Decompose the three high-churn RoleController methods first; a split is then a mechanical move checked by the route diff.
+- **Stage 1 before Stage 2** because Stage 2's files carry another session's uncommitted work today.
+- **AdminController first among splits:** low churn and admin-only, so the recipe is proven where a mistake is cheapest.
+- **saveEvent after `update()`:** both are fill-shaped saves with load-bearing order; the cheaper one proves the discipline.
 
 ### 6.4 Do-NOT list
 
@@ -362,8 +441,19 @@ Standing decisions - do not revisit them mid-phase:
 - `ConvertsLocationToVenue` (app/Services/Concerns/) is NOT merged with saveEvent's venue dedup - different scoping (user-scoped vs global), ranking, and creation defaults.
 - No SQLite anywhere; MySQL only. No `.env.testing`. No `testing` DB connection.
 - The WP pricing feature lists and WP header/footer links are manually curated - never touched by any phase.
+- (2026-11-28) Do not split RoleController before decomposing `update()`, `viewGuest()` and `viewAdmin()`: the churn would follow those methods into the new files.
+- (2026-11-28) Do not move the `viewAdmin` tab gate or the `update()` mail-password check earlier. Order is behavior: an unauthorized viewer's queries, and a password sent to a new host.
+- (2026-11-28) Do not turn `update()`'s "saved, then refused" paths into all-or-nothing transactions inside a refactor. The calendar choices are written (~6167, ~6198) before refusals (~6236, ~6255), and the schedule is saved (~6631) before the image refusals (~6937 on). Changing that is a fix, owner-approved, on its own (R4).
+- (2026-11-28) Do not rename `saveEvent()` or change its signature.
+- (2026-11-28) Do not adopt iaw's "no `fill($request->all())`" or "no route closures" rules: they fight the `*_submitted` marker design and the 469 route closures.
+- (2026-11-28) Do not move `translateData()` until both cron rails read one registry: ~9 tests parse its text.
+- (2026-11-28) Do not move existing controllers into subfolders for tidiness, and do not split `routes/web.php` (P6) yet: low payoff, and it would collide with every X step.
 
 ---
+
+### 6.5 The July work orders
+
+The phase work orders below are the July detail. Mine them for method lists, recipes and checks, but where they conflict with the roadmap (6.1) or Appendix F, the roadmap wins, and every line number and size in them is stale. Roadmap steps map onto them: S2.1 is O3, S2.2-S2.5 are P14, S2.6 is P7+P8, S2.7 is P12-P13, S2.8 is P9, S2.9 is P10, S1.2 is part of P15, S1.1 finishes P2.
 
 ### P0 - Test database isolation
 
@@ -912,11 +1002,14 @@ Facts verified against the tree that contradict what a fresh session might assum
 
 Update the row when a phase merges (and add known-reds/inventories as indented notes). This table is the cross-session state - keep it accurate.
 
+Rows below the July phases are the 2026-11-28 roadmap steps (Section 6.1). The Branch column is historical: work is on main now.
+
 | Phase | Status | Branch | Merged sha | Date | Notes |
 |-------|--------|--------|-----------|------|-------|
+| Refresh | done | main | (this commit) | 2026-11-28 | Playbook refreshed against today's tree: Section 0 (target state, domains), the shared-checkout rules, Section 3.9, the Stage 0-3 roadmap, Appendix F. |
 | P0 | done | refactor/p00-test-db-isolation (deleted) | 9ad67a11 | 2026-07-11 | Suite green 2x (173 tests, 612 assertions, 3 documented skips - see TEST_COVERAGE.md); NO known reds. Dev DB proven untouched (table create-times + row counts identical). Extra: `<ini name="memory_limit" value="1G"/>` added to phpunit.xml - suite peaks ~165MB and the local CLI default (128M) made bare `php artisan test` exit 255 (pre-existing OOM noted in TEST_COVERAGE.md); CI already runs 1G. Extended 2026-08-03 with per-session schemas (`tests/TestDatabase.php`) so concurrent sessions stop clobbering `eventschedule_test` - see the P0 follow-up note. |
 | P1 | not started | | | | |
-| P2 | tests-first done (refactor pending) | merged to main @ 9ad67a11 | | 2026-07-11 | Golden fixtures committed (tests/fixtures/comparison_data.json + replacement_data.json, 16+12 keys, zero env-dependent URLs) + compare_*/replace_* route smokes in MarketingDataCharacterizationTest. |
+| P2 | partly done | main | 282c6b370 | 2026-11-28 | getComparisonData() and getReplacementData() (with the fee helpers) moved verbatim to app/Services/Marketing/{ComparisonData,ReplacementData,PlanFigures}; one-line delegates kept. Golden fixtures unchanged, 44 comparison and replacement pages and the docs search index byte-identical before and after; source-scanning tests extended to the data files and proven by planted violations; sitemap:lastmod follows the data class (unit test). The 42 pages were re-dated once by the move. getDocSearchIndex() is S1.1, waiting for another session's line in it. |
 | P3 | tests-first done (refactor pending) | merged to main @ 9ad67a11 | | 2026-07-11 | EventGraphicStructuralTest: 3-class instantiation smoke (signature-collision fatal net) + per-layout valid-PNG/dimension checks for 1 and 3 events. Golden-image manifests stay session-local (Section 3.4). |
 | P4 | not started | | | | |
 | P5 | tests-first done (refactor pending) | merged to main @ 9ad67a11 | | 2026-07-11 | EncodedIdRoutingCharacterizationTest: 404-parity triples on event.edit + newsletter.edit. NOTE: the venue_id body-param site 404s on an invalid hash (chained findOrFail - it does NOT fall through to the no-venue path); the work order's nullable-find example was wrong for this site, trust the pinned test. |
@@ -944,3 +1037,44 @@ Update the row when a phase merges (and add known-reds/inventories as indented n
 | O3 (opt) | not started | | | | |
 | O4 (stretch) | not started | | | | |
 
+### Appendix F - What changed since the July survey (2026-11-28)
+
+**Obsolete in this document:**
+- One branch per phase (old §1 step 4, R5, the Campaign Log's branch column): CLAUDE.md says work on main. Replaced by §1 and R5 as rewritten.
+- "The tree must be clean" (old §1 step 3): impossible with concurrent sessions. Replaced by the shared-checkout precondition.
+- The standalone `storage/refactor/html_snapshot.php` (§3.3): replaced by the opt-in PHPUnit harness (S0.2). Its `putenv()` approach also contradicts CLAUDE.md's `$_SERVER` rule.
+- §3.7's "Larastan must be installed first": bare PHPStan is already in vendor (S0.4).
+- §3.8 gate 4 (`view:cache`): `tests/Unit/BladeViewsCompileTest.php` compiles every view in the suite now.
+- The Dusk policy in P0 ("never run locally"): Dusk has its own `eventschedule_test_dusk` schema (CLAUDE.md).
+- P14's "custom-domain host variant NOT testable": `ForcesEnvironment` (`forceEnv`) makes the hosted tables testable.
+- `RouteLoadTest` is in `tests/Feature/` and `tests/Browser/`; the Campaign Log's `BUGS_FOUND.md` reference is retired.
+
+**Sizes, July -> 2026-11-28:**
+
+| Item | July | Now |
+|---|---|---|
+| RoleController | 6,046 lines / 84 methods | 10,058 / 142 |
+| EventController | 4,252 / 68 | 5,683 / 90 |
+| TicketController | 3,340 / 38 | 4,190 / 50 |
+| AdminController | 3,146 | 4,280 |
+| NewsletterController | 1,424 | 1,966 |
+| MarketingController | 5,405 | 3,859 (after P2) |
+| routes/web.php | 1,383 | 2,628 |
+| `update()` | 826 | 1,431 |
+| `viewGuest()` | 466 | 842 |
+| `checkout()` | 608 | 349 (already split into private helpers) |
+| `saveEvent()` | 1,538 at 324-1860 | 2,147 at 870-3017 |
+| inline `validate()` / `decodeId` sites / `is_deleted` filters | 124 / 231 / 84 | 197 / 383 / 206 |
+| for-* pages | 34 | 44 |
+| event/edit, role/edit, calendar partial | 7,942 / 7,953 / 3,972 | 12,739 / 11,949 / 5,475 |
+
+P12's seam map is stale throughout. L1's `request()->schedule_type` lines are now ~1708, 1723, 1737, 1762; L4's `createApp` is now ~7526 of `event/edit`.
+
+**Blind spots the suite has today (the nets in Stage 0 exist for these):**
+1. **Hosted domain-group routes never load under phpunit.** As `route:list` measured: hosted-nexus 1,337 routes (559 domain-scoped), hosted-non-nexus 1,015 (96), selfhost 987 (0), testing 1,124 flat. Many actions are registered twice, domain group and flat (checkout, booking request), so a split that rewires one copy passes the whole suite. About 8 test files boot the hosted table.
+2. **87 `is_testing` short-circuits in `app/`** (signup codes, registration-closed checks, every throttle).
+3. **Dusk runs selfhost** (`.env.example`), and feature CI runs hosted but flat: no journey covers hosted.
+4. **Source scans that silently skip** a file that moved (S0.5).
+5. **No real untested-route list** (S0.6). A static estimate finds ~200 of 1,124 routes no test names, including all of `CarpoolController`, the AI endpoints, admin newsletter templates, feed review actions and the calendar reauthorize/unsync routes.
+
+**External services in new tests** (CLAUDE.md's pins stay): Stripe bypasses `Http::fake` (use `ApiRequestor::setHttpClient()` and reset it in `tearDown`, or it leaks into later tests on that shard); Google, Microsoft and CalDAV need Guzzle handlers; Gemini needs `config('services.google.gemini_key')` plus `Http::fake`, or a test passes against the "disabled" branch; DigitalOcean and Meta tokens are set only beside `Http::fake()`.
