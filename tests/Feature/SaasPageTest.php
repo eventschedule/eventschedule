@@ -125,15 +125,24 @@ class SaasPageTest extends TestCase
     public function test_the_credit_is_drawn_at_the_size_the_guest_layout_gives_it(): void
     {
         $html = $this->page();
-        $guest = file_get_contents(resource_path('views/layouts/app-guest.blade.php'));
+        $guest = file_get_contents(resource_path('views/components/guest/credit.blade.php'));
+        $styles = file_get_contents(resource_path('views/partials/guest-stage-styles.blade.php'));
 
-        // "Shown at actual size" is a claim. The guest layout's chip is 12px type in a pill padded
-        // 12px by 6px with a 16px mark; the page's copy of it spells the same sizes in rem.
-        $this->assertStringContainsString('gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium', $guest);
-        $this->assertStringContainsString('flex h-4 w-4 items-center justify-center rounded-[5px]', $guest);
-        $this->assertStringContainsString('#hp .sk-chip { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem;', $html);
-        $this->assertMatchesRegularExpression('/#hp \.sk-chip \{[^}]*font-size: 0\.75rem;/', $html);
-        $this->assertMatchesRegularExpression('/#hp \.sk-chip i \{[^}]*width: 1rem; height: 1rem; border-radius: 5px;/', $html);
+        // "Shown at actual size" is a claim. The foot of a guest page is 13px type under a
+        // hairline, 44px links and a 22px mark 8px from its words; the page's copy of it spells the
+        // same sizes. A change to either side has to be made to the other.
+        $this->assertStringContainsString('class="es-foot-credit"', $guest);
+        $this->assertStringContainsString("'Made with :app'", $guest);
+        $this->assertSame('Made with :app', trans('messages.guest_made_with', [], 'en'));
+        $this->assertMatchesRegularExpression('/\.es-foot \{[^}]*justify-content: space-between;[^}]*padding: \.75rem 0 0;[^}]*border-top: 1px solid[^}]*font-size: \.8125rem; line-height: 1\.3;/', $styles);
+        $this->assertMatchesRegularExpression('/\.es-foot-credit \{[^}]*gap: \.5rem; min-height: 2\.75rem;[^}]*font-weight: 400;/', $styles);
+        $this->assertMatchesRegularExpression('/\.es-foot-es \{[^}]*width: 1\.375rem; height: 1\.375rem; background: #ffffff; color: #1f2937; font-size: \.5625rem;/', $styles);
+
+        $this->assertMatchesRegularExpression('/#hp \.sk-foot \{[^}]*justify-content: space-between;[^}]*padding-top: 0\.75rem; border-top: 1px solid[^}]*font-size: 0\.8125rem; font-weight: 400;[^}]*line-height: 1\.3;/', $html);
+        $this->assertMatchesRegularExpression('/#hp \.sk-foot > span \{[^}]*min-height: 2\.75rem;/', $html);
+        $this->assertStringContainsString('#hp .sk-credit { gap: 0.5rem; }', $html);
+        $this->assertMatchesRegularExpression('/#hp \.sk-credit i \{[^}]*width: 1\.375rem; height: 1\.375rem;[^}]*background: #fff;[^}]*color: #1f2937; font-size: 0\.5625rem;/', $html);
+        $this->assertStringContainsString('<span>Made with <b>Event Schedule</b></span>', $html);
         $this->assertStringContainsString('Shown at actual size.', $html);
     }
 }

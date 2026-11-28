@@ -740,6 +740,11 @@
          credit at its end; a phone centres them on two lines. --}}
     .es-foot-nav { box-sizing: border-box; width: 100%; padding-inline: max(clamp(1rem, 4vw, 3.5rem), calc((100% - var(--gk-col, 70rem)) / 2)); }
     .es-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.25rem; max-width: none; margin: 0; padding: .75rem 0 0; border: 0; border-top: 1px solid var(--gk-line); border-radius: 0; background: none; color: var(--gk-ink-2); font-size: .8125rem; line-height: 1.3; white-space: normal; }
+    {{-- The credit on its own, under an event inside an embedded calendar: at the row's end, and on
+         the sheet's ground in the sheet's inks. What is under the sheet there is the schedule's own
+         background, which can be any picture or colour. --}}
+    .es-foot-end { justify-content: flex-end; }
+    .es-foot-nav.is-sheet { --gk-ink: var(--gk-stage-ink); --gk-ink-2: var(--gk-stage-ink-2); --gk-line: color-mix(in srgb, var(--gk-stage-ink) 14%, transparent); background: var(--gk-stage); }
     .es-foot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; }
     .es-foot-link { min-height: 2.75rem; padding: 0; border-radius: 0; background: none; font-size: inherit; }
     .es-foot-link:hover { background: none; color: var(--gk-ink); text-decoration: underline; text-underline-offset: 3px; }

@@ -499,7 +499,7 @@
 
         $staysBehind = [
             ['Your schedule\'s header and footer', 'The frame is the calendar and nothing else. No banner, no navigation, no page chrome.'],
-            ['The "Powered by Event Schedule" footer', 'Never inside the frame. Free schedules get it as a small credit line in the copied code, under the frame, and white-label on Pro removes it.'],
+            ['The "Powered by Event Schedule" footer', 'Never on the calendar in the frame. Free schedules get it as a small credit line in the copied code, under the frame, and an event a visitor opens ends with a small "Made with Event Schedule" credit. White-label on Pro removes both.'],
             // Only where the install runs ads at all (config('ads.enabled'), env only).
             ...(config('ads.enabled') ? [['Ads', 'A free schedule\'s own public pages can carry them. An embed never does, by design.']] : []),
             ['The language switcher', 'Hidden inside a frame, which is why the language is set in the URL instead.'],

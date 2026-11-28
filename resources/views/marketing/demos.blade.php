@@ -872,7 +872,7 @@
             ['Save me a place, and the count of places left', 'Free registration with an optional capacity, per date', 'Free'],
             ['Buy a ticket without leaving the page', 'Ticket types and checkout through Stripe or PayPal, with zero platform fees on every plan. A ticket type set at no charge goes out on Free; one with a price on it is Pro', 'Pro'],
             ['Photos and comments from the people who came', 'Fan photos, video and comments, held in an approval queue. Free covers 25 photos per schedule', 'Free'],
-            ['The small "Event Schedule" chip in the corner of a free schedule', 'The free-plan credit, a small link back to eventschedule.com. Removing it is part of Pro', 'Pro'],
+            ['The small "Made with Event Schedule" credit at the foot of a free schedule', 'The free-plan credit, a small link back to eventschedule.com. Removing it is part of Pro', 'Pro'],
             ['A code shown at the door, and scanned on the way in', 'QR scanning, on every plan, whether the place was paid for or simply kept. The live check-in dashboard is the Pro half', 'Free'],
             ['A schedule on its own domain rather than a subdomain', 'Custom domains', 'Enterprise'],
         ];
@@ -1354,7 +1354,7 @@
             </div>
 
             <p class="ex-note" data-reveal>
-                The {{ count($spec) - $specFree }} that cost something are putting a price on a ticket, dropping the credit chip and a domain of your own. Free registration and scanning at the door are neither capped nor charged for, and Event Schedule takes nothing from the door on any plan.
+                The {{ count($spec) - $specFree }} that cost something are putting a price on a ticket, dropping that credit and a domain of your own. Free registration and scanning at the door are neither capped nor charged for, and Event Schedule takes nothing from the door on any plan.
                 <a href="{{ marketing_url('/pricing') }}" class="hp-more">See the plans {!! $arrow !!}</a>
                 <small>A part with no plan beside it is free. The plan beside the others is what that part costs to build; it is not a claim about which plan any one demo above is on.</small>
             </p>

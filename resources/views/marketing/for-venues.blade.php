@@ -498,7 +498,7 @@
             <div class="h-2.5 w-3/5 rounded-full bg-gray-200 dark:bg-white/10"></div>
         </div>
         <div class="mt-4 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-center text-[11px] text-gray-500 dark:border-white/15 dark:text-gray-400">
-            No "powered by" line here
+            No "Made with" credit here
         </div>
     </x-marketing.feature-banner>
 

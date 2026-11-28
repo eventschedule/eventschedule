@@ -117,13 +117,19 @@
 
         {{-- The credit a schedule's own page carries, where it carries one (Role::creditChipUrl()). --}}
         @if ($authSchedule && ($authCreditUrl = $authSchedule->creditChipUrl()))
-        <p class="mt-8 flex justify-center px-4">
+        {{-- The look of .es-foot-credit (partials/guest-stage-styles), in this layout's inks. --}}
+        <style {!! nonce_attr() !!}>
+            .es-foot-credit { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: rgb(var(--ap-ink-2)); font-size: .8125rem; line-height: 1.3; text-decoration: none; }
+            .es-foot-credit:hover { color: rgb(var(--ap-ink)); }
+            .es-foot-credit:hover .es-foot-name { text-decoration: underline; text-underline-offset: 3px; }
+            .es-foot-credit:focus-visible { outline: 2px solid rgb(var(--ap-ink)); outline-offset: 2px; border-radius: .25rem; }
+            .es-foot-name { font-weight: 600; color: rgb(var(--ap-ink)); }
+            .es-foot-es { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; border-radius: 999px; background: #ffffff; color: #1f2937; font-size: .5625rem; font-weight: 800; letter-spacing: -.02em; box-shadow: inset 0 0 0 1px rgb(15 23 42 / .14); }
+            .es-foot-es b { font-weight: inherit; color: #2563eb; }
+        </style>
+        <p class="mt-4 flex justify-center px-4">
             {{-- Per the AAL license, please do not remove the link to Event Schedule --}}
-            <a href="{{ $authCreditUrl }}" target="_blank" rel="noopener" title="{{ \App\Models\Role::creditChipTitle() }}"
-               class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-600 shadow-sm ring-1 ring-black/5 transition-colors hover:bg-white hover:text-gray-900">
-                <span aria-hidden="true" class="flex h-4 w-4 items-center justify-center rounded-[5px] bg-gradient-to-br from-[#4E81FA] to-[#22D3EE] text-[8px] font-black leading-none text-white">ES</span>
-                <span>Event Schedule</span>
-            </a>
+            <x-guest.credit :url="$authCreditUrl" />
         </p>
         @endif
 

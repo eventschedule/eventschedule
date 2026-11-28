@@ -522,8 +522,13 @@
         .fb-lock { display: inline-flex; align-items: center; gap: 0.3em; font-family: var(--hp-mono); font-size: 0.68em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--s-ink2); }
         .fb-lock svg { width: 1.1em; height: 1.1em; }
         .fb-ask { font-size: 0.8em; color: var(--s-ink2); }
-        .fb-powered { margin-top: auto; font-size: 0.74em; text-align: center; color: var(--s-ink2); }
-        .fb-hook { position: absolute; inset-inline-end: 0.8em; bottom: 0.7em; padding: 0.4em 0.65em; border-radius: 0.6em; background: #070b18; box-shadow: 0 0.8em 1.6em -0.8em #000; font-family: var(--hp-mono); font-size: 0.72em; color: #a5f3c4; }
+        {{-- The foot of a guest page (.es-foot): a hairline, the privacy link, the credit at its end. --}}
+        .fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 2.9em; margin-top: auto; padding-top: 0.45em; border-top: 1px solid var(--s-line); font-size: 0.74em; color: var(--s-ink2); white-space: nowrap; }
+        .fb-powered { display: inline-flex; align-items: center; gap: 0.55em; }
+        #hp .fb-powered > span > b { font-variation-settings: 'wght' 700; color: var(--s-ink); }
+        .fb-powered > i { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.9em; height: 1.9em; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14); color: #1f2937; font-size: 0.8em; font-style: normal; font-weight: 800; letter-spacing: -0.02em; }
+        .fb-powered > i b { font-weight: inherit; color: #2563eb; }
+        .fb-hook { position: absolute; inset-inline: 0; bottom: 0.85em; width: max-content; margin-inline: auto; padding: 0.4em 0.65em; border-radius: 0.6em; background: #070b18; box-shadow: 0 0.8em 1.6em -0.8em #000; font-family: var(--hp-mono); font-size: 0.72em; color: #a5f3c4; }
         .fb-hook i { font-style: normal; color: #9fb1d6; }
         {{-- Custom CSS: the same page in the owner's own stylesheet. --}}
         .fb-stage.has-css .fb-page { background: #fbf4e6; color: #2a1608; }
@@ -535,7 +540,9 @@
         .fb-stage.has-css .fb-page-h,
         .fb-stage.has-css .fb-ask,
         .fb-stage.has-css .fb-lock,
-        .fb-stage.has-css .fb-powered { color: #6b4a2f; }
+        .fb-stage.has-css .fb-prow.is-on:last-child { border-color: transparent; }
+        .fb-stage.has-css .fb-foot { border-color: rgba(42, 22, 8, 0.2); color: #6b4a2f; }
+        #hp .fb-stage.has-css .fb-powered > span > b { color: #2a1608; }
         .fb-stage.has-css .fb-page-top .fb-pill { border-radius: 0.2em; background: #9a3412; color: #fff; }
         #hp .fb-stage.has-css .fb-prow[data-fb-socket]:not(.is-on) { border-width: 1px; border-color: rgba(42, 22, 8, 0.35); }
 
@@ -1237,7 +1244,7 @@
                                             <span class="fb-lock"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16.5 10.5V7a4.5 4.5 0 10-9 0v3.5M6 10.5h12a1 1 0 011 1V20a1 1 0 01-1 1H6a1 1 0 01-1-1v-8.5a1 1 0 011-1z" /></svg>Internal</span>
                                         </div>
                                     </div>
-                                    <span class="fb-powered" data-fb-unless="whitelabel">Powered by Event Schedule</span>
+                                    <div class="fb-foot"><span>Privacy Policy</span><span class="fb-powered" data-fb-unless="whitelabel"><i><b>E</b>S</i><span>Made with <b>Event Schedule</b></span></span></div>
                                     <span class="fb-hook{{ $fbOn('api') }}" data-fb-slot="api" dir="ltr"><i>POST</i> sale.created <i>200</i></span>
                                 </div>
                             </div>

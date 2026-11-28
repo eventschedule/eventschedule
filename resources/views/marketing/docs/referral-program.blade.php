@@ -251,7 +251,7 @@
             To try a paid tier on a schedule that is not paying yet, spend the credit there: that is the case where it buys 30 days of the plan outright rather than {{ plan_price($proMonthly) }} or {{ plan_price($entMonthly) }} off a bill.
         </p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            A month of Pro or Enterprise you earned through a referral counts as a plan you earned, not one handed to you. It takes the Event Schedule credit chip off your public pages like a plan you pay for, rather than keeping it the way an admin-granted plan does.
+            A month of Pro or Enterprise you earned through a referral counts as a plan you earned, not one handed to you. It takes the "Made with Event Schedule" credit off your public pages like a plan you pay for, rather than keeping it the way an admin-granted plan does.
         </p>
     </section>
 

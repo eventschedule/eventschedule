@@ -1242,7 +1242,7 @@
                                 <h3 class="es-ren-ink text-xl font-bold">No Event Schedule branding</h3>
                                 <span class="es-ren-plan es-ren-plan-neutral">Pro</span>
                             </div>
-                            <p class="es-ren-muted">White label removes the "Powered by" credit, so the page carries your words and nobody else's name.</p>
+                            <p class="es-ren-muted">White label removes the "Made with Event Schedule" credit, so the page carries your words and nobody else's name.</p>
                         </div>
                         <div class="es-glare" aria-hidden="true"></div>
                         <div class="es-ring-glow" aria-hidden="true"></div>
@@ -1336,7 +1336,7 @@
             <h2 class="es-ren-ink mb-8 text-center text-2xl font-black tracking-tight md:text-3xl" data-reveal>Key features</h2>
             <div class="space-y-3" data-reveal-group="70">
                 <div data-reveal>
-                    <x-feature-link-card name="White Label" description="Remove the Powered by credit from your public pages" :url="marketing_url('/features/white-label')" icon-color="teal">
+                    <x-feature-link-card name="White Label" description="Remove the Made with Event Schedule credit from your public pages" :url="marketing_url('/features/white-label')" icon-color="teal">
                         <x-slot:icon><svg aria-hidden="true" class="w-5 h-5 text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg></x-slot:icon>
                     </x-feature-link-card>
                 </div>

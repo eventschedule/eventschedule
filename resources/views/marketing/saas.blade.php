@@ -479,7 +479,7 @@
         #hp .sk-url s { color: var(--hp-ink-3); text-decoration: none; }
 
         @media (max-width: 639.98px) {
-            #hp .sk-atsize { --lz: 1.6; }
+            #hp .sk-atsize { --lz: 1.3; }
             #hp .sk-ch-no span { display: none; }
             #hp .sk-url { font-size: 0.72rem; }
             #hp .sk-bigbar .sk-url { font-size: 0.86rem; white-space: normal; overflow-wrap: anywhere; }
@@ -550,16 +550,22 @@
         #hp .sk-ev > span b { display: block; font-size: 1.1rem; font-variation-settings: 'wght' 850; line-height: 1; }
         #hp .sk-ev strong { display: block; font-size: 0.95rem; }
         #hp .sk-ev div small { font-size: 0.8rem; color: #56617c; }
-        /* The real chip, with the classes the guest layout gives it, so "actual size" is the truth. */
-        #hp .sk-corner-foot { display: flex; justify-content: flex-end; padding: 7.2rem 1rem 1rem; }
-        #hp .sk-chip { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; border-radius: 9999px; background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.05); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 500; font-variation-settings: normal; letter-spacing: 0; line-height: 1rem; color: #4b5563; }
-        #hp .sk-chip i { display: flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: 5px; background: linear-gradient(135deg, #4e81fa, #22d3ee); color: #fff; font-size: 8px; font-style: normal; font-weight: 900; line-height: 1; }
+        /* The real foot of a guest page (.es-foot in partials/guest-stage-styles): its sizes, its
+           light inks and its typeface, so "actual size" is the truth. */
+        @font-face { font-family: 'sk-guest'; font-weight: 400 700; font-display: swap; src: url({{ css_url(asset('vendor/fonts/Rubik/iJWKBXyIfDnIV7nBrXyw023e.woff2')) }}) format('woff2'); }
+        #hp .sk-corner-foot { padding: 7rem 1.25rem 0.5rem; }
+        #hp .sk-foot { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding-top: 0.75rem; border-top: 1px solid rgba(17, 24, 39, 0.12); font-family: 'sk-guest', ui-sans-serif, system-ui, sans-serif; font-size: 0.8125rem; font-weight: 400; font-variation-settings: normal; letter-spacing: 0; line-height: 1.3; color: #2d2d30; white-space: nowrap; }
+        #hp .sk-foot > span { display: inline-flex; align-items: center; min-height: 2.75rem; }
+        #hp .sk-credit { gap: 0.5rem; }
+        #hp .sk-credit b { font-weight: 600; font-variation-settings: normal; color: #1e1e1e; }
+        #hp .sk-credit i { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.375rem; height: 1.375rem; border-radius: 9999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14); color: #1f2937; font-size: 0.5625rem; font-style: normal; font-weight: 800; letter-spacing: -0.02em; }
+        #hp .sk-credit i b { font-weight: inherit; color: #2563eb; }
         #hp .sk-loupe {
             position: absolute;
             left: 0;
             top: 0;
             z-index: 3;
-            width: min(15.5rem, 82%);
+            width: min(25.5rem, 94%);
             height: 5.6rem;
             overflow: hidden;
             border-radius: 1.5rem;
@@ -572,6 +578,11 @@
         }
         #hp .sk-atsize.is-live .sk-loupe { transition: none; }
         #hp .sk-loupe > div { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; transform: scale(var(--lz, 1.9)) translate(calc(var(--fx, 0px) * -1), calc(var(--fy, 0px) * -1)); }
+        @media (max-width: 639.98px) {
+            /* A phone centres the two on lines of their own, as the guest page does. */
+            #hp .sk-foot { flex-direction: column; justify-content: center; gap: 0.125rem; padding-top: 1rem; }
+            #hp .sk-loupe { width: min(17.5rem, 112%); height: 4.4rem; }
+        }
         #hp .sk-atsize:not(.is-ready) .sk-loupe { display: none; }
         #hp .sk-atsize figcaption { margin-top: 1.1rem; font-size: 0.98rem; color: var(--hp-ink-2); text-align: center; }
         #hp .sk-atsize figcaption small { display: block; margin-top: 0.2rem; font-size: 0.86rem; color: var(--hp-ink-3); }
@@ -1322,7 +1333,7 @@
                 <div data-reveal>
                     <span class="sk-module-no">Branding</span>
                     <h3 class="sk-h3">White-label branding</h3>
-                    <p class="sk-p">Your light and dark logos, your domain, your marketing site behind every link the app builds. Customers see your brand, and one small credit of ours in the corner of public pages.</p>
+                    <p class="sk-p">Your light and dark logos, your domain, your marketing site behind every link the app builds. Customers see your brand, and one small credit of ours at the foot of public pages.</p>
                 </div>
 
                 <div class="sk-stg" data-reveal="panel" aria-hidden="true">
@@ -1384,7 +1395,7 @@
                                 <span class="hp-ico"><svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg></span>
                                 <div>
                                     <h4 class="sk-h4">A small backlink</h4>
-                                    <p>Every public schedule page carries a small, discreet link back to eventschedule.com in its bottom corner. That link is how the project grows, which keeps the software maintained for everyone.</p>
+                                    <p>Every public schedule page carries a small, discreet "Made with Event Schedule" link back to eventschedule.com at its foot. That link is how the project grows, which keeps the software maintained for everyone.</p>
                                 </div>
                             </div>
                         </div>
@@ -1411,7 +1422,7 @@
                     </div>
 
                     <figure class="sk-atsize" data-sk-loupe>
-                        <p class="sr-only">A mock of the bottom corner of a customer's public page: three events, and in the corner a small pill reading Event Schedule, drawn at the size it has on a real page.</p>
+                        <p class="sr-only">A mock of the bottom of a customer's public page: three events, then the foot of the page under a thin line, reading Privacy Policy and Made with Event Schedule, drawn at the size it has on a real page.</p>
                         <div class="sk-corner" aria-hidden="true">
                             <div class="sk-corner-in">
                                 <div class="sk-corner-head">
@@ -1434,10 +1445,10 @@
                                  On an operator's platform Role::creditChipReason() answers
                                  'saas' for every tenant, whatever its tier, so this corner is
                                  the truth for any customer. --}}
-                            <div class="sk-corner-foot"><span class="sk-chip" data-sk-chip><i>ES</i>Event Schedule</span></div>
+                            <div class="sk-corner-foot"><div class="sk-foot"><span>Privacy Policy</span><span class="sk-credit" data-sk-chip><i><b>E</b>S</i><span>Made with <b>Event Schedule</b></span></span></div></div>
                         </div>
                         <div class="sk-loupe" aria-hidden="true"><div data-sk-lens></div></div>
-                        <figcaption>Shown at actual size. That is the whole catch.<small>The corner of any customer's page. <span class="sk-by-pointer">Move the glass to check.</span><span class="sk-by-finger">Tap it to move the glass.</span></small></figcaption>
+                        <figcaption>Shown at actual size. That is the whole catch.<small>The foot of any customer's page. <span class="sk-by-pointer">Move the glass to check.</span><span class="sk-by-finger">Tap it to move the glass.</span></small></figcaption>
                     </figure>
                 </div>
             </div>
@@ -2234,7 +2245,7 @@
             ],
             [
                 'q' => 'How does the free white-label license work?',
-                'a' => 'Event Schedule is open source under the Attribution Assurance License (AAL). You can run it commercially at no cost as long as you keep the attribution, which appears as a small link in the corner of every public schedule page. There are no license fees, no revenue share, and no per-ticket fees.',
+                'a' => 'Event Schedule is open source under the Attribution Assurance License (AAL). You can run it commercially at no cost as long as you keep the attribution, which appears as a small "Made with Event Schedule" link at the foot of every public schedule page. There are no license fees, no revenue share, and no per-ticket fees.',
             ],
             [
                 'q' => 'Can I call my platform Event Schedule?',
@@ -2415,7 +2426,8 @@
                     var at = spot(chip);
                     var hw = glass.offsetWidth / 2;
                     var fx = at[0] + chip.offsetWidth / 2;
-                    put(fx, at[1] + chip.offsetHeight / 2, Math.min(fx, fig.offsetWidth - hw + 10), at[1] - glass.offsetHeight / 2 - 14);
+                    // Parked above the whole foot, so it hides neither the line nor the privacy link.
+                    put(fx, at[1] + chip.offsetHeight / 2, Math.min(fx, fig.offsetWidth - hw + 10), spot(chip.parentElement)[1] - glass.offsetHeight / 2 - 12);
                 };
                 var fit = function () {
                     copy.style.width = corner.offsetWidth + 'px';

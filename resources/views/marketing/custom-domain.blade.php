@@ -550,7 +550,7 @@
             ],
             [
                 'q' => 'Which plan includes custom domains?',
-                'a' => 'Custom domains are available on the Enterprise plan, which is '.plan_price($entMonthly).' a month. Free and Pro plans use the default eventschedule.com subdomain. You can upgrade at any time from your account settings. Removing the Event Schedule badge is a separate thing and starts on Pro.',
+                'a' => 'Custom domains are available on the Enterprise plan, which is '.plan_price($entMonthly).' a month. Free and Pro plans use the default eventschedule.com subdomain. You can upgrade at any time from your account settings. Removing the Event Schedule credit is a separate thing and starts on Pro.',
             ],
             [
                 'q' => 'How long does setup take, and what if it fails?',
@@ -1316,7 +1316,7 @@
                     <div class="es-tilt-inner es-plate-card relative flex h-full flex-col overflow-hidden p-7 lg:p-9">
                         <p class="es-plate-tag mb-4">The last badge</p>
                         <h3 class="es-plate-ink mb-3 text-2xl font-bold lg:text-3xl">Take our name off the page too</h3>
-                        <p class="es-plate-muted mb-6 text-lg leading-relaxed">The domain handles the address bar. Two more settings handle what is inside the frame: white label removes the Powered by badge, and custom CSS lets you finish the styling yourself. Both start on the Pro plan and are included with Enterprise.</p>
+                        <p class="es-plate-muted mb-6 text-lg leading-relaxed">The domain handles the address bar. Two more settings handle what is inside the frame: white label removes the "Made with Event Schedule" credit, and custom CSS lets you finish the styling yourself. Both start on the Pro plan and are included with Enterprise.</p>
                         <div class="mt-auto flex flex-wrap gap-4">
                             <a href="{{ marketing_url('/features/white-label') }}" class="es-plate-link inline-flex items-center gap-1.5 font-medium hover:underline">
                                 White label
@@ -1368,7 +1368,7 @@
                     </div>
 
                     <p class="mt-10 text-center text-sm text-gray-400" data-reveal>
-                        Removing the Powered by badge starts on Pro at {{ plan_price($proMonthly) }} a month.
+                        Removing the "Made with Event Schedule" credit starts on Pro at {{ plan_price($proMonthly) }} a month.
                         <a href="{{ marketing_url('/pricing') }}" class="es-plate-lit font-medium hover:underline">Compare the plans</a>
                     </p>
                 </div>

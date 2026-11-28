@@ -375,6 +375,9 @@
     .gk-create { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 1.25rem; padding: 1.125rem 1rem; border: 1px solid var(--gk-line); }
     @media (min-width: 40rem) { .gk-create { padding: 1.375rem 1.5rem; } }
     .gk-create-mark { display: inline-grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #06121a; color: #5cc4fb; color: oklch(0.8 0.15 240); font-size: .8125rem; font-weight: 800; letter-spacing: .02em; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+    {{-- An operator's own logo in the mark's place: any shape, whole. No display of its own, which
+         the two theme classes on it decide. --}}
+    .gk-create-logo { flex: none; width: auto; height: 2.25rem; max-width: 9rem; object-fit: contain; }
     {{-- 12rem, not more: beside the 2.75rem mark it fits a 360px phone, where 18rem left the
          mark alone on a row of its own. --}}
     .gk-create-text { display: grid; gap: .25rem; flex: 1 1 12rem; min-width: 0; }

@@ -43,7 +43,7 @@ class GuestBrandingTest extends TestCase
 
     private const CHIP_GRANTED = 'utm_source=granted-plan';
 
-    /** The card in the column beside an event's details. */
+    /** The card at the foot of an event's page. */
     private const CARD = 'Running an event of your own?';
 
     /** @param  'nexus'|'saas'|'selfhost'  $mode */
@@ -335,6 +335,68 @@ class GuestBrandingTest extends TestCase
         $content = $this->get('/'.$role->subdomain.'/'.$event->slug)->assertOk()->getContent();
 
         $this->assertStringNotContainsString(self::CARD, $content);
+    }
+
+    /** The card, from its opening tag to its button. */
+    private function card(Role $role): string
+    {
+        $event = $this->createEvent($role, ['name' => 'Card Night']);
+        $html = $this->get($this->guestEventUrl($role, $event))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<div id="gp-create-your-own".*?<\/a>/s', $html, $m));
+
+        return $m[0];
+    }
+
+    public function test_the_event_cards_mark_is_whose_sign_up_it_opens(): void
+    {
+        $role = $this->freeRole();
+        $bundled = ['app.logo_dark' => '/images/dark_logo.png', 'app.logo_light' => '/images/light_logo.png'];
+
+        // Ours on eventschedule.com, whatever the logo settings say.
+        $this->deploy('nexus');
+        config($bundled);
+        $this->assertStringContainsString('class="gk-create-mark">ES</span>', $this->card($role));
+
+        // An operator's platform that set no logo: the bundled files are OUR logo, so none.
+        $this->deploy('saas');
+        $card = $this->card($role);
+        $this->assertStringNotContainsString('gk-create-mark', $card);
+        $this->assertStringNotContainsString('<img', $card);
+
+        config(['app.logo_dark' => '', 'app.logo_light' => null]);
+        $this->assertStringNotContainsString('<img', $this->card($role));
+
+        // Their own, each on the page it was drawn for.
+        config(['app.logo_dark' => '/images/operator-dark.png', 'app.logo_light' => 'https://cdn.example.com/operator-light.png']);
+        $card = $this->card($role);
+        $this->assertStringNotContainsString('gk-create-mark', $card);
+        $this->assertStringContainsString('images/operator-dark.png" alt="'.e(config('app.name')).'" class="gk-create-logo dark:hidden"', $card);
+        $this->assertStringContainsString('src="https://cdn.example.com/operator-light.png" alt="'.e(config('app.name')).'" class="gk-create-logo hidden dark:block"', $card);
+
+        // One set and the other still ours: never ours in the other theme.
+        config(['app.logo_light' => '/images/light_logo.png']);
+        $card = $this->card($role);
+        $this->assertSame(1, substr_count($card, '<img'));
+        $this->assertStringNotContainsString('light_logo', $card);
+    }
+
+    public function test_the_credit_reads_the_same_wherever_it_is_owed(): void
+    {
+        $this->deploy('nexus');
+        $role = $this->freeRole();
+        $event = $this->createEvent($role, ['name' => 'Credit Night']);
+        $made = '<span>Made with <b class="es-foot-name">Event Schedule</b></span>';
+
+        $this->assertStringContainsString($made, $this->guestPage($role));
+        $this->assertStringContainsString($made, $this->get($this->guestEventUrl($role, $event).'?embed=true&view=event')->assertOk()->getContent(), 'an event inside an embedded calendar');
+
+        // Printed by one component, so a layout cannot draw a credit of its own again.
+        foreach (['app-guest', 'auth'] as $layout) {
+            $source = file_get_contents(resource_path('views/layouts/'.$layout.'.blade.php'));
+            $this->assertStringContainsString('<x-guest.credit ', $source, $layout);
+            $this->assertStringNotContainsString('>Event Schedule</span>', $source, $layout);
+            $this->assertStringNotContainsString('>ES</span>', $source, $layout);
+        }
     }
 
     public function test_selfhost_never_shows_the_event_card(): void

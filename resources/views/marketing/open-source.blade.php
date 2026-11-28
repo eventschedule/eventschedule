@@ -890,7 +890,7 @@
             ['Custom domain', 'ent', '', 'The install is your domain'],
             ['Team members on one schedule', 'ent', 'Up to five', 'No cap'],
             ['Newsletter sends', null, '10, 100 or 1,000 emails a month, each recipient counting as one', 'No monthly cap'],
-            ['The "Powered by" credit', 'pro', 'Removed', 'Gone, but one small licence credit stays on public pages'],
+            ['Event Schedule branding', 'pro', 'Removed', 'Gone, but one small licence credit stays at the foot of public pages'],
             ['Daily import from a list of event URLs', null, 'Not available', 'Selfhost only'],
             ['AI parsing and translation', null, 'Our key, with a daily cap per plan', 'Your own Gemini or OpenAI key, no daily cap'],
         ];
@@ -1477,7 +1477,7 @@
                     ['Publish my own fork of the source?', 'cond', 'Yes, as long as the fork prominently displays the licence text (condition 1). That holds for the whole code or any part of it, changed or not.'],
                     ['Ship it inside a packaged product or appliance?', 'cond', 'Yes, with two things attached (condition 2): the licence text in the product\'s documentation, and the author\'s name, "Event Schedule" and the project URL shown each time the program launches.'],
                     ['Use the Event Schedule name to promote my fork?', 'no', 'Not without written permission. Condition 3 says neither the author\'s name nor any trademark may be used to endorse or promote a product derived from the code unless that permission was given first.'],
-                    ['Take the credit off the public pages?', 'no', 'Not on a selfhosted install: the credit is how the project reads its attribution condition, and no setting there removes it. Embedded calendar views do not carry it.'],
+                    ['Take the credit off the public pages?', 'no', 'Not on a selfhosted install: the credit is how the project reads its attribution condition, and no setting there removes it. An embedded calendar does not carry it; an event opened inside one ends with it.'],
                     ['Hold the authors responsible if something breaks?', 'no', 'No. The software comes "as is", with no warranty and no liability for damages, lost data or lost profits. Condition 4 also leaves you answerable for the rules of whoever runs the equipment you use, the licences of other software you combine with it, and local law, export and encryption rules included.'],
                 ];
                 $caseTags = ['yes' => ['Yes', 'is-yours'], 'cond' => ['Yes, with the notice', 'is-pro'], 'no' => ['No', 'is-ent']];

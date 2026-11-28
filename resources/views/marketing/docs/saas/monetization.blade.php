@@ -47,7 +47,7 @@
         <p>
             Paid schedules never carry either, so removing ads becomes a concrete reason for your
             customers to upgrade, alongside removing the <strong>Create your own</strong> card that
-            promotes your own marketing site to their visitors.
+            invites their visitors to sign up on your platform.
         </p>
         <p>
             A third earner, the <a href="#accommodation" class="doc-link">accommodation affiliate</a>,
@@ -89,7 +89,7 @@
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">One credit is not an upsell</div>
-            <p>The small "Event Schedule" chip in the corner of public pages is the Attribution
+            <p>The small "Made with Event Schedule" credit at the foot of public pages is the Attribution
             Assurance License credit, and on any install other than eventschedule.com it stays on
             every schedule, free and paid. Do not sell its removal as a paid feature: there is no
             setting that takes it off, and upgrading a customer does not either. Say so on your own pricing page before a customer finds it.</p>

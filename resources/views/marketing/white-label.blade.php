@@ -22,23 +22,24 @@
            For white-label "The Blank Slate" styles.
 
            CONCEPT: an engraved slate plate. Everything on your public
-           page is yours except one small chip in its bottom corner,
-           which carries our name. White-label is not a decoration you
+           page is yours except one small credit at its foot, which
+           carries our name. White-label is not a decoration you
            add, it is a SUBTRACTION - the maker's mark comes off the
            plate and the space is left blank. The blank is the product,
            so the page renders the blank at full size rather than
            hiding it.
 
            THE DEVICE IS THE PLATE PAIR plus THE REGISTER. Two identical
-           slate plates sit in the hero: the free one carries our chip in
-           the corner of its foot, the white-labeled one carries the same
-           recess, empty. Then a real <table> audits every surface where
+           slate plates sit in the hero: the free one carries our credit at
+           the end of its foot, the white-labeled one carries the same
+           foot without it. Then a real <table> audits every surface where
            our name can appear on something of yours, and what happens
            to each. That table is the argument: the feature is a finite,
            enumerable list, not a vibe.
 
            EVERY ROW IS CODE-CHECKED:
-             - The corner chip: layouts/app-guest.blade.php, gated on
+             - The credit at the foot ("Made with Event Schedule", beside
+               the privacy link): layouts/app-guest.blade.php, gated on
                Role::creditChipReason(), which answers 'free_plan' on
                the nexus wherever $role->showBranding() is true. The
                nexus has run no footer strip since 2026-09-11, and the
@@ -56,8 +57,8 @@
                not. So BOTH embed snippets need re-copying; an earlier
                draft of this page claimed only the calendar one did.
              - The event-page card: event/show-guest.blade.php renders
-               messages.create_your_own_event_schedule when
-               $role->showBranding() - the same fact as the chip, so
+               messages.create_own_title, under both columns, when
+               $role->showBranding() - the same fact as the credit, so
                all seven rows now key off one tier (row 1 adds one
                exception, the granted plan). It used to read
                `! $event->isPro()`, which asked about every schedule on
@@ -75,7 +76,9 @@
            breadcrumb rooted on another domain is discarded anyway. The
            <title> and og:site_name both carry the schedule's own name
            on every plan and every install; see
-           AppGuestLayout::guestTitle(). Then the credit chip, whose
+           AppGuestLayout::guestTitle(). The foot keeps its privacy link,
+           which opens OUR policy here (policy_url()), and section 03's
+           closing line and the FAQ say so. Then the credit, whose
            cases live in Role::creditChipReason(). On the nexus it is
            register row 1 ('free_plan'), and the one plan above free
            that keeps it is an admin-granted Enterprise plan
@@ -322,8 +325,8 @@
         .es-slate2-etch { color: #b0b8bf; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
 
         /* The foot: a recess cut into the plate. On a free schedule our
-           chip sits in its corner; with white-label on it holds nothing,
-           at the same height, which is the whole point of the page. */
+           credit sits in its corner; with white-label on that corner holds
+           nothing, at the same height, which is the whole point of the page. */
         .es-slate2-foot {
             display: flex;
             align-items: center;
@@ -359,28 +362,46 @@
             text-overflow: ellipsis;
         }
 
-        /* The real credit chip, reproduced - on the hero's free plate and
-           in section 03. The mark keeps its true brand gradient; it is a
-           logo, not a page accent. */
-        .es-slate2-chip {
-            display: inline-flex;
+        /* The real foot of a guest page (.es-foot in partials/guest-stage-styles), in its dark
+           inks: a hairline, the privacy policy at its start and, where it is owed, the credit at
+           its end - on the hero's plates, and the credit alone in section 03. The mark keeps its
+           own white disc and blue E; it is a logo, not a page accent. */
+        .es-slate2-footrow {
+            display: flex;
+            width: 100%;
             align-items: center;
-            gap: 0.4rem;
+            justify-content: space-between;
+            gap: 1rem;
+            margin: 0 1.25rem;
+            min-height: 3.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            font-size: 0.78rem;
+            color: #c3cad0;
+            white-space: nowrap;
+        }
+        /* Where a plate is too narrow for the row, the two stand on lines of their own, centred,
+           as on a phone's guest page. Both plates keep one height. */
+        @media (max-width: 47.99rem) {
+            .es-slate2-foot:has(.es-slate2-footrow) { min-height: 6.25rem; align-items: flex-start; padding-top: 0.625rem; }
+            .es-slate2-footrow { flex-direction: column; justify-content: flex-start; gap: 0.75rem; padding: 1rem 0; }
+        }
+        .es-slate2-credit { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: #c3cad0; white-space: nowrap; }
+        .es-slate2-credit > span > b { font-weight: 600; color: #f4f6f8; }
+        .es-slate2-credit-mark {
+            display: inline-flex;
+            flex: none;
+            align-items: center;
+            justify-content: center;
+            width: 1.375rem;
+            height: 1.375rem;
             border-radius: 999px;
-            background-color: #f2f4f6;
-            padding: 0.35rem 0.7rem;
-            font-size: 0.72rem;
-            font-weight: 500;
-            color: #4b5158;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.07);
+            background-color: #fff;
+            font-size: 0.5625rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #1f2937;
         }
-        .es-slate2-chip-mark {
-            display: inline-block;
-            width: 1rem;
-            height: 1rem;
-            border-radius: 5px;
-            background-image: linear-gradient(135deg, #4E81FA, #22D3EE);
-        }
+        .es-slate2-credit-mark b { font-weight: inherit; color: #2563eb; }
 
         /* Browser tab mock, for the one string that does not come off. */
         .es-slate2-tabbar {
@@ -548,14 +569,14 @@
                 'label'     => 'Free plan',
                 'plan'      => 'Free',
                 'planClass' => 'es-slate2-plan es-slate2-plan-free',
-                'note'      => 'The chip in the corner is ours. The schedule above it is already yours.',
+                'note'      => 'The credit at the foot is ours. The schedule above it is already yours.',
             ],
             [
                 'branded'   => false,
                 'label'     => 'White-label on',
                 'plan'      => 'Pro',
                 'planClass' => 'es-slate2-plan es-slate2-plan-pro',
-                'note'      => 'The same corner, left blank. Nothing replaces it and nothing takes its place.',
+                'note'      => 'The same foot without it. Nothing replaces it and nothing takes its place.',
             ],
         ];
 
@@ -563,22 +584,22 @@
         // see the header comment for the file each one lives in.
         $register = [
             [
-                'surface' => 'The corner of your public schedule',
-                'free'    => 'A small "Event Schedule" chip in the bottom corner of your public pages, linking to eventschedule.com.',
+                'surface' => 'The foot of your public pages',
+                'free'    => 'A small "Made with Event Schedule" credit at the foot of every public page, beside the privacy link, linking to eventschedule.com.',
                 'pill'    => 'Removed',
-                'after'   => 'The chip goes, and the page ends where your last event ends. Only a plan an admin granted by hand keeps it; see What stays.',
+                'after'   => 'The credit goes and the privacy link stays. Only a plan an admin granted by hand keeps the credit; see What stays.',
             ],
             [
                 'surface' => 'The card on your public event pages',
-                'free'    => 'A panel headed "Create your own event schedule!" with a Create Schedule button, in the column beside your event details.',
+                'free'    => 'A panel reading "Running an event of your own?" with a Create schedule button, at the foot of the event page.',
                 'pill'    => 'Removed',
-                'after'   => 'The panel is not rendered and your own details take the space.',
+                'after'   => 'The panel is not rendered, and nothing takes its place.',
             ],
             [
                 'surface' => 'The calendar embed you paste on your own site',
-                'free'    => 'The snippet ships with a small "Powered by Event Schedule" line under the iframe.',
+                'free'    => 'The snippet ships with a small "Powered by Event Schedule" line under the iframe, and an event a visitor opens from the calendar ends with the same credit as your pages.',
                 'pill'    => 'Not in the snippet',
-                'after'   => 'Copy the snippet again and that line is simply not in it.',
+                'after'   => 'The credit goes on its own. Copy the snippet again and the line is simply not in it.',
             ],
             [
                 'surface' => 'The ticket widget on your own site',
@@ -609,11 +630,11 @@
         $faqs = [
             [
                 'q' => 'How do I remove Event Schedule branding?',
-                'a' => 'Upgrade the schedule to Pro or Enterprise. There is no switch to find afterwards: the check reads the plan itself, so the chip in the corner of your page is gone as soon as the plan is active, on every surface at once.',
+                'a' => 'Upgrade the schedule to Pro or Enterprise. There is no switch to find afterwards: the check reads the plan itself, so the credit at the foot of your pages is gone as soon as the plan is active, on every surface at once.',
             ],
             [
                 'q' => 'Is there a free way to remove the branding?',
-                'a' => 'Not on eventschedule.com: the branding follows the plan, and the free plan carries it. The free route is to selfhost. Event Schedule is open source, and every schedule on an install of your own behaves like a paid one, with no card beside your events, no line under your embeds or in your newsletters, and no ads. The small credit chip in the corner of the public pages stays even there, because the licence asks for it in return for the software.',
+                'a' => 'Not on eventschedule.com: the branding follows the plan, and the free plan carries it. The free route is to selfhost. Event Schedule is open source, and every schedule on an install of your own behaves like a paid one, with no card on your event pages, no line under your embeds or in your newsletters, and no ads. The small "Made with Event Schedule" credit at the foot of the public pages stays even there, because the licence asks for it in return for the software.',
             ],
             [
                 'q' => 'If I run two schedules, do I upgrade both?',
@@ -621,11 +642,11 @@
             ],
             [
                 'q' => 'What exactly is removed?',
-                'a' => 'Seven surfaces: the small "Event Schedule" chip in the corner of your public schedule; the "Create your own event schedule!" card beside your event details; the "Powered by Event Schedule" line in the calendar embed snippet; the same line on the embedded ticket widget, which carries it twice, once inside the widget and once in the snippet; the line in the footer of the newsletters you send; the Event Schedule tab icon, which your own logo replaces; and ads or promotions, which never appear above the free tier.',
+                'a' => 'Seven surfaces: the small "Made with Event Schedule" credit at the foot of your public pages; the "Running an event of your own?" card at the foot of your event pages; the "Powered by Event Schedule" line in the calendar embed snippet; the same line on the embedded ticket widget, which carries it twice, once inside the widget and once in the snippet; the line in the footer of the newsletters you send; the Event Schedule tab icon, which your own logo replaces; and ads or promotions, which never appear above the free tier.',
             ],
             [
                 'q' => 'Is anything left?',
-                'a' => 'On a schedule hosted here, one line in the page head, and on one kind of plan the chip in the corner. First, the head: the breadcrumb data still names eventschedule.com as the site root. The title in the browser tab and the site name in a shared link preview both read your schedule\'s name on every plan, free included, the picture on that preview is one uploaded for the page - the event\'s flyer, a photo of its act or venue, or your own header, logo or background - or, failing that, whatever your page already shows, never one of ours, and the tab icon becomes your logo on Pro. Point a custom domain at the schedule and the breadcrumb roots at your own domain too, which leaves the head with nothing of ours in it. Second, if an admin granted your Enterprise plan by hand rather than you buying it, the small Event Schedule chip a free schedule carries stays in the corner of your public pages; customers who pay through Stripe lose it, and so do plans earned through the referral programme. '.($walletLive ? 'Two more things are not on your page at all: every event graphic made here carries a small eventschedule.com credit in its corner, whatever the plan, and a Google Wallet pass shows our logo if you have not uploaded one of your own.' : 'One more thing is not on your page at all: every event graphic made here carries a small eventschedule.com credit in its corner, whatever the plan.').' On any install that is not eventschedule.com the chip is the normal case rather than an exception, on every plan - see the two selfhost questions further down.',
+                'a' => 'On a schedule hosted here, one line in the page head, the privacy link at the foot, and on one kind of plan the credit beside it. First, the head: the breadcrumb data still names eventschedule.com as the site root. The title in the browser tab and the site name in a shared link preview both read your schedule\'s name on every plan, free included, the picture on that preview is one uploaded for the page - the event\'s flyer, a photo of its act or venue, or your own header, logo or background - or, failing that, whatever your page already shows, never one of ours, and the tab icon becomes your logo on Pro. Point a custom domain at the schedule and the breadcrumb roots at your own domain too, which leaves the head with nothing of ours in it. Second, the Privacy Policy link at the foot of every page opens our policy, on every plan, because we are the ones hosting the page. Third, if an admin granted your Enterprise plan by hand rather than you buying it, the small "Made with Event Schedule" credit a free schedule carries stays at the foot of your public pages; customers who pay through Stripe lose it, and so do plans earned through the referral programme. '.($walletLive ? 'Two more things are not on your page at all: every event graphic made here carries a small eventschedule.com credit in its corner, whatever the plan, and a Google Wallet pass shows our logo if you have not uploaded one of your own.' : 'One more thing is not on your page at all: every event graphic made here carries a small eventschedule.com credit in its corner, whatever the plan.').' On any install that is not eventschedule.com the credit is the normal case rather than an exception, on every plan - see the two selfhost questions further down.',
             ],
             [
                 'q' => 'Do I need to change my embed after upgrading?',
@@ -641,11 +662,11 @@
             ],
             [
                 'q' => 'Is white labeling available on selfhosted installations?',
-                'a' => 'Yes, with one exception, and it is a small one. Every schedule on a selfhosted install behaves like a paid one, so there is nothing to buy: no card beside your events, no line in either embed snippet or in your newsletters, and no ads. What stays is the small "Event Schedule" chip in the corner of your public pages, the same one a free schedule carries here. Event Schedule is given away under the Attribution Assurance License, which asks for the credit in return, so that one is not a plan you can upgrade past.',
+                'a' => 'Yes, with one exception, and it is a small one. Every schedule on a selfhosted install behaves like a paid one, so there is nothing to buy: no card on your event pages, no line in either embed snippet or in your newsletters, and no ads. What stays is the small "Made with Event Schedule" credit at the foot of your public pages, the same one a free schedule carries here. Event Schedule is given away under the Attribution Assurance License, which asks for the credit in return, so that one is not a plan you can upgrade past.',
             ],
             [
                 'q' => 'I run my own platform on this software. Are my customers white-labeled?',
-                'a' => 'Nearly. Your paid tiers lose everything a paid schedule here loses except one thing: the small corner credit, which stays on every tier, the ones you charge for included. The licence asks for the attribution from whoever redistributes the software, and your customer\'s subscription is an arrangement between the two of you, so upgrading them is not ours to be paid by. Your free tier carries the same chip, as a free schedule here does. The chip itself is small, it links to us rather than to anything of yours, and it is the whole of what running the platform for free costs you.',
+                'a' => 'Nearly. Your paid tiers lose everything a paid schedule here loses except one thing: the small credit at the foot of the page, which stays on every tier, the ones you charge for included. The licence asks for the attribution from whoever redistributes the software, and your customer\'s subscription is an arrangement between the two of you, so upgrading them is not ours to be paid by. Your free tier carries the same credit, as a free schedule here does. The credit itself is small, it links to us rather than to anything of yours, and it is the whole of what running the platform for free costs you.',
             ],
             [
                 'q' => 'Can I put my own branding in the space?',
@@ -690,13 +711,13 @@
                 <h1 class="es-balance mb-7 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl">
                     <x-marketing.hero-eyebrow class="block es-slate2-tag es-fade-up es-d-1 mb-5">Remove Event Schedule branding</x-marketing.hero-eyebrow>
                     <span class="es-mask"><span class="es-mask-line">White label takes off</span></span>
-                    <span class="es-mask es-mask-2"><span class="es-mask-line">the <span class="es-slate2-grad">one chip</span> in the corner.</span></span>
+                    <span class="es-mask es-mask-2"><span class="es-mask-line">the <span class="es-slate2-grad">one credit</span> at the foot.</span></span>
                 </h1>
 
                 <p class="es-slate2-muted es-fade-up es-d-2 mx-auto mb-9 max-w-2xl text-lg sm:text-xl">
-                    On the free plan, a small "Event Schedule" chip sits in the corner of your public
+                    On the free plan, a small "Made with Event Schedule" credit sits at the foot of your public
                     pages. White-label takes it off, along with the six other surfaces in the register
-                    below, the moment the plan is active. There is nothing to switch on.
+                    below, the moment the plan is active. Nothing to switch on.
                 </p>
 
                 <div class="es-fade-up es-d-3 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -712,8 +733,8 @@
             </div>
 
             <!-- The plate pair. Identical slate, identical content,
-                 identical foot height. One foot carries our chip in its
-                 corner and one carries nothing. -->
+                 identical foot height. One foot carries our credit in its
+                 corner and the other leaves that corner empty. -->
             <div class="es-fade-up es-d-4 mt-14 grid gap-5 sm:grid-cols-2" data-reveal>
                 @foreach ($plates as $plate)
                     @php $branded = $plate['branded']; @endphp
@@ -744,16 +765,18 @@
                             </div>
 
                             <div @class(['es-slate2-foot', 'relative', 'es-slate2-blank' => ! $branded])>
-                                @if ($branded)
-                                    {{-- The real chip as layouts/app-guest.blade.php renders it on a
-                                         free schedule here ('free_plan'), in the page's end corner. --}}
-                                    <div class="flex w-full justify-end px-4">
-                                        <span class="es-slate2-chip">
-                                            <span class="es-slate2-chip-mark" aria-hidden="true"></span>
-                                            <span>Event Schedule</span>
+                                {{-- The real foot as layouts/app-guest.blade.php renders it: the
+                                     privacy link on every plan, and on a free schedule here
+                                     ('free_plan') the credit in the page's end corner. --}}
+                                <div class="es-slate2-footrow">
+                                    <span>Privacy Policy</span>
+                                    @if ($branded)
+                                        <span class="es-slate2-credit">
+                                            <span class="es-slate2-credit-mark" aria-hidden="true"><span><b>E</b>S</span></span>
+                                            <span>Made with <b>Event Schedule</b></span>
                                         </span>
-                                    </div>
-                                @endif
+                                    @endif
+                                </div>
                             </div>
                         </div>
 
@@ -824,11 +847,11 @@
                 <p class="es-slate2-muted text-sm" data-reveal>
                     <span class="es-slate2-ink font-semibold">One decision, seven rows:</span> all
                     seven key off one fact, whether this schedule's plan tier is free. The one
-                    refinement is on the first row: a plan an admin granted by hand keeps the chip.
+                    refinement is on the first row: a plan an admin granted by hand keeps the credit.
                     No row reads a second schedule - a curator
                     page answers for itself, whoever else is on the bill. So does the page the app
                     makes for an act or venue you list who is not on Event Schedule yet: it is a free
-                    schedule of its own, so it carries the chip until the person it names claims it
+                    schedule of its own, so it carries the credit until the person it names claims it
                     and upgrades. Event Schedule is
                     <a href="{{ marketing_url('/open-source') }}" class="es-slate2-accent font-medium underline">open source</a>,
                     so you can go and read the checks rather than take our word for them.
@@ -858,8 +881,8 @@
                     <ul class="space-y-4" data-reveal-group="90">
                         @foreach ([
                             ['It is the plan, not a checkbox', 'Nothing to find, nothing to save, nothing to get wrong on one page and right on another.'],
-                            ['The surfaces move together', 'The corner chip, the event-page card, both embeds, the newsletter, the tab icon and the ad slot all read the plan rather than a saved preference.'],
-                            ['It follows the plan both ways', 'Let a plan lapse and the chip comes back. Renew and it goes again. We would rather say so than have you find out.'],
+                            ['The surfaces move together', 'The credit at the foot, the event-page card, both embeds, the newsletter, the tab icon and the ad slot all read the plan rather than a saved preference.'],
+                            ['It follows the plan both ways', 'Let a plan lapse and the credit comes back. Renew and it goes again. We would rather say so than have you find out.'],
                         ] as [$t, $d])
                             <li class="flex items-start gap-3" data-reveal>
                                 <svg aria-hidden="true" class="es-slate2-accent mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
@@ -946,7 +969,7 @@
                     <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                         A page selling white-label that promises "no trace anywhere" gets found out on
                         the first afternoon. On a schedule you run here, one line of metadata stays in
-                        the page head, and one kind of plan keeps the chip in the corner. {{ $walletLive ? 'Two more are' : 'One more is' }} not on your page at all.
+                        the page head, and one kind of plan keeps the credit at the foot. {{ $walletLive ? 'Two more are' : 'One more is' }} not on your page at all.
                         Here are all {{ $walletLive ? 'four' : 'three' }}, and then what changes if you run the software yourself
                         instead, or point a domain of your own at it.
                     </p>
@@ -991,15 +1014,15 @@
                         </div>
 
                         <div class="mb-5 flex justify-end" aria-hidden="true">
-                            <span class="es-slate2-chip">
-                                <span class="es-slate2-chip-mark"></span>
-                                <span>Event Schedule</span>
+                            <span class="es-slate2-credit">
+                                <span class="es-slate2-credit-mark" aria-hidden="true"><span><b>E</b>S</span></span>
+                                <span>Made with <b>Event Schedule</b></span>
                             </span>
                         </div>
 
                         <p class="es-slate2-muted mt-auto text-sm">
                             If an admin granted your Enterprise plan by hand rather than you buying it,
-                            the chip from the first row of the register stays in the corner of your
+                            the credit from the first row of the register stays at the foot of your
                             public pages. Above the free plan that is the only way to keep it here:
                             customers paying through Stripe lose it, and so do plans earned through the
                             referral programme. A gift keeps its label.
@@ -1056,11 +1079,12 @@
                 </div>
 
                 <p class="es-slate2-muted mx-auto mt-8 max-w-2xl text-center text-sm" data-reveal>
-                    That is the end of the list for a schedule hosted here. Run the software somewhere
-                    else and the chip above stops being an exception: on any install that is not
+                    That is the end of the list for a schedule hosted here, beside the Privacy Policy
+                    link at the foot of every page, which opens our policy because we host the page.
+                    Run the software somewhere else and the credit above stops being an exception: on any install that is not
                     eventschedule.com, whether you selfhost for yourself or run a platform of your own
-                    for other people, it sits in the corner of the public pages. On a selfhost or a
-                    platform of your own, that is every page, whatever the schedule's plan. The licence puts the chip there rather than the plan, so there is
+                    for other people, it sits at the foot of the public pages. On a selfhost or a
+                    platform of your own, that is every page, whatever the schedule's plan. The licence puts the credit there rather than the plan, so there is
                     nothing to upgrade past - section 06 has the detail. One thing beside all of it: mail leaves our server
                     unless you point the schedule at your own SMTP settings, which any plan can do.
                     If any of it matters for your case,
@@ -1142,7 +1166,7 @@
                         <h3 class="es-slate2-ink mb-3 text-xl font-bold">A banner of your own</h3>
                         <p class="es-slate2-muted mb-3 text-sm">
                             Put your own announcement across the top of your guest pages. The top of
-                            the page becomes yours in the same way the corner stops being ours.
+                            the page becomes yours in the same way the foot stops naming us.
                         </p>
                         <p class="es-slate2-muted mb-5 text-sm">
                             Up to 500 characters, with Markdown for a link, on your schedule page and,
@@ -1213,7 +1237,7 @@
                             Taking our name off the page is Pro. Serving the page from your own domain
                             is Enterprise, and the two are independent: a white-labeled schedule can
                             still sit on a subdomain, and a custom domain on its own would not remove
-                            the chip in the corner.
+                            the credit at the foot.
                         </p>
 
                         <div class="mt-auto grid gap-3 sm:grid-cols-2">
@@ -1283,7 +1307,7 @@
                         'plan' => 'Selfhost',
                         'planClass' => 'es-slate2-plan es-slate2-plan-free',
                         'title' => 'A platform of your own to sell',
-                        'body' => 'This one is the software itself, run under your brand for other organizers: your sign-up page, your prices, your Stripe account, many schedules. Event Schedule is open source and runs that way on your own servers. The corner credit stays on every page of it, as section 06 explains.',
+                        'body' => 'This one is the software itself, run under your brand for other organizers: your sign-up page, your prices, your Stripe account, many schedules. Event Schedule is open source and runs that way on your own servers. The credit at the foot stays on every page of it, as section 06 explains.',
                         'pick' => 'Pick it when you are an agency, a network or a ticketing business that will charge other people for schedules.',
                         'href' => marketing_url('/saas'),
                         'link' => 'White-label ticketing platform',
@@ -1329,7 +1353,7 @@
                 </h2>
                 <p class="es-slate2-muted text-lg" data-reveal style="--reveal-delay: 0.15s;">
                     A selfhosted installation is white-labeled by default. There is no plan to buy,
-                    and every schedule on it behaves like a paid one, bar one thing: the corner chip
+                    and every schedule on it behaves like a paid one, bar one thing: the credit at the foot that
                     a free schedule carries here stays, because the licence asks for it. Turn the
                     install into a platform for other people and it stays on every schedule there,
                     free and paid alike.
@@ -1341,8 +1365,8 @@
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="100">
                 @foreach ([
                     ['Six of the seven, gone','The branding check answers no on a single-tenant install, so the event-page card, both embed lines, the newsletter line and ads are never rendered in the first place, and an uploaded logo takes over the tab icon.', ''],
-                    ['The seventh: one credit, one corner', 'The first row of the register is the one that stays: the same small "Event Schedule" chip a free schedule carries here sits in the corner of your public pages. It is the Attribution Assurance License credit - the licence gives you the whole application and asks for the mention in return - so it is not gated on a plan and there is no setting that removes it. Nothing else on the page, and nothing in your email or your embeds, carries our name.', ''],
-                    ['Running it for other people, one credit a page', 'Switch the same install into multi-tenant mode and every schedule on it carries that one corner chip, on your free tier and on every tier you charge for. The credit is owed by whoever redistributes the software, and what your customers pay you is between you and them.', ''],
+                    ['The seventh: one credit, at the foot', 'The first row of the register is the one that stays: the same small "Made with Event Schedule" credit a free schedule carries here sits at the foot of your public pages. It is the Attribution Assurance License credit - the licence gives you the whole application and asks for the mention in return - so it is not gated on a plan and there is no setting that removes it. Nothing else on the page and nothing in your email carries our name. An embedded calendar does not either; an event opened inside one ends with the same credit.', ''],
+                    ['Running it for other people, one credit a page', 'Switch the same install into multi-tenant mode and every schedule on it carries that one credit, on your free tier and on every tier you charge for. The credit is owed by whoever redistributes the software, and what your customers pay you is between you and them.', ''],
                     ['Every feature, not just this one', 'A selfhosted install resolves to the Enterprise tier throughout, so Custom CSS, custom labels and the banner come with it. The AI style generator is there too, but it calls an AI provider, so it stays hidden until you put your own API key in the environment file.', ''],
                     ['Your servers, your data', 'Run it on your own hardware for a client, a festival or a chain of rooms. The source is open, so the branding check and everything around it is there to read.', 'md:col-span-2'],
                 ] as [$t, $d, $span])
@@ -1381,7 +1405,7 @@
 
             <div class="grid gap-5 md:grid-cols-3" data-reveal-group="110">
                 @foreach ([
-                    ['01', 'Upgrade the schedule', 'Pro at '.plan_price($proMonthly).' a month, or Enterprise. The chip is gone on the next page load, with nothing else to do.'],
+                    ['01', 'Upgrade the schedule', 'Pro at '.plan_price($proMonthly).' a month, or Enterprise. The credit is gone on the next page load, with nothing else to do.'],
                     ['02', 'Re-copy your embed snippets', 'Only if you had already pasted one. Both snippets carry that line in your HTML, not ours. The widget footer inside the frame goes on its own.'],
                     ['03', 'Fill the space', 'Logo, colour, font and background are free. Custom labels, a banner and Custom CSS come with the same plan.'],
                 ] as [$n, $t, $d])
@@ -1473,7 +1497,7 @@
 
             <div class="grid gap-4 md:grid-cols-2" data-reveal-group="90">
                 @foreach ([
-                    ['Open it on a phone, signed out', 'Use a private window. Look at the corner of the schedule page, the column beside an event\'s details, and the icon in the tab. On Pro, with a logo uploaded, all three should be yours or empty.'],
+                    ['Open it on a phone, signed out', 'Use a private window. Look at the foot of the schedule page, the foot of an event\'s page, and the icon in the tab. On Pro, with a logo uploaded, neither foot names us and the icon is yours.'],
                     ['Share the link with yourself', 'Paste the schedule\'s address into a chat app. The preview should read your schedule\'s name and show a picture you uploaded. If the picture is not one you would choose, upload a header image for the schedule, or a flyer for an event\'s own page.'],
                     ['Put an email in your own inbox', 'Send yourself a test newsletter with Send a Test, and register for one of your own free events. Read the footer, and the From line at the top: that is the one your email settings decide.'],
                     ['Look at your own website', 'Open the page where you pasted the calendar or the ticket widget and look under each frame. A "Powered by" line there means the old snippet is still on the page.'],
@@ -1636,7 +1660,7 @@
                     </h2>
                     <p class="es-slate2-muted mx-auto mb-10 max-w-xl text-lg sm:text-xl">
                         Claim the schedule for nothing, style it for nothing, and pay {{ plan_price($proMonthly) }} a
-                        month when you want the chip in the corner gone.
+                        month when you want the credit at the foot gone.
                     </p>
 
                     <div class="mx-auto flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row">

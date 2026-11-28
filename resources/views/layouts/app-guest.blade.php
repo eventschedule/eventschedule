@@ -805,15 +805,6 @@
          eventschedule.com), and it used to sit against the bottom edge of the window there: the
          chip's own padding was the only room under it. --}}
     @if (! request()->embed && ! request()->graphic)
-    @php
-        // "Made with Event Schedule", the name in bold. The sentence is the visitor's language
-        // and can be reworded at /admin/translations, but the name is the license credit and not
-        // the operator's to drop (Role::creditChipTitle() says why), so wording without it falls
-        // back to the English.
-        $madeWith = e(__('messages.guest_made_with', ['app' => ':app']));
-        $madeWith = str_contains($madeWith, ':app') ? $madeWith : 'Made with :app';
-        $madeWith = str_replace(':app', '<b class="es-foot-name">Event Schedule</b>', $madeWith);
-    @endphp
     {{-- The foot of the page (the 2026-11 designs): one row under a hairline, in the page's own
          column. At its start the privacy policy that covers this page and the way back into the
          cookie banner (GDPR Art. 7(3): withdrawing consent must be as easy as giving it); at its
@@ -830,10 +821,7 @@
             </p>
             @if ($creditReason)
                 {{-- Per the AAL license, please do not remove the link to Event Schedule --}}
-                <a href="{{ $creditUrl }}" target="_blank" rel="noopener" title="{{ \App\Models\Role::creditChipTitle() }}" class="es-foot-credit">
-                    <span aria-hidden="true" class="es-foot-es"><b>E</b>S</span>
-                    <span>{!! $madeWith !!}</span>
-                </a>
+                <x-guest.credit :url="$creditUrl" />
             @endif
         </div>
     </nav>
@@ -841,15 +829,13 @@
 
     {{-- es-credit-chip on its own: an event shown inside an embedded calendar carries the credit as
          the event's own page does (the copied code's credit line is under the calendar, not under
-         an overlay), and has no privacy pill of its own. --}}
+         an overlay), in the same foot, and has no privacy link of its own. --}}
     @if (request()->embed && $embedEvent && $creditReason)
-    <div class="es-credit-chip flex justify-{{ $isRtl ? 'start' : 'end' }} p-4">
-        {{-- Per the AAL license, please do not remove the link to Event Schedule --}}
-        <a href="{{ $creditUrl }}" target="_blank" rel="noopener" title="{{ \App\Models\Role::creditChipTitle() }}"
-           class="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-600 shadow-sm ring-1 ring-black/5 backdrop-blur transition-colors hover:bg-white hover:text-gray-900 dark:bg-gray-900/80 dark:text-gray-300 dark:ring-white/10 dark:hover:bg-gray-900 dark:hover:text-white">
-            <span aria-hidden="true" class="flex h-4 w-4 items-center justify-center rounded-[5px] bg-gradient-to-br from-[#4E81FA] to-[#22D3EE] text-[8px] font-black leading-none text-white">ES</span>
-            <span>Event Schedule</span>
-        </a>
+    <div class="es-credit-chip es-foot-nav is-sheet pb-4">
+        <div class="es-foot es-foot-end">
+            {{-- Per the AAL license, please do not remove the link to Event Schedule --}}
+            <x-guest.credit :url="$creditUrl" />
+        </div>
     </div>
     @endif
 

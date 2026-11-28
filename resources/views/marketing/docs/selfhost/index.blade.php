@@ -152,7 +152,7 @@
                     </tr>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Attribution</span></td>
-                        <td>No "Powered by" footer, but every public schedule page keeps a small Event Schedule chip in the corner, which the license asks you to leave in place. Embedded views do not carry it.</td>
+                        <td>No "Powered by" lines, but every public page keeps a small "Made with Event Schedule" credit at its foot, which the license asks you to leave in place. An embedded calendar does not carry it; an event opened inside one ends with it.</td>
                         <td>Branding is removed on Pro and Enterprise</td>
                     </tr>
                 </tbody>
@@ -201,7 +201,7 @@
         </div>
 
         <p class="mt-6">
-            Event Schedule is released under the Attribution Assurance License, an OSI-approved licence adapted from the BSD licence, which is why the credit chip stays on a selfhosted install. The <a href="{{ route('marketing.open_source') }}" class="doc-link">open source page</a> links the repository, the releases and the license text.
+            Event Schedule is released under the Attribution Assurance License, an OSI-approved licence adapted from the BSD licence, which is why the credit stays on a selfhosted install. The <a href="{{ route('marketing.open_source') }}" class="doc-link">open source page</a> links the repository, the releases and the license text.
         </p>
     </section>
 </x-docs-page>

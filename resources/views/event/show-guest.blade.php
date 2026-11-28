@@ -2732,17 +2732,32 @@
          only with the card: empty, it was a blank 2.5rem at the end of every paid schedule's
          event page. --}}
     {{-- Create your own card. Keyed off THIS schedule's tier, the same fact that decides
-           the free-tier credit on eventschedule.com (the corner chip), so the two cannot
+           the free-tier credit on eventschedule.com (at the foot of the page), so the two cannot
            disagree. It used to read
            `! $event->isPro()`, which is true when any schedule on the bill is paid - so a
            free curator's page dropped this card while still carrying the free-tier credit. --}}
     @if ($role->showBranding() && ! $embedEvent)
     <div class="gk-event-foot">
-      {{-- Event Schedule's own ask, so in its colours (the credit pill's mark and blue, which
-           sits under it at the foot of the page), not the schedule's: the mark, a question and
-           one line, and the button beside them. --}}
+      {{-- The platform's own ask, not the schedule's: the mark, a question and one line, and the
+           button beside them. The mark is whose sign-up page the button opens: ours on
+           eventschedule.com; on an operator's platform their logo (APP_LOGO_DARK on a light page,
+           APP_LOGO_LIGHT on a dark one), or none where that is unset or still the bundled file,
+           which is our logo. The credit under it at the foot of the page is ours either way. --}}
+      @php
+          $ownLogo = fn (string $key, string $bundled) => ($path = trim((string) config('app.'.$key))) !== '' && ltrim($path, '/') !== $bundled ? asset(ltrim($path, '/')) : null;
+          $createLogoOnLight = config('app.is_nexus') ? null : $ownLogo('logo_dark', 'images/dark_logo.png');
+          $createLogoOnDark = config('app.is_nexus') ? null : $ownLogo('logo_light', 'images/light_logo.png');
+      @endphp
       <div id="gp-create-your-own" class="gk-panel gk-create {{ $role->isRtl() ? 'rtl' : '' }}">
+        @if (config('app.is_nexus'))
         <span aria-hidden="true" class="gk-create-mark">ES</span>
+        @endif
+        @if ($createLogoOnLight)
+        <img src="{{ $createLogoOnLight }}" alt="{{ config('app.name') }}" class="gk-create-logo dark:hidden" loading="lazy" decoding="async">
+        @endif
+        @if ($createLogoOnDark)
+        <img src="{{ $createLogoOnDark }}" alt="{{ config('app.name') }}" class="gk-create-logo hidden dark:block" loading="lazy" decoding="async">
+        @endif
         <div class="gk-create-text">
           <p class="gk-create-title">{{ __('messages.create_own_title') }}</p>
           <p class="gk-create-line">{{ __('messages.create_own_line') }}</p>

@@ -250,7 +250,7 @@
                 <tbody>
                     <tr>
                         <td><code class="doc-inline-code">/</code></td>
-                        <td>The logo in the admin portal's sidebar and on the sign-in pages, and the <strong>Create your own</strong> card on your free tier's event pages</td>
+                        <td>The logo in the admin portal's sidebar and on the sign-in pages</td>
                         <td>Your home page</td>
                     </tr>
                     <tr>
@@ -411,7 +411,7 @@
                     <tr>
                         <td><code class="doc-inline-code">APP_MARKETING_URL</code></td>
                         <td><code class="doc-inline-code">https://eventschedule.com</code></td>
-                        <td>Your own marketing site, and the base of every link the app builds to a page it does not serve itself: the <strong>Create your own</strong> card on your free tier's event pages, the logo in the admin portal's sidebar and on the sign-in pages, the <strong>Help</strong> button (<code class="doc-inline-code">/docs/...</code>), the <strong>Learn more</strong> and <strong>Compare plans</strong> links on upgrade prompts (<code class="doc-inline-code">/features/...</code>, <code class="doc-inline-code">/pricing</code>), and the privacy policy and terms (<code class="doc-inline-code">/privacy</code>, <code class="doc-inline-code">/terms-of-service</code>) until you <a href="#legal-pages" class="doc-link">publish your own</a>. Point it at your site rather than leaving the default, and have your site answer or redirect those paths (see <a href="#marketing-paths" class="doc-link">Addresses the App Links To</a>).</td>
+                        <td>Your own marketing site, and the base of every link the app builds to a page it does not serve itself: the logo in the admin portal's sidebar and on the sign-in pages, the <strong>Help</strong> button (<code class="doc-inline-code">/docs/...</code>), the <strong>Learn more</strong> and <strong>Compare plans</strong> links on upgrade prompts (<code class="doc-inline-code">/features/...</code>, <code class="doc-inline-code">/pricing</code>), and the privacy policy and terms (<code class="doc-inline-code">/privacy</code>, <code class="doc-inline-code">/terms-of-service</code>) until you <a href="#legal-pages" class="doc-link">publish your own</a>. Point it at your site rather than leaving the default, and have your site answer or redirect those paths (see <a href="#marketing-paths" class="doc-link">Addresses the App Links To</a>).</td>
                     </tr>
                 </tbody>
             </table>
@@ -443,7 +443,7 @@
                     <tr>
                         <td><code class="doc-inline-code">APP_LOGO_DARK</code></td>
                         <td><code class="doc-inline-code">/images/dark_logo.png</code></td>
-                        <td>Logo displayed on light backgrounds: the sign-in and sign-up pages, the first-run page that asks for a schedule type, the <strong>About</strong> dialog and the legal pages you write in the app, all in the light theme</td>
+                        <td>Logo displayed on light backgrounds: the sign-in and sign-up pages, the first-run page that asks for a schedule type, the <strong>About</strong> dialog and the legal pages you write in the app, all in the light theme, and the <strong>Create your own</strong> card on your free tier's event pages when they are light. Until you set a logo of your own, that card shows none.</td>
                     </tr>
                     <tr>
                         <td><code class="doc-inline-code">APP_LOGO_LIGHT</code></td>
@@ -479,9 +479,9 @@
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">One credit a page</div>
             <p>Your sender name, logos and domain make the platform yours, and your free tier's
-            <strong>Create your own</strong> card points at your <code class="doc-inline-code">APP_MARKETING_URL</code>
-            rather than ours. One thing is not yours to repoint: a small "Event Schedule" chip in the
-            corner of every customer's public pages, on every plan. It is the
+            <strong>Create your own</strong> card opens your own platform's sign-up page
+            rather than ours. One thing is not yours to repoint: a small "Made with Event Schedule" credit at
+            the foot of every customer's public pages, on every plan. It is the
             attribution the <a href="https://github.com/eventschedule/eventschedule/blob/main/LICENSE" target="_blank" rel="noopener" class="doc-link">Attribution Assurance License</a>
             asks for in return for the software, so it links to eventschedule.com and
             <code class="doc-inline-code">APP_MARKETING_URL</code> does not change it, and neither does
@@ -961,7 +961,7 @@ www.yourdomain.com.  CNAME    yourdomain.com.
             <p>The demo account always has the address <code class="doc-inline-code">contact@eventschedule.com</code>, and its curator schedule is always <code class="doc-inline-code">simpsons</code>. If a real account already holds that address, or a real schedule that subdomain, the scheduler adopts it as the demo: every visitor to the demo host is signed in to that account, and each hourly reset deletes that schedule's events and sub-schedules. Once the demo exists both names are taken.</p>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The demo schedule is created on the Free plan like any other, so Pro-only screens stay locked and its public pages carry your free-tier footer. To show off paid features, open <strong>Manage &rarr; Schedules</strong> in the platform admin panel, press <strong>Edit</strong> on the <code class="doc-inline-code">simpsons</code> row, and under <strong>Plan</strong> set <strong>Plan Type</strong> and a <strong>Plan Expires</strong> date. Whatever its plan, it never shows ads or the accommodation map. Its description ends with a line that sends visitors to eventschedule.com.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The demo schedule is created on the Free plan like any other, so Pro-only screens stay locked and its event pages carry your free tier's <strong>Create your own</strong> card. To show off paid features, open <strong>Manage &rarr; Schedules</strong> in the platform admin panel, press <strong>Edit</strong> on the <code class="doc-inline-code">simpsons</code> row, and under <strong>Plan</strong> set <strong>Plan Type</strong> and a <strong>Plan Expires</strong> date. Whatever its plan, it never shows ads or the accommodation map. Its description ends with a line that sends visitors to eventschedule.com.</p>
     </section>
 
     {{-- Scheduler and queue --}}

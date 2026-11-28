@@ -62,7 +62,7 @@ Enterprise Stripe subscription.
 
 | Surface | nexus free | nexus paid | nexus Ent *admin-granted* | SaaS free | SaaS paid | selfhost (any tier) |
 |---|---|---|---|---|---|---|
-| Corner credit chip | yes, `utm_source=free-plan` | -- | yes, `utm_source=granted-plan` | yes, `utm_source=saas` | yes, `utm_source=saas` | yes, `utm_source=selfhost` |
+| Page credit, "Made with Event Schedule" at the foot ("the chip" in these notes) | yes, `utm_source=free-plan` | -- | yes, `utm_source=granted-plan` | yes, `utm_source=saas` | yes, `utm_source=saas` | yes, `utm_source=selfhost` |
 | Event-page "Create your own" card | yes | -- | -- | yes | -- | -- |
 | Ads / promo slot | -- (nexus is ad-free) | -- | -- | yes, if the operator enabled ads | -- | -- |
 | Calendar embed, inside the iframe | -- | -- | -- | -- | -- | -- |
@@ -91,8 +91,8 @@ the head, and `servesOnCustomDomain()` removes that one too.
 
 | Surface | File | Gate |
 |---|---|---|
-| Corner credit chip | `resources/views/layouts/app-guest.blade.php` | `! request()->embed && $role->creditChipReason()`; its tooltip is `Role::creditChipTitle()` |
-| Event-page card | `resources/views/event/show-guest.blade.php` | `$role->showBranding()` |
+| Page credit at the foot | `resources/views/layouts/app-guest.blade.php` | `! request()->embed && $role->creditChipReason()`; its tooltip is `Role::creditChipTitle()` |
+| Event-page card, at the foot of the page | `resources/views/event/show-guest.blade.php` | `$role->showBranding() && ! $embedEvent`; its mark is ES on the nexus, the operator's own `APP_LOGO_*` elsewhere, or none |
 | Ads / promo slot | `resources/views/partials/promo-slot.blade.php` via `AppGuestLayout::$adSlot` | `Role::showAds()` + `AdsService::isEligible()` |
 | Embed snippet line | `resources/views/components/embed-modal.blade.php`, `components/embed-ticket-modal.blade.php` | `$role->showBranding()` |
 | Ticket embed frame | `resources/views/event/show-guest-ticket-embed.blade.php` | `$role->showBranding()` |
@@ -119,10 +119,12 @@ the head, and `servesOnCustomDomain()` removes that one too.
    *removes* it. Its tooltip goes through `Role::creditChipTitle()`, which falls back to English
    when a translation override drops the name: an operator once renamed it to their own brand at
    `/admin/translations` while the link still went to eventschedule.com.
-3. **`request()->embed` suppresses the chip.** Embeds carry attribution through the
-   snippet line and the ticket-frame footer instead, never inside the calendar iframe.
-   `?embed=1` never renders `event/show-guest.blade.php` (see `RoleController::viewGuest`), so the
-   event-page card needs no embed guard.
+3. **`request()->embed` suppresses the chip on the calendar.** Embeds carry attribution through
+   the snippet line and the ticket-frame footer instead, never on the calendar in the iframe. An
+   event shown inside it (`App\Support\EmbedEventView`) ends with the same credit
+   (`<x-guest.credit>`, the one link every place prints).
+   That view is `event/show-guest.blade.php` with `$embedEvent`, which the event-page card is
+   guarded on: the card is never drawn in a frame.
 4. **Custom domains keep their body branding.** A lapsed Enterprise schedule keeps its custom domain
    and drops to free, so the free tier's credit renders there: the chip, on the nexus as on an
    operator's platform. Deliberate: it is the only genuine external backlink the hosted
