@@ -82,7 +82,7 @@ When you receive that prompt:
 2. Check the Campaign Log (Appendix E): every step yours depends on is done. If one is missing, stop and tell the owner.
 3. **The shared-checkout precondition** (replaces "the tree must be clean"): other sessions work in this checkout. `git status --porcelain -- <every file in scope>` must show none of THEIR changes. If a file you need has someone else's uncommitted hunks, that step waits. Never stage, stash, revert or reformat their work.
 4. Work on `main` (CLAUDE.md: no feature branches). Characterization tests first, committed on their own and green on CI; then the refactor; then the definition of safe (Section 3.9).
-5. Commit only your own files. When a shared file also carries someone else's hunks, build the commit in a separate index (`GIT_INDEX_FILE`, `git hash-object -w` + `update-index --cacheinfo`) and test that exact tree in a `git worktree` before moving `main`. Push your commit by id (`git push origin <sha>:main`), never the branch, which may carry other sessions' commits.
+5. Commit only your own files. When a shared file also carries someone else's hunks, build the commit in a separate index (`GIT_INDEX_FILE`, `git hash-object -w` + `update-index --cacheinfo`) and test that exact tree in a `git worktree` with its OWN `vendor` (`cp -c -R vendor <worktree>/vendor`, an APFS clone: instant, no extra disk). Never symlink `vendor`: Composer's autoloader resolves paths from its real location, so with a symlink every `App\` and `Tests\` class loads from the shared checkout and only `routes/` and the test files come from the worktree (found 2026-11-28, after the P2 commit had been "tested in a worktree" that way; CI on the exact commit is what actually verified it). Check with `php -r 'require "vendor/autoload.php"; echo (new ReflectionClass(App\Http\Controllers\HomeController::class))->getFileName();'` from the worktree before moving `main`. Push your commit by id (`git push origin <sha>:main`), never the branch, which may carry other sessions' commits.
 6. Update the Campaign Log row and give the owner the step's manual-QA list.
 
 **Rules of engagement:**
@@ -139,7 +139,7 @@ storage/refactor/
   .gitignore              # contains two lines: baselines/ and current/
   html_snapshot.php       # committed - Section 3.3
   graphic_baseline.php    # committed - Section 3.4
-  routes_snapshot.sh      # committed - Section 3.6
+  routes_snapshot.php     # committed - Section 3.6 (S0.1)
   js_smoke.sh             # committed - Section 3.5
   urls.php                # committed URL manifest for html_snapshot.php
   baselines/              # gitignored - regenerated each phase
@@ -232,14 +232,14 @@ Four layers, cheapest first. Used by F1-F4 and any phase touching a view with in
 
 Used by P6 and every controller-split phase (P7-P10, O3, O4).
 
-**`storage/refactor/routes_snapshot.sh` design (build in P1):** captures `php artisan route:list --json` under FOUR env permutations - `routes/web.php` branches on all of them and the phpunit env never loads the hosted domain-group blocks:
+**`storage/refactor/routes_snapshot.php` (built in S0.1; the script's header is the manual):** captures `php artisan route:list --json --sort=definition` under FOUR env permutations, each with `APP_URL=https://eventschedule.test`, and the three non-testing ones with `APP_ENV=production` because `routes/web.php` also branches on `app.env == 'local'` - `routes/web.php` branches on all of them and the phpunit env never loads the hosted domain-group blocks:
 
 | File suffix | Env |
 |---|---|
-| `hosted-nexus` | `IS_HOSTED=true IS_NEXUS=true APP_TESTING=false` |
-| `hosted-nonnexus` | `IS_HOSTED=true IS_NEXUS=false APP_TESTING=false` |
-| `selfhosted` | `IS_HOSTED=false` |
-| `testing` | the phpunit config (`APP_TESTING=true IS_NEXUS=true`) |
+| `hosted-nexus` | `IS_HOSTED=true IS_NEXUS=true APP_TESTING=false APP_ENV=production` |
+| `hosted-nonnexus` | `IS_HOSTED=true IS_NEXUS=false APP_TESTING=false APP_ENV=production` |
+| `selfhosted` | `IS_HOSTED=false IS_NEXUS=false APP_TESTING=false APP_ENV=production` |
+| `testing` | what the suite loads: `IS_HOSTED=true IS_NEXUS=true APP_TESTING=true APP_ENV=testing` |
 
 Per permutation, write THREE files:
 
@@ -292,7 +292,7 @@ Ordered. Stop at the first failure.
 8. **Routes or controllers touched:** the S0.1 surface and order diffs are empty for all four permutations; `full` changes only in `action`; `route:cache && route:clear` passes.
 9. **Views or read paths touched:** the S0.2 snapshot diff is empty, flat and hosted.
 10. **Generated files regenerated:** `php artisan sitemap:lastmod` when marketing code moved (a page dated from a block of data is re-dated by the move: expected, once).
-11. **Commit the exact tree you tested:** build it in a separate index when shared files carry others' hunks, run the step's tests in a `git worktree` of that commit, then move `main` with a compare-and-swap (`git update-ref refs/heads/main <new> <old>`) and push by id.
+11. **Commit the exact tree you tested:** build it in a separate index when shared files carry others' hunks, run the step's tests in a `git worktree` of that commit with its own cloned `vendor` (Section 1, step 5), then move `main` with a compare-and-swap (`git update-ref refs/heads/main <new> <old>`) and push by id.
 12. **CI green** on all shards, `query-guard` and Dusk before the next refactor commit on the same hotspot. On red: revert first, investigate after.
 
 ---
@@ -374,7 +374,7 @@ Do E steps before X steps on the same file. The churn sits in three methods of R
 
 | Step | What | T | Size |
 |---|---|---|---|
-| S0.1 | **Route-surface snapshot.** `storage/refactor/routes_snapshot.php` (PHP, not shell: in zsh `env $p` with several settings in `$p` does not split, and all four permutations silently came back identical). It runs `route:list --json` with each variable passed separately, writes `surface/full/order.<perm>.json` (Section 3.6), and asserts the domain-scoped route counts per permutation (559 hosted-nexus, 96 hosted-non-nexus, 0 selfhost, 0 testing, as measured 2026-11-28) so a broken permutation fails loudly. It refuses to run with a cached config or route file. | T11 | S |
+| S0.1 | **Done.** **Route-surface snapshot.** `storage/refactor/routes_snapshot.php snap <dir>` and `compare <base> <current> [--split]` (PHP, not shell: in zsh `env $p` with several settings in `$p` does not split, and all four permutations silently came back identical). It runs `route:list --json --sort=definition` (without `--sort` the list is sorted by URI and holds no order at all) with each variable passed separately and `APP_URL` pinned, writes `surface/full/order.<perm>.json` (Section 3.6), and refuses a snapshot in which a permutation did not take effect (hosted ones must have domain-scoped routes, the other two none, all four must differ) or a cached config or route file is present. 2026-11-28 at `3bb3adab4`: 1,335 / 1,012 / 984 / 1,125 routes, 564 / 96 / 0 / 0 domain-scoped. `RouteSurfaceSnapshotTest` runs it on CI, which is also the only place CI loads the hosted route branches. | T11 | S |
 | S0.2 | **HTML/JSON snapshot harness.** `tests/Snapshot/HtmlSnapshotTest.php` and `tests/Snapshot/urls.php`, outside phpunit.xml's two suites so CI and `tests/shard.php` never run it. Run it by path with `SNAP_OUT=<dir>`. One fixed fixture graph (schedule, venue, talent, curator, sub-schedule, recurring, ticketed and password events, a sale), `travelTo()` a fixed instant, `Http::preventStrayRequests()`. GET every manifest URL as owner, member, guest and admin, flat and hosted (`forceEnv`), and write `{slug}.html` plus a manifest of status, redirect target and sha256. Normalise only the CSRF token, `nonce="..."` and the realtime beacon's `"t":...,"sig":"..."` pair (it varies per request). Replaces the never-built standalone `html_snapshot.php` (Section 3.3): the test bootstrap gives the session schema, pinned credentials and the Vite stub for free. The P2 move proved the approach (44 pages byte-identical). | T11 | M |
 | S0.3 | **Size ratchet.** `tests/size-baseline.php` + `tests/Unit/CodeSizeBudgetTest.php`: tokenizer method sizes for `app/Http`, `app/Repos`, `app/Actions`. A listed method may only shrink; a new or unlisted one must be <= 150 lines. Same shape as `tests/query-baseline.php`. | T2, T11 | S |
 | S0.4 | **Static analysis, report only.** PHPStan 2.3.4 is already in `vendor/` (a regular dependency, pulled in through `phpstan/phpstan-phpunit` and `phpstan/extension-installer`), so level 0 needs no install: `phpstan.neon` (paths `app`, `routes`), `phpstan-baseline.neon`, and a CI job that reports first and blocks later with a baseline that only shrinks. Owner decisions: pin `phpstan/phpstan` as an explicit dev dependency, and later `larastan/larastan` for level 2+ (Rule R8). | T11 | S |
@@ -393,7 +393,7 @@ Do E steps before X steps on the same file. The churn sits in three methods of R
 | S1.4 | E: `ApiEventController` carry-over (`ticketRow`, `addonRow`, `partRow`, `keepAttachments`, external ids) to `Actions\Events\Api\{CarryOver,ExternalIds}`. | ApiEventUpdateProtectionTest (27) already strong | T3, T4 | M / medium |
 | S1.5 | E: `RegisteredUserController::store` after validation (language, UTM chain, timezone, create) to `Actions\Accounts\RegisterUser`. Validation stays (it is built dynamically and fails rule 5(a)). | `RegisteredUserStoreCharacterizationTest`: hosted `! is_testing` blocks via `forceEnv`, UTM fallback order (session, cookie, `es_attribution`), setup branch with a temp env path | T3 | M / medium |
 
-**Stage 2 - after the Participants work (#142) lands in RoleController, EventController, EventRepo and routes/web.php**
+**Stage 2 - after the Participants work (#142) lands in RoleController, EventController, EventRepo and routes/web.php** (landed 2026-11-28 in `2de288f0f`; the precondition of Section 1 step 3 still applies to whatever is uncommitted when a step starts)
 
 | Step | What | Nets first | T | Size / risk |
 |---|---|---|---|---|
@@ -1006,10 +1006,11 @@ Rows below the July phases are the 2026-11-28 roadmap steps (Section 6.1). The B
 
 | Phase | Status | Branch | Merged sha | Date | Notes |
 |-------|--------|--------|-----------|------|-------|
-| Refresh | done | main | (this commit) | 2026-11-28 | Playbook refreshed against today's tree: Section 0 (target state, domains), the shared-checkout rules, Section 3.9, the Stage 0-3 roadmap, Appendix F. |
+| Refresh | done | main | 12d62c5c4 | 2026-11-28 | Playbook refreshed against today's tree: Section 0 (target state, domains), the shared-checkout rules, Section 3.9, the Stage 0-3 roadmap, Appendix F. |
+| S0.1 | done | main | (this commit) | 2026-11-28 | `storage/refactor/routes_snapshot.php` + `RouteSurfaceSnapshotTest`. Proven by plants in a worktree with its own vendor: two routes swapped (order differs in all four), middleware on the domain-group home route (surface differs in the two hosted only), an action moved (fails without `--split`, prints `HomeController@home -> MarketingController@home` with it), `HasMiddleware` on HomeController (surface differs in all four), a cached config (refused), the env not passed (the test fails). The swap and the `HasMiddleware` plant were MISSED by the first version (a URI-sorted list; a symlinked vendor that loaded the shared checkout's HomeController), which is why each net is proven by a plant. |
 | P0 | done | refactor/p00-test-db-isolation (deleted) | 9ad67a11 | 2026-07-11 | Suite green 2x (173 tests, 612 assertions, 3 documented skips - see TEST_COVERAGE.md); NO known reds. Dev DB proven untouched (table create-times + row counts identical). Extra: `<ini name="memory_limit" value="1G"/>` added to phpunit.xml - suite peaks ~165MB and the local CLI default (128M) made bare `php artisan test` exit 255 (pre-existing OOM noted in TEST_COVERAGE.md); CI already runs 1G. Extended 2026-08-03 with per-session schemas (`tests/TestDatabase.php`) so concurrent sessions stop clobbering `eventschedule_test` - see the P0 follow-up note. |
 | P1 | not started | | | | |
-| P2 | partly done | main | 282c6b370 | 2026-11-28 | getComparisonData() and getReplacementData() (with the fee helpers) moved verbatim to app/Services/Marketing/{ComparisonData,ReplacementData,PlanFigures}; one-line delegates kept. Golden fixtures unchanged, 44 comparison and replacement pages and the docs search index byte-identical before and after; source-scanning tests extended to the data files and proven by planted violations; sitemap:lastmod follows the data class (unit test). The 42 pages were re-dated once by the move. getDocSearchIndex() is S1.1, waiting for another session's line in it. |
+| P2 | partly done | main | 282c6b370 | 2026-11-28 | getComparisonData() and getReplacementData() (with the fee helpers) moved verbatim to app/Services/Marketing/{ComparisonData,ReplacementData,PlanFigures}; one-line delegates kept. Golden fixtures unchanged, 44 comparison and replacement pages and the docs search index byte-identical before and after; source-scanning tests extended to the data files and proven by planted violations; sitemap:lastmod follows the data class (unit test). The 42 pages were re-dated once by the move. getDocSearchIndex() is S1.1 (the other session's line in it landed in `2de288f0f`). |
 | P3 | tests-first done (refactor pending) | merged to main @ 9ad67a11 | | 2026-07-11 | EventGraphicStructuralTest: 3-class instantiation smoke (signature-collision fatal net) + per-layout valid-PNG/dimension checks for 1 and 3 events. Golden-image manifests stay session-local (Section 3.4). |
 | P4 | not started | | | | |
 | P5 | tests-first done (refactor pending) | merged to main @ 9ad67a11 | | 2026-07-11 | EncodedIdRoutingCharacterizationTest: 404-parity triples on event.edit + newsletter.edit. NOTE: the venue_id body-param site 404s on an invalid hash (chained findOrFail - it does NOT fall through to the no-venue path); the work order's nullable-find example was wrong for this site, trust the pinned test. |
