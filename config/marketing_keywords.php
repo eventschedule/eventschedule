@@ -62,6 +62,7 @@ return [
     '/features/ai' => ['keyword' => 'AI event import'],
     '/features/allocated-seating' => ['keyword' => 'allocated seating', 'match' => ['reserved seating']],
     '/features/vendor-map' => ['keyword' => 'vendor map', 'match' => ['market map', 'stall map']],
+    '/features/participants' => ['keyword' => 'artist management', 'match' => ['tech rider', 'booking agent', 'speaker management']],
     '/features/analytics' => ['keyword' => 'event analytics'],
     '/features/appointments' => ['keyword' => 'appointment booking'],
     '/features/availability' => ['keyword' => 'availability calendar'],

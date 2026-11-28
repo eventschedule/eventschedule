@@ -154,6 +154,7 @@ class RouteLoadTest extends TestCase
             '/features/booking-requests',
             '/features/lineup',
             '/features/vendor-map',
+            '/features/participants',
 
             // Integration pages
             '/google-calendar',

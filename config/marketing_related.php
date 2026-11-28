@@ -1149,10 +1149,17 @@ return [
     // leaves to others (the whole event page; an act asking a venue for a date), the third is
     // where the rest of the page's look is set, and the fourth is the audience that lists the
     // most acts.
+    'features/participants' => [
+        ['title' => 'The Lineup', 'path' => '/features/lineup', 'blurb' => 'The public side of the people on your events: their pages, the bill and the logo wall.'],
+        ['title' => 'For Music Venues', 'path' => '/for-music-venues', 'blurb' => 'A calendar, tickets and the acts you book, in one place.'],
+        ['title' => 'Team Scheduling', 'path' => '/features/team-scheduling', 'blurb' => 'Admins and viewers on one schedule, each seeing what their role allows.'],
+        ['title' => 'Pricing', 'path' => '/pricing', 'blurb' => 'See what is included on Free, Pro, and Enterprise plans.'],
+    ],
+
     'features/lineup' => [
         ['title' => 'Event Landing Page', 'path' => '/event-landing-page', 'blurb' => 'Every event gets a free page: the flyer, the date, a map and a ticket button.'],
         ['title' => 'Booking Requests', 'path' => '/features/booking-requests', 'blurb' => 'Acts ask you for a date on a form of your own.'],
-        ['title' => 'White Label', 'path' => '/features/white-label', 'blurb' => 'Remove branding and make the platform look like your product.'],
+        ['title' => 'Participants', 'path' => '/features/participants', 'blurb' => 'Your team\'s private booking details for each act: contacts, riders, photos and notes.'],
         ['title' => 'For Curators', 'path' => '/for-curators', 'blurb' => 'Run a festival or multi-artist bill across many schedules.'],
     ],
 

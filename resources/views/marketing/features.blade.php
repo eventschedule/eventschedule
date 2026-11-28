@@ -1493,6 +1493,7 @@
                 ['Email sign-up', '/features/newsletters#list'],
                 ['Short links', '/features/analytics#short-links'],
                 ['The lineup', '/features/lineup'],
+                ['Participants and booking details', '/features/participants'],
             ],
             'Pro' => [
                 ['Paid tickets', '/features/ticketing'],
@@ -1518,6 +1519,7 @@
                 ['Ticket waitlist', '/features/waitlist'],
                 ['Photo gallery', '/features/fan-videos#gallery'],
                 ['Sponsor logos', '/features/lineup#sponsors'],
+                ['Participant files and photos', '/features/participants#plans'],
             ],
             'Enterprise' => [
                 ['Custom domains', '/features/custom-domain'],

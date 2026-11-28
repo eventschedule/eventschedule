@@ -269,6 +269,10 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/features/vendor-map') !!}
     </url>
     <url>
+        <loc>{{ url('/features/participants') }}</loc>
+        {!! $lastmodTag('/features/participants') !!}
+    </url>
+    <url>
         <loc>{{ url('/features/passes') }}</loc>
         {!! $lastmodTag('/features/passes') !!}
     </url>

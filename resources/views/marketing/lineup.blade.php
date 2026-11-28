@@ -596,6 +596,10 @@
                         <span class="es-bill-pill is-free">Free</span>
                         <span>For you to make, and for them to claim.</span>
                     </p>
+                    <p class="mt-4 text-sm text-gray-600 dark:text-gray-400" data-reveal>
+                        Their page is public. What your team keeps about them, the agent, the rider, the fee, goes in their
+                        <a href="{{ marketing_url('/features/participants') }}" class="hp-inline">booking details</a>, which only your team sees.
+                    </p>
                 </div>
             </div>
 

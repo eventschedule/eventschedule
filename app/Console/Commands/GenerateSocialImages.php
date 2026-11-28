@@ -92,6 +92,7 @@ class GenerateSocialImages extends Command
         'features-booking-requests' => '/features/booking-requests',
         'features-lineup' => '/features/lineup',
         'features-vendor-map' => '/features/vendor-map',
+        'features-participants' => '/features/participants',
 
         // Integration pages
         'google-calendar' => '/google-calendar',

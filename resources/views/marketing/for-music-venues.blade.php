@@ -1533,6 +1533,10 @@
                                 Name every act on the show, including ones who are not on Event Schedule. The event page lists the whole lineup and links each act that has a page, and an act new here gets a page of its own that stays out of search engines until they claim it. The show can surface on their schedule too, so their followers find your room through them.
                                 <a href="{{ marketing_url('/docs/creating-events#claim') }}">How act pages work</a>
                             </p>
+                            <p>
+                                The agent's number, the rider and the fee go in each act's booking details on the Participants tab, which only your team sees.
+                                <a href="{{ marketing_url('/features/participants') }}">Booking details</a>
+                            </p>
                         </div>
                     </div>
                 </div>

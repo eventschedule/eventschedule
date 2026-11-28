@@ -1512,6 +1512,7 @@ if (config('app.is_nexus')) {
         Route::get('/features/gift-cards', [MarketingController::class, 'giftCards'])->name('marketing.gift_cards');
         Route::get('/features/allocated-seating', [MarketingController::class, 'allocatedSeating'])->name('marketing.allocated_seating');
         Route::get('/features/vendor-map', [MarketingController::class, 'vendorMap'])->name('marketing.vendor_map');
+        Route::get('/features/participants', [MarketingController::class, 'participants'])->name('marketing.participants');
         Route::get('/features/passes', [MarketingController::class, 'passes'])->name('marketing.passes');
         Route::get('/features/check-in', [MarketingController::class, 'checkIn'])->name('marketing.check_in');
         Route::get('/features/promo-codes', [MarketingController::class, 'promoCodes'])->name('marketing.promo_codes');
@@ -1805,6 +1806,7 @@ if (config('app.is_nexus')) {
             Route::get('/features/gift-cards', [MarketingController::class, 'giftCards'])->name('marketing.gift_cards');
             Route::get('/features/allocated-seating', [MarketingController::class, 'allocatedSeating'])->name('marketing.allocated_seating');
             Route::get('/features/vendor-map', [MarketingController::class, 'vendorMap'])->name('marketing.vendor_map');
+            Route::get('/features/participants', [MarketingController::class, 'participants'])->name('marketing.participants');
             Route::get('/features/passes', [MarketingController::class, 'passes'])->name('marketing.passes');
             Route::get('/features/check-in', [MarketingController::class, 'checkIn'])->name('marketing.check_in');
             Route::get('/features/promo-codes', [MarketingController::class, 'promoCodes'])->name('marketing.promo_codes');

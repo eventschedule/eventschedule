@@ -275,6 +275,14 @@ class MarketingController extends Controller
     }
 
     /**
+     * Participants: a schedule's booking details for the people on its events
+     */
+    public function participants()
+    {
+        return view('marketing.participants');
+    }
+
+    /**
      * Passes & Subscriptions page
      */
     public function passes()
