@@ -13,6 +13,7 @@ use App\Services\BoostPartnerService;
 use App\Services\DemoService;
 use App\Services\GeocodingService;
 use App\Services\MetaAdsService;
+use App\Services\Participants\ParticipantFiles;
 use App\Services\UsageTrackingService;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Support\HomeSchedule;
@@ -820,6 +821,14 @@ class Role extends Model implements MustVerifyEmail
             // public store). A file that cannot be deleted must not stop the deletion.
             try {
                 VendorMapImages::forgetSchedules([$model->id]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            // The files and photos of its booking details, private, which the cascade on
+            // participant_bookings would leave on the disk (the hourly demo reset comes this way).
+            try {
+                ParticipantFiles::forgetSchedules([$model->id]);
             } catch (\Throwable $e) {
                 report($e);
             }

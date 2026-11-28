@@ -782,7 +782,7 @@
 
         // The date of the last change to what this policy says. A fact about the document: move it
         // only in a commit that changes a clause.
-        $lastUpdated = 'October 26, 2026';
+        $lastUpdated = 'November 28, 2026';
 
         // The AI providers this install actually calls (GeminiUtils, OpenAIUtils).
         $aiProviders = array_values(array_filter([
@@ -994,7 +994,7 @@
                                                     This policy explains how Event Schedule LLC ("Event Schedule", "we") handles personal data on EventSchedule.com, its subdomains, and the schedules it serves on their owners' own domains. <dfn class="es-fine-dfn">PII</dfn> (Personally Identifiable Information) means anything that identifies you, directly or together with other details.
                                                 </p>
                                                 <p>
-                                                    For the data of the people who create accounts and visit the site, we decide what is collected and why, so we are its <strong>controller</strong>. The details an organizer collects through their schedule are different: the people who buy tickets, RSVP, book an appointment, follow, or sign up for its emails are that organizer's customers and audience. The organizer is the controller of those details, and we process them on the organizer's behalf to run the service. Questions about them are best put to the organizer; we help organizers answer them, and you can always write to us.
+                                                    For the data of the people who create accounts and visit the site, we decide what is collected and why, so we are its <strong>controller</strong>. The details an organizer collects through their schedule are different: the people who buy tickets, RSVP, book an appointment, follow, or sign up for its emails are that organizer's customers and audience. So are the people an organizer books for its events, such as performers, speakers and their agents: the contacts, notes, files and photos an organizer keeps about them in its booking details are private to the organizer's team, are never shown to the person they are about, and stay with the organizer's schedule if that person later deletes their own account. The organizer is the controller of those details, and we process them on the organizer's behalf to run the service. Questions about them are best put to the organizer; we help organizers answer them, and you can always write to us.
                                                 </p>
                                                 <p>
                                                     A selfhosted Event Schedule is run by whoever installed it, on their own servers. This policy does not cover it, and we have no access to it.

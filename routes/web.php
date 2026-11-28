@@ -53,6 +53,7 @@ use App\Http\Controllers\MicrosoftCalendarWebhookController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\NewsletterTrackingController;
 use App\Http\Controllers\NotificationEmailController;
+use App\Http\Controllers\ParticipantBookingController;
 use App\Http\Controllers\PaymentGatewayController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\ProfileController;
@@ -999,6 +1000,21 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/vendor-map/link', [VendorMapController::class, 'link'])->name('vendor_map.link');
     Route::get('/{subdomain}/vendor-map/sign', [VendorMapController::class, 'sign'])->name('vendor_map.sign');
     Route::get('/{subdomain}/vendor-map/sign.png', [VendorMapController::class, 'signImage'])->name('vendor_map.sign_image');
+
+    // Booking details (the Participants tab, role.view_admin tab "participants"): what a
+    // schedule's team keeps about one of the people on its events. Addressed by the participant
+    // (p/) or, for one not on an event yet, by the booking itself (b/); never both shapes at one
+    // depth. ParticipantBookingController asks who may see and who may change each.
+    Route::post('/{subdomain}/participants', [ParticipantBookingController::class, 'add'])->name('participant_booking.add')->middleware('throttle:30,1,participant_booking_add');
+    Route::get('/{subdomain}/participants/{by}/{ref}', [ParticipantBookingController::class, 'show'])->name('participant_booking.show')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+']);
+    Route::post('/{subdomain}/participants/{by}/{ref}', [ParticipantBookingController::class, 'save'])->name('participant_booking.save')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+']);
+    Route::delete('/{subdomain}/participants/{by}/{ref}', [ParticipantBookingController::class, 'clear'])->name('participant_booking.clear')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+']);
+    Route::post('/{subdomain}/participants/{by}/{ref}/{action}', [ParticipantBookingController::class, 'act'])->name('participant_booking.act')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+', 'action' => 'hide|unhide|link|unlink']);
+    Route::post('/{subdomain}/participants/{by}/{ref}/items', [ParticipantBookingController::class, 'addItem'])->name('participant_booking.add_item')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+'])->middleware('throttle:30,1,participant_booking_upload');
+    Route::get('/{subdomain}/participants/{by}/{ref}/items/{item}', [ParticipantBookingController::class, 'item'])->name('participant_booking.item')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+', 'item' => '[A-Za-z0-9]+']);
+    Route::get('/{subdomain}/participants/{by}/{ref}/items/{item}/thumb', [ParticipantBookingController::class, 'thumb'])->name('participant_booking.thumb')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+', 'item' => '[A-Za-z0-9]+']);
+    Route::post('/{subdomain}/participants/{by}/{ref}/items/{item}', [ParticipantBookingController::class, 'updateItem'])->name('participant_booking.update_item')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+', 'item' => '[A-Za-z0-9]+']);
+    Route::delete('/{subdomain}/participants/{by}/{ref}/items/{item}', [ParticipantBookingController::class, 'deleteItem'])->name('participant_booking.delete_item')->where(['by' => 'p|b', 'ref' => '[A-Za-z0-9]+', 'item' => '[A-Za-z0-9]+']);
     // Owner-side reschedule. Throttled like the other write routes: it drives the same inline calendar
     // fan-out and guest mail, so a compromised editor account should not be unbounded.
     Route::get('/{subdomain}/appointments/bookings/{saleHash}/reschedule', [AppointmentTypeController::class, 'showBookingReschedule'])->name('appointments.booking_reschedule');
@@ -1126,7 +1142,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     $adminTabSubdomain = config('app.is_nexus')
         ? '(?!docs(?=/|$)|features(?=/|$)|admin(?=/|$))[^/]+'
         : '(?!docs(?=/|$)|admin(?=/|$))[^/]+';
-    Route::get('/{subdomain}/{tab}', [RoleController::class, 'viewAdmin'])->name('role.view_admin')->where('tab', 'schedule|templates|availability|appointments|seating|vendor-map|requests|feeds|followers|team|promoters|plan|videos')->where('subdomain', $adminTabSubdomain);
+    Route::get('/{subdomain}/{tab}', [RoleController::class, 'viewAdmin'])->name('role.view_admin')->where('tab', 'schedule|templates|participants|availability|appointments|seating|vendor-map|requests|feeds|followers|team|promoters|plan|videos')->where('subdomain', $adminTabSubdomain);
 
     Route::post('/{subdomain}/upload-image', [EventController::class, 'uploadImage'])->name('event.upload_image')->middleware('throttle:60,1');
 

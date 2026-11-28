@@ -424,7 +424,7 @@ return [
             'shot' => 'managing-schedules--requests-tab',
             'shot_alt' => 'The Requests tab, with an event waiting for an answer',
             'published' => '2024-01-01',
-            'modified' => '2026-10-23',
+            'modified' => '2026-11-28',
         ],
 
         'vendor-maps' => [
@@ -468,7 +468,7 @@ return [
             'shot' => 'account-settings--settings',
             'shot_alt' => 'The Settings page',
             'published' => '2024-01-01',
-            'modified' => '2026-10-23',
+            'modified' => '2026-11-28',
         ],
 
         'referral-program' => [

@@ -55,6 +55,8 @@ use App\Services\EventLifecycleService;
 use App\Services\GuestAccountService;
 use App\Services\LinkImportService;
 use App\Services\OneSignalService;
+use App\Services\Participants\ParticipantBookings;
+use App\Services\Participants\ParticipantDirectory;
 use App\Services\RequestNotifier;
 use App\Services\TicketPresets;
 use App\Services\UsageTrackingService;
@@ -446,6 +448,36 @@ class EventController extends Controller
             ->all();
     }
 
+    /**
+     * After the event form saved: link this schedule's booking details (the Participants tab) to
+     * the participants the save attached. A booking picked in the picker goes to whatever its row
+     * became (EventRepo::memberKeyMap()); a participant new to the event that nobody runs takes
+     * the one unlinked booking of its name. Here and never inside saveEvent(), which also serves
+     * guest submissions, feeds, imports and the API. Never in the way of the save itself.
+     *
+     * @param  int[]  $talentBefore
+     */
+    private function linkParticipantBookings(Role $role, Event $event, array $talentBefore): void
+    {
+        try {
+            if (! request()->user()?->isEditor($role->subdomain)) {
+                return;
+            }
+
+            // A picked booking whose row became a participant this schedule already has booking
+            // details about stays where it was; say so, or the second copy looks lost.
+            $kept = ParticipantBookings::linkPicked($role, $this->eventRepo->memberKeyMap());
+            if ($kept !== []) {
+                session()->flash('warning', __('messages.participant_booking_kept_unlinked', ['name' => implode(', ', array_unique($kept))]));
+            }
+
+            $talentNow = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
+            ParticipantBookings::linkByName($role, array_diff($talentNow, $talentBefore));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public function create(Request $request, $subdomain)
     {
         restore_pending_action();
@@ -674,6 +706,15 @@ class EventController extends Controller
 
         $members = array_values($members->sortBy('name')->toArray());
 
+        // The Participants tab's side of this form: its bookings not on an event yet join the
+        // picker, and each saved Lineup row links to the schedule's booking details about them.
+        // Editors only: a booking is the team's.
+        $participantBookingLinks = [];
+        if ($user->isEditor($role->subdomain)) {
+            $members = array_merge($members, ParticipantDirectory::pickerBookings($role));
+            $participantBookingLinks = ParticipantDirectory::bookingLinksForEvent($role, $event);
+        }
+
         $currencies = file_get_contents(base_path('storage/currencies.json'));
         $currencies = json_decode($currencies);
 
@@ -727,6 +768,7 @@ class EventController extends Controller
             'duplicateVenueGroupCount' => $duplicateVenueGroupCount,
             'selectedMembers' => $selectedMembers,
             'members' => $members,
+            'participantBookingLinks' => $participantBookingLinks,
             'currencies' => $currencies,
             'event_categories' => get_translated_categories($role ?? null),
             'clonedCurators' => $clonedCurators,
@@ -901,6 +943,15 @@ class EventController extends Controller
 
         $members = array_values($members->sortBy('name')->toArray());
 
+        // The Participants tab's side of this form: its bookings not on an event yet join the
+        // picker, and each saved Lineup row links to the schedule's booking details about them.
+        // Editors only: a booking is the team's.
+        $participantBookingLinks = [];
+        if ($user->isEditor($role->subdomain)) {
+            $members = array_merge($members, ParticipantDirectory::pickerBookings($role));
+            $participantBookingLinks = ParticipantDirectory::bookingLinksForEvent($role, $event);
+        }
+
         $currencies = file_get_contents(base_path('storage/currencies.json'));
         $currencies = json_decode($currencies);
 
@@ -947,6 +998,7 @@ class EventController extends Controller
             'duplicateVenueGroupCount' => $duplicateVenueGroupCount,
             'selectedMembers' => $selectedMembers,
             'members' => $members,
+            'participantBookingLinks' => $participantBookingLinks,
             'currencies' => $currencies,
             'event_categories' => get_translated_categories($effectiveRole ?? $role),
             'pendingVideos' => $pendingVideos,
@@ -1028,7 +1080,12 @@ class EventController extends Controller
 
         $this->refuseUnsavablePreset($request, $event->ticketingRole() ?? $role);
 
+        // Who was on the event before this save, so the Participants tab can tell who is new.
+        $talentBefore = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
+
         $this->eventRepo->saveEvent($role, $request, $event, true, $role->captureTimezone());
+
+        $this->linkParticipantBookings($role, $event, $talentBefore);
 
         $gallery = $this->syncGallery($request, $role, $event);
 
@@ -1671,6 +1728,8 @@ class EventController extends Controller
         $this->refuseUnsavablePreset($request, $role);
 
         $event = $this->eventRepo->saveEvent($role, $request, null, true, $role->captureTimezone());
+
+        $this->linkParticipantBookings($role, $event, []);
 
         $gallery = $this->syncGallery($request, $role, $event);
 

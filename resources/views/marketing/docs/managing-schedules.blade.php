@@ -11,6 +11,7 @@
             <x-doc-nav-link href="#actions">Actions menu</x-doc-nav-link>
         </x-doc-nav-group>
         <x-doc-nav-link href="#templates">Templates</x-doc-nav-link>
+        <x-doc-nav-link href="#participants">Participants</x-doc-nav-link>
         <x-doc-nav-link href="#videos">Videos</x-doc-nav-link>
         <x-doc-nav-link href="#availability">Availability</x-doc-nav-link>
         <x-doc-nav-link href="#appointments">Appointments</x-doc-nav-link>
@@ -79,6 +80,11 @@
                         <td><a href="#templates" class="doc-link">Templates</a></td>
                         <td>Saved event templates you can start a new event from</td>
                         <td>Owners and admins. Using it needs <x-doc-badge plan="pro" /></td>
+                    </tr>
+                    <tr>
+                        <td><a href="#participants" class="doc-link">Participants</a></td>
+                        <td>Private booking details about the people on your events: contacts, notes, files and links, photos</td>
+                        <td>Schedules with participants on their own events. Owners and admins; viewers see what is shared with them. Uploading files needs <x-doc-badge plan="pro" /></td>
                     </tr>
                     <tr>
                         <td><a href="#videos" class="doc-link">Videos</a></td>
@@ -312,6 +318,47 @@
         <div class="doc-callout doc-callout-plan">
             <div class="doc-callout-title">On the Free plan</div>
             <p>The Templates tab is still there, but instead of your templates it shows what the feature does, with a button to upgrade for the owner. Templates you already saved are kept, and reappear if you move back to Pro.</p>
+        </div>
+    </section>
+
+    <!-- Participants -->
+    <section id="participants" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+            </svg>
+            Participants
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            The <strong class="text-gray-900 dark:text-white">Participants</strong> tab lists everyone on your own events (the bands, speakers or hosts in each event's Participants section) and keeps your team's <strong class="text-gray-900 dark:text-white">booking details</strong> about each of them in one place. Booking details are private to your schedule's team. The participant never sees them, even if they run their own page on Event Schedule, and another schedule that books the same act keeps its own.
+        </p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            The tab appears once your schedule has a participant on one of its own events, or once you add one here. A venue's list covers the events it created and the ones it accepted; a curator's and an event schedule's cover the events they created, not the ones they only list.
+        </p>
+        <ol class="doc-list doc-list-numbered mb-6">
+            <li><strong>Coming up</strong> shows today's and tomorrow's events with their participants, and each participant's files as direct links, so the person running the night is one press from the rider.</li>
+            <li>The list is sorted by each participant's next event here, then their last. Search finds names and, for owners and admins, contacts and organisations. <strong>Hide from the list</strong> tidies away someone you no longer book; <strong>Show hidden</strong> brings them back.</li>
+            <li><strong>Add participant</strong> adds one of your own schedules, or just a name. A name publishes nothing: it is listed as <strong>Not on an event yet</strong> until you put them on an event. Pick them in the event's Participants section (they are offered under "Not on an event yet") and the booking details are linked to them. Typing the same name links them too, when it matches one such booking exactly and nobody runs that participant's page; otherwise use <strong>Link to a participant</strong> on the booking details.</li>
+        </ol>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Each participant's page holds:</p>
+        <ul class="doc-list mb-6">
+            <li><strong>Public page</strong>: their own page on Event Schedule, shown as it is (picture, links, first video, description). It is never changed from here. If you also run that page, Edit opens it.</li>
+            <li><strong>Contacts</strong>: the people to reach about them, each with a role (booking contact, agent, tour manager and so on), an organisation, email, phone and website. An agency is a contact with the agency as its organisation; an organisation you used for another participant fills in its details for you. Nothing is ever sent to these addresses.</li>
+            <li><strong>Notes</strong>: fees, timings, anything your team should know.</li>
+            <li><strong>Files and links</strong>: a tech rider, a hospitality rider, a stage plot, a contract, slides, a press kit. Each has a name of your choosing. A link works on every plan; uploading a file (PDF, Word .docx, Excel .xlsx, JPG or PNG) needs <x-doc-badge plan="pro" />.</li>
+            <li><strong>Photos</strong>, kept at full size for posters and the press (<x-doc-badge plan="pro" />), and <strong>Promo text</strong>, with "Copy from their page".</li>
+            <li><strong>Their events here</strong>, upcoming and past.</li>
+        </ul>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            In the event form, each participant in the Participants section has a <strong>Booking details</strong> link to this page, with a count of the files on it.
+        </p>
+        <div class="doc-callout doc-callout-tip">
+            <div class="doc-callout-title">Viewers</div>
+            <p>A team viewer (on Enterprise) opens the Participants tab too, and sees the photos, the promo text and the files and links an owner or admin switched to <strong>Viewers can see it</strong>. Viewers never see contacts or notes, and a file is not shown to them until someone switches it on, so a contract stays private.</p>
+        </div>
+        <div class="doc-callout doc-callout-plan">
+            <div class="doc-callout-title">File sizes</div>
+            <p>Each upload can be up to 10 MB, or less where the server allows less (5 MB on eventschedule.com), and a schedule's files can add up to 250 MB on eventschedule.com. For anything larger, add a link to where the file already lives, such as Dropbox or Google Drive. Photos are kept exactly as uploaded. Files and photos are not included in a schedule backup; the booking text, contacts and links are.</p>
         </div>
     </section>
 
@@ -994,7 +1041,7 @@
         @if (config('ads.enabled'))
         <h3 id="plan-ads" class="doc-subheading">Ads on free schedules</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            Some Event Schedule sites cover their costs by showing ads at the bottom of free schedules' public pages. Where that is switched on, upgrading to Pro removes them, in the same way it removes the "Powered by Event Schedule" credit, and a notice at the top of the Plan tab says so while your pages are showing them. Paid schedules never carry ads.
+            Some Event Schedule sites cover their costs by showing ads at the bottom of free schedules' public pages. Where that is switched on, upgrading to Pro removes them, in the same way it removes the "Made with Event Schedule" credit, and a notice at the top of the Plan tab says so while your pages are showing them. Paid schedules never carry ads.
         </p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
             Even on a site that does show them, ads stay off your embedded calendars, your shareable event graphics, password-protected pages, custom domains, any event page that is actively selling tickets, and any page you or your team members are viewing while signed in.

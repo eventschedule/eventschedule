@@ -24,6 +24,9 @@ use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSegment;
 use App\Models\NewsletterSegmentUser;
 use App\Models\NewsletterUnsubscribe;
+use App\Models\ParticipantBooking;
+use App\Models\ParticipantBookingContact;
+use App\Models\ParticipantBookingItem;
 use App\Models\PromoCode;
 use App\Models\PromoterLink;
 use App\Models\Role;
@@ -43,6 +46,7 @@ use App\Models\Ticket;
 use App\Models\TicketReminderSetting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
+use App\Services\Participants\ParticipantBookings;
 use App\Utils\Aurora;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
@@ -360,6 +364,7 @@ class BackupService
             'role_subscribers' => $subscribersData,
             'gift_cards' => $this->exportGiftCards($role),
             'promoter_links' => $this->exportPromoterLinks($role),
+            'participant_bookings' => $this->exportParticipantBookings($role),
             'appointment_types' => $this->exportAppointmentTypes($role),
             // Templates, exported with the schedule that owns them. The per-occurrence snapshots
             // travel with their event, because that is what they belong to.
@@ -623,6 +628,76 @@ class BackupService
             'archived_at' => $link->archived_at?->toDateTimeString(),
             'created_at' => $link->created_at?->toDateTimeString(),
         ])->all();
+    }
+
+    /**
+     * Booking details (the Participants tab): their text, contacts and links. The participant is
+     * named and not referenced, because a backup carries no participants (importEvent() attaches
+     * only the restored schedule), so a restore brings them back as "not on an event yet".
+     * Files and photos are not in the archive, which the user guide says.
+     */
+    private function exportParticipantBookings(Role $role): array
+    {
+        return ParticipantBooking::where('role_id', $role->id)
+            ->with(['participant:id,name', 'contacts', 'items' => fn ($q) => $q->where('kind', ParticipantBookingItem::KIND_LINK)])
+            ->get()
+            ->map(fn ($booking) => [
+                'name' => $booking->participant?->name ?: $booking->name,
+                'promo_text' => $booking->promo_text,
+                'notes' => $booking->notes,
+                'hidden' => (bool) $booking->hidden_at,
+                'contacts' => $booking->contacts->map(fn ($c) => $c->only(['label', 'name', 'organisation', 'email_address', 'phone', 'website']))->values()->all(),
+                'links' => $booking->items->map(fn ($i) => ['label' => $i->label, 'url' => $i->url, 'viewers_can_see' => (bool) $i->viewers_can_see])->values()->all(),
+            ])->all();
+    }
+
+    private function importParticipantBooking(Role $role, array $data): void
+    {
+        $name = trim((string) ($data['name'] ?? ''));
+        if ($name === '') {
+            return;
+        }
+        $text = fn ($value, int $max) => is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, $max) : null;
+
+        $booking = ParticipantBookings::createByName($role, $name);
+        $booking->promo_text = $text($data['promo_text'] ?? null, 20000);
+        $booking->notes = $text($data['notes'] ?? null, 20000);
+        $booking->hidden_at = ! empty($data['hidden']) ? now() : null;
+        $booking->save();
+
+        foreach (array_slice((array) ($data['contacts'] ?? []), 0, ParticipantBookingContact::MAX_PER_BOOKING) as $position => $row) {
+            $row = (array) $row;
+            $website = $text($row['website'] ?? null, 1000);
+            $contact = new ParticipantBookingContact([
+                'label' => $text($row['label'] ?? null, 100),
+                'name' => $text($row['name'] ?? null, 255),
+                'organisation' => $text($row['organisation'] ?? null, 255),
+                'email_address' => filter_var($row['email_address'] ?? '', FILTER_VALIDATE_EMAIL) ? $text($row['email_address'], 255) : null,
+                'phone' => $text($row['phone'] ?? null, 100),
+                'website' => $website && preg_match('#^https?://#i', $website) ? $website : null,
+                'position' => $position,
+            ]);
+            $contact->participant_booking_id = $booking->id;
+            $contact->save();
+        }
+
+        foreach (array_slice((array) ($data['links'] ?? []), 0, ParticipantBookingItem::MAX_FILES_AND_LINKS) as $position => $row) {
+            $row = (array) $row;
+            $url = $text($row['url'] ?? null, 2000);
+            $label = $text($row['label'] ?? null, 100);
+            if (! $url || ! $label || ! preg_match('#^https?://#i', $url)) {
+                continue;
+            }
+            $item = new ParticipantBookingItem([
+                'kind' => ParticipantBookingItem::KIND_LINK,
+                'label' => $label,
+                'url' => $url,
+                'viewers_can_see' => ! empty($row['viewers_can_see']),
+                'position' => $position,
+            ]);
+            $item->participant_booking_id = $booking->id;
+            $item->save();
+        }
     }
 
     private function exportGiftCards(Role $role): array
@@ -1404,6 +1479,15 @@ class BackupService
                     if (isset($linkData['_ref_id'])) {
                         $idMap['promoter_links'][$linkData['_ref_id']] = $link->id;
                     }
+                } catch (\Exception $e) {
+                    report($e);
+                }
+            }
+
+            // Booking details, unlinked: the backup carries no participants to point them at.
+            foreach ($scheduleData['participant_bookings'] ?? [] as $bookingData) {
+                try {
+                    $this->importParticipantBooking($role, (array) $bookingData);
                 } catch (\Exception $e) {
                     report($e);
                 }

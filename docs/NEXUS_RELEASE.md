@@ -23,6 +23,7 @@ pre-flight, P9 to P11 are v1.0.132's, and steps 1 to 9 are v1.0.130's runbook.
 
 | Version | Tagged | What it needs from you |
 |---|---|---|
+| [Unreleased](#unreleased-the-participants-tab-booking-details-issue-142-2026-11-28) | not yet | One migration (in the start command); check the Space grants no public read; after: upload a PDF on a test venue's participant and refuse a 6 MB file |
 | [Unreleased](#unreleased-guest-portal-redesign-2026-11-22) | not yet | One migration (in the start command); after: look at a schedule page, an event page and a checkout on a phone and a laptop |
 | [Unreleased](#unreleased-other-sites-on-browse-the-homepage-test-against-a-new-page-no-jquery-2026-11-18) | not yet | One migration (in the start command); before: check the site's custom header and footer code for jQuery; after: purge `/` at the edge, look at `/?home=new`, `/browse` and `/admin` |
 | [Unreleased](#unreleased-federation-address-moves-network-search-and-the-home-schedule-2026-11-18) | not yet | Nothing; after: watch `/admin/federation` and the first `federation:maintain` run |
@@ -104,6 +105,34 @@ included.
 
 A new secret goes in the console as an **encrypted, app-level** variable, never in a stored spec
 file.
+
+## Unreleased: the Participants tab, booking details (issue #142, 2026-11-28)
+
+**What ships:** a Participants tab on a schedule's admin pages, shown only where its own events
+name participants (`App\Services\Participants`, `/docs/managing-schedules#participants`): the
+team's private booking details about each one (contacts, notes, promo text, files and links,
+photos), a Today and Tomorrow strip, and a "Booking details" link on each participant in the event
+form. Uploading files and photos is Pro; links are on every plan. Team viewers read photos, promo
+text and what is marked for them. Nothing is written to a participant's own page, and nothing is
+sent to anyone. Nothing exists until an owner adds something, so nothing changes for anyone at
+deploy. The privacy policy (clause 01) says what organizers keep about the people they book.
+
+**Migration:** `2026_11_28_000000_create_participant_booking_tables` creates three new tables
+(`participant_bookings`, `participant_booking_contacts`, `participant_booking_items`; foreign keys
+to `roles`, no change to an existing table). Runs in the start command.
+
+**Storage:** files and photos are written to the default disk under `participant-files/` with
+private visibility and `Cache-Control: private, no-store`, and served only through the app. As
+with the vendor map, check the Space has no bucket policy granting public read. At most
+`GalleryUtils::maxUploadBytes()` a file (5 MB on hosted, `public/.user.ini`) and 250 MB a schedule.
+
+**Growth data:** schema 30 to 31 (`features` gains `participants` and `participant_bookings`).
+
+**Policy notice:** clause 01 of the privacy policy changed (its date moved to November 28, 2026);
+decide whether this one needs the policy-change notice.
+
+**After:** on a test venue with an act on one of its events, open Participants, upload a PDF and
+open it, try a 6 MB file (refused with the advice to add a link), and add a link.
 
 ## Unreleased: vendor map for markets, fairs and expos; "Event schedule" in the UI (2026-11-23)
 

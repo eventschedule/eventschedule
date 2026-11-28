@@ -122,6 +122,9 @@
         $adminTabs = array_filter([
             'schedule' => ['label' => __('messages.schedule'), 'params' => $tab == 'schedule' ? [] : $monthParams],
             'templates' => $isEditorHere ? ['label' => __('messages.templates')] : null,
+            // Booking details for the people on its events, where there are any. A viewer opens it
+            // too (riders, photos), never its contacts or notes (ParticipantBookingController).
+            'participants' => ($participantsShown ?? false) ? ['label' => __('messages.participants')] : null,
             'videos' => $isEditorHere && $role->isCurator() ? ['label' => __('messages.videos')] : null,
             'availability' => $role->isTalent() ? ['label' => __('messages.availability'), 'params' => $tab == 'availability' ? [] : $monthParams] : null,
             'appointments' => $isEditorHere ? ['label' => __('messages.appointments'), 'count' => $pendingBookingCount, 'waiting' => true] : null,
@@ -448,6 +451,8 @@
     @include('role.show-admin-schedule')
     @elseif ($tab == 'templates')
     @include('role.show-admin-templates')
+    @elseif ($tab == 'participants')
+    @include('role.show-admin-participants')
     @elseif ($tab == 'availability')
     @include('role.show-admin-availability')
     @elseif ($tab == 'appointments')

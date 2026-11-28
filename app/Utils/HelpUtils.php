@@ -229,6 +229,9 @@ class HelpUtils
         '{subdomain}/appointments' => '/docs/appointments',
         '{subdomain}/appointments/bookings/*/reschedule' => '/docs/appointments#rescheduling',
         '{subdomain}/templates' => '/docs/managing-schedules#templates',
+        // The Participants tab and the booking details it opens (participant_booking.show).
+        '{subdomain}/participants/*' => '/docs/managing-schedules#participants',
+        '{subdomain}/participants' => '/docs/managing-schedules#participants',
         '{subdomain}/availability' => '/docs/managing-schedules#availability',
         // The seating tab, the designer and the box office console. No ticket-tab-* entry to go
         // with these: the plan picker lives on the Tickets tab itself, which already maps to

@@ -89,6 +89,8 @@
                                         'schedule.feed_update' => __('messages.audit_feed_updated'),
                                         'schedule.feed_remove' => __('messages.audit_feed_removed'),
                                         'schedule.video_remove' => __('messages.audit_video_removed'),
+                                        'schedule.participant_booking_clear' => __('messages.audit_participant_booking_cleared'),
+                                        'schedule.participant_file_remove' => __('messages.audit_participant_file_removed'),
                                         'schedule.transfer_initiate' => __('messages.audit_transfer_initiated'),
                                         'schedule.transfer_accept' => __('messages.audit_transfer_accepted'),
                                         'schedule.transfer_decline' => __('messages.audit_transfer_declined'),

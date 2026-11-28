@@ -97,6 +97,24 @@ class ScheduleAdminPagesTest extends TestCase
         }
     }
 
+    /**
+     * Participants joins the strip, right after Templates, once a schedule's own event names a
+     * participant: the schedules above have none, so their strips do not change.
+     */
+    public function test_a_schedule_with_participants_has_the_participants_tab_after_templates(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $act = $this->createRole($this->createOwner(), 'talent', ['name' => 'The Act']);
+        $event = $this->createEvent($venue, ['creator_role_id' => $venue->id]);
+        $event->roles()->attach($act->id, ['is_accepted' => true]);
+
+        $html = $this->page($owner, $venue, 'team');
+        $expected = ['schedule', 'templates', 'participants', 'appointments', 'seating', 'vendor', 'followers', 'team', 'promoters', 'plan'];
+        $this->assertSame($expected, array_keys($this->stripTabs($html, $venue)));
+        $this->assertSame($expected, array_keys($this->dropdownTabs($html, $venue)));
+    }
+
     public function test_the_last_tab_is_marked_current_on_its_own_page(): void
     {
         // The tab this was written for: at 1,280 pixels "Plan" was past the edge of the page, with

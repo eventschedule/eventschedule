@@ -779,6 +779,11 @@
       min-width: 100px;
       min-height: 40px;
     }
+    /* The participant picker's search box, past 15 schedules (memberPickerIsSearch). */
+    .member-combobox { position: relative; }
+    .member-combobox-list { position: absolute; z-index: 30; inset-inline: 0; margin-top: 0.25rem; max-height: 18rem; overflow-y: auto; padding: 0.25rem; border-radius: 0.75rem; border: 1px solid rgb(var(--ap-border)); background: rgb(var(--ap-surface)); box-shadow: var(--ap-shadow-md, 0 8px 24px rgba(0,0,0,.15)); }
+    .member-combobox-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 0.5rem; cursor: pointer; color: rgb(var(--ap-ink)); }
+    .member-combobox-list li.is-active, .member-combobox-list li:hover { background: rgb(var(--ap-surface-hover)); }
     /* Something the page brings into view (a row opened, Calendar sync from its old address) lands
        below the portal's sticky top bar (4rem, layouts/app-admin), not under it. The schedule form
        has the same rule. */
@@ -5634,7 +5639,7 @@
                         </div>
                         {{-- Always, not only while the list is empty: "Participants" reads as the people
                              coming until this says it is the people on stage. --}}
-                        <p class="event-hint">{{ __('messages.participants_help') }}</p>
+                        <p class="event-hint">{{ __('messages.participants_help') }}@if (! empty($participantBookingLinks) || collect($members ?? [])->contains(fn ($m) => ! empty($m['is_booking']))) {{ __('messages.participant_booking_form_hint') }}@endif</p>
 
                         <div>
                             <div v-cloak v-if="selectedMembers && selectedMembers.length > 0" class="event-list">
@@ -5650,13 +5655,13 @@
                                                     v-model="selectedMembers.find(m => m.id === member.id).name" v-bind:required="editMemberId === member.id"
                                                     @keydown.enter.prevent="editMember()" autocomplete="off" />
                                             </div>
-                                            <div>
+                                            <div v-if="! isBookingKey(member.id)">
                                                 <x-input-label :value="__('messages.email')" optional />
                                                 <x-text-input v-bind:id="'edit_member_email_' + member.id"
                                                     v-bind:name="'members[' + member.id + '][email]'" type="email" class="mt-1 block w-full"
                                                     v-model="selectedMembers.find(m => m.id === member.id).email" @keydown.enter.prevent="editMember()" autocomplete="off" />
                                             </div>
-                                            <div>
+                                            <div v-show="! isBookingKey(member.id)">
                                                 <x-input-label :value="__('messages.phone_number')" optional />
                                                 <input type="tel" :id="'edit_member_phone_' + member.id" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"
                                                     @keydown.enter.prevent="editMember()" autocomplete="off" />
@@ -5680,6 +5685,15 @@
                                                 <a v-if="member.url" :href="member.url" target="_blank" class="hover:underline">@{{ member.name }}</a>
                                                 <template v-else>@{{ member.name }}</template>
                                                 <span class="event-chip" v-if="roleIsTalent && member.id === roleEncodedId">{{ __('messages.this_schedule') }}</span>
+                                            </div>
+                                            {{-- This schedule's private booking details about them (the Participants tab),
+                                                 in a new tab so the event's unsaved edits stay where they are. --}}
+                                            <div class="event-list-sub" v-if="participantBookingLinks[member.id]">
+                                                <a :href="participantBookingLinks[member.id].url" target="_blank" class="event-link">{{ __('messages.participant_booking_details') }}</a>
+                                                <template v-if="participantBookingLinks[member.id].files > 0">
+                                                    <span aria-hidden="true"> &middot; </span>
+                                                    <a :href="participantBookingLinks[member.id].url + '#participant-items-app'" target="_blank" class="event-link" v-text="participantBookingLinks[member.id].filesLabel"></a>
+                                                </template>
                                             </div>
                                             <div class="event-list-sub truncate" v-if="! (roleIsTalent && member.id === roleEncodedId) && (member.email || member.phone || member.youtube_url)">
                                                 <a v-if="member.email" :href="'mailto:' + member.email" class="hover:underline">@{{ member.email }}</a>
@@ -5718,15 +5732,46 @@
                             <fieldset v-cloak v-show="showMemberTypeRadio" :disabled="! showMemberTypeRadio" class="event-fieldset event-add-box">
                                 <div v-if="memberType === 'use_existing' && filteredMembers.length > 0">
                                     <div class="flex items-center justify-between gap-3">
-                                        <label for="selected_member" class="block font-medium text-sm text-gray-700 dark:text-gray-300">{{ __('messages.your_schedules') }}</label>
+                                        <label :for="memberPickerIsSearch ? 'member_combobox' : 'selected_member'" class="block font-medium text-sm text-gray-700 dark:text-gray-300">{{ __('messages.your_schedules') }}</label>
                                         <button type="button" class="event-link" @click="memberType = 'create_new'">{{ __('messages.someone_new') }}</button>
                                     </div>
-                                    <select v-model="selectedMember" @change="addExistingMember" id="selected_member" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
+                                    {{-- A short list is a native dropdown, the better control on a phone. Past
+                                         15 schedules (memberPickerSearchFrom) it is a search box over the same list,
+                                         browsable while empty. The count is the list as the page was drawn, never
+                                         what is left to pick, or the control would change under the person
+                                         picking. Bookings not on an event yet (the Participants tab) are their
+                                         own group. --}}
+                                    <select v-if="! memberPickerIsSearch" v-model="selectedMember" @change="addExistingMember" id="selected_member" class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
                                         <option value="" disabled selected>{{ __('messages.please_select') }}</option>
-                                        <option v-for="member in filteredMembers" :key="member.id" :value="member">
+                                        <option v-for="member in filteredPeople" :key="member.id" :value="member">
                                             @{{ member.name }} <template v-if="member.email">(@{{ member.email }})</template>
                                         </option>
+                                        <optgroup v-if="filteredBookings.length" label="{{ __('messages.participant_booking_not_on_event') }}">
+                                            <option v-for="member in filteredBookings" :key="member.id" :value="member">@{{ member.name }}</option>
+                                        </optgroup>
                                     </select>
+                                    <div v-else class="member-combobox">
+                                        <input id="member_combobox" type="text" role="combobox" aria-autocomplete="list" autocomplete="off" data-no-dirty
+                                            :aria-expanded="memberComboOpen && memberComboShown.length ? 'true' : 'false'" aria-controls="member_combobox_list"
+                                            :aria-activedescendant="memberComboActive >= 0 ? 'member_combo_opt_' + memberComboActive : null"
+                                            v-model="memberComboQuery" placeholder="{{ __('messages.search') }}"
+                                            @focus="memberComboOpen = true" @click="memberComboOpen = true" @input="memberComboInput"
+                                            @keydown.down.prevent="memberComboMove(1)" @keydown.up.prevent="memberComboMove(-1)"
+                                            @keydown.enter.prevent="memberComboEnter" @keydown.escape.prevent="memberComboEscape"
+                                            @blur="memberComboOpen = false"
+                                            class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
+                                        <ul id="member_combobox_list" role="listbox" class="member-combobox-list" v-show="memberComboOpen && memberComboShown.length" aria-label="{{ __('messages.your_schedules') }}">
+                                            <li v-for="(member, index) in memberComboShown" :key="member.id" :id="'member_combo_opt_' + index" role="option"
+                                                :aria-selected="index === memberComboActive ? 'true' : 'false'"
+                                                :class="{ 'is-active': index === memberComboActive }"
+                                                @mousedown.prevent="memberComboPick(member)">
+                                                <bdi v-text="member.name"></bdi>
+                                                <span v-if="member.is_booking" class="event-chip">{{ __('messages.participant_booking_not_on_event') }}</span>
+                                            </li>
+                                        </ul>
+                                        <p class="event-hint mt-1" v-if="memberComboOpen && memberComboQuery && ! memberComboMatches.length">{{ __('messages.no_results_found') }}</p>
+                                        <p class="event-hint mt-1" v-if="memberComboOpen && memberComboMore > 0" v-text="memberComboMoreText"></p>
+                                    </div>
                                     <div class="mt-3" v-if="selectedMembers.length > 0">
                                         <button type="button" class="event-link event-link-quiet" @click="cancelAddMember">{{ __('messages.cancel') }}</button>
                                     </div>
@@ -7635,6 +7680,13 @@
         ticketMode: @json(old('tickets_enabled', $event->tickets_enabled) ? 'tickets' : (old('rsvp_enabled', $event->rsvp_enabled) ? 'rsvp' : 'external')),
         venues: @json($venues),
         members: @json($members ?? []),
+        // This schedule's booking details about the participants already on the event, by their
+        // encoded id: the Lineup row links to them (EventController, ParticipantDirectory).
+        participantBookingLinks: @json($participantBookingLinks ?? new \stdClass),
+        memberPickerSearchFrom: 15,
+        memberComboQuery: '',
+        memberComboOpen: false,
+        memberComboActive: -1,
         venueType: "{{ count($venues) > 0 ? 'use_existing' : 'create_new' }}",
         memberType: "{{ 'use_existing' }}",
         venueName: @json($selectedVenue ? $selectedVenue->name : ''),
@@ -8095,6 +8147,9 @@
         acceptAddress(event);
       },
       // A control whose `input` is followed at once by the `change` that carries its value.
+      onlySearches(el) {
+        return !! (el && el.hasAttribute && el.hasAttribute('data-no-dirty'));
+      },
       saysItWithChange(el) {
         if (! el || ! el.tagName) {
           return false;
@@ -8895,6 +8950,49 @@
         this.destroyPhoneInput('edit_member_phone_' + this.editMemberId);
         this.editMemberId = "";
         this.editMemberSnapshot = null;
+      },
+      isBookingKey(id) {
+        return typeof id === 'string' && id.indexOf(@json(\App\Services\Participants\ParticipantBookings::PICKER_KEY_PREFIX)) === 0;
+      },
+      memberComboMove(step) {
+        const count = this.memberComboShown.length;
+        if (! count) {
+          return;
+        }
+        this.memberComboOpen = true;
+        this.memberComboActive = (this.memberComboActive + step + count) % count;
+      },
+      // Typing highlights the first match, so Enter takes what is shown highlighted; an empty
+      // box highlights nothing.
+      memberComboInput() {
+        this.memberComboOpen = true;
+        this.memberComboActive = (this.memberComboQuery || '').trim() && this.memberComboShown.length ? 0 : -1;
+      },
+      // Enter adds only the highlighted schedule: in an empty box, or after Escape, it adds nothing.
+      memberComboEnter() {
+        if (this.memberComboOpen && this.memberComboActive >= 0) {
+          this.memberComboPick();
+        }
+      },
+      memberComboEscape() {
+        if (this.memberComboOpen) {
+          this.memberComboOpen = false;
+        } else {
+          this.memberComboQuery = '';
+        }
+        this.memberComboActive = -1;
+      },
+      // Taken on the explicit choice (a click or Enter), never on the box's input.
+      memberComboPick(member) {
+        const chosen = member || this.memberComboShown[this.memberComboActive];
+        if (! chosen) {
+          return;
+        }
+        this.selectedMember = chosen;
+        this.addExistingMember();
+        this.memberComboQuery = '';
+        this.memberComboActive = -1;
+        this.memberComboOpen = false;
       },
       addExistingMember() {
         if (this.selectedMember && !this.selectedMembers.some(m => m.id === this.selectedMember.id)) {
@@ -11303,6 +11401,32 @@
       filteredMembers() {
         return this.members.filter(member => !this.selectedMembers.some(selected => selected.id === member.id));
       },
+      filteredPeople() {
+        return this.filteredMembers.filter(member => ! member.is_booking);
+      },
+      filteredBookings() {
+        return this.filteredMembers.filter(member => member.is_booking);
+      },
+      // The list as the page was drawn, never what is left to pick: picking one would otherwise
+      // turn the search box back into a dropdown under the person using it.
+      memberPickerIsSearch() {
+        return this.members.length > this.memberPickerSearchFrom;
+      },
+      memberComboMatches() {
+        const query = (this.memberComboQuery || '').trim().toLocaleLowerCase();
+        const list = this.filteredPeople.concat(this.filteredBookings);
+        return query ? list.filter(member => (member.name || '').toLocaleLowerCase().includes(query)) : list;
+      },
+      memberComboShown() {
+        return this.memberComboMatches.slice(0, 50);
+      },
+      memberComboMore() {
+        return Math.max(0, this.memberComboMatches.length - 50);
+      },
+      memberComboMoreText() {
+        const n = this.memberComboMore;
+        return @json(__('messages.participant_picker_narrow')).replace(':count', n.toLocaleString());
+      },
       hasLimitedPaidTickets() {
         return this.tickets.some(ticket => ticket.price > 0 && ticket.quantity > 0);
       },
@@ -11716,10 +11840,15 @@
             if (this.saysItWithChange(e.target)) {
               return;
             }
+            // A search box that only finds something to pick (the participant picker) is not a
+            // change; the pick is, and the chosen list's watcher hears it.
+            if (this.onlySearches(e.target)) {
+              return;
+            }
             this.markDirty(e.target);
             this.readPlainFields();
           });
-          dirtyForm.addEventListener('change', (e) => { this.markDirty(e.target); this.readPlainFields(); });
+          dirtyForm.addEventListener('change', (e) => { if (this.onlySearches(e.target)) { return; } this.markDirty(e.target); this.readPlainFields(); });
       }
       this.readPlainFields();
       this.moreTabNames = (window.eventFoldedSections || []).filter(function (id) {

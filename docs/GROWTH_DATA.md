@@ -566,7 +566,7 @@ Both are columnar: read `columns[]`, then `rows[][]`. They are newest first and 
 | `interests_90d`, `interests_total` | Confirmed "notify me" addresses on its events, last 90 days and all time |
 | `appointment_types`, `photos` | Non-deleted appointment types; event photos |
 | `newsletter_emails_this_month` | Newsletter emails sent, month-to-date |
-| `features` | Settings switched on: `gcal` (a Google sync direction is set; before schema 12 it read a column nothing wrote), `mscal`, `caldav`, `custom_domain` (working, not failed or pending), `custom_css`, `custom_fields`, `banner`, `feedback`, `carpool`, `gift_cards` (enabled), `accept_requests` (on for nearly everyone by default), `sponsors`, `own_smtp`, `event_interest`, `no_subscribe_panel`, `stay22`, `federation`, `announce_events`, `fan_content`; on the owner's account: `api_key`, `webhooks`; and features actually used: `passes`, `seating`, `promo_codes`, `waitlist`, `sub_schedules`, `newsletter_sent`, `gift_cards_sold`, `gallery`, `boost`, `ai_import`, `team` (anyone but the owner has access) |
+| `features` | Settings switched on: `gcal` (a Google sync direction is set; before schema 12 it read a column nothing wrote), `mscal`, `caldav`, `custom_domain` (working, not failed or pending), `custom_css`, `custom_fields`, `banner`, `feedback`, `carpool`, `gift_cards` (enabled), `accept_requests` (on for nearly everyone by default), `sponsors`, `own_smtp`, `event_interest`, `no_subscribe_panel`, `stay22`, `federation`, `announce_events`, `fan_content`; on the owner's account: `api_key`, `webhooks`; and features actually used: `passes`, `seating`, `promo_codes`, `waitlist`, `sub_schedules`, `newsletter_sent`, `gift_cards_sold`, `gallery`, `boost`, `ai_import`, `team` (anyone but the owner has access), `participants` (an event it created, not an appointment, names another schedule as a participant who has not declined; from schema 31), `participant_bookings` (keeps booking details on the Participants tab; from schema 31) |
 | `days_to_upgrade` | Creation to first real subscription, days; null = never |
 | `country` | ISO country code, or `(other)` when fewer than 5 schedules share it |
 | `gateways` | Payment gateways on the owner's account: `stripe` (Connect onboarding completed), `paypal`, `payfast`, `razorpay`, `invoiceninja`, `payment_url` (a payment link the owner pasted in). Empty means the owner cannot take money online, the same test as the event form's "connect a gateway" notice and the `no_gateway` nudge (`payment_gateways()->connectedFor()`); cash is never listed |
@@ -699,6 +699,12 @@ created over the API or WhatsApp cannot carry a price.
   changelog below first.
 
 ## Changelog (`meta.schema_version`)
+
+- **31** (2026-11-28)
+  - **`features` gains `participants` and `participant_bookings`:** whether a schedule names
+    other schedules as participants on events it created, and whether it keeps booking details
+    about any of them (the Participants tab, issue #142). Read together they say how many of the
+    schedules that book people use the tab, by type.
 
 - **30** (2026-11-23)
   - **The setup guide has a social accounts step:** after "Add more events" (and before a

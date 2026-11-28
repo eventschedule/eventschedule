@@ -86,6 +86,8 @@ class AccountDeletionService
         // The vendor maps' pictures and vendor photos, some of them on the public store: their
         // rows go by the same cascade, which runs no model event.
         $this->attempt(fn () => \App\Services\VendorMaps\VendorMapImages::forgetSchedules($ownedRoleIds));
+        // Booking details' files and photos (private): their rows go by the same cascade.
+        $this->attempt(fn () => \App\Services\Participants\ParticipantFiles::forgetSchedules($ownedRoleIds));
         $this->attempt(fn () => $this->purgePhotos($user, $cascadingEventIds));
         $this->attempt(fn () => $this->forgetAccountRows($user));
         if ($this->addressIsProven($user)) {

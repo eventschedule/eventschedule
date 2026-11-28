@@ -67,6 +67,12 @@ class AuditService
     // clearing a broken video off an unclaimed act), so worth a trail.
     const SCHEDULE_VIDEO_REMOVE = 'schedule.video_remove';
 
+    // Booking details (the Participants tab): clearing a participant's and removing a file from
+    // one both destroy what a teammate may still need, so they leave a trail on the schedule.
+    const PARTICIPANT_BOOKING_CLEAR = 'schedule.participant_booking_clear';
+
+    const PARTICIPANT_FILE_REMOVE = 'schedule.participant_file_remove';
+
     // Ownership handover. The accept entry is logged against the RECIPIENT, who is the one
     // who acted; its metadata carries the user_id it came from, so the trail reads in both
     // directions on a schedule that has changed hands more than once.

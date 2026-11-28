@@ -8,6 +8,9 @@ use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Models\MarketingCopyHost;
 use App\Models\Newsletter;
+use App\Models\ParticipantBooking;
+use App\Models\ParticipantBookingContact;
+use App\Models\ParticipantBookingItem;
 use App\Models\PromoterLink;
 use App\Models\Role;
 use App\Models\User;
@@ -71,15 +74,18 @@ class PageQueryScalingTest extends TestCase
         'dashboard' => 88, // 80
         'following' => 20, // 17
         'schedule tab' => 47, // 42
-        'requests tab' => 29, // 26
-        'followers tab' => 38, // 34
-        'team tab' => 30, // 27
-        'promoters tab' => 35, // 32
-        'plan tab' => 31, // 28
-        'availability tab' => 31, // 28
-        'appointments tab' => 36, // 32
+        'requests tab' => 29, // 28
+        'followers tab' => 38, // 36
+        'team tab' => 30, // 29
+        // Every schedule tab asks once whether it has a Participants tab to show (ParticipantDirectory::hasAny()).
+        'promoters tab' => 39, // 36
+        'participants tab' => 37, // 34
+        'participant booking' => 27, // 24
+        'plan tab' => 31, // 30
+        'availability tab' => 31, // 29
+        'appointments tab' => 36, // 34
         'schedule settings' => 38, // 34
-        'event form' => 72, // 65
+        'event form' => 72, // 66 (the Participants tab's bookings for the picker and the Lineup row's links)
         'sales' => 35, // 31
         'analytics' => 54, // 49
         'realtime data' => 12, // 9
@@ -127,6 +133,9 @@ class PageQueryScalingTest extends TestCase
     private Role $talent;
 
     private Role $curator;
+
+    /** @var Role[] the acts grow() books on the venue's nights */
+    private array $acts = [];
 
     private string $apiKey;
 
@@ -205,6 +214,25 @@ class PageQueryScalingTest extends TestCase
             $promoter = PromoterLink::create(['role_id' => $this->venue->id, 'name' => 'Promoter '.$i, 'code' => 'promoter-'.$i, 'commission_percent' => 10]);
             $this->createSale($event, $this->venue, ['name' => 'Buyer '.$i, 'email' => "buyer{$i}@gmail.com", 'payment_amount' => 10 + $i, 'promoter_link_id' => $promoter->id], $ticket);
             $this->events[] = $event;
+
+            // An act on the venue's own night with booking details (a contact at an agency and a
+            // rider link), and one booked by name only: the Participants tab and its card.
+            $act = $this->createRole($this->createOwner(), 'talent', ['name' => 'Act '.$i]);
+            $event->roles()->attach($act->id, ['is_accepted' => true]);
+            $booking = new ParticipantBooking(['name' => 'Act '.$i, 'notes' => 'Fee '.$i]);
+            $booking->role_id = $this->venue->id;
+            $booking->participant_id = $act->id;
+            $booking->save();
+            $agent = new ParticipantBookingContact(['label' => 'Agent', 'name' => 'Agent '.$i, 'organisation' => 'Agency '.$i, 'email_address' => "agent{$i}@gmail.com"]);
+            $agent->participant_booking_id = $booking->id;
+            $agent->save();
+            $rider = new ParticipantBookingItem(['kind' => 'link', 'label' => 'Tech rider', 'url' => 'https://files.example.net/rider-'.$i, 'viewers_can_see' => true]);
+            $rider->participant_booking_id = $booking->id;
+            $rider->save();
+            $byName = new ParticipantBooking(['name' => 'Asked '.$i]);
+            $byName->role_id = $this->venue->id;
+            $byName->save();
+            $this->acts[] = $act;
 
             // A likely copy and a watched site per round (/admin/copies).
             foreach (['copy' => 'copy', 'clear' => 'watched'] as $status => $name) {
@@ -310,7 +338,7 @@ class PageQueryScalingTest extends TestCase
             'guest vendor map', 'guest vendor map band', 'guest vendor map event',
             // The admin portal
             'dashboard', 'following', 'schedule tab', 'requests tab', 'followers tab', 'team tab', 'promoters tab', 'plan tab',
-            'availability tab', 'appointments tab', 'schedule settings', 'event form', 'sales', 'analytics',
+            'availability tab', 'appointments tab', 'participants tab', 'participant booking', 'schedule settings', 'event form', 'sales', 'analytics',
             'realtime data', 'realtime summary', 'realtime activity', 'newsletters', 'boost', 'account settings',
             'check-in stats',
             // The platform admin
@@ -385,7 +413,10 @@ class PageQueryScalingTest extends TestCase
 
             'dashboard' => $this->actingAs($owner)->get(route('home')),
             'following' => $this->actingAs($owner)->get(route('following')),
-            'schedule tab', 'requests tab', 'followers tab', 'team tab', 'promoters tab', 'plan tab', 'availability tab', 'appointments tab' => $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $sub, 'tab' => explode(' ', $page)[0]])),
+            'schedule tab', 'requests tab', 'followers tab', 'team tab', 'promoters tab', 'plan tab', 'availability tab', 'appointments tab', 'participants tab' => $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $sub, 'tab' => explode(' ', $page)[0]])),
+            // One act's booking details: its contacts, files and links, and the organisations of
+            // every other booking on the schedule (the agency suggestions), which grow each round.
+            'participant booking' => $this->actingAs($owner)->get(route('participant_booking.show', ['subdomain' => $sub, 'by' => 'p', 'ref' => UrlUtils::encodeId($this->acts[0]->id)])),
             'schedule settings' => $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $sub])),
             'event form' => $this->actingAs($owner)->get(route('event.edit', ['subdomain' => $sub, 'hash' => UrlUtils::encodeId($event->id)])),
             'sales' => $this->actingAs($owner)->get(route('sales')),

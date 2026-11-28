@@ -644,6 +644,20 @@ class EventRepo
     private ?array $keptApartIds = null;
 
     /**
+     * Which schedule each row of the last saveEvent()'s `members` became, keyed as posted. Read
+     * by EventController to link a booking picked in the participant picker (ParticipantBookings).
+     *
+     * @var array<string, int>
+     */
+    private array $memberKeyMap = [];
+
+    /** @return array<string, int> */
+    public function memberKeyMap(): array
+    {
+        return $this->memberKeyMap;
+    }
+
+    /**
      * A schedule made for a name its owner marked "Not duplicates" joins that dismissal.
      *
      * A dismissal is a hash of the exact set of schedules, and the new one is connected to the
@@ -1129,6 +1143,7 @@ class EventRepo
         $roles = [];
         $roleIds = [];
         $reusedMemberIds = [];
+        $this->memberKeyMap = [];
 
         if ($request->members) {
             foreach ($request->members as $memberId => $member) {
@@ -1254,6 +1269,11 @@ class EventRepo
                         $role->save();
                     }
                 }
+
+                // Which schedule each posted row became, before the merge below folds two rows of
+                // one name together: a booking picked in the participant picker (a `new_b...` key)
+                // is linked to whatever its row became, a reused same-name schedule included.
+                $this->memberKeyMap[(string) $memberId] = $role->id;
 
                 // Two rows typed with one name in one save land on one schedule.
                 if (in_array($role->id, $roleIds)) {

@@ -73,6 +73,8 @@ use App\Services\MetaAdsService;
 use App\Services\MicrosoftCalendarService;
 use App\Services\NotificationEmailService;
 use App\Services\OneSignalService;
+use App\Services\Participants\ParticipantBookings;
+use App\Services\Participants\ParticipantDirectory;
 use App\Services\PromoterLinks;
 use App\Services\ScheduleDeletionService;
 use App\Services\ScheduleTransferService;
@@ -790,6 +792,11 @@ class RoleController extends Controller
         $markedFor = DB::table('venue_map_marks')->where('venue_id', $target->id)->pluck('role_id');
         DB::table('venue_map_marks')->where('venue_id', $source->id)->whereNotIn('role_id', $markedFor)->update(['venue_id' => $target->id]);
         DB::table('venue_map_marks')->where('venue_id', $source->id)->delete();
+
+        // Booking details follow the merge on both sides: what a schedule kept ABOUT the source
+        // is now about the target, and what the source kept about the people on its events is
+        // the target's. Where the target already has that pair the two are folded into one.
+        ParticipantBookings::mergeSchedules($source->id, $target->id);
 
         // Re-point calendar_syncs.role_id from source to target so future
         // Google/CalDAV sync doesn't lose state or PATCH/DELETE the wrong
@@ -4203,7 +4210,11 @@ class RoleController extends Controller
         // the people who run the schedule: followers, bookings and requests hold names, emails and
         // phone numbers, the plan its card, and feeds the addresses the schedule reads. Asked
         // here, because the tab strip alone used to hide only two of them.
-        if (! in_array($tab, ['schedule', 'availability'], true) && ! auth()->user()->isEditor($subdomain)) {
+        //
+        // Participants is the third a viewer may open: the person running the sound needs
+        // tonight's rider. Their view of it holds no contacts and no notes, and the files and
+        // links only an owner or admin marked "Viewers can see it" (ParticipantBookingController).
+        if (! in_array($tab, ['schedule', 'availability', 'participants'], true) && ! auth()->user()->isEditor($subdomain)) {
             return redirect()->route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'schedule'])
                 ->with('error', __('messages.not_authorized'));
         }
@@ -4273,7 +4284,31 @@ class RoleController extends Controller
             ];
         }
 
+        // The Participants tab (booking details, issue #142). In the strip only where there is
+        // somebody to list, as Feeds and Requests are: one query, skipped on the tab itself. A
+        // teacher or a city calendar that never names anyone on an event never sees it.
+        $participantsShown = $tab === 'participants' || ParticipantDirectory::hasAny($role);
+        $participantsTab = null;
+        if ($tab === 'participants') {
+            $participantsEditor = auth()->user()->isEditor($subdomain);
+            $participantsSort = in_array(request('sort'), ['name', 'last'], true) ? request('sort') : 'next';
+            $participantsSearch = is_string(request('q')) ? mb_substr(trim(request('q')), 0, 100) : '';
+            $participantsHidden = request()->boolean('hidden');
+            $soon = ParticipantDirectory::soon($role);
+            $participantsTab = [
+                'editor' => $participantsEditor,
+                'search' => $participantsSearch,
+                'sort' => $participantsSort,
+                'showHidden' => $participantsHidden,
+                'list' => ParticipantDirectory::page($role, $participantsSearch, $participantsSort, max(1, (int) request('page', 1)), $participantsHidden, ! $participantsEditor),
+                'soon' => $soon,
+                'soonItems' => ParticipantDirectory::soonItems($role, $soon, $participantsEditor),
+            ];
+        }
+
         return view('role/show-admin', compact(
+            'participantsShown',
+            'participantsTab',
             'promoters',
             'subdomain',
             'role',

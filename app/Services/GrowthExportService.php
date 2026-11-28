@@ -37,7 +37,7 @@ class GrowthExportService
      * pulls knows whether they compare. Every bump is described in docs/GROWTH_DATA.md's changelog,
      * which GrowthDataDictionaryTest holds to this number.
      */
-    public const SCHEMA_VERSION = 30;
+    public const SCHEMA_VERSION = 31;
 
     /** How far ahead the schedule rows look for events on sale (upcoming_*). */
     public const UPCOMING_DAYS = 60;
@@ -2393,6 +2393,19 @@ class GrowthExportService
                 ->where('role_user.level', '!=', 'follower')
                 ->whereColumn('role_user.user_id', '!=', 'roles.user_id')
                 ->distinct()->pluck('role_user.role_id'),
+            // Names somebody else on an event it created: the population the Participants tab
+            // is for (issue #142). Created events only, the cheap arm of ParticipantDirectory.
+            'participants' => DB::table('event_role')->join('events', 'events.id', '=', 'event_role.event_id')
+                ->join('roles', 'roles.id', '=', 'event_role.role_id')
+                ->where('roles.type', 'talent')
+                ->whereNotNull('events.creator_role_id')
+                // As the tab counts: no appointment (named after its guest), no declined act.
+                ->whereNull('events.appointment_type_id')
+                ->where(fn ($q) => $q->whereNull('event_role.is_accepted')->orWhere('event_role.is_accepted', true))
+                ->whereColumn('event_role.role_id', '!=', 'events.creator_role_id')
+                ->distinct()->pluck('events.creator_role_id'),
+            // Keeps booking details about at least one of them.
+            'participant_bookings' => DB::table('participant_bookings')->distinct()->pluck('role_id'),
         ];
 
         $byRole = [];

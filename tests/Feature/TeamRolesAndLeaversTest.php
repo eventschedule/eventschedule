@@ -65,6 +65,10 @@ class TeamRolesAndLeaversTest extends TestCase
             $this->actingAs($viewer)->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => $tab]))
                 ->assertRedirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']));
         }
+
+        // The third tab a viewer opens: Participants, whose contacts and notes they never see
+        // (ParticipantBookingsTest holds what the page shows them).
+        $this->actingAs($viewer)->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'participants']))->assertOk();
     }
 
     /**
