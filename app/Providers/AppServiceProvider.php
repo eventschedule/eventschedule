@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Policies\EventPolicy;
 use App\Policies\RolePolicy;
+use App\Queue\Worker;
 use App\Services\AdminAlertService;
 use App\Services\AppUpdateService;
 use App\Services\GeoIpService;
@@ -60,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(GeoIpService::class);
+
+        // The queue worker, asking for pcntl's FUNCTIONS and not only the extension: a shared host
+        // that disables them crashed every queue run (App\Queue\Worker).
+        $this->app->extend('queue.worker', fn ($worker) => Worker::from($worker));
 
         // Singleton so the driver instances and the config read behind
         // PaymentGatewayManager::all() are shared across a request. The sales table asks it about
