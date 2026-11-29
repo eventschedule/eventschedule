@@ -13,6 +13,8 @@ use App\Models\Ticket;
 use App\Repos\EventRepo;
 use App\Services\AuditService;
 use App\Services\EventLifecycleService;
+use App\Services\Events\Api\CarryOver;
+use App\Services\Events\Api\ExternalIds;
 use App\Services\EventTranslationEdits;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\GeminiUtils;
@@ -238,7 +240,7 @@ class ApiEventController extends Controller
         // known to be allowed on this schedule (or the answer below would tell a stranger which
         // ids exist) and before anything is created: an id this schedule already has an event
         // for is a conflict, with the event that holds it.
-        [$externalId, $refusal] = $this->externalIdFrom($request);
+        [$externalId, $refusal] = ExternalIds::externalIdFrom($request);
         if ($refusal) {
             return $refusal;
         }
@@ -249,12 +251,12 @@ class ApiEventController extends Controller
         // on an event that exists they would republish a draft the owner is holding or reset
         // what the request never mentioned. The update runs under the rules of PUT, through the
         // schedule in the address, which owns the event.
-        [$upsert, $refusal] = $this->upsertAsked($request, $externalId);
+        [$upsert, $refusal] = ExternalIds::upsertAsked($request, $externalId);
         if ($refusal) {
             return $refusal;
         }
-        if ($externalId !== null && ($holder = $this->eventWithExternalId($role->id, $externalId))) {
-            return $upsert ? $this->applyUpdate($request, $holder, $role, false) : $this->externalIdConflict($holder);
+        if ($externalId !== null && ($holder = ExternalIds::eventWithExternalId($role->id, $externalId))) {
+            return $upsert ? $this->applyUpdate($request, $holder, $role, false) : ExternalIds::externalIdConflict($holder);
         }
 
         // What was sent, before the steps below rewrite it for a new event: a request that
@@ -485,8 +487,8 @@ class ApiEventController extends Controller
             if ($externalId === null) {
                 $event = $save();
             } else {
-                $event = Cache::lock($this->externalIdLockKey($role->id, $externalId), 30)->block(10, function () use ($role, $externalId, $save) {
-                    return $this->eventWithExternalId($role->id, $externalId) ?: $save();
+                $event = Cache::lock(ExternalIds::externalIdLockKey($role->id, $externalId), 30)->block(10, function () use ($role, $externalId, $save) {
+                    return ExternalIds::eventWithExternalId($role->id, $externalId) ?: $save();
                 });
 
                 if (! $event->wasRecentlyCreated) {
@@ -496,14 +498,14 @@ class ApiEventController extends Controller
         } catch (LockTimeoutException $e) {
             return response()->json(['error' => 'Another request is writing an event with this external_id. Try again.'], 409);
         } catch (QueryException $e) {
-            if (! $this->isDuplicateExternalId($e)) {
+            if (! ExternalIds::isDuplicateExternalId($e)) {
                 throw $e;
             }
 
-            $holder = $this->eventWithExternalId($role->id, (string) $externalId);
+            $holder = ExternalIds::eventWithExternalId($role->id, (string) $externalId);
 
             if (! $holder) {
-                return $this->externalIdConflict(null);
+                return ExternalIds::externalIdConflict(null);
             }
         } catch (ValidationException $e) {
             return response()->json(['error' => 'Validation failed', 'errors' => $e->errors()], 422);
@@ -516,7 +518,7 @@ class ApiEventController extends Controller
         // what was sent rather than from what the steps above turned it into.
         if ($holder) {
             if (! $upsert) {
-                return $this->externalIdConflict($holder);
+                return ExternalIds::externalIdConflict($holder);
             }
 
             $request->replace($sent);
@@ -681,7 +683,7 @@ class ApiEventController extends Controller
             return $refusal;
         }
 
-        if ($refusal = $this->takeExternalId($request, $event)) {
+        if ($refusal = ExternalIds::takeExternalId($request, $event)) {
             return $refusal;
         }
 
@@ -850,9 +852,9 @@ class ApiEventController extends Controller
         $passEventsSent = [];
 
         foreach ([
-            'tickets' => [$event->tickets, fn (Ticket $ticket) => $this->ticketRow($ticket)],
-            'addons' => [$event->addons, fn (Ticket $addon) => $this->addonRow($addon)],
-            'event_parts' => [$event->parts, fn (EventPart $part) => $this->partRow($part)],
+            'tickets' => [$event->tickets, fn (Ticket $ticket) => CarryOver::ticketRow($ticket)],
+            'addons' => [$event->addons, fn (Ticket $addon) => CarryOver::addonRow($addon)],
+            'event_parts' => [$event->parts, fn (EventPart $part) => CarryOver::partRow($part)],
         ] as $list => [$stored, $asRow]) {
             if (! is_array($request->input($list))) {
                 continue;
@@ -903,17 +905,17 @@ class ApiEventController extends Controller
 
         // Preserve existing tickets if not being changed
         if (! $request->has('tickets') && $event->tickets_enabled) {
-            $request->merge(['tickets' => $event->tickets->map(fn (Ticket $ticket) => $this->ticketRow($ticket))->all()]);
+            $request->merge(['tickets' => $event->tickets->map(fn (Ticket $ticket) => CarryOver::ticketRow($ticket))->all()]);
         }
 
         // Preserve existing add-ons if not being changed
         if (! $request->has('addons') && $event->tickets_enabled) {
-            $request->merge(['addons' => $event->addons->map(fn (Ticket $addon) => $this->addonRow($addon))->all()]);
+            $request->merge(['addons' => $event->addons->map(fn (Ticket $addon) => CarryOver::addonRow($addon))->all()]);
         }
 
         // Preserve existing event parts if not being changed
         if (! $request->has('event_parts')) {
-            $request->merge(['event_parts' => $event->parts->map(fn (EventPart $part) => $this->partRow($part))->all()]);
+            $request->merge(['event_parts' => $event->parts->map(fn (EventPart $part) => CarryOver::partRow($part))->all()]);
         }
 
         // Promo codes have no field in the API at all, and saveEvent() deletes every code the
@@ -969,7 +971,7 @@ class ApiEventController extends Controller
             return $errorResponse;
         }
 
-        $this->keepAttachments($request, $event, $currentRole, $sentVenue, $sentMembers);
+        CarryOver::keepAttachments($request, $event, $currentRole, $sentVenue, $sentMembers);
 
         // Last, when nothing above can still refuse the request, and before anything is saved.
         [$flyer, $refusal] = $this->fetchFlyer($flyerUrl);
@@ -980,7 +982,7 @@ class ApiEventController extends Controller
         try {
             $event = $this->eventRepo->saveEvent($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer);
         } catch (QueryException $e) {
-            if (! $this->isDuplicateExternalId($e)) {
+            if (! ExternalIds::isDuplicateExternalId($e)) {
                 throw $e;
             }
 
@@ -1131,150 +1133,6 @@ class ApiEventController extends Controller
             'data' => $event->toApiData(),
             'meta' => ['message' => $message],
         ], 200, [], JSON_PRETTY_PRINT);
-    }
-
-    /**
-     * The external_id a request carries: a number is taken as its digits (ids often are
-     * numbers), and nothing or "" is no id. Spaces around it are already gone, and a blank one is
-     * already null: the framework's TrimStrings and ConvertEmptyStringsToNull run on every
-     * request, JSON bodies and query strings included. ApiEventExternalIdTest holds both, so an
-     * API route taken out of either middleware fails there.
-     *
-     * @return array{0: ?string, 1: ?JsonResponse}
-     */
-    private function externalIdFrom(Request $request): array
-    {
-        $value = $request->input('external_id');
-
-        if (is_int($value) || is_float($value)) {
-            $value = (string) $value;
-        }
-
-        if ($value === null) {
-            return [null, null];
-        }
-
-        if (! is_string($value) || mb_strlen($value) > 255) {
-            return [null, response()->json([
-                'error' => 'Validation failed',
-                'errors' => ['external_id' => ['The external_id must be text of at most 255 characters.']],
-            ], 422)];
-        }
-
-        return [$value === '' ? null : $value, null];
-    }
-
-    /**
-     * Whether a create asked to update the event that already holds its external_id.
-     *
-     * Asked without an id it is refused, not ignored: there is nothing to match on, so a sync
-     * that believes it is upserting would add every record again on every run.
-     *
-     * @return array{0: bool, 1: ?JsonResponse}
-     */
-    private function upsertAsked(Request $request, ?string $externalId): array
-    {
-        $value = $request->input('upsert');
-
-        if ($value === null) {
-            return [false, null];
-        }
-
-        $asked = is_scalar($value) ? filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
-
-        $refuse = fn (string $field, string $message) => [false, response()->json([
-            'error' => 'Validation failed',
-            'errors' => [$field => [$message]],
-        ], 422)];
-
-        if ($asked === null) {
-            return $refuse('upsert', 'The upsert field must be true or false.');
-        }
-
-        if ($asked && $externalId === null) {
-            return $refuse('external_id', 'An upsert needs an external_id: it is what the event is matched on.');
-        }
-
-        return [$asked, null];
-    }
-
-    /** The event a schedule owns under this id, if it has one. Compared exactly, letter case included. */
-    private function eventWithExternalId(int $roleId, string $externalId): ?Event
-    {
-        return Event::where('creator_role_id', $roleId)->where('external_id', $externalId)->first();
-    }
-
-    private function externalIdConflict(?Event $holder)
-    {
-        return response()->json(array_filter([
-            'error' => 'An event with this external_id already exists on this schedule.',
-            'data' => $holder ? ['id' => UrlUtils::encodeId($holder->id)] : null,
-        ]), 409);
-    }
-
-    /** Hashed: the id can be 255 characters and a cache lock's key cannot. */
-    private function externalIdLockKey(int $roleId, string $externalId): string
-    {
-        return 'api-event-external-id:'.$roleId.':'.sha1($externalId);
-    }
-
-    private function isDuplicateExternalId(QueryException $e): bool
-    {
-        return (int) ($e->errorInfo[1] ?? 0) === 1062
-            && str_contains($e->getMessage(), 'events_creator_role_id_external_id_unique');
-    }
-
-    /**
-     * An update that names external_id sets, changes or clears it on the event in hand (the
-     * save that follows writes it). The value the event already has passes for anyone who may
-     * update the event, because a client that reads the object and writes it back sends it.
-     *
-     * A different one is the owning schedule's to give. Whoever may edit an event includes an
-     * admin of a schedule that merely lists it, and the id lives in the OWNER's namespace: a
-     * curator that cleared or changed it would make the owner's next sync create a duplicate.
-     */
-    private function takeExternalId(Request $request, Event $event)
-    {
-        if (! $request->has('external_id')) {
-            return null;
-        }
-
-        [$externalId, $refusal] = $this->externalIdFrom($request);
-        if ($refusal) {
-            return $refusal;
-        }
-
-        if ($externalId === $event->external_id) {
-            return null;
-        }
-
-        $refuse = fn (string $message) => response()->json([
-            'error' => 'Validation failed',
-            'errors' => ['external_id' => [$message]],
-        ], 422);
-
-        if (! $event->creator_role_id) {
-            return $refuse('This event has no owning schedule, so it cannot carry an external_id.');
-        }
-
-        // Owner or admin of it, on a plan that lets a team member act there (manageableRoles()).
-        $runsTheOwner = auth()->user()->manageableRoles()->contains('id', (int) $event->creator_role_id);
-
-        if (! $runsTheOwner) {
-            return $refuse('Only an owner or admin of the schedule that owns this event can set its external_id.');
-        }
-
-        if ($externalId !== null) {
-            $holder = $this->eventWithExternalId($event->creator_role_id, $externalId);
-
-            if ($holder && $holder->id !== $event->id) {
-                return $refuse('The event '.UrlUtils::encodeId($holder->id).' on the same schedule already has this external_id.');
-            }
-        }
-
-        $event->external_id = $externalId;
-
-        return null;
     }
 
     /**
@@ -1743,99 +1601,6 @@ class ApiEventController extends Controller
     }
 
     /**
-     * A stored ticket type as the row saveEvent() needs to leave it exactly as it is.
-     *
-     * Every field saveEvent() writes has to be here. It reads an absent one as empty: Max Per
-     * Order became unlimited and a pass became an ordinary ticket on any update that did not
-     * mention tickets, because this row used to stop at the fields the API documents.
-     */
-    private function ticketRow(Ticket $ticket): array
-    {
-        return [
-            'id' => $ticket->id,
-            'type' => $ticket->type,
-            'quantity' => $ticket->quantity,
-            // Omitted, EventRepo writes null - so a PATCH that only renames the event
-            // would silently turn every allocated ticket into general admission while its
-            // sold seats stayed bound to it.
-            'seating_band' => $ticket->seating_band,
-            'max_per_order' => $ticket->max_per_order,
-            'price' => $ticket->price,
-            'description' => $ticket->description,
-            // The JSON string the form posts: saveEvent() json_decode()s it, and an array there
-            // is a TypeError after the event row has already been written.
-            'custom_fields' => $ticket->custom_fields ? json_encode($ticket->custom_fields) : null,
-            'volume_discount' => $ticket->volume_discount,
-            'sales_start_at' => $ticket->sales_start_at ? $ticket->sales_start_at->format('Y-m-d H:i:s') : null,
-            'sales_end_at' => $ticket->sales_end_at ? $ticket->sales_end_at->format('Y-m-d H:i:s') : null,
-            'is_pass' => (bool) $ticket->is_pass,
-            'pass_usage_type' => $ticket->pass_usage_type,
-            'pass_max_uses' => $ticket->pass_max_uses,
-            'pass_valid_days' => $ticket->pass_valid_days,
-            'pass_scope' => $ticket->pass_scope,
-            // Encoded, both of them: saveEvent() decodes what the form sends.
-            'pass_scope_group_id' => $ticket->pass_scope_group_id ? UrlUtils::encodeId($ticket->pass_scope_group_id) : null,
-            'pass_event_ids' => array_map(fn ($id) => UrlUtils::encodeId($id), $ticket->pass_event_ids ?? []),
-            'pass_allow_booking' => (bool) $ticket->pass_allow_booking,
-            'pass_seats_per_occurrence' => $ticket->pass_seats_per_occurrence,
-            'pass_cancel_cutoff_hours' => $ticket->pass_cancel_cutoff_hours,
-            'pass_late_cancel_policy' => $ticket->pass_late_cancel_policy,
-            'pass_admits_per_event' => $ticket->pass_admits_per_event,
-        ];
-    }
-
-    /** The same for an add-on. Its picture is not in the row, so saveEvent() leaves it alone. */
-    private function addonRow(Ticket $addon): array
-    {
-        return [
-            'id' => $addon->id,
-            'type' => $addon->type,
-            'quantity' => $addon->quantity,
-            'max_per_order' => $addon->max_per_order,
-            'price' => $addon->price,
-            'description' => $addon->description,
-            'url' => $addon->url,
-        ];
-    }
-
-    private function partRow(EventPart $part): array
-    {
-        return [
-            'id' => $part->id,
-            'name' => $part->name,
-            'description' => $part->description,
-            'start_time' => $part->start_time,
-            'end_time' => $part->end_time,
-        ];
-    }
-
-    /**
-     * Keep the event on the venue, the performers and the schedules this request did not mention,
-     * each in the state it was in.
-     *
-     * The event form posts all three on every save: the venue field, the participants, and the
-     * "Also list on" boxes. saveEvent() then detaches whatever the saving user can see and the
-     * request does not list. An API update that carried none of them took the event off its
-     * venue, its other performers and the owner's own curator schedules, by renaming it.
-     *
-     * So this posts what is attached. Each venue and performer goes in curators[] as well as in
-     * its own field, because without the form's venue_submitted / members_submitted markers
-     * saveEvent() only keeps an attached schedule that curators[] names: naming the venue the
-     * event already had used to detach it.
-     *
-     * Kept is not accepted. Every schedule saveEvent() is handed goes through its accept loop,
-     * which answers for any schedule the caller manages, any nobody has claimed and any that
-     * takes requests without approval, so carrying a venue that had turned the event down
-     * accepted it. acceptance_kept_for names the schedules carried here, and saveEvent() leaves
-     * their answer alone. The schedule the update runs through is not one of them: saving an
-     * event from its own schedule has always accepted it there.
-     *
-     * A venue the caller NAMES is different. venue_submitted is the form's way of saying "the
-     * venue field was on the page", and it is what takes the event off the venue it was at when
-     * that one is not a schedule the caller can see (a venue typed into a form, which nobody
-     * owns, is the usual kind): without it the event ended up at both.
-     */
-    /**
      * `custom_field_values`, by field name, laid over what the event already holds for $role's
      * fields (ApiCustomFieldValues). Absent, nothing is touched; saveEvent() reads only a sent key.
      */
@@ -1855,64 +1620,6 @@ class ApiEventController extends Controller
         $request->merge(['custom_field_values' => $values]);
 
         return null;
-    }
-
-    private function keepAttachments(Request $request, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): void
-    {
-        $listed = array_values((array) $request->input('curators', []));
-        $kept = [];
-
-        if (! $currentRole->isVenue()) {
-            if ($sentVenue) {
-                $request->merge(['venue_submitted' => 1]);
-            } elseif ($venue = $event->roles->first(fn (Role $role) => $role->isVenue() && ! $role->is_deleted)) {
-                $request->merge(['venue_id' => UrlUtils::encodeId($venue->id)]);
-                $kept[] = $venue->id;
-            }
-        }
-
-        if ($request->input('venue_id')) {
-            $listed[] = $request->input('venue_id');
-        }
-
-        $members = (array) $request->input('members', []);
-
-        if (! $sentMembers) {
-            foreach ($event->members() as $member) {
-                $memberId = UrlUtils::encodeId($member->id);
-
-                if ($member->is_deleted || $member->id === $currentRole->id || array_key_exists($memberId, $members)) {
-                    continue;
-                }
-
-                $members[$memberId] = ['name' => $member->name];
-                $kept[] = $member->id;
-            }
-
-            $request->merge(['members' => $members]);
-        }
-
-        foreach (array_keys($members) as $memberId) {
-            if ($memberId && ! str_starts_with((string) $memberId, 'new_')) {
-                $listed[] = (string) $memberId;
-            }
-        }
-
-        $visible = auth()->user()->availableEventSchedules()->pluck('id')->all();
-
-        foreach ($event->roles as $role) {
-            if (! $role->isCurator() || $role->id === $currentRole->id || ! in_array($role->id, $visible)) {
-                continue;
-            }
-
-            $listed[] = UrlUtils::encodeId($role->id);
-            $kept[] = $role->id;
-        }
-
-        $request->merge([
-            'curators' => array_values(array_unique($listed)),
-            'acceptance_kept_for' => array_values(array_unique($kept)),
-        ]);
     }
 
     /**
