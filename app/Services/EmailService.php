@@ -449,7 +449,7 @@ class EmailService
                 ->whereNotIn('payment_method', ['rsvp', 'import'])
                 // Primaries and ungrouped sales. A primary carries group_id = its own id, so
                 // whereNull() alone matched nothing on an individual-tickets event and every order
-                // looked like the first. Same idiom TicketController uses in four other places.
+                // looked like the first. Same idiom SaleAdminController uses in four other places.
                 ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
                 ->exists();
 

@@ -858,7 +858,7 @@ class MetaAdsService
      * active campaign is a cheap no-op.
      *
      * Only for a buyer who granted the marketing cookie category at checkout (sales.ad_consent,
-     * stamped by TicketController). The event carries a hash of their email address to Meta for
+     * stamped by TicketCheckoutController). The event carries a hash of their email address to Meta for
      * advertising measurement, so without that consent nothing is sent at all: an event stripped
      * of user_data would still tell Meta that someone bought a ticket to this event.
      *

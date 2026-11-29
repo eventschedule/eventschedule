@@ -211,7 +211,7 @@ class RecurringOccurrenceUrlTest extends TestCase
     {
         [$role, $event] = $this->sundayEvent();
 
-        // TicketController's Stripe cancel URL appends ?tickets=true to a dated event URL. Losing
+        // TicketCheckoutController's Stripe cancel URL appends ?tickets=true to a dated event URL. Losing
         // it would drop an abandoning buyer on the event with the tickets panel closed.
         $this->get($this->guestEventUrl($role, $event, '2099-12-25').'?tickets=true')
             ->assertRedirect($event->getUndatedGuestUrl($role->subdomain).'?tickets=true');

@@ -26,7 +26,7 @@ use Tests\TestCase;
  *
  * Every one of these was invisible to the 82 seating tests that were already passing, because the
  * per-phase reviews only ever examined the phase in front of them - so nothing was checking the
- * sale paths that never go through TicketController::checkout().
+ * sale paths that never go through TicketCheckoutController::checkout().
  */
 class SeatingE2EFixesTest extends TestCase
 {

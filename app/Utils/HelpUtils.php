@@ -296,7 +296,7 @@ class HelpUtils
         // Load-bearing, unlike the line above: no {subdomain} pattern reaches this path.
         'following/merge-participants*' => '/docs/creating-schedules#merge-participants',
         'following' => '/docs/sharing#followers',
-        // The tickets the signed-in person HOLDS (TicketController::tickets), not the organizer's
+        // The tickets the signed-in person HOLDS (TicketHolderController::tickets), not the organizer's
         // side: no guide section covers this page, so Help opens the docs home rather than
         // Selling Tickets.
         'tickets' => '/docs',

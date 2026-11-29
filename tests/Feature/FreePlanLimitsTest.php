@@ -227,7 +227,7 @@ class FreePlanLimitsTest extends TestCase
      * The same add-on hole, end to end through the guest checkout rather than at the model.
      *
      * $event->tickets is scoped where('is_addon', false), so the per-row loop in
-     * TicketController::checkout() cannot see an add-on. A free schedule with one $0 admission row
+     * TicketCheckoutController::checkout() cannot see an add-on. A free schedule with one $0 admission row
      * keeps canSellTickets() true, which is what made this reachable.
      */
     public function test_a_free_schedule_cannot_check_out_a_priced_addon(): void

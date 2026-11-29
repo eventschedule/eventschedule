@@ -123,7 +123,7 @@ class InstallmentsTabTest extends TestCase
         // getInstallmentsData() scopes to auth()->user(), so the act has to come first.
         $this->actingAs($owner);
 
-        $controller = app(\App\Http\Controllers\TicketController::class);
+        $controller = app(\App\Http\Controllers\SaleAdminController::class);
         $method = new \ReflectionMethod($controller, 'getInstallmentsData');
         $method->setAccessible(true);
 

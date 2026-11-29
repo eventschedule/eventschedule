@@ -436,7 +436,7 @@ class PromotionPurchaseTest extends TestCase
 
         $this->assertSame('My Show', $ad->headline);
         // utm_source=boost is what makes conversion attribution work with no changes to
-        // TicketController.
+        // TicketCheckoutController.
         $this->assertStringContainsString($event->getGuestUrl(false, null, true), $ad->destination_url);
     }
 

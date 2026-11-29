@@ -511,7 +511,7 @@ class Sale extends Model
      *
      * Guest rows are excluded on purpose - a guest's money already sits inside its leg primary's
      * legTotal*() - which makes summing legTotalPayment() over this set exactly orderTotalPayment().
-     * Same primaries-and-ungrouped predicate TicketController::viewOrder() uses.
+     * Same primaries-and-ungrouped predicate TicketHolderController::viewOrder() uses.
      *
      * $includeDeleted exists for the one caller that runs AFTER the rows are flagged: the
      * sale.deleted webhook. Live-rows-only there would deliver nothing at all.

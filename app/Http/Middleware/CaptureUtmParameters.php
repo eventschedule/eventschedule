@@ -63,7 +63,7 @@ class CaptureUtmParameters
         // landing page and the same-domain hop as no referrer at all, then win every read
         // site's `session ?? cookie ?? es_attribution` chain. Seeding here puts the cookie
         // exactly where that session write used to go, so every consumer is covered without
-        // a fallback of its own: SocialAuthController (Google sign-up) and TicketController's
+        // a fallback of its own: SocialAuthController (Google sign-up) and TicketCheckoutController's
         // two stub-account paths read the session and the consented cookies only.
         $this->seedSessionFromClientAttribution($request);
 
@@ -325,7 +325,7 @@ class CaptureUtmParameters
      *
      * These are marketing cookies, not strictly necessary ones, so ePrivacy Art. 5(3) puts
      * them behind consent. The matching session entry is written either way and every
-     * consumer reads `session(...) ?? $request->cookie(...)` (TicketController,
+     * consumer reads `session(...) ?? $request->cookie(...)` (TicketCheckoutController,
      * EventController), so declining costs cross-session attribution only - attribution
      * within the visit still works, carried by the strictly-necessary session cookie.
      */

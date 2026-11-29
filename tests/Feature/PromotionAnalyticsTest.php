@@ -139,7 +139,7 @@ class PromotionAnalyticsTest extends TestCase
 
     public function test_conversions_come_from_the_existing_sale_attribution(): void
     {
-        // No new plumbing: the click URL carries utm_source=boost, which TicketController
+        // No new plumbing: the click URL carries utm_source=boost, which TicketCheckoutController
         // already maps onto sales.boost_campaign_id.
         $sale = $this->createSale($this->campaign->event, $this->advertiser, ['status' => 'paid', 'payment_amount' => 42.50]);
         $sale->update(['boost_campaign_id' => $this->campaign->id]);

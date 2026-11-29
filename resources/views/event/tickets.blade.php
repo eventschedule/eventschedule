@@ -1,6 +1,6 @@
 @php
     // Whether this event may be put in a cart at all. Mirrors the server-side guard in
-    // TicketController::checkout(): only rails that can settle a whole order in one go.
+    // TicketCheckoutController::checkout(): only rails that can settle a whole order in one go.
     // Embeds are excluded - an embedded widget is one event on someone else's page, and its cart
     // would live in that page's storage where the buyer can never reach the rest of it.
     //
@@ -1595,7 +1595,7 @@
         <input type="hidden" name="lang" value="{{ $role->displayLanguageCode() }}">
 
         @if (session('error'))
-        {{-- v-pre: a refusal can name an event (TicketController::refuseCartLeg()), and this is
+        {{-- v-pre: a refusal can name an event (TicketCheckoutController::refuseCartLeg()), and this is
              inside the form's Vue mount, where a name holding a mustache would be compiled. --}}
         <div v-pre class="gk-note gk-note-bad mb-6">
             {{ session('error') }}

@@ -36,7 +36,7 @@ class GiftCardController extends Controller
 
     public function purchase(GiftCardPurchaseRequest $request, $subdomain)
     {
-        // Honeypot. See TicketController::checkout() for why this returns the input.
+        // Honeypot. See TicketCheckoutController::checkout() for why this returns the input.
         if (HoneypotUtils::isTripped($request)) {
             return redirect()->back()->withInput()->with('error', __('messages.invalid_request'));
         }
@@ -241,7 +241,7 @@ class GiftCardController extends Controller
 
         // The view URL carries the card's secret, and that page shows the redeemable code - so it
         // is handed back only once the Stripe session is shown to belong to this card. The encoded
-        // id in this success_url is not secret. Same rule as TicketController::success(); the
+        // id in this success_url is not secret. Same rule as TicketCheckoutController::success(); the
         // buyer still gets the card by email. GHSA-fc2p-5626-5rf4.
         if ($verified) {
             return redirect($giftCard->getViewUrl());

@@ -444,7 +444,7 @@ class InstallmentCardCaptureTest extends TestCase
     }
 
     /**
-     * The webhook-free backstop TicketController::success() runs on the redirect, which is what
+     * The webhook-free backstop TicketCheckoutController::success() runs on the redirect, which is what
      * makes the capture independent of which Stripe events an install happens to subscribe to.
      */
     public function test_the_redirect_captures_the_card_from_the_session(): void

@@ -454,7 +454,7 @@ class ApiSaleController extends Controller
 
             // Per-row plan gate. canSellTickets() above answers "is this event selling at all",
             // which stays true while a $0 row survives; this refuses the PAID rows a free schedule
-            // may not sell. The web path does the same at TicketController::checkout(). Without it
+            // may not sell. The web path does the same at TicketCheckoutController::checkout(). Without it
             // a free schedule adds one $0 row and sells priced tickets through the API unchecked.
             if (! $ticket->isSellable()) {
                 return response()->json(['error' => 'Ticket is not available for sale'], 422);
@@ -467,7 +467,7 @@ class ApiSaleController extends Controller
         // where('is_addon', false), so an add-on never appears in the loop above. Add-ons are a Pro
         // feature resolved through the creator schedule (Event::canSellAddons()), and the persist
         // loop further down does not gate them, so without this a free schedule could sell an
-        // arbitrarily priced add-on beside a $0 admission row. Mirrors TicketController::checkout().
+        // arbitrarily priced add-on beside a $0 admission row. Mirrors TicketCheckoutController::checkout().
         foreach ((array) $request->input('addons', []) as $addonId => $addonQty) {
             if ((int) $addonQty < 1) {
                 continue;

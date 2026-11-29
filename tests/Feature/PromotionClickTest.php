@@ -105,7 +105,7 @@ class PromotionClickTest extends TestCase
 
         parse_str(parse_url($target, PHP_URL_QUERY) ?? '', $query);
 
-        // utm_source is 'boost' rather than a new value on purpose: TicketController already
+        // utm_source is 'boost' rather than a new value on purpose: TicketCheckoutController already
         // maps that source onto sales.boost_campaign_id, so conversions work unchanged.
         $this->assertSame('boost', $query['utm_source']);
         $this->assertSame('network', $query['utm_medium']);
@@ -335,7 +335,7 @@ class PromotionClickTest extends TestCase
         // and take checkout down rather than merely misattributing.
         //
         // This used to assert only that Eloquent returns null for a missing row - true with the
-        // entire feature deleted. Drive the real resolution TicketController performs instead.
+        // entire feature deleted. Drive the real resolution TicketCheckoutController performs instead.
         $campaign = $this->campaign();
 
         $resolve = fn (?string $hash) => \App\Models\BoostCampaign::whereKey(UrlUtils::decodeId($hash))->value('id');

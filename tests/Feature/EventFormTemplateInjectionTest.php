@@ -148,7 +148,7 @@ class EventFormTemplateInjectionTest extends TestCase
      * The guest cart added a second Vue mount, #es-cart-app, on every browsing surface of the
      * guest portal - and its error panel is server-rendered Blade inside that mount.
      *
-     * The value is attacker-controlled: TicketController::refuseCartLeg() interpolates
+     * The value is attacker-controlled: TicketCheckoutController::refuseCartLeg() interpolates
      * $event->translatedName() into the flashed message, so an event named with a Vue mustache
      * executes on the schedule's own origin as soon as a visitor's cart is refused for that leg.
      */

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The status transitions an owner can drive on a sale, shared by the admin portal
- * (TicketController::handleAction) and the API (ApiSaleController).
+ * (SaleAdminController::handleAction) and the API (ApiSaleController).
  *
  * These two used to carry their own copies, and the copies had drifted in two ways that both
  * cost money:
@@ -44,7 +44,7 @@ trait HandlesSaleStatusActions
      * so the two gates no longer have to agree for a sale to be safe.
      *
      * Event::scopeManagedBy() is the rule the sales LIST already uses
-     * (TicketController::sales -> whereHas('event', managedBy)), and it requires the role to be the
+     * (SaleAdminController::sales -> whereHas('event', managedBy)), and it requires the role to be the
      * event's creator role or to have accepted. Those two disagreeing was survivable while `refund`
      * was a status flip. It is not now that it calls SaleRefundService and moves real money out of
      * the EVENT CREATOR's Stripe or PayPal account, releases the creator's seats and credits the

@@ -141,7 +141,7 @@ class PaymentGatewayController extends Controller
         //    into inventory and any redeemed gift-card balance credited back. Grief-able one guessed
         //    id at a time.
         //
-        // So the caller has to already hold the secret, which is what the legacy TicketController
+        // So the caller has to already hold the secret, which is what the legacy TicketCheckoutController
         // handlers require (cancel() and paymentUrlCancel() both hash_equals it). Checked here rather
         // than per driver so every present and future gateway inherits it.
         $secret = (string) $request->query('secret', '');

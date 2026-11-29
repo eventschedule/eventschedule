@@ -21,7 +21,7 @@ use Tests\TestCase;
 /**
  * The ticket page for a GROUP PRIMARY - the buyer of a per-attendee order.
  *
- * `Sale::isPrimarySale()` is `group_id && group_id === id`, which TicketController sets on the
+ * `Sale::isPrimarySale()` is `group_id && group_id === id`, which TicketCheckoutController sets on the
  * primary of every individual_tickets purchase. The page then rebuilds its ticket list as stdClass
  * totals aggregated across the group, and the seat-label line added with allocated seating called
  * seatLabels() on those totals - a method only SaleTicket has. Every per-attendee buyer's ticket

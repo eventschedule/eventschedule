@@ -531,7 +531,7 @@ class UtmConsentCookieTest extends TestCase
 
     /**
      * Seeding covers the read sites that have NO cookie fallback of their own:
-     * SocialAuthController::handleGoogleCallback() and TicketController's two stub-account
+     * SocialAuthController::handleGoogleCallback() and TicketCheckoutController's two stub-account
      * paths all read `session(...) ?? request()->cookie(...)` and stop there. Asserting the
      * session directly is what pins that, rather than each of their own flows.
      */

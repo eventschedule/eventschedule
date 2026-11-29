@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  * Same shape as OneSignalService.
  *
  * THE BARCODE IS THE WHOLE FEATURE. The pass carries a QR whose value is byte-identical to what
- * TicketController::qrCode() encodes - canonical_url(route('ticket.view', ...)) - because the door
+ * TicketHolderController::qrCode() encodes - canonical_url(route('ticket.view', ...)) - because the door
  * scanner (resources/views/ticket/scan.blade.php) matches that URL with
  * /\/ticket\/view\/([^/]+)\/([^/]+)\/?$/ and POSTs the two captured segments. Change the value and
  * every wallet pass silently stops scanning while the on-page QR keeps working.
@@ -506,7 +506,7 @@ class GoogleWalletService
             'state' => 'ACTIVE',
             'barcode' => [
                 'type' => 'QR_CODE',
-                // Byte-identical to TicketController::qrCode(). See the class docblock.
+                // Byte-identical to TicketHolderController::qrCode(). See the class docblock.
                 'value' => canonical_url(route('ticket.view', [
                     'event_id' => UrlUtils::encodeId($event->id),
                     'secret' => $sale->secret,
@@ -615,7 +615,7 @@ class GoogleWalletService
         // start would risk parking a ticket bought a month out as not-yet-usable for the month it
         // matters most that the buyer can find it. End alone still gets the archiving, which is the
         // whole reason the field is here. It also sidesteps a mismatch that a start would have to
-        // pick a side of: the door admits from start - 24h (TicketController::scanned()), so any
+        // pick a side of: the door admits from start - 24h (TicketScanController::scanned()), so any
         // tighter window disagrees with the scanner about when a ticket is live.
         return [
             'end' => ['date' => $start->copy()->addMinutes($minutes + 180)->toIso8601String()],

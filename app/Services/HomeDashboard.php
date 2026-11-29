@@ -621,7 +621,7 @@ class HomeDashboard
     {
         $nowUtc = Carbon::now('UTC');
 
-        // The window /tickets keeps (TicketController::tickets()): a date not yet past, or an
+        // The window /tickets keeps (TicketHolderController::tickets()): a date not yet past, or an
         // event of a day or more that is still running. The second half is what keeps a ticket
         // on the page on day two of a festival.
         $tickets = Sale::query()

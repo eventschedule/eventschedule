@@ -147,7 +147,7 @@ class TicketCheckoutRequest extends FormRequest
         $rules['gift_card_code'] = ['nullable', 'string', 'max:20'];
 
         // A donation (Event::offersDonations()). Only its shape here: the event's own limits, its
-        // currency's decimals and whether it asks at all are TicketController::checkout()'s.
+        // currency's decimals and whether it asks at all are TicketCheckoutController::checkout()'s.
         $rules['donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];
         $rules['legs.*.donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];
 

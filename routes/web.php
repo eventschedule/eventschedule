@@ -79,6 +79,8 @@ use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RoleSubscriberController;
+use App\Http\Controllers\SaleAdminController;
+use App\Http\Controllers\SaleImportController;
 use App\Http\Controllers\SeatingPickerController;
 use App\Http\Controllers\SeatingPlanController;
 use App\Http\Controllers\SetupGuideController;
@@ -88,7 +90,10 @@ use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SubscriptionWebhookController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\SupportChatGuestController;
-use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketCheckoutController;
+use App\Http\Controllers\TicketHolderController;
+use App\Http\Controllers\TicketPassController;
+use App\Http\Controllers\TicketScanController;
 use App\Http\Controllers\VendorMapController;
 use App\Http\Controllers\VendorMapPublicController;
 use App\Http\Controllers\VendorSpotController;
@@ -243,16 +248,16 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         // payload, so one visitor cannot claim another's held seats by replaying a token.
         Route::get('/seating/state', [SeatingPickerController::class, 'state'])->name('seating.state')->middleware('throttle:120,1');
         Route::post('/seating/hold', [SeatingPickerController::class, 'hold'])->name('seating.hold')->middleware('throttle:60,1');
-        Route::post('/checkout', [TicketController::class, 'checkout'])->name('event.checkout')->middleware('throttle:10,1,checkout');
-        Route::post('/rsvp', [TicketController::class, 'rsvp'])->name('event.rsvp')->middleware('throttle:10,1,rsvp');
+        Route::post('/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware('throttle:10,1,checkout');
+        Route::post('/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware('throttle:10,1,rsvp');
         Route::post('/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join')->middleware('throttle:10,1');
         // The four sale-return routes below look a sale up by its encoded id, which is not secret
         // (and a legacy id is enumerable), so each is throttled. Prefixed: an unprefixed throttle
         // shares one per-IP bucket with every other guest route. GHSA-fc2p-5626-5rf4.
-        Route::get('/checkout/success/{sale_id}/{date}', [TicketController::class, 'success'])->name('checkout.success')->middleware('throttle:100,1,checkout_return');
-        Route::get('/checkout/cancel/{sale_id}/{date}', [TicketController::class, 'cancel'])->name('checkout.cancel')->middleware('throttle:100,1,checkout_return');
-        Route::get('/payment/success/{sale_id}', [TicketController::class, 'paymentUrlSuccess'])->name('payment_url.success')->middleware('throttle:30,1,payment_url');
-        Route::get('/payment/cancel/{sale_id}', [TicketController::class, 'paymentUrlCancel'])->name('payment_url.cancel')->middleware('throttle:30,1,payment_url');
+        Route::get('/checkout/success/{sale_id}/{date}', [TicketCheckoutController::class, 'success'])->name('checkout.success')->middleware('throttle:100,1,checkout_return');
+        Route::get('/checkout/cancel/{sale_id}/{date}', [TicketCheckoutController::class, 'cancel'])->name('checkout.cancel')->middleware('throttle:100,1,checkout_return');
+        Route::get('/payment/success/{sale_id}', [TicketCheckoutController::class, 'paymentUrlSuccess'])->name('payment_url.success')->middleware('throttle:30,1,payment_url');
+        Route::get('/payment/cancel/{sale_id}', [TicketCheckoutController::class, 'paymentUrlCancel'])->name('payment_url.cancel')->middleware('throttle:30,1,payment_url');
         Route::get('/gift-cards', [GiftCardController::class, 'showPurchase'])->name('gift_card.purchase');
         Route::post('/gift-cards', [GiftCardController::class, 'purchase'])->name('gift_card.purchase.store')->middleware('throttle:10,1');
         Route::get('/gift-cards/success/{gift_card_id}', [GiftCardController::class, 'success'])->name('gift_card.success')->middleware('throttle:100,1');
@@ -562,7 +567,7 @@ Route::post('/api/whatsapp/webhook', [WhatsAppWebhookController::class, 'handle'
 // these two were the tightest in the file, so ordinary traffic on /ticket/view or a webhook could
 // burn the bucket and 429 the cron - and this endpoint is the documented emergency fallback for
 // the scheduler, so it must not be the first thing to break under load.
-Route::get('/release_tickets', [TicketController::class, 'release'])->name('release_tickets')->middleware('throttle:5,1,cron_release');
+Route::get('/release_tickets', [TicketCheckoutController::class, 'release'])->name('release_tickets')->middleware('throttle:5,1,cron_release');
 Route::get('/translate_data', [AppController::class, 'translateData'])->name('translate_data')->middleware('throttle:5,1,cron_translate');
 
 // embed.js: the script beside an embedded calendar that shows its events over the organizer's own
@@ -571,11 +576,11 @@ Route::get('/translate_data', [AppController::class, 'translateData'])->name('tr
 // copied code names it on the app host (app_url('/embed.js')).
 Route::get('/embed.js', EmbedScriptController::class)->withoutMiddleware('web')->name('embed.script');
 
-Route::get('/ticket/qr_code/{event_id}/{secret}', [TicketController::class, 'qrCode'])->name('ticket.qr_code')->middleware('throttle:100,1');
-Route::get('/ticket/view/{event_id}/{secret}', [TicketController::class, 'view'])->name('ticket.view')->middleware('throttle:100,1');
+Route::get('/ticket/qr_code/{event_id}/{secret}', [TicketHolderController::class, 'qrCode'])->name('ticket.qr_code')->middleware('throttle:100,1');
+Route::get('/ticket/view/{event_id}/{secret}', [TicketHolderController::class, 'view'])->name('ticket.view')->middleware('throttle:100,1');
 // What a ticket waiting on its payment asks while it waits. A named limiter of its own (keyed on
 // the real visitor and the ticket), so the asking never spends the counter the routes around it share.
-Route::get('/ticket/status/{event_id}/{secret}', [TicketController::class, 'status'])->name('ticket.status')->middleware('throttle:ticket_status');
+Route::get('/ticket/status/{event_id}/{secret}', [TicketHolderController::class, 'status'])->name('ticket.status')->middleware('throttle:ticket_status');
 // "Add to Google Wallet". Redirects to a freshly signed pay.google.com save link rather than
 // embedding one in the page, so the ticket page and the confirmation email carry a short stable
 // URL of ours and the call to Google happens on tap, never during page or mail rendering. Same
@@ -586,14 +591,14 @@ Route::get('/ticket/status/{event_id}/{secret}', [TicketController::class, 'stat
 // unprefixed would put it in the same bucket as /ticket/view and /ticket/qr_code and cap all three
 // at whichever limit is tightest. Note ThrottleRequests short-circuits when app.is_testing, so no
 // test can catch a regression here.
-Route::get('/ticket/wallet/google/{event_id}/{secret}', [TicketController::class, 'googleWalletPass'])->name('ticket.wallet.google')->middleware('throttle:60,1,wallet_pass');
+Route::get('/ticket/wallet/google/{event_id}/{secret}', [TicketHolderController::class, 'googleWalletPass'])->name('ticket.wallet.google')->middleware('throttle:60,1,wallet_pass');
 // "Add to Apple Wallet": the signed .pkpass file itself, built on tap. Same credential and the same
 // prefixed throttle bucket as Google's. A 404 while Apple Wallet is not configured.
-Route::get('/ticket/wallet/apple/{event_id}/{secret}', [TicketController::class, 'appleWalletPass'])->name('ticket.wallet.apple')->middleware('throttle:60,1,wallet_pass');
+Route::get('/ticket/wallet/apple/{event_id}/{secret}', [TicketHolderController::class, 'appleWalletPass'])->name('ticket.wallet.apple')->middleware('throttle:60,1,wallet_pass');
 // One checkout that spanned several events. Keyed on the order primary's own secret, so it grants
 // no more than the ticket page that secret already opens.
-Route::get('/ticket/order/{order_id}/{secret}', [TicketController::class, 'viewOrder'])->name('ticket.order')->middleware('throttle:100,1');
-Route::post('/rsvp/cancel/{sale_id}', [TicketController::class, 'cancelRsvp'])->name('rsvp.cancel')->middleware('throttle:10,1');
+Route::get('/ticket/order/{order_id}/{secret}', [TicketHolderController::class, 'viewOrder'])->name('ticket.order')->middleware('throttle:100,1');
+Route::post('/rsvp/cancel/{sale_id}', [TicketCheckoutController::class, 'cancelRsvp'])->name('rsvp.cancel')->middleware('throttle:10,1');
 // Appointment manage/cancel via the sale secret ({event_id} is UrlUtils-encoded, like ticket.view).
 Route::get('/appointment/view/{event_id}/{secret}', [AppointmentController::class, 'manage'])->name('appointments.manage')->middleware('throttle:100,1,appt_manage');
 Route::post('/appointment/cancel/{event_id}/{secret}', [AppointmentController::class, 'cancelBooking'])->name('appointments.manage_cancel')->middleware('throttle:10,1,appt_cancel');
@@ -616,9 +621,9 @@ Route::get('/appointment/ical/{event_id}/{secret}', [AppointmentController::clas
 Route::get('/appointment/reschedule/{event_id}/{secret}', [AppointmentController::class, 'showReschedule'])->name('appointments.reschedule')->middleware('throttle:100,1,resched');
 Route::get('/appointment/reschedule/{event_id}/{secret}/slots', [AppointmentController::class, 'rescheduleSlots'])->name('appointments.reschedule_slots')->middleware('throttle:60,1,resched_slots');
 Route::post('/appointment/reschedule/{event_id}/{secret}', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule.store')->middleware('throttle:10,1,resched_post');
-Route::post('/ticket/book/{event_id}/{secret}', [TicketController::class, 'passBook'])->name('pass.book')->middleware('throttle:30,1');
-Route::post('/ticket/cancel-booking/{event_id}/{secret}', [TicketController::class, 'passCancelBooking'])->name('pass.cancel_booking')->middleware('throttle:30,1');
-Route::post('/pass/resend-link', [TicketController::class, 'resendPassLink'])->name('pass.resend_link')->middleware('throttle:5,1');
+Route::post('/ticket/book/{event_id}/{secret}', [TicketPassController::class, 'passBook'])->name('pass.book')->middleware('throttle:30,1');
+Route::post('/ticket/cancel-booking/{event_id}/{secret}', [TicketPassController::class, 'passCancelBooking'])->name('pass.cancel_booking')->middleware('throttle:30,1');
+Route::post('/pass/resend-link', [TicketPassController::class, 'resendPassLink'])->name('pass.resend_link')->middleware('throttle:5,1');
 
 Route::get('/gift-card/view/{gift_card_id}/{secret}', [GiftCardController::class, 'view'])->name('gift_card.view')->middleware('throttle:100,1');
 
@@ -680,20 +685,20 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/following/merge-participants/preview', [RoleController::class, 'mergeMyParticipantsPreview'])->name('following.merge_participants_preview');
     Route::post('/following/merge-participants', [RoleController::class, 'mergeMyParticipantsGroup'])->name('following.merge_participants_group');
     Route::post('/following/merge-participants/dismiss', [RoleController::class, 'dismissMyParticipantMergeSuggestion'])->name('following.merge_participants_dismiss');
-    Route::get('/tickets', [TicketController::class, 'tickets'])->name('tickets');
+    Route::get('/tickets', [TicketHolderController::class, 'tickets'])->name('tickets');
     Route::get('/my-carpools', [CarpoolController::class, 'myCarpools'])->name('my_carpools');
-    Route::get('/sales', [TicketController::class, 'sales'])->name('sales');
-    Route::get('/sales/import', [TicketController::class, 'importAttendees'])->name('sales.import');
-    Route::post('/sales/import', [TicketController::class, 'importAttendeesStore'])->middleware('throttle:10,1')->name('sales.import_store');
-    Route::get('/sales/export', [TicketController::class, 'exportSales'])->name('sales.export');
+    Route::get('/sales', [SaleAdminController::class, 'sales'])->name('sales');
+    Route::get('/sales/import', [SaleImportController::class, 'importAttendees'])->name('sales.import');
+    Route::post('/sales/import', [SaleImportController::class, 'importAttendeesStore'])->middleware('throttle:10,1')->name('sales.import_store');
+    Route::get('/sales/export', [SaleAdminController::class, 'exportSales'])->name('sales.export');
     Route::get('/sales/export-feedback', [FeedbackController::class, 'export'])->name('sales.export_feedback')->middleware('throttle:10,1');
-    Route::post('/sales/send-feedback-now', [TicketController::class, 'sendFeedbackNow'])->name('sales.send_feedback_now');
-    Route::post('/sales/cancel-feedback', [TicketController::class, 'cancelFeedback'])->name('sales.cancel_feedback');
-    Route::post('/sales/action/{sale_id}', [TicketController::class, 'handleAction'])->name('sales.action');
-    Route::post('/sales/resend-email/{sale_id}', [TicketController::class, 'resendEmail'])->name('sales.resend_email');
+    Route::post('/sales/send-feedback-now', [SaleAdminController::class, 'sendFeedbackNow'])->name('sales.send_feedback_now');
+    Route::post('/sales/cancel-feedback', [SaleAdminController::class, 'cancelFeedback'])->name('sales.cancel_feedback');
+    Route::post('/sales/action/{sale_id}', [SaleAdminController::class, 'handleAction'])->name('sales.action');
+    Route::post('/sales/resend-email/{sale_id}', [SaleAdminController::class, 'resendEmail'])->name('sales.resend_email');
     Route::post('/gift-cards/action/{gift_card_id}', [GiftCardController::class, 'handleAction'])->name('gift_card.action');
     Route::post('/gift-cards/resend-email/{gift_card_id}', [GiftCardController::class, 'resendEmail'])->name('gift_card.resend_email');
-    Route::post('/sales/resend-feedback/{sale_id}', [TicketController::class, 'resendFeedbackEmail'])->name('sales.resend_feedback')->middleware('throttle:30,1');
+    Route::post('/sales/resend-feedback/{sale_id}', [SaleAdminController::class, 'resendFeedbackEmail'])->name('sales.resend_feedback')->middleware('throttle:30,1');
     Route::get('/waitlist', [WaitlistController::class, 'index'])->name('waitlist.index');
     Route::post('/waitlist/remove/{id}', [WaitlistController::class, 'remove'])->name('waitlist.remove');
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
@@ -878,8 +883,8 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/caldav/sync/{subdomain}', [CalDAVController::class, 'sync'])->name('caldav.sync')->middleware('throttle:5,1');
     Route::patch('/caldav/sync-direction/{subdomain}', [CalDAVController::class, 'updateSyncDirection'])->name('caldav.update_sync_direction')->middleware('throttle:30,1');
 
-    Route::get('/scan', [TicketController::class, 'scan'])->name('ticket.scan');
-    Route::post('/ticket/view/{event_id}/{secret}', [TicketController::class, 'scanned'])->name('ticket.scanned');
+    Route::get('/scan', [TicketScanController::class, 'scan'])->name('ticket.scan');
+    Route::post('/ticket/view/{event_id}/{secret}', [TicketScanController::class, 'scanned'])->name('ticket.scanned');
 
     Route::get('/checkin', [CheckInController::class, 'index'])->name('checkin.index');
     Route::get('/checkin/{event_id}/stats', [CheckInController::class, 'stats'])->name('checkin.stats');
@@ -2586,14 +2591,14 @@ if (! config('app.hosted') || config('app.is_testing')) {
     // registered twice, once per routing mode, and only the path-based copy exists on selfhost.
     Route::get('/{subdomain}/seating/state', [SeatingPickerController::class, 'state'])->name('seating.state')->middleware('throttle:120,1');
     Route::post('/{subdomain}/seating/hold', [SeatingPickerController::class, 'hold'])->name('seating.hold')->middleware('throttle:60,1');
-    Route::post('/{subdomain}/checkout', [TicketController::class, 'checkout'])->name('event.checkout')->middleware('throttle:10,1,checkout');
-    Route::post('/{subdomain}/rsvp', [TicketController::class, 'rsvp'])->name('event.rsvp')->middleware('throttle:10,1,rsvp');
+    Route::post('/{subdomain}/checkout', [TicketCheckoutController::class, 'checkout'])->name('event.checkout')->middleware('throttle:10,1,checkout');
+    Route::post('/{subdomain}/rsvp', [TicketCheckoutController::class, 'rsvp'])->name('event.rsvp')->middleware('throttle:10,1,rsvp');
     Route::post('/{subdomain}/waitlist/join', [WaitlistController::class, 'join'])->name('waitlist.join')->middleware('throttle:10,1');
     // Selfhost twins of the throttled sale-return routes. See the hosted block.
-    Route::get('/{subdomain}/checkout/success/{sale_id}', [TicketController::class, 'success'])->name('checkout.success')->middleware('throttle:100,1,checkout_return');
-    Route::get('/{subdomain}/checkout/cancel/{sale_id}', [TicketController::class, 'cancel'])->name('checkout.cancel')->middleware('throttle:100,1,checkout_return');
-    Route::get('/{subdomain}/payment/success/{sale_id}', [TicketController::class, 'paymentUrlSuccess'])->name('payment_url.success')->middleware('throttle:30,1,payment_url');
-    Route::get('/{subdomain}/payment/cancel/{sale_id}', [TicketController::class, 'paymentUrlCancel'])->name('payment_url.cancel')->middleware('throttle:30,1,payment_url');
+    Route::get('/{subdomain}/checkout/success/{sale_id}', [TicketCheckoutController::class, 'success'])->name('checkout.success')->middleware('throttle:100,1,checkout_return');
+    Route::get('/{subdomain}/checkout/cancel/{sale_id}', [TicketCheckoutController::class, 'cancel'])->name('checkout.cancel')->middleware('throttle:100,1,checkout_return');
+    Route::get('/{subdomain}/payment/success/{sale_id}', [TicketCheckoutController::class, 'paymentUrlSuccess'])->name('payment_url.success')->middleware('throttle:30,1,payment_url');
+    Route::get('/{subdomain}/payment/cancel/{sale_id}', [TicketCheckoutController::class, 'paymentUrlCancel'])->name('payment_url.cancel')->middleware('throttle:30,1,payment_url');
     Route::get('/{subdomain}/gift-cards', [GiftCardController::class, 'showPurchase'])->name('gift_card.purchase');
     Route::post('/{subdomain}/gift-cards', [GiftCardController::class, 'purchase'])->name('gift_card.purchase.store')->middleware('throttle:10,1');
     Route::get('/{subdomain}/gift-cards/success/{gift_card_id}', [GiftCardController::class, 'success'])->name('gift_card.success')->middleware('throttle:100,1');

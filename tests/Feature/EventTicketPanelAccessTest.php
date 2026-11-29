@@ -15,7 +15,7 @@ use Tests\TestCase;
  * permission: an Enterprise team admin saw no Tickets tab at all on their own schedule's
  * events. The replacement is canViewEventData(), NOT canEditEvent() - the latter has no curator
  * exception, so it would hand a curator's staff the ticket and payment setup for an event
- * another schedule created. Same predicate TicketController::sales() and BoxOfficeController
+ * another schedule created. Same predicate SaleAdminController::sales() and BoxOfficeController
  * already use for buyer data.
  */
 class EventTicketPanelAccessTest extends TestCase

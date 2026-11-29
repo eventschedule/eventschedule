@@ -80,7 +80,7 @@ class InvoiceNinjaGateway extends PaymentGatewayDriver
 
     /**
      * Invoice Ninja checkout, in whichever mode the owner configured. Moved here from
-     * TicketController unchanged.
+     * TicketCheckoutController unchanged.
      */
     public function startCheckout(CheckoutContext $context): Response
     {

@@ -176,7 +176,7 @@ class InstallmentService
      *
      * Built explicitly rather than via Event::getStartDateTime() so the cron and a web request
      * provably agree on one instant, whatever either is handed. Mirrors the construction in
-     * TicketController::scanned().
+     * TicketScanController::scanned().
      *
      * $occurrenceDate is a calendar date in the SCHEDULE's zone, which is how sales.event_date is
      * stored. Falling back to starts_at is only correct for a non-recurring event; for a
@@ -656,7 +656,7 @@ class InstallmentService
     /**
      * Record a card from a PaymentIntent and persist it, ids and display fields together.
      *
-     * The entry point for callers OUTSIDE settle() - TicketController::success(), which is the
+     * The entry point for callers OUTSIDE settle() - TicketCheckoutController::success(), which is the
      * backstop that makes the capture work whatever a given install's webhook endpoint happens to
      * be subscribed to. Returns true when the stored card actually changed.
      */
@@ -683,7 +683,7 @@ class InstallmentService
     /**
      * Capture the card from a Checkout Session the buyer has just completed.
      *
-     * The webhook-free backstop, called from TicketController::success() on the redirect. It is
+     * The webhook-free backstop, called from TicketCheckoutController::success() on the redirect. It is
      * what makes the capture work whatever a given install's Stripe endpoint happens to be
      * subscribed to - and the subscription is the whole problem: our own setup docs point the
      * Connect endpoint at payment_intent.succeeded and the platform endpoint at

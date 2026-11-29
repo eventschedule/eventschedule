@@ -12,7 +12,7 @@ use Tests\TestCase;
  *
  * RoleController::viewGuest() backfills $date for a recurring event, and that value is what
  * event/tickets.blade.php:1180 and event/rsvp.blade.php:341 post as event_date. Guest checkout does
- * NOT validate it (the only matchesDate() calls in TicketController are a helper closure, a loop
+ * NOT validate it (the only matchesDate() calls in the ticket controllers are a helper closure, a loop
  * and the bulk-import path), so a wrong backfill books a sale against a day the event does not
  * happen - and the buyer's ticket URL, the door scanner's QR and the calendar entry all inherit it.
  *

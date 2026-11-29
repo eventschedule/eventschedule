@@ -131,7 +131,7 @@ class TicketAvailabilityBoundsTest extends TestCase
     /**
      * Combined mode needs one shared pool, so an unlimited seat ticket has to disqualify it.
      * While it did not, nothing downstream agreed what the event meant: the guest picker had
-     * no ceiling, while TicketController capped the whole order at the limited ticket's
+     * no ceiling, while TicketCheckoutController capped the whole order at the limited ticket's
      * quantity AND counted the unlimited ticket's sales against it - so once the unlimited
      * one had sold that many, the limited one could never be bought again.
      */

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * Short-lived cart holds on specific seats.
  *
  * Stage one of the two-stage claim. A guest picking seats holds them here; at checkout they flip to
- * `sold` BEFORE the buyer is sent to Stripe (see TicketController), which is what stops the
+ * `sold` BEFORE the buyer is sent to Stripe (see TicketCheckoutController), which is what stops the
  * disaster case of paying for seats that lapsed while the payment page was open.
  *
  * Expiry is evaluated at READ time by SeatingSeat::scopeAvailable(), never by a sweeper, so a

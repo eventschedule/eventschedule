@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * OFF UNTIL CONFIGURED, completely: with no pass type id, team id and a signing certificate that
  * actually opens, isConfigured() is false, so no button is drawn, no email carries a link and the
- * route answers 404 (TicketController::appleWalletPass()). Nothing is ever sent to Apple: the pass
+ * route answers 404 (TicketHolderController::appleWalletPass()). Nothing is ever sent to Apple: the pass
  * is a file, and it names no web service, so it is a snapshot like Google's (no live updates; the
  * pass's back links to the ticket page for anything that changed).
  *
@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
  * detached PKCS #7 signature over the manifest (DER) made with the Pass Type ID
  * certificate plus Apple's WWDR G4 intermediate (shipped in resources/wallet, public), all zipped.
  *
- * The barcode is byte-identical to TicketController::qrCode() and Google's, so the door scanner
+ * The barcode is byte-identical to TicketHolderController::qrCode() and Google's, so the door scanner
  * reads a pass exactly as it reads the ticket page.
  */
 class AppleWalletService
@@ -162,7 +162,7 @@ class AppleWalletService
             'backgroundColor' => $background,
             'foregroundColor' => $foreground,
             'labelColor' => $foreground,
-            // Byte-identical to TicketController::qrCode(): the door scanner reads this.
+            // Byte-identical to TicketHolderController::qrCode(): the door scanner reads this.
             'barcodes' => [[
                 'format' => 'PKBarcodeFormatQR',
                 'message' => $ticketUrl,

@@ -107,7 +107,7 @@ class InstallmentController extends Controller
         // A manual payment or payoff. Its session also carries setup_future_usage, so the card it
         // leaves behind is the one future installments are charged to - and on an install
         // subscribed only to checkout.session.completed nothing else would ever record it.
-        // Same call TicketController::success() makes, including its no-op when a card is already
+        // Same call TicketCheckoutController::success() makes, including its no-op when a card is already
         // stored, so a buyer reloading this page costs nothing.
         return $installments->captureFromSession($plan, $session);
     }

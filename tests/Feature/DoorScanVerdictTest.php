@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * What the door scanner answers for an ordinary ticket (TicketScanService), and the scanner's event
- * picker (TicketController::scan()).
+ * picker (TicketScanController::scan()).
  *
  * The clock is frozen at 9:30 PM in New York on Wednesday 2026-07-15 (01:30 UTC the next day), so
  * a schedule-local date and the UTC date disagree, which is where a scanner reading the wrong zone

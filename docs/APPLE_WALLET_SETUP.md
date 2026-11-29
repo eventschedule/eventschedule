@@ -51,6 +51,6 @@ certificate) and the DER signature taken from the S/MIME output. `openssl_cms_si
 WWDR as an extra certificate wrote a signature that did not verify (PHP 8.3, OpenSSL 3.6), which is
 why it is not used.
 
-The barcode is byte-identical to the ticket page's QR (`TicketController::qrCode()`), so the door
+The barcode is byte-identical to the ticket page's QR (`TicketHolderController::qrCode()`), so the door
 scanner reads a pass as it reads the page. Eligibility (`WalletPasses::eligible()`) is shared with
 Google Wallet.

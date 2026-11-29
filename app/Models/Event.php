@@ -2148,7 +2148,7 @@ class Event extends Model
      * scan for an event the curator lists. The accepted-pivot rule from managedBy() still applies,
      * so a declined schedule's staff are not offered the event in the picker - but the same scoped
      * claim holds as there: canScanEvent() does not read is_accepted either, so the POST at
-     * TicketController::scanned() would still admit their ticket holders.
+     * TicketScanController::scanned() would still admit their ticket holders.
      */
     public function scopeScannableBy(Builder $query, User $user): Builder
     {
@@ -5865,7 +5865,7 @@ class Event extends Model
      * EVERY seat ticket must carry the same positive quantity. This used to ignore the
      * unlimited ones, so an event with [unlimited, 40] counted as "combined" and nothing
      * downstream agreed what that meant: occurrenceSeatsRemaining() reported no ceiling
-     * (so the guest picker was unbounded), while TicketController capped the whole order
+     * (so the guest picker was unbounded), while TicketCheckoutController capped the whole order
      * at 40 and counted the unlimited ticket's sales against that 40 - once it had sold
      * 40, the limited ticket was rejected forever. Matching the admin form's own
      * hasSameTicketQuantities (event/edit.blade.php), which has always been this strict,

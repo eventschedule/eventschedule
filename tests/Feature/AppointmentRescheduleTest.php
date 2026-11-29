@@ -779,7 +779,7 @@ class AppointmentRescheduleTest extends TestCase
     {
         [$role, $type, $sale, $event] = $this->booking();
 
-        // Seeded, because AnalyticsEventsDaily is only ever written by TicketController - book() never
+        // Seeded, because AnalyticsEventsDaily is only ever written by TicketCheckoutController and SaleAdminController - book() never
         // touches it - so comparing the natural state would be 0 against 0 and would not notice a move
         // that started double-counting or re-keying rows.
         $analyticsRow = \App\Models\AnalyticsEventsDaily::create([

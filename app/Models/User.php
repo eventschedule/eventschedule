@@ -1051,7 +1051,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * Owner/admin on any schedule attached to the event grants access, EXCEPT a curator schedule
      * that did not create the event: curators that only list/promote an event don't own the
      * creator's private data. Read by BoxOfficeController, CheckInController, Api\ApiSaleController,
-     * TicketController and the analytics revenue/check-ins tabs, so do not widen it.
+     * SaleAdminController, SaleImportController and the analytics revenue/check-ins tabs, so do not widen it.
      */
     public function canViewEventData(Event $event): bool
     {

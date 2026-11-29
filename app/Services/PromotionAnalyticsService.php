@@ -120,7 +120,7 @@ class PromotionAnalyticsService
      * Ticket sales attributable to this promotion.
      *
      * Works with no extra plumbing because the click URL carries utm_source=boost, which
-     * TicketController already maps onto sales.boost_campaign_id.
+     * TicketCheckoutController already maps onto sales.boost_campaign_id.
      */
     public function conversions(BoostCampaign $campaign): array
     {

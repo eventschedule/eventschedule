@@ -379,7 +379,7 @@ class GuestTicketStatesTest extends TestCase
             'creator_role_id' => $role->id,
         ]);
 
-        $this->assertFalse($event->fresh()->canAcceptRsvp(now()->addDays(7)->format('Y-m-d')), 'TicketController::rsvp() would refuse this');
+        $this->assertFalse($event->fresh()->canAcceptRsvp(now()->addDays(7)->format('Y-m-d')), 'TicketCheckoutController::rsvp() would refuse this');
 
         $html = $this->get($event->fresh()->getGuestUrl($role->subdomain).'?embed=true&rsvp=true')->assertOk()->getContent();
 

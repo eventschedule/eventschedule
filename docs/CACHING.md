@@ -419,7 +419,7 @@ exactly where that session write used to go, which covers the sites that read th
 and the consented cookies only:
 
 - `SocialAuthController::handleGoogleCallback()` (Google sign-up)
-- `TicketController`'s two stub-account paths
+- `TicketCheckoutController`'s two stub-account paths
 
 Two sites additionally consult `clientAttribution()` themselves, as belt and braces:
 

@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Characterizes TicketController::checkout()'s offline-testable payment
+ * Characterizes TicketCheckoutController::checkout()'s offline-testable payment
  * branches ahead of the P10 split and P15 decomposition (REFACTOR_PLAN.md):
  * the cash default branch end-to-end, the payment_url redirect-out shape,
  * promo codes applied to PAID sales, volume discounts, and the passBook

@@ -2907,7 +2907,7 @@
                                  payment setup and the link to the sales it produces, and
                                  canEditEvent() has no curator exception - it would hand a
                                  curator's staff the ticket setup for an event another
-                                 schedule created. Same predicate TicketController::sales() and
+                                 schedule created. Same predicate SaleAdminController::sales() and
                                  BoxOfficeController use. It used to be
                                  `$event->user_id == $user->id`, which is creator identity
                                  rather than permission, so an Enterprise team admin saw no

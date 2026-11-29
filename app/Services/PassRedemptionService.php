@@ -44,7 +44,7 @@ class PassRedemptionService
         // an amount_mismatch one awaiting review were redeemed like paid passes.
         //
         // No installment-arrears check, unlike the single-ticket scanner: a pass sale cannot
-        // carry an installment plan. TicketController's checkout, the only createPlan() caller,
+        // carry an installment plan. TicketCheckoutController's checkout, the only createPlan() caller,
         // refuses installments when any ticket in the order is a pass.
         if ($error = $sale->scanRefusalMessage()) {
             $data->error = $error;

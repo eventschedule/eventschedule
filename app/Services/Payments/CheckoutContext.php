@@ -9,7 +9,7 @@ use App\Models\User;
 /**
  * Everything a gateway needs to start a payment, so drivers never reach back into the controller.
  *
- * The sale rows are already committed by the time this is built - TicketController::checkout()
+ * The sale rows are already committed by the time this is built - TicketCheckoutController::checkout()
  * prices and saves every leg inside its own transaction first - so a driver may read totals freely
  * but must not assume it can still change what was bought.
  */

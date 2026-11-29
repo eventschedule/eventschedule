@@ -623,7 +623,7 @@ abstract class PaymentGatewayDriver
      * The form saves what was typed just before it hands the buyer to the provider, and used to
      * put it back only after a refused submit, so backing out of the provider's page landed on an
      * empty form with no word on whether anything had been charged. Called by every handler a
-     * cancelled payment comes back through (handleCancel() below, TicketController::cancel() and
+     * cancelled payment comes back through (handleCancel() below, TicketCheckoutController::cancel() and
      * ::paymentUrlCancel()), and ONLY when that handler has just moved the sale from unpaid to
      * expired: a cancel address is a GET the buyer can open again after paying, and "nothing was
      * charged" would then be false.
@@ -804,7 +804,7 @@ abstract class PaymentGatewayDriver
     /**
      * Give back the seats of a sale the buyer can never complete.
      *
-     * A driver that refuses a checkout AFTER TicketController committed the sale rows must call this,
+     * A driver that refuses a checkout AFTER TicketCheckoutController committed the sale rows must call this,
      * or the inventory is held indefinitely: SaleTicket::created already incremented `sold`, the only
      * release is Sale::booted's status transition off `unpaid`, and ReleaseTickets sweeps by event
      * opt-in (events.expire_unpaid_tickets defaults to 0) so it will never come back on its own.

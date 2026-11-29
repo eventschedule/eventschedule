@@ -301,7 +301,7 @@ class PayfastGateway extends PaymentGatewayDriver
             Log::warning('Payfast checkout attempted with no credentials', ['sale_id' => $sale->id]);
 
             // Give the seats back before bailing, for the reason releaseAbandonedSale() spells out and
-            // the currency/floor refusal below already honours: TicketController has committed the
+            // the currency/floor refusal below already honours: TicketCheckoutController has committed the
             // Sale and SaleTicket rows and `sold` is already incremented, so simply landing the buyer
             // holds that inventory forever - events.expire_unpaid_tickets defaults to 0 and
             // ReleaseTickets only sweeps events that opted in, and every retry burns more.

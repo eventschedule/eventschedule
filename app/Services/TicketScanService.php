@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * What the door scanner answers for an ordinary ticket, and the check-in it records. Passes and
  * subscriptions go to PassRedemptionService instead; the lookups and who may scan stay in
- * TicketController::scanned().
+ * TicketScanController::scanned().
  *
  * The checks run in a fixed order, red ones first, and no override reaches them: a ticket that is
  * not valid, outside its own check-in window or not paid is turned away whatever the door says.

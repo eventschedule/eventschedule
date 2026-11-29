@@ -20,7 +20,7 @@ use Tests\TestCase;
  *
  * The load-bearing assertion in here is test_the_barcode_matches_the_on_page_qr_exactly: the door
  * scanner matches /\/ticket\/view\/([^/]+)\/([^/]+)\/?$/ against whatever it decodes, so if the
- * pass's barcode value ever drifts from what TicketController::qrCode() encodes, every wallet pass
+ * pass's barcode value ever drifts from what TicketHolderController::qrCode() encodes, every wallet pass
  * stops scanning while the on-page QR keeps working - a failure nobody would see until a queue
  * formed at a door.
  *
@@ -252,7 +252,7 @@ class GoogleWalletPassTest extends TestCase
         $response = $this->get($this->walletUrl($event, $sale));
         $object = $this->decodeJwtFromRedirect($response->headers->get('Location'))['claims']['payload']['eventTicketObjects'][0];
 
-        // The exact string TicketController::qrCode() hands to QrCodeUtils::png().
+        // The exact string TicketHolderController::qrCode() hands to QrCodeUtils::png().
         $expected = canonical_url(route('ticket.view', [
             'event_id' => UrlUtils::encodeId($event->id),
             'secret' => $sale->secret,

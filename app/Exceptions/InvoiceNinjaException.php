@@ -11,7 +11,7 @@ namespace App\Exceptions;
  * UI can show a plain language explanation above the technical detail.
  *
  * Extends \Exception so the existing catch (\Exception) blocks at every call site
- * (TicketController, GiftCardController, InvoiceNinjaController) keep working.
+ * (TicketCheckoutController, GiftCardController, InvoiceNinjaController) keep working.
  */
 class InvoiceNinjaException extends \Exception
 {

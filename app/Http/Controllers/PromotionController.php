@@ -632,7 +632,7 @@ class PromotionController extends Controller
     /**
      * Append the attribution parameters, preserving anything already on the URL.
      *
-     * utm_source is deliberately 'boost' rather than a new value: TicketController already
+     * utm_source is deliberately 'boost' rather than a new value: TicketCheckoutController already
      * maps that source onto sales.boost_campaign_id, so conversion attribution works with no
      * changes there. utm_medium is what separates on-network from Meta placements, and
      * utm_content records which host schedule earned the click.

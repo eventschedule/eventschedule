@@ -140,7 +140,7 @@ class StripeController extends Controller
 
                 // Installments branch FIRST, before the sale lookup below.
                 //
-                // Not merely before the amount reconciliation: TicketController::success() stamps
+                // Not merely before the amount reconciliation: TicketCheckoutController::success() stamps
                 // installment 1's PaymentIntent onto sales.transaction_reference, so the lookup
                 // on the next line WILL match a sale, and the reconciliation lives inside that
                 // `if ($sale)`. Anything placed in there is already fighting committed code, and
