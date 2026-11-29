@@ -43,7 +43,7 @@ class GrowthDataController extends Controller
      */
     public const LOCK_SECONDS = 600;
 
-    /** One build at a time: a pull here, or the admin growth page's live redraw (AdminController::growth()). */
+    /** One build at a time: a pull here, or the admin growth page's live redraw (AdminGrowthController::growth()). */
     public const LOCK_KEY = 'growth_data_build';
 
     public function show(Request $request, GrowthExportService $growth): JsonResponse

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminGrowthController;
 use App\Http\Controllers\GrowthDataController;
 use App\Models\AnalyticsDaily;
 use App\Models\Event;
@@ -116,7 +116,7 @@ class GrowthExportTest extends TestCase
     public function test_the_live_redraw_never_builds_beside_a_pull(): void
     {
         $admin = $this->createOwner(true);
-        $live = [AdminController::GROWTH_LIVE_HEADER => '1'];
+        $live = [AdminGrowthController::GROWTH_LIVE_HEADER => '1'];
 
         $lock = Cache::lock(GrowthDataController::LOCK_KEY, 60);
         $this->assertTrue($lock->get());

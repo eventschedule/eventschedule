@@ -25,9 +25,9 @@ use Laravel\Cashier\Cashier;
 /**
  * Growth analytics: the onboarding funnel plus the wider activation/monetization picture.
  *
- * The funnel half of this class was lifted verbatim out of AdminController so that the
- * /admin/users page and the /admin/growth export share ONE definition of the cohort, the
- * demo exclusions and the signup_intent rule. If the two could drift, the export would
+ * The funnel half of this class was lifted verbatim out of AdminController (the users page is
+ * AdminUserController now) so that the /admin/users page and the /admin/growth export share ONE
+ * definition of the cohort, the demo exclusions and the signup_intent rule. If the two could drift, the export would
  * quietly disagree with the page it is meant to explain.
  */
 class GrowthExportService

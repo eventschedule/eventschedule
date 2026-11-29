@@ -144,13 +144,13 @@ class AdminAlertService
      * How far back a boost failure or ad rejection still counts as actionable.
      * Nothing ever transitions a campaign out of 'failed', and Meta's DISAPPROVED
      * is never cleared, so an unbounded count would pin a permanent badge.
-     * Public because AdminController::boost() windows its lists to match.
+     * Public because AdminBoostController::boost() windows its lists to match.
      */
     public const BOOST_ALERT_DAYS = 30;
 
     /**
      * How long a refund claim may sit unconfirmed before it is a person's problem rather than
-     * latency. Public because AdminController::revenue() windows its list to match.
+     * latency. Public because AdminRevenueController::revenue() windows its list to match.
      */
     public const REFUND_GRACE_MINUTES = 15;
 
@@ -347,7 +347,7 @@ class AdminAlertService
             'domains_failed' => fn () => $isHosted ? (int) self::roleCounts()->domains_failed : 0,
 
             // "pending_payment" is normal for a few minutes; past that the Stripe
-            // callback never arrived and someone has to look. Mirrors AdminController::boost().
+            // callback never arrived and someone has to look. Mirrors AdminBoostController::boost().
             'boosts_stuck' => fn () => BoostCampaign::where('status', 'pending_payment')
                 ->where('created_at', '<', now()->subMinutes(30))
                 ->count(),
@@ -568,7 +568,7 @@ class AdminAlertService
     /**
      * Both `roles` tallies in one scan, memoized for the request.
      *
-     * The predicates mirror AdminController::domains() exactly - base
+     * The predicates mirror AdminDomainController::domains() exactly - base
      * `whereNotNull('custom_domain')` plus the status filter, and deliberately NO
      * custom_domain_mode filter, because the list the alert links to has none either.
      * (Filtering on mode here would undercount: RoleController's provisioning catch
@@ -613,7 +613,7 @@ class AdminAlertService
 
     /**
      * "This subscription is on a price the app cannot resolve", expressed the way Cashier
-     * resolves it - shared with AdminController::revenue() so the count and the panel it links to
+     * resolves it - shared with AdminRevenueController::revenue() so the count and the panel it links to
      * cannot disagree.
      *
      * Two branches because Cashier has two. Subscription::hasMultiplePrices() is literally
@@ -638,7 +638,7 @@ class AdminAlertService
 
     /**
      * Subscriptions Stripe will still charge whose schedule has been deleted, outright or by
-     * flag. Public because AdminController::revenue() lists exactly these rows, and the operator
+     * flag. Public because AdminRevenueController::revenue() lists exactly these rows, and the operator
      * cancels them by hand in the Stripe dashboard.
      *
      * A leftJoin, so a hard-deleted schedule (no row at all) is found; "will still charge" is the
@@ -656,7 +656,7 @@ class AdminAlertService
     /**
      * Refund claims whose outcome the gateway never confirmed, past the grace window.
      *
-     * Public because AdminController::revenue() lists exactly these rows: the badge says how many,
+     * Public because AdminRevenueController::revenue() lists exactly these rows: the badge says how many,
      * the panel says which, and an operator cannot query production themselves. Never resolved by
      * re-issuing the call - Stripe idempotency keys expire after 24h, so a later retry with a fresh
      * key is how one refund becomes two - which is why this is a person's queue rather than a job's.

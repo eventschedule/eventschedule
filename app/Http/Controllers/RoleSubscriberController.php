@@ -497,7 +497,7 @@ class RoleSubscriberController extends Controller
                         'language_code' => is_valid_language_code($subscriber->locale)
                             ? $subscriber->locale
                             : ($role->language_code ?: 'en'),
-                        // Keeps them out of the organizer funnel: AdminController,
+                        // Keeps them out of the organizer funnel: AdminUserController,
                         // GrowthExportService, SendOnboardingNudges and HomeController all scope
                         // that cohort to signup_intent null-or-organizer. email_verified_at stays
                         // null for the same reason - those counters also require a verified

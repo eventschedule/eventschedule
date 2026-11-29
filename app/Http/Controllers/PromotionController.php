@@ -433,7 +433,7 @@ class PromotionController extends Controller
                     'type' => 'charge',
                     'amount' => $total,
                     // No external spend on this channel, so the entire charge is margin -
-                    // which keeps AdminController::boost()'s SUM(markup_amount) correct
+                    // which keeps AdminBoostController::boost()'s SUM(markup_amount) correct
                     // across both channels with no change there.
                     'meta_spend' => 0,
                     'markup_amount' => $total,

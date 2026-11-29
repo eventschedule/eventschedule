@@ -599,7 +599,7 @@
         @if ($planPricingAvailable)
         {{-- Before the currency card, not after: the amounts come first and the currency is what
              they are printed in. Gated on hosted-or-nexus, because a plain selfhost has no
-             surface that quotes a plan price - see AdminController::settings(). --}}
+             surface that quotes a plan price - see AdminSettingsController::settings(). --}}
         <x-page-card id="plan-pricing" class="scroll-mt-24" :title="__('messages.plan_pricing_title')" :lead="__('messages.plan_pricing_description')">
             <form method="POST" action="{{ route('admin.settings.update_plan_pricing') }}" class="{{ $formClass }}">
                 @csrf

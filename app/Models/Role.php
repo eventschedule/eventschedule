@@ -2351,7 +2351,7 @@ class Role extends Model implements MustVerifyEmail
     /**
      * In-memory mirror of scopeClaimable(). Keep in sync with it.
      *
-     * The two used to disagree, and the gap was reachable: AdminController::verifyScheduleEmail()
+     * The two used to disagree, and the gap was reachable: AdminScheduleController::verifyScheduleEmail()
      * stamps a verified address on whatever row it is handed, including an ownerless one, one
      * click from the ?owner=unclaimed list. getClaimUrl() only asked about ownership, so it kept
      * handing out a URL whose buttons then bounced off claimTarget() to the marketing home page.

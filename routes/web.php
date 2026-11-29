@@ -1,17 +1,31 @@
 <?php
 
+use App\Http\Controllers\AdminAnalyticsController;
+use App\Http\Controllers\AdminAppUpdateController;
 use App\Http\Controllers\AdminBlockController;
+use App\Http\Controllers\AdminBoostController;
 use App\Http\Controllers\AdminCalendarPrivacyController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminCopyController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminDomainController;
 use App\Http\Controllers\AdminFederationController;
 use App\Http\Controllers\AdminFeedController;
+use App\Http\Controllers\AdminGrowthController;
 use App\Http\Controllers\AdminLegalController;
+use App\Http\Controllers\AdminLogController;
 use App\Http\Controllers\AdminMailReviewController;
 use App\Http\Controllers\AdminNewsletterController;
+use App\Http\Controllers\AdminQueueController;
 use App\Http\Controllers\AdminRealtimeController;
+use App\Http\Controllers\AdminReferralController;
+use App\Http\Controllers\AdminRevenueController;
+use App\Http\Controllers\AdminSaleController;
+use App\Http\Controllers\AdminScheduleController;
+use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\AdminTranslationController;
+use App\Http\Controllers\AdminUsageController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Api\ApiSettingsController;
 use App\Http\Controllers\AppController;
@@ -1209,50 +1223,50 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::get('/admin/realtime/so-far', [AdminRealtimeController::class, 'soFar'])->name('admin.realtime.so_far');
         Route::get('/admin/realtime/breakdowns', [AdminRealtimeController::class, 'breakdowns'])->name('admin.realtime.breakdowns');
         Route::post('/admin/settings/realtime', [AdminRealtimeController::class, 'updateSettings'])->name('admin.settings.update_realtime');
-        Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users');
-        Route::get('/admin/revenue', [AdminController::class, 'revenue'])->name('admin.revenue');
+        Route::get('/admin/users', [AdminUserController::class, 'users'])->name('admin.users');
+        Route::get('/admin/revenue', [AdminRevenueController::class, 'revenue'])->name('admin.revenue');
         // Only ever acts on a subscription still billing for a deleted schedule - see
         // AdminAlertService::orphanedBilling().
-        Route::post('/admin/subscriptions/{subscription}/cancel-orphaned', [AdminController::class, 'cancelOrphanedSubscription'])->name('admin.subscriptions.cancel_orphaned');
-        Route::get('/admin/analytics', [AdminController::class, 'analytics'])->name('admin.analytics');
-        Route::get('/admin/usage', [AdminController::class, 'usage'])->name('admin.usage');
+        Route::post('/admin/subscriptions/{subscription}/cancel-orphaned', [AdminRevenueController::class, 'cancelOrphanedSubscription'])->name('admin.subscriptions.cancel_orphaned');
+        Route::get('/admin/analytics', [AdminAnalyticsController::class, 'analytics'])->name('admin.analytics');
+        Route::get('/admin/usage', [AdminUsageController::class, 'usage'])->name('admin.usage');
         // Growth reporting. Registered everywhere but runtime-404s off a hosted install
         // (there are no tiers or subscriptions on a single-tenant selfhost, so the page
         // would be misleading). Same registration-time reasoning as federation below:
         // phpunit leaves IS_HOSTED unset, so a registration-time gate would be untestable.
-        Route::get('/admin/growth', [AdminController::class, 'growth'])->name('admin.growth');
-        Route::get('/admin/growth/stamp', [AdminController::class, 'growthStamp'])->name('admin.growth.stamp');
-        Route::post('/admin/growth/hero-test/reset', [AdminController::class, 'growthResetHeroTest'])->name('admin.growth.hero_test_reset');
-        Route::post('/admin/growth/hero-test/end', [AdminController::class, 'growthEndHeroTest'])->name('admin.growth.hero_test_end');
-        Route::get('/admin/boost', [AdminController::class, 'boost'])->name('admin.boost');
-        Route::post('/admin/boost/grant-credit', [AdminController::class, 'boostGrantCredit'])->name('admin.boost.grant_credit');
-        Route::post('/admin/boost/set-limit', [AdminController::class, 'boostSetLimit'])->name('admin.boost.set_limit');
+        Route::get('/admin/growth', [AdminGrowthController::class, 'growth'])->name('admin.growth');
+        Route::get('/admin/growth/stamp', [AdminGrowthController::class, 'growthStamp'])->name('admin.growth.stamp');
+        Route::post('/admin/growth/hero-test/reset', [AdminGrowthController::class, 'growthResetHeroTest'])->name('admin.growth.hero_test_reset');
+        Route::post('/admin/growth/hero-test/end', [AdminGrowthController::class, 'growthEndHeroTest'])->name('admin.growth.hero_test_end');
+        Route::get('/admin/boost', [AdminBoostController::class, 'boost'])->name('admin.boost');
+        Route::post('/admin/boost/grant-credit', [AdminBoostController::class, 'boostGrantCredit'])->name('admin.boost.grant_credit');
+        Route::post('/admin/boost/set-limit', [AdminBoostController::class, 'boostSetLimit'])->name('admin.boost.set_limit');
         Route::post('/admin/boost/partners', [BoostPartnerAdminController::class, 'enable'])->name('admin.boost.partners.enable');
         Route::post('/admin/boost/partners/{partner}/confirm', [BoostPartnerAdminController::class, 'confirm'])->name('admin.boost.partners.confirm');
         Route::post('/admin/boost/partners/{partner}/disable', [BoostPartnerAdminController::class, 'disable'])->name('admin.boost.partners.disable');
-        Route::post('/admin/translation/retry', [AdminController::class, 'retryTranslation'])->name('admin.translation.retry');
+        Route::post('/admin/translation/retry', [AdminUsageController::class, 'retryTranslation'])->name('admin.translation.retry');
         // App Update (selfhost). Registered on every install and 404'd at runtime inside the
         // controller, matching the federation and growth routes above: phpunit pins
         // IS_NEXUS=true, and AdminAlertService::row() drops any alert row whose route is not
         // registered - silently - so a registration-time gate would make the nav badge both
         // untestable and invisible with nothing to debug.
-        Route::get('/admin/app-update', [AdminController::class, 'appUpdate'])->name('admin.app_update');
-        Route::post('/admin/app-update/run', [AdminController::class, 'appUpdateRun'])->name('admin.app_update.run');
+        Route::get('/admin/app-update', [AdminAppUpdateController::class, 'appUpdate'])->name('admin.app_update');
+        Route::post('/admin/app-update/run', [AdminAppUpdateController::class, 'appUpdateRun'])->name('admin.app_update.run');
         // Tighter than the group's 30/min: unauthenticated GitHub allows 60 calls an hour for
         // the whole install, and this is the only button that spends that budget on demand.
-        Route::post('/admin/app-update/check', [AdminController::class, 'appUpdateCheck'])
+        Route::post('/admin/app-update/check', [AdminAppUpdateController::class, 'appUpdateCheck'])
             ->name('admin.app_update.check')
             ->middleware('throttle:5,1');
-        Route::get('/admin/settings', [AdminController::class, 'settings'])->name('admin.settings');
-        Route::post('/admin/settings', [AdminController::class, 'updateSettings'])->name('admin.settings.update');
+        Route::get('/admin/settings', [AdminSettingsController::class, 'settings'])->name('admin.settings');
+        Route::post('/admin/settings', [AdminSettingsController::class, 'updateSettings'])->name('admin.settings.update');
         // Own endpoint, not admin.settings.update: cards sharing that action have to carry
         // each other's values through as hidden inputs, and a miss silently wipes settings.
-        Route::post('/admin/settings/monetization', [AdminController::class, 'updateAdsSettings'])->name('admin.settings.update_ads');
-        Route::post('/admin/settings/accommodation', [AdminController::class, 'updateStay22Settings'])->name('admin.settings.update_stay22');
-        Route::post('/admin/settings/home-quotes', [AdminController::class, 'updateHomeQuotes'])->name('admin.settings.update_home_quotes');
-        Route::post('/admin/settings/currency', [AdminController::class, 'updateCurrencySettings'])->name('admin.settings.update_currency');
-        Route::post('/admin/settings/home-schedule', [AdminController::class, 'updateHomeSchedule'])->name('admin.settings.update_home_schedule');
-        Route::post('/admin/settings/plan-pricing', [AdminController::class, 'updatePlanPricingSettings'])->name('admin.settings.update_plan_pricing');
+        Route::post('/admin/settings/monetization', [AdminSettingsController::class, 'updateAdsSettings'])->name('admin.settings.update_ads');
+        Route::post('/admin/settings/accommodation', [AdminSettingsController::class, 'updateStay22Settings'])->name('admin.settings.update_stay22');
+        Route::post('/admin/settings/home-quotes', [AdminSettingsController::class, 'updateHomeQuotes'])->name('admin.settings.update_home_quotes');
+        Route::post('/admin/settings/currency', [AdminSettingsController::class, 'updateCurrencySettings'])->name('admin.settings.update_currency');
+        Route::post('/admin/settings/home-schedule', [AdminSettingsController::class, 'updateHomeSchedule'])->name('admin.settings.update_home_schedule');
+        Route::post('/admin/settings/plan-pricing', [AdminSettingsController::class, 'updatePlanPricingSettings'])->name('admin.settings.update_plan_pricing');
 
         // Operator-authored privacy policy / terms / cookie policy. One endpoint per
         // document, for the reason given above.
@@ -1274,9 +1288,9 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/admin/federation/{hash}/delete', [AdminFederationController::class, 'destroy'])->name('admin.federation.delete');
         Route::post('/admin/federation/event/{hash}/block', [AdminFederationController::class, 'blockEvent'])->name('admin.federation.block_event');
         if (config('app.hosted')) {
-            Route::get('/admin/domains', [AdminController::class, 'domains'])->name('admin.domains');
-            Route::post('/admin/domains/{role}/reprovision', [AdminController::class, 'domainReprovision'])->name('admin.domains.reprovision');
-            Route::post('/admin/domains/{role}/remove', [AdminController::class, 'domainRemove'])->name('admin.domains.remove');
+            Route::get('/admin/domains', [AdminDomainController::class, 'domains'])->name('admin.domains');
+            Route::post('/admin/domains/{role}/reprovision', [AdminDomainController::class, 'domainReprovision'])->name('admin.domains.reprovision');
+            Route::post('/admin/domains/{role}/remove', [AdminDomainController::class, 'domainRemove'])->name('admin.domains.remove');
             Route::redirect('/admin/plans', '/admin/schedules');
         }
 
@@ -1290,7 +1304,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         // a single-operator install than to the platform anyway.
         //
         // Same shape as admin.app_update and admin.federation above: registered everywhere, with
-        // the controller owning the authorization. AdminController::schedules() counts Stripe
+        // the controller owning the authorization. AdminScheduleController::schedules() counts Stripe
         // subscriptions and granted plans, which simply read zero off-platform.
         Route::get('/admin/feeds', [AdminFeedController::class, 'index'])->name('admin.feeds');
         Route::post('/admin/feeds/{hash}/read', [AdminFeedController::class, 'read'])->name('admin.feeds.read');
@@ -1334,44 +1348,44 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::get('/admin/private-calendars/{hash}/email-preview', [AdminCalendarPrivacyController::class, 'emailPreview'])->name('admin.private_calendars.email_preview');
         Route::post('/admin/private-calendars/{hash}/email', [AdminCalendarPrivacyController::class, 'email'])->name('admin.private_calendars.email');
         Route::post('/admin/private-calendars/{hash}/reviewed', [AdminCalendarPrivacyController::class, 'reviewed'])->name('admin.private_calendars.reviewed');
-        Route::get('/admin/schedules', [AdminController::class, 'schedules'])->name('admin.schedules');
-        Route::get('/admin/schedules/{role}/edit', [AdminController::class, 'editSchedule'])->name('admin.schedules.edit');
-        Route::put('/admin/schedules/{role}', [AdminController::class, 'updateSchedule'])->name('admin.schedules.update');
-        Route::post('/admin/schedules/{role}/verify-email', [AdminController::class, 'verifyScheduleEmail'])->name('admin.schedules.verify_email');
-        Route::post('/admin/schedules/{role}/verify-phone', [AdminController::class, 'verifySchedulePhone'])->name('admin.schedules.verify_phone');
+        Route::get('/admin/schedules', [AdminScheduleController::class, 'schedules'])->name('admin.schedules');
+        Route::get('/admin/schedules/{role}/edit', [AdminScheduleController::class, 'editSchedule'])->name('admin.schedules.edit');
+        Route::put('/admin/schedules/{role}', [AdminScheduleController::class, 'updateSchedule'])->name('admin.schedules.update');
+        Route::post('/admin/schedules/{role}/verify-email', [AdminScheduleController::class, 'verifyScheduleEmail'])->name('admin.schedules.verify_email');
+        Route::post('/admin/schedules/{role}/verify-phone', [AdminScheduleController::class, 'verifySchedulePhone'])->name('admin.schedules.verify_phone');
         // Taking a squatted subdomain back. mark-deleted also RELEASES the name (roles.subdomain
         // is UNIQUE, so the row has to be renamed for anyone else to have it), and it tolerates
         // an already-deleted row so the backlog the API/unfollow/merge paths left behind -
         // deleted but still holding their names - is reachable too.
-        Route::post('/admin/schedules/{role}/mark-deleted', [AdminController::class, 'markScheduleDeleted'])->name('admin.schedules.mark_deleted');
-        Route::post('/admin/schedules/{role}/restore', [AdminController::class, 'restoreSchedule'])->name('admin.schedules.restore');
-        Route::put('/admin/schedules/{role}/details', [AdminController::class, 'updateScheduleDetails'])->name('admin.schedules.update_details');
+        Route::post('/admin/schedules/{role}/mark-deleted', [AdminScheduleController::class, 'markScheduleDeleted'])->name('admin.schedules.mark_deleted');
+        Route::post('/admin/schedules/{role}/restore', [AdminScheduleController::class, 'restoreSchedule'])->name('admin.schedules.restore');
+        Route::put('/admin/schedules/{role}/details', [AdminScheduleController::class, 'updateScheduleDetails'])->name('admin.schedules.update_details');
 
         if (config('app.hosted')) {
-            Route::get('/admin/referrals', [AdminController::class, 'referrals'])->name('admin.referrals');
+            Route::get('/admin/referrals', [AdminReferralController::class, 'referrals'])->name('admin.referrals');
         }
 
-        Route::get('/admin/audit-log', [AdminController::class, 'auditLog'])->name('admin.audit_log');
-        Route::post('/admin/sale/{sale}/approve', [AdminController::class, 'approveSale'])->name('admin.sale.approve');
-        Route::post('/admin/sale/{sale}/refund', [AdminController::class, 'refundSale'])->name('admin.sale.refund');
-        Route::post('/admin/promotions/{campaign}/approve', [AdminController::class, 'approvePromotion'])->name('admin.promotions.approve');
-        Route::post('/admin/promotions/{campaign}/reject', [AdminController::class, 'rejectPromotion'])->name('admin.promotions.reject');
-        Route::post('/admin/boost/{campaign}/approve', [AdminController::class, 'approveBoost'])->name('admin.boost.approve');
-        Route::post('/admin/boost/{campaign}/refund', [AdminController::class, 'refundBoost'])->name('admin.boost.refund');
+        Route::get('/admin/audit-log', [AdminLogController::class, 'auditLog'])->name('admin.audit_log');
+        Route::post('/admin/sale/{sale}/approve', [AdminSaleController::class, 'approveSale'])->name('admin.sale.approve');
+        Route::post('/admin/sale/{sale}/refund', [AdminSaleController::class, 'refundSale'])->name('admin.sale.refund');
+        Route::post('/admin/promotions/{campaign}/approve', [AdminBoostController::class, 'approvePromotion'])->name('admin.promotions.approve');
+        Route::post('/admin/promotions/{campaign}/reject', [AdminBoostController::class, 'rejectPromotion'])->name('admin.promotions.reject');
+        Route::post('/admin/boost/{campaign}/approve', [AdminBoostController::class, 'approveBoost'])->name('admin.boost.approve');
+        Route::post('/admin/boost/{campaign}/refund', [AdminBoostController::class, 'refundBoost'])->name('admin.boost.refund');
 
         // Admin queue routes
-        Route::get('/admin/queue', [AdminController::class, 'queue'])->name('admin.queue');
-        Route::post('/admin/queue/retry/{id}', [AdminController::class, 'queueRetry'])->name('admin.queue.retry');
-        Route::post('/admin/queue/delete/{id}', [AdminController::class, 'queueDelete'])->name('admin.queue.delete');
-        Route::post('/admin/queue/retry-all', [AdminController::class, 'queueRetryAll'])->name('admin.queue.retry-all');
-        Route::post('/admin/queue/clear-failed', [AdminController::class, 'queueClearFailed'])->name('admin.queue.clear-failed');
-        Route::post('/admin/queue/flush-pending', [AdminController::class, 'queueFlushPending'])->name('admin.queue.flush-pending');
-        Route::post('/admin/queue/remeasure', [AdminController::class, 'queueRemeasure'])->name('admin.queue.remeasure');
+        Route::get('/admin/queue', [AdminQueueController::class, 'queue'])->name('admin.queue');
+        Route::post('/admin/queue/retry/{id}', [AdminQueueController::class, 'queueRetry'])->name('admin.queue.retry');
+        Route::post('/admin/queue/delete/{id}', [AdminQueueController::class, 'queueDelete'])->name('admin.queue.delete');
+        Route::post('/admin/queue/retry-all', [AdminQueueController::class, 'queueRetryAll'])->name('admin.queue.retry-all');
+        Route::post('/admin/queue/clear-failed', [AdminQueueController::class, 'queueClearFailed'])->name('admin.queue.clear-failed');
+        Route::post('/admin/queue/flush-pending', [AdminQueueController::class, 'queueFlushPending'])->name('admin.queue.flush-pending');
+        Route::post('/admin/queue/remeasure', [AdminQueueController::class, 'queueRemeasure'])->name('admin.queue.remeasure');
 
         // Admin log viewer routes
-        Route::get('/admin/logs', [AdminController::class, 'logs'])->name('admin.logs');
-        Route::post('/admin/logs/clear', [AdminController::class, 'logsClear'])->name('admin.logs.clear');
-        Route::get('/admin/logs/download', [AdminController::class, 'logsDownload'])->name('admin.logs.download');
+        Route::get('/admin/logs', [AdminLogController::class, 'logs'])->name('admin.logs');
+        Route::post('/admin/logs/clear', [AdminLogController::class, 'logsClear'])->name('admin.logs.clear');
+        Route::get('/admin/logs/download', [AdminLogController::class, 'logsDownload'])->name('admin.logs.download');
 
         // Admin newsletter routes
         Route::get('/admin/newsletters', [AdminNewsletterController::class, 'index'])->name('admin.newsletters.index');

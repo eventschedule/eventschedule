@@ -393,7 +393,7 @@ trait RoleBillable
      * Whether Stripe itself says this subscription can never bill again. Asked only after a
      * cancel request was refused, and fails closed: any doubt means the caller aborts.
      *
-     * Static because it needs no schedule: AdminController::cancelOrphanedSubscription() asks it
+     * Static because it needs no schedule: AdminRevenueController::cancelOrphanedSubscription() asks it
      * about subscriptions whose schedule no longer exists.
      *
      * Deliberately NOT satisfied by a resource_missing refusal alone. Stripe answers "No such

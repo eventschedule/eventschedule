@@ -48,7 +48,7 @@ class RetryFailedJobs extends Command
     }
 
     /**
-     * Drop a uuid's automatic-retry budget. Called from AdminController whenever an operator
+     * Drop a uuid's automatic-retry budget. Called from AdminQueueController whenever an operator
      * retries or removes a failed job: clicking Retry is a statement that the underlying cause
      * is fixed, so the job should start again from a clean budget rather than be refused by a
      * throttle the operator cannot see.

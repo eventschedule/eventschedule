@@ -209,7 +209,7 @@ free tier and is never monetized. See `/docs/saas/monetization`.
 | Ad-free public pages | `Role::showAds()` returns false above free | The Pro-side benefit that mirrors "Remove Event Schedule branding" |
 | Buy network promotions | `PromotionController`, `$role->isPro()` | Pro schedules buy placement for a public event on free schedules' pages (CPM or CPC, prepaid, unspent budget refunded). Stored as `boost_campaigns` rows with `channel = 'network'` |
 | Host promotions opt-out | `roles.promotions_opt_out` | Free on all tiers: any schedule can decline to carry other schedules' promotions. It removes AdSense from its pages too: `AdsService::isEligible()` reads the same flag |
-| Promotion review queue | `AdminController::approvePromotion/rejectPromotion` | Approve-before-serve, at `/admin/boost#promo-queue`. Rejection refunds in full. Auto-approves after `PROMOTIONS_AUTO_APPROVE_AFTER` clean campaigns |
+| Promotion review queue | `AdminBoostController::approvePromotion/rejectPromotion` | Approve-before-serve, at `/admin/boost#promo-queue`. Rejection refunds in full. Auto-approves after `PROMOTIONS_AUTO_APPROVE_AFTER` clean campaigns |
 
 ## Accommodation Affiliate (operator-enabled)
 

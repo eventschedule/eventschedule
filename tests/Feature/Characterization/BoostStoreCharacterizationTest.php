@@ -288,7 +288,7 @@ class BoostStoreCharacterizationTest extends TestCase
         // writers are silently dropped:
         //   - ReconcileBoostCampaign's trust auto-increase (the "complete N campaigns, earn a
         //     higher limit" ladder) never actually raises anything.
-        //   - AdminController::boostSetLimit()'s admin action reports success and persists
+        //   - AdminBoostController::boostSetLimit()'s admin action reports success and persists
         //     nothing.
         // Every fixture in this suite therefore has to use forceFill() to set it.
         //

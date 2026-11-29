@@ -8814,7 +8814,7 @@ class RoleController extends Controller
         }
 
         // A name typed by the user is a LIKE pattern until these are escaped, so "50%" would
-        // otherwise match everything. Mirrors AdminController::schedules().
+        // otherwise match everything. Mirrors AdminScheduleController::schedules().
         $q = str_replace(['%', '_'], ['\\%', '\\_'], $q);
 
         // Callers that pick from a list the page can also render must say which list, or the

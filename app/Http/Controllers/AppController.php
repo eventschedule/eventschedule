@@ -33,7 +33,7 @@ class AppController extends Controller
      * carries the 'admin' middleware.
      *
      * Every exit lands back on Settings. The admin panel has its own action,
-     * AdminController::appUpdateRun(), because an operator who started in /admin should not be
+     * AdminAppUpdateController::appUpdateRun(), because an operator who started in /admin should not be
      * thrown out to their profile.
      */
     public function update(UpdaterManager $updater, AppUpdateService $appUpdate)

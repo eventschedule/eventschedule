@@ -25,7 +25,7 @@
         $guestLang = $role->displayLanguageCode();
         $guestEventName = ($event && $event->exists) ? $event->nameInLanguage($guestLang, $role) : null;
         // user_id as well as the contact columns, because only one half was being asked.
-        // AdminController::verifyScheduleEmail() stamps email_verified_at on whatever row it is
+        // AdminScheduleController::verifyScheduleEmail() stamps email_verified_at on whatever row it is
         // handed - including a placeholder, reachable in one click from the ?owner=unclaimed list -
         // and RoleController::verify() does the same for anyone holding the link. Either one used
         // to flip a page about a third party who never signed up to "index, follow".
