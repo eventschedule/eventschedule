@@ -130,6 +130,22 @@ class RoleUpdateRequest extends FormRequest
             ticketPresetsTeam: $this->boolean('ticket_presets_team'),
             groupsSubmitted: $this->boolean('groups_submitted'),
             groups: $this->input('groups', []),
+            googleIntegrationSubmitted: $this->has('google_integration_submitted'),
+            syncDirection: $this->input('sync_direction'),
+            googleCalendarId: $this->filled('google_calendar_id') ? $this->input('google_calendar_id') : null,
+            googlePublishOnArrival: $this->has('google_publish_on_arrival') ? $this->boolean('google_publish_on_arrival') : null,
+            googlePublishRendered: $this->input('google_publish_rendered'),
+            microsoftIntegrationSubmitted: $this->has('microsoft_integration_submitted'),
+            microsoftSyncDirection: $this->input('microsoft_sync_direction'),
+            microsoftCalendarId: $this->filled('microsoft_calendar_id') ? $this->input('microsoft_calendar_id') : null,
+            microsoftCreateTeamsMeetings: $this->boolean('microsoft_create_teams_meetings'),
+            microsoftPublishOnArrival: $this->has('microsoft_publish_on_arrival') ? $this->boolean('microsoft_publish_on_arrival') : null,
+            microsoftPublishRendered: $this->input('microsoft_publish_rendered'),
+            caldavSyncDirectionSent: $this->has('caldav_sync_direction'),
+            caldavSyncDirection: $this->input('caldav_sync_direction'),
+            caldavIntegrationSubmitted: $this->has('caldav_integration_submitted'),
+            caldavPublishOnArrival: $this->has('caldav_publish_on_arrival') ? $this->boolean('caldav_publish_on_arrival') : null,
+            caldavPublishRendered: $this->input('caldav_publish_rendered'),
         );
     }
 

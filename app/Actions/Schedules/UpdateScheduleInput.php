@@ -80,5 +80,37 @@ final readonly class UpdateScheduleInput
         public bool $groupsSubmitted = false,
         /** The sub-schedules as posted (groups), [] when absent. */
         public mixed $groups = [],
+        /** The form drew the Google controls (google_integration_submitted), which it does for the connected owner only. */
+        public bool $googleIntegrationSubmitted = false,
+        /** The Google sync direction chosen (sync_direction), as posted. */
+        public mixed $syncDirection = null,
+        /** The Google calendar chosen (google_calendar_id); null when the select was empty or not sent, which is never a choice. */
+        public mixed $googleCalendarId = null,
+        /** Google's events publish on arrival (google_publish_on_arrival); null when the switch was not drawn. */
+        public ?bool $googlePublishOnArrival = null,
+        /** The calendar the publish switch was drawn for (google_publish_rendered). */
+        public mixed $googlePublishRendered = null,
+        /** The form drew the Outlook tab (microsoft_integration_submitted). */
+        public bool $microsoftIntegrationSubmitted = false,
+        /** The Outlook sync direction chosen (microsoft_sync_direction), as posted. */
+        public mixed $microsoftSyncDirection = null,
+        /** The Outlook calendar chosen (microsoft_calendar_id); null when the select was empty or not sent. */
+        public mixed $microsoftCalendarId = null,
+        /** Outlook events get a Teams meeting (microsoft_create_teams_meetings). */
+        public bool $microsoftCreateTeamsMeetings = false,
+        /** Outlook's events publish on arrival (microsoft_publish_on_arrival); null when the switch was not drawn. */
+        public ?bool $microsoftPublishOnArrival = null,
+        /** The calendar the Outlook publish switch was drawn for (microsoft_publish_rendered). */
+        public mixed $microsoftPublishRendered = null,
+        /** The CalDAV sync direction was posted (caldav_sync_direction). */
+        public bool $caldavSyncDirectionSent = false,
+        /** The CalDAV sync direction as posted (caldav_sync_direction). */
+        public mixed $caldavSyncDirection = null,
+        /** The form drew the CalDAV row (caldav_integration_submitted). */
+        public bool $caldavIntegrationSubmitted = false,
+        /** CalDAV's events publish on arrival (caldav_publish_on_arrival); null when the switch was not drawn. */
+        public ?bool $caldavPublishOnArrival = null,
+        /** The calendar the CalDAV publish switch was drawn for (caldav_publish_rendered). */
+        public mixed $caldavPublishRendered = null,
     ) {}
 }

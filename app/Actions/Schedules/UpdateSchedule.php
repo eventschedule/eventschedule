@@ -78,17 +78,17 @@ final class UpdateSchedule
         // alone: an absent select used to read as "calendar cleared", which nulled the owner's
         // pivot, and Role::getGoogleCalendarId() then fell back to 'primary' - so the standing
         // sync started pulling the owner's main calendar onto the public schedule.
-        $googleSubmitted = $request->has('google_integration_submitted') && $isOwner;
+        $googleSubmitted = $input->googleIntegrationSubmitted && $isOwner;
         $oldSyncDirection = $role->sync_direction;
         $newSyncDirection = $googleSubmitted
-            ? ScheduleCalendarSync::googleDirectionFor($input->user, $request->input('sync_direction'))
+            ? ScheduleCalendarSync::googleDirectionFor($input->user, $input->syncDirection)
             : $oldSyncDirection;
         $ownerPivot = RoleUser::where('role_id', $role->id)->where('user_id', $role->user_id)->first();
         $oldCalendarId = $ownerPivot?->google_calendar_id;
         // An empty select is its placeholder or a list that had not loaded yet (the options
         // arrive by fetch after the page renders), never a choice, so it cannot clear the id.
-        $newCalendarId = $googleSubmitted && $request->filled('google_calendar_id')
-            ? $request->input('google_calendar_id')
+        $newCalendarId = $googleSubmitted && $input->googleCalendarId !== null
+            ? $input->googleCalendarId
             : $oldCalendarId;
 
         // Outlook / Microsoft sync direction + calendar changes. The new direction is read from
@@ -99,11 +99,11 @@ final class UpdateSchedule
         // select is empty until its list arrives (and after a failed load), so a save made in
         // that moment cleared the owner's calendar, and the marker posted by any other member
         // set it.
-        $microsoftSubmitted = $request->has('microsoft_integration_submitted') && $isOwner;
+        $microsoftSubmitted = $input->microsoftIntegrationSubmitted && $isOwner;
         $oldMicrosoftSyncDirection = $role->microsoft_sync_direction;
         $oldMicrosoftCalendarId = $ownerPivot?->microsoft_calendar_id;
-        $newMicrosoftCalendarId = $microsoftSubmitted && $request->filled('microsoft_calendar_id')
-            ? $request->input('microsoft_calendar_id')
+        $newMicrosoftCalendarId = $microsoftSubmitted && $input->microsoftCalendarId !== null
+            ? $input->microsoftCalendarId
             : $oldMicrosoftCalendarId;
 
         // Starting to read a calendar needs one the owner chose. With none, the sync read the
@@ -114,14 +114,14 @@ final class UpdateSchedule
         if ($googleSubmitted && $startsReading($oldSyncDirection, $newSyncDirection) && ! $newCalendarId) {
             return $this->refused(['google_calendar_id' => __('messages.calendar_sync_choose_calendar')]);
         }
-        if ($microsoftSubmitted && $startsReading($oldMicrosoftSyncDirection, $request->input('microsoft_sync_direction')) && ! $newMicrosoftCalendarId) {
+        if ($microsoftSubmitted && $startsReading($oldMicrosoftSyncDirection, $input->microsoftSyncDirection) && ! $newMicrosoftCalendarId) {
             return $this->refused(['microsoft_calendar_id' => __('messages.calendar_sync_choose_calendar')]);
         }
         // Said on the Schedule tab this save lands on: where the events will turn up, as drafts.
         $readingStarted = match (true) {
             $googleSubmitted && $startsReading($oldSyncDirection, $newSyncDirection) => CalendarArrival::GOOGLE,
-            $microsoftSubmitted && $startsReading($oldMicrosoftSyncDirection, $request->input('microsoft_sync_direction')) => CalendarArrival::MICROSOFT,
-            $isOwner && $startsReading($role->caldav_sync_direction, $request->input('caldav_sync_direction', $role->caldav_sync_direction)) && $role->hasCalDAVSettings() => CalendarArrival::CALDAV,
+            $microsoftSubmitted && $startsReading($oldMicrosoftSyncDirection, $input->microsoftSyncDirection) => CalendarArrival::MICROSOFT,
+            $isOwner && $startsReading($role->caldav_sync_direction, $input->caldavSyncDirectionSent ? $input->caldavSyncDirection : $role->caldav_sync_direction) && $role->hasCalDAVSettings() => CalendarArrival::CALDAV,
             default => null,
         };
 
@@ -195,8 +195,8 @@ final class UpdateSchedule
         // what it reads in must arrive the way this save says.
         // Only from a page that drew the switch: one opened before it existed posts the row's
         // marker and no switch, which would read as "off" and quietly stop a sync that publishes.
-        if ($googleSubmitted && ! is_demo_mode() && $request->has('google_publish_on_arrival')) {
-            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::GOOGLE, $newSyncDirection, $oldSyncDirection, $request->boolean('google_publish_on_arrival'), $request->input('google_publish_rendered'));
+        if ($googleSubmitted && ! is_demo_mode() && $input->googlePublishOnArrival !== null) {
+            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::GOOGLE, $newSyncDirection, $oldSyncDirection, $input->googlePublishOnArrival, $input->googlePublishRendered);
         }
 
         // If sync_direction or calendar changed, handle webhook management
@@ -212,7 +212,7 @@ final class UpdateSchedule
         // wrong account's token. NOTE: microsoft_sync_direction is fillable, so when the tab is
         // absent fill() simply leaves it unchanged.
         if ($microsoftSubmitted) {
-            $role->microsoft_create_teams_meetings = $request->boolean('microsoft_create_teams_meetings');
+            $role->microsoft_create_teams_meetings = $input->microsoftCreateTeamsMeetings;
 
             // Read the new direction from the model post-fill (fillable), not the raw request.
             $newMicrosoftSyncDirection = $role->microsoft_sync_direction;
@@ -222,8 +222,8 @@ final class UpdateSchedule
                 $ownerPivot?->update(['microsoft_calendar_id' => $newMicrosoftCalendarId ?: null]);
             }
 
-            if (! is_demo_mode() && $request->has('microsoft_publish_on_arrival')) {
-                ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $request->boolean('microsoft_publish_on_arrival'), $request->input('microsoft_publish_rendered'));
+            if (! is_demo_mode() && $input->microsoftPublishOnArrival !== null) {
+                ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $input->microsoftPublishOnArrival, $input->microsoftPublishRendered);
             }
 
             // Handle subscription management whenever the direction (incl. to "no sync") or the
@@ -237,8 +237,8 @@ final class UpdateSchedule
 
         // CalDAV's direction is a field of this form (its connection is made on the page by
         // CalDAVController); the switch beside it is saved here, behind its own marker.
-        if ($isOwner && $request->has('caldav_integration_submitted') && $request->has('caldav_publish_on_arrival') && ! is_demo_mode()) {
-            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::CALDAV, $role->caldav_sync_direction, $role->getOriginal('caldav_sync_direction'), $request->boolean('caldav_publish_on_arrival'), $request->input('caldav_publish_rendered'));
+        if ($isOwner && $input->caldavIntegrationSubmitted && $input->caldavPublishOnArrival !== null && ! is_demo_mode()) {
+            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::CALDAV, $role->caldav_sync_direction, $role->getOriginal('caldav_sync_direction'), $input->caldavPublishOnArrival, $input->caldavPublishRendered);
         }
 
         // Only a CHANGE is cleaned, and the outer guard is load-bearing now that cleanSubdomain()
