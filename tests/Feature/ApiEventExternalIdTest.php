@@ -12,6 +12,7 @@ use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -180,6 +181,31 @@ class ApiEventExternalIdTest extends TestCase
         $response->assertStatus(409)->assertJsonPath('data.id', UrlUtils::encodeId($winner->id));
         $this->assertSame(1, Event::count());
         $this->assertSame($schedulesBefore, Role::count());
+    }
+
+    /**
+     * The unique index is the backstop when the id is taken between the check and the insert by
+     * something that never took the lock (S1.4 net for ExternalIds::isDuplicateExternalId()):
+     * the duplicate key reads as the same conflict, not as a server error.
+     */
+    public function test_an_id_taken_past_the_lock_reads_as_the_conflict(): void
+    {
+        [, $role, $key] = $this->schedule();
+        $other = $this->createEvent($role, ['creator_role_id' => $role->id, 'name' => 'Took it without the lock']);
+
+        $taken = false;
+        Event::creating(function (Event $event) use (&$taken, $other) {
+            if (! $taken && $event->external_id === 'backstop') {
+                $taken = true;
+                DB::table('events')->where('id', $other->id)->update(['external_id' => 'backstop']);
+            }
+        });
+
+        $response = $this->create($role, $key, ['external_id' => 'backstop']);
+
+        $this->assertTrue($taken, 'the insert never ran');
+        $response->assertStatus(409)->assertJsonPath('error', 'An event with this external_id already exists on this schedule.');
+        $this->assertSame(1, Event::count());
     }
 
     public function test_a_request_that_cannot_get_its_turn_says_so_and_makes_nothing(): void

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -71,7 +72,7 @@ class ApiEventUpdateProtectionTest extends TestCase
         return [$owner, $talent, $event, $this->keyFor($owner)];
     }
 
-    private function rename(Event $event, array $headers, array $body = []): \Illuminate\Testing\TestResponse
+    private function rename(Event $event, array $headers, array $body = []): TestResponse
     {
         return $this->putJson('/api/events/'.UrlUtils::encodeId($event->id), $body + ['name' => 'Renamed over the API'], $headers);
     }
@@ -620,6 +621,59 @@ class ApiEventUpdateProtectionTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['event_parts.0.id']);
         $this->putJson($url, ['addons' => [['id' => 'not-an-id', 'type' => 'Parking']]], $headers)
             ->assertStatus(422)->assertJsonValidationErrors(['addons.0.id']);
+    }
+
+    /**
+     * The add-on and agenda-part rows the update builds from what is stored (S1.4 net): every
+     * field saveEvent() writes must be in them, or a request that does not mention the list, or
+     * sends a row with only its id, clears that field. The tests above send back whole rows from
+     * a read, which carry every field anyway, so a field missing from the carried row went
+     * unnoticed there.
+     */
+    public function test_a_rename_keeps_every_add_on_and_agenda_part_as_it_was(): void
+    {
+        [, , $event, $headers] = $this->ticketedEvent();
+        $this->createTicket($event, ['price' => 10]);
+        $addon = $this->createTicket($event, ['type' => 'Parking', 'price' => 5, 'quantity' => 40, 'is_addon' => true, 'max_per_order' => 2, 'description' => 'Behind the hall', 'url' => 'https://parking.example.org']);
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '20:00', 'description' => 'Bar open', 'sort_order' => 0]);
+        EventPart::create(['event_id' => $event->id, 'name' => 'Show', 'start_time' => '20:00', 'end_time' => '22:30', 'description' => 'Two sets', 'sort_order' => 1]);
+
+        $addonFields = ['type', 'price', 'quantity', 'max_per_order', 'description', 'url', 'is_deleted'];
+        $partFields = ['name', 'description', 'start_time', 'end_time', 'sort_order'];
+        $before = [Ticket::find($addon->id)->only($addonFields), EventPart::where('event_id', $event->id)->orderBy('sort_order')->get()->map->only($partFields)->all()];
+
+        $this->rename($event, $headers)->assertOk();
+
+        $after = [Ticket::find($addon->id)->only($addonFields), EventPart::where('event_id', $event->id)->orderBy('sort_order')->get()->map->only($partFields)->all()];
+        $this->assertSame($before, $after);
+        $this->assertSame('Behind the hall', $after[0]['description']);
+        $this->assertSame(['Bar open', 'Two sets'], array_column($after[1], 'description'));
+    }
+
+    public function test_a_row_sent_with_only_its_id_keeps_what_it_did_not_send(): void
+    {
+        [, , $event, $headers] = $this->ticketedEvent();
+        $this->createTicket($event, ['price' => 10]);
+        $addon = $this->createTicket($event, ['type' => 'Parking', 'price' => 5, 'is_addon' => true, 'max_per_order' => 2, 'description' => 'Behind the hall', 'url' => 'https://parking.example.org']);
+        $doors = EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '20:00', 'description' => 'Bar open', 'sort_order' => 0]);
+        $endTime = EventPart::find($doors->id)->end_time;
+        $url = '/api/events/'.UrlUtils::encodeId($event->id);
+
+        $this->putJson($url, [
+            'event_parts' => [['id' => UrlUtils::encodeId($doors->id), 'name' => 'Doors open']],
+            // `type` is asked for by the validator, which runs before the stored row is laid under it.
+            'addons' => [['id' => UrlUtils::encodeId($addon->id), 'type' => 'Parking', 'price' => 6]],
+        ], $headers)->assertOk();
+
+        $doors = EventPart::find($doors->id);
+        $this->assertSame('Doors open', $doors->name);
+        $this->assertSame('Bar open', $doors->description);
+        $this->assertSame($endTime, $doors->end_time);
+
+        $addon = Ticket::find($addon->id);
+        $this->assertEquals(6, (float) $addon->price);
+        $this->assertSame('Behind the hall', $addon->description);
+        $this->assertSame('https://parking.example.org', $addon->url);
     }
 
     public function test_an_event_with_sales_is_not_deleted(): void
