@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Actions\Events;
+
+use App\Models\Event;
+use App\Models\Group;
+use App\Repos\EventRepo;
+use App\Services\DemoService;
+use App\Services\Events\PendingRequestNotice;
+use App\Services\GuestAccountService;
+use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
+
+/**
+ * File an event a visitor sent a schedule from its "Submit your event" or import request page.
+ * Where the schedule requires an account, the event is saved on the submitter's own schedule (one
+ * made for them if they have none) and linked to this one; otherwise it is saved on this schedule.
+ * Either way the owners are told when it waits for their answer.
+ *
+ * The door (EventSubmissionController::guestImport()) keeps what only it knows: the honeypot, the
+ * schedule's gates, the validation, the cap and the demo refusal, the account and the sign-in
+ * (GuestAccountService, with its two-factor and waiting-account rules), the session, the funnel
+ * counter and the answer. Moved out of guestImport() and guestImportWithAccount() as it was
+ * (docs/REFACTOR_PLAN.md, Stage 4 for events), reading the page's own values from its input and
+ * the event's fields from the request they came in (SubmitEventRequestInput says why).
+ */
+final class SubmitEventRequest
+{
+    public function __construct(private EventRepo $eventRepo) {}
+
+    public function handle(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
+    {
+        // The door took the same branch (it asks for the account first where this is true).
+        return $input->role->require_account
+            ? $this->onSubmittersSchedule($input)
+            : $this->onTheSchedule($input);
+    }
+
+    /** A schedule that does not require an account: the event is its own. */
+    private function onTheSchedule(SubmitEventRequestInput $input): SubmitEventRequestOutcome
+    {
+        $role = $input->role;
+        $request = $input->eventFields;
+
+        $event = $this->eventRepo->saveEvent($role, $request, null, false, $role->captureTimezone());
+
+        $this->attachGuestFlyerImage($input->socialImage, $event);
+
+        $role->autoCurateEvent($event, $input->submitter);
+
+        // A request still waiting for approval has no public page on this schedule yet: the
+        // event's own URL answers 404 to everyone outside it, the person who just sent it included.
+        $isAccepted = (bool) $event->roles()->where('roles.id', $role->id)->first()?->pivot?->is_accepted;
+
+        if (! $isAccepted) {
+            PendingRequestNotice::tell($role);
+        }
+
+        return new SubmitEventRequestOutcome($event, null, $isAccepted);
+    }
+
+    /**
+     * A schedule that requires an account: the event is saved on the submitter's own talent
+     * schedule and linked to this one (pending its approval unless auto-accepted).
+     */
+    private function onSubmittersSchedule(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
+    {
+        $role = $input->role;
+        $request = $input->eventFields;
+        $user = $input->submitter;
+
+        // Tag the auto-created talent/venue with the language the event is actually written in, not
+        // the submitter's UI/account language. Only a clearly non-Latin script overrides; Latin
+        // content keeps the account language. Without this, an English-account guest posting Hebrew
+        // gets getLanguageCode() == target so the name never translates. The user's own account
+        // language_code is intentionally left untouched.
+        $contentLang = detect_content_language($request->input('name'), $request->input('short_description'));
+
+        // Resolve the submitter's talent schedule (reuse, or auto-create from the page name).
+        if ($input->selectedTalentId !== null) {
+            $talent = $user->talents()->where('roles.id', UrlUtils::decodeId($input->selectedTalentId))->first();
+        } else {
+            $talent = $user->talents()->first();
+        }
+
+        if (! $talent) {
+            if (config('app.hosted') && $user->owner()->count() >= 50) {
+                return new SubmitEventRequestRefused(SubmitEventRequestRefused::SCHEDULE_LIMIT);
+            }
+
+            $name = trim((string) $input->scheduleName) ?: $user->name;
+
+            // A schedule created solely to post to this curator inherits the curator's timezone, not
+            // the guest's browser timezone: its events are entered as curator-local times, and the
+            // talent's own guest page renders them in its own timezone (Event::getStartDateTime()
+            // resolves creatorRole->timezone for every viewer). The form warns the guest
+            // when their device timezone differs. The user *account* still keeps the browser value.
+            $talent = app(GuestAccountService::class)->createTalentSchedule($user, $name, $role->timezone, $contentLang ?: $user->language_code);
+        }
+
+        // Auto-follow the curator (the form discloses this). Demo users never follow.
+        if (! DemoService::isDemoUser($user) && ! $user->isConnected($role->subdomain)) {
+            $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
+        }
+        if (! $user->follow_consent_dismissed) {
+            $user->follow_consent_dismissed = true;
+            $user->saveQuietly();
+        }
+
+        // The one acceptance rule (Role::autoAcceptsEventFrom()), not a copy of half of it. The
+        // copy that was here knew "approval is off" and "pre-approved" and nothing else, so a
+        // schedule nobody owns told the submitter it would review their event and email them,
+        // with no one who ever could.
+        $isAccepted = $role->autoAcceptsEventFrom($user, $talent);
+
+        // Tag the auto-created venue with the event's content language too (the venue wins in
+        // Event::getLanguageCode()), so translation also works when an existing talent is reused.
+        if ($contentLang && ! $request->filled('venue_language_code')) {
+            $request->merge(['venue_language_code' => $contentLang]);
+        }
+
+        // The answers belong to the CURATOR's fields, but saveEvent() below runs against the
+        // talent schedule and would whitelist them against the talent's own field definitions -
+        // dropping them. Sanitize here and reapply after the save instead.
+        $curatorCustomFields = $role->isPro() ? $role->getRequestFormCustomFields() : [];
+        $curatorCustomFieldValues = $curatorCustomFields
+            ? $role->sanitizeCustomFieldValues($request->input('custom_field_values', []), $curatorCustomFields)
+            : [];
+
+        // Same two-bag removal as in guestImport(): this endpoint receives JSON, so the json bag is
+        // what saveEvent() will read.
+        $request->json()->remove('custom_field_values');
+        $request->request->remove('custom_field_values');
+
+        try {
+            // The event saves onto the submitter's talent schedule, but the time they typed is the
+            // event's local time on the curator's page, so anchor the capture to the curator. Without
+            // the override an existing talent schedule in another timezone shifts the published time.
+            // captureTimezone() rather than ->timezone: a curator with no timezone of its own used
+            // to pass null here, which fell through to saveEvent()'s venue-first chain and shifted
+            // the time it was meant to pin.
+            $event = $this->eventRepo->saveEvent($talent, $request, null, false, $role->captureTimezone());
+
+            if (! empty($curatorCustomFieldValues)) {
+                $event->custom_field_values = $curatorCustomFieldValues;
+                // Keyed by the curator's fields, not the talent that created the event.
+                $event->custom_field_values_role_id = $role->id;
+                $event->save();
+            }
+
+            $this->attachGuestFlyerImage($input->socialImage, $event);
+
+            // Link the event to the curator. saveEvent()'s sync() only manages the talent's
+            // own schedules, so attach here (after the save).
+            if (! $event->roles()->where('roles.id', $role->id)->exists()) {
+                $pivot = ['is_accepted' => $isAccepted ?: null];
+
+                // Only honor a sub-schedule that actually belongs to this curator.
+                if ($input->curatorGroupId !== null) {
+                    $groupId = UrlUtils::decodeId($input->curatorGroupId);
+                    if ($groupId && Group::where('id', $groupId)->where('role_id', $role->id)->exists()) {
+                        $pivot['group_id'] = $groupId;
+                    }
+                }
+
+                $event->roles()->attach($role->id, $pivot);
+            }
+
+            // Cascade to the talent's own default curators, matching the other import paths.
+            $talent->autoCurateEvent($event, $user);
+        } catch (QueryException $e) {
+            report($e);
+
+            return new SubmitEventRequestRefused(SubmitEventRequestRefused::SAVE_FAILED);
+        }
+
+        // Waiting for the owner: tell them now, as a booking request does, and not at the next
+        // noon run. The page has just told the submitter their event will be reviewed.
+        if (! $isAccepted) {
+            PendingRequestNotice::tell($role);
+        }
+
+        return new SubmitEventRequestOutcome($event, $talent, $isAccepted);
+    }
+
+    private function attachGuestFlyerImage(mixed $socialImage, Event $event): void
+    {
+        if (! $socialImage) {
+            return;
+        }
+
+        $tempDir = storage_path('app/temp');
+        $imagePath = $tempDir.'/'.basename($socialImage);
+        $realPath = realpath($imagePath);
+        if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
+            $file = new UploadedFile($realPath, basename($realPath));
+            $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
+            $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+
+            $event->flyer_image_url = $filename;
+            $event->save();
+        }
+    }
+}
