@@ -1,0 +1,22 @@
+# Static analysis for the refactor campaign (docs/REFACTOR_PLAN.md, S0.4, target T11).
+#
+#   vendor/bin/phpstan analyse --memory-limit=2G
+#
+# PHPStan is already in vendor (codedge/laravel-selfupdater requires it). Level 0: unknown classes
+# and functions, unknown methods on $this, wrong argument counts, variables that are never
+# defined: the errors a moved block of code makes. phpstan-baseline.neon lists what was there when
+# this began and only shrinks; a new error is fixed, never added to it. Higher levels need
+# Larastan to understand Eloquent and facades, which is a dependency to add on purpose.
+
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 0
+    paths:
+        - app
+        - routes
+    bootstrapFiles:
+        - phpstan-bootstrap.php
+    tmpDir: storage/framework/cache/phpstan
+    reportUnmatchedIgnoredErrors: true

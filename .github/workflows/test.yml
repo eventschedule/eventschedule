@@ -30,6 +30,14 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-ansi --no-interaction --no-scripts --no-progress
 
+      # Level 0 (phpstan.neon): unknown classes and methods, undefined variables, wrong argument
+      # counts, which is what a block of code moved into a new class gets wrong. A new error is
+      # fixed, never added to phpstan-baseline.neon (docs/REFACTOR_PLAN.md, S0.4). Report-only
+      # until its first run on CI has matched a local one.
+      - name: Static analysis
+        continue-on-error: true
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=github
+
       # TODO: Uncomment this when we have a way to ignore low severity vulnerabilities
       #- name: Composer security audit
       #  run: composer audit

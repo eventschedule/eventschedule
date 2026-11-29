@@ -210,6 +210,9 @@ Test files: `tests/Browser/GeneralTest.php`, `TicketTest.php`, `CuratorEventTest
 
 # Check for security vulnerabilities
 composer audit
+
+# Static analysis (level 0; phpstan-baseline.neon only shrinks - fix a new error, never list it)
+vendor/bin/phpstan analyse --memory-limit=2G
 ```
 
 ## Release Notes
