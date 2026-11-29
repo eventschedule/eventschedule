@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Ticketing\CheckOut;
-use App\Actions\Ticketing\CheckOutRefused;
 use App\Actions\Ticketing\Rsvp;
 use App\Actions\Ticketing\RsvpInput;
 use App\Http\Requests\TicketCheckoutRequest;
@@ -19,6 +18,7 @@ use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\PromoterLinks;
 use App\Services\SaleSettlementService;
 use App\Services\Ticketing\Checkout\LegGate;
+use App\Services\Ticketing\CheckOutRefused;
 use App\Services\WebhookService;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;

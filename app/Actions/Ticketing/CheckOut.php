@@ -13,6 +13,8 @@ use App\Services\SeatingMapService;
 use App\Services\Ticketing\AudienceOptIn;
 use App\Services\Ticketing\Checkout\LegStock;
 use App\Services\Ticketing\Checkout\PriceLeg;
+use App\Services\Ticketing\CheckOutRefusal;
+use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\SaleIdentity;
 use App\Services\WebhookService;
 use Illuminate\Database\QueryException;

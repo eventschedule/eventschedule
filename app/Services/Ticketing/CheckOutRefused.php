@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Ticketing;
+namespace App\Services\Ticketing;
 
 use App\Models\Event;
 

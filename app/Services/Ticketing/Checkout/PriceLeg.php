@@ -2,13 +2,13 @@
 
 namespace App\Services\Ticketing\Checkout;
 
-use App\Actions\Ticketing\CheckOutRefusal;
-use App\Actions\Ticketing\CheckOutRefused;
 use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\PromoCode;
 use App\Models\Sale;
 use App\Models\SaleTicket;
+use App\Services\Ticketing\CheckOutRefusal;
+use App\Services\Ticketing\CheckOutRefused;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;

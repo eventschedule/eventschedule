@@ -2,8 +2,6 @@
 
 namespace App\Services\Ticketing;
 
-use App\Actions\Ticketing\CheckOutRefusal;
-use App\Actions\Ticketing\CheckOutRefused;
 use App\Models\Event;
 
 /**

@@ -2,9 +2,9 @@
 
 namespace App\Services\Ticketing\Checkout;
 
-use App\Actions\Ticketing\CheckOutRefusal;
-use App\Actions\Ticketing\CheckOutRefused;
 use App\Models\Event;
+use App\Services\Ticketing\CheckOutRefusal;
+use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\SaleDate;
 use App\Utils\UrlUtils;
 
