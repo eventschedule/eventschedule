@@ -515,14 +515,14 @@ final class UpdateSchedule
         // (aurora_settings) as the map's switches below do. Only on a save whose form drew the
         // Background row (aurora_submitted), and after the header pictures above, so Match header
         // samples the header this save leaves the schedule with.
-        if ($request->boolean('aurora_submitted')) {
+        if ($input->auroraSubmitted) {
             Aurora::saveFromRequest($role, $request);
         }
 
         // What the guest page shows (guest_page_settings), beside the schedule for the reason
         // Aurora's settings are. Only on a save that carries the switch: absent is not off.
-        if ($request->has('show_next_event')) {
-            GuestPageSetting::store($role, ['show_next_event' => $request->boolean('show_next_event')]);
+        if ($input->showNextEvent !== null) {
+            GuestPageSetting::store($role, ['show_next_event' => $input->showNextEvent]);
         }
 
         // When ticket holders are reminded (ticket_reminder_settings), beside the schedule for the
@@ -532,16 +532,16 @@ final class UpdateSchedule
         // the page SHOWED (ticket_reminders_shown), not with the default now, because this same save
         // may have added the schedule's own email settings and moved the default under it.
         $reminders = [];
-        if ($request->has('ticket_reminders_enabled')) {
-            $on = $request->boolean('ticket_reminders_enabled');
-            $untouched = $request->has('ticket_reminders_shown') && $on === $request->boolean('ticket_reminders_shown');
+        if ($input->ticketRemindersEnabled !== null) {
+            $on = $input->ticketRemindersEnabled;
+            $untouched = $input->ticketRemindersShown !== null && $on === $input->ticketRemindersShown;
 
             if (! $untouched || ! is_null($role->ticketReminderSetting->enabled)) {
                 $reminders['enabled'] = $on;
             }
         }
-        if ($request->filled('ticket_reminders_hours')) {
-            $reminders['hours_before'] = (int) $request->input('ticket_reminders_hours');
+        if ($input->ticketReminderHours !== null) {
+            $reminders['hours_before'] = $input->ticketReminderHours;
         }
         TicketReminderSetting::store($role, $reminders);
 
@@ -549,11 +549,11 @@ final class UpdateSchedule
         // the schedule (custom_domain_settings) as Aurora's settings do. Only on a save that drew
         // the choice, for Direct mode, and on Enterprise, where every custom domain field is
         // frozen otherwise (the guard above).
-        if ($request->boolean('custom_domain_main_address_submitted')
+        if ($input->customDomainMainAddress !== null
             && $role->isEnterprise()
             && $role->custom_domain_mode === 'direct'
-            && in_array($request->input('custom_domain_main_address'), CustomDomainSetting::VALUES, true)) {
-            CustomDomainSetting::store($role, $request->input('custom_domain_main_address'));
+            && in_array($input->customDomainMainAddress, CustomDomainSetting::VALUES, true)) {
+            CustomDomainSetting::store($role, $input->customDomainMainAddress);
         }
 
         // A venue map that has not had its first pass: note its venues' addresses now, and give
@@ -564,11 +564,11 @@ final class UpdateSchedule
         //
         // The page style (Style > Background), in a table of its own as the map's switches are:
         // only on a save that carries it.
-        if (in_array($request->input('page_mode'), GuestPageSetting::MODES, true)) {
-            GuestPageSetting::store($role, ['page_mode' => $request->input('page_mode')]);
+        if (in_array($input->pageMode, GuestPageSetting::MODES, true)) {
+            GuestPageSetting::store($role, ['page_mode' => $input->pageMode]);
         }
-        if (in_array($request->input('list_image_size'), GuestPageSetting::LIST_IMAGE_SIZES, true)) {
-            GuestPageSetting::store($role, ['list_image_size' => $request->input('list_image_size')]);
+        if (in_array($input->listImageSize, GuestPageSetting::LIST_IMAGE_SIZES, true)) {
+            GuestPageSetting::store($role, ['list_image_size' => $input->listImageSize]);
         }
 
         // The two switches are stored here and not by the fill above: the map's settings have a
@@ -576,13 +576,13 @@ final class UpdateSchedule
         // carries the switch, so a save from anywhere else leaves the map as it was.
         $venueMapWasOn = VenueMap::enabledFor($role);
 
-        if ($request->has('show_venues_map') && VenueMap::offeredTo($role)) {
+        if ($input->showVenuesMap !== null && VenueMap::offeredTo($role)) {
             // "Open on arrival" only when its switch was on the form: it is not drawn on an
             // install where nobody can allow cookies, and absent is not off.
             VenueMap::saveSettings(
                 $role,
-                $request->boolean('show_venues_map'),
-                $request->has('venues_map_open') ? $request->boolean('venues_map_open') : VenueMap::startsOpen($role)
+                $input->showVenuesMap,
+                $input->venuesMapOpen ?? VenueMap::startsOpen($role)
             );
         }
 

@@ -96,7 +96,22 @@ class RoleUpdateRequest extends FormRequest
      */
     public function toInput(Role $role, bool $isOwner): UpdateScheduleInput
     {
-        return new UpdateScheduleInput($role, $this->user(), $isOwner, new ScheduleForm($this->input(), $this->allFiles()));
+        return new UpdateScheduleInput(
+            role: $role,
+            user: $this->user(),
+            isOwner: $isOwner,
+            form: new ScheduleForm($this->input(), $this->allFiles()),
+            auroraSubmitted: $this->boolean('aurora_submitted'),
+            showNextEvent: $this->has('show_next_event') ? $this->boolean('show_next_event') : null,
+            ticketRemindersEnabled: $this->has('ticket_reminders_enabled') ? $this->boolean('ticket_reminders_enabled') : null,
+            ticketRemindersShown: $this->has('ticket_reminders_shown') ? $this->boolean('ticket_reminders_shown') : null,
+            ticketReminderHours: $this->filled('ticket_reminders_hours') ? (int) $this->input('ticket_reminders_hours') : null,
+            customDomainMainAddress: $this->boolean('custom_domain_main_address_submitted') ? $this->input('custom_domain_main_address') : null,
+            pageMode: $this->input('page_mode'),
+            listImageSize: $this->input('list_image_size'),
+            showVenuesMap: $this->has('show_venues_map') ? $this->boolean('show_venues_map') : null,
+            venuesMapOpen: $this->has('venues_map_open') ? $this->boolean('venues_map_open') : null,
+        );
     }
 
     private function role(): Role
