@@ -87,7 +87,7 @@ return [
     '/facebook-events-alternative' => '2026-11-28',
     '/faq' => '2026-11-20',
     '/features' => '2026-11-28',
-    '/features/ai' => '2026-11-23',
+    '/features/ai' => '2026-11-29',
     '/features/allocated-seating' => '2026-11-23',
     '/features/analytics' => '2026-11-23',
     '/features/appointments' => '2026-11-23',

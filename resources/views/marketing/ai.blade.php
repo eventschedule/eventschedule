@@ -630,7 +630,7 @@
             [
                 'Event parts from an agenda',
                 'Name, description, start time and end time for each line of a printed agenda or a setlist.',
-                'EventController::parseEventParts',
+                'EventImportController::parseEventParts',
             ],
         ];
 
