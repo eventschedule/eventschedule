@@ -6104,6 +6104,353 @@ class RoleController extends Controller
         $this->applyImportFormFields($request, $role);
         $this->applyBookingFormConfig($request, $role);
 
+        $this->applyCustomFields($request, $role, $storedCustomFields);
+
+        $this->applyCustomLabels($request, $role);
+
+        // Gated on the sentinel, not on the values: role/edit.blade.php renders this list only for
+        // a non-talent schedule, so an unconditional write nulled the column on every talent save.
+        // A claim pre-approves the schedules already listing the act (User::preserveExistingListers)
+        // and the act's first visit to their own settings page used to throw that away silently.
+        if ($request->boolean('approved_subdomains_submitted')) {
+            $approvedSubdomains = array_filter(array_map('trim', $request->input('approved_subdomains', [])));
+            $role->approved_subdomains = ! empty($approvedSubdomains) ? array_values($approvedSubdomains) : null;
+        }
+
+        // Handle default curator schedules
+        if ($request->has('default_curator_ids') && ! $role->isCurator()) {
+            $curatorIds = array_filter(array_map('intval', $request->input('default_curator_ids', [])));
+            $allowedCuratorIds = auth()->user()->allCurators()->pluck('id')->toArray();
+            // The picker lists the curators of whoever is saving, so their save decides those and
+            // no others: a curator another member chose was never on this page, and its absence
+            // from the post used to take it off the schedule. Kept only while some OTHER member
+            // can still manage it, though: a curator nobody on the schedule can reach any more
+            // (unfollowed, or no longer taking requests) is on nobody's page, so nobody could
+            // ever untick it, and every new event would go on being sent there.
+            // "Member" here is one who can open this form (an owner or an admin, as edit() and
+            // update() ask): someone with view access never sees the picker. And they are only
+            // asked about when the schedule holds a curator that is not the saver's own.
+            $notOnThisPage = array_diff(array_map('intval', $storedCuratorIds ?? []), $allowedCuratorIds);
+            $othersCuratorIds = $notOnThisPage ? $role->members()
+                ->wherePivotIn('level', ['owner', 'admin'])
+                ->where('users.id', '!=', auth()->id())
+                ->get()
+                ->flatMap(fn ($member) => $member->allCurators()->pluck('id'))
+                ->map(fn ($id) => (int) $id)
+                ->all() : [];
+            $validCuratorIds = array_values(array_intersect($notOnThisPage, $othersCuratorIds));
+            foreach ($curatorIds as $curatorId) {
+                if (in_array($curatorId, $allowedCuratorIds) && ! in_array($curatorId, $validCuratorIds)) {
+                    $validCuratorIds[] = $curatorId;
+                }
+            }
+            $role->default_curator_ids = ! empty($validCuratorIds) ? $validCuratorIds : null;
+        }
+
+        // Auto-verify phone for selfhost, or if it matches the user's verified phone
+        if (! config('app.hosted') && $role->phone && $role->isDirty('phone')) {
+            $role->phone_verified_at = now();
+        }
+        $user = auth()->user();
+        if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
+            $role->phone_verified_at = now();
+        }
+
+        // Handle email settings
+        if ($request->filled('email_settings')) {
+            $submittedSettings = $request->input('email_settings', []);
+
+            // If password is all bullets, use the old value
+            if (isset($submittedSettings['password'])) {
+                $passwordValue = trim($submittedSettings['password']);
+                if ($passwordValue === '••••••••••' || $passwordValue === str_repeat('•', 10)) {
+                    // Use existing password instead
+                    if (isset($existingSettings['password'])) {
+                        $submittedSettings['password'] = $existingSettings['password'];
+                    } else {
+                        // No existing password, remove it
+                        unset($submittedSettings['password']);
+                    }
+                }
+            }
+
+            // Merge with existing settings to preserve values not being updated
+            $emailSettings = array_merge($existingSettings, $submittedSettings);
+            $role->setEmailSettings($emailSettings);
+        }
+
+        $this->normaliseEventCategories($request, $role, $eventCategoriesSubmitted, $oldEventCategories);
+
+        // The shared notification address. Not fillable, so fill() above never touches it: a
+        // confirmation can only come from the mailbox's own link. Only the toggles the form posted
+        // are written, like the personal ones below, so a greyed-out toggle keeps its value.
+        $notificationEmailChanged = false;
+        if (! is_demo_mode() && $request->has('notification_email')) {
+            $notificationEmailChanged = $role->setNotificationEmail($request->input('notification_email'));
+
+            $notificationEmailSettings = $role->notificationEmailSettings();
+            foreach (Role::NOTIFICATION_EMAIL_TYPES as $notificationType) {
+                if ($request->has('notification_email_'.$notificationType)) {
+                    $notificationEmailSettings[$notificationType] = $request->boolean('notification_email_'.$notificationType);
+                }
+            }
+            $role->notification_email_settings = $notificationEmailSettings;
+        }
+
+        $role->save();
+
+        // Details > Translation glossary, a table of its own (roles is at its row limit). Only on a
+        // save whose form drew the list: absent is not empty. After the schedule's own save, so a
+        // save refused above (a taken subdomain) changes no glossary either, and ahead of the
+        // sub-schedule names translated below, which then use it. What a change touches is handed
+        // back to the translator (TranslationGlossary::requeue()), on the queue.
+        // Only the rows the page showed are its to remove (glossary_seen[]), as with ticket presets:
+        // a term added from another tab since stays. A failure here must not stop the rest of
+        // this save, which has already begun (the schedule is saved above).
+        if (! is_demo_mode() && $request->boolean('glossary_submitted')) {
+            try {
+                $glossaryChanges = TranslationGlossary::save(
+                    $role,
+                    (array) $request->input('glossary', []),
+                    $request->boolean('glossary_seen_submitted') ? (array) $request->input('glossary_seen', []) : null
+                );
+                if ($glossaryChanges) {
+                    RetranslateGlossaryTerms::dispatch($role, $glossaryChanges);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                session()->flash('error', __('messages.an_error_occurred'));
+            }
+        }
+
+        // ResolveCustomDomain keeps a custom host's row for ten minutes, subdomain included, and
+        // the custom domain block below forgets it only when the host or the mode changes. After a
+        // rename (the field is shown in Direct mode when the subdomain is the main address), the
+        // domain would route to the old name: a 404, or the schedule of whoever claims it next.
+        // After the save, so a request in between cannot cache the old row again.
+        if ($role->subdomain !== $storedSubdomain) {
+            foreach (array_unique(array_filter([$oldCustomDomainHost, $role->custom_domain_host])) as $host) {
+                Cache::forget("custom_domain:{$host}");
+            }
+        }
+
+        // Tickets > Ticket presets, right after the schedule's own save and before the image
+        // checks below can return early. Only from a page that showed the list, and only by whoever
+        // may change it (the owner, or an editor while the team does not pick from presets); the
+        // switch is the owner's alone and is offered where a schedule can have a team.
+        if ($request->has('ticket_presets_submitted') && TicketPresets::mayEdit(auth()->user(), $role)) {
+            TicketPresets::saveFromSchedule(
+                $role,
+                (array) $request->input('ticket_presets', []),
+                // What the page showed. None posted (a page opened with no presets, or one from before
+                // the list was sent) removes nothing.
+                (array) $request->input('ticket_presets_seen', []),
+                $request->input('ticket_presets_default_seen'),
+            );
+
+            if ($isOwner && TicketPresets::teamSwitchOffered($role)) {
+                TicketPresets::setTeamUsesPresets($role, $request->boolean('ticket_presets_team') && TicketPresets::for($role)->isNotEmpty());
+            } elseif ($isOwner && ! $request->boolean('ticket_presets_team') && TicketPresets::teamUsesPresets($role)) {
+                // A plan that no longer offers the switch (a hosted downgrade) still lets the owner
+                // turn it off; never on.
+                TicketPresets::setTeamUsesPresets($role, false);
+            }
+        }
+
+        // A new shared notification address gets its confirmation straight after the save that
+        // stored it, before the image checks below can return early: an address saved with no
+        // email on its way would sit "waiting for confirmation" for nothing. The result is
+        // flashed at the end, in place of the success toast.
+        $notificationEmailResult = ($notificationEmailChanged && $role->notification_email)
+            ? app(NotificationEmailService::class)->sendVerification($role, auth()->user())
+            : null;
+
+        $this->recordEventCategoryChanges($role, $eventCategoriesSubmitted, $oldEventCategories);
+
+        // Save notification preferences for the current user.
+        //
+        // Only the keys the request carries. A greyed-out toggle posts nothing at all (<x-toggle>
+        // disables its hidden "0" along with the checkbox), so writing all six keys stored every
+        // greyed-out preference as OFF on each save, including installment_due, which defaults ON.
+        // A key the form did not post keeps its stored value, or stays absent so its default holds.
+        $notificationPivot = $role->users()->where('user_id', auth()->id())->first()?->pivot;
+        $notificationSettings = json_decode($notificationPivot?->notification_settings ?? '{}', true);
+        if (! is_array($notificationSettings)) {
+            $notificationSettings = [];
+        }
+        foreach (['new_sale', 'new_request', 'new_fan_content', 'new_feedback', 'new_poll_option', 'installment_due', 'weekly_digest', 'feed'] as $notificationKey) {
+            if ($request->has('notification_'.$notificationKey)) {
+                $notificationSettings[$notificationKey] = $request->boolean('notification_'.$notificationKey);
+            }
+        }
+        $role->users()->updateExistingPivot(auth()->id(), [
+            'notification_settings' => json_encode((object) $notificationSettings),
+        ]);
+
+        $this->provisionCustomDomain($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
+
+        $this->syncGroups($request, $role);
+
+        // After the group sync on purpose: a source can be filed under a sub-schedule created
+        // in this same save, and role_sources.group_id is ON DELETE SET NULL, so running before
+        // the delete above would hand back a group id that is about to disappear.
+        $this->saveEventSources($role, $request);
+
+        if ($refusal = $this->saveUploadedImages($request, $role)) {
+            return $refusal;
+        }
+
+        $aiImageRejected = $this->applyAiImages($request, $role);
+
+        $this->saveSponsors($request, $role);
+
+        // The schedule's own gallery (GalleryUtils::sync()): the photos this form uploaded as
+        // drafts are committed in the order it posted, and the ones it no longer lists removed.
+        $gallery = $request->has('gallery_images')
+            ? GalleryUtils::sync($role, null, $request->input('gallery_images'), $request->input('gallery_draft_token'), $request->user(), $request->input('gallery_known_ids'))
+            : null;
+
+        AuditService::log(AuditService::SCHEDULE_UPDATE, auth()->id(), 'Role', $role->id, null, null, $role->name);
+
+        $redirect = redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']));
+
+        // First photos published: a panel with a link to see them, as for an event's gallery.
+        if ($gallery && $gallery['before'] === 0 && $gallery['after'] > 0) {
+            $role->load('galleryImages');
+            $redirect->with('gallery_published', [
+                'name' => $role->translatedName(),
+                'count' => $gallery['after'],
+                'is_hidden' => ! $role->getGuestUrl(),
+                'thumbs' => $role->galleryImages->take(4)->map(fn ($image) => $image->thumbUrl())->all(),
+                'url' => $role->getGuestUrl() ? $role->getGuestUrl().'#gp-gallery' : null,
+                'edit_url' => route('role.edit', ['subdomain' => $role->subdomain]).'#page-tab-gallery',
+            ]);
+        }
+
+        // Aurora's palette, arrangement and motion, which live beside the schedule
+        // (aurora_settings) as the map's switches below do. Only on a save whose form drew the
+        // Background row (aurora_submitted), and after the header pictures above, so Match header
+        // samples the header this save leaves the schedule with.
+        if ($request->boolean('aurora_submitted')) {
+            Aurora::saveFromRequest($role, $request);
+        }
+
+        // What the guest page shows (guest_page_settings), beside the schedule for the reason
+        // Aurora's settings are. Only on a save that carries the switch: absent is not off.
+        if ($request->has('show_next_event')) {
+            GuestPageSetting::store($role, ['show_next_event' => $request->boolean('show_next_event')]);
+        }
+
+        // When ticket holders are reminded (ticket_reminder_settings), beside the schedule for the
+        // same reason. Only fields the save carried: absent is not off. A switch left as the page
+        // showed it, on a schedule whose owner has never chosen, is not stored: the schedule keeps
+        // following Role::optionalMailOnByDefault(), which moves with its plan. Compared with what
+        // the page SHOWED (ticket_reminders_shown), not with the default now, because this same save
+        // may have added the schedule's own email settings and moved the default under it.
+        $reminders = [];
+        if ($request->has('ticket_reminders_enabled')) {
+            $on = $request->boolean('ticket_reminders_enabled');
+            $untouched = $request->has('ticket_reminders_shown') && $on === $request->boolean('ticket_reminders_shown');
+
+            if (! $untouched || ! is_null($role->ticketReminderSetting->enabled)) {
+                $reminders['enabled'] = $on;
+            }
+        }
+        if ($request->filled('ticket_reminders_hours')) {
+            $reminders['hours_before'] = (int) $request->input('ticket_reminders_hours');
+        }
+        TicketReminderSetting::store($role, $reminders);
+
+        // The main address of a schedule served directly on its own domain, which lives beside
+        // the schedule (custom_domain_settings) as Aurora's settings do. Only on a save that drew
+        // the choice, for Direct mode, and on Enterprise, where every custom domain field is
+        // frozen otherwise (the guard above).
+        if ($request->boolean('custom_domain_main_address_submitted')
+            && $role->isEnterprise()
+            && $role->custom_domain_mode === 'direct'
+            && in_array($request->input('custom_domain_main_address'), CustomDomainSetting::VALUES, true)) {
+            CustomDomainSetting::store($role, $request->input('custom_domain_main_address'));
+        }
+
+        // A venue map that has not had its first pass: note its venues' addresses now, and give
+        // them a head start from the queue (a dozen or so, a second apart). The timer does the
+        // rest at four a minute, so a map of thirty venues is on the page in about five minutes.
+        // Never inside this request: on the sync driver the job would run right here, and the
+        // every-minute app:place-venues does the same work four addresses at a time.
+        //
+        // The page style (Style > Background), in a table of its own as the map's switches are:
+        // only on a save that carries it.
+        if (in_array($request->input('page_mode'), GuestPageSetting::MODES, true)) {
+            GuestPageSetting::store($role, ['page_mode' => $request->input('page_mode')]);
+        }
+        if (in_array($request->input('list_image_size'), GuestPageSetting::LIST_IMAGE_SIZES, true)) {
+            GuestPageSetting::store($role, ['list_image_size' => $request->input('list_image_size')]);
+        }
+
+        // The two switches are stored here and not by the fill above: the map's settings have a
+        // table of their own, because `roles` cannot take another column. Only on a save that
+        // carries the switch, so a save from anywhere else leaves the map as it was.
+        $venueMapWasOn = VenueMap::enabledFor($role);
+
+        if ($request->has('show_venues_map') && VenueMap::offeredTo($role)) {
+            // "Open on arrival" only when its switch was on the form: it is not drawn on an
+            // install where nobody can allow cookies, and absent is not off.
+            VenueMap::saveSettings(
+                $role,
+                $request->boolean('show_venues_map'),
+                $request->has('venues_map_open') ? $request->boolean('venues_map_open') : VenueMap::startsOpen($role)
+            );
+        }
+
+        // Nothing is looked up here: the addresses are noted, and asked about by the queued job
+        // (one a second) or, where the queue runs inline, by app:place-venues on the timer. A map
+        // whose addresses are all known already is ready on the spot.
+        if (VenueMap::enabledFor($role) && ! VenueMap::refreshReady($role)) {
+            if (config('queue.default') !== 'sync') {
+                PlaceScheduleVenues::dispatch($role->id);
+            }
+        }
+
+        if ($readingStarted && ! is_demo_mode()) {
+            $redirect->with('calendar_reading_started', $readingStarted);
+        }
+
+        // The owner lands on the schedule's admin page, so that is where a map just switched on,
+        // or still being prepared, says how far it is (role/show-admin-schedule).
+        if (VenueMap::enabledFor($role) && (! $venueMapWasOn || ! VenueMap::ready($role))) {
+            $redirect->with('venue_map_saved', true);
+        }
+
+        // A new event animation is the moment the page looks its best, so the schedule tab opens
+        // with an invitation to share it. Only for a schedule with a public page to share.
+        if ($role->listAnimation() !== 'none' && $role->listAnimation() !== $oldListAnimation && $role->getGuestUrl()) {
+            $redirect->with('list_animation_saved', $role->listAnimation());
+        }
+
+        // Instead of the success toast, which the layout would show in its place: the rest of the
+        // save went through, and the owner needs to know to generate the image again. A genuine
+        // name is refused only once its record is gone, which a deploy or a day does.
+        if ($aiImageRejected) {
+            return $redirect->with('error', __('messages.ai_image_not_applied'));
+        }
+
+        if ($galleryError = GalleryUtils::errorMessage($gallery)) {
+            return $redirect->with('error', $galleryError);
+        }
+
+        // Replaces the success toast: "saved" is implied either way, and a confirmation that did
+        // not go out is something the owner has to act on.
+        if ($notificationEmailResult) {
+            [$flashKey, $flashMessage] = NotificationEmailService::verificationFlash($notificationEmailResult, $role);
+
+            return $redirect->with($flashKey, $flashMessage);
+        }
+
+        return $redirect->with('message', __('messages.updated_schedule'));
+    }
+
+    private function applyCustomFields(Request $request, Role $role, array $storedCustomFields): void
+    {
         // Handle event custom fields (Pro feature)
         if ($request->has('event_custom_fields_submitted') && $role->isPro()) {
             $existingCustomFields = $role->event_custom_fields ?? [];
@@ -6255,7 +6602,10 @@ class RoleController extends Controller
 
             $role->event_custom_fields = ! empty($eventCustomFields) ? $eventCustomFields : null;
         }
+    }
 
+    private function applyCustomLabels(Request $request, Role $role): void
+    {
         // Handle custom labels (Pro feature)
         if ($request->has('custom_labels_submitted') && $role->isPro()) {
             $submittedLabels = $request->input('custom_labels', []);
@@ -6283,78 +6633,10 @@ class RoleController extends Controller
 
             $role->custom_labels = ! empty($customLabels) ? $customLabels : null;
         }
+    }
 
-        // Gated on the sentinel, not on the values: role/edit.blade.php renders this list only for
-        // a non-talent schedule, so an unconditional write nulled the column on every talent save.
-        // A claim pre-approves the schedules already listing the act (User::preserveExistingListers)
-        // and the act's first visit to their own settings page used to throw that away silently.
-        if ($request->boolean('approved_subdomains_submitted')) {
-            $approvedSubdomains = array_filter(array_map('trim', $request->input('approved_subdomains', [])));
-            $role->approved_subdomains = ! empty($approvedSubdomains) ? array_values($approvedSubdomains) : null;
-        }
-
-        // Handle default curator schedules
-        if ($request->has('default_curator_ids') && ! $role->isCurator()) {
-            $curatorIds = array_filter(array_map('intval', $request->input('default_curator_ids', [])));
-            $allowedCuratorIds = auth()->user()->allCurators()->pluck('id')->toArray();
-            // The picker lists the curators of whoever is saving, so their save decides those and
-            // no others: a curator another member chose was never on this page, and its absence
-            // from the post used to take it off the schedule. Kept only while some OTHER member
-            // can still manage it, though: a curator nobody on the schedule can reach any more
-            // (unfollowed, or no longer taking requests) is on nobody's page, so nobody could
-            // ever untick it, and every new event would go on being sent there.
-            // "Member" here is one who can open this form (an owner or an admin, as edit() and
-            // update() ask): someone with view access never sees the picker. And they are only
-            // asked about when the schedule holds a curator that is not the saver's own.
-            $notOnThisPage = array_diff(array_map('intval', $storedCuratorIds ?? []), $allowedCuratorIds);
-            $othersCuratorIds = $notOnThisPage ? $role->members()
-                ->wherePivotIn('level', ['owner', 'admin'])
-                ->where('users.id', '!=', auth()->id())
-                ->get()
-                ->flatMap(fn ($member) => $member->allCurators()->pluck('id'))
-                ->map(fn ($id) => (int) $id)
-                ->all() : [];
-            $validCuratorIds = array_values(array_intersect($notOnThisPage, $othersCuratorIds));
-            foreach ($curatorIds as $curatorId) {
-                if (in_array($curatorId, $allowedCuratorIds) && ! in_array($curatorId, $validCuratorIds)) {
-                    $validCuratorIds[] = $curatorId;
-                }
-            }
-            $role->default_curator_ids = ! empty($validCuratorIds) ? $validCuratorIds : null;
-        }
-
-        // Auto-verify phone for selfhost, or if it matches the user's verified phone
-        if (! config('app.hosted') && $role->phone && $role->isDirty('phone')) {
-            $role->phone_verified_at = now();
-        }
-        $user = auth()->user();
-        if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
-            $role->phone_verified_at = now();
-        }
-
-        // Handle email settings
-        if ($request->filled('email_settings')) {
-            $submittedSettings = $request->input('email_settings', []);
-
-            // If password is all bullets, use the old value
-            if (isset($submittedSettings['password'])) {
-                $passwordValue = trim($submittedSettings['password']);
-                if ($passwordValue === '••••••••••' || $passwordValue === str_repeat('•', 10)) {
-                    // Use existing password instead
-                    if (isset($existingSettings['password'])) {
-                        $submittedSettings['password'] = $existingSettings['password'];
-                    } else {
-                        // No existing password, remove it
-                        unset($submittedSettings['password']);
-                    }
-                }
-            }
-
-            // Merge with existing settings to preserve values not being updated
-            $emailSettings = array_merge($existingSettings, $submittedSettings);
-            $role->setEmailSettings($emailSettings);
-        }
-
+    private function normaliseEventCategories(Request $request, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): void
+    {
         // Normalise event_categories: ensure stable structure, drop legacy `disabled`
         // entries from the v1 phase, sort alphabetically by name, auto-null orphaned default_category_id.
         if ($eventCategoriesSubmitted) {
@@ -6452,91 +6734,10 @@ class RoleController extends Controller
                 }
             }
         }
+    }
 
-        // The shared notification address. Not fillable, so fill() above never touches it: a
-        // confirmation can only come from the mailbox's own link. Only the toggles the form posted
-        // are written, like the personal ones below, so a greyed-out toggle keeps its value.
-        $notificationEmailChanged = false;
-        if (! is_demo_mode() && $request->has('notification_email')) {
-            $notificationEmailChanged = $role->setNotificationEmail($request->input('notification_email'));
-
-            $notificationEmailSettings = $role->notificationEmailSettings();
-            foreach (Role::NOTIFICATION_EMAIL_TYPES as $notificationType) {
-                if ($request->has('notification_email_'.$notificationType)) {
-                    $notificationEmailSettings[$notificationType] = $request->boolean('notification_email_'.$notificationType);
-                }
-            }
-            $role->notification_email_settings = $notificationEmailSettings;
-        }
-
-        $role->save();
-
-        // Details > Translation glossary, a table of its own (roles is at its row limit). Only on a
-        // save whose form drew the list: absent is not empty. After the schedule's own save, so a
-        // save refused above (a taken subdomain) changes no glossary either, and ahead of the
-        // sub-schedule names translated below, which then use it. What a change touches is handed
-        // back to the translator (TranslationGlossary::requeue()), on the queue.
-        // Only the rows the page showed are its to remove (glossary_seen[]), as with ticket presets:
-        // a term added from another tab since stays. A failure here must not stop the rest of
-        // this save, which has already begun (the schedule is saved above).
-        if (! is_demo_mode() && $request->boolean('glossary_submitted')) {
-            try {
-                $glossaryChanges = TranslationGlossary::save(
-                    $role,
-                    (array) $request->input('glossary', []),
-                    $request->boolean('glossary_seen_submitted') ? (array) $request->input('glossary_seen', []) : null
-                );
-                if ($glossaryChanges) {
-                    RetranslateGlossaryTerms::dispatch($role, $glossaryChanges);
-                }
-            } catch (\Throwable $e) {
-                report($e);
-                session()->flash('error', __('messages.an_error_occurred'));
-            }
-        }
-
-        // ResolveCustomDomain keeps a custom host's row for ten minutes, subdomain included, and
-        // the custom domain block below forgets it only when the host or the mode changes. After a
-        // rename (the field is shown in Direct mode when the subdomain is the main address), the
-        // domain would route to the old name: a 404, or the schedule of whoever claims it next.
-        // After the save, so a request in between cannot cache the old row again.
-        if ($role->subdomain !== $storedSubdomain) {
-            foreach (array_unique(array_filter([$oldCustomDomainHost, $role->custom_domain_host])) as $host) {
-                Cache::forget("custom_domain:{$host}");
-            }
-        }
-
-        // Tickets > Ticket presets, right after the schedule's own save and before the image
-        // checks below can return early. Only from a page that showed the list, and only by whoever
-        // may change it (the owner, or an editor while the team does not pick from presets); the
-        // switch is the owner's alone and is offered where a schedule can have a team.
-        if ($request->has('ticket_presets_submitted') && TicketPresets::mayEdit(auth()->user(), $role)) {
-            TicketPresets::saveFromSchedule(
-                $role,
-                (array) $request->input('ticket_presets', []),
-                // What the page showed. None posted (a page opened with no presets, or one from before
-                // the list was sent) removes nothing.
-                (array) $request->input('ticket_presets_seen', []),
-                $request->input('ticket_presets_default_seen'),
-            );
-
-            if ($isOwner && TicketPresets::teamSwitchOffered($role)) {
-                TicketPresets::setTeamUsesPresets($role, $request->boolean('ticket_presets_team') && TicketPresets::for($role)->isNotEmpty());
-            } elseif ($isOwner && ! $request->boolean('ticket_presets_team') && TicketPresets::teamUsesPresets($role)) {
-                // A plan that no longer offers the switch (a hosted downgrade) still lets the owner
-                // turn it off; never on.
-                TicketPresets::setTeamUsesPresets($role, false);
-            }
-        }
-
-        // A new shared notification address gets its confirmation straight after the save that
-        // stored it, before the image checks below can return early: an address saved with no
-        // email on its way would sit "waiting for confirmation" for nothing. The result is
-        // flashed at the end, in place of the success toast.
-        $notificationEmailResult = ($notificationEmailChanged && $role->notification_email)
-            ? app(NotificationEmailService::class)->sendVerification($role, auth()->user())
-            : null;
-
+    private function recordEventCategoryChanges(Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): void
+    {
         // Bulk-update events.category_name for renames (always — no toggle) and
         // emit audit log entries for adds / renames / removes.
         if ($eventCategoriesSubmitted) {
@@ -6576,27 +6777,10 @@ class RoleController extends Controller
                 session()->flash('message', __('messages.categories_updated_with_events', ['count' => $renamedEventCount]));
             }
         }
+    }
 
-        // Save notification preferences for the current user.
-        //
-        // Only the keys the request carries. A greyed-out toggle posts nothing at all (<x-toggle>
-        // disables its hidden "0" along with the checkbox), so writing all six keys stored every
-        // greyed-out preference as OFF on each save, including installment_due, which defaults ON.
-        // A key the form did not post keeps its stored value, or stays absent so its default holds.
-        $notificationPivot = $role->users()->where('user_id', auth()->id())->first()?->pivot;
-        $notificationSettings = json_decode($notificationPivot?->notification_settings ?? '{}', true);
-        if (! is_array($notificationSettings)) {
-            $notificationSettings = [];
-        }
-        foreach (['new_sale', 'new_request', 'new_fan_content', 'new_feedback', 'new_poll_option', 'installment_due', 'weekly_digest', 'feed'] as $notificationKey) {
-            if ($request->has('notification_'.$notificationKey)) {
-                $notificationSettings[$notificationKey] = $request->boolean('notification_'.$notificationKey);
-            }
-        }
-        $role->users()->updateExistingPivot(auth()->id(), [
-            'notification_settings' => json_encode((object) $notificationSettings),
-        ]);
-
+    private function provisionCustomDomain(Role $role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus): void
+    {
         // Handle DigitalOcean custom domain provisioning
         $newCustomDomainHost = $role->custom_domain_host;
         $newCustomDomainMode = $role->custom_domain_mode;
@@ -6674,7 +6858,10 @@ class RoleController extends Controller
                 }
             }
         }
+    }
 
+    private function syncGroups(Request $request, Role $role): void
+    {
         // Sync groups
         $existingGroupIds = $role->groups()->pluck('id')->toArray();
         $submittedGroups = $request->input('groups', []);
@@ -6761,12 +6948,10 @@ class RoleController extends Controller
         if (! empty($toDelete) && $request->boolean('groups_submitted')) {
             $role->groups()->whereIn('id', $toDelete)->delete();
         }
+    }
 
-        // After the group sync on purpose: a source can be filed under a sub-schedule created
-        // in this same save, and role_sources.group_id is ON DELETE SET NULL, so running before
-        // the delete above would hand back a group id that is about to disappear.
-        $this->saveEventSources($role, $request);
-
+    private function saveUploadedImages(Request $request, Role $role): ?RedirectResponse
+    {
         if ($request->hasFile('profile_image')) {
             $file = $request->file('profile_image');
 
@@ -6851,6 +7036,11 @@ class RoleController extends Controller
             $role->save();
         }
 
+        return null;
+    }
+
+    private function applyAiImages(Request $request, Role $role): bool
+    {
         // AI-generated images. generateStyle() and generateStyleImage() already wrote the file, and
         // the form posts back its bare name, which is stored and the image it replaces deleted. So
         // it has to be a name this app issued to THIS schedule (AiImageIssuance); any other value
@@ -6918,6 +7108,11 @@ class RoleController extends Controller
         // can be posted again (AiImageIssuance::consume()).
         AiImageIssuance::consume(...array_values(array_filter($aiImages)));
 
+        return $aiImageRejected;
+    }
+
+    private function saveSponsors(Request $request, Role $role): void
+    {
         // Handle sponsor logos (Pro feature). Only on a save that carries the sponsor list: the
         // block rebuilds the stored list from existing_sponsors and deletes every logo file the
         // rebuilt list drops, so read with a default of '[]' a save from anywhere else - an API
@@ -6987,150 +7182,6 @@ class RoleController extends Controller
 
             $role->save();
         }
-
-        // The schedule's own gallery (GalleryUtils::sync()): the photos this form uploaded as
-        // drafts are committed in the order it posted, and the ones it no longer lists removed.
-        $gallery = $request->has('gallery_images')
-            ? GalleryUtils::sync($role, null, $request->input('gallery_images'), $request->input('gallery_draft_token'), $request->user(), $request->input('gallery_known_ids'))
-            : null;
-
-        AuditService::log(AuditService::SCHEDULE_UPDATE, auth()->id(), 'Role', $role->id, null, null, $role->name);
-
-        $redirect = redirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']));
-
-        // First photos published: a panel with a link to see them, as for an event's gallery.
-        if ($gallery && $gallery['before'] === 0 && $gallery['after'] > 0) {
-            $role->load('galleryImages');
-            $redirect->with('gallery_published', [
-                'name' => $role->translatedName(),
-                'count' => $gallery['after'],
-                'is_hidden' => ! $role->getGuestUrl(),
-                'thumbs' => $role->galleryImages->take(4)->map(fn ($image) => $image->thumbUrl())->all(),
-                'url' => $role->getGuestUrl() ? $role->getGuestUrl().'#gp-gallery' : null,
-                'edit_url' => route('role.edit', ['subdomain' => $role->subdomain]).'#page-tab-gallery',
-            ]);
-        }
-
-        // Aurora's palette, arrangement and motion, which live beside the schedule
-        // (aurora_settings) as the map's switches below do. Only on a save whose form drew the
-        // Background row (aurora_submitted), and after the header pictures above, so Match header
-        // samples the header this save leaves the schedule with.
-        if ($request->boolean('aurora_submitted')) {
-            Aurora::saveFromRequest($role, $request);
-        }
-
-        // What the guest page shows (guest_page_settings), beside the schedule for the reason
-        // Aurora's settings are. Only on a save that carries the switch: absent is not off.
-        if ($request->has('show_next_event')) {
-            GuestPageSetting::store($role, ['show_next_event' => $request->boolean('show_next_event')]);
-        }
-
-        // When ticket holders are reminded (ticket_reminder_settings), beside the schedule for the
-        // same reason. Only fields the save carried: absent is not off. A switch left as the page
-        // showed it, on a schedule whose owner has never chosen, is not stored: the schedule keeps
-        // following Role::optionalMailOnByDefault(), which moves with its plan. Compared with what
-        // the page SHOWED (ticket_reminders_shown), not with the default now, because this same save
-        // may have added the schedule's own email settings and moved the default under it.
-        $reminders = [];
-        if ($request->has('ticket_reminders_enabled')) {
-            $on = $request->boolean('ticket_reminders_enabled');
-            $untouched = $request->has('ticket_reminders_shown') && $on === $request->boolean('ticket_reminders_shown');
-
-            if (! $untouched || ! is_null($role->ticketReminderSetting->enabled)) {
-                $reminders['enabled'] = $on;
-            }
-        }
-        if ($request->filled('ticket_reminders_hours')) {
-            $reminders['hours_before'] = (int) $request->input('ticket_reminders_hours');
-        }
-        TicketReminderSetting::store($role, $reminders);
-
-        // The main address of a schedule served directly on its own domain, which lives beside
-        // the schedule (custom_domain_settings) as Aurora's settings do. Only on a save that drew
-        // the choice, for Direct mode, and on Enterprise, where every custom domain field is
-        // frozen otherwise (the guard above).
-        if ($request->boolean('custom_domain_main_address_submitted')
-            && $role->isEnterprise()
-            && $role->custom_domain_mode === 'direct'
-            && in_array($request->input('custom_domain_main_address'), CustomDomainSetting::VALUES, true)) {
-            CustomDomainSetting::store($role, $request->input('custom_domain_main_address'));
-        }
-
-        // A venue map that has not had its first pass: note its venues' addresses now, and give
-        // them a head start from the queue (a dozen or so, a second apart). The timer does the
-        // rest at four a minute, so a map of thirty venues is on the page in about five minutes.
-        // Never inside this request: on the sync driver the job would run right here, and the
-        // every-minute app:place-venues does the same work four addresses at a time.
-        //
-        // The page style (Style > Background), in a table of its own as the map's switches are:
-        // only on a save that carries it.
-        if (in_array($request->input('page_mode'), GuestPageSetting::MODES, true)) {
-            GuestPageSetting::store($role, ['page_mode' => $request->input('page_mode')]);
-        }
-        if (in_array($request->input('list_image_size'), GuestPageSetting::LIST_IMAGE_SIZES, true)) {
-            GuestPageSetting::store($role, ['list_image_size' => $request->input('list_image_size')]);
-        }
-
-        // The two switches are stored here and not by the fill above: the map's settings have a
-        // table of their own, because `roles` cannot take another column. Only on a save that
-        // carries the switch, so a save from anywhere else leaves the map as it was.
-        $venueMapWasOn = VenueMap::enabledFor($role);
-
-        if ($request->has('show_venues_map') && VenueMap::offeredTo($role)) {
-            // "Open on arrival" only when its switch was on the form: it is not drawn on an
-            // install where nobody can allow cookies, and absent is not off.
-            VenueMap::saveSettings(
-                $role,
-                $request->boolean('show_venues_map'),
-                $request->has('venues_map_open') ? $request->boolean('venues_map_open') : VenueMap::startsOpen($role)
-            );
-        }
-
-        // Nothing is looked up here: the addresses are noted, and asked about by the queued job
-        // (one a second) or, where the queue runs inline, by app:place-venues on the timer. A map
-        // whose addresses are all known already is ready on the spot.
-        if (VenueMap::enabledFor($role) && ! VenueMap::refreshReady($role)) {
-            if (config('queue.default') !== 'sync') {
-                PlaceScheduleVenues::dispatch($role->id);
-            }
-        }
-
-        if ($readingStarted && ! is_demo_mode()) {
-            $redirect->with('calendar_reading_started', $readingStarted);
-        }
-
-        // The owner lands on the schedule's admin page, so that is where a map just switched on,
-        // or still being prepared, says how far it is (role/show-admin-schedule).
-        if (VenueMap::enabledFor($role) && (! $venueMapWasOn || ! VenueMap::ready($role))) {
-            $redirect->with('venue_map_saved', true);
-        }
-
-        // A new event animation is the moment the page looks its best, so the schedule tab opens
-        // with an invitation to share it. Only for a schedule with a public page to share.
-        if ($role->listAnimation() !== 'none' && $role->listAnimation() !== $oldListAnimation && $role->getGuestUrl()) {
-            $redirect->with('list_animation_saved', $role->listAnimation());
-        }
-
-        // Instead of the success toast, which the layout would show in its place: the rest of the
-        // save went through, and the owner needs to know to generate the image again. A genuine
-        // name is refused only once its record is gone, which a deploy or a day does.
-        if ($aiImageRejected) {
-            return $redirect->with('error', __('messages.ai_image_not_applied'));
-        }
-
-        if ($galleryError = GalleryUtils::errorMessage($gallery)) {
-            return $redirect->with('error', $galleryError);
-        }
-
-        // Replaces the success toast: "saved" is implied either way, and a confirmation that did
-        // not go out is something the owner has to act on.
-        if ($notificationEmailResult) {
-            [$flashKey, $flashMessage] = NotificationEmailService::verificationFlash($notificationEmailResult, $role);
-
-            return $redirect->with($flashKey, $flashMessage);
-        }
-
-        return $redirect->with('message', __('messages.updated_schedule'));
     }
 
     public function generateStyle(Request $request, $subdomain)

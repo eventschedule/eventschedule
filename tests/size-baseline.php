@@ -10,6 +10,7 @@
  */
 
 return [
+    'App\\Http\\Controllers\\RoleController::applyCustomFields' => 154, // S2.3(a): a section of update(), moved out verbatim, not new code
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 166, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Services\\Ticketing\\Checkout\\PriceLeg::priceSaleLeg' => 388,
@@ -60,7 +61,7 @@ return [
     'App\\Http\\Controllers\\RoleController::performMerge' => 323,
     'App\\Http\\Controllers\\RoleController::store' => 346,
     'App\\Http\\Controllers\\RoleController::storeMember' => 157,
-    'App\\Http\\Controllers\\RoleController::update' => 1272,
+    'App\\Http\\Controllers\\RoleController::update' => 588,
     'App\\Http\\Controllers\\RoleController::viewAdmin' => 451,
     'App\\Http\\Controllers\\RoleController::viewGuest' => 844,
     'App\\Http\\Controllers\\StripeController::webhook' => 218,
