@@ -1,0 +1,489 @@
+<?php
+
+namespace Tests\Feature\Characterization;
+
+use App\Jobs\PlaceScheduleVenues;
+use App\Models\AuditLog;
+use App\Models\GalleryImage;
+use App\Models\GuestPageSetting;
+use App\Models\Role;
+use App\Models\RoleUser;
+use App\Models\User;
+use App\Services\CalendarArrival;
+use App\Services\DemoService;
+use App\Services\GoogleCalendarService;
+use App\Utils\ImageUtils;
+use App\Utils\UrlUtils;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\TestCase;
+
+/**
+ * What a schedule save answers (RoleController::update()), pinned before S2.3(b) makes it a door
+ * around an Action that returns values instead of redirects (docs/REFACTOR_PLAN.md).
+ *
+ * The section tests read back what a save stored; these read the response (which refusals send
+ * the form back with what was typed and which do not, what is saved before a refusal, which
+ * message the page it lands on is given) and the parts of update() no section owns.
+ *
+ * Planted one at a time, 23 of 83 breaks in update()'s own body passed the 65 schedule-save test
+ * files: the refusals' kept input, the calendar blocks' Outlook calendar, Teams and publish
+ * switches and Google's publish switch, webhook and "reading started" note, the link lists, the
+ * blank second language, the curators a member can reach, the phone verification, the mail
+ * settings merge, the demo account's notification address, the schedule's gallery and its two
+ * messages, the page style, the venue map's queue head start, and a picture refused after the
+ * save. Each is caught here now, with four of 20 breaks in the helpers update() calls (an empty
+ * short link name, a Google direction that is not one, the webhook a sync that starts reading asks
+ * for, a curator's audit row for a new source).
+ *
+ * Two findings are pinned as they are (R4): a change of Google direction deletes the old webhook
+ * but the schedule keeps its id, and on hosted the member's own verified number is verified only
+ * by the save after the one that typed it in.
+ */
+class RoleUpdateDoorCharacterizationTest extends TestCase
+{
+    use CreatesScheduleData;
+    use RefreshDatabase;
+
+    private function save(User $user, Role $role, array $fields = [], array $files = []): TestResponse
+    {
+        return $this->actingAs($user)
+            ->from(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->call('PUT', route('role.update', ['subdomain' => $role->subdomain]), array_merge([
+                'name' => $role->name,
+                'email' => $role->email,
+                'timezone' => $role->timezone,
+                'new_subdomain' => $role->subdomain,
+            ], $fields), [], $files);
+    }
+
+    public function test_a_mail_server_moved_without_its_password_goes_back_with_what_was_typed_and_saves_nothing(): void
+    {
+        config(['app.hosted' => true]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $role->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'the-stored-secret', 'from_address' => 'box@gmail.com']);
+        $role->save();
+
+        $this->save($owner, $role, [
+            'name' => 'Typed But Refused',
+            'email_settings' => ['host' => 'localhost', 'port' => 1, 'password' => str_repeat('•', 10)],
+        ])->assertRedirect(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertSessionHasErrors('email_settings.password')
+            ->assertSessionHasInput('name', 'Typed But Refused');
+
+        $this->assertNotSame('Typed But Refused', $role->fresh()->name);
+    }
+
+    public function test_outlook_starting_to_read_with_no_calendar_goes_back_with_what_was_typed_and_saves_nothing(): void
+    {
+        config()->set('services.microsoft', [
+            'client_id' => 'test-client-id', 'client_secret' => 'test-secret',
+            'redirect' => 'https://app.test/microsoft-calendar/callback', 'tenant' => 'common', 'webhook_secret' => 'test-webhook-secret',
+        ]);
+        $owner = $this->createOwner();
+        $owner->forceFill(['microsoft_token' => 'owner-token', 'microsoft_refresh_token' => 'owner-refresh', 'microsoft_token_expires_at' => now()->addHour()])->save();
+        $role = $this->createRole($owner->fresh(), 'venue');
+        Http::fake();
+
+        $this->save($owner, $role, [
+            'name' => 'Typed But Refused',
+            'microsoft_integration_submitted' => '1',
+            'microsoft_sync_direction' => 'from',
+            'microsoft_calendar_id' => '',
+        ])->assertRedirect(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertSessionHasErrors(['microsoft_calendar_id' => __('messages.calendar_sync_choose_calendar')])
+            ->assertSessionHasInput('name', 'Typed But Refused');
+
+        $this->assertNotSame('Typed But Refused', $role->fresh()->name);
+        $this->assertNull($role->fresh()->microsoft_sync_direction);
+        $this->assertNull(RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->value('microsoft_calendar_id'));
+        Http::assertNothingSent();
+    }
+
+    /**
+     * A picture is refused after the settings are saved: the form goes back, WITHOUT what was
+     * typed (the typed values are saved by then), and nothing says "updated".
+     */
+    public function test_a_refused_picture_goes_back_after_the_save_without_the_input(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['name' => 'Saved Before The Picture'], ['header_image_url' => UploadedFile::fake()->image('header.bmp', 1200, 400)])
+            ->assertRedirect(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertSessionHasErrors(['header_image_url'])
+            ->assertSessionMissing('_old_input')
+            ->assertSessionMissing('message');
+
+        $this->assertSame('Saved Before The Picture', $role->fresh()->name);
+    }
+
+    public function test_the_schedules_gallery_is_committed_and_its_first_photos_are_announced(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        Queue::fake();
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $token = 'abcdefabcdefabcdefabcdefabcdef12';
+        $filename = 'gallery_'.strtolower(Str::random(32)).'.jpg';
+        Storage::put(ImageUtils::storagePathFor($filename), 'bytes');
+        $draft = GalleryImage::create(['role_id' => $role->id, 'user_id' => $owner->id, 'filename' => $filename, 'width' => 1200, 'height' => 800, 'draft_token' => $token]);
+        $payload = json_encode([['id' => UrlUtils::encodeId($draft->id)]]);
+
+        $this->save($owner, $role, ['gallery_images' => $payload, 'gallery_draft_token' => $token])
+            ->assertRedirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']))
+            ->assertSessionHas('gallery_published', fn ($flash) => $flash['count'] === 1 && $flash['name'] === $role->translatedName())
+            ->assertSessionHas('message', __('messages.updated_schedule'));
+
+        $this->assertSame([$draft->id], $role->fresh()->galleryImages->pluck('id')->all());
+
+        // A later save that adds nothing new is the plain success line only.
+        $this->flushSession();
+        $this->save($owner, $role->fresh(), ['gallery_images' => $payload, 'gallery_draft_token' => $token])
+            ->assertSessionMissing('gallery_published');
+    }
+
+    public function test_a_gallery_over_its_limit_says_so_in_place_of_the_success_line(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        Queue::fake();
+        config(['app.max_gallery_images' => 1]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $token = 'abcdefabcdefabcdefabcdefabcdef12';
+        $drafts = [];
+        foreach ([1, 2] as $n) {
+            $filename = 'gallery_'.strtolower(Str::random(32)).'.jpg';
+            Storage::put(ImageUtils::storagePathFor($filename), 'bytes');
+            $drafts[] = GalleryImage::create(['role_id' => $role->id, 'user_id' => $owner->id, 'filename' => $filename, 'width' => 1200, 'height' => 800, 'draft_token' => $token]);
+        }
+
+        $this->save($owner, $role, [
+            'gallery_images' => json_encode(array_map(fn ($d) => ['id' => UrlUtils::encodeId($d->id)], $drafts)),
+            'gallery_draft_token' => $token,
+        ])->assertRedirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']))
+            ->assertSessionHas('error', __('messages.gallery_over_limit', ['count' => 1, 'max' => 1]))
+            ->assertSessionMissing('message');
+    }
+
+    public function test_a_venue_map_switched_on_is_given_a_head_start_from_the_queue(): void
+    {
+        config(['services.map.geocoder_url' => 'https://lookup.test/search', 'queue.default' => 'database']);
+        Http::preventStrayRequests();
+        Queue::fake();
+        $owner = $this->createOwner();
+        $curator = $this->createRole($owner, 'curator', ['country_code' => 'il']);
+        $venue = $this->createRole($this->createOwner(), 'venue', ['address1' => '1 Main St', 'city' => 'Binyamina', 'country_code' => 'il']);
+        $this->createEvent($curator, ['creator_role_id' => $curator->id])->roles()->attach($venue->id, ['is_accepted' => true]);
+
+        $this->save($owner, $curator, ['show_venues_map' => '1'])->assertSessionHas('venue_map_saved');
+
+        Queue::assertPushed(PlaceScheduleVenues::class, 1);
+    }
+
+    // ---- the parts of update() that no section owns ---------------------------------------------
+
+    public function test_on_selfhost_a_new_phone_number_is_taken_as_verified(): void
+    {
+        config(['app.hosted' => false]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $this->assertNull($role->phone_verified_at, 'sanity check');
+
+        $this->save($owner, $role, ['phone' => '+15551234567'])->assertSessionHasNoErrors();
+
+        $this->assertSame('+15551234567', $role->fresh()->phone);
+        $this->assertNotNull($role->fresh()->phone_verified_at);
+    }
+
+    /**
+     * On hosted, update() marks a schedule's number verified when it is the member's own verified
+     * number. Found, pinned and not fixed (R4): Role's updating hook clears that mark on hosted
+     * whenever the number changes, so the save that types the number in never verifies it; the next
+     * save, which leaves it as it is, does.
+     */
+    public function test_on_hosted_the_members_own_verified_number_is_taken_as_verified(): void
+    {
+        config(['app.hosted' => true]);
+        $owner = $this->createOwner();
+        // By query: User's own hook unverifies a number that changes on the same save.
+        DB::table('users')->where('id', $owner->id)->update(['phone' => '+15551234567', 'phone_verified_at' => now()]);
+        $this->assertTrue($owner->fresh()->hasVerifiedPhone(), 'sanity check');
+        $role = $this->createRole($owner->fresh(), 'talent');
+
+        $this->save($owner->fresh(), $role, ['phone' => '+15551234567'])->assertSessionHasNoErrors();
+        $this->assertSame('+15551234567', $role->fresh()->phone);
+        $this->assertNull($role->fresh()->phone_verified_at, 'the finding above: the save that types it in');
+
+        $this->save($owner->fresh(), $role->fresh(), ['phone' => '+15551234567'])->assertSessionHasNoErrors();
+        $this->assertNotNull($role->fresh()->phone_verified_at, 'the save after it');
+
+        $other = $this->createRole($owner->fresh(), 'talent');
+        $this->save($owner->fresh(), $other, ['phone' => '+15559876543'])->assertSessionHasNoErrors();
+        $this->save($owner->fresh(), $other->fresh(), ['phone' => '+15559876543'])->assertSessionHasNoErrors();
+        $this->assertNull($other->fresh()->phone_verified_at, 'a number that is not the member own is not');
+    }
+
+    public function test_mail_settings_keep_what_the_save_did_not_send(): void
+    {
+        config(['app.hosted' => true]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $role->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'old-secret', 'from_address' => 'box@gmail.com', 'from_name' => 'The Box']);
+        $role->save();
+
+        $this->save($owner, $role->fresh(), ['email_settings' => ['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'new-secret']])
+            ->assertSessionHasNoErrors();
+
+        $stored = $role->fresh()->getEmailSettings();
+        $this->assertSame('new-secret', $stored['password']);
+        $this->assertSame('box@gmail.com', $stored['from_address']);
+        $this->assertSame('The Box', $stored['from_name']);
+    }
+
+    public function test_the_demo_account_cannot_set_the_shared_notification_address(): void
+    {
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
+        $role = $this->createRole($demo, 'talent');
+        $this->actingAs($demo);
+        $this->assertTrue(is_demo_mode(), 'sanity check');
+
+        $this->save($demo, $role, ['notification_email' => 'team@gmail.com']);
+
+        $this->assertNull($role->fresh()->notification_email);
+    }
+
+    public function test_the_page_style_and_the_list_picture_size_are_kept_beside_the_schedule(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['page_mode' => 'midnight', 'list_image_size' => 'large'])->assertSessionHasNoErrors();
+
+        $stored = GuestPageSetting::where('role_id', $role->id)->first();
+        $this->assertSame('midnight', $stored->page_mode);
+        $this->assertSame('large', $stored->list_image_size);
+    }
+
+    public function test_a_default_curator_is_one_the_member_saving_can_reach(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $mine = $this->createCurator($owner);
+        $strangers = $this->createCurator($this->createOwner());
+
+        $this->save($owner, $role, ['default_curator_ids' => [$mine->id, $strangers->id]])->assertSessionHasNoErrors();
+
+        $this->assertSame([$mine->id], array_map('intval', $role->fresh()->default_curator_ids));
+    }
+
+    public function test_a_blank_second_language_is_the_schedules_own(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['language_code' => 'de', 'translation_language_code' => 'en']);
+
+        $this->save($owner, $role, ['language_code' => 'de', 'translation_language_code' => ''])->assertSessionHasNoErrors();
+
+        $this->assertSame('de', $role->fresh()->translation_language_code);
+    }
+
+    public function test_the_link_lists_keep_only_links_with_an_address(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $links = json_encode([['name' => 'Kept', 'url' => 'https://example.org/kept'], ['name' => 'Empty', 'url' => '']]);
+
+        $this->save($owner, $role, ['youtube_links' => $links, 'payment_links' => $links])->assertSessionHasNoErrors();
+
+        foreach (['youtube_links', 'payment_links'] as $column) {
+            $stored = json_decode($role->fresh()->{$column}, true);
+            $this->assertSame(['https://example.org/kept'], array_column($stored, 'url'), $column);
+        }
+    }
+
+    public function test_a_social_links_scratch_field_never_reaches_the_column(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['social_links' => json_encode([['name' => 'Insta', 'url' => 'https://instagram.com/snap', 'slug' => 'Snap-Gram']])])
+            ->assertSessionHasNoErrors();
+
+        $stored = json_decode($role->fresh()->social_links, true);
+        $this->assertSame('snap-gram', $stored[0]['slug']);
+        $this->assertArrayNotHasKey('slug_input', $stored[0]);
+    }
+
+    public function test_a_social_link_with_an_empty_short_name_stores_none(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['social_links' => json_encode([['name' => 'Insta', 'url' => 'https://instagram.com/snap', 'slug' => '']])])
+            ->assertSessionHasNoErrors();
+
+        $this->assertArrayNotHasKey('slug', json_decode($role->fresh()->social_links, true)[0]);
+    }
+
+    public function test_a_curator_adding_a_source_leaves_an_audit_row(): void
+    {
+        $owner = $this->createOwner();
+        $curator = $this->createCurator($owner);
+        $source = $this->createRole($this->createOwner(), 'talent');
+
+        $this->save($owner, $curator, ['source_schedules_submitted' => 1, 'source_schedules' => [$source->subdomain]])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, AuditLog::where('action', 'source.added')->where('model_id', $curator->id)->count());
+    }
+
+    private function connectGoogle(User $user): User
+    {
+        $user->forceFill(['google_token' => 'token-'.$user->id, 'google_refresh_token' => 'refresh-'.$user->id, 'google_token_expires_at' => now()->addHour()])->save();
+
+        return $user->fresh();
+    }
+
+    public function test_googles_publish_switch_is_saved_and_the_page_says_reading_has_started(): void
+    {
+        $owner = $this->connectGoogle($this->createOwner());
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'to'])->save();
+        $this->mock(GoogleCalendarService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+
+        $this->save($owner, $role->fresh(), [
+            'google_integration_submitted' => '1',
+            'sync_direction' => 'from',
+            'google_calendar_id' => 'cal-owner',
+            'google_publish_on_arrival' => '1',
+        ])->assertSessionHasNoErrors()->assertSessionHas('calendar_reading_started', CalendarArrival::GOOGLE);
+
+        $this->assertTrue(CalendarArrival::publishes($role->fresh(), CalendarArrival::GOOGLE));
+    }
+
+    /**
+     * Found, pinned and not fixed (R4): the old webhook is deleted at Google, but the schedule keeps
+     * its id, because RoleController::handleSyncAndCalendarChanges() clears the three
+     * google_webhook_* columns with update(), and none of them is fillable. hasActiveWebhook() then
+     * goes on answering yes for a webhook that no longer exists, until it expires.
+     */
+    public function test_a_change_of_googles_direction_takes_the_old_webhook_down(): void
+    {
+        $owner = $this->connectGoogle($this->createOwner());
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'from', 'google_webhook_id' => 'hook-1', 'google_webhook_resource_id' => 'res-1', 'google_webhook_expires_at' => now()->addDay()])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['google_calendar_id' => 'cal-owner']);
+        $this->mock(GoogleCalendarService::class, function ($mock) {
+            $mock->shouldReceive('ensureValidToken')->andReturn(true);
+            $mock->shouldReceive('setAccessToken');
+            $mock->shouldReceive('deleteWebhook')->once()->with('hook-1', 'res-1');
+            $mock->shouldIgnoreMissing();
+        });
+
+        $this->save($owner, $role->fresh(), [
+            'google_integration_submitted' => '1',
+            'sync_direction' => 'to',
+            'google_calendar_id' => 'cal-owner',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('hook-1', $role->fresh()->google_webhook_id, 'the finding above: the id is kept');
+    }
+
+    private function connectOutlook(User $user): User
+    {
+        config()->set('services.microsoft', [
+            'client_id' => 'test-client-id', 'client_secret' => 'test-secret',
+            'redirect' => 'https://app.test/microsoft-calendar/callback', 'tenant' => 'common', 'webhook_secret' => 'test-webhook-secret',
+        ]);
+        $user->forceFill(['microsoft_token' => 'owner-token', 'microsoft_refresh_token' => 'owner-refresh', 'microsoft_token_expires_at' => now()->addHour()])->save();
+
+        return $user->fresh();
+    }
+
+    public function test_outlooks_publish_switch_is_saved_from_its_tab(): void
+    {
+        $owner = $this->connectOutlook($this->createOwner());
+        $role = $this->createRole($owner, 'venue');
+        $role->forceFill(['microsoft_sync_direction' => 'from'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['microsoft_calendar_id' => 'cal-owner']);
+        Http::fake();
+
+        $this->save($owner, $role->fresh(), [
+            'microsoft_integration_submitted' => '1',
+            'microsoft_sync_direction' => 'from',
+            'microsoft_calendar_id' => 'cal-owner',
+            'microsoft_publish_on_arrival' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(CalendarArrival::publishes($role->fresh(), CalendarArrival::MICROSOFT));
+    }
+
+    public function test_outlooks_calendar_chosen_on_its_tab_is_the_owners(): void
+    {
+        $owner = $this->connectOutlook($this->createOwner());
+        $role = $this->createRole($owner, 'venue');
+        $role->forceFill(['microsoft_sync_direction' => 'to'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['microsoft_calendar_id' => 'cal-old']);
+        Http::fake();
+
+        $this->save($owner, $role->fresh(), [
+            'microsoft_integration_submitted' => '1',
+            'microsoft_sync_direction' => 'to',
+            'microsoft_calendar_id' => 'cal-new',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('cal-new', RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->value('microsoft_calendar_id'));
+    }
+
+    public function test_a_google_direction_that_is_not_one_is_none(): void
+    {
+        $owner = $this->connectGoogle($this->createOwner());
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'to'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['google_calendar_id' => 'cal-owner']);
+        $this->mock(GoogleCalendarService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+
+        $this->save($owner, $role->fresh(), ['google_integration_submitted' => '1', 'sync_direction' => 'sideways', 'google_calendar_id' => 'cal-owner'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($role->fresh()->sync_direction);
+    }
+
+    public function test_starting_to_read_from_google_asks_google_for_a_webhook(): void
+    {
+        $owner = $this->connectGoogle($this->createOwner());
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'to'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['google_calendar_id' => 'cal-owner']);
+        $this->mock(GoogleCalendarService::class, function ($mock) {
+            $mock->shouldReceive('ensureValidToken')->andReturn(true);
+            $mock->shouldReceive('createWebhook')->once()->andReturn(['id' => 'hook-new', 'resourceId' => 'res-new', 'expiration' => now()->addDay()->getTimestampMs()]);
+            $mock->shouldIgnoreMissing();
+        });
+
+        $this->save($owner, $role->fresh(), ['google_integration_submitted' => '1', 'sync_direction' => 'from', 'google_calendar_id' => 'cal-owner'])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_outlooks_teams_switch_is_saved_from_its_tab(): void
+    {
+        $owner = $this->connectOutlook($this->createOwner());
+        $role = $this->createRole($owner, 'venue');
+        Http::fake();
+
+        $this->save($owner, $role, [
+            'microsoft_integration_submitted' => '1',
+            'microsoft_sync_direction' => '',
+            'microsoft_create_teams_meetings' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue((bool) $role->fresh()->microsoft_create_teams_meetings);
+    }
+}
