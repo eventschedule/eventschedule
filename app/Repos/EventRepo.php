@@ -970,6 +970,199 @@ class EventRepo
         $wantsClaim = $request->boolean('claim_venue_ownership') && $request->user() && ! is_demo_mode();
         $mayClaimExisting = $wantsClaim && $allowExistingVenueClaim;
 
+        $venue = $this->resolveVenue($request, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting);
+
+        [$roles, $roleIds, $reusedMemberIds] = $this->resolveMembers($request, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
+
+        // Ensure current role is included if it's not already in the list
+        if ($currentRole && ! in_array($currentRole->id, $roleIds)) {
+            $roles[] = $currentRole;
+            $roleIds[] = $currentRole->id;
+        }
+
+        $venueId = $venue ? $venue->id : null;
+
+        $isNewEvent = ! $event;
+        if ($isNewEvent) {
+            $event = new Event;
+            $event->user_id = $user->id;
+            // A team member the owner's preset switch binds adds events on the owner's account:
+            // payment gateways pay events.user_id (Stripe Connect, Invoice Ninja, a payment link),
+            // and the prices are the owner's. TicketPresets::lockedFor().
+            if ($presetLocked && $presetOwningRole?->user_id) {
+                $event->user_id = $presetOwningRole->user_id;
+            }
+            $event->is_guest_submission = $isGuestSubmission;
+            $event->creator_role_id = $creatorRoleId;
+            // Which import made this event, and in which sitting. Stamped here, once, from what
+            // the calling controller passed - neither column is fillable, so the fill() below
+            // cannot write them from the request. Only when there is an import to name: an
+            // event made by hand does not mention the columns at all.
+            if (in_array($importSource, Event::IMPORT_SOURCES, true)) {
+                $event->import_source = $importSource;
+                $event->import_batch = $importBatch;
+            }
+            // The id the caller's own system knows this event by. Here rather than after the
+            // save, so that the event.created webhook built further down already carries it.
+            // Like the two above it is only mentioned when there is one: a new row that names
+            // the column would fail on an install that has not run the migration yet.
+            if ($externalId !== null && $externalId !== '') {
+                $event->external_id = $externalId;
+            }
+        }
+
+        $this->applyOrderCustomFields($request, $currentRole, $event);
+
+        $keepOtherScheduleCustomFieldValues = $this->applyCustomFieldValues($request, $currentRole, $event);
+
+        // Not the columns only the server writes: see SERVER_OWNED_FIELDS.
+        $event->fill($request->except(self::SERVER_OWNED_FIELDS));
+
+        // A person's corrections to the automatic translation (the Translation row under About).
+        // Only a signed-in person's: the guest forms and the imports correct nothing. Absent says
+        // nothing, so an API update or a form without the row keeps every correction.
+        if (auth()->check()) {
+            EventTranslationEdits::apply($event, $request);
+        }
+
+        // Which preset the event's tickets came from. Not fillable: a preset applied above names
+        // itself; otherwise the event form names the preset its tab still matches (or none, after a
+        // hand edit) and the API's carry-over never mentions it, so absent keeps what is stored.
+        if ($appliedPreset) {
+            $event->ticket_preset_id = $appliedPreset->id;
+        } elseif (! $presetLocked && $mayEditTickets && $request->has('ticket_preset_id')) {
+            $presetNamed = TicketPresets::find($presetOwningRole, $request->input('ticket_preset_id'));
+            // The link the event already has is kept as it is, even when the preset changed since:
+            // that is what tells the team "older prices". Only a NEW link is checked against what
+            // was saved.
+            $presetToConfirm = $presetNamed && (int) $presetNamed->id !== (int) $event->getOriginal('ticket_preset_id') ? $presetNamed : null;
+            $event->ticket_preset_id = $presetNamed?->id;
+        }
+
+        // Record whose field definitions key those values: this form showed $currentRole's fields,
+        // and it need not be the creator (a venue editing a talent's event). Not fillable, so set
+        // here rather than merged. See Event::customFieldValuesBelongTo().
+        if ($keepOtherScheduleCustomFieldValues) {
+            $event->custom_field_values = $event->getOriginal('custom_field_values');
+        } elseif ($request->has('custom_field_values')) {
+            $event->custom_field_values_role_id = $event->custom_field_values ? $currentRole->id : null;
+        }
+
+        $this->coerceBooleanFlags($request, $event);
+
+        $this->guardSeatingPlan($event, $currentRole, $seatingAllowed);
+
+        $this->scrubTicketExtras($request, $event, $ticketExtrasAllowed);
+
+        if ($isNewEvent && ! $event->category_id && $currentRole) {
+            $defaultId = self::resolveDefaultCategoryId($currentRole);
+            if ($defaultId) {
+                $event->category_id = $defaultId;
+            }
+        }
+
+        $this->applyVisibility($event, $currentRole);
+
+        $this->anchorStartsAt($event, $captureTimezone, $venue, $user);
+
+        $this->applySlug($request, $event, $isNewEvent, $currentRole, $venue);
+
+        $this->applyRecurrence($request, $event);
+
+        /*
+        if (auth()->user()->isMember($venue->subdomain) || !$venue->user_id) {
+            $event->is_accepted = true;
+            $message = __('messages.event_created');
+        } else {
+            //$subdomain = $role->subdomain;
+            $message = __('messages.event_requested');
+
+            $emails = $venue->members()->pluck('email');
+            //Notification::route('mail', $emails)->notify(new EventRequestNotification($venue, $role));
+        }
+        */
+
+        $this->applyFanSettings($request, $event, $currentRole);
+
+        $this->applySponsors($request, $event, $currentRole);
+
+        // Capture draft transition before save() resets dirty tracking
+        $wasDraftBeforeSave = $event->isDirty('is_draft') && $event->getOriginal('is_draft');
+        $wasJustUnpublished = $event->isDirty('is_draft') && $event->getOriginal('is_draft') === false && $event->is_draft;
+
+        // Snapshot OLD values for attendee change notifications + the iCal sequence bump (issue #94).
+        // Captured for any existing, non-cancelled event update so a material change still advances the
+        // iCal SEQUENCE even when the organizer chooses not to notify; the notification itself is
+        // dispatched below only when notify_attendees was set. The venue is read here, before
+        // roles()->sync() runs below, so $event->venue is still the OLD venue.
+        $notifyRequested = $request->boolean('notify_attendees');
+        $notifyOld = null;
+        if (! $isNewEvent && ! $event->is_cancelled) {
+            $oldVenue = $event->venue;
+            $notifyOld = [
+                'starts_at' => $event->getOriginal('starts_at'),
+                'duration' => $event->getOriginal('duration'),
+                'timezone' => $event->getOriginal('timezone'),
+                'days_of_week' => $event->getOriginal('days_of_week'),
+                'event_url' => $event->getOriginal('event_url'),
+                'venue_id' => $oldVenue?->id,
+                'venue_name' => $oldVenue?->getDisplayName(),
+            ];
+        }
+
+        // A one-time event that moves takes its seat map with it. Recurring events are excluded:
+        // their occurrences are generated from the pattern and each date already has its own map,
+        // so shifting starts_at is not a rename of a single occurrence.
+        $seatingOldDate = ($event->seating_plan_id && empty($event->days_of_week) && $event->isDirty('starts_at'))
+            ? $event->saleEventDateFor($event->getOriginal('starts_at'))
+            : null;
+
+        $event->save();
+
+        if ($seatingOldDate) {
+            app(SeatingMapService::class)
+                ->rekeyOccurrence($event, $seatingOldDate, $event->saleEventDateFromStartsAt());
+        }
+
+        // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
+        // Hosted-only and silent-fail inside track(); mirrors the enforcement guard above.
+        if ($isNewEvent && $currentRole) {
+            UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
+        }
+
+        $roles = $this->syncSchedules($request, $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds);
+
+        $this->saveFlyerImage($request, $event, $currentRole, $flyer);
+
+        $this->inviteUnclaimedSchedules($request, $event, $roles);
+
+        $this->syncTickets($request, $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
+
+        $this->syncAddons($request, $event, $mayEditTickets, $ticketExtrasAllowed);
+
+        $this->syncPromoCodes($request, $event, $mayEditTickets, $ticketExtrasAllowed);
+
+        // The preset the form named is kept only if the tickets just saved still are that preset: a
+        // chip left lit over a payment method this person's account could not take, or a change
+        // the page did not see, would otherwise link the event to prices it does not have.
+        if (! empty($presetToConfirm)) {
+            $stillMatches = $presetToConfirm->matches($event->fresh(['tickets']));
+            if (! $stillMatches) {
+                DB::table('events')->where('id', $event->id)->update(['ticket_preset_id' => null]);
+                $event->ticket_preset_id = null;
+                $event->syncOriginalAttribute('ticket_preset_id');
+            }
+        }
+
+        $this->syncParts($request, $event);
+
+        $this->afterSave($request, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
+
+        return $event;
+    }
+
+    private function resolveVenue($request, $currentRole, ?Role $venue, $user, $followNewRoles, $captureTimezone, bool $postedVenueIsGone, bool $wantsClaim, bool $mayClaimExisting): ?Role
+    {
         if ($request->venue_name || $request->venue_address1 || $request->venue_address2 || $request->venue_city || $request->venue_state || $request->venue_postal_code || $request->venue_email || $request->venue_phone || $request->venue_website) {
             // Safety-net dedup: if no venue was selected, try a normalized lookup
             // before creating a new record. Catches dups regardless of how the
@@ -1140,6 +1333,11 @@ class EventRepo
             }
         }
 
+        return $venue;
+    }
+
+    private function resolveMembers($request, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone): array
+    {
         $roles = [];
         $roleIds = [];
         $reusedMemberIds = [];
@@ -1285,43 +1483,11 @@ class EventRepo
             }
         }
 
-        // Ensure current role is included if it's not already in the list
-        if ($currentRole && ! in_array($currentRole->id, $roleIds)) {
-            $roles[] = $currentRole;
-            $roleIds[] = $currentRole->id;
-        }
+        return [$roles, $roleIds, $reusedMemberIds];
+    }
 
-        $venueId = $venue ? $venue->id : null;
-
-        $isNewEvent = ! $event;
-        if ($isNewEvent) {
-            $event = new Event;
-            $event->user_id = $user->id;
-            // A team member the owner's preset switch binds adds events on the owner's account:
-            // payment gateways pay events.user_id (Stripe Connect, Invoice Ninja, a payment link),
-            // and the prices are the owner's. TicketPresets::lockedFor().
-            if ($presetLocked && $presetOwningRole?->user_id) {
-                $event->user_id = $presetOwningRole->user_id;
-            }
-            $event->is_guest_submission = $isGuestSubmission;
-            $event->creator_role_id = $creatorRoleId;
-            // Which import made this event, and in which sitting. Stamped here, once, from what
-            // the calling controller passed - neither column is fillable, so the fill() below
-            // cannot write them from the request. Only when there is an import to name: an
-            // event made by hand does not mention the columns at all.
-            if (in_array($importSource, Event::IMPORT_SOURCES, true)) {
-                $event->import_source = $importSource;
-                $event->import_batch = $importBatch;
-            }
-            // The id the caller's own system knows this event by. Here rather than after the
-            // save, so that the event.created webhook built further down already carries it.
-            // Like the two above it is only mentioned when there is one: a new row that names
-            // the column would fail on an install that has not run the migration yet.
-            if ($externalId !== null && $externalId !== '') {
-                $event->external_id = $externalId;
-            }
-        }
-
+    private function applyOrderCustomFields($request, $currentRole, Event $event): void
+    {
         // Per-order questions (the event's own custom_fields) are Pro. The form shows their editor
         // only on Pro and does not post them below it, but this method stored whatever was posted,
         // so the API or a hand-made post set them on a Free schedule. The plan that counts is the
@@ -1426,7 +1592,10 @@ class EventRepo
                 'custom_fields' => $customFields,
             ]);
         }
+    }
 
+    private function applyCustomFieldValues($request, $currentRole, Event $event): bool
+    {
         // Handle custom_field_values (event metadata fields defined at schedule level).
         // Note input() returns null - not the default - when the key is present but null, which
         // guest JSON payloads do send; Role::sanitizeCustomFieldValues() casts before filtering.
@@ -1448,39 +1617,11 @@ class EventRepo
             ]);
         }
 
-        // Not the columns only the server writes: see SERVER_OWNED_FIELDS.
-        $event->fill($request->except(self::SERVER_OWNED_FIELDS));
+        return $keepOtherScheduleCustomFieldValues;
+    }
 
-        // A person's corrections to the automatic translation (the Translation row under About).
-        // Only a signed-in person's: the guest forms and the imports correct nothing. Absent says
-        // nothing, so an API update or a form without the row keeps every correction.
-        if (auth()->check()) {
-            EventTranslationEdits::apply($event, $request);
-        }
-
-        // Which preset the event's tickets came from. Not fillable: a preset applied above names
-        // itself; otherwise the event form names the preset its tab still matches (or none, after a
-        // hand edit) and the API's carry-over never mentions it, so absent keeps what is stored.
-        if ($appliedPreset) {
-            $event->ticket_preset_id = $appliedPreset->id;
-        } elseif (! $presetLocked && $mayEditTickets && $request->has('ticket_preset_id')) {
-            $presetNamed = TicketPresets::find($presetOwningRole, $request->input('ticket_preset_id'));
-            // The link the event already has is kept as it is, even when the preset changed since:
-            // that is what tells the team "older prices". Only a NEW link is checked against what
-            // was saved.
-            $presetToConfirm = $presetNamed && (int) $presetNamed->id !== (int) $event->getOriginal('ticket_preset_id') ? $presetNamed : null;
-            $event->ticket_preset_id = $presetNamed?->id;
-        }
-
-        // Record whose field definitions key those values: this form showed $currentRole's fields,
-        // and it need not be the creator (a venue editing a talent's event). Not fillable, so set
-        // here rather than merged. See Event::customFieldValuesBelongTo().
-        if ($keepOtherScheduleCustomFieldValues) {
-            $event->custom_field_values = $event->getOriginal('custom_field_values');
-        } elseif ($request->has('custom_field_values')) {
-            $event->custom_field_values_role_id = $event->custom_field_values ? $currentRole->id : null;
-        }
-
+    private function coerceBooleanFlags($request, Event $event): void
+    {
         // NOT NULL boolean flags are submitted as Vue-bound hidden inputs (`:value="..."`),
         // so a client that doesn't run the Vue bundle (old browser, JS disabled, bot) submits
         // them empty; ConvertEmptyStringsToNull turns "" into null, which violates the columns'
@@ -1500,7 +1641,10 @@ class EventRepo
                 $event->$boolField = $request->boolean($boolField);
             }
         }
+    }
 
+    private function guardSeatingPlan(Event $event, $currentRole, bool $seatingAllowed): void
+    {
         // events.seating_plan_id is fillable (so buildClonePayload() carries it on clone), which
         // means the fill() above takes whatever integer a client posts - and nothing validates it.
         // Unguarded, an organizer could attach ANOTHER schedule's seat map to their own event, and
@@ -1528,7 +1672,10 @@ class EventRepo
                 $event->seating_plan_id = $event->getOriginal('seating_plan_id');
             }
         }
+    }
 
+    private function scrubTicketExtras($request, Event $event, bool $ticketExtrasAllowed): void
+    {
         // Installments are Pro, and scrubbed on the same terms as individual tickets and passes:
         // clear it only when the flag is being turned ON by a non-Pro schedule. A lapsed Pro
         // schedule keeps collecting on plans its buyers already agreed to - the mandate was given
@@ -1598,14 +1745,10 @@ class EventRepo
             && ! ($event->getOriginal('individual_tickets') && $event->getOriginal('tickets_enabled'))) {
             $event->individual_tickets = false;
         }
+    }
 
-        if ($isNewEvent && ! $event->category_id && $currentRole) {
-            $defaultId = self::resolveDefaultCategoryId($currentRole);
-            if ($defaultId) {
-                $event->category_id = $defaultId;
-            }
-        }
-
+    private function applyVisibility(Event $event, $currentRole): void
+    {
         // Internal reuses the draft gate to hide from every public surface, and is mutually
         // exclusive with the unlisted/private state. Run this BEFORE the Enterprise gate below so a
         // non-Enterprise request for internal is first normalized to a hidden Draft (is_draft=true);
@@ -1646,7 +1789,10 @@ class EventRepo
         if (! $event->is_private) {
             $event->event_password = null;
         }
+    }
 
+    private function anchorStartsAt(Event $event, $captureTimezone, ?Role $venue, $user): void
+    {
         // Convert starts_at from the schedule's local time to UTC before slug generation.
         // Anchor to the schedule's timezone (not the editing user's personal account timezone):
         // an event belongs to a schedule, so an organizer whose account timezone differs from the
@@ -1663,7 +1809,10 @@ class EventRepo
             // ('timezone' is fillable for backup round-tripping).
             $event->timezone = null;
         }
+    }
 
+    private function applySlug($request, Event $event, bool $isNewEvent, $currentRole, ?Role $venue): void
+    {
         // Handle slug update for existing events
         if (! $isNewEvent) {
             if ($request->filled('slug')) {
@@ -1703,7 +1852,10 @@ class EventRepo
                 $venue  // Pass venue directly since relationship isn't loaded yet
             ), $currentRole, $venue);
         }
+    }
 
+    private function applyRecurrence($request, Event $event): void
+    {
         // Handle recurring frequency and days_of_week
         if (request()->schedule_type == 'recurring') {
             $frequency = $request->input('recurring_frequency', 'weekly');
@@ -1777,20 +1929,10 @@ class EventRepo
             $event->recurring_include_dates = null;
             $event->recurring_exclude_dates = null;
         }
+    }
 
-        /*
-        if (auth()->user()->isMember($venue->subdomain) || !$venue->user_id) {
-            $event->is_accepted = true;
-            $message = __('messages.event_created');
-        } else {
-            //$subdomain = $role->subdomain;
-            $message = __('messages.event_requested');
-
-            $emails = $venue->members()->pluck('email');
-            //Notification::route('mail', $emails)->notify(new EventRequestNotification($venue, $role));
-        }
-        */
-
+    private function applyFanSettings($request, Event $event, $currentRole): void
+    {
         // Handle nullable feedback_enabled (empty string = null = use schedule default)
         if ($currentRole && $currentRole->isPro() && $request->has('feedback_enabled')) {
             $val = $request->input('feedback_enabled');
@@ -1804,7 +1946,10 @@ class EventRepo
                 $event->$fanField = $val === '' || $val === null ? null : (bool) $val;
             }
         }
+    }
 
+    private function applySponsors($request, Event $event, $currentRole): void
+    {
         // An event's own sponsors (a Pro feature), changed by the Sponsors tab and by nothing else.
         //
         // The plan that counts is the event's OWN schedule's as well as the one the form was opened
@@ -1902,51 +2047,10 @@ class EventRepo
             $event->sponsor_mode = null;
             $event->sponsor_logos = null;
         }
+    }
 
-        // Capture draft transition before save() resets dirty tracking
-        $wasDraftBeforeSave = $event->isDirty('is_draft') && $event->getOriginal('is_draft');
-        $wasJustUnpublished = $event->isDirty('is_draft') && $event->getOriginal('is_draft') === false && $event->is_draft;
-
-        // Snapshot OLD values for attendee change notifications + the iCal sequence bump (issue #94).
-        // Captured for any existing, non-cancelled event update so a material change still advances the
-        // iCal SEQUENCE even when the organizer chooses not to notify; the notification itself is
-        // dispatched below only when notify_attendees was set. The venue is read here, before
-        // roles()->sync() runs below, so $event->venue is still the OLD venue.
-        $notifyRequested = $request->boolean('notify_attendees');
-        $notifyOld = null;
-        if (! $isNewEvent && ! $event->is_cancelled) {
-            $oldVenue = $event->venue;
-            $notifyOld = [
-                'starts_at' => $event->getOriginal('starts_at'),
-                'duration' => $event->getOriginal('duration'),
-                'timezone' => $event->getOriginal('timezone'),
-                'days_of_week' => $event->getOriginal('days_of_week'),
-                'event_url' => $event->getOriginal('event_url'),
-                'venue_id' => $oldVenue?->id,
-                'venue_name' => $oldVenue?->getDisplayName(),
-            ];
-        }
-
-        // A one-time event that moves takes its seat map with it. Recurring events are excluded:
-        // their occurrences are generated from the pattern and each date already has its own map,
-        // so shifting starts_at is not a rename of a single occurrence.
-        $seatingOldDate = ($event->seating_plan_id && empty($event->days_of_week) && $event->isDirty('starts_at'))
-            ? $event->saleEventDateFor($event->getOriginal('starts_at'))
-            : null;
-
-        $event->save();
-
-        if ($seatingOldDate) {
-            app(SeatingMapService::class)
-                ->rekeyOccurrence($event, $seatingOldDate, $event->saleEventDateFromStartsAt());
-        }
-
-        // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
-        // Hosted-only and silent-fail inside track(); mirrors the enforcement guard above.
-        if ($isNewEvent && $currentRole) {
-            UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
-        }
-
+    private function syncSchedules($request, Event $event, $currentRole, $user, ?Role $venue, array $roles, array $roleIds, array $reusedMemberIds): array
+    {
         if ($venue) {
             $roles[] = $venue;
             $roleIds[] = $venue->id;
@@ -2209,6 +2313,11 @@ class EventRepo
 
         $this->restoreAutoSourcedPivots($event, $pivotBefore);
 
+        return $roles;
+    }
+
+    private function saveFlyerImage($request, Event $event, $currentRole, ?UploadedFile $flyer): void
+    {
         // A flyer the caller hands over as a file of its own (the API, for a picture it fetched
         // from an address) stands where an uploaded one would, and outranks the two below
         // exactly as an upload does.
@@ -2273,7 +2382,10 @@ class EventRepo
                 }
             }
         }
+    }
 
+    private function inviteUnclaimedSchedules($request, Event $event, array $roles): void
+    {
         if (config('app.hosted') && ! $event->is_draft) {
             $sendEmailToMembers = $request->input('send_email_to_members', []);
             $sendSmsToMembers = $request->input('send_sms_to_members', []);
@@ -2335,7 +2447,10 @@ class EventRepo
                 }
             }
         }
+    }
 
+    private function syncTickets($request, Event $event, $currentRole, bool $mayEditTickets, bool $ticketExtrasAllowed, bool $seatingAllowed): void
+    {
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
         } elseif ($event->tickets_enabled) {
@@ -2673,7 +2788,10 @@ class EventRepo
         } else {
             $event->tickets()->update(['is_deleted' => true]);
         }
+    }
 
+    private function syncAddons($request, Event $event, bool $mayEditTickets, bool $ticketExtrasAllowed): void
+    {
         // Save add-ons (Pro; see $ticketExtrasAllowed)
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
@@ -2811,7 +2929,10 @@ class EventRepo
 
             $event->addons()->update(['is_deleted' => true]);
         }
+    }
 
+    private function syncPromoCodes($request, Event $event, bool $mayEditTickets, bool $ticketExtrasAllowed): void
+    {
         // Save promo codes (Pro; see $ticketExtrasAllowed)
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
@@ -2864,19 +2985,10 @@ class EventRepo
                 $event->save();
             }
         }
+    }
 
-        // The preset the form named is kept only if the tickets just saved still are that preset: a
-        // chip left lit over a payment method this person's account could not take, or a change
-        // the page did not see, would otherwise link the event to prices it does not have.
-        if (! empty($presetToConfirm)) {
-            $stillMatches = $presetToConfirm->matches($event->fresh(['tickets']));
-            if (! $stillMatches) {
-                DB::table('events')->where('id', $event->id)->update(['ticket_preset_id' => null]);
-                $event->ticket_preset_id = null;
-                $event->syncOriginalAttribute('ticket_preset_id');
-            }
-        }
-
+    private function syncParts($request, Event $event): void
+    {
         // Save event parts
         $partsData = $request->input('event_parts', []);
         $partIds = [];
@@ -2914,7 +3026,10 @@ class EventRepo
         }
         // Delete removed parts
         $event->parts()->whereNotIn('id', $partIds)->delete();
+    }
 
+    private function afterSave($request, Event $event, $currentRole, $user, bool $wasDraftBeforeSave, bool $wasJustUnpublished, ?array $notifyOld, bool $notifyRequested): void
+    {
         $event->load(['tickets', 'addons', 'roles']);
 
         // A draft a calendar sync was holding, published on the form: the owner's decision, which
@@ -3013,8 +3128,6 @@ class EventRepo
         // The schedules are settled now: a correction written for another language than the one
         // the event is now translated into (it moved venue) is given back to app:translate.
         $event->dropCorrectionsInAnotherLanguage();
-
-        return $event;
     }
 
     /**
