@@ -42,7 +42,7 @@ class AdminScheduleDetailsRequest extends FormRequest
             // rules to a stored value would lock the admin out of editing a schedule's NAME until
             // they renamed it - and rows created before the current rules can carry a name that
             // no longer validates (subdomains over 50 characters predate the cap). Same reasoning
-            // as RoleController::update()'s "only a CHANGE is cleaned" guard. Only a change is
+            // as UpdateSchedule::handle()'s "only a CHANGE is cleaned" guard. Only a change is
             // checked.
             'new_subdomain' => $this->input('new_subdomain') === $role->subdomain
                 ? ['required', 'string']

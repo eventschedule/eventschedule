@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Schedules\ScheduleForm;
+use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\CustomDomainSetting;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
@@ -86,6 +88,16 @@ class RoleUpdateRequest extends FormRequest
     }
 
     private ?Role $roleForValidation = null;
+
+    /**
+     * The save as values (docs/REFACTOR_PLAN.md 6.2, "An Action's input"): built here and nowhere
+     * else, after ScheduleSaveGuard has put back what this member may not change, so the form it
+     * carries is the post as the guard left it.
+     */
+    public function toInput(Role $role, bool $isOwner): UpdateScheduleInput
+    {
+        return new UpdateScheduleInput($role, $this->user(), $isOwner, new ScheduleForm($this->input(), $this->allFiles()));
+    }
 
     private function role(): Role
     {

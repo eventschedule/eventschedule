@@ -2,6 +2,7 @@
 
 namespace App\Utils;
 
+use App\Actions\Schedules\ScheduleForm;
 use App\Models\AuroraSetting;
 use App\Models\Role;
 use Illuminate\Database\QueryException;
@@ -401,7 +402,7 @@ final class Aurora
      * The three colour fields are read only for Custom (a colour input always posts a value), and
      * Match header is sampled here from the picture the save leaves the schedule with.
      */
-    public static function saveFromRequest(Role $role, Request $request): void
+    public static function saveFromRequest(Role $role, Request|ScheduleForm $request): void
     {
         // What the post did not carry is kept, as every other part of a schedule save keeps it.
         $stored = $role->auroraSetting;

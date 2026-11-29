@@ -8,15 +8,37 @@ use App\Services\Stay22Service;
 use Illuminate\Http\Request;
 
 /**
- * What a schedule save may not change, put back before RoleController::update() fills the
- * schedule from the request: what demo mode holds, a calendar direction drawn before it changed,
- * what the plan does not include, a list whose marker says it was not on the page, what is the
- * owner's alone, and the columns no form posts. Moved verbatim out of the top of update()
+ * What a schedule save may not change, put back before UpdateSchedule fills the schedule from
+ * the form (RoleController::update() asks it first): what demo mode holds, a calendar direction
+ * drawn before it changed, what the plan does not include, a list whose marker says it was not on
+ * the page, what is the owner's alone, and the columns no form posts. Moved verbatim out of the top of update()
  * (docs/REFACTOR_PLAN.md, S2.2), with the stored-mail-password check that update() and the Test
  * email button both ask. Static, like the helpers of S1.2: a group of rules, not an Action.
  */
 final class ScheduleSaveGuard
 {
+    /**
+     * Columns of a schedule that only the server writes. They are fillable for the code that sets
+     * them by hand, and update() fills from the whole request, which every member who may edit
+     * the schedule can post: the state of the custom domain's verification (which is what makes a
+     * domain route to the schedule), the notification counters, the credentials of the CalDAV
+     * server its events are synced to (CalDAVController takes those from the owner, over https,
+     * after testing them), the import list, which is rebuilt from import_urls through a check of
+     * each address, and the event graphics settings, which decide who is mailed and how often and
+     * are saved by GraphicController::saveSettings() after it has checked them. sponsor_logos and
+     * the geocode columns are held elsewhere.
+     */
+    public const SERVER_OWNED_FIELDS = [
+        'custom_domain_host',
+        'custom_domain_status',
+        'custom_domain_error',
+        'last_notified_request_count',
+        'last_notified_poll_option_count',
+        'caldav_settings',
+        'import_config',
+        'graphic_settings',
+    ];
+
     /**
      * Rewrites $request in place (merge, and files removed), as the prelude always did, and saves
      * nothing: update() calls it before the calendar blocks that save as they go.

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\RoleController;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
+use App\Services\Schedules\ScheduleSaveGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -564,11 +564,11 @@ class ScheduleSaveProtectionTest extends TestCase
     {
         $fillable = (new Role)->getFillable();
 
-        foreach (RoleController::SERVER_OWNED_FIELDS as $field) {
+        foreach (ScheduleSaveGuard::SERVER_OWNED_FIELDS as $field) {
             $this->assertContains($field, $fillable, "{$field} is not fillable, so it does not belong in the list");
         }
-        $this->assertContains('custom_domain_status', RoleController::SERVER_OWNED_FIELDS);
-        $this->assertContains('caldav_settings', RoleController::SERVER_OWNED_FIELDS);
+        $this->assertContains('custom_domain_status', ScheduleSaveGuard::SERVER_OWNED_FIELDS);
+        $this->assertContains('caldav_settings', ScheduleSaveGuard::SERVER_OWNED_FIELDS);
     }
 
     /**
