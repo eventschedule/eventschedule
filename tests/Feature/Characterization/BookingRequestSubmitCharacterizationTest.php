@@ -142,6 +142,19 @@ class BookingRequestSubmitCharacterizationTest extends TestCase
         $this->assertMatchesRegularExpression('/^booking-[a-z0-9]{6}$/', Event::where('name', '🎵🎵')->sole()->slug);
     }
 
+    public function test_the_answer_says_live_or_pending_by_the_schedules_answer_not_by_who_sent_it(): void
+    {
+        // A signed-in stranger's request waits, and they will be told by mail.
+        $role = $this->bookingSchedule();
+        $this->actingAs($this->createOwner());
+        $this->send($role, [])->assertJson(['success' => true, 'status' => 'pending', 'emails_you' => true]);
+
+        // An anonymous request on a schedule that lists requests at once is live, and nobody is mailed.
+        $open = $this->bookingSchedule('curator', ['require_approval' => false]);
+        auth()->logout();
+        $this->send($open, [])->assertJson(['success' => true, 'status' => 'live', 'emails_you' => false]);
+    }
+
     public function test_sending_forgets_the_pending_request_in_the_session(): void
     {
         $role = $this->bookingSchedule();
