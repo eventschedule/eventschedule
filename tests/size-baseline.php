@@ -12,6 +12,7 @@
 return [
     'App\\Http\\Controllers\\RoleController::applyCustomFields' => 154, // S2.3(a): a section of update(), moved out verbatim, not new code
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 166, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
+    'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Services\\Ticketing\\Checkout\\PriceLeg::priceSaleLeg' => 388,
     'App\\Http\\Controllers\\AdminBoostController::boost' => 252,
@@ -37,7 +38,7 @@ return [
     'App\\Http\\Controllers\\BoostController::store' => 331,
     'App\\Http\\Controllers\\BoxOfficeController::reportData' => 181,
     'App\\Http\\Controllers\\CheckInController::stats' => 172,
-    'App\\Http\\Controllers\\EventSubmissionController::bookingRequest' => 340,
+    'App\\Http\\Controllers\\EventSubmissionController::bookingRequest' => 214,
     'App\\Http\\Controllers\\EventController::create' => 303,
     'App\\Http\\Controllers\\EventSubmissionController::guestImport' => 171,
     'App\\Http\\Controllers\\EventSubmissionController::guestImportWithAccount' => 191,

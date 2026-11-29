@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\SubmitBookingRequest;
+use App\Actions\Events\SubmitBookingRequestInput;
 use App\Exceptions\EventCreationLimitException;
 use App\Http\Middleware\CaptureUtmParameters;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
@@ -17,17 +19,13 @@ use App\Models\User;
 use App\Repos\EventRepo;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
-use App\Services\AppointmentService;
 use App\Services\Blocklist;
 use App\Services\DemoService;
+use App\Services\Events\PendingRequestNotice;
 use App\Services\GuestAccountService;
-use App\Services\RequestNotifier;
-use App\Services\UsageTrackingService;
-use App\Utils\ColorUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
-use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -462,7 +460,7 @@ class EventSubmissionController extends Controller
         $isAccepted = (bool) $event->roles()->where('roles.id', $role->id)->first()?->pivot?->is_accepted;
 
         if (! $isAccepted) {
-            $this->tellOwnersOfPendingRequest($role);
+            PendingRequestNotice::tell($role);
         }
 
         return response()->json([
@@ -651,7 +649,7 @@ class EventSubmissionController extends Controller
         // Waiting for the owner: tell them now, as a booking request does, and not at the next
         // noon run. The page has just told the submitter their event will be reviewed.
         if (! $isAccepted) {
-            $this->tellOwnersOfPendingRequest($role);
+            PendingRequestNotice::tell($role);
         }
 
         session()->forget(['pending_request', 'pending_request_allow_guest', 'pending_request_form']);
@@ -699,60 +697,6 @@ class EventSubmissionController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
-    }
-
-    /**
-     * How often a schedule's owners are told, at most, that a request has arrived. Anyone can
-     * send a request, and each one used to be its own email to every owner and admin: a stranger
-     * with one account could have a schedule mailed several hundred times a day, and on a
-     * selfhost install, where nothing caps event creation, as often as the route throttle allows.
-     */
-    private const REQUEST_NOTICE_MINUTES = 15;
-
-    /**
-     * Tell a schedule's owners and admins that a request is waiting for them, at the moment it
-     * arrives. All three public request forms call this (the booking form, the submit page, the
-     * import page); the booking form was the only one that did, and the other two left the owner to
-     * find out at the next noon run of app:notify-request-changes while the submitter had just
-     * been told their event would be reviewed.
-     *
-     * The same condition as that digest (accepting requests, approval required), the same email
-     * and the same push, through the same sender: RequestNotifier, which spells each request out
-     * in one mail and marks it as told on its own row (event_role.request_notified_at), so the
-     * digest does not announce the same request again.
-     *
-     * Three things about when and how:
-     *  - After the response. The mail is one round trip to the mail server per recipient, and the
-     *    visitor's Submit must not wait on it: a slow server held the button, they pressed again,
-     *    and the event was saved twice.
-     *  - At most once per REQUEST_NOTICE_MINUTES per schedule. A request inside that window sends
-     *    nothing and is left unmarked, which is what lets the next mail (the next request after
-     *    the window, or the digest at noon) spell it out.
-     *  - In each person's own language, not the submitter's: this runs inside a guest's request,
-     *    whose locale is the guest's.
-     *
-     * A mail that cannot be sent must never refuse a request that has already been saved. If the
-     * window cannot be read (the cache is down) nothing is sent either: the digest still will.
-     */
-    private function tellOwnersOfPendingRequest(Role $role): void
-    {
-        if (! $role->accept_requests || ! $role->require_approval) {
-            return;
-        }
-
-        dispatch(static function () use ($role) {
-            try {
-                if (! Cache::add('request-notice:'.$role->id, 1, now()->addMinutes(self::REQUEST_NOTICE_MINUTES))) {
-                    return;
-                }
-
-                // Who is told, in which language, what the mail spells out and what it leaves
-                // for the noon summary is the notifier's, which that summary sends through too.
-                app(RequestNotifier::class)->announce($role);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        })->afterResponse();
     }
 
     private function attachGuestFlyerImage(Request $request, Event $event): void
@@ -1130,157 +1074,31 @@ class EventSubmissionController extends Controller
 
         $user = auth()->user();
 
-        // Create venue Role with location info
-        $venue = null;
-        // A schedule that switched Online off never gets an online event from this form.
-        $isOnline = $allowOnline && $request->boolean('is_online');
-
-        if ($role->isVenue()) {
-            // Venue schedule: use the schedule itself as the venue
-            $venue = $role;
-        } elseif ($request->venue_name || $request->venue_address1 || $request->venue_city) {
-            $venue = new Role;
-            $venue->name = $request->venue_name ?? null;
-            $venue->type = 'venue';
-            $venue->address1 = $request->venue_address1;
-            $venue->city = $request->venue_city;
-            $venue->state = $request->venue_state;
-            $venue->postal_code = $request->venue_postal_code;
-            // Named after the address when the visitor gave none (Role::fillNameFromAddress()). Its
-            // public address stays random then: a booking names a place before anyone accepts it,
-            // and that place is often somebody's home.
-            $venue->subdomain = Role::generateSubdomain($request->venue_name, $request->venue_name_en, shortest: false);
-            $venue->fillNameFromAddress();
-            $countryCode = $request->venue_country_code ?: $role->country_code;
-            $venue->country_code = $countryCode ? strtolower($countryCode) : null;
-            $venue->language_code = $role->language_code;
-            $venue->timezone = $role->timezone;
-            $venue->background_colors = ColorUtils::randomGradient();
-            $venue->background_rotation = rand(0, 359);
-            $venue->font_color = '#ffffff';
-            $venue->save();
-            $venue->refresh();
-
-            if ($user) {
-                $venue->user_id = $user->id;
-                $venue->email_verified_at = $user->email_verified_at;
-                $venue->save();
-
-                $user->roles()->attach($venue->id, ['level' => 'owner', 'created_at' => now()]);
-
-                if (! $user->default_role_id) {
-                    $user->default_role_id = $venue->id;
-                    $user->save();
-                }
-            }
-            // No "or whoever has an account under the contact email": the address is typed by a
-            // stranger and proves nothing. That branch made any visitor able to plant a venue,
-            // verified and public, in any user's account, and to make it their default schedule.
-        }
-
-        // Build starts_at from date + time, anchored to the schedule's timezone (not the
-        // submitting user's personal account timezone) so the saved time matches the schedule.
-        $startsAt = null;
-        $startsAtTimezone = null;
-        if ($request->date && $request->start_time) {
-            $startsAtTimezone = $role->timezone ?? $user?->timezone ?? config('app.timezone');
-            $startsAt = Carbon::createFromFormat('Y-m-d H:i', $request->date.' '.$request->start_time, $startsAtTimezone)
-                ->setTimezone('UTC')
-                ->format('Y-m-d H:i:s');
-        }
-
-        // Create the event
-        $event = new Event;
-        // Every other persisted creation site sets this (EventRepo::saveEvent, AppointmentService,
-        // the calendar syncs, BackupService); this one did not, so every booking-request event
-        // carried a NULL creator_role_id. That kills arm 1 of Event::scopeManagedThrough(), and
-        // with require_approval on the pivot below is attached at is_accepted = null, which kills
-        // arm 2 - leaving the event visible to the owner and invisible to the schedule's own
-        // admins in the check-in and scan pickers. CheckData cannot see it either: its creator
-        // check opens whereNotNull('creator_role_id').
-        $event->creator_role_id = $role->id;
-        $event->name = $request->event_name ?: __('messages.booking_request');
-        $event->description = $request->description;
-        $event->starts_at = $startsAt;
-        $event->timezone = $startsAtTimezone;
-        if ($startsAt && $request->filled('end_time')) {
-            // Hours, as every other event stores it. An end before the start is the next day.
-            [$startHour, $startMinute] = array_map('intval', explode(':', $request->start_time));
-            [$endHour, $endMinute] = array_map('intval', explode(':', $request->end_time));
-            $minutes = ($endHour * 60 + $endMinute) - ($startHour * 60 + $startMinute);
-            $minutes += $minutes < 0 ? 1440 : 0;
-            $event->duration = $minutes > 0 ? round($minutes / 60, 2) : null;
-        }
-        $event->event_url = $isOnline ? ($request->event_url ?: 'online') : null;
-
-        // Same stand-in as EventRepo::saveEvent(): user_id is NOT NULL, so an anonymous request has
-        // to borrow the schedule owner. This path hand-builds the Event and never reaches
-        // saveEvent(), so it sets the flag itself - autoCurateEvent() below fans the row onto the
-        // schedule's default curators, and a decline there would otherwise mail the owner about a
-        // request a stranger made. Ticking "create an account" logs the submitter in further up, so
-        // they stay false: they really are the submitter.
-        $isGuestSubmission = ! $user;
-
-        // The submitter's own details. Collected and then dropped before now, which left the owner a
-        // request they had no way to answer (issue #124). Written HERE, above the owner fallback
-        // below, because that line replaces $user with the schedule owner. A signed-in submitter is
-        // recorded the same way so the Requests card has one place to read from - the same reason an
-        // appointment booking copies name/email/phone onto its sale even for a signed-in guest.
-        // strip_tags on the phone only, matching AppointmentService::book(): it is the one value
-        // rendered inside an href (tel:), and the other two are echoed as text.
-        $event->contact_name = $isGuestSubmission ? $request->input('contact_name') : $user->name;
-        $event->contact_email = $isGuestSubmission ? $request->input('contact_email') : $user->email;
-        $event->contact_phone = $askPhone && $request->filled('contact_phone')
-            ? strip_tags(trim($request->input('contact_phone')))
-            : null;
-
-        $user = $user ?: $role->user;
-        $event->user_id = $user->id;
-        $event->is_guest_submission = $isGuestSubmission;
-
-        // This path builds the Event by hand instead of going through EventRepo::saveEvent(), so it
-        // has to run the same option whitelist itself.
-        if ($requestCustomFields) {
-            $customFieldValues = $role->sanitizeCustomFieldValues(
-                $request->input('custom_field_values', []),
-                $requestCustomFields
-            );
-            $event->custom_field_values = ! empty($customFieldValues) ? $customFieldValues : null;
-            $event->custom_field_values_role_id = $event->custom_field_values ? $role->id : null;
-        }
-
-        $eventName = $request->event_name ?: __('messages.booking_request');
-        // Both inputs can collapse under Str::slug alone: a non-Latin event_name, and the
-        // translated fallback above when the locale is Hebrew or similar.
-        $event->slug = SlugUtils::slugOrRomanize($eventName, 'booking').'-'.strtolower(Str::random(6));
-        $event->save();
-
-        // Anti-abuse: count this booking-request event toward the schedule's daily cap.
-        UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $role->id);
-
-        // The one acceptance rule (Role::autoAcceptsEventFrom()), with the person who is really
-        // signed in. The line that was here read require_approval and nothing else, so the owner's
-        // own request waited for the owner, and a schedule nobody owns filed every request as
-        // waiting for an approval nobody could give.
-        $submitter = $isGuestSubmission ? null : $request->user();
-        $isAccepted = $role->autoAcceptsEventFrom($submitter) ? true : null;
-        $event->roles()->attach($role->id, ['is_accepted' => $isAccepted]);
-
-        // The place follows the request (skip if the venue is the schedule itself). It was
-        // attached as accepted whatever happened to the request, so a request the schedule had not
-        // answered, or had declined, was listed on the venue's public page. A venue the submitter
-        // owns is theirs to list on; one made up for this request is listed when the request is.
-        if ($venue && $venue->id !== $role->id) {
-            $onVenue = $venue->user_id ? $venue->autoAcceptsEventFrom($submitter) : (bool) $isAccepted;
-            $event->roles()->attach($venue->id, ['is_accepted' => $onVenue ? true : null]);
-        }
-
-        if ($isAccepted === null) {
-            $this->tellOwnersOfPendingRequest($role);
-        }
-
-        // Auto-curate event
-        $role->autoCurateEvent($event, $request->user());
+        // Everything from the place it names to the schedule's curators is SubmitBookingRequest's;
+        // the session, the funnel and the answer are this door's.
+        $filed = app(SubmitBookingRequest::class)->handle(new SubmitBookingRequestInput(
+            role: $role,
+            submitter: $user,
+            eventName: $request->input('event_name'),
+            date: $request->input('date'),
+            startTime: $request->input('start_time'),
+            endTime: $request->filled('end_time') ? $request->input('end_time') : null,
+            description: $request->input('description'),
+            wantsOnline: $request->boolean('is_online'),
+            eventUrl: $request->input('event_url'),
+            venueName: $request->input('venue_name'),
+            venueNameEn: $request->input('venue_name_en'),
+            venueAddress1: $request->input('venue_address1'),
+            venueCity: $request->input('venue_city'),
+            venueState: $request->input('venue_state'),
+            venuePostalCode: $request->input('venue_postal_code'),
+            venueCountryCode: $request->input('venue_country_code'),
+            contactName: $user ? null : $request->input('contact_name'),
+            contactEmail: $user ? null : $request->input('contact_email'),
+            contactPhone: $request->filled('contact_phone') ? $request->input('contact_phone') : null,
+            requestFields: $requestCustomFields,
+            customFieldValues: $request->input('custom_field_values', []),
+        ));
 
         // Clear the pending request session
         session()->forget('pending_request');
@@ -1292,10 +1110,10 @@ class EventSubmissionController extends Controller
         return response()->json([
             'success' => true,
             // live: on the schedule now. pending: waiting for the schedule's answer.
-            'status' => $isAccepted ? 'live' : 'pending',
+            'status' => $filed->isAccepted ? 'live' : 'pending',
             // Whether an answer will be emailed by the app (EventAccepted / EventDeclined go to an
             // account, never to a typed contact address: see requestDecisionRecipient()).
-            'emails_you' => ! $isGuestSubmission,
+            'emails_you' => ! $filed->isGuestSubmission,
             'message' => __('messages.booking_request_submitted'),
             // For a page loaded before this answer had a status: it still goes somewhere.
             'redirect_url' => $role->getGuestUrl(),
