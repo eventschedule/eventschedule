@@ -2,7 +2,8 @@
 
 namespace App\Services\Ticketing\Checkout;
 
-use App\Exceptions\BusinessException;
+use App\Actions\Ticketing\CheckOutRefusal;
+use App\Actions\Ticketing\CheckOutRefused;
 use App\Models\Event;
 use App\Services\Ticketing\SaleDate;
 use App\Utils\UrlUtils;
@@ -16,7 +17,7 @@ final class LegStock
 {
     /**
      * Row-lock every selected ticket and add-on for one event and refuse the order if any of them
-     * cannot cover the requested quantity. Throws BusinessException on a shortfall.
+     * cannot cover the requested quantity. Throws a CheckOutRefusal on a shortfall.
      *
      * Scoped to a single event on purpose: a cart spanning several events must call this once per
      * leg, and must do so in a stable event order, or two overlapping carts deadlock on the locks.
@@ -41,7 +42,7 @@ final class LegStock
                 ->map(fn ($id) => UrlUtils::decodeId($id));
             $selectedTickets = $event->tickets->whereIn('id', $selectedTicketIds);
             if ($selectedTickets->contains(fn ($t) => $t->is_pass) && $selectedTickets->contains(fn ($t) => ! $t->is_pass)) {
-                throw new BusinessException(__('messages.pass_cannot_combine'));
+                throw CheckOutRefusal::because(CheckOutRefused::PASS_CANNOT_COMBINE);
             }
 
             foreach ($leg['tickets'] as $ticketId => $quantity) {
@@ -50,21 +51,21 @@ final class LegStock
                     $ticketModel = $event->tickets()->lockForUpdate()->find(UrlUtils::decodeId($ticketId));
 
                     if (! $ticketModel) {
-                        throw new BusinessException(__('messages.ticket_not_found'));
+                        throw CheckOutRefusal::because(CheckOutRefused::TICKET_NOT_FOUND);
                     }
 
                     if ($ticketModel->isSalesEnded()) {
-                        throw new BusinessException(__('messages.tickets_not_available'));
+                        throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                     }
 
                     if ($ticketModel->isSalesNotStarted()) {
-                        throw new BusinessException(__('messages.tickets_not_available'));
+                        throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                     }
 
                     if ($ticketModel->max_per_order && $quantity > $ticketModel->max_per_order) {
-                        throw new BusinessException(__('messages.exceeded_max_per_order', [
+                        throw CheckOutRefusal::because(CheckOutRefused::EXCEEDED_MAX_PER_ORDER, [
                             'max' => $ticketModel->max_per_order,
-                        ]));
+                        ]);
                     }
 
                     if ($ticketModel->quantity > 0) {
@@ -84,14 +85,14 @@ final class LegStock
                             // Check if the total requested quantity exceeds remaining tickets
                             $totalRequested = array_sum($leg['tickets']);
                             if ($totalRequested > $remainingTickets) {
-                                throw new BusinessException(__('messages.tickets_not_available'));
+                                throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                             }
                         } else {
                             $soldCount = $ticketModel->soldCountFor($eventDate);
                             $remainingTickets = $ticketModel->quantity - $soldCount;
 
                             if ($quantity > $remainingTickets) {
-                                throw new BusinessException(__('messages.tickets_not_available'));
+                                throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                             }
                         }
                     }
@@ -109,7 +110,7 @@ final class LegStock
                 $event->setRelation('tickets', $event->tickets()->lockForUpdate()->get());
                 $houseRemaining = $event->occurrenceSeatsRemaining($eventDate);
                 if ($houseRemaining !== null && array_sum($leg['tickets']) > $houseRemaining) {
-                    throw new BusinessException(__('messages.tickets_not_available'));
+                    throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                 }
             }
 
@@ -123,13 +124,13 @@ final class LegStock
                     $addonModel = $event->addons()->lockForUpdate()->find(UrlUtils::decodeId($addonId));
 
                     if (! $addonModel) {
-                        throw new BusinessException(__('messages.ticket_not_found'));
+                        throw CheckOutRefusal::because(CheckOutRefused::TICKET_NOT_FOUND);
                     }
 
                     if ($addonModel->max_per_order && $addonQty > $addonModel->max_per_order) {
-                        throw new BusinessException(__('messages.exceeded_max_per_order', [
+                        throw CheckOutRefusal::because(CheckOutRefused::EXCEEDED_MAX_PER_ORDER, [
                             'max' => $addonModel->max_per_order,
-                        ]));
+                        ]);
                     }
 
                     if ($addonModel->quantity > 0) {
@@ -137,7 +138,7 @@ final class LegStock
                         $remaining = $addonModel->quantity - $soldCount;
 
                         if ($addonQty > $remaining) {
-                            throw new BusinessException(__('messages.tickets_not_available'));
+                            throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                         }
                     }
                 }

@@ -2,14 +2,14 @@
 
 namespace App\Services\Ticketing\Checkout;
 
-use App\Exceptions\BusinessException;
+use App\Actions\Ticketing\CheckOutRefusal;
+use App\Actions\Ticketing\CheckOutRefused;
 use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\PromoCode;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Services\TicketVolumeDiscount;
-use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;
 
@@ -23,7 +23,7 @@ final class PriceLeg
 {
     /**
      * The gift card this checkout is paying with, locked for the transaction, or null when no code
-     * was supplied. Throws BusinessException when a code was given but cannot be used.
+     * was supplied. Throws a CheckOutRefusal when a code was given but cannot be used.
      *
      * Resolved ONCE for the whole order rather than per leg. A card is an order-level payment
      * instrument, and re-validating it on every leg meant that the moment one leg spent the last of
@@ -53,7 +53,7 @@ final class PriceLeg
         // reduces the event owner's payout, so both must be the same user.
         if (! $giftCard || $event->user_id !== $giftCard->role->user_id
             || ! $giftCard->isRedeemable($event->ticket_currency_code)) {
-            throw new BusinessException(__('messages.gift_card_invalid'));
+            throw CheckOutRefusal::because(CheckOutRefused::GIFT_CARD_INVALID);
         }
 
         return $giftCard;
@@ -79,7 +79,7 @@ final class PriceLeg
                 // Validate no duplicate emails among guests
                 $guestEmails = collect($guests)->pluck('email')->filter()->map(fn ($e) => strtolower(trim($e)));
                 if ($guestEmails->count() !== $guestEmails->unique()->count()) {
-                    throw new BusinessException(__('messages.duplicate_guest_emails'));
+                    throw CheckOutRefusal::because(CheckOutRefused::DUPLICATE_GUEST_EMAILS);
                 }
 
                 // Build flat list of ticket assignments for guests
@@ -100,7 +100,7 @@ final class PriceLeg
 
                 // Validate guest count matches ticket count
                 if (count($ticketAssignments) !== count($guests)) {
-                    throw new BusinessException(__('messages.error'));
+                    throw CheckOutRefusal::because(CheckOutRefused::GUESTS_DO_NOT_FIT);
                 }
 
                 // Primary sale gets the first ticket (qty=1)
@@ -279,10 +279,10 @@ final class PriceLeg
                     ?->amountLimits($event->ticket_currency_code ?: 'USD')[0] ?? 0);
                 $coveredByCard = $giftCard && (float) $giftCard->remaining_amount >= $ticketsNet + $donation;
                 if ($ticketsNet + $donation < $minCharge && ! $coveredByCard) {
-                    throw new BusinessException(__('messages.donation_out_of_range', [
-                        'min' => MoneyUtils::format($minCharge - $ticketsNet, $event->ticket_currency_code),
-                        'max' => MoneyUtils::format($event->donationLimits()[1], $event->ticket_currency_code),
-                    ]));
+                    throw CheckOutRefusal::because(CheckOutRefused::DONATION_OUT_OF_RANGE, [
+                        'min' => $minCharge - $ticketsNet, 'max' => $event->donationLimits()[1],
+                        'currency' => $event->ticket_currency_code,
+                    ]);
                 }
             }
 

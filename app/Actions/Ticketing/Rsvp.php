@@ -34,6 +34,8 @@ final class Rsvp
             report($e);
 
             return new CheckOutRefused(CheckOutRefused::ERROR);
+        } catch (CheckOutRefusal $e) {
+            return $e->refusal;
         } catch (BusinessException $e) {
             return new CheckOutRefused(CheckOutRefused::RULE, message: $e->getMessage());
         } catch (\Exception $e) {
@@ -75,7 +77,7 @@ final class Rsvp
         $rsvpQuantity = $event->individual_tickets ? max(1, count($guests)) : 1;
         $rsvpSoldCount = $event->rsvpSoldCount($input->eventDate);
         if ($event->rsvp_limit && ($rsvpSoldCount + $rsvpQuantity) > $event->rsvp_limit) {
-            throw new BusinessException(__('messages.rsvp_full'));
+            throw CheckOutRefusal::because(CheckOutRefused::RSVP_FULL);
         }
 
         // Check for duplicate registration
@@ -88,14 +90,14 @@ final class Rsvp
             ->exists();
 
         if ($duplicate) {
-            throw new BusinessException(__('messages.rsvp_already_registered'));
+            throw CheckOutRefusal::because(CheckOutRefused::RSVP_ALREADY_REGISTERED);
         }
 
         // Check for duplicate guest registrations
         if ($event->individual_tickets && count($guests) > 1) {
             $guestEmails = collect($guests)->pluck('email')->filter()->map(fn ($e) => strtolower(trim($e)));
             if ($guestEmails->count() !== $guestEmails->unique()->count()) {
-                throw new BusinessException(__('messages.duplicate_guest_emails'));
+                throw CheckOutRefusal::because(CheckOutRefused::DUPLICATE_GUEST_EMAILS);
             }
             $duplicateGuests = Sale::where('event_id', $event->id)
                 ->where('event_date', $input->eventDate)
@@ -106,7 +108,7 @@ final class Rsvp
                 ->exists();
 
             if ($duplicateGuests) {
-                throw new BusinessException(__('messages.rsvp_already_registered'));
+                throw CheckOutRefusal::because(CheckOutRefused::RSVP_ALREADY_REGISTERED);
             }
         }
 

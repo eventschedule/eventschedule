@@ -59,6 +59,8 @@ final class CheckOut
             report($e);
 
             return new CheckOutRefused(CheckOutRefused::ERROR);
+        } catch (CheckOutRefusal $e) {
+            return $e->refusal;
         } catch (BusinessException $e) {
             return new CheckOutRefused(CheckOutRefused::RULE, message: $e->getMessage());
         } catch (\Exception $e) {
@@ -233,7 +235,7 @@ final class CheckOut
             }
 
             if (($counts[$saleTicket->id] ?? 0) !== (int) $saleTicket->quantity) {
-                throw new BusinessException(__('messages.seating_seats_no_longer_held'));
+                throw CheckOutRefusal::because(CheckOutRefused::SEATS_NO_LONGER_HELD);
             }
         }
     }

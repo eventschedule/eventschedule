@@ -8,10 +8,10 @@ use App\Models\Event;
  * Why a checkout or an RSVP did not go through, as a code each door words (docs/REFACTOR_PLAN.md
  * 6.2). The web door words them in TicketCheckoutController::refused().
  *
- * RULE carries the message of a BusinessException thrown inside the order's transaction (stock,
- * the gift card, the sale's date, the seats, a guest list), already in the request's language,
- * because those are thrown from deep inside the pricing and stock helpers. They become codes of
- * their own when a second door needs to word them differently (S2.10).
+ * A refusal decided inside an order's transaction is thrown as a CheckOutRefusal, so the
+ * transaction rolls back, and returned as its value. RULE is what is left: the message of a
+ * BusinessException from outside the ticketing code (the seat services' own, such as an orphaned
+ * seat, which the seat picker's endpoints show too), already in the request's language.
  */
 final readonly class CheckOutRefused
 {
@@ -40,7 +40,32 @@ final readonly class CheckOutRefused
 
     public const SEATING_PAYMENT_LINK_UNSUPPORTED = 'seating_payment_link_unsupported';
 
-    /** A BusinessException from inside the transaction; `message` is its text. */
+    // From inside the transaction (CheckOutRefusal):
+
+    /** The sale's date is not one the event happens on (SaleDate). */
+    public const INVALID_DATE = 'invalid_date';
+
+    public const PASS_CANNOT_COMBINE = 'pass_cannot_combine';
+
+    public const TICKET_NOT_FOUND = 'ticket_not_found';
+
+    /** `params`: max. */
+    public const EXCEEDED_MAX_PER_ORDER = 'exceeded_max_per_order';
+
+    public const GIFT_CARD_INVALID = 'gift_card_invalid';
+
+    public const DUPLICATE_GUEST_EMAILS = 'duplicate_guest_emails';
+
+    /** A guest list that is not one name per ticket. */
+    public const GUESTS_DO_NOT_FIT = 'guests_do_not_fit';
+
+    public const SEATS_NO_LONGER_HELD = 'seats_no_longer_held';
+
+    public const RSVP_FULL = 'rsvp_full';
+
+    public const RSVP_ALREADY_REGISTERED = 'rsvp_already_registered';
+
+    /** A BusinessException from outside the ticketing code; `message` is its text. */
     public const RULE = 'rule';
 
     /** Anything else that failed inside the transaction (reported). */

@@ -2,7 +2,8 @@
 
 namespace App\Services\Ticketing;
 
-use App\Exceptions\BusinessException;
+use App\Actions\Ticketing\CheckOutRefusal;
+use App\Actions\Ticketing\CheckOutRefused;
 use App\Models\Event;
 
 /**
@@ -27,7 +28,7 @@ final class SaleDate
         }
 
         if (! is_string($date) || ! Event::isOccurrenceDate($date) || ! $event->matchesDate($date, $event->scheduleTimezone())) {
-            throw new BusinessException(__('messages.invalid_request'));
+            throw CheckOutRefusal::because(CheckOutRefused::INVALID_DATE);
         }
     }
 }
