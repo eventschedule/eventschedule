@@ -268,8 +268,15 @@
             {{ $role->isRtl() ? '→' : '←' }} {{ __('messages.embed_back_to_calendar') }}
           </a>
           @else
-          <a href="{{ $backUrl }}" class="px-3 py-2 -mx-3 hover:underline hover:text-gray-700 dark:hover:text-gray-200">
-            {{ $role->isRtl() ? '→' : '←' }} {{ $role->customLabel('back_to_schedule') }}
+          {{-- The schedule's logo beside the way back, so the page says whose it is (a customer's
+               note, 2026-11-29: the event page had no mark of the schedule above the fold). The
+               words stay the owner's label; the logo is the same picture the slim bar shows. --}}
+          <a href="{{ $backUrl }}" class="gk-crumb-home px-3 py-2 -mx-3 hover:underline hover:text-gray-700 dark:hover:text-gray-200">
+            <span aria-hidden="true">{{ $role->isRtl() ? '→' : '←' }}</span>
+            @if ($role->profile_image_url)
+            <img class="gk-crumb-logo" src="{{ $role->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" width="28" height="28" alt="">
+            @endif
+            <span>{{ $role->customLabel('back_to_schedule') }}</span>
           </a>
           @endif
           @if (auth()->user() && auth()->user()->canEditEvent($event))
@@ -704,10 +711,16 @@
           $headDt = $event->getStartDateTime($date, true, $event->scheduleTimezone());
           $headHasTime = strlen((string) $event->starts_at) > 10;
           $headYear = $headDt->year !== \Carbon\Carbon::now($event->scheduleTimezone())->year;
+          // What Share gives: the short link (/{slug}) when it can only open this event, else the
+          // page's own address (EventShareLink says when). A reader's ?lang= rides along.
+          $shareUrl = $embedEvent ? null : \App\Services\Events\EventShareLink::for($event, $role);
+          if ($shareUrl && is_string(request()->query('lang')) && array_key_exists(request()->query('lang'), config('app.supported_languages'))) {
+              $shareUrl .= '?lang='.request()->query('lang');
+          }
         @endphp
         <div class="gk-ev-head">
         <p class="gk-dateline" data-event-dateline>
-          <span>{{ $headDt->translatedFormat('l') }}</span><span class="gk-dateline-dot" aria-hidden="true">·</span><span>{{ $headDt->translatedFormat($headYear ? 'M j, Y' : 'M j') }}</span>@if ($headHasTime)<span class="gk-dateline-dot" aria-hidden="true">·</span><bdi dir="ltr">{{ $headDt->format(get_use_24_hour_time($role) ? 'H:i' : 'g:i A') }}</bdi>@endif
+          <span>{{ $headDt->translatedFormat('l') }}</span><span class="gk-dateline-dot" aria-hidden="true">·</span><span>{{ \App\Utils\DateUtils::short($headDt, $headYear ? 'yMMMd' : 'MMMd', $headYear ? 'M j, Y' : 'M j') }}</span>@if ($headHasTime)<span class="gk-dateline-dot" aria-hidden="true">·</span><bdi dir="ltr">{{ $headDt->format(get_use_24_hour_time($role) ? 'H:i' : 'g:i A') }}</bdi>@endif
         </p>
         {{-- Event title --}}
         <h1
@@ -1332,13 +1345,14 @@
         <button type="button"
                 id="gp-event-share"
                 data-share-title="{{ $eventName }}"
+                @if ($shareUrl) data-share-url="{{ $shareUrl }}" @endif
                 @click="
                   if (shareState !== 'idle') return;
                   if (navigator.share) {
                     shareState = 'sharing';
-                    navigator.share({ title: $event.currentTarget.dataset.shareTitle, url: window.location.href }).catch(function(){}).finally(() => shareState = 'idle');
+                    navigator.share({ title: $event.currentTarget.dataset.shareTitle, url: $event.currentTarget.dataset.shareUrl || window.location.href }).catch(function(){}).finally(() => shareState = 'idle');
                   } else {
-                    navigator.clipboard.writeText(window.location.href);
+                    navigator.clipboard.writeText($event.currentTarget.dataset.shareUrl || window.location.href);
                     shareState = 'copied';
                     setTimeout(() => shareState = 'idle', 2000);
                   }
@@ -2844,14 +2858,15 @@
       @if (!$event->is_draft)
       <button type="button"
               data-share-title="{{ $eventName }}"
+              @if ($shareUrl) data-share-url="{{ $shareUrl }}" @endif
               aria-label="{{ __('messages.share') }}"
               @click="
                 if (shareState !== 'idle') return;
                 if (navigator.share) {
                   shareState = 'sharing';
-                  navigator.share({ title: $event.currentTarget.dataset.shareTitle, url: window.location.href }).catch(function(){}).finally(() => shareState = 'idle');
+                  navigator.share({ title: $event.currentTarget.dataset.shareTitle, url: $event.currentTarget.dataset.shareUrl || window.location.href }).catch(function(){}).finally(() => shareState = 'idle');
                 } else {
-                  navigator.clipboard.writeText(window.location.href);
+                  navigator.clipboard.writeText($event.currentTarget.dataset.shareUrl || window.location.href);
                   shareState = 'copied';
                   setTimeout(() => shareState = 'idle', 2000);
                 }

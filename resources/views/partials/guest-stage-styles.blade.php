@@ -89,6 +89,8 @@
     .gk-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; font-size: .9375rem; color: var(--gk-ink-3); }
     .gk-crumbs a { color: inherit; text-decoration: none; }
     .gk-crumbs a:hover { color: var(--gk-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .gk-crumb-home { display: inline-flex; align-items: center; gap: .5rem; }
+    .gk-crumb-logo { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 22%; object-fit: cover; }
 
     {{-- The facts in one row: when, where, what it costs. Each a small label over its value, the
          row between two hairlines. The label is the cell's data-label, drawn here. --}}
@@ -146,6 +148,14 @@
     .gk-stage .gk-dayhead { width: auto; margin: 0 0 .875rem; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
     .gk-stage .gk-dayhead-title { font-size: 1.0625rem; font-weight: 650; }
     .gk-stage .gk-dayhead-word { font-size: 1.0625rem; font-weight: 650; letter-spacing: 0; text-transform: none; }
+    {{-- The event page's Events list (event/partials/more-events): its day was smaller than the
+         names under it, so the days ran together (a customer's note, 2026-11-29). The day is a
+         heading over its cards, and Today / Tomorrow is a pill in the button's own pair (fill and
+         the label GuestTheme made for it), so it reads on any accent. The schedule's own list
+         (.gk-days) gives its day a column of its own and is left as it is. --}}
+    .gk-stage .gk-up .gk-dayhead { align-items: center; gap: .625rem; margin-bottom: 1rem; }
+    .gk-stage .gk-up .gk-dayhead-title { font-size: 1.375rem; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+    .gk-stage .gk-up .gk-dayhead-word { display: inline-flex; align-items: center; padding: .25rem .75rem; border-radius: 999px; background: var(--es-accent); color: var(--es-accent-text); font-size: .875rem; font-weight: 750; line-height: 1.25; }
     .gk-stage :where(.gk-up) .gk-day { padding-inline: 0; }
     .gk-stage .gk-up .gk-rows { grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 1rem; }
     .gk-stage .gk-row-item { border: 1px solid var(--gk-card-edge); border-radius: 1.25rem; background: var(--gk-stage-raised); box-shadow: none; transition: background-color var(--gk-swap); }
