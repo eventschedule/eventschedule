@@ -77,9 +77,9 @@ use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\PromoterLinks;
 use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\ScheduleTransferService;
 use App\Services\SmsService;
-use App\Services\Stay22Service;
 use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
@@ -5868,170 +5868,11 @@ class RoleController extends Controller
 
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        // Demo mode restrictions - prevent changes to sensitive settings
-        if (is_demo_mode()) {
-            // Remove sensitive fields from the request
-            $request->merge([
-                'language_code' => $role->language_code,
-                'translation_language_code' => $role->translation_language_code,
-                'timezone' => $role->timezone,
-                'new_subdomain' => $role->subdomain,
-                'custom_domain' => $role->custom_domain,
-                'custom_css' => $role->custom_css,
-                'google_calendar_id' => RoleUser::where('role_id', $role->id)->where('user_id', $role->user_id)->first()?->google_calendar_id,
-                'sync_direction' => $role->sync_direction,
-                'caldav_sync_direction' => $role->caldav_sync_direction,
-                'email_settings' => null,
-                // Adding a source rewrites thousands of event links, which is exactly the
-                // kind of change demo mode exists to prevent.
-                'source_schedules_submitted' => 0,
-            ]);
-            // Remove image uploads
-            $request->files->remove('profile_image');
-            $request->files->remove('header_image');
-            $request->files->remove('new_sponsor_logos');
-        }
-
-        // A calendar row posts the direction it was drawn with (role/partials/calendar-publish-
-        // switch). When that is what is posted, the owner left the radios alone, and a direction
-        // that changed since the page was opened (the operator paused reading, a transfer stopped
-        // it) stays as it is: a tab left open must not start reading the calendar again.
-        foreach (['google' => 'sync_direction', 'microsoft' => 'microsoft_sync_direction', 'caldav' => 'caldav_sync_direction'] as $provider => $field) {
-            if ($request->has("{$provider}_direction_rendered") && $request->has($field)
-                && (string) $request->input($field) === (string) $request->input("{$provider}_direction_rendered")
-                && (string) $role->{$field} !== (string) $request->input("{$provider}_direction_rendered")) {
-                $request->merge([$field => $role->{$field}]);
-            }
-        }
-
-        // Guard custom_css behind Pro plan
-        if (! $role->isPro()) {
-            $request->merge(['custom_css' => $role->custom_css]);
-        }
-
-        // Custom fields and custom labels are Pro too, and each is rebuilt by its own block
-        // below, which runs on Pro when the list was on the page (it posts a marker beside
-        // itself). Both columns are fillable, so anywhere that block does not run - another plan,
-        // or a post without the marker - the posted array used to be kept exactly as it came.
-        if (! $role->isPro() || ! $request->has('event_custom_fields_submitted')) {
-            $request->merge(['event_custom_fields' => $role->event_custom_fields]);
-        }
-        if (! $role->isPro() || ! $request->has('custom_labels_submitted')) {
-            $request->merge(['custom_labels' => $role->custom_labels]);
-        }
-        // The same for the two other lists a block below tidies only when its marker says the list
-        // was on the page: without the marker the posted array was filled in and kept as it came.
-        if (! $request->boolean('approved_subdomains_submitted')) {
-            $request->merge(['approved_subdomains' => $role->approved_subdomains]);
-        }
-        if (! $request->boolean('event_categories_submitted')) {
-            $request->merge(['event_categories' => $role->event_categories]);
-        }
-
-        // The CalDAV connection belongs to the owner (CalDAVController refuses anyone else), and
-        // so does the direction it syncs in: the radios are on the page for every member.
-        // The same goes for what a deleted calendar event does here ("delete it too" removes
-        // events), which sits beside those radios.
+        // The CalDAV connection, the direction it syncs in and what a deleted calendar event does
+        // are the owner's: ScheduleSaveGuard holds them for anyone else, with the rest of what this
+        // save may not change.
         $isOwner = (int) auth()->id() === (int) $role->user_id;
-        if (! $isOwner) {
-            $request->merge([
-                'caldav_sync_direction' => $role->caldav_sync_direction,
-                'calendar_delete_action' => $role->calendar_delete_action,
-            ]);
-        }
-
-        // A curator schedule's page has no "default curator schedules", and the block further
-        // down that checks the posted ids is skipped for one: without this they were stored as
-        // posted, and new events were added to whatever they named.
-        if ($role->isCurator()) {
-            $request->merge(['default_curator_ids' => $role->default_curator_ids]);
-        }
-
-        // sponsor_logos is fillable, but no form posts it on any plan: the sponsor block at the end
-        // of this method rebuilds it from existing_sponsors, and deletes every logo the rebuilt list
-        // drops from the stored one. A posted sponsor_logos was filled and saved before that block
-        // ran, so it became the stored list, and any filename in it - another schedule's logo - was
-        // deleted as an orphan.
-        $request->merge(['sponsor_logos' => $role->sponsor_logos]);
-
-        // Guard sponsor logos behind Pro plan
-        if (! $role->isPro()) {
-            $request->merge([
-                'sponsor_background_color' => $role->sponsor_background_color,
-            ]);
-            $request->files->remove('new_sponsor_logos');
-        }
-
-        // Guard feedback settings behind Pro plan
-        if (! $role->isPro()) {
-            $request->merge([
-                'feedback_enabled' => $role->feedback_enabled,
-                'feedback_delay_hours' => $role->feedback_delay_hours,
-                'feedback_public' => $role->feedback_public,
-            ]);
-        }
-
-        // Guard carpool_enabled behind Pro plan
-        if (! $role->isPro()) {
-            $request->merge(['carpool_enabled' => $role->carpool_enabled]);
-        }
-
-        // Guard the Stay22 fields behind the instance-level switch. The fields are only
-        // rendered when the operator has enabled the integration, and the save below is
-        // fill($request->all()) rather than validated(), so without this a hand-crafted POST
-        // could store them on an install that never opted in. Restoring the stored values
-        // (rather than nulling them) means an owner's choice survives an operator toggling
-        // the integration off and back on.
-        if (! Stay22Service::isEnabled()) {
-            $request->merge([
-                'stay22_enabled' => $role->stay22_enabled,
-                'stay22_aid' => $role->stay22_aid,
-            ]);
-        }
-
-        // Normalize gift card denominations (unique, positive, sorted). The marker says the list
-        // was on the page: with every amount taken off nothing else is posted, and the stored
-        // list used to stay as it was while the page showed it empty.
-        if ($request->has('gift_card_amounts') || $request->boolean('gift_card_amounts_submitted')) {
-            $request->merge([
-                'gift_card_amounts' => collect($request->input('gift_card_amounts', []))
-                    ->map(fn ($amount) => round((float) $amount, 2))
-                    ->filter(fn ($amount) => $amount > 0)
-                    ->unique()
-                    ->sort()
-                    ->values()
-                    ->all(),
-            ]);
-        }
-
-        // Guard gift card settings behind Pro plan
-        if (! $role->isPro()) {
-            $request->merge([
-                'gift_cards_enabled' => $role->gift_cards_enabled,
-                'gift_card_amounts' => $role->gift_card_amounts,
-                'gift_card_currency_code' => $role->gift_card_currency_code,
-                'gift_card_valid_days' => $role->gift_card_valid_days,
-                'gift_card_payment_method' => $role->gift_card_payment_method,
-            ]);
-        }
-
-        // Guard banner behind Pro plan
-        if (! $role->isPro()) {
-            $request->merge([
-                'banner_enabled' => $role->banner_enabled,
-                'banner_on_event_pages' => $role->banner_on_event_pages,
-                'banner_message' => $role->banner_message,
-                'banner_message_en' => $role->banner_message_en,
-            ]);
-        }
-
-        // Guard custom_domain behind Enterprise plan
-        if (! $role->isEnterprise()) {
-            $request->merge([
-                'custom_domain' => $role->custom_domain,
-                'custom_domain_mode' => $role->custom_domain_mode,
-            ]);
-        }
+        ScheduleSaveGuard::apply($request, $role, $isOwner);
 
         // Track custom domain changes for DO API
         $oldCustomDomain = $role->custom_domain;
@@ -6043,7 +5884,7 @@ class RoleController extends Controller
 
         // Asked here, before the calendar blocks below, which save as they go: a refusal after
         // them would leave a half-saved form behind.
-        if (self::mailServerMovedWithoutPassword($existingSettings, (array) $request->input('email_settings', []))) {
+        if (ScheduleSaveGuard::mailServerMovedWithoutPassword($existingSettings, (array) $request->input('email_settings', []))) {
             return redirect()->back()->withInput()->withErrors(['email_settings.password' => __('messages.email_settings_password_again')]);
         }
 
@@ -9710,33 +9551,6 @@ class RoleController extends Controller
      * Send test email to verify SMTP credentials
      */
     /**
-     * The stored mail password belongs to the server it was typed for. A save or a test that names
-     * another server, port, sign-in name or encryption while leaving the password as the masked
-     * placeholder (or leaving it out) would send that password to wherever the new values point,
-     * and every member who may edit the schedule can post this form.
-     */
-    private static function mailServerMovedWithoutPassword(array $stored, array $submitted): bool
-    {
-        if (empty($stored['password'])) {
-            return false;
-        }
-
-        $typed = trim((string) ($submitted['password'] ?? ''));
-
-        if ($typed !== '' && $typed !== str_repeat('•', 10)) {
-            return false;
-        }
-
-        foreach (['host', 'port', 'username', 'encryption'] as $key) {
-            if (array_key_exists($key, $submitted) && (string) $submitted[$key] !== (string) ($stored[$key] ?? '')) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * The ticket reminder as this schedule's guests will get it (Tickets > Reminders), drawn for its
      * next event with the editor's own name in it. Nothing is sent and nothing is stored: the sale is
      * a model that is never saved.
@@ -9821,7 +9635,7 @@ class RoleController extends Controller
                 $submittedSettings['port'] = (int) $submittedSettings['port'];
             }
 
-            if (self::mailServerMovedWithoutPassword($existingSettings, $submittedSettings)) {
+            if (ScheduleSaveGuard::mailServerMovedWithoutPassword($existingSettings, $submittedSettings)) {
                 return response()->json(['error' => __('messages.email_settings_password_again')], 422);
             }
 
