@@ -263,11 +263,24 @@ abstract class TestCase extends BaseTestCase
      */
     public static int $schemaBuilds = 0;
 
+    public static function strictHttp(): bool
+    {
+        return (string) ($_SERVER['TEST_STRICT_HTTP'] ?? $_ENV['TEST_STRICT_HTTP'] ?? getenv('TEST_STRICT_HTTP') ?: '') === '1';
+    }
+
     protected function refreshApplication(): void
     {
         parent::refreshApplication();
 
         $this->withoutVite();
+
+        // With TEST_STRICT_HTTP=1 every outgoing request a test has not faked fails it, the way the
+        // Ap*PagesTest files already ask for (docs/REFACTOR_PLAN.md, S0.8). Here and not in setUp()
+        // because the Http factory belongs to one container. Off by default until a whole run with
+        // it on has shown which tests still reach out; StrictHttpTest holds the switch.
+        if (self::strictHttp()) {
+            \Illuminate\Support\Facades\Http::preventStrayRequests();
+        }
 
         // Here and not in setUp(): a test that rebuilds the app mid-body (ForcesEnvironment) gets a
         // new event dispatcher, and a listener on the old one would hear nothing after that.
