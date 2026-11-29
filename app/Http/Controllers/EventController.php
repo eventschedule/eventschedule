@@ -128,7 +128,7 @@ class EventController extends Controller
             dismissFeedItem: true,
         ));
 
-        if ($result === DeleteEventOutcome::BookingCancelled) {
+        if ($result instanceof DeleteEventOutcome && $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {
             return redirect(route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'appointments']))
                 ->with('message', __('messages.appointments_cancelled_message'));
         }

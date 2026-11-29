@@ -56,7 +56,8 @@ class DeleteEventTest extends TestCase
 
         $result = app(DeleteEvent::class)->handle($this->input($event));
 
-        $this->assertSame(DeleteEventOutcome::Deleted, $result);
+        $this->assertInstanceOf(DeleteEventOutcome::class, $result);
+        $this->assertSame(DeleteEventOutcome::DELETED, $result->kind);
         $this->assertNull(Event::find($event->id));
         $this->assertSame($this->owner->id, AuditLog::where('action', AuditService::EVENT_DELETE)->where('model_id', $event->id)->sole()->user_id);
     }
@@ -72,7 +73,7 @@ class DeleteEventTest extends TestCase
         $this->assertSame(DeleteEventRefused::IS_BOOKING, $refused->code);
         $this->assertSame('unpaid', $sale->fresh()->status);
 
-        $this->assertSame(DeleteEventOutcome::BookingCancelled, app(DeleteEvent::class)->handle($this->input($event)));
+        $this->assertSame(DeleteEventOutcome::BOOKING_CANCELLED, app(DeleteEvent::class)->handle($this->input($event))->kind);
         $this->assertSame('cancelled', $sale->fresh()->status);
         $this->assertNotNull(Event::find($event->id));
         $this->assertSame(1, AuditLog::where('action', AuditService::EVENT_CANCEL)->where('model_id', $event->id)->count());

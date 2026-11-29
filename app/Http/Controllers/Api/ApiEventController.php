@@ -1393,7 +1393,7 @@ class ApiEventController extends Controller
             dismissFeedItem: true,
         ));
 
-        if ($result === DeleteEventOutcome::BookingCancelled) {
+        if ($result instanceof DeleteEventOutcome && $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {
             return response()->json(['message' => 'Appointment cancelled']);
         }
 

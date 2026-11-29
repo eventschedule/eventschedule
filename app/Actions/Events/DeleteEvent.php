@@ -50,7 +50,7 @@ final class DeleteEvent
                 $this->auditCancel($input);
             }
 
-            return DeleteEventOutcome::BookingCancelled;
+            return new DeleteEventOutcome(DeleteEventOutcome::BOOKING_CANCELLED);
         }
 
         if ($event->sales()->exists()) {
@@ -63,7 +63,7 @@ final class DeleteEvent
 
         $this->lifecycle->delete($event, $input->actorUserId);
 
-        return DeleteEventOutcome::Deleted;
+        return new DeleteEventOutcome(DeleteEventOutcome::DELETED);
     }
 
     private function auditCancel(DeleteEventInput $input): void
