@@ -408,7 +408,7 @@ document.addEventListener('click', function (e) {
 @endif
 
 {{-- No events at all: the question the first-event form asks, where they can be brought in from
-     (RoleController::viewAdmin(), $showImportOptions). The calendar's own Add Event below is the
+     (RoleController::loadImportOptions(), $showImportOptions). The calendar's own Add Event below is the
      way by hand. It goes with the first event. --}}
 @if (! empty($showImportOptions))
 <x-import-options :role="$role" variant="schedule" />

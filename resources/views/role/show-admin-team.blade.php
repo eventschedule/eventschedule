@@ -1,6 +1,6 @@
 @php
     $isOwner = auth()->user()->id == $role->user_id;
-    // Set by RoleController::viewAdmin, owner-only. An admin can manage members but
+    // Set by RoleController::loadOpenTransfer(), owner-only. An admin can manage members but
     // cannot give the schedule away.
     $openTransfer = $openTransfer ?? null;
     $teamSortBy = $sortBy ?? '';

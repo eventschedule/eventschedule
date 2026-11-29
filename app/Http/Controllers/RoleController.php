@@ -3912,43 +3912,10 @@ class RoleController extends Controller
             return redirect()->route('home')->with('error', __('messages.enterprise_required_for_team_access'));
         }
 
-        $teamSortBy = '';
-        $teamSortDir = 'asc';
-        $membersQuery = $role->members();
-        if ($tab == 'team') {
-            $teamSortBy = request()->get('sort_by', '');
-            $teamSortDir = strtolower(request()->get('sort_dir', 'asc')) === 'desc' ? 'desc' : 'asc';
-            $allowedTeamSortColumns = ['name', 'email'];
-            if (! in_array($teamSortBy, $allowedTeamSortColumns)) {
-                $teamSortBy = '';
-            }
-            if ($teamSortBy) {
-                $membersQuery->orderBy($teamSortBy, $teamSortDir);
-            }
-        }
-        $members = $membersQuery->get();
-        // accountOnlyFollowers(), not followers(): a confirmed subscriber now also holds a follower
-        // pivot, so the raw relation would list them in both audience tables and count them twice
-        // in the tab strip below (count($followers) + $subscribersCount).
-        $followers = $role->accountOnlyFollowers()->get();
-        $followersWithRoles = [];
-        // Populated only on the followers tab; compact() below runs for every tab.
-        $subscribers = null;
-        $subscriberStats = null;
-        $subscriberAccountEmails = [];
+        ['teamSortBy' => $teamSortBy, 'teamSortDir' => $teamSortDir, 'members' => $members] = $this->loadTeamMembers($role, $tab);
+        ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount] = $this->loadAudience($role);
 
-        // Counted on EVERY tab, not just the followers one, because the tab strip needs it twice:
-        // once to label the tab and once to decide whether to render the link at all. The link is
-        // otherwise hosted-only, which stranded selfhost - the subscribe panel has no hosted gate,
-        // so a selfhoster could collect an audience into a tab they could only reach by hand-typing
-        // ?tab=followers. The tab CONTENT was never gated; only the way in was.
-        $subscribersCount = RoleSubscriber::where('role_id', $role->id)->count();
-
-        // The pending-handover panel replaces the Transfer button on the Team tab. Owner
-        // only: an admin can manage members but cannot give the schedule away.
-        $openTransfer = $tab == 'team' && auth()->user()->id == $role->user_id
-            ? $role->openTransfer()
-            : null;
+        ['openTransfer' => $openTransfer] = $this->loadOpenTransfer($role, $tab);
 
         $events = collect();
         $eventTemplates = collect();
@@ -3968,30 +3935,7 @@ class RoleController extends Controller
         $appointmentHosts = null;
         $currencies = [];
 
-        // sales + appointmentType are read by the appointment branch of show-admin-requests;
-        // creatorRole by the localStartsAt() on each row.
-        $requests = Event::with(['roles', 'sales', 'appointmentType', 'creatorRole'])
-            ->where(function ($query) use ($role) {
-                $query->whereHas('roles', function ($query) use ($role) {
-                    $query->where('role_id', $role->id)
-                        ->whereNull('is_accepted');
-                });
-            })
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        // Appointment bookings still awaiting a decision. Derived from $requests - which is already
-        // loaded with its sales - so the tab badge costs no extra query and cannot disagree with the
-        // count on the Bookings > Pending filter.
-        //
-        // Appointments are available on every plan (the free plan carries one type), so the badge is
-        // never suppressed: whatever it counts, the owner can act on.
-        $pendingBookingCount = collect($requests)
-            ->filter(fn ($event) => $event->appointment_type_id
-                && ! $event->is_cancelled
-                && $event->sales->contains(fn ($sale) => ! $sale->is_deleted
-                    && ! in_array($sale->status, ['cancelled', 'refunded', 'expired'], true)))
-            ->count();
+        ['requests' => $requests, 'pendingBookingCount' => $pendingBookingCount] = $this->loadRequests($role);
 
         if ($tab == 'requests' && ! count($requests)) {
             return redirect(route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'schedule']));
@@ -4008,161 +3952,16 @@ class RoleController extends Controller
             return redirect(route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'schedule']));
         }
 
-        // The Vendor map tab's count: the vendors waiting for an answer, on a venue that has a map.
-        $vendorMapWaiting = null;
-        if ($role->isVenue()) {
-            $vendorMapId = VendorMap::where('role_id', $role->id)->value('id');
-            if ($vendorMapId) {
-                $vendorMapWaiting = VendorMapOccupant::where('vendor_map_id', $vendorMapId)->where('status', 'pending')->count();
-            }
-        }
+        ['vendorMapWaiting' => $vendorMapWaiting] = $this->loadVendorMapWaiting($role);
 
         if ($tab == 'schedule' || $tab == 'availability') {
-            // The schedule's timezone bounds the query because the schedule's timezone renders it.
-            $timezone = $role->timezone ?: config('app.timezone');
-
-            // Calculate calendar grid start (including overflow days from previous month)
-            $firstDayOfWeek = $role->first_day_of_week ?? 0;
-            $startOfGrid = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->startOfMonth()->startOfWeek($firstDayOfWeek);
-            $startOfGridUtc = $startOfGrid->copy()->setTimezone('UTC');
-            $endOfGridUtc = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->endOfMonth()->endOfWeek(($firstDayOfWeek + 6) % 7)->addDays(2)->setTimezone('UTC');
-
-            if ($tab == 'schedule') {
-                if ($role->isCurator()) {
-                    $events = Event::with('roles')
-                        ->inMonth($startOfGridUtc, $endOfGridUtc)
-                        ->whereIn('id', function ($query) use ($role) {
-                            $query->select('event_id')
-                                ->from('event_role')
-                                ->where('role_id', $role->id)
-                                ->where('is_accepted', true);
-                        })
-                        ->orderBy('starts_at')
-                        ->get();
-                } else {
-                    $events = Event::with('roles')
-                        ->where(function ($query) use ($role) {
-                            $query->whereHas('roles', function ($query) use ($role) {
-                                $query->where('role_id', $role->id)
-                                    ->where('is_accepted', true);
-                            });
-                        })
-                        ->inMonth($startOfGridUtc, $endOfGridUtc)
-                        ->orderBy('starts_at')
-                        ->get();
-
-                    $unscheduled = Event::with('roles')
-                        ->where(function ($query) use ($role) {
-                            $query->whereHas('roles', function ($query) use ($role) {
-                                $query->where('role_id', $role->id)
-                                    ->where('is_accepted', true);
-                            });
-                        })
-                        ->whereNull('starts_at')
-                        ->orderBy('created_at', 'desc')
-                        ->get();
-
-                    foreach ($members as $member) {
-                        if ($member->pivot->dates_unavailable) {
-                            // For the month, which prints a name as text: the name as it is
-                            // written, and one entry a member (two members can share a name).
-                            $unavailableMembers[] = ['name' => (string) $member->name, 'dates' => (array) json_decode($member->pivot->dates_unavailable)];
-                        }
-                    }
-                }
-
-                // Events will be loaded via Ajax in the calendar partial
-                if (! request()->graphic) {
-                    $events = collect();
-                }
-            } elseif ($tab == 'availability') {
-                $user = $request->user();
-                $roleUser = RoleUser::where('user_id', $user->id)
-                    ->where('role_id', $role->id)
-                    ->first();
-
-                if ($roleUser && $roleUser->dates_unavailable) {
-                    $datesUnavailable = json_decode($roleUser->dates_unavailable);
-                }
-            }
+            ['events' => $events, 'unscheduled' => $unscheduled, 'datesUnavailable' => $datesUnavailable, 'unavailableMembers' => $unavailableMembers] = $this->loadCalendarTab($request, $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers);
         } elseif ($tab == 'followers') {
-            $followerSortBy = request()->get('sort_by', 'pivot_created_at');
-            $followerSortDir = strtolower(request()->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-            $allowedFollowerSortColumns = ['name', 'email', 'pivot_created_at'];
-            if (! in_array($followerSortBy, $allowedFollowerSortColumns)) {
-                $followerSortBy = 'pivot_created_at';
-            }
-
-            $followersWithRoles = $role->accountOnlyFollowers()
-                ->with(['roles' => function ($query) {
-                    $query->wherePivotIn('level', ['owner', 'admin'])
-                        ->where('is_deleted', false)
-                        ->orderBy('role_user.created_at', 'asc')
-                        ->limit(1);
-                }])
-                ->orderBy($followerSortBy, $followerSortDir)
-                ->paginate(10)
-                ->withQueryString();
-
-            // Account-less subscribers. A SECOND paginator with its own page name rather than a
-            // UNION: the two sources have different columns and different sort keys, and the
-            // existing $followersWithRoles paginator keeps 'page'.
-            //
-            // The status column is left-joined from newsletter_unsubscribes, which is the single
-            // suppression list - role_subscribers deliberately has no unsubscribed_at of its own,
-            // because a mirrored flag is a second source of truth that will drift.
-            $subscribers = RoleSubscriber::query()
-                ->where('role_subscribers.role_id', $role->id)
-                ->leftJoin('newsletter_unsubscribes', function ($join) use ($role) {
-                    $join->on('newsletter_unsubscribes.email', '=', 'role_subscribers.email')
-                        ->where('newsletter_unsubscribes.role_id', '=', $role->id);
-                })
-                ->orderByDesc('role_subscribers.created_at')
-                ->select([
-                    'role_subscribers.*',
-                    DB::raw('newsletter_unsubscribes.id is not null as has_unsubscribed'),
-                ])
-                ->paginate(10, ['*'], 'subscribers_page')
-                ->withQueryString();
-
-            // Breakdown for the panel above the table. Owners cannot otherwise answer "how many
-            // people can I actually email?" - the table paginates at 10 and the three states are
-            // only legible as badges. Pending rows are never resolved as recipients, so this
-            // count and the newsletter's recipient count legitimately differ; the panel says so.
-            $suppressed = NewsletterUnsubscribe::where('role_id', $role->id)
-                ->pluck('email')
-                ->map(fn ($email) => strtolower($email))
-                ->all();
-            // Which of the rows on THIS page have an account, for the badge. One query over ten
-            // emails rather than a join, because the two tables have no key in common.
-            $subscriberAccountEmails = User::whereIn(
-                'email',
-                collect($subscribers->items())->pluck('email')->all()
-            )->pluck('email')->map(fn ($email) => strtolower($email))->all();
-
-            $subscriberStats = [
-                'confirmed' => RoleSubscriber::where('role_id', $role->id)
-                    ->whereNotNull('confirmed_at')
-                    ->when($suppressed, fn ($q) => $q->whereNotIn('email', $suppressed))
-                    ->count(),
-                'pending' => RoleSubscriber::where('role_id', $role->id)
-                    ->whereNull('confirmed_at')
-                    ->count(),
-                'unsubscribed' => $suppressed
-                    ? RoleSubscriber::where('role_id', $role->id)
-                        ->whereIn('email', $suppressed)
-                        ->count()
-                    : 0,
-            ];
+            ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats] = $this->loadFollowersTab($role);
         } elseif ($tab == 'templates') {
             $eventTemplates = $role->eventTemplates;
         } elseif ($tab == 'seating') {
-            // A schedule has a handful of plans at most, so seatCount() per row in the view is
-            // cheaper to read than a withCount() carrying the live-section subquery.
-            $seatingPlans = SeatingPlan::where('role_id', $role->id)
-                ->where('is_deleted', false)
-                ->orderBy('name')
-                ->get();
+            ['seatingPlans' => $seatingPlans] = $this->loadSeatingPlans($role);
         } elseif ($tab == 'appointments') {
             [
                 $appointmentTypes,
@@ -4185,26 +3984,9 @@ class RoleController extends Controller
             $sortDir = 'desc';
         }
 
-        $venueDuplicateGroupCount = 0;
-        $timezoneMismatchEvents = collect();
-        if ($tab === 'schedule' && $role->isCurator() && auth()->user()->isEditor($subdomain)) {
-            $venueDuplicateGroupCount = count($this->venueDuplicateGroups($role, auth()->user()->id));
-            $timezoneMismatchEvents = $this->offTimezoneEvents($role, auth()->user()->id);
-        }
+        ['venueDuplicateGroupCount' => $venueDuplicateGroupCount, 'timezoneMismatchEvents' => $timezoneMismatchEvents] = $this->loadCuratorNotices($role, $tab, $subdomain);
 
-        // Federation nudge, on the schedule tab only - this is the page you land on
-        // after creating an event, which is where the prompt is meant to appear. On the
-        // invitation's clock (shouldInvite()): its Not now counts as one of the three asks.
-        $showFederationPrompt = $tab === 'schedule'
-            && app(FederationService::class)->shouldInvite(auth()->user());
-
-        // And once the install has joined, the same moment is when to ask about THIS schedule.
-        // Defined on every tab: compact() below throws on a name that was never set.
-        $federationListingSchedules = collect();
-        if ($tab === 'schedule' && ! $showFederationPrompt) {
-            $federationListingSchedules = app(FederationService::class)
-                ->listingPromptSchedules(auth()->user(), $role);
-        }
+        ['showFederationPrompt' => $showFederationPrompt, 'federationListingSchedules' => $federationListingSchedules] = $this->loadFederationPrompts($role, $tab);
 
         // This page admits viewers, for the calendar and their own days. Every other tab is for
         // the people who run the schedule: followers, bookings and requests hold names, emails and
@@ -4219,92 +4001,13 @@ class RoleController extends Controller
                 ->with('error', __('messages.not_authorized'));
         }
 
-        // On every tab, for the strip: whether there is a Feeds tab to show, and how much on it
-        // is waiting for somebody. One query of at most ten rows; the counts are kept on the feed
-        // by each read. Caught rather than asked about (EventFeed::tablesReady() is a schema
-        // query per page view): an install that has the code and has not migrated has no feeds.
-        $feeds = collect();
-        $feedsCount = 0;
-        $feedsWaiting = 0;
-        try {
-            if ($tab === 'feeds') {
-                $feeds = EventFeed::where('role_id', $role->id)
-                    ->withCount(['items as events_count' => fn ($query) => $query->whereNotNull('event_id')])
-                    ->orderBy('id')
-                    ->get()
-                    // Counted now, on the one tab that lists them: a draft published from the
-                    // event's own form leaves the stored number behind until the next read.
-                    ->each(fn (EventFeed $feed) => $feed->recount());
-                $feedsCount = $feeds->count();
-                $feedsWaiting = (int) ($feeds->sum('waiting_count') + $feeds->sum('decide_count'));
-            } else {
-                $summary = DB::table('event_feeds')->where('role_id', $role->id)
-                    ->selectRaw('COUNT(*) as feeds, COALESCE(SUM(waiting_count + decide_count), 0) as waiting')
-                    ->first();
-                $feedsCount = (int) $summary->feeds;
-                $feedsWaiting = (int) $summary->waiting;
-            }
-        } catch (QueryException $e) {
-            // No table yet.
-        }
+        ['feeds' => $feeds, 'feedsCount' => $feedsCount, 'feedsWaiting' => $feedsWaiting] = $this->loadFeeds($role, $tab);
 
-        // A schedule with no events at all: the Schedule tab asks where they can be brought in from
-        // (<x-import-options variant="schedule">). The calendar loads its events by Ajax, so this
-        // asks the question itself (ImportOptions::scheduleIsEmpty()). Not for a viewer, who cannot
-        // add events; not on a schedule that is not claimed, where adding one is refused
-        // (EventController::create()) and the calendar's own Add Event is hidden; and not on the
-        // redirect that undid an import, whose notice already offers to import again.
-        $showImportOptions = $tab === 'schedule'
-            && ! is_demo_mode()
-            && ! session('import_undone')
-            && $role->isClaimed()
-            && auth()->user()->isEditor($subdomain)
-            && ImportOptions::scheduleIsEmpty($role);
+        ['showImportOptions' => $showImportOptions] = $this->loadImportOptions($role, $tab, $subdomain);
 
-        // The Promoters tab: the schedule's links, what each brought in, and the events a link may
-        // point at (its own coming events with tickets or registration: a link to an event it only lists would earn
-        // nothing, Event::ticketingRole()). Built on that tab alone.
-        $promoters = null;
-        if ($tab === 'promoters') {
-            $promoterLinks = PromoterLink::where('role_id', $role->id)
-                ->orderByRaw('archived_at IS NOT NULL')->orderBy('name')->get();
-            $promoters = [
-                'links' => $promoterLinks,
-                'stats' => PromoterLinks::stats($role, $promoterLinks),
-                'events' => $role->ownEvents()
-                    ->with(['roles', 'creatorRole'])
-                    ->where(fn ($query) => $query->where('events.tickets_enabled', true)->orWhere('events.rsvp_enabled', true))
-                    // A link a visitor can open: never a draft, nor a cancelled event.
-                    ->where('events.is_draft', false)
-                    ->where('events.is_cancelled', false)
-                    ->where(fn ($query) => $query->where('events.starts_at', '>=', now()->subDay())->orWhereNotNull('events.days_of_week'))
-                    ->orderBy('events.starts_at')
-                    ->limit(50)
-                    ->get(),
-            ];
-        }
+        ['promoters' => $promoters] = $this->loadPromotersTab($role, $tab);
 
-        // The Participants tab (booking details, issue #142). In the strip only where there is
-        // somebody to list, as Feeds and Requests are: one query, skipped on the tab itself. A
-        // teacher or a city calendar that never names anyone on an event never sees it.
-        $participantsShown = $tab === 'participants' || ParticipantDirectory::hasAny($role);
-        $participantsTab = null;
-        if ($tab === 'participants') {
-            $participantsEditor = auth()->user()->isEditor($subdomain);
-            $participantsSort = in_array(request('sort'), ['name', 'last'], true) ? request('sort') : 'next';
-            $participantsSearch = is_string(request('q')) ? mb_substr(trim(request('q')), 0, 100) : '';
-            $participantsHidden = request()->boolean('hidden');
-            $soon = ParticipantDirectory::soon($role);
-            $participantsTab = [
-                'editor' => $participantsEditor,
-                'search' => $participantsSearch,
-                'sort' => $participantsSort,
-                'showHidden' => $participantsHidden,
-                'list' => ParticipantDirectory::page($role, $participantsSearch, $participantsSort, max(1, (int) request('page', 1)), $participantsHidden, ! $participantsEditor),
-                'soon' => $soon,
-                'soonItems' => ParticipantDirectory::soonItems($role, $soon, $participantsEditor),
-            ];
-        }
+        ['participantsShown' => $participantsShown, 'participantsTab' => $participantsTab] = $this->loadParticipantsTab($role, $tab, $subdomain);
 
         return view('role/show-admin', compact(
             'participantsShown',
@@ -4350,6 +4053,401 @@ class RoleController extends Controller
             'showImportOptions',
             'vendorMapWaiting',
         ));
+    }
+
+    private function loadTeamMembers(Role $role, $tab): array
+    {
+        $teamSortBy = '';
+        $teamSortDir = 'asc';
+        $membersQuery = $role->members();
+        if ($tab == 'team') {
+            $teamSortBy = request()->get('sort_by', '');
+            $teamSortDir = strtolower(request()->get('sort_dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+            $allowedTeamSortColumns = ['name', 'email'];
+            if (! in_array($teamSortBy, $allowedTeamSortColumns)) {
+                $teamSortBy = '';
+            }
+            if ($teamSortBy) {
+                $membersQuery->orderBy($teamSortBy, $teamSortDir);
+            }
+        }
+        $members = $membersQuery->get();
+
+        return ['teamSortBy' => $teamSortBy, 'teamSortDir' => $teamSortDir, 'members' => $members];
+    }
+
+    private function loadAudience(Role $role): array
+    {
+        // accountOnlyFollowers(), not followers(): a confirmed subscriber now also holds a follower
+        // pivot, so the raw relation would list them in both audience tables and count them twice
+        // in the tab strip below (count($followers) + $subscribersCount).
+        $followers = $role->accountOnlyFollowers()->get();
+        $followersWithRoles = [];
+        // Populated only on the followers tab; compact() below runs for every tab.
+        $subscribers = null;
+        $subscriberStats = null;
+        $subscriberAccountEmails = [];
+
+        // Counted on EVERY tab, not just the followers one, because the tab strip needs it twice:
+        // once to label the tab and once to decide whether to render the link at all. The link is
+        // otherwise hosted-only, which stranded selfhost - the subscribe panel has no hosted gate,
+        // so a selfhoster could collect an audience into a tab they could only reach by hand-typing
+        // ?tab=followers. The tab CONTENT was never gated; only the way in was.
+        $subscribersCount = RoleSubscriber::where('role_id', $role->id)->count();
+
+        return ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount];
+    }
+
+    private function loadOpenTransfer(Role $role, $tab): array
+    {
+        // The pending-handover panel replaces the Transfer button on the Team tab. Owner
+        // only: an admin can manage members but cannot give the schedule away.
+        $openTransfer = $tab == 'team' && auth()->user()->id == $role->user_id
+            ? $role->openTransfer()
+            : null;
+
+        return ['openTransfer' => $openTransfer];
+    }
+
+    private function loadRequests(Role $role): array
+    {
+        // sales + appointmentType are read by the appointment branch of show-admin-requests;
+        // creatorRole by the localStartsAt() on each row.
+        $requests = Event::with(['roles', 'sales', 'appointmentType', 'creatorRole'])
+            ->where(function ($query) use ($role) {
+                $query->whereHas('roles', function ($query) use ($role) {
+                    $query->where('role_id', $role->id)
+                        ->whereNull('is_accepted');
+                });
+            })
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        // Appointment bookings still awaiting a decision. Derived from $requests - which is already
+        // loaded with its sales - so the tab badge costs no extra query and cannot disagree with the
+        // count on the Bookings > Pending filter.
+        //
+        // Appointments are available on every plan (the free plan carries one type), so the badge is
+        // never suppressed: whatever it counts, the owner can act on.
+        $pendingBookingCount = collect($requests)
+            ->filter(fn ($event) => $event->appointment_type_id
+                && ! $event->is_cancelled
+                && $event->sales->contains(fn ($sale) => ! $sale->is_deleted
+                    && ! in_array($sale->status, ['cancelled', 'refunded', 'expired'], true)))
+            ->count();
+
+        return ['requests' => $requests, 'pendingBookingCount' => $pendingBookingCount];
+    }
+
+    private function loadVendorMapWaiting(Role $role): array
+    {
+        // The Vendor map tab's count: the vendors waiting for an answer, on a venue that has a map.
+        $vendorMapWaiting = null;
+        if ($role->isVenue()) {
+            $vendorMapId = VendorMap::where('role_id', $role->id)->value('id');
+            if ($vendorMapId) {
+                $vendorMapWaiting = VendorMapOccupant::where('vendor_map_id', $vendorMapId)->where('status', 'pending')->count();
+            }
+        }
+
+        return ['vendorMapWaiting' => $vendorMapWaiting];
+    }
+
+    private function loadCalendarTab(Request $request, Role $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers): array
+    {
+        // The schedule's timezone bounds the query because the schedule's timezone renders it.
+        $timezone = $role->timezone ?: config('app.timezone');
+
+        // Calculate calendar grid start (including overflow days from previous month)
+        $firstDayOfWeek = $role->first_day_of_week ?? 0;
+        $startOfGrid = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->startOfMonth()->startOfWeek($firstDayOfWeek);
+        $startOfGridUtc = $startOfGrid->copy()->setTimezone('UTC');
+        $endOfGridUtc = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->endOfMonth()->endOfWeek(($firstDayOfWeek + 6) % 7)->addDays(2)->setTimezone('UTC');
+
+        if ($tab == 'schedule') {
+            if ($role->isCurator()) {
+                $events = Event::with('roles')
+                    ->inMonth($startOfGridUtc, $endOfGridUtc)
+                    ->whereIn('id', function ($query) use ($role) {
+                        $query->select('event_id')
+                            ->from('event_role')
+                            ->where('role_id', $role->id)
+                            ->where('is_accepted', true);
+                    })
+                    ->orderBy('starts_at')
+                    ->get();
+            } else {
+                $events = Event::with('roles')
+                    ->where(function ($query) use ($role) {
+                        $query->whereHas('roles', function ($query) use ($role) {
+                            $query->where('role_id', $role->id)
+                                ->where('is_accepted', true);
+                        });
+                    })
+                    ->inMonth($startOfGridUtc, $endOfGridUtc)
+                    ->orderBy('starts_at')
+                    ->get();
+
+                $unscheduled = Event::with('roles')
+                    ->where(function ($query) use ($role) {
+                        $query->whereHas('roles', function ($query) use ($role) {
+                            $query->where('role_id', $role->id)
+                                ->where('is_accepted', true);
+                        });
+                    })
+                    ->whereNull('starts_at')
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+
+                foreach ($members as $member) {
+                    if ($member->pivot->dates_unavailable) {
+                        // For the month, which prints a name as text: the name as it is
+                        // written, and one entry a member (two members can share a name).
+                        $unavailableMembers[] = ['name' => (string) $member->name, 'dates' => (array) json_decode($member->pivot->dates_unavailable)];
+                    }
+                }
+            }
+
+            // Events will be loaded via Ajax in the calendar partial
+            if (! request()->graphic) {
+                $events = collect();
+            }
+        } elseif ($tab == 'availability') {
+            $user = $request->user();
+            $roleUser = RoleUser::where('user_id', $user->id)
+                ->where('role_id', $role->id)
+                ->first();
+
+            if ($roleUser && $roleUser->dates_unavailable) {
+                $datesUnavailable = json_decode($roleUser->dates_unavailable);
+            }
+        }
+
+        return ['events' => $events, 'unscheduled' => $unscheduled, 'datesUnavailable' => $datesUnavailable, 'unavailableMembers' => $unavailableMembers];
+    }
+
+    private function loadFollowersTab(Role $role): array
+    {
+        $followerSortBy = request()->get('sort_by', 'pivot_created_at');
+        $followerSortDir = strtolower(request()->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $allowedFollowerSortColumns = ['name', 'email', 'pivot_created_at'];
+        if (! in_array($followerSortBy, $allowedFollowerSortColumns)) {
+            $followerSortBy = 'pivot_created_at';
+        }
+
+        $followersWithRoles = $role->accountOnlyFollowers()
+            ->with(['roles' => function ($query) {
+                $query->wherePivotIn('level', ['owner', 'admin'])
+                    ->where('is_deleted', false)
+                    ->orderBy('role_user.created_at', 'asc')
+                    ->limit(1);
+            }])
+            ->orderBy($followerSortBy, $followerSortDir)
+            ->paginate(10)
+            ->withQueryString();
+
+        // Account-less subscribers. A SECOND paginator with its own page name rather than a
+        // UNION: the two sources have different columns and different sort keys, and the
+        // existing $followersWithRoles paginator keeps 'page'.
+        //
+        // The status column is left-joined from newsletter_unsubscribes, which is the single
+        // suppression list - role_subscribers deliberately has no unsubscribed_at of its own,
+        // because a mirrored flag is a second source of truth that will drift.
+        $subscribers = RoleSubscriber::query()
+            ->where('role_subscribers.role_id', $role->id)
+            ->leftJoin('newsletter_unsubscribes', function ($join) use ($role) {
+                $join->on('newsletter_unsubscribes.email', '=', 'role_subscribers.email')
+                    ->where('newsletter_unsubscribes.role_id', '=', $role->id);
+            })
+            ->orderByDesc('role_subscribers.created_at')
+            ->select([
+                'role_subscribers.*',
+                DB::raw('newsletter_unsubscribes.id is not null as has_unsubscribed'),
+            ])
+            ->paginate(10, ['*'], 'subscribers_page')
+            ->withQueryString();
+
+        // Breakdown for the panel above the table. Owners cannot otherwise answer "how many
+        // people can I actually email?" - the table paginates at 10 and the three states are
+        // only legible as badges. Pending rows are never resolved as recipients, so this
+        // count and the newsletter's recipient count legitimately differ; the panel says so.
+        $suppressed = NewsletterUnsubscribe::where('role_id', $role->id)
+            ->pluck('email')
+            ->map(fn ($email) => strtolower($email))
+            ->all();
+        // Which of the rows on THIS page have an account, for the badge. One query over ten
+        // emails rather than a join, because the two tables have no key in common.
+        $subscriberAccountEmails = User::whereIn(
+            'email',
+            collect($subscribers->items())->pluck('email')->all()
+        )->pluck('email')->map(fn ($email) => strtolower($email))->all();
+
+        $subscriberStats = [
+            'confirmed' => RoleSubscriber::where('role_id', $role->id)
+                ->whereNotNull('confirmed_at')
+                ->when($suppressed, fn ($q) => $q->whereNotIn('email', $suppressed))
+                ->count(),
+            'pending' => RoleSubscriber::where('role_id', $role->id)
+                ->whereNull('confirmed_at')
+                ->count(),
+            'unsubscribed' => $suppressed
+                ? RoleSubscriber::where('role_id', $role->id)
+                    ->whereIn('email', $suppressed)
+                    ->count()
+                : 0,
+        ];
+
+        return ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats];
+    }
+
+    private function loadSeatingPlans(Role $role): array
+    {
+        // A schedule has a handful of plans at most, so seatCount() per row in the view is
+        // cheaper to read than a withCount() carrying the live-section subquery.
+        $seatingPlans = SeatingPlan::where('role_id', $role->id)
+            ->where('is_deleted', false)
+            ->orderBy('name')
+            ->get();
+
+        return ['seatingPlans' => $seatingPlans];
+    }
+
+    private function loadCuratorNotices(Role $role, $tab, $subdomain): array
+    {
+        $venueDuplicateGroupCount = 0;
+        $timezoneMismatchEvents = collect();
+        if ($tab === 'schedule' && $role->isCurator() && auth()->user()->isEditor($subdomain)) {
+            $venueDuplicateGroupCount = count($this->venueDuplicateGroups($role, auth()->user()->id));
+            $timezoneMismatchEvents = $this->offTimezoneEvents($role, auth()->user()->id);
+        }
+
+        return ['venueDuplicateGroupCount' => $venueDuplicateGroupCount, 'timezoneMismatchEvents' => $timezoneMismatchEvents];
+    }
+
+    private function loadFederationPrompts(Role $role, $tab): array
+    {
+        // Federation nudge, on the schedule tab only - this is the page you land on
+        // after creating an event, which is where the prompt is meant to appear. On the
+        // invitation's clock (shouldInvite()): its Not now counts as one of the three asks.
+        $showFederationPrompt = $tab === 'schedule'
+            && app(FederationService::class)->shouldInvite(auth()->user());
+
+        // And once the install has joined, the same moment is when to ask about THIS schedule.
+        // Defined on every tab: compact() below throws on a name that was never set.
+        $federationListingSchedules = collect();
+        if ($tab === 'schedule' && ! $showFederationPrompt) {
+            $federationListingSchedules = app(FederationService::class)
+                ->listingPromptSchedules(auth()->user(), $role);
+        }
+
+        return ['showFederationPrompt' => $showFederationPrompt, 'federationListingSchedules' => $federationListingSchedules];
+    }
+
+    private function loadFeeds(Role $role, $tab): array
+    {
+        // On every tab, for the strip: whether there is a Feeds tab to show, and how much on it
+        // is waiting for somebody. One query of at most ten rows; the counts are kept on the feed
+        // by each read. Caught rather than asked about (EventFeed::tablesReady() is a schema
+        // query per page view): an install that has the code and has not migrated has no feeds.
+        $feeds = collect();
+        $feedsCount = 0;
+        $feedsWaiting = 0;
+        try {
+            if ($tab === 'feeds') {
+                $feeds = EventFeed::where('role_id', $role->id)
+                    ->withCount(['items as events_count' => fn ($query) => $query->whereNotNull('event_id')])
+                    ->orderBy('id')
+                    ->get()
+                    // Counted now, on the one tab that lists them: a draft published from the
+                    // event's own form leaves the stored number behind until the next read.
+                    ->each(fn (EventFeed $feed) => $feed->recount());
+                $feedsCount = $feeds->count();
+                $feedsWaiting = (int) ($feeds->sum('waiting_count') + $feeds->sum('decide_count'));
+            } else {
+                $summary = DB::table('event_feeds')->where('role_id', $role->id)
+                    ->selectRaw('COUNT(*) as feeds, COALESCE(SUM(waiting_count + decide_count), 0) as waiting')
+                    ->first();
+                $feedsCount = (int) $summary->feeds;
+                $feedsWaiting = (int) $summary->waiting;
+            }
+        } catch (QueryException $e) {
+            // No table yet.
+        }
+
+        return ['feeds' => $feeds, 'feedsCount' => $feedsCount, 'feedsWaiting' => $feedsWaiting];
+    }
+
+    private function loadImportOptions(Role $role, $tab, $subdomain): array
+    {
+        // A schedule with no events at all: the Schedule tab asks where they can be brought in from
+        // (<x-import-options variant="schedule">). The calendar loads its events by Ajax, so this
+        // asks the question itself (ImportOptions::scheduleIsEmpty()). Not for a viewer, who cannot
+        // add events; not on a schedule that is not claimed, where adding one is refused
+        // (EventController::create()) and the calendar's own Add Event is hidden; and not on the
+        // redirect that undid an import, whose notice already offers to import again.
+        $showImportOptions = $tab === 'schedule'
+            && ! is_demo_mode()
+            && ! session('import_undone')
+            && $role->isClaimed()
+            && auth()->user()->isEditor($subdomain)
+            && ImportOptions::scheduleIsEmpty($role);
+
+        return ['showImportOptions' => $showImportOptions];
+    }
+
+    private function loadPromotersTab(Role $role, $tab): array
+    {
+        // The Promoters tab: the schedule's links, what each brought in, and the events a link may
+        // point at (its own coming events with tickets or registration: a link to an event it only lists would earn
+        // nothing, Event::ticketingRole()). Built on that tab alone.
+        $promoters = null;
+        if ($tab === 'promoters') {
+            $promoterLinks = PromoterLink::where('role_id', $role->id)
+                ->orderByRaw('archived_at IS NOT NULL')->orderBy('name')->get();
+            $promoters = [
+                'links' => $promoterLinks,
+                'stats' => PromoterLinks::stats($role, $promoterLinks),
+                'events' => $role->ownEvents()
+                    ->with(['roles', 'creatorRole'])
+                    ->where(fn ($query) => $query->where('events.tickets_enabled', true)->orWhere('events.rsvp_enabled', true))
+                    // A link a visitor can open: never a draft, nor a cancelled event.
+                    ->where('events.is_draft', false)
+                    ->where('events.is_cancelled', false)
+                    ->where(fn ($query) => $query->where('events.starts_at', '>=', now()->subDay())->orWhereNotNull('events.days_of_week'))
+                    ->orderBy('events.starts_at')
+                    ->limit(50)
+                    ->get(),
+            ];
+        }
+
+        return ['promoters' => $promoters];
+    }
+
+    private function loadParticipantsTab(Role $role, $tab, $subdomain): array
+    {
+        // The Participants tab (booking details, issue #142). In the strip only where there is
+        // somebody to list, as Feeds and Requests are: one query, skipped on the tab itself. A
+        // teacher or a city calendar that never names anyone on an event never sees it.
+        $participantsShown = $tab === 'participants' || ParticipantDirectory::hasAny($role);
+        $participantsTab = null;
+        if ($tab === 'participants') {
+            $participantsEditor = auth()->user()->isEditor($subdomain);
+            $participantsSort = in_array(request('sort'), ['name', 'last'], true) ? request('sort') : 'next';
+            $participantsSearch = is_string(request('q')) ? mb_substr(trim(request('q')), 0, 100) : '';
+            $participantsHidden = request()->boolean('hidden');
+            $soon = ParticipantDirectory::soon($role);
+            $participantsTab = [
+                'editor' => $participantsEditor,
+                'search' => $participantsSearch,
+                'sort' => $participantsSort,
+                'showHidden' => $participantsHidden,
+                'list' => ParticipantDirectory::page($role, $participantsSearch, $participantsSort, max(1, (int) request('page', 1)), $participantsHidden, ! $participantsEditor),
+                'soon' => $soon,
+                'soonItems' => ParticipantDirectory::soonItems($role, $soon, $participantsEditor),
+            ];
+        }
+
+        return ['participantsShown' => $participantsShown, 'participantsTab' => $participantsTab];
     }
 
     /**
