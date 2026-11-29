@@ -639,6 +639,10 @@ class GuestListRowsTest extends TestCase
         // UTC; three UTC days back failed on 2026-11-01, when New York's clocks went back an hour
         // in between and today's occurrence was starting just then.
         $zone = $this->role->timezone ?: config('app.timezone');
+        // Mid-afternoon on that clock: in the schedule's first hour, "an hour ago" was YESTERDAY's
+        // night, today's had not begun, and the window was still open (CI at 05:57 UTC, 00:57 in
+        // New York). It also keeps the ninety minutes below on the same day.
+        $this->travelTo(now($zone)->setTime(15, 0));
         $series = $this->event(['name' => 'Long Weekly', 'days_of_week' => '1111111', 'recurring_frequency' => 'daily', 'duration' => 30,
             'starts_at' => now($zone)->subHour()->subDays(3)->utc()->format('Y-m-d H:i:s')]);
         $this->createTicket($series, ['price' => 5, 'quantity' => 0]);
