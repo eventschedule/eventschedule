@@ -42,5 +42,43 @@ final readonly class UpdateScheduleInput
         public ?bool $showVenuesMap = null,
         /** The map opens on arrival (venues_map_open); null when its switch was not drawn. */
         public ?bool $venuesMapOpen = null,
+        /** The custom fields (event_custom_fields); null unless the form drew them (event_custom_fields_submitted). */
+        public ?array $customFields = null,
+        /** The form drew the custom labels (custom_labels_submitted). */
+        public bool $customLabelsSubmitted = false,
+        /** The custom labels as posted (custom_labels), [] when absent. */
+        public mixed $customLabels = [],
+        /** The event categories (event_categories, [] when not a list); null unless the form drew them (event_categories_submitted). */
+        public ?array $eventCategories = null,
+        /** The form drew the schedules pre-approved to list this one (approved_subdomains_submitted). */
+        public bool $approvedSubdomainsSubmitted = false,
+        /** Those schedules as posted (approved_subdomains), [] when absent. */
+        public mixed $approvedSubdomains = [],
+        /** The import addresses or cities were posted, or the form drew both lists (import_lists_submitted). */
+        public bool $importListsSent = false,
+        /** The addresses events are imported from (import_urls), [] when absent. */
+        public mixed $importUrls = [],
+        /** The cities events are imported for (import_cities), [] when absent. */
+        public mixed $importCities = [],
+        /** The default curator picker was posted (default_curator_ids). */
+        public bool $defaultCuratorIdsSent = false,
+        /** The curators ticked (default_curator_ids), [] when absent. */
+        public mixed $defaultCuratorIds = [],
+        /** The translation glossary (glossary); null unless the form drew it (glossary_submitted). */
+        public ?array $glossary = null,
+        /** The glossary rows the page showed (glossary_seen), the only ones it may remove; null when the page sent no such list (glossary_seen_submitted). */
+        public ?array $glossarySeen = null,
+        /** The ticket presets (ticket_presets); null unless the form drew them (ticket_presets_submitted). */
+        public ?array $ticketPresets = null,
+        /** The presets the page showed (ticket_presets_seen), the only ones it may remove. */
+        public array $ticketPresetsSeen = [],
+        /** The default preset the page showed (ticket_presets_default_seen). */
+        public mixed $ticketPresetsDefaultSeen = null,
+        /** Team members pick from the presets (ticket_presets_team). */
+        public bool $ticketPresetsTeam = false,
+        /** The form drew the sub-schedules (groups_submitted): one it no longer lists is removed. */
+        public bool $groupsSubmitted = false,
+        /** The sub-schedules as posted (groups), [] when absent. */
+        public mixed $groups = [],
     ) {}
 }

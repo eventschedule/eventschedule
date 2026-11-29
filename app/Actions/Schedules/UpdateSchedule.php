@@ -127,7 +127,7 @@ final class UpdateSchedule
 
         // Capture old category state for rename detection.
         $oldEventCategories = $role->event_categories;
-        $eventCategoriesSubmitted = $request->boolean('event_categories_submitted');
+        $eventCategoriesSubmitted = $input->eventCategories !== null;
 
         // Compared after the save: picking a new event animation earns a "share it" card.
         $oldListAnimation = $role->listAnimation();
@@ -271,38 +271,38 @@ final class UpdateSchedule
 
         // The marker says both lists were on the page: with every row removed nothing else is
         // posted, and the last address or city could not be taken off.
-        if ($request->has('import_urls') || $request->has('import_cities') || $request->boolean('import_lists_submitted')) {
+        if ($input->importListsSent) {
             $importConfig = $role->import_config;
-            $importUrls = array_map('strtolower', array_filter(array_map('trim', $request->input('import_urls', []))));
+            $importUrls = array_map('strtolower', array_filter(array_map('trim', $input->importUrls)));
             foreach ($importUrls as $importUrl) {
                 if (! UrlUtils::isUrlSafe($importUrl)) {
                     return $this->refused(['import_urls' => __('messages.invalid_url')]);
                 }
             }
             $importConfig['urls'] = $importUrls;
-            $importConfig['cities'] = array_map('strtolower', array_filter(array_map('trim', $request->input('import_cities', []))));
+            $importConfig['cities'] = array_map('strtolower', array_filter(array_map('trim', $input->importCities)));
             $role->import_config = $importConfig;
         }
 
         ScheduleFormFields::applyImportFormFields($request, $role);
         ScheduleFormFields::applyBookingFormConfig($request, $role);
 
-        $this->applyCustomFields($request, $role, $storedCustomFields);
+        $this->applyCustomFields($input, $role, $storedCustomFields);
 
-        $this->applyCustomLabels($request, $role);
+        $this->applyCustomLabels($input, $role);
 
         // Gated on the sentinel, not on the values: role/edit.blade.php renders this list only for
         // a non-talent schedule, so an unconditional write nulled the column on every talent save.
         // A claim pre-approves the schedules already listing the act (User::preserveExistingListers)
         // and the act's first visit to their own settings page used to throw that away silently.
-        if ($request->boolean('approved_subdomains_submitted')) {
-            $approvedSubdomains = array_filter(array_map('trim', $request->input('approved_subdomains', [])));
+        if ($input->approvedSubdomainsSubmitted) {
+            $approvedSubdomains = array_filter(array_map('trim', $input->approvedSubdomains));
             $role->approved_subdomains = ! empty($approvedSubdomains) ? array_values($approvedSubdomains) : null;
         }
 
         // Handle default curator schedules
-        if ($request->has('default_curator_ids') && ! $role->isCurator()) {
-            $curatorIds = array_filter(array_map('intval', $request->input('default_curator_ids', [])));
+        if ($input->defaultCuratorIdsSent && ! $role->isCurator()) {
+            $curatorIds = array_filter(array_map('intval', $input->defaultCuratorIds));
             $allowedCuratorIds = auth()->user()->allCurators()->pluck('id')->toArray();
             // The picker lists the curators of whoever is saving, so their save decides those and
             // no others: a curator another member chose was never on this page, and its absence
@@ -362,7 +362,7 @@ final class UpdateSchedule
             $role->setEmailSettings($emailSettings);
         }
 
-        $this->normaliseEventCategories($request, $role, $eventCategoriesSubmitted, $oldEventCategories);
+        $this->normaliseEventCategories($input, $role, $eventCategoriesSubmitted, $oldEventCategories);
 
         // The shared notification address. Not fillable, so fill() above never touches it: a
         // confirmation can only come from the mailbox's own link. Only the toggles the form posted
@@ -390,12 +390,12 @@ final class UpdateSchedule
         // Only the rows the page showed are its to remove (glossary_seen[]), as with ticket presets:
         // a term added from another tab since stays. A failure here must not stop the rest of
         // this save, which has already begun (the schedule is saved above).
-        if (! is_demo_mode() && $request->boolean('glossary_submitted')) {
+        if (! is_demo_mode() && $input->glossary !== null) {
             try {
                 $glossaryChanges = TranslationGlossary::save(
                     $role,
-                    (array) $request->input('glossary', []),
-                    $request->boolean('glossary_seen_submitted') ? (array) $request->input('glossary_seen', []) : null
+                    $input->glossary,
+                    $input->glossarySeen
                 );
                 if ($glossaryChanges) {
                     RetranslateGlossaryTerms::dispatch($role, $glossaryChanges);
@@ -421,19 +421,19 @@ final class UpdateSchedule
         // checks below can return early. Only from a page that showed the list, and only by whoever
         // may change it (the owner, or an editor while the team does not pick from presets); the
         // switch is the owner's alone and is offered where a schedule can have a team.
-        if ($request->has('ticket_presets_submitted') && TicketPresets::mayEdit(auth()->user(), $role)) {
+        if ($input->ticketPresets !== null && TicketPresets::mayEdit(auth()->user(), $role)) {
             TicketPresets::saveFromSchedule(
                 $role,
-                (array) $request->input('ticket_presets', []),
+                $input->ticketPresets,
                 // What the page showed. None posted (a page opened with no presets, or one from before
                 // the list was sent) removes nothing.
-                (array) $request->input('ticket_presets_seen', []),
-                $request->input('ticket_presets_default_seen'),
+                $input->ticketPresetsSeen,
+                $input->ticketPresetsDefaultSeen,
             );
 
             if ($isOwner && TicketPresets::teamSwitchOffered($role)) {
-                TicketPresets::setTeamUsesPresets($role, $request->boolean('ticket_presets_team') && TicketPresets::for($role)->isNotEmpty());
-            } elseif ($isOwner && ! $request->boolean('ticket_presets_team') && TicketPresets::teamUsesPresets($role)) {
+                TicketPresets::setTeamUsesPresets($role, $input->ticketPresetsTeam && TicketPresets::for($role)->isNotEmpty());
+            } elseif ($isOwner && ! $input->ticketPresetsTeam && TicketPresets::teamUsesPresets($role)) {
                 // A plan that no longer offers the switch (a hosted downgrade) still lets the owner
                 // turn it off; never on.
                 TicketPresets::setTeamUsesPresets($role, false);
@@ -472,7 +472,7 @@ final class UpdateSchedule
 
         $this->provisionCustomDomain($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
 
-        $this->syncGroups($request, $role);
+        $this->syncGroups($input, $role);
 
         // After the group sync on purpose: a source can be filed under a sub-schedule created
         // in this same save, and role_sources.group_id is ON DELETE SET NULL, so running before
@@ -643,16 +643,16 @@ final class UpdateSchedule
         return new UpdateScheduleOutcome($role, $with, $flashKey, $flashMessage, $this->notices);
     }
 
-    private function applyCustomFields(ScheduleForm $request, Role $role, array $storedCustomFields): void
+    private function applyCustomFields(UpdateScheduleInput $input, Role $role, array $storedCustomFields): void
     {
         // Handle event custom fields (Pro feature)
-        if ($request->has('event_custom_fields_submitted') && $role->isPro()) {
+        if ($input->customFields !== null && $role->isPro()) {
             $existingCustomFields = $role->event_custom_fields ?? [];
             // A field new to this save never takes a key some event still holds an answer under:
             // CustomFieldUtils::withUnusedKeys() says how that happens and what it would print.
             // "New" is against what was SAVED ($storedCustomFields): the fill() above has put the
             // posted list on the model, so $existingCustomFields is the post itself by now.
-            $submittedFields = CustomFieldUtils::withUnusedKeys($role, (array) $request->input('event_custom_fields', []), $storedCustomFields);
+            $submittedFields = CustomFieldUtils::withUnusedKeys($role, $input->customFields, $storedCustomFields);
             $eventCustomFields = [];
             $fieldsNeedingTranslation = [];
 
@@ -798,11 +798,11 @@ final class UpdateSchedule
         }
     }
 
-    private function applyCustomLabels(ScheduleForm $request, Role $role): void
+    private function applyCustomLabels(UpdateScheduleInput $input, Role $role): void
     {
         // Handle custom labels (Pro feature)
-        if ($request->has('custom_labels_submitted') && $role->isPro()) {
-            $submittedLabels = $request->input('custom_labels', []);
+        if ($input->customLabelsSubmitted && $role->isPro()) {
+            $submittedLabels = $input->customLabels;
             $existingLabels = $role->custom_labels ?? [];
             $validKeys = array_keys(Role::getCustomizableLabels());
             $customLabels = [];
@@ -829,15 +829,12 @@ final class UpdateSchedule
         }
     }
 
-    private function normaliseEventCategories(ScheduleForm $request, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): void
+    private function normaliseEventCategories(UpdateScheduleInput $input, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): void
     {
         // Normalise event_categories: ensure stable structure, drop legacy `disabled`
         // entries from the v1 phase, sort alphabetically by name, auto-null orphaned default_category_id.
         if ($eventCategoriesSubmitted) {
-            $submitted = $request->input('event_categories', []);
-            if (! is_array($submitted)) {
-                $submitted = [];
-            }
+            $submitted = $input->eventCategories;
 
             // Belt-and-braces: prevent a submitted custom id (>= 100) from colliding with an id
             // that was previously used under this role but is no longer in the saved JSON. The
@@ -1054,11 +1051,11 @@ final class UpdateSchedule
         }
     }
 
-    private function syncGroups(ScheduleForm $request, Role $role): void
+    private function syncGroups(UpdateScheduleInput $input, Role $role): void
     {
         // Sync groups
         $existingGroupIds = $role->groups()->pluck('id')->toArray();
-        $submittedGroups = $request->input('groups', []);
+        $submittedGroups = $input->groups;
         $submittedIds = [];
 
         // Collect new group names for translation
@@ -1139,7 +1136,7 @@ final class UpdateSchedule
         // itself). Absent is not empty: a save that never showed the list used to delete every
         // sub-schedule the schedule had.
         $toDelete = array_diff($existingGroupIds, $submittedIds);
-        if (! empty($toDelete) && $request->boolean('groups_submitted')) {
+        if (! empty($toDelete) && $input->groupsSubmitted) {
             $role->groups()->whereIn('id', $toDelete)->delete();
         }
     }
