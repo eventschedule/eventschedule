@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Jobs\PlaceScheduleVenues;
 use App\Models\AuditLog;
+use App\Models\AuroraSetting;
 use App\Models\GalleryImage;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\CalendarArrival;
 use App\Services\DemoService;
 use App\Services\GoogleCalendarService;
+use App\Utils\Aurora;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,6 +44,10 @@ use Tests\TestCase;
  * save. Each is caught here now, with four of 20 breaks in the helpers update() calls (an empty
  * short link name, a Google direction that is not one, the webhook a sync that starts reading asks
  * for, a curator's audit row for a new source).
+ *
+ * Added for S2.3(b)'s typed input: what a save that did not draw Aurora, the next-event switch,
+ * the ticket reminders or the categories leaves alone, and the pre-approved schedules and import
+ * cities saved as posted (seven of 34 breaks in the first two typed steps passed without them).
  *
  * Two findings are pinned as they are (R4): a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
@@ -190,6 +196,63 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    public function test_aurora_and_the_next_event_switch_are_left_alone_by_a_save_that_did_not_draw_them(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        Aurora::saveSettings($role, 'custom', '#112233, #445566, #778899', 7, true);
+        GuestPageSetting::store($role, ['show_next_event' => false]);
+
+        // The Aurora fields alone, without the row's marker, change nothing; nor does a save with
+        // no next-event switch on it.
+        $this->save($owner, $role->fresh(), ['aurora_palette' => 'accent', 'aurora_motion' => '0'])->assertSessionHasNoErrors();
+        $stored = AuroraSetting::where('role_id', $role->id)->first();
+        $this->assertSame('custom', $stored->palette);
+        $this->assertTrue((bool) $stored->motion);
+        $this->assertFalse((bool) GuestPageSetting::where('role_id', $role->id)->value('show_next_event'));
+
+        $this->save($owner, $role->fresh(), ['aurora_submitted' => '1', 'aurora_palette' => 'accent', 'show_next_event' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame('accent', AuroraSetting::where('role_id', $role->id)->value('palette'));
+        $this->assertTrue((bool) GuestPageSetting::where('role_id', $role->id)->value('show_next_event'));
+
+        // And a schedule that never chose keeps no row of its own for either.
+        $other = $this->createRole($owner, 'talent');
+        $this->save($owner, $other, [])->assertSessionHasNoErrors();
+        $this->assertSame(0, AuroraSetting::where('role_id', $other->id)->count());
+        $this->assertSame(0, GuestPageSetting::where('role_id', $other->id)->count());
+        $this->assertNull($other->fresh()->ticketReminderSetting->enabled, 'no reminders switch on the form: not chosen');
+    }
+
+    public function test_a_save_that_did_not_draw_the_categories_leaves_them_as_stored(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        // Unsorted, with an entry of the old disabled kind: a save that tidied them would change both.
+        $stored = [['id' => 2, 'name' => 'Zumba'], ['id' => 1, 'name' => 'art', 'disabled' => true]];
+        DB::table('roles')->where('id', $role->id)->update(['event_categories' => json_encode($stored)]);
+
+        $this->save($owner, $role->fresh(), [])->assertSessionHasNoErrors();
+
+        $this->assertSame($stored, $role->fresh()->event_categories);
+    }
+
+    public function test_the_pre_approved_schedules_and_the_import_cities_are_saved_as_posted(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+
+        $this->save($owner, $role, [
+            'approved_subdomains_submitted' => '1',
+            'approved_subdomains' => [' first-act ', '', 'second-act'],
+            'import_lists_submitted' => '1',
+            'import_cities' => ['  Tel Aviv ', '', 'HAIFA'],
+        ])->assertSessionHasNoErrors();
+
+        $role = $role->fresh();
+        $this->assertSame(['first-act', 'second-act'], $role->approved_subdomains);
+        $this->assertSame(['tel aviv', 'haifa'], array_values($role->import_config['cities']));
+    }
 
     public function test_on_selfhost_a_new_phone_number_is_taken_as_verified(): void
     {
