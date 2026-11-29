@@ -411,7 +411,7 @@ class MultiEventOrderLifecycleTest extends TestCase
         $campaign->user_budget = 50;
         $campaign->save();
 
-        // newSaleForLeg() stamps the same campaign on every leg from one session's UTM.
+        // SaleIdentity::attribute() stamps the same campaign on every leg from one session's UTM.
         foreach ([$legA, $legB] as $leg) {
             $leg->boost_campaign_id = $campaign->id;
             $leg->status = 'paid';

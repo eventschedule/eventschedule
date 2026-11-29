@@ -120,7 +120,7 @@ class PromotionAnalyticsService
      * Ticket sales attributable to this promotion.
      *
      * Works with no extra plumbing because the click URL carries utm_source=boost, which
-     * TicketCheckoutController already maps onto sales.boost_campaign_id.
+     * SaleIdentity::attribute() already maps onto sales.boost_campaign_id.
      */
     public function conversions(BoostCampaign $campaign): array
     {
@@ -130,7 +130,7 @@ class PromotionAnalyticsService
             ->get();
 
         return [
-            // Conversions are PURCHASES, not rows. newSaleForLeg() stamps the campaign onto every
+            // Conversions are PURCHASES, not rows. SaleIdentity::attribute() stamps the campaign onto every
             // leg of a cart from the same session UTM, so counting rows read one boosted checkout
             // as several and halved the campaign's apparent cost per conversion. Revenue stays a
             // straight sum: each row's payment_amount is its own share, so it never double-counts.

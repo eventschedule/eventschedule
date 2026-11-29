@@ -4,37 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Actions\Ticketing\CheckOut;
 use App\Actions\Ticketing\CheckOutRefused;
-use App\Exceptions\BusinessException;
+use App\Actions\Ticketing\Rsvp;
+use App\Actions\Ticketing\RsvpInput;
 use App\Http\Requests\TicketCheckoutRequest;
-use App\Models\AnalyticsEventsDaily;
-use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Services\AuditService;
-use App\Services\EmailService;
 use App\Services\InstallmentService;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\PromoterLinks;
 use App\Services\SaleSettlementService;
-use App\Services\Ticketing\AudienceOptIn;
 use App\Services\Ticketing\Checkout\LegGate;
-use App\Services\Ticketing\SaleDate;
 use App\Services\WebhookService;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\TurnstileUtils;
 use App\Utils\UrlUtils;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Stripe\StripeClient;
 
 /**
@@ -336,186 +330,45 @@ class TicketCheckoutController extends Controller
             // newsletters. The form's own unticked "Email me updates" box is the way onto its list.
         }
 
-        try {
-            $sale = DB::transaction(function () use ($request, $event, $user, $subdomain, $role) {
-                // Lock the event row to prevent race conditions
-                $event = Event::lockForUpdate()->find($event->id);
+        $sale = app(Rsvp::class)->handle($this->rsvpInput($request, $event, $role, $subdomain, $user));
 
-                SaleDate::assertIsTheEvents($event, $request->event_date);
-
-                // Check capacity
-                $guests = $request->input('guests', []);
-                $rsvpQuantity = $event->individual_tickets ? max(1, count($guests)) : 1;
-                $rsvpSoldCount = $event->rsvpSoldCount($request->event_date);
-                if ($event->rsvp_limit && ($rsvpSoldCount + $rsvpQuantity) > $event->rsvp_limit) {
-                    throw new BusinessException(__('messages.rsvp_full'));
-                }
-
-                // Check for duplicate registration
-                $duplicate = Sale::where('event_id', $event->id)
-                    ->where('event_date', $request->event_date)
-                    ->where('email', $request->email)
-                    ->where('payment_method', 'rsvp')
-                    ->where('status', 'paid')
-                    ->where('is_deleted', false)
-                    ->exists();
-
-                if ($duplicate) {
-                    throw new BusinessException(__('messages.rsvp_already_registered'));
-                }
-
-                // Check for duplicate guest registrations
-                if ($event->individual_tickets && count($guests) > 1) {
-                    $guestEmails = collect($guests)->pluck('email')->filter()->map(fn ($e) => strtolower(trim($e)));
-                    if ($guestEmails->count() !== $guestEmails->unique()->count()) {
-                        throw new BusinessException(__('messages.duplicate_guest_emails'));
-                    }
-                    $duplicateGuests = Sale::where('event_id', $event->id)
-                        ->where('event_date', $request->event_date)
-                        ->whereIn('email', $guestEmails)
-                        ->where('payment_method', 'rsvp')
-                        ->where('status', 'paid')
-                        ->where('is_deleted', false)
-                        ->exists();
-
-                    if ($duplicateGuests) {
-                        throw new BusinessException(__('messages.rsvp_already_registered'));
-                    }
-                }
-
-                $sale = new Sale;
-                $sale->name = $request->input('name');
-                $sale->email = $request->input('email');
-                $sale->phone = $request->input('phone') ? strip_tags(trim($request->input('phone'))) : null;
-                $sale->event_date = $request->input('event_date');
-                $sale->subdomain = $subdomain;
-                $sale->event_id = $event->id;
-                $sale->user_id = $user ? $user->id : null;
-                $sale->secret = strtolower(Str::random(32));
-                $sale->payment_method = 'rsvp';
-                $sale->payment_amount = 0;
-                $sale->status = 'paid';
-                $sale->ad_consent = consent_granted('marketing', $request);
-                // The language the guest read the page in, which their mails follow.
-                $sale->language_code = Sale::languageFromRequest($request, $role);
-
-                // Capture UTM attribution
-                $utmParams = $request->session()->get('utm_params', []);
-                if (empty($utmParams) && $request->cookie('utm_params')) {
-                    $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-                }
-                $sale->utm_source = $utmParams['utm_source'] ?? null;
-                $sale->utm_medium = $utmParams['utm_medium'] ?? null;
-                $sale->utm_campaign = $utmParams['utm_campaign'] ?? null;
-                if (($utmParams['utm_source'] ?? null) === 'boost' && ($utmParams['utm_campaign'] ?? null)) {
-                    // Verify the campaign exists before assigning it: sales.boost_campaign_id
-                    // carries a foreign key, so a crafted utm_campaign that decodes to an unknown
-                    // id would fail the INSERT and take the whole checkout down with it.
-                    $sale->boost_campaign_id = BoostCampaign::whereKey(
-                        UrlUtils::decodeId($utmParams['utm_campaign'])
-                    )->value('id');
-                }
-                if (($utmParams['utm_source'] ?? null) === 'newsletter' && ($utmParams['utm_campaign'] ?? null)) {
-                    $sale->newsletter_id = UrlUtils::decodeId($utmParams['utm_campaign']);
-                }
-
-                $sale->promoter_link_id = PromoterLinks::linkFor($request, $event)?->id;
-
-                if (! $sale->event_date) {
-                    $sale->event_date = $event->saleEventDateFromStartsAt();
-                }
-
-                // Store event-level custom field values
-                $eventCustomValues = $request->input('event_custom_values', []);
-                $eventCustomFields = $event->custom_fields ?? [];
-                $fallbackIndex = 1;
-                foreach ($eventCustomFields as $fieldKey => $fieldConfig) {
-                    $index = $fieldConfig['index'] ?? $fallbackIndex;
-                    $fallbackIndex++;
-                    if ($index >= 1 && $index <= 10) {
-                        $value = $eventCustomValues[$fieldKey] ?? null;
-                        if (is_array($value)) {
-                            $value = implode(', ', array_map('trim', $value));
-                        }
-                        if ($value !== null) {
-                            $value = trim(strip_tags($value));
-                        }
-                        $sale->{"custom_value{$index}"} = $value;
-                    }
-                }
-
-                $sale->save();
-
-                AudienceOptIn::captureAudienceOptIn($request->boolean('audience_opt_in'), $event, $sale->email, $sale->name, $subdomain);
-
-                // Individual RSVP: create guest sales
-                if ($event->individual_tickets && $rsvpQuantity > 1 && count($guests) > 1) {
-                    $sale->group_id = $sale->id;
-                    $sale->save();
-
-                    for ($g = 1; $g < count($guests); $g++) {
-                        $guestData = $guests[$g];
-                        $guestSale = new Sale;
-                        $guestSale->name = strip_tags(trim($guestData['name'] ?? ''));
-                        $guestSale->email = strip_tags(trim($guestData['email'] ?? ''));
-                        $guestSale->phone = ! empty($guestData['phone']) ? strip_tags(trim($guestData['phone'])) : null;
-                        $guestSale->event_date = $sale->event_date;
-                        $guestSale->subdomain = $subdomain;
-                        $guestSale->event_id = $event->id;
-                        $guestSale->user_id = null;
-                        $guestSale->secret = strtolower(Str::random(32));
-                        $guestSale->payment_method = 'rsvp';
-                        $guestSale->payment_amount = 0;
-                        $guestSale->status = 'paid';
-                        $guestSale->group_id = $sale->id;
-                        $guestSale->promoter_link_id = $sale->promoter_link_id;
-                        $guestSale->language_code = $sale->language_code;
-
-                        // Copy event-level custom values from primary sale
-                        for ($cv = 1; $cv <= 10; $cv++) {
-                            $guestSale->{"custom_value{$cv}"} = $sale->{"custom_value{$cv}"};
-                        }
-
-                        $guestSale->save();
-                    }
-                }
-
-                // Increment RSVP sold count
-                $event->updateRsvpSold($request->event_date, $rsvpQuantity);
-
-                return $sale;
-            });
-        } catch (QueryException $e) {
-            report($e);
-
-            return back()->withInput()->with('error', __('messages.error'));
-        } catch (BusinessException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        } catch (\Exception $e) {
-            report($e);
-
-            return back()->withInput()->with('error', __('messages.error'));
+        if ($sale instanceof CheckOutRefused) {
+            return $this->refused($sale);
         }
 
-        AuditService::log(AuditService::SALE_CHECKOUT, $sale->user_id, 'Sale', $sale->id, null, null, 'rsvp:event_id:'.$event->id);
         GuestFunnel::count('checkout_start', $request, $subdomain);
 
-        // Record RSVP sale in analytics (0 revenue)
-        AnalyticsEventsDaily::incrementSale($event->id, 0);
+        return $this->redirectToPurchaseLanding($sale, $event, $request->boolean('embed'));
+    }
 
-        // Dispatch webhooks
-        WebhookService::dispatch('sale.created', $sale);
-        WebhookService::dispatch('sale.paid', $sale);
-        if ($sale->group_id && $sale->isPrimarySale()) {
-            foreach (Sale::where('group_id', $sale->id)->where('id', '!=', $sale->id)->get() as $gs) {
-                WebhookService::dispatch('sale.created', $gs);
-                WebhookService::dispatch('sale.paid', $gs);
-            }
+    /**
+     * The one place the web door builds the Rsvp Action's input, after the form's validation, the
+     * event's visibility and any stub account. Read after the stub account for the same reason as
+     * TicketCheckoutRequest::toInput(): opening one forgets the session's utm_* keys.
+     */
+    private function rsvpInput(Request $request, Event $event, Role $role, $subdomain, ?User $user): RsvpInput
+    {
+        $utmParams = $request->session()->get('utm_params', []);
+        if (empty($utmParams) && $request->cookie('utm_params')) {
+            $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
         }
 
-        (new EmailService)->sendSaleConfirmationEmails($sale);
-
-        return $this->redirectToPurchaseLanding($sale, $event, $request->boolean('embed'));
+        return new RsvpInput(
+            event: $event,
+            eventDate: $request->input('event_date'),
+            subdomain: $subdomain,
+            user: $user,
+            name: $request->input('name'),
+            email: $request->input('email'),
+            phone: $request->input('phone'),
+            guests: $request->input('guests', []),
+            eventCustomValues: $request->input('event_custom_values', []),
+            language: Sale::languageFromRequest($request, $role),
+            adConsent: consent_granted('marketing', $request),
+            utm: $utmParams,
+            promoterLinkId: PromoterLinks::linkFor($request, $event)?->id,
+            audienceOptIn: $request->boolean('audience_opt_in'),
+        );
     }
 
     /**

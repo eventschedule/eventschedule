@@ -3,7 +3,6 @@
 namespace App\Actions\Ticketing;
 
 use App\Exceptions\BusinessException;
-use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
@@ -14,8 +13,8 @@ use App\Services\SeatingMapService;
 use App\Services\Ticketing\AudienceOptIn;
 use App\Services\Ticketing\Checkout\LegStock;
 use App\Services\Ticketing\Checkout\PriceLeg;
+use App\Services\Ticketing\SaleIdentity;
 use App\Services\WebhookService;
-use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -179,21 +178,7 @@ final class CheckOut
         $sale->ad_consent = $input->adConsent;
 
         // Capture UTM attribution
-        $utmParams = $input->utm;
-        $sale->utm_source = $utmParams['utm_source'] ?? null;
-        $sale->utm_medium = $utmParams['utm_medium'] ?? null;
-        $sale->utm_campaign = $utmParams['utm_campaign'] ?? null;
-        if (($utmParams['utm_source'] ?? null) === 'boost' && ($utmParams['utm_campaign'] ?? null)) {
-            // Verify the campaign exists before assigning it: sales.boost_campaign_id
-            // carries a foreign key, so a crafted utm_campaign that decodes to an unknown
-            // id would fail the INSERT and take the whole checkout down with it.
-            $sale->boost_campaign_id = BoostCampaign::whereKey(
-                UrlUtils::decodeId($utmParams['utm_campaign'])
-            )->value('id');
-        }
-        if (($utmParams['utm_source'] ?? null) === 'newsletter' && ($utmParams['utm_campaign'] ?? null)) {
-            $sale->newsletter_id = UrlUtils::decodeId($utmParams['utm_campaign']);
-        }
+        SaleIdentity::attribute($sale, $input->utm);
 
         // The promoter whose link brought the buyer, for the event's own schedule only.
         $sale->promoter_link_id = $input->promoterLinkIds[$event->id] ?? null;
@@ -203,26 +188,7 @@ final class CheckOut
         }
 
         // Store event-level custom field values using stable indices
-        // Fallback to iteration order for backward compatibility with fields without index
-        $eventCustomValues = $leg['event_custom_values'];
-        $eventCustomFields = $event->custom_fields ?? [];
-        $fallbackIndex = 1;
-        foreach ($eventCustomFields as $fieldKey => $fieldConfig) {
-            $index = $fieldConfig['index'] ?? $fallbackIndex;
-            $fallbackIndex++;
-            if ($index >= 1 && $index <= 10) {
-                $value = $eventCustomValues[$fieldKey] ?? null;
-                // Handle multiselect values (submitted as array)
-                if (is_array($value)) {
-                    $value = implode(', ', array_map('trim', $value));
-                }
-                // Sanitize custom field values to prevent stored XSS
-                if ($value !== null) {
-                    $value = trim(strip_tags($value));
-                }
-                $sale->{"custom_value{$index}"} = $value;
-            }
-        }
+        SaleIdentity::answers($sale, $event, $leg['event_custom_values']);
 
         return $sale;
     }
