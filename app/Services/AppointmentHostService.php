@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  * Who an appointment type is booked with, and what happens when that person leaves.
  *
  * A type may name one host: an owner or admin of its schedule. Viewers are left out because the
- * Appointments tab is closed to them (RoleController::viewAdmin()), so a viewer host could never
+ * Appointments tab is closed to them (ScheduleAdminTabs::mayOpen()), so a viewer host could never
  * see the bookings made with them. The host's other appointments, on any schedule, and their
  * days away on this one are what block the type's times (AppointmentService::busyIntervals());
  * the schedule's own events do not.

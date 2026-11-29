@@ -1,5 +1,5 @@
 @php
-    // RoleController::loadParticipantsTab(): the list (ParticipantDirectory::page()),
+    // App\View\ScheduleAdmin\ParticipantsTab: the list (ParticipantDirectory::page()),
     // the Today / Tomorrow strip (soon()) and the files beside each act on it (soonItems()).
     $pt = $participantsTab;
     $ptEditor = $pt['editor'];

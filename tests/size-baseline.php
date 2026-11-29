@@ -62,7 +62,6 @@ return [
     'App\\Http\\Controllers\\RoleController::store' => 346,
     'App\\Http\\Controllers\\RoleController::storeMember' => 157,
     'App\\Http\\Controllers\\RoleController::update' => 588,
-    'App\\Http\\Controllers\\RoleController::viewAdmin' => 154,
     'App\\Http\\Controllers\\RoleController::viewGuest' => 844,
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleAdminController::getFeedbackData' => 203,
