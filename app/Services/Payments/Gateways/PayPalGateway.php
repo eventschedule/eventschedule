@@ -115,7 +115,7 @@ class PayPalGateway extends PaymentGatewayDriver
      * column, and refundReferenceFor() returns one id. Several units would mean several captures and
      * none of that would hold.
      *
-     * TicketCheckoutController sorts the legs by event id before choosing $event precisely so that the event
+     * LegGate::check() sorts the legs by event id before choosing $event precisely so that the event
      * handed to CheckoutContext is the same leg the transaction returns as the order primary, and the
      * cart guard has already proven every leg shares an owner, a currency and a payment method - so
      * total(), currency() and owner() are all correct for the whole order.
@@ -534,7 +534,7 @@ class PayPalGateway extends PaymentGatewayDriver
 
         if (! $credentials) {
             // Reachable when an owner disconnects PayPal while an event still names it. Give the
-            // seats back first: TicketCheckoutController has committed the Sale and SaleTicket rows and
+            // seats back first: the CheckOut Action has committed the Sale and SaleTicket rows and
             // `sold` is already incremented, so simply landing the buyer would hold that inventory
             // forever - expire_unpaid_tickets defaults to 0 and ReleaseTickets only sweeps events
             // that opted in.

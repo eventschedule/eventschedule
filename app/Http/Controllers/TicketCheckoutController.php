@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Ticketing\CheckOut;
+use App\Actions\Ticketing\CheckOutRefused;
 use App\Exceptions\BusinessException;
 use App\Http\Requests\TicketCheckoutRequest;
 use App\Models\AnalyticsEventsDaily;
@@ -19,9 +21,7 @@ use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\PromoterLinks;
 use App\Services\SaleSettlementService;
 use App\Services\Ticketing\AudienceOptIn;
-use App\Services\Ticketing\Checkout\OpenLegSale;
-use App\Services\Ticketing\Checkout\PriceLeg;
-use App\Services\Ticketing\Checkout\ResolveLegs;
+use App\Services\Ticketing\Checkout\LegGate;
 use App\Services\Ticketing\SaleDate;
 use App\Services\WebhookService;
 use App\Utils\GuestFunnel;
@@ -62,19 +62,11 @@ class TicketCheckoutController extends Controller
 
         // One leg per event in the cart. A request without legs[] is a single leg built from the
         // flat fields, which is every request the single-event form has ever sent.
-        $legs = ResolveLegs::resolveCheckoutLegs($request);
+        $legs = $request->legs();
 
-        // A cart is held in the browser and is built to outlive the visit, so by the time it is
-        // submitted a leg's event may have been unpublished, made private, taken off the schedule
-        // or deleted. On the single-event path those states cannot be reached with a stale form, so
-        // they still abort; from a cart they are ordinary and have to come back as something the
-        // buyer can act on. Aborting sent them a bare 404 with no idea which of their events was at
-        // fault - and the cart still held it, so every retry 404'd again.
-        //
-        // Keyed on the request carrying legs[], not on the leg COUNT: a one-item cart posts through
-        // the same panel and deserves the same treatment, while the flat single-event form is
-        // normalised into one leg here and must keep its aborts.
-        $isCart = is_array($request->input('legs')) && $request->input('legs') !== [];
+        // A cart's refusals name the leg at fault and keep the buyer on the page; the flat
+        // single-event form keeps its aborts (LegGate::check()).
+        $isCart = $request->isCart();
 
         // Marks this request as the cart's, so the panel only claims errors it actually caused.
         // $errors is a shared bag and the single-event form on the same page posts to this same
@@ -85,122 +77,12 @@ class TicketCheckoutController extends Controller
             session()->flash('cart_submitted', true);
         }
 
-        foreach ($legs as $index => $leg) {
-            // canSellTickets() and the per-row gate below read these; without this they
-            // lazy-load on the checkout POST. addons is here because the add-on pass needs it.
-            $event = Event::with(['tickets', 'roles', 'addons'])->find(UrlUtils::decodeId($leg['event_id']));
+        $legs = LegGate::check($legs, $role, $isMemberOrAdmin, $isCart);
 
-            // Shared with the seat-map endpoints so the two cannot drift - see
-            // Event::guestVisibilityFailure().
-            $visibility = $event ? $event->guestVisibilityFailure($role, $isMemberOrAdmin) : 'hidden';
-
-            if ($visibility !== null) {
-                if ($isCart) {
-                    return $this->refuseCartLeg($leg, $event?->translatedName());
-                }
-
-                abort($visibility === 'not_on_schedule' ? 403 : 404);
-            }
-
-            // Per-attendee events cannot be bought from the cart: it collects one name and email
-            // for the whole purchase and carries no guest list, so the order would silently become
-            // one anonymous multi-seat sale. The Add to cart button is hidden for them, so this
-            // only catches a hand-built request - but it is the difference between refusing and
-            // quietly discarding the attendee details the organizer asked for.
-            if ($isCart && $event->individual_tickets) {
-                // Its own message: the event is perfectly available, it just cannot be carted, and
-                // "no longer available" would send the buyer to delete something they can still buy
-                // from its own page.
-                return $this->refuseCartLeg($leg, $event->translatedName(), 'messages.cart_event_needs_own_checkout');
-            }
-
-            // Verify event can sell tickets (checks past dates, tickets_enabled, and the plan gate)
-            if (! $event->canSellTickets($leg['event_date'])) {
-                return $isCart
-                    ? $this->refuseCartLeg($leg, $event->translatedName())
-                    : back()->withInput()->with('error', __('messages.tickets_not_available'));
-            }
-
-            // Per-row plan gate. canSellTickets() above answers "is this event selling at all",
-            // which stays true while a $0 row remains; this refuses the individual PAID rows a
-            // free schedule may not sell, so a cart of free tiers still goes through.
-            //
-            // Whose plan decides, and whether the grandfather stamp applies, are settled inside
-            // Ticket::isSellable() -> Event::canSellPaidTickets(), which is the same code the guest
-            // form filters on. Keeping one definition is what stops the buy button and the write
-            // path disagreeing.
-            //
-            // ADD-ONS ARE CHECKED SEPARATELY, and must be: $event->tickets is scoped
-            // where('is_addon', false), so an add-on never appears in the loop below. Without the
-            // second pass a free schedule could sell an arbitrarily priced add-on beside a $0
-            // admission row.
-            $unsellable = collect($leg['tickets'])
-                ->filter(fn ($quantity) => (int) $quantity > 0)
-                ->keys()
-                ->map(fn ($hash) => $event->tickets->firstWhere('id', UrlUtils::decodeId($hash)))
-                ->filter()
-                ->contains(fn ($ticket) => ! $ticket->setRelation('event', $event)->isSellable());
-
-            $unsellable = $unsellable || collect($leg['addons'] ?? [])
-                ->filter(fn ($quantity) => (int) $quantity > 0)
-                ->keys()
-                ->map(fn ($hash) => $event->addons->firstWhere('id', UrlUtils::decodeId($hash)))
-                ->filter()
-                ->contains(fn ($addon) => ! $addon->setRelation('event', $event)->isSellable());
-
-            if ($unsellable) {
-                return $isCart
-                    ? $this->refuseCartLeg($leg, $event->translatedName())
-                    : back()->withInput()->with('error', __('messages.tickets_not_available'));
-            }
-
-            // A donation: only where the event asks for one, on its own checkout (the cart panel
-            // offers none, so this is a hand-built request), within its limits, and rounded to
-            // what its currency can charge. Refused rather than dropped: a buyer who chose to give
-            // must never pay less, or more, than they saw.
-            if ($leg['donation'] > 0) {
-                if ($isCart || ! $event->offersDonations()) {
-                    return back()->withInput()->with('error', __('messages.donation_not_available'));
-                }
-
-                $ticketsTotal = collect($leg['tickets'])->map(fn ($quantity, $hash) => (float) ($event->tickets->firstWhere('id', UrlUtils::decodeId($hash))?->price ?? 0) * (int) $quantity)->sum();
-                [$minimum, $maximum] = $event->donationLimits($ticketsTotal);
-                $donation = round($leg['donation'], MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD'));
-
-                // An owner who offers only their suggested amounts gets only those.
-                if ($event->donation_custom === false && ! in_array($donation, array_map(fn ($amount) => round((float) $amount, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD')), $event->donationAmounts()), true)) {
-                    return back()->withInput()->with('error', __('messages.donation_not_available'));
-                }
-
-                if ($donation < $minimum || $donation > $maximum) {
-                    return back()->withInput()->with('error', __('messages.donation_out_of_range', [
-                        'min' => MoneyUtils::format($minimum, $event->ticket_currency_code),
-                        'max' => MoneyUtils::format($maximum, $event->ticket_currency_code),
-                    ]));
-                }
-
-                $legs[$index]['donation'] = $donation;
-            }
-
-            $legs[$index]['event'] = $event;
+        if ($legs instanceof CheckOutRefused) {
+            return $this->refused($legs);
         }
 
-        if ($error = ResolveLegs::cartEligibilityError($legs)) {
-            return back()->withInput()->with('error', $error);
-        }
-
-        // Deterministic lock order. Each leg row-locks its own tickets inside the one transaction,
-        // so two overlapping carts holding the same two events in opposite orders would deadlock.
-        //
-        // Sorted HERE, before $event is taken, so that $event is the same leg the transaction below
-        // returns as the order primary. Sorting afterwards left the two pointing at different
-        // events whenever the cart's first event was not the lowest-id one, and every order-level
-        // side effect keyed on $event - the audit log, the free-path analytics - was then filed
-        // against an event the sale had nothing to do with.
-        usort($legs, fn ($a, $b) => $a['event']->id <=> $b['event']->id);
-
-        // Order-level fields below read from the first leg's event, which the guard above has
-        // proven shares its owner, currency and payment method with every other leg.
         $event = $legs[0]['event'];
 
         if (! $user && $request->create_account && config('app.hosted')) {
@@ -240,116 +122,19 @@ class TicketCheckoutController extends Controller
             // newsletters. The checkout's own unticked "Email me updates" box is the way onto its list.
         }
 
-        // In payment link mode, quantities are selected on the Invoice Ninja purchase page
-        $isPaymentLink = $event->payment_method === 'invoiceninja'
-            && $event->user->invoiceninja_mode === 'payment_link';
+        $outcome = app(CheckOut::class)->handle($request->toInput($legs, $subdomain, $user, $guestLanguage));
 
-        // Allocated seating cannot work in payment-link mode: the quantities are chosen on the
-        // Invoice Ninja page, so there is nothing to size a seat claim against until the webhook
-        // fires - and the webhook creates the SaleTickets long after the buyer's holds would have
-        // lapsed. Refused here rather than only at save time because invoiceninja_mode is a
-        // per-user setting that can change after the event was configured.
-        if ($isPaymentLink) {
-            foreach ($legs as $leg) {
-                if ($leg['event']->hasAllocatedSeating()) {
-                    return back()->withInput()->with('error', __('messages.seating_payment_link_unsupported'));
-                }
-            }
+        if ($outcome instanceof CheckOutRefused) {
+            return $this->refused($outcome);
         }
 
-        // Use database transaction with row locking to prevent race conditions
-        // that could lead to overselling tickets
-        try {
-            $sale = DB::transaction(function () use ($request, $legs, $user, $subdomain, $isPaymentLink, $guestLanguage) {
-                $sales = [];
-
-                // Locked once for the whole order, then drawn down leg by leg. See the method.
-                $giftCard = PriceLeg::resolveOrderGiftCard($request, $legs);
-
-                foreach ($legs as $leg) {
-                    OpenLegSale::assertLegTicketsAvailable($leg, $leg['event'], $isPaymentLink);
-
-                    $legSale = OpenLegSale::newSaleForLeg($request, $leg, $leg['event'], $user, $subdomain, $guestLanguage);
-                    $legSale->save();
-
-                    PriceLeg::priceSaleLeg($legSale, $request, $leg, $leg['event'], $subdomain, $isPaymentLink, $giftCard);
-
-                    $legSale->save();
-
-                    // Stage two of the seat claim, inside this transaction and before any payment
-                    // page: the buyer's held seats become sold and are bound to their sale rows.
-                    OpenLegSale::claimSeatsForLeg($request, $legSale, $leg['event']);
-
-                    $sales[] = $legSale;
-                }
-
-                // A single-event checkout stays exactly as it was: no order_id, nothing to group.
-                if (count($sales) > 1) {
-                    $legIds = array_map(fn ($legSale) => $legSale->id, $sales);
-                    $primaryId = $sales[0]->id;
-
-                    // Guest rows carry order_id too - priceSaleLeg() nested them under their leg
-                    // via group_id, and the cascades need one flat set.
-                    Sale::where(function ($query) use ($legIds) {
-                        $query->whereIn('id', $legIds)->orWhereIn('group_id', $legIds);
-                    })->update(['order_id' => $primaryId]);
-
-                    $sales[0]->order_id = $primaryId;
-                }
-
-                // Every distinct schedule in the basket, which is what the cart's own label
-                // promises ("these schedules"). Deduped inside; a single-event checkout is
-                // unchanged.
-                AudienceOptIn::captureAudienceOptIn($request, array_column($legs, 'event'), $sales[0]->email, $sales[0]->name, $subdomain);
-
-                return $sales[0];
-            });
-        } catch (QueryException $e) {
-            report($e);
-
-            return back()->withInput()->with('error', __('messages.error'));
-        } catch (BusinessException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
-        } catch (\Exception $e) {
-            report($e);
-
-            return back()->withInput()->with('error', __('messages.error'));
-        }
-
-        // The free-order check below must consider the whole group: a gift card can zero out the
-        // primary seat while guest seats still owe, and marking the primary paid would cascade
-        // paid status to the unpaid guests.
-        // Across a multi-event order this has to be the order total for the same reason: a gift
-        // card can zero out one leg while another still owes, and taking the free path would mark
-        // the order primary paid and cascade that to legs nobody has paid for.
-        $total = $sale->isOrderPrimary() ? $sale->orderTotalPayment() : $sale->legTotalPayment();
-
-        AuditService::log(AuditService::SALE_CHECKOUT, $sale->user_id, 'Sale', $sale->id, null, null, 'event_id:'.$event->id);
         GuestFunnel::count('checkout_start', $request, $subdomain);
 
-        // Dispatch sale.created webhook (outside transaction). One delivery per row, across every
-        // leg of the order - a subscriber told only about the anchoring leg never learns the other
-        // events were bought at all.
-        foreach ($sale->orderLegs() as $leg) {
-            WebhookService::dispatch('sale.created', $leg);
-            foreach ($leg->guestSales()->get() as $gs) {
-                WebhookService::dispatch('sale.created', $gs);
-            }
-        }
-
+        $sale = $outcome->sale;
+        $total = $outcome->total;
         $isEmbed = $request->boolean('embed');
 
-        if ($total == 0 && ! $isPaymentLink) {
-            // Nothing to collect, so this settles immediately. No reference (there is no gateway to
-            // get one from) and no amount to reconcile against.
-            //
-            // The revenue booked is still zero, exactly as the hand-written version's literal 0 was:
-            // every payment_amount write is max(0, ...), so a zero order total forces every leg in the
-            // order to zero, and legTotalPayment() therefore returns 0 for all of them. What this does
-            // add is an audit row and, on a boosted event, a zero-value conversion - both of which a
-            // free registration should have been recording all along.
-            app(SaleSettlementService::class)->settle($sale, null, null, 'free');
-
+        if ($outcome->settled) {
             return $this->redirectToPurchaseLanding($sale, $event, $isEmbed);
         } else {
             // Installment plan, created HERE rather than inside the pricing transaction above.
@@ -392,6 +177,34 @@ class TicketCheckoutController extends Controller
 
             return $gateway->startCheckout(new CheckoutContext($sale, $event, $subdomain, $isEmbed));
         }
+    }
+
+    /**
+     * A refusal from LegGate, CheckOut or Rsvp, worded for the web: the single-event form's
+     * visibility failures abort, a cart's leg is named and marked, and everything else goes back
+     * to the form with its message.
+     */
+    private function refused(CheckOutRefused $refusal)
+    {
+        return match ($refusal->code) {
+            CheckOutRefused::HIDDEN => abort(404),
+            CheckOutRefused::NOT_ON_SCHEDULE => abort(403),
+            CheckOutRefused::CART_LEG_UNAVAILABLE => $this->refuseCartLeg($refusal->leg, $refusal->event?->translatedName()),
+            CheckOutRefused::CART_LEG_NEEDS_OWN_CHECKOUT => $this->refuseCartLeg($refusal->leg, $refusal->event->translatedName(), 'messages.cart_event_needs_own_checkout'),
+            default => back()->withInput()->with('error', match ($refusal->code) {
+                CheckOutRefused::DONATION_OUT_OF_RANGE => __('messages.donation_out_of_range', [
+                    'min' => MoneyUtils::format($refusal->params['min'], $refusal->params['currency']),
+                    'max' => MoneyUtils::format($refusal->params['max'], $refusal->params['currency']),
+                ]),
+                CheckOutRefused::TICKETS_NOT_AVAILABLE => __('messages.tickets_not_available'),
+                CheckOutRefused::DONATION_NOT_AVAILABLE => __('messages.donation_not_available'),
+                CheckOutRefused::CART_EVENTS_INCOMPATIBLE => __('messages.cart_events_incompatible'),
+                CheckOutRefused::CART_PAYMENT_METHOD_UNSUPPORTED => __('messages.cart_payment_method_unsupported'),
+                CheckOutRefused::SEATING_PAYMENT_LINK_UNSUPPORTED => __('messages.seating_payment_link_unsupported'),
+                CheckOutRefused::RULE => $refusal->message,
+                CheckOutRefused::ERROR => __('messages.error'),
+            }),
+        };
     }
 
     /**
@@ -633,7 +446,7 @@ class TicketCheckoutController extends Controller
 
                 $sale->save();
 
-                AudienceOptIn::captureAudienceOptIn($request, $event, $sale->email, $sale->name, $subdomain);
+                AudienceOptIn::captureAudienceOptIn($request->boolean('audience_opt_in'), $event, $sale->email, $sale->name, $subdomain);
 
                 // Individual RSVP: create guest sales
                 if ($event->individual_tickets && $rsvpQuantity > 1 && count($guests) > 1) {

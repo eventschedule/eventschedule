@@ -17,7 +17,7 @@ namespace App\Services\Payments\PayPal;
  *     TWD        2            0
  *
  * So routing PayPal through MoneyUtils sends "1500.00" for a Hungarian or Taiwanese event and PayPal
- * refuses it at ORDER CREATION - after TicketCheckoutController has committed the sale rows and
+ * refuses it at ORDER CREATION - after the CheckOut Action has committed the sale rows and
  * SaleTicket::created has already incremented `sold`. It passes every test written in USD and fails
  * in production for the two currencies nobody tested. Leave MoneyUtils alone; it is right for Stripe.
  */

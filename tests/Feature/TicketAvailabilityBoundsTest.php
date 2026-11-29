@@ -153,7 +153,7 @@ class TicketAvailabilityBoundsTest extends TestCase
 
         // 50 sold on the unlimited row used to consume the limited row's pool of 40 and lock
         // it out for good. What decides that is the combined branch's own guard condition,
-        // OpenLegSale::assertLegTicketsAvailable() - it must not be taken here.
+        // LegStock::assertLegTicketsAvailable() - it must not be taken here.
         $unlimited->sold = json_encode([$date => 50]);
         $unlimited->save();
 

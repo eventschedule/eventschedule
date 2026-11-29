@@ -5,11 +5,11 @@ namespace App\Services\Ticketing;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\Request;
 
 /**
  * "Email me about future events" on a checkout or RSVP form. Moved verbatim out of TicketController
- * (docs/REFACTOR_PLAN.md, S1.2), where both forms call it.
+ * (docs/REFACTOR_PLAN.md, S1.2), where both forms call it; since Stage 4 it is told whether the box
+ * was ticked ($optedIn) instead of reading the request.
  */
 final class AudienceOptIn
 {
@@ -28,9 +28,9 @@ final class AudienceOptIn
      *
      * No network I/O: this runs inside the checkout transaction.
      */
-    public static function captureAudienceOptIn(Request $request, $events, ?string $email, ?string $name, ?string $subdomain = null): void
+    public static function captureAudienceOptIn(bool $optedIn, $events, ?string $email, ?string $name, ?string $subdomain = null): void
     {
-        if (! $request->boolean('audience_opt_in') || empty($email)) {
+        if (! $optedIn || empty($email)) {
             return;
         }
 

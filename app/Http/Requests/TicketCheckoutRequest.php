@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Ticketing\CheckOutInput;
 use App\Models\Event;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\ValidTurnstile;
+use App\Services\PromoterLinks;
+use App\Services\SeatHoldService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -121,16 +124,16 @@ class TicketCheckoutRequest extends FormRequest
             $rules['legs.*.event_id'] = ['required', 'string'];
             $rules['legs.*.tickets'] = ['required', 'array', 'min:1'];
             $rules['legs.*.tickets.*'] = ['integer', 'min:1'];
-            // Nullable: a one-time event legitimately posts none, and resolveCheckoutLegs()
+            // Nullable: a one-time event legitimately posts none, and legs()
             // falls back to the event's own start date. Typed, because it is handed straight to
             // Carbon by canSellTickets() -> getStartDateTime() BEFORE checkout()'s try block, so
-            // an array here was an uncaught TypeError. resolveCheckoutLegs already guards
+            // an array here was an uncaught TypeError. legs() already guards
             // event_id against exactly this; event_date was missed.
             $rules['legs.*.event_date'] = ['nullable', 'string', 'max:10'];
             $rules['legs.*.promo_code'] = ['nullable', 'string', 'max:50'];
         } else {
             // Payment link mode: tickets are selected on Invoice Ninja, not here. It cannot appear
-            // in a cart at all - cartEligibilityError() refuses Invoice Ninja outright.
+            // in a cart at all - LegGate::check() refuses Invoice Ninja outright.
             $isPaymentLink = $event
                 && $event->payment_method === 'invoiceninja'
                 && $event->user->invoiceninja_mode === 'payment_link';
@@ -147,7 +150,7 @@ class TicketCheckoutRequest extends FormRequest
         $rules['gift_card_code'] = ['nullable', 'string', 'max:20'];
 
         // A donation (Event::offersDonations()). Only its shape here: the event's own limits, its
-        // currency's decimals and whether it asks at all are TicketCheckoutController::checkout()'s.
+        // currency's decimals and whether it asks at all are LegGate::check()'s.
         $rules['donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];
         $rules['legs.*.donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];
 
@@ -169,5 +172,103 @@ class TicketCheckoutRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /**
+     * True when the request carried legs[], the cart's shape. Keyed on that, not on the leg COUNT:
+     * a one-item cart posts through the same panel and deserves the same treatment, while the flat
+     * single-event form is normalised into one leg and must keep its aborts.
+     */
+    public function isCart(): bool
+    {
+        return $this->isMultiLeg();
+    }
+
+    /**
+     * The checkout read as one leg per event.
+     *
+     * Without legs[] this returns a single leg built from the flat fields - every request the
+     * single-event form has ever sent - so the multi-leg path is additive rather than a rewrite of
+     * the wire format.
+     *
+     * Order-level fields (name, email, phone, gift card, account creation) stay on the request;
+     * only what differs per event lives here. Was ResolveLegs::resolveCheckoutLegs() (S1.2).
+     */
+    public function legs(): array
+    {
+        $raw = $this->input('legs');
+
+        if (! is_array($raw) || $raw === []) {
+            $raw = [[
+                'event_id' => $this->input('event_id'),
+                'event_date' => $this->input('event_date'),
+                'tickets' => $this->input('tickets', []),
+                'addons' => $this->input('addons', []),
+                'guests' => $this->input('guests', []),
+                'event_custom_values' => $this->input('event_custom_values', []),
+                'ticket_custom_values' => $this->input('ticket_custom_values', []),
+                'guest_ticket_custom_values' => $this->input('guest_ticket_custom_values', []),
+                'promo_code' => $this->input('promo_code'),
+                'donation_amount' => $this->input('donation_amount'),
+            ]];
+        }
+
+        return array_map(fn ($leg) => [
+            // Scalar or nothing: an array here would reach UrlUtils::decodeId() and throw.
+            'event_id' => is_array($leg) && (is_string($leg['event_id'] ?? null) || is_numeric($leg['event_id'] ?? null))
+                ? $leg['event_id']
+                : null,
+            'event_date' => $leg['event_date'] ?? null,
+            'tickets' => array_filter((array) ($leg['tickets'] ?? []), fn ($qty) => (int) $qty > 0),
+            'addons' => (array) ($leg['addons'] ?? []),
+            'guests' => (array) ($leg['guests'] ?? []),
+            'event_custom_values' => (array) ($leg['event_custom_values'] ?? []),
+            'ticket_custom_values' => (array) ($leg['ticket_custom_values'] ?? []),
+            'guest_ticket_custom_values' => (array) ($leg['guest_ticket_custom_values'] ?? []),
+            'promo_code' => $leg['promo_code'] ?? null,
+            'donation' => is_numeric($leg['donation_amount'] ?? null) ? max(0.0, (float) $leg['donation_amount']) : 0.0,
+        ], array_values($raw));
+    }
+
+    /**
+     * The one place the web door builds the CheckOut Action's input, once LegGate has passed the
+     * legs and any stub account is open.
+     *
+     * The attribution is read HERE, after the stub account: opening one forgets the session's
+     * utm_* keys, so a sale made beside a new account has always taken the cookie's.
+     *
+     * @param  list<array>  $legs  LegGate::check()'s legs, each with its Event
+     */
+    public function toInput(array $legs, string $subdomain, ?User $user, ?string $language): CheckOutInput
+    {
+        $utm = $this->session()->get('utm_params', []);
+        if (empty($utm) && $this->cookie('utm_params')) {
+            $utm = json_decode($this->cookie('utm_params'), true) ?? [];
+        }
+
+        $promoterLinkIds = [];
+        foreach ($legs as $leg) {
+            $promoterLinkIds[$leg['event']->id] = PromoterLinks::linkFor($this, $leg['event'])?->id;
+        }
+
+        // Asked only where a leg has seats to claim: tokenFor() gives a visitor without one a
+        // fresh token, which is what the claim has always been handed.
+        $seated = collect($legs)->contains(fn ($leg) => $leg['event']->hasAllocatedSeating());
+
+        return new CheckOutInput(
+            subdomain: $subdomain,
+            legs: $legs,
+            user: $user,
+            name: $this->input('name'),
+            email: $this->input('email'),
+            phone: $this->input('phone'),
+            language: $language,
+            adConsent: consent_granted('marketing', $this),
+            utm: $utm,
+            promoterLinkIds: $promoterLinkIds,
+            seatHoldToken: $seated ? app(SeatHoldService::class)->tokenFor($this) : null,
+            audienceOptIn: $this->boolean('audience_opt_in'),
+            giftCardCode: $this->gift_card_code,
+        );
     }
 }

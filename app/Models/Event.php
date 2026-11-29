@@ -5974,7 +5974,7 @@ class Event extends Model
 
     /**
      * Seats remaining for the occurrence the ticket form is selling. Resolves a
-     * missing date the same way OpenLegSale::assertLegTicketsAvailable() does,
+     * missing date the same way LegStock::assertLegTicketsAvailable() does,
      * so the form and the guard it will be checked against can never disagree - a
      * one-time event page reaches the form with no date, and occurrenceSeatsRemaining()
      * would then report "unlimited" and drop the shared-pool bound. Null = unlimited.

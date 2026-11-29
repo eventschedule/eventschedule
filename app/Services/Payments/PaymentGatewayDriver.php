@@ -804,7 +804,7 @@ abstract class PaymentGatewayDriver
     /**
      * Give back the seats of a sale the buyer can never complete.
      *
-     * A driver that refuses a checkout AFTER TicketCheckoutController committed the sale rows must call this,
+     * A driver that refuses a checkout AFTER the CheckOut Action committed the sale rows must call this,
      * or the inventory is held indefinitely: SaleTicket::created already incremented `sold`, the only
      * release is Sale::booted's status transition off `unpaid`, and ReleaseTickets sweeps by event
      * opt-in (events.expire_unpaid_tickets defaults to 0) so it will never come back on its own.

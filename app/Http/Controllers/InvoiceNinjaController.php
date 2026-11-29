@@ -272,7 +272,7 @@ class InvoiceNinjaController extends Controller
             if ($sale->saleTickets()->count() === 0) {
                 $lineItems = $payload['line_items'] ?? [];
 
-                // Lock ticket rows to prevent overselling (same pattern as TicketCheckoutController::checkout)
+                // Lock ticket rows to prevent overselling (same pattern as LegStock::assertLegTicketsAvailable())
                 $lockedTickets = $event->tickets()->lockForUpdate()->get()
                     ->merge($event->addons()->lockForUpdate()->get());
 

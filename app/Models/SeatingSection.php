@@ -35,7 +35,7 @@ class SeatingSection extends Model
         'ticket_id',
         // RESERVED, not wired. Whole-table PRICING - one unit for the table rather than N x the
         // band price - is a real cabaret ask, but it changes the arithmetic the books-balance guard
-        // in OpenLegSale::claimSeatsForLeg() depends on, so it is a feature in its own right
+        // in CheckOut::claimSeatsForLeg() depends on, so it is a feature in its own right
         // rather than a column to quietly start reading. Nothing sets it today.
         'table_ticket_id',
         'accessibility_only',

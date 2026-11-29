@@ -339,7 +339,7 @@ class SeatingMapTest extends TestCase
 
     /**
      * A one-time event reaches the guest page with no date in hand. If this resolved
-     * differently from OpenLegSale::assertLegTicketsAvailable() the map and the
+     * differently from LegStock::assertLegTicketsAvailable() the map and the
      * oversell guard would key on different strings and the event would get two maps.
      */
     public function test_the_occurrence_date_resolves_the_way_checkout_does(): void

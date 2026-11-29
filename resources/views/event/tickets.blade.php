@@ -345,7 +345,7 @@
                     hasGatewayMinimum: @json($gatewayMinCharge > 0),
                     giftCardMinCharge: @json($gatewayMinCharge),
                     isPaymentLinkMode: @json($event->payment_method === 'invoiceninja' && $event->user->invoiceninja_mode === 'payment_link'),
-                    {{-- Mirrors ResolveLegs::cartEligibilityError(): a cart can only hold
+                    {{-- Mirrors LegGate::check()'s cart rule: a cart can only hold
                          events that could be paid for in one session. --}}
                     cartEligible: @json($cartEligible),
                     addedToCart: false,

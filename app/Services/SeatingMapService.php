@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 class SeatingMapService
 {
     /**
-     * Resolve the occurrence key exactly as OpenLegSale::assertLegTicketsAvailable()
+     * Resolve the occurrence key exactly as LegStock::assertLegTicketsAvailable()
      * does. A one-time event reaches the guest page with no date in hand; if this resolved
      * differently from checkout the map and the oversell guard would key on different
      * strings and the event would quietly acquire two maps.

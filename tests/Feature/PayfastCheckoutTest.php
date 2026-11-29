@@ -648,7 +648,7 @@ class PayfastCheckoutTest extends TestCase
             'secret' => $sale->secret,
         ]));
 
-        // Not merely left unpaid: TicketCheckoutController has already committed the sale and SaleTicket::created
+        // Not merely left unpaid: the CheckOut Action has already committed the sale and SaleTicket::created
         // has already incremented `sold`, so a bail that does not release holds those seats FOREVER -
         // events.expire_unpaid_tickets defaults to 0 and ReleaseTickets only sweeps events that opted
         // in. Every retry would burn two more, quietly selling the event out.

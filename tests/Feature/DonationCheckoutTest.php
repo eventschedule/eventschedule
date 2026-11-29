@@ -20,7 +20,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A donation at checkout (Event::offersDonations(), TicketCheckoutController::checkout(), PriceLeg::priceSaleLeg()).
+ * A donation at checkout (Event::offersDonations(), LegGate::check(), PriceLeg::priceSaleLeg()).
  *
  * The money must come out exactly as the buyer saw it: inside payment_amount (so every gateway
  * that charges the total, settlement and refunds need nothing of their own), never discounted by a

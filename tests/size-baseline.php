@@ -70,7 +70,6 @@ return [
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
     'App\\Http\\Controllers\\StripeController::webhook' => 218,
     'App\\Http\\Controllers\\SubscriptionController::store' => 166,
-    'App\\Http\\Controllers\\TicketCheckoutController::checkout' => 351,
     'App\\Http\\Controllers\\TicketCheckoutController::rsvp' => 293,
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,

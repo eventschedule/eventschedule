@@ -142,7 +142,7 @@ class AnalyticsCounterResilienceTest extends TestCase
     {
         // This is the guard that keeps checkout correct. MySQL rolls back the WHOLE
         // transaction when it picks a deadlock victim, so swallowing here would let
-        // TicketCheckoutController's checkout closure carry on marking a sale paid on top of rows
+        // the CheckOut Action's transaction carry on marking a sale paid on top of rows
         // that no longer exist. AnalyticsEventsDaily::incrementSale() runs in exactly that
         // position, so the error has to reach the enclosing DB::transaction().
         DB::shouldReceive('transactionLevel')->andReturn(1);

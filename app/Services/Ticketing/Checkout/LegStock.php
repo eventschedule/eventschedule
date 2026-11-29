@@ -3,24 +3,16 @@
 namespace App\Services\Ticketing\Checkout;
 
 use App\Exceptions\BusinessException;
-use App\Models\BoostCampaign;
 use App\Models\Event;
-use App\Models\Sale;
-use App\Models\SaleTicket;
-use App\Services\PromoterLinks;
-use App\Services\SeatHoldService;
-use App\Services\SeatingMapService;
 use App\Services\Ticketing\SaleDate;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /**
- * One leg's sale row inside the checkout transaction: stock checked under row locks, the buyer's
- * side of the row written, and the held seats claimed for it once it is priced. Moved verbatim out
- * of TicketController (docs/REFACTOR_PLAN.md, S1.2).
+ * Whether one leg's tickets and add-ons are still there to sell, under row locks, inside the
+ * checkout's transaction. Was OpenLegSale's (docs/REFACTOR_PLAN.md, S1.2), unchanged; the rest of
+ * OpenLegSale is now the CheckOut Action's own (Stage 4).
  */
-final class OpenLegSale
+final class LegStock
 {
     /**
      * Row-lock every selected ticket and add-on for one event and refuse the order if any of them
@@ -29,51 +21,6 @@ final class OpenLegSale
      * Scoped to a single event on purpose: a cart spanning several events must call this once per
      * leg, and must do so in a stable event order, or two overlapping carts deadlock on the locks.
      */
-    /**
-     * Turn this buyer's held seats into sold seats bound to the sale they just created.
-     *
-     * Deliberately trusts the session hold token rather than the posted seat ids - the client asks,
-     * the server claims only what it is actually holding for them.
-     *
-     * Then checks the books balance: every allocated ticket must come away with exactly as many
-     * seats as it sold. Anything else - a hold that lapsed between picking and submitting, a
-     * quantity typed straight into the form, a band whose seats were taken - throws, and throwing
-     * rolls the whole transaction back so no half-seated sale is ever written.
-     */
-    public static function claimSeatsForLeg(Request $request, Sale $sale, Event $event): void
-    {
-        if (! $event->hasAllocatedSeating()) {
-            return;
-        }
-
-        $holds = app(SeatHoldService::class);
-        $map = app(SeatingMapService::class)->mapFor($event, $sale->event_date);
-
-        $counts = $map ? $holds->claimForSale($map, $holds->tokenFor($request), $sale) : [];
-
-        // Balance EVERY line in the group. Checking only the primary's meant a guest attendee's
-        // line was never verified, so a sale could be written with an attendee holding no seat.
-        $groupSaleIds = Sale::where('id', $sale->id)->orWhere('group_id', $sale->id)->pluck('id');
-
-        foreach (SaleTicket::with('ticket')->whereIn('sale_id', $groupSaleIds)->get() as $saleTicket) {
-            $ticket = $saleTicket->ticket;
-
-            if (! $ticket) {
-                continue;
-            }
-
-            $ticket->setRelation('event', $event);
-
-            if (! $ticket->isAllocated($sale->event_date)) {
-                continue;
-            }
-
-            if (($counts[$saleTicket->id] ?? 0) !== (int) $saleTicket->quantity) {
-                throw new BusinessException(__('messages.seating_seats_no_longer_held'));
-            }
-        }
-    }
-
     public static function assertLegTicketsAvailable(array $leg, Event $event, bool $isPaymentLink): void
     {
         SaleDate::assertIsTheEvents($event, $leg['event_date'] ?? null);
@@ -196,79 +143,5 @@ final class OpenLegSale
                 }
             }
         }
-    }
-
-    /**
-     * The identity half of a sale row for one event: buyer details, attribution and the
-     * event-level custom field answers. Unsaved; the caller saves it, then prices it.
-     */
-    public static function newSaleForLeg($request, array $leg, Event $event, $user, string $subdomain, ?string $guestLanguage = null): Sale
-    {
-        $sale = new Sale;
-        $sale->language_code = $guestLanguage;
-        $sale->name = $request->input('name');
-        $sale->email = $request->input('email');
-        $sale->phone = $request->input('phone') ? strip_tags(trim($request->input('phone'))) : null;
-        $sale->event_date = $leg['event_date'];
-        $sale->subdomain = $subdomain;
-        $sale->event_id = $event->id;
-        $sale->user_id = $user ? $user->id : null;
-        $sale->secret = strtolower(Str::random(32));
-        $sale->payment_method = $event->payment_method;
-
-        // Whether Meta may hear about this purchase (MetaAdsService::sendSaleConversion): the
-        // buyer's marketing consent at checkout, the same choice that gates the browser Pixel.
-        $sale->ad_consent = consent_granted('marketing', $request);
-
-        // Capture UTM attribution
-        $utmParams = $request->session()->get('utm_params', []);
-        if (empty($utmParams) && $request->cookie('utm_params')) {
-            $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-        }
-        $sale->utm_source = $utmParams['utm_source'] ?? null;
-        $sale->utm_medium = $utmParams['utm_medium'] ?? null;
-        $sale->utm_campaign = $utmParams['utm_campaign'] ?? null;
-        if (($utmParams['utm_source'] ?? null) === 'boost' && ($utmParams['utm_campaign'] ?? null)) {
-            // Verify the campaign exists before assigning it: sales.boost_campaign_id
-            // carries a foreign key, so a crafted utm_campaign that decodes to an unknown
-            // id would fail the INSERT and take the whole checkout down with it.
-            $sale->boost_campaign_id = BoostCampaign::whereKey(
-                UrlUtils::decodeId($utmParams['utm_campaign'])
-            )->value('id');
-        }
-        if (($utmParams['utm_source'] ?? null) === 'newsletter' && ($utmParams['utm_campaign'] ?? null)) {
-            $sale->newsletter_id = UrlUtils::decodeId($utmParams['utm_campaign']);
-        }
-
-        // The promoter whose link brought the buyer, for the event's own schedule only.
-        $sale->promoter_link_id = PromoterLinks::linkFor($request, $event)?->id;
-
-        if (! $sale->event_date) {
-            $sale->event_date = $event->saleEventDateFromStartsAt();
-        }
-
-        // Store event-level custom field values using stable indices
-        // Fallback to iteration order for backward compatibility with fields without index
-        $eventCustomValues = $leg['event_custom_values'];
-        $eventCustomFields = $event->custom_fields ?? [];
-        $fallbackIndex = 1;
-        foreach ($eventCustomFields as $fieldKey => $fieldConfig) {
-            $index = $fieldConfig['index'] ?? $fallbackIndex;
-            $fallbackIndex++;
-            if ($index >= 1 && $index <= 10) {
-                $value = $eventCustomValues[$fieldKey] ?? null;
-                // Handle multiselect values (submitted as array)
-                if (is_array($value)) {
-                    $value = implode(', ', array_map('trim', $value));
-                }
-                // Sanitize custom field values to prevent stored XSS
-                if ($value !== null) {
-                    $value = trim(strip_tags($value));
-                }
-                $sale->{"custom_value{$index}"} = $value;
-            }
-        }
-
-        return $sale;
     }
 }

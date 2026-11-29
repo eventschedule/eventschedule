@@ -16,7 +16,8 @@ use Illuminate\Support\Str;
 /**
  * The money of one leg: its ticket and add-on lines, volume discount, promo code, donation, its
  * draw on the order's gift card, and in individual-tickets mode one sale per attendee. Moved
- * verbatim out of TicketController (docs/REFACTOR_PLAN.md, S1.2).
+ * verbatim out of TicketController (docs/REFACTOR_PLAN.md, S1.2); since Stage 4 it takes values, not
+ * the request, and the CheckOut Action calls it.
  */
 final class PriceLeg
 {
@@ -29,12 +30,12 @@ final class PriceLeg
      * the balance the next leg saw a depleted card, judged it invalid and threw - rolling back a
      * checkout that was entirely legitimate. Legs now just draw down whatever is left.
      *
-     * Owner and currency are read from the first leg, which cartEligibilityError() has proven every
+     * Owner and currency are read from the first leg, which LegGate::check() has proven every
      * other leg matches. The card itself may belong to any leg's schedule.
      */
-    public static function resolveOrderGiftCard($request, array $legs): ?GiftCard
+    public static function resolveOrderGiftCard($code, array $legs): ?GiftCard
     {
-        if (! $request->gift_card_code) {
+        if (! $code) {
             return null;
         }
 
@@ -44,7 +45,7 @@ final class PriceLeg
             ->unique();
 
         $giftCard = GiftCard::whereIn('role_id', $roleIds)
-            ->where('code', GiftCard::normalizeCode($request->gift_card_code))
+            ->where('code', GiftCard::normalizeCode($code))
             ->lockForUpdate()
             ->first();
 
@@ -64,7 +65,7 @@ final class PriceLeg
      *
      * Mutates $sale in place and leaves it unsaved; the caller saves.
      */
-    public static function priceSaleLeg(Sale $sale, $request, array $leg, Event $event, string $subdomain, bool $isPaymentLink, ?GiftCard $giftCard = null): void
+    public static function priceSaleLeg(Sale $sale, array $leg, Event $event, string $subdomain, bool $isPaymentLink, ?GiftCard $giftCard = null): void
     {
         if ($isPaymentLink) {
             // Payment link mode: quantities selected on IN, SaleTickets created by webhook
@@ -262,11 +263,11 @@ final class PriceLeg
             // Draw down the gift card resolved for the whole order (deducted after volume + promo).
             // The card is validated once, up front, in resolveOrderGiftCard(); each leg simply
             // spends whatever is left, and a leg that finds nothing left just pays its own way.
-            // The buyer's donation (validated in checkout()): after the volume and promo discounts,
+            // The buyer's donation (validated in LegGate::check()): after the volume and promo discounts,
             // which never touch it, and before the gift card, which may pay it like anything else.
             $donation = (float) ($leg['donation'] ?? 0);
 
-            // checkout() waived the gateway's minimum for a donation beside a priced ticket, from
+            // LegGate::check() waived the gateway's minimum for a donation beside a priced ticket, from
             // list prices. A promo code can still bring the tickets to nothing, and then the
             // donation alone is the charge: it must reach the minimum, or the gateway refuses the
             // order after the seats are held. A gift card that pays the whole of it leaves nothing
