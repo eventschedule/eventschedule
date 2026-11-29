@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * An account with two-factor is asked for its code on every door that signs a person in.
  *
- * The submit-your-event form signs a person in beside the event (EventController's inline sign-in).
+ * The submit-your-event form signs a person in beside the event (EventSubmissionController's inline sign-in).
  * It checked the password, the lockout and the block, and never asked whether the account has
  * two-factor: the password alone gave a full session. And on the challenge itself nothing counted
  * wrong codes against the ACCOUNT, only against the address, and signing in again renewed the

@@ -1771,7 +1771,7 @@
 
                     {{-- A sibling @if, not the @elseif this used to be: chained, it could never fire
                          alongside the Manage/Follow buttons. The gate now matches the endpoint it
-                         calls exactly - EventController::clearVideos authorises through the event
+                         calls exactly - EventFanContentController::clearVideos authorises through the event
                          policy (the event's owner, or an owner/admin of any schedule on it), which
                          is wider than the event's creator alone, but it also only ever touches
                          UNCLAIMED roles, so showing the button for a claimed one would flash

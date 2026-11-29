@@ -46,8 +46,12 @@ use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\EmbedScriptController;
 use App\Http\Controllers\EventbriteController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventFanContentController;
 use App\Http\Controllers\EventFeedController;
+use App\Http\Controllers\EventImportController;
 use App\Http\Controllers\EventInterestController;
+use App\Http\Controllers\EventPollController;
+use App\Http\Controllers\EventSubmissionController;
 use App\Http\Controllers\EventTemplateController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\FeedController;
@@ -215,33 +219,33 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/promo/{hash}', [PromotionController::class, 'click'])
             ->where(['hash' => '[A-Za-z0-9+=]+'])
             ->name('promo.click')->middleware('throttle:60,1');
-        Route::get('/guest-add', [EventController::class, 'showGuestImport'])->name('event.guest_import');
-        Route::get('/guest-submit', [EventController::class, 'showGuestSubmit'])->name('event.guest_submit');
-        Route::get('/guest-submit/google', [EventController::class, 'guestSubmitGoogle'])->name('event.guest_submit.google');
-        Route::post('/guest-add', [EventController::class, 'guestImport'])->name('event.guest_import.store')->middleware('throttle:10,1,guest_add');
-        Route::post('/guest-add/check-email', [EventController::class, 'checkEmail'])->name('event.check_email')->middleware('throttle:10,1,guest_add_email');
+        Route::get('/guest-add', [EventSubmissionController::class, 'showGuestImport'])->name('event.guest_import');
+        Route::get('/guest-submit', [EventSubmissionController::class, 'showGuestSubmit'])->name('event.guest_submit');
+        Route::get('/guest-submit/google', [EventSubmissionController::class, 'guestSubmitGoogle'])->name('event.guest_submit.google');
+        Route::post('/guest-add', [EventSubmissionController::class, 'guestImport'])->name('event.guest_import.store')->middleware('throttle:10,1,guest_add');
+        Route::post('/guest-add/check-email', [EventSubmissionController::class, 'checkEmail'])->name('event.check_email')->middleware('throttle:10,1,guest_add_email');
         // Named for the same reason the /claim routes are, and doubly so here: this is the SAME
         // controller method as sign_up.send_code, mailing the same code, and it was the one copy
         // left sharing the unprefixed per-IP bucket with every other throttled guest route on the
         // host. That pool mixes decay windows - /submit-comment is 20,60 - so one comment could
         // set an hour-long timer that then locked this out after five hits.
         Route::post('/guest-add/send-code', [RegisteredUserController::class, 'sendVerificationCode'])->name('event.guest_send_code')->middleware('throttle:5,1,guest_add_code');
-        Route::get('/booking-request', [EventController::class, 'showBookingRequest'])->name('event.booking_request');
-        Route::post('/booking-request', [EventController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
+        Route::get('/booking-request', [EventSubmissionController::class, 'showBookingRequest'])->name('event.booking_request');
+        Route::post('/booking-request', [EventSubmissionController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
         // Appointments (Calendly-style booking). Registered before the /{slug} catch-alls below.
         Route::get('/book', [AppointmentController::class, 'showBook'])->name('appointments.book');
         Route::get('/book/{typeSlug}', [AppointmentController::class, 'showBookType'])->name('appointments.book_type');
         Route::get('/book/{typeSlug}/slots', [AppointmentController::class, 'slots'])->name('appointments.slots')->middleware('throttle:60,1');
         Route::post('/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware('throttle:10,1');
-        Route::post('/guest-parse', [EventController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
-        Route::post('/guest-upload-image', [EventController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
+        Route::post('/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
+        Route::post('/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
         Route::get('/guest-search-youtube', [RoleController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
         Route::post('/curate-event/{hash}', [EventController::class, 'curate'])->name('event.curate');
-        Route::post('/submit-video/{event_hash}', [EventController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
-        Route::post('/submit-comment/{event_hash}', [EventController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
-        Route::post('/submit-photo/{event_hash}', [EventController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
-        Route::post('/vote-poll/{event_hash}/{poll_hash}', [EventController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
-        Route::post('/suggest-poll-option/{event_hash}/{poll_hash}', [EventController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
+        Route::post('/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
+        Route::post('/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
+        Route::post('/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
+        Route::post('/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
+        Route::post('/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
         Route::post('/event-password', [RoleController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
         Route::post('/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware('throttle:20,1');
         // Allocated seating, guest side. The hold token lives in the SESSION, never in the
@@ -289,9 +293,9 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/yt-thumb/{id}', [AppController::class, 'youtubeThumbnail'])->where('id', '[A-Za-z0-9_-]{11}')->middleware('throttle:300,1');
 
         // Photo gallery
-        Route::get('/{slug}/{id}/{date}/photos', [EventController::class, 'photoGallery'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
-        Route::get('/{slug}/{id}/photos', [EventController::class, 'photoGallery'])->where(['id' => '[A-Za-z0-9+=]+']);
-        Route::get('/{slug}/photos', [EventController::class, 'photoGallery']);
+        Route::get('/{slug}/{id}/{date}/photos', [EventFanContentController::class, 'photoGallery'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
+        Route::get('/{slug}/{id}/photos', [EventFanContentController::class, 'photoGallery'])->where(['id' => '[A-Za-z0-9+=]+']);
+        Route::get('/{slug}/photos', [EventFanContentController::class, 'photoGallery']);
 
         // Event with ID and date (recurring)
         Route::get('/{slug}/{id}/{date}', [RoleController::class, 'viewGuest'])
@@ -426,7 +430,7 @@ Route::get('/unsubscribe/one-click', [RoleController::class, 'showUnsubscribeOne
 // per signed address, not per IP - see user_unsubscribe in AppServiceProvider.
 Route::get('/user/unsubscribe', [RoleController::class, 'showUnsubscribeUser'])->name('user.unsubscribe')->middleware('throttle:user_unsubscribe');
 Route::post('/user/unsubscribe', [RoleController::class, 'unsubscribeUser'])->name('user.unsubscribe.confirm')->middleware('throttle:user_unsubscribe');
-Route::post('/clear-pending-request', [EventController::class, 'clearPendingRequest'])->name('event.clear_pending_request');
+Route::post('/clear-pending-request', [EventSubmissionController::class, 'clearPendingRequest'])->name('event.clear_pending_request');
 
 // The Events graphic at its public address, for a screen or a website (GraphicLink). Outside the
 // web group: a screen keeps no cookie, so every request would otherwise start a session. Under
@@ -955,7 +959,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/events-graphic/test-email', [GraphicController::class, 'sendTestEmail'])->name('event.graphic_test_email');
     Route::post('/{subdomain}/events-graphic/header-image', [GraphicController::class, 'uploadHeaderImage'])->name('event.graphic_upload_header_image');
     Route::delete('/{subdomain}/events-graphic/header-image', [GraphicController::class, 'deleteHeaderImage'])->name('event.graphic_delete_header_image');
-    Route::post('/{subdomain}/clear-videos/{event_hash}/{role_hash}', [EventController::class, 'clearVideos'])->name('event.clear_videos');
+    Route::post('/{subdomain}/clear-videos/{event_hash}/{role_hash}', [EventFanContentController::class, 'clearVideos'])->name('event.clear_videos');
     Route::post('/{subdomain}/requests/accept-event/{hash}', [EventController::class, 'accept'])->name('event.accept');
     Route::post('/{subdomain}/requests/decline-event/{hash}', [EventController::class, 'decline'])->name('event.decline');
     Route::post('/{subdomain}/requests/accept-all', [EventController::class, 'acceptAll'])->name('event.accept_all');
@@ -1089,18 +1093,18 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/{subdomain}/calendar-review/keep-publishing/{provider}', [CalendarReviewController::class, 'keepPublishing'])->name('role.calendar_review.keep_publishing')->where('provider', 'google|microsoft|caldav');
     });
     Route::delete('/{subdomain}/uncurate-event/{hash}', [EventController::class, 'uncurate'])->name('event.uncurate');
-    Route::get('/{subdomain}/import', [EventController::class, 'showImportHub'])->name('event.show_import');
-    Route::get('/{subdomain}/import/ai', [EventController::class, 'showImport'])->name('event.show_import_ai');
+    Route::get('/{subdomain}/import', [EventImportController::class, 'showImportHub'])->name('event.show_import');
+    Route::get('/{subdomain}/import/ai', [EventImportController::class, 'showImport'])->name('event.show_import_ai');
     // One request per event, and an import offers up to 100 at a time. At 60 a minute a full
     // import met the limit two thirds of the way through.
-    Route::post('/{subdomain}/import/ai', [EventController::class, 'import'])->name('event.import')->middleware('throttle:120,1');
-    Route::get('/{subdomain}/import/done', [EventController::class, 'importDone'])->name('event.import_done');
-    Route::post('/{subdomain}/import/undo', [EventController::class, 'importUndo'])->name('event.import_undo')->middleware('throttle:10,1');
+    Route::post('/{subdomain}/import/ai', [EventImportController::class, 'import'])->name('event.import')->middleware('throttle:120,1');
+    Route::get('/{subdomain}/import/done', [EventImportController::class, 'importDone'])->name('event.import_done');
+    Route::post('/{subdomain}/import/undo', [EventImportController::class, 'importUndo'])->name('event.import_undo')->middleware('throttle:10,1');
     Route::get('/{subdomain}/import/eventbrite', [EventbriteController::class, 'show'])->name('event.show_import_eventbrite');
     Route::post('/{subdomain}/import/eventbrite/connect', [EventbriteController::class, 'connect'])->name('event.eventbrite_connect')->middleware('throttle:10,1');
     Route::post('/{subdomain}/import/eventbrite/import', [EventbriteController::class, 'import'])->name('event.eventbrite_import')->middleware('throttle:60,1');
-    Route::post('/{subdomain}/parse', [EventController::class, 'parse'])->name('event.parse')->middleware('throttle:30,1');
-    Route::post('/{subdomain}/parse-event-parts', [EventController::class, 'parseEventParts'])->name('event.parse_parts')->middleware('throttle:30,1');
+    Route::post('/{subdomain}/parse', [EventImportController::class, 'parse'])->name('event.parse')->middleware('throttle:30,1');
+    Route::post('/{subdomain}/parse-event-parts', [EventImportController::class, 'parseEventParts'])->name('event.parse_parts')->middleware('throttle:30,1');
     Route::post('/{subdomain}/generate-flyer', [EventController::class, 'generateFlyer'])->name('event.generate_flyer');
     Route::get('/{subdomain}/generate-flyer/{requestId}', [EventController::class, 'pollFlyer'])->name('event.poll_flyer');
     Route::post('/{subdomain}/generate-style', [RoleController::class, 'generateStyle'])->name('role.generate_style');
@@ -1126,25 +1130,25 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/save-videos', [RoleController::class, 'saveVideos'])->name('role.save_videos');
     Route::post('/{subdomain}/remove-video', [RoleController::class, 'removeVideo'])->name('role.remove_video')->middleware('throttle:60,1');
 
-    Route::post('/{subdomain}/approve-video/{hash}', [EventController::class, 'approveVideo'])->name('event.approve_video');
-    Route::delete('/{subdomain}/reject-video/{hash}', [EventController::class, 'rejectVideo'])->name('event.reject_video');
-    Route::post('/{subdomain}/approve-comment/{hash}', [EventController::class, 'approveComment'])->name('event.approve_comment');
-    Route::delete('/{subdomain}/reject-comment/{hash}', [EventController::class, 'rejectComment'])->name('event.reject_comment');
-    Route::post('/{subdomain}/approve-photo/{hash}', [EventController::class, 'approvePhoto'])->name('event.approve_photo');
-    Route::delete('/{subdomain}/reject-photo/{hash}', [EventController::class, 'rejectPhoto'])->name('event.reject_photo');
-    Route::get('/{subdomain}/download-photos/{event_hash}', [EventController::class, 'downloadPhotos'])->name('event.download_photos')->middleware('throttle:5,1');
+    Route::post('/{subdomain}/approve-video/{hash}', [EventFanContentController::class, 'approveVideo'])->name('event.approve_video');
+    Route::delete('/{subdomain}/reject-video/{hash}', [EventFanContentController::class, 'rejectVideo'])->name('event.reject_video');
+    Route::post('/{subdomain}/approve-comment/{hash}', [EventFanContentController::class, 'approveComment'])->name('event.approve_comment');
+    Route::delete('/{subdomain}/reject-comment/{hash}', [EventFanContentController::class, 'rejectComment'])->name('event.reject_comment');
+    Route::post('/{subdomain}/approve-photo/{hash}', [EventFanContentController::class, 'approvePhoto'])->name('event.approve_photo');
+    Route::delete('/{subdomain}/reject-photo/{hash}', [EventFanContentController::class, 'rejectPhoto'])->name('event.reject_photo');
+    Route::get('/{subdomain}/download-photos/{event_hash}', [EventFanContentController::class, 'downloadPhotos'])->name('event.download_photos')->middleware('throttle:5,1');
     Route::delete('/{subdomain}/carpool/remove-offer/{offer_hash}', [CarpoolController::class, 'adminRemoveOffer'])->name('carpool.admin_remove_offer');
     Route::delete('/{subdomain}/carpool/dismiss-report/{report_hash}', [CarpoolController::class, 'adminDismissReport'])->name('carpool.admin_dismiss_report');
 
-    Route::post('/{subdomain}/polls/{event_hash}', [EventController::class, 'storePoll'])->name('event.store_poll');
-    Route::put('/{subdomain}/polls/{event_hash}/{poll_hash}', [EventController::class, 'updatePoll'])->name('event.update_poll');
-    Route::delete('/{subdomain}/polls/{event_hash}/{poll_hash}', [EventController::class, 'deletePoll'])->name('event.delete_poll');
-    Route::post('/{subdomain}/polls/{event_hash}/{poll_hash}/toggle', [EventController::class, 'togglePoll'])->name('event.toggle_poll');
-    Route::post('/{subdomain}/polls/{event_hash}/{poll_hash}/approve-option', [EventController::class, 'approvePollOption'])->name('event.approve_poll_option');
-    Route::post('/{subdomain}/polls/{event_hash}/{poll_hash}/reject-option', [EventController::class, 'rejectPollOption'])->name('event.reject_poll_option');
+    Route::post('/{subdomain}/polls/{event_hash}', [EventPollController::class, 'storePoll'])->name('event.store_poll');
+    Route::put('/{subdomain}/polls/{event_hash}/{poll_hash}', [EventPollController::class, 'updatePoll'])->name('event.update_poll');
+    Route::delete('/{subdomain}/polls/{event_hash}/{poll_hash}', [EventPollController::class, 'deletePoll'])->name('event.delete_poll');
+    Route::post('/{subdomain}/polls/{event_hash}/{poll_hash}/toggle', [EventPollController::class, 'togglePoll'])->name('event.toggle_poll');
+    Route::post('/{subdomain}/polls/{event_hash}/{poll_hash}/approve-option', [EventPollController::class, 'approvePollOption'])->name('event.approve_poll_option');
+    Route::post('/{subdomain}/polls/{event_hash}/{poll_hash}/reject-option', [EventPollController::class, 'rejectPollOption'])->name('event.reject_poll_option');
 
-    Route::get('/{subdomain}/scan-agenda', [EventController::class, 'scanAgenda'])->name('event.scan_agenda')->where('subdomain', '(?!docs(?=/|$))[^/]+');
-    Route::post('/{subdomain}/save-event-parts', [EventController::class, 'saveEventParts'])->name('event.save_parts');
+    Route::get('/{subdomain}/scan-agenda', [EventImportController::class, 'scanAgenda'])->name('event.scan_agenda')->where('subdomain', '(?!docs(?=/|$))[^/]+');
+    Route::post('/{subdomain}/save-event-parts', [EventImportController::class, 'saveEventParts'])->name('event.save_parts');
 
     Route::get('/{subdomain}/audit-log', [RoleController::class, 'auditLog'])->name('role.audit_log')->where('subdomain', '(?!docs(?=/|$)|admin(?=/|$))[^/]+');
     // `features` is excluded for the same reason as `docs`: this group is domain-less and is
@@ -2561,30 +2565,30 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::get('/{subdomain}/promo/{hash}', [PromotionController::class, 'click'])
         ->where(['hash' => '[A-Za-z0-9+=]+'])
         ->name('promo.click')->middleware('throttle:60,1');
-    Route::get('/{subdomain}/guest-add', [EventController::class, 'showGuestImport'])->name('event.guest_import');
-    Route::get('/{subdomain}/guest-submit', [EventController::class, 'showGuestSubmit'])->name('event.guest_submit');
-    Route::get('/{subdomain}/guest-submit/google', [EventController::class, 'guestSubmitGoogle'])->name('event.guest_submit.google');
-    Route::post('/{subdomain}/guest-add', [EventController::class, 'guestImport'])->name('event.guest_import.store')->middleware('throttle:10,1,guest_add');
-    Route::post('/{subdomain}/guest-add/check-email', [EventController::class, 'checkEmail'])->name('event.check_email')->middleware('throttle:10,1,guest_add_email');
+    Route::get('/{subdomain}/guest-add', [EventSubmissionController::class, 'showGuestImport'])->name('event.guest_import');
+    Route::get('/{subdomain}/guest-submit', [EventSubmissionController::class, 'showGuestSubmit'])->name('event.guest_submit');
+    Route::get('/{subdomain}/guest-submit/google', [EventSubmissionController::class, 'guestSubmitGoogle'])->name('event.guest_submit.google');
+    Route::post('/{subdomain}/guest-add', [EventSubmissionController::class, 'guestImport'])->name('event.guest_import.store')->middleware('throttle:10,1,guest_add');
+    Route::post('/{subdomain}/guest-add/check-email', [EventSubmissionController::class, 'checkEmail'])->name('event.check_email')->middleware('throttle:10,1,guest_add_email');
     // Same bucket name as the hosted copy above: this is the selfhost path-based twin, and on
     // selfhost there is no domain group to keep the pools apart in the first place.
     Route::post('/{subdomain}/guest-add/send-code', [RegisteredUserController::class, 'sendVerificationCode'])->name('event.guest_send_code')->middleware('throttle:5,1,guest_add_code');
-    Route::get('/{subdomain}/booking-request', [EventController::class, 'showBookingRequest'])->name('event.booking_request');
-    Route::post('/{subdomain}/booking-request', [EventController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
+    Route::get('/{subdomain}/booking-request', [EventSubmissionController::class, 'showBookingRequest'])->name('event.booking_request');
+    Route::post('/{subdomain}/booking-request', [EventSubmissionController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
     // Appointments (Calendly-style booking). Registered before the /{subdomain}/{slug} catch-all below.
     Route::get('/{subdomain}/book', [AppointmentController::class, 'showBook'])->name('appointments.book');
     Route::get('/{subdomain}/book/{typeSlug}', [AppointmentController::class, 'showBookType'])->name('appointments.book_type');
     Route::get('/{subdomain}/book/{typeSlug}/slots', [AppointmentController::class, 'slots'])->name('appointments.slots')->middleware('throttle:60,1');
     Route::post('/{subdomain}/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware('throttle:10,1');
-    Route::post('/{subdomain}/guest-parse', [EventController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
-    Route::post('/{subdomain}/guest-upload-image', [EventController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
+    Route::post('/{subdomain}/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
+    Route::post('/{subdomain}/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
     Route::get('/{subdomain}/guest-search-youtube', [RoleController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
     Route::post('/{subdomain}/curate-event/{hash}', [EventController::class, 'curate'])->name('event.curate');
-    Route::post('/{subdomain}/submit-video/{event_hash}', [EventController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
-    Route::post('/{subdomain}/submit-comment/{event_hash}', [EventController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
-    Route::post('/{subdomain}/submit-photo/{event_hash}', [EventController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
-    Route::post('/{subdomain}/vote-poll/{event_hash}/{poll_hash}', [EventController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
-    Route::post('/{subdomain}/suggest-poll-option/{event_hash}/{poll_hash}', [EventController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
+    Route::post('/{subdomain}/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
+    Route::post('/{subdomain}/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
+    Route::post('/{subdomain}/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
+    Route::post('/{subdomain}/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
+    Route::post('/{subdomain}/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
     Route::post('/{subdomain}/event-password', [RoleController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
     Route::post('/{subdomain}/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware('throttle:20,1');
     // Allocated seating, guest side. Mirrors the subdomain block above - the guest routes are
@@ -2628,9 +2632,9 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::post('/{subdomain}/carpool/{event_hash}/offer/{offer_hash}/review', [CarpoolController::class, 'storeReview'])->name('carpool.store_review')->middleware('throttle:5,60');
     Route::post('/{subdomain}/carpool/{event_hash}/offer/{offer_hash}/report/{user_hash}', [CarpoolController::class, 'report'])->name('carpool.report')->middleware('throttle:5,60');
     // Photo gallery
-    Route::get('/{subdomain}/{slug}/{id}/{date}/photos', [EventController::class, 'photoGallery'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
-    Route::get('/{subdomain}/{slug}/{id}/photos', [EventController::class, 'photoGallery'])->where(['id' => '[A-Za-z0-9+=]+']);
-    Route::get('/{subdomain}/{slug}/photos', [EventController::class, 'photoGallery']);
+    Route::get('/{subdomain}/{slug}/{id}/{date}/photos', [EventFanContentController::class, 'photoGallery'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
+    Route::get('/{subdomain}/{slug}/{id}/photos', [EventFanContentController::class, 'photoGallery'])->where(['id' => '[A-Za-z0-9+=]+']);
+    Route::get('/{subdomain}/{slug}/photos', [EventFanContentController::class, 'photoGallery']);
 
     // Event with ID and date (recurring)
     Route::get('/{subdomain}/{slug}/{id}/{date}', [RoleController::class, 'viewGuest'])

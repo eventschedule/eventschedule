@@ -326,7 +326,7 @@ class CaptureUtmParameters
      * These are marketing cookies, not strictly necessary ones, so ePrivacy Art. 5(3) puts
      * them behind consent. The matching session entry is written either way and every
      * consumer reads `session(...) ?? $request->cookie(...)` (TicketCheckoutController,
-     * EventController), so declining costs cross-session attribution only - attribution
+     * EventSubmissionController), so declining costs cross-session attribution only - attribution
      * within the visit still works, carried by the strictly-necessary session cookie.
      */
     private function rememberAttribution(Response $response, bool $consented, string $name, string $value): void

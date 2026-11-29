@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * request once.
  *
  * Both rails send through here: the request forms, at the moment a request arrives
- * (EventController::tellOwnersOfPendingRequest(), at most once per quarter of an hour), and
+ * (EventSubmissionController::tellOwnersOfPendingRequest(), at most once per quarter of an hour), and
  * app:notify-request-changes at noon, for whatever arrived inside that quarter of an hour or by
  * another road (one schedule adding its event to another's). They were two copies of one loop and
  * had drifted: the noon copy wrote in the app's language, linked with a bare route() and stored

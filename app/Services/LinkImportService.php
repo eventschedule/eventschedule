@@ -511,7 +511,7 @@ class LinkImportService
         }
 
         // The "event_" prefix is what AppController::tempEventImage() serves and what
-        // EventController::import() will attach.
+        // EventImportController::import() will attach.
         $path = $directory.'/event_'.strtolower(Str::random(32)).'.'.$extension;
 
         return file_put_contents($path, $contents) !== false ? $path : null;

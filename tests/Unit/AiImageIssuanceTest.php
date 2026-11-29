@@ -47,7 +47,7 @@ class AiImageIssuanceTest extends TestCase
     {
         $role = $this->role(7);
 
-        // EventController::parseEventParts() keeps the uploaded photo's own extension.
+        // EventImportController::parseEventParts() keeps the uploaded photo's own extension.
         foreach (['jpg', 'jpeg', 'png', 'gif', 'webp'] as $extension) {
             $name = $this->issuedName('agenda', $extension);
             AiImageIssuance::record($name, 7, 3);

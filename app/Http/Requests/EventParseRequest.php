@@ -16,7 +16,7 @@ class EventParseRequest extends FormRequest
         return [
             'event_details' => ['nullable', 'string', 'max:10000'],
             'details_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
-            // A link to read instead of text or an image. Only EventController::parse() looks at
+            // A link to read instead of text or an image. Only EventImportController::parse() looks at
             // these, and only for an editor: the guest submit form posts to guestParse(), which
             // never reads them. (That is not "never fetches": a ticket link the model finds in a
             // guest's text is still opened for its preview, through the same address guard.)

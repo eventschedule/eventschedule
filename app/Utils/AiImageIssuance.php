@@ -35,7 +35,7 @@ class AiImageIssuance
     /**
      * The extensions an issued file can have: those ImageUtils::saveImageData() gives a generated
      * image, which are exactly the values of ImageUtils::getImageExtension(), plus jpeg, which an
-     * agenda scan keeps from the uploaded photo (EventController::parseEventParts()).
+     * agenda scan keeps from the uploaded photo (EventImportController::parseEventParts()).
      * tests/Unit/AiImageIssuanceTest.php fails if they drift.
      */
     private const EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'];

@@ -24,7 +24,7 @@ class NotifyRequestChanges extends Command
 
     /**
      * The noon summary: whatever is waiting that no mail has told of yet. A request sent through
-     * one of the public forms is usually told at once (EventController::tellOwnersOfPendingRequest());
+     * one of the public forms is usually told at once (EventSubmissionController::tellOwnersOfPendingRequest());
      * this is for one that arrived within a quarter of an hour of another, for one that came by
      * another road (a schedule adding its own event to this one, an appointment waiting to be
      * confirmed), and for one whose mail could not be sent.

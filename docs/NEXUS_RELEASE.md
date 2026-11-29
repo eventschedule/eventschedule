@@ -1033,7 +1033,7 @@ runs fine on the new schema.
 - **Owners and admins are emailed (and pushed) when a request arrives**, from all three request
   forms. Before, only the booking form did that; the submit page and the import page waited for
   the noon run of `app:notify-request-changes`. At most one email per schedule per 15 minutes
-  (`EventController::REQUEST_NOTICE_MINUTES`): a request inside the window is announced by the
+  (`EventSubmissionController::REQUEST_NOTICE_MINUTES`): a request inside the window is announced by the
   noon run instead. The mail is sent after the response, in each person's own language.
 - **The button in that email now opens.** `NewRequestsNotification` built its link with a bare
   `route()`, so a copy sent while a guest submitted pointed at the schedule's own host

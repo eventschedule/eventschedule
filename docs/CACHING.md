@@ -424,7 +424,7 @@ and the consented cookies only:
 Two sites additionally consult `clientAttribution()` themselves, as belt and braces:
 
 - `Actions\Accounts\RegisterUser` (utm, referrer, landing page and `referral_code`), called from `RegisteredUserController::store()`
-- `EventController`'s two guest-submit account-creation paths
+- `EventSubmissionController`'s two guest-submit account-creation paths
 
 Because the browser writes it, it never appears in a server response and so cannot make a
 page uncacheable. It is exempt from cookie encryption in `bootstrap/app.php` for the same

@@ -334,7 +334,7 @@ class RecurringOccurrenceUrlTest extends TestCase
     }
 
     /**
-     * EventController::submitComment() (and the video and photo siblings) return the poster to the
+     * EventFanContentController::submitComment() (and the video and photo siblings) return the poster to the
      * occurrence the form posted. With none, they land on the undated series: never on
      * getGuestUrl($subdomain)'s first date, which on a series whose first date is gone bounced them
      * once more.

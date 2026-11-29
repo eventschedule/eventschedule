@@ -75,7 +75,7 @@ class WhatsAppWebhookController extends Controller
             return response($twiml, 200)->header('Content-Type', 'text/xml');
         }
 
-        // The same daily AI parse allowance the import screen checks in EventController. Usage is
+        // The same daily AI parse allowance the import screen checks in EventImportController. Usage is
         // recorded inside GeminiUtils::parseEvent(), so a message sent here counts against it too.
         // Checked before the image download so an exhausted allowance costs no Twilio fetch.
         if (! $role->canMakeAiParseRequest()) {

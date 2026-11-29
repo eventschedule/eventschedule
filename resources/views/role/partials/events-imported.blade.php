@@ -1,4 +1,4 @@
-{{-- Flashed by EventController::importDone() when an import added events, and by importUndo()
+{{-- Flashed by EventImportController::importDone() when an import added events, and by importUndo()
      when one was taken back. The same shape as the first-event panel above it: what happened,
      where it lives, and what to do next. Event names are the owner's own text, hence x-user-text. --}}
 @php

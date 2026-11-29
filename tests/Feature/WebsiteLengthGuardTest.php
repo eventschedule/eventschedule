@@ -222,7 +222,7 @@ class WebsiteLengthGuardTest extends TestCase
 
     public function test_saving_a_role_directly_cleans_and_bounds_the_website(): void
     {
-        // Covers the callers that never see a FormRequest: EventController::import(),
+        // Covers the callers that never see a FormRequest: EventImportController::import(),
         // guest submission, the WhatsApp webhook and the curator-import cron.
         $owner = $this->createOwner();
         $role = $this->createRole($owner);

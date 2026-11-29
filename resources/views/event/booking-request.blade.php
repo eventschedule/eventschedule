@@ -9,7 +9,7 @@
   // A schedule nobody has claimed has no address of its own to hand out, but it has a page.
   $scheduleUrl = $role->getGuestUrl() ?: route('role.view_guest', ['subdomain' => $role->subdomain]);
 
-  // Supplied by EventController::showBookingRequest(); the fallbacks keep the view renderable alone.
+  // Supplied by EventSubmissionController::showBookingRequest(); the fallbacks keep the view renderable alone.
   $requiredFields ??= $role->bookingFormRequiredFields();
   $allowOnline ??= $role->bookingFormAllowsOnline();
   $askPhone ??= $role->bookingFormAsksPhone();

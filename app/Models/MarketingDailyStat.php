@@ -75,7 +75,7 @@ class MarketingDailyStat extends Model
         // by SocialAuthController::redirectToProvider(). Beside the code counters, not below
         // them: Google skips the code. Accounts it made are signups.auth = google.
         'signup_google_starts',
-        // The public "Submit your event" page (event.guest_submit), written by EventController and
+        // The public "Submit your event" page (event.guest_submit), written by EventSubmissionController and
         // by RegisteredUserController::sendVerificationCode() on the guest route. Its own funnel,
         // beside the sign-up one and never part of it: a visitor who saw the form, one who asked
         // for the emailed code (hosted, new accounts only - someone signing in or signed in skips
@@ -83,7 +83,7 @@ class MarketingDailyStat extends Model
         'guest_submit_views',
         'guest_submit_code_requests',
         'guest_submit_submissions',
-        // The public booking request page (event.booking_request), written by EventController: a
+        // The public booking request page (event.booking_request), written by EventSubmissionController: a
         // visitor who saw the form, and one who sent a request. No code stage of its own: an
         // account is optional there, so a code is asked of the few who tick the box, and
         // sendVerificationCode() leaves those out of guest_submit_code_requests.

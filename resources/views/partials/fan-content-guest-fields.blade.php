@@ -3,7 +3,7 @@
 
     Rendered only for signed-out visitors on schedules that accept guest submissions;
     everyone else either already has a user attached or is sent to sign in first.
-    EventController::guestSubmitterAttributes() validates these server-side.
+    EventFanContentController::guestSubmitterAttributes() validates these server-side.
 
     The anti-spam token is a hidden field here rather than a widget per form: these
     forms repeat once per event part, and rendering a Turnstile widget in each would
@@ -11,7 +11,7 @@
     every form's token on submit.
 
     The honeypot lives here too, so it renders under exactly the same condition as the
-    server-side check in EventController::guestSubmitterAttributes(). Turnstile is off
+    server-side check in EventFanContentController::guestSubmitterAttributes(). Turnstile is off
     whenever TURNSTILE_* is unset (every selfhost install) and on custom domains, so on
     those the honeypot is the only anti-spam layer these forms have.
 --}}

@@ -201,11 +201,11 @@ class LinkImportDocsClaimTest extends TestCase
 
         $this->assertStringContainsString('offered for '.ImportRun::UNDO_HOURS.' hours', $guide);
 
-        // "10 links a minute" is the limiter in EventController::parseLink(); "30 submissions a
+        // "10 links a minute" is the limiter in EventImportController::parseLink(); "30 submissions a
         // minute" is the parse route's throttle. The file is named on purpose: this positive pin fails
         // loudly if parseLink() moves, and the move points it at the new file (docs/REFACTOR_PLAN.md, S0.5).
         $this->assertStringContainsString('30 submissions a minute, and 10 links a minute', $guide);
-        $this->assertMatchesRegularExpression('~RateLimiter::tooManyAttempts\\(\\$\\w+, 10\\)~', $this->source('app/Http/Controllers/EventController.php'));
+        $this->assertMatchesRegularExpression('~RateLimiter::tooManyAttempts\\(\\$\\w+, 10\\)~', $this->source('app/Http/Controllers/EventImportController.php'));
         $this->assertContains('throttle:30,1', app('router')->getRoutes()->getByName('event.parse')->gatherMiddleware());
     }
 }
