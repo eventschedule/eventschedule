@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\DeleteEvent;
+use App\Actions\Events\DeleteEventInput;
+use App\Actions\Events\DeleteEventRefused;
 use App\Exceptions\LinkImportException;
-use App\Http\Controllers\Traits\DeletesEventRecords;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\EventParseRequest;
 use App\Http\Requests\EventPartsSaveRequest;
@@ -33,7 +35,6 @@ use Illuminate\Support\Str;
  */
 class EventImportController extends Controller
 {
-    use DeletesEventRecords;
     use ValidatesCouponDiscount;
 
     protected $eventRepo;
@@ -215,16 +216,31 @@ class EventImportController extends Controller
 
         $removed = 0;
         $kept = 0;
+        $deleteEvent = app(DeleteEvent::class);
         // Deleting one reads its schedules, its parts and its owner for the webhook and the calendars.
         foreach ($this->importedEvents($role, $request->user(), $batch)->with(['roles', 'parts', 'creatorRole'])->get() as $event) {
-            // The same two refusals as deleting one by hand.
-            if ($request->user()->cannot('delete', $event) || $event->appointment_type_id || $event->sales()->exists()) {
+            if ($request->user()->cannot('delete', $event)) {
                 $kept++;
 
                 continue;
             }
 
-            $this->deleteEventRecord($event, $request->user());
+            // The same two refusals as deleting one by hand, except that a booking is kept here
+            // rather than cancelled, and a feed's item is left as it was.
+            $result = $deleteEvent->handle(new DeleteEventInput(
+                event: $event,
+                actorUserId: $request->user()->id,
+                cancelBooking: false,
+                auditBeforeCancellingBooking: true,
+                dismissFeedItem: false,
+            ));
+
+            if ($result instanceof DeleteEventRefused) {
+                $kept++;
+
+                continue;
+            }
+
             $removed++;
         }
 

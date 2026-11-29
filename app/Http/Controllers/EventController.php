@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\DeleteEvent;
+use App\Actions\Events\DeleteEventInput;
+use App\Actions\Events\DeleteEventOutcome;
+use App\Actions\Events\DeleteEventRefused;
 use App\Exceptions\ContentModerationException;
-use App\Http\Controllers\Traits\DeletesEventRecords;
 use App\Http\Requests\EventCreateRequest;
 use App\Http\Requests\EventUpdateRequest;
 use App\Jobs\SendQueuedEmail;
@@ -14,7 +17,6 @@ use App\Models\AnalyticsEventsDaily;
 use App\Models\AppointmentType;
 use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Event;
-use App\Models\EventFeedItem;
 use App\Models\EventInterest;
 use App\Models\EventPoll;
 use App\Models\Role;
@@ -56,8 +58,6 @@ use Illuminate\Support\Str;
 
 class EventController extends Controller
 {
-    use DeletesEventRecords;
-
     protected $eventRepo;
 
     public function __construct(EventRepo $eventRepo)
@@ -118,33 +118,24 @@ class EventController extends Controller
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        // Appointment bookings: hard-deleting would cascade-delete the Sale (refund trail). Cancel
-        // the booking instead - it frees the slot and (Phase 6) notifies the guest.
-        if ($event->appointment_type_id) {
-            AuditService::log(AuditService::EVENT_CANCEL, $user->id, 'Event', $event->id, null, null, $event->name);
-            app(EventLifecycleService::class)->cancelBooking($event);
+        // A booking is cancelled rather than deleted, an event with sales is refused, a feed's item
+        // is dismissed: DeleteEvent holds the rules, and this door its words.
+        $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
+            event: $event,
+            actorUserId: $user->id,
+            cancelBooking: true,
+            auditBeforeCancellingBooking: true,
+            dismissFeedItem: true,
+        ));
 
+        if ($result === DeleteEventOutcome::BookingCancelled) {
             return redirect(route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'appointments']))
                 ->with('message', __('messages.appointments_cancelled_message'));
         }
 
-        // Same reasoning as the appointment branch above, for ticketed events: sales.event_id
-        // cascades on delete, so this would destroy the buyers' sale rows outright - no refund
-        // trail, no inventory release, no notice to anyone who paid. Cancelling the event keeps
-        // the records and lets the owner notify attendees; deleting is for events nobody bought.
-        //
-        // Not just 'paid'. 'amount_mismatch' means money was taken and is waiting on an admin, and
-        // an 'unpaid' leg may belong to a cart order whose Stripe session is still open - deleting
-        // that event nulls the survivors' order_id (the new foreign key) and leaves the buyer able
-        // to complete a payment for a sale row that no longer exists. Refunded and cancelled rows
-        // are the refund trail this guard exists to keep.
-        if ($event->sales()->exists()) {
+        if ($result instanceof DeleteEventRefused) {
             return redirect()->back()->with('error', __('messages.cannot_delete_event_with_sales'));
         }
-
-        // Deleted on purpose: a feed that made it does not bring it back.
-        EventFeedItem::dismissFor($event);
-        $this->deleteEventRecord($event, $user);
 
         /*
         $role = $event->role;

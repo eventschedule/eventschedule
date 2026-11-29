@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Events\DeleteEvent;
+use App\Actions\Events\DeleteEventInput;
+use App\Actions\Events\DeleteEventOutcome;
+use App\Actions\Events\DeleteEventRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Models\EventFeedItem;
 use App\Models\EventPart;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\Ticket;
 use App\Repos\EventRepo;
-use App\Services\AuditService;
 use App\Services\EventLifecycleService;
 use App\Services\Events\Api\CarryOver;
 use App\Services\Events\Api\ExternalIds;
@@ -1380,32 +1382,26 @@ class ApiEventController extends Controller
             return response()->json(['error' => 'API usage is limited to Pro accounts'], 403);
         }
 
-        // Appointment bookings: cancel (frees the slot, keeps the Sale + refund trail) rather than
-        // hard-delete, which would cascade-delete the Sale.
-        if ($event->appointment_type_id) {
-            app(EventLifecycleService::class)->cancelBooking($event);
+        // A booking is cancelled rather than deleted (its audit row written after the cancel, as
+        // this endpoint always has), an event with sales is refused, a feed's item is dismissed:
+        // DeleteEvent holds the rules, and this door the strings it promises.
+        $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
+            event: $event,
+            actorUserId: auth()->id(),
+            cancelBooking: true,
+            auditBeforeCancellingBooking: false,
+            dismissFeedItem: true,
+        ));
 
-            AuditService::log(AuditService::EVENT_CANCEL, auth()->id(), 'Event', $event->id, null, null, $event->name);
-
+        if ($result === DeleteEventOutcome::BookingCancelled) {
             return response()->json(['message' => 'Appointment cancelled']);
         }
 
-        // sales.event_id cascades on delete, so this would destroy the buyers' sale rows outright:
-        // no refund trail, no inventory released, nobody told. The admin portal has refused it
-        // since EventController::delete() gained the same check; this endpoint went straight to
-        // $event->delete(). Refunded and cancelled sales count too: they ARE the trail. One the
-        // organizer removed from the Sales list does not (Event::sales() leaves those out), as
-        // on the form.
-        if ($event->sales()->exists()) {
+        if ($result instanceof DeleteEventRefused) {
             return response()->json([
                 'error' => 'This event has sales and cannot be deleted. Cancel it instead with POST /api/events/{id}/cancel, so buyers keep their records and can be notified.',
             ], 422);
         }
-
-        // The audit row, its boosts stopped, the webhook with what the event was, then the row.
-        // Deleted on purpose: a feed that made it does not bring it back.
-        EventFeedItem::dismissFor($event);
-        app(EventLifecycleService::class)->delete($event, auth()->id());
 
         return response()->json([
             'data' => [

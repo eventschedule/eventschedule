@@ -12,9 +12,9 @@ use Tests\TestCase;
 
 /**
  * The audit row the two ways of deleting an event write: by hand from the event (delete()) and by
- * taking back an import (importUndo()). Both go through one helper, deleteEventRecord(), which
- * S2.8 moves to a trait the event and import controllers share (docs/REFACTOR_PLAN.md); planted
- * breaks there showed nothing held whose name the row carries, or that it is written at all.
+ * taking back an import (importUndo()). Both went through one helper, deleteEventRecord(), and
+ * now through App\Actions\Events\DeleteEvent (docs/REFACTOR_PLAN.md); planted breaks in the
+ * helper showed nothing held whose name the row carries, or that it is written at all.
  */
 class EventDeleteRecordCharacterizationTest extends TestCase
 {
