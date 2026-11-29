@@ -1295,7 +1295,7 @@ class TicketController extends Controller
 
             session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page']);
 
-            // Record the consent the form just took, as RegisteredUserController does: the Terms
+            // Record the consent the form just took, as Actions\Accounts\RegisterUser does: the Terms
             // say creating an account is accepting them, so the account carries when it happened.
             if ($request->boolean('terms')) {
                 $user->forceFill(['terms_accepted_at' => now()])->save();
@@ -1578,7 +1578,7 @@ class TicketController extends Controller
 
             session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page']);
 
-            // Record the consent the form just took, as RegisteredUserController does: the Terms
+            // Record the consent the form just took, as Actions\Accounts\RegisterUser does: the Terms
             // say creating an account is accepting them, so the account carries when it happened.
             if ($request->boolean('terms')) {
                 $user->forceFill(['terms_accepted_at' => now()])->save();

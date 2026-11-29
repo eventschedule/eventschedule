@@ -199,7 +199,7 @@ class GuestAccountService
 
         $user->email_verified_at = now();
         $user->signup_ip = Blocklist::address($request);
-        // The form's terms checkbox, recorded as RegisteredUserController does (hosted only, where
+        // The form's terms checkbox, recorded as Actions\Accounts\RegisterUser does (hosted only, where
         // the box is shown with the privacy policy).
         if (config('app.hosted') && $request->boolean('terms')) {
             $user->terms_accepted_at = now();

@@ -319,7 +319,7 @@ class HeroExperimentTest extends TestCase
     }
 
     /**
-     * Its own branch in RegisteredUserController::store(): an address that already followed a
+     * Its own branch in Actions\Accounts\RegisterUser::handle(): an address that already followed a
      * schedule or was invited is upgraded in place, not created.
      */
     public function test_a_stub_account_finishing_sign_up_is_credited_to_the_link(): void

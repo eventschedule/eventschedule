@@ -22,8 +22,8 @@ class VerifyEmailController extends Controller
         }
 
         if ($user->markEmailAsVerified()) {
-            // Moved onto the model so RegisteredUserController can run it too. It never could
-            // before: that controller marks a new account verified inline once the six-digit code
+            // Moved onto the model so the sign-up (Actions\Accounts\RegisterUser) can run it too. It never could
+            // before: the sign-up marks a new account verified inline once the six-digit code
             // checks out, so this controller's own hasVerifiedEmail() guard above short-circuits
             // and a schedule waiting for the person we invited was never handed over.
             $user->claimRolesByEmail();

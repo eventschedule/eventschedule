@@ -14,7 +14,7 @@ use Tests\TestCase;
  *
  * EventRepo::saveEvent() mints an ownerless Role every time an organizer lists a performer or a
  * venue by name, and the app has always offered to email that act an invitation to claim it. The
- * claim itself lived in VerifyEmailController and was unreachable: RegisteredUserController marks
+ * claim itself lived in VerifyEmailController and was unreachable: the sign-up (now Actions\Accounts\RegisterUser) marks
  * a new account verified inline, so the verification link that block hangs off is never sent.
  */
 class ScheduleClaimByEmailTest extends TestCase

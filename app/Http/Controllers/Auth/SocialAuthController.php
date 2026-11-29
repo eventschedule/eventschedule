@@ -332,7 +332,7 @@ class SocialAuthController extends Controller
 
         session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language', 'referral_code', HeroExperiment::SESSION_KEY]);
 
-        // Half of all accounts are created here rather than by RegisteredUserController::store(),
+        // Half of all accounts are created here rather than by the sign-up form (Actions\Accounts\RegisterUser),
         // and only that one fired this.
         //
         // Something DOES listen: Illuminate\Auth\Listeners\SendEmailVerificationNotification is

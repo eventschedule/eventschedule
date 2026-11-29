@@ -615,7 +615,7 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * This logic is not new - VerifyEmailController has run it since schedules could be
      * auto-created - but it was only ever reachable from the email-verification LINK, and
-     * RegisteredUserController marks a new account verified inline the moment the six-digit code
+     * the sign-up (Actions\Accounts\RegisterUser) marks a new account verified inline the moment the six-digit code
      * checks out. That guard condition is `(hosted && !testing) || !hosted || testing`, which is
      * true for every combination, so every signup takes the inline path and the link is never
      * sent. The claim therefore never ran for the one person it was written for: the act clicking

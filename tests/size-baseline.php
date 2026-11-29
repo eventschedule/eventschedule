@@ -10,6 +10,7 @@
  */
 
 return [
+    'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Services\\Ticketing\\Checkout\\PriceLeg::priceSaleLeg' => 388,
     'App\\Http\\Controllers\\AdminController::boost' => 252,
     'App\\Http\\Controllers\\AdminController::getTrendData' => 203,
@@ -28,7 +29,7 @@ return [
     'App\\Http\\Controllers\\Api\\ApiScheduleController::destroy' => 171,
     'App\\Http\\Controllers\\AppController::translateData' => 650,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::sendVerificationCode' => 151,
-    'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 372,
+    'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 178,
     'App\\Http\\Controllers\\Auth\\SocialAuthController::handleLoginCallback' => 216,
     'App\\Http\\Controllers\\BoostController::createPaymentIntent' => 151,
     'App\\Http\\Controllers\\BoostController::store' => 331,

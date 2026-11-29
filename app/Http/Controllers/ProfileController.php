@@ -223,7 +223,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         // A selfhosted install is run by its admins: deleting the last one would leave nobody able
-        // to reach /admin, and RegisteredUserController makes the next sign-up the admin when the
+        // to reach /admin, and Actions\Accounts\RegisterUser makes the next sign-up the admin when the
         // install has a single user. The settings page hides the button for an admin, but the
         // route is reachable on its own, so the rule lives here.
         if (! config('app.hosted') && $user->isAdmin()

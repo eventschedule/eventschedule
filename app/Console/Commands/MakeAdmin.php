@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
  * Grant instance admin, or list who already has it.
  *
  * users.is_admin is only ever set in three places - migration 2026_01_21_000000 (user id 1),
- * migration 2026_07_01_000008 (lowest id, non-hosted only) and RegisteredUserController when
+ * migration 2026_07_01_000008 (lowest id, non-hosted only) and Actions\Accounts\RegisterUser when
  * the very first account signs up. There is no screen for it, so an operator who is not that
  * first user has no way in to /admin at all, and the docs told them to write raw SQL.
  */
@@ -48,7 +48,7 @@ class MakeAdmin extends Command
         }
 
         // is_admin is $guarded and absent from $fillable, so it can only be set by direct
-        // property assignment - the same way RegisteredUserController does it.
+        // property assignment - the same way Actions\Accounts\RegisterUser does it.
         $user->is_admin = true;
         $user->save();
 
