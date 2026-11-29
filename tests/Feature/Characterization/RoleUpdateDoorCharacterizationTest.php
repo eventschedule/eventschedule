@@ -49,6 +49,10 @@ use Tests\TestCase;
  * the ticket reminders or the categories leaves alone, and the pre-approved schedules and import
  * cities saved as posted (seven of 34 breaks in the first two typed steps passed without them).
  *
+ * And for the calendar blocks' typed input: Google's, Outlook's and CalDAV's publish switches say
+ * nothing when absent, beside no row, or left as the page drew them, and a save that did not draw
+ * the Outlook tab leaves its Teams switch alone (six of 16 breaks passed without them).
+ *
  * Two findings are pinned as they are (R4): a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
  * by the save after the one that typed it in.
@@ -533,6 +537,69 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
         $this->save($owner, $role->fresh(), ['google_integration_submitted' => '1', 'sync_direction' => 'from', 'google_calendar_id' => 'cal-owner'])
             ->assertSessionHasNoErrors();
+    }
+
+    public function test_googles_publish_switch_says_nothing_when_absent_or_left_as_drawn(): void
+    {
+        $owner = $this->connectGoogle($this->createOwner());
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'from'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['google_calendar_id' => 'cal-owner']);
+        $this->mock(GoogleCalendarService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+        $google = ['google_integration_submitted' => '1', 'sync_direction' => 'from', 'google_calendar_id' => 'cal-owner'];
+
+        CalendarArrival::setPublishing($role->fresh(), CalendarArrival::GOOGLE, true);
+        // A page from before the switch posts the row and no switch: publishing is not turned off.
+        $this->save($owner, $role->fresh(), $google)->assertSessionHasNoErrors();
+        $this->assertTrue(CalendarArrival::publishes($role->fresh(), CalendarArrival::GOOGLE));
+
+        CalendarArrival::setPublishing($role->fresh(), CalendarArrival::GOOGLE, false);
+        // A tab that drew the switch on and posts it on unchanged gives no word again.
+        $this->save($owner, $role->fresh(), $google + ['google_publish_on_arrival' => '1', 'google_publish_rendered' => '1'])->assertSessionHasNoErrors();
+        $this->assertFalse(CalendarArrival::publishes($role->fresh(), CalendarArrival::GOOGLE));
+    }
+
+    public function test_outlooks_tab_and_publish_switch_say_nothing_when_absent_or_left_as_drawn(): void
+    {
+        $owner = $this->connectOutlook($this->createOwner());
+        $role = $this->createRole($owner, 'venue');
+        $role->forceFill(['microsoft_sync_direction' => 'from', 'microsoft_create_teams_meetings' => true])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['microsoft_calendar_id' => 'cal-owner']);
+        Http::fake();
+        $outlook = ['microsoft_integration_submitted' => '1', 'microsoft_sync_direction' => 'from', 'microsoft_calendar_id' => 'cal-owner', 'microsoft_create_teams_meetings' => '1'];
+
+        // A save that did not draw the tab leaves the Teams switch on.
+        $this->save($owner, $role->fresh(), [])->assertSessionHasNoErrors();
+        $this->assertTrue((bool) $role->fresh()->microsoft_create_teams_meetings);
+
+        CalendarArrival::setPublishing($role->fresh(), CalendarArrival::MICROSOFT, true);
+        $this->save($owner, $role->fresh(), $outlook)->assertSessionHasNoErrors();
+        $this->assertTrue(CalendarArrival::publishes($role->fresh(), CalendarArrival::MICROSOFT), 'no switch on the page: not turned off');
+
+        CalendarArrival::setPublishing($role->fresh(), CalendarArrival::MICROSOFT, false);
+        $this->save($owner, $role->fresh(), $outlook + ['microsoft_publish_on_arrival' => '1', 'microsoft_publish_rendered' => '1'])->assertSessionHasNoErrors();
+        $this->assertFalse(CalendarArrival::publishes($role->fresh(), CalendarArrival::MICROSOFT), 'left as drawn: no word given');
+    }
+
+    public function test_caldavs_publish_switch_counts_only_beside_its_row(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill([
+            'caldav_settings' => ['server_url' => 'https://dav.example.org', 'username' => 'me', 'password' => 'p', 'calendar_url' => 'https://dav.example.org/cal'],
+            'caldav_sync_direction' => 'from',
+        ])->save();
+
+        $this->save($owner, $role->fresh(), ['caldav_sync_direction' => 'from', 'caldav_publish_on_arrival' => '1'])->assertSessionHasNoErrors();
+        $this->assertFalse(CalendarArrival::publishes($role->fresh(), CalendarArrival::CALDAV), 'no row marker: the switch says nothing');
+
+        // Beside its row, a switch left as the page drew it gives no word either.
+        $this->save($owner, $role->fresh(), ['caldav_integration_submitted' => '1', 'caldav_sync_direction' => 'from', 'caldav_publish_on_arrival' => '1', 'caldav_publish_rendered' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->assertFalse(CalendarArrival::publishes($role->fresh(), CalendarArrival::CALDAV), 'left as drawn');
+
+        $this->save($owner, $role->fresh(), ['caldav_integration_submitted' => '1', 'caldav_sync_direction' => 'from', 'caldav_publish_on_arrival' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue(CalendarArrival::publishes($role->fresh(), CalendarArrival::CALDAV), 'sanity check: the row and its switch do');
     }
 
     public function test_outlooks_teams_switch_is_saved_from_its_tab(): void
