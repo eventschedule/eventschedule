@@ -33,7 +33,7 @@
         ? 'bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-gray-300'
         : 'bg-blue-600 text-white';
 
-    // Aggregated to-do rows: HomeController::getPendingActionItems() on the user
+    // Aggregated to-do rows: Dashboard\PendingActions::items() on the user
     // dashboard, AdminAlertService::items() on the admin dashboard. Only rendered
     // when there is something pending (guarded by the caller).
     $total = $items->sum('count');
@@ -59,7 +59,7 @@
         'installments_overdue' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />',
         'schedule_transfer' => '<path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />',
 
-        // Next-step suggestion types (HomeController::getNextStepItems).
+        // Next-step suggestion types (Dashboard\NextSteps::items).
         'next_step_tickets' => '<path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />',
         'next_step_payments' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />',
         'next_step_first_event' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />',

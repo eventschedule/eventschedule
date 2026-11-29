@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
  * A suggestion the user turned down on the dashboard Next steps panel.
  *
  * This model owns the vocabulary shared by the two halves of the activation programme -
- * HomeController::getNextStepItems() offers the steps, SendActivationNudges emails them - so a
+ * Dashboard\NextSteps::items() offers the steps, SendActivationNudges emails them - so a
  * step type and the mail it silences cannot drift apart in two files.
  */
 class DismissedNextStep extends Model

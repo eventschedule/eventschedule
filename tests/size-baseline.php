@@ -43,8 +43,6 @@ return [
     'App\\Http\\Controllers\\EventbriteController::connect' => 152,
     'App\\Http\\Controllers\\EventbriteController::import' => 155,
     'App\\Http\\Controllers\\GraphicController::generateGraphicData' => 207,
-    'App\\Http\\Controllers\\HomeController::getNextStepItems' => 390,
-    'App\\Http\\Controllers\\HomeController::getPendingActionItems' => 279,
     'App\\Http\\Controllers\\HomeController::home' => 277,
     'App\\Http\\Controllers\\HomeController::processPendingFanContent' => 156,
     'App\\Http\\Controllers\\InstallmentController::pay' => 158,
@@ -86,6 +84,8 @@ return [
     'App\\Services\\BackupService::importSeatingStructure' => 159,
     'App\\Services\\BoostPartnerService::edit' => 156,
     'App\\Services\\CalDAVService::syncFromCalDAV' => 224,
+    'App\\Services\\Dashboard\\NextSteps::items' => 390, // moved from HomeController::getNextStepItems (S1.3)
+    'App\\Services\\Dashboard\\PendingActions::items' => 279, // moved from HomeController::getPendingActionItems (S1.3)
     'App\\Services\\DemoService::createDemoTalents' => 251,
     'App\\Services\\DemoService::createDemoVenues' => 241,
     'App\\Services\\DemoService::createFollowedSchedules' => 346,

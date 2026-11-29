@@ -424,7 +424,7 @@ class SetupGuide
     }
 
     /**
-     * The dashboard's suggestions (HomeController::getNextStepItems(), already through
+     * The dashboard's suggestions (Dashboard\NextSteps::items(), already through
      * withoutCoveredSteps()) as the card wants them: each a row, split into the ones about the
      * showing guide's own schedule and the rest, with the urls the card posts to.
      *

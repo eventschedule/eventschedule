@@ -404,7 +404,7 @@ class ScheduleTransferTest extends TestCase
         $role = $this->createRole($owner);
 
         // Deliberately a user with no schedules of their own: the to-do row has to be
-        // pushed before getPendingActionItems() bails on an empty schedule list.
+        // pushed before PendingActions::items() bails on an empty schedule list.
         $newOwner = $this->recipient();
         $this->openTransfer($role, $owner, $newOwner->email);
 

@@ -6,7 +6,7 @@
     gets at most one shape, so at most one of those includes prints anything.
 
     THE DASHBOARD'S CARD IS ALSO WHERE THE SUGGESTIONS LIVE. $rows is the dashboard's next steps
-    (HomeController::getNextStepItems(), through SetupGuide::withoutCoveredSteps()). With a guide
+    (Dashboard\NextSteps::items(), through SetupGuide::withoutCoveredSteps()). With a guide
     they join its card; with none they ARE the card ('steps'), in the guide's look. There is no
     longer a separate "Next steps" panel beside it.
 

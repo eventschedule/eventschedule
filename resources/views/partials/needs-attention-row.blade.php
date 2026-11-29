@@ -7,7 +7,7 @@
     $dismissible = $dismissRoute && ! empty($item['dismiss_schedule']);
 
     // Some subtitles are a mixed-direction concatenation built by the controller, e.g.
-    // "<event name> · <schedule name>" (HomeController::getPendingActionItems). Left as one
+    // "<event name> · <schedule name>" (Dashboard\PendingActions::items). Left as one
     // string the bidi algorithm takes its direction from the first strong character and then
     // reorders the rest, which strands the separator between a Hebrew event and a Latin venue.
     // <bdi> isolates each side so each reads in its own direction and the separator stays put;

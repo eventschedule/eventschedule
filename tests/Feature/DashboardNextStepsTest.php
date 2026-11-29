@@ -20,7 +20,7 @@ use Tests\TestCase;
  * most of them: 12 of the 401 schedules created up to 2026-02 have had any event in the last
  * 90 days.
  *
- * The other property under test is separation. getPendingActionItems() is a reactive queue and
+ * The other property under test is separation. PendingActions::items() is a reactive queue and
  * its own comment says a to-do list is for things that need doing; a suggestion leaking into it
  * would make the queue impossible to trust.
  */

@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Route;
  * sorted list of to-do rows, so the admin dashboard can show them in one panel and
  * the admin nav can badge the sections they live under.
  *
- * Rows are shaped like HomeController::getPendingActionItems() output (type, count,
+ * Rows are shaped like Dashboard\PendingActions::items() output (type, count,
  * title, subtitle, url, color) so both dashboards share the needs-attention
  * component, plus two keys only the nav reads: 'nav' (which dropdown) and 'tab'
  * (which item inside it).
