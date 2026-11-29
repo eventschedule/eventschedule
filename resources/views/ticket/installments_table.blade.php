@@ -1,6 +1,6 @@
 {{--
   Installments tab of ticket/sales. An action queue, not a ledger: overdue rows sort first (done in
-  getInstallmentsData), and the summary leads with what has actually been collected.
+  App\View\Sales\InstallmentsTab), and the summary leads with what has actually been collected.
 --}}
 
 @if ($installments->isEmpty())

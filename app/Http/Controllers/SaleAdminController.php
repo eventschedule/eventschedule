@@ -5,17 +5,13 @@ namespace App\Http\Controllers;
 use App\Jobs\SendFeedbackEmail;
 use App\Mail\FeedbackRequest;
 use App\Models\Event;
-use App\Models\EventFeedback;
-use App\Models\GiftCard;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Models\SaleInstallmentPlan;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Models\TicketWaitlist;
 use App\Services\AuditService;
 use App\Services\EmailService;
-use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\RoleMailerService;
 use App\Services\SaleRefundResult;
 use App\Services\SaleRefundService;
@@ -23,10 +19,15 @@ use App\Services\UsageTrackingService;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\CsvUtils;
 use App\Utils\UrlUtils;
+use App\View\Sales\FeedbackTab;
+use App\View\Sales\GiftCardsTab;
+use App\View\Sales\InstallmentsTab;
+use App\View\Sales\SalesQuery;
+use App\View\Sales\SalesTable;
+use App\View\Sales\SubscriptionsTab;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -37,54 +38,18 @@ class SaleAdminController extends Controller
 {
     use HandlesSaleStatusActions;
 
-    /** Orders a page of the Sales tab shows. */
-    public const SALES_PER_PAGE = 20;
-
     public function sales()
     {
+        $user = auth()->user();
         $filter = strtolower(request()->filter ?? '');
         $includePast = request()->query('include_past') == 1;
-        $query = $this->salesQuery($filter, includePast: $includePast);
-
         $sortBy = request()->get('sort_by', '');
         $sortDir = strtolower(request()->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $allowedSortColumns = ['name', 'status', 'created_at', 'payment_amount', 'transaction_reference', 'event_name'];
-        if (! in_array($sortBy, $allowedSortColumns)) {
-            $sortBy = '';
-        }
 
-        $count = $query->count();
-
-        if ($sortBy) {
-            if ($sortBy === 'event_name') {
-                $query->orderBy(
-                    Event::select('name')->whereColumn('events.id', 'sales.event_id'),
-                    $sortDir
-                );
-            } else {
-                $query->orderBy($sortBy, $sortDir);
-            }
-        } else {
-            // Newest first by the day the row prints (created_at), id breaking a tie, so the
-            // dates read down in order even where a sale was imported or backfilled later.
-            $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
-        }
-
-        // Twenty a page, as the design draws it: fifty made the page almost four screens long.
-        $sales = $query->paginate(self::SALES_PER_PAGE, ['*'], 'page')->withQueryString();
-
-        // Eager-load guest sales for grouped primaries
-        $sales->load(['guestSales' => function ($q) {
-            $q->where('is_deleted', false)->with('saleTickets.ticket', 'feedback');
-        }]);
-
-        // Derive group counts from eager-loaded guests
-        $groupCounts = $sales->filter(fn ($s) => $s->isPrimarySale())
-            ->mapWithKeys(fn ($s) => [$s->id => $s->guestSales->count()])
-            ->filter(fn ($count) => $count > 0);
+        ['sales' => $sales, 'count' => $count, 'groupCounts' => $groupCounts, 'sortBy' => $sortBy, 'sortDir' => $sortDir]
+            = (new SalesTable)->load($user, $filter, $includePast, $sortBy, $sortDir);
 
         if (request()->ajax()) {
-            $user = auth()->user();
             $tab = request()->query('tab');
             if ($tab === 'feedback') {
                 $hasPro = $user->manageableRoles()->contains(fn ($role) => $role->isPro());
@@ -92,13 +57,16 @@ class SaleAdminController extends Controller
                     abort(403);
                 }
 
-                return view('ticket.feedback_table', $this->getFeedbackData());
+                return view('ticket.feedback_table', (new FeedbackTab)->load(
+                    $user,
+                    request()->get('sort_by', 'created_at'),
+                    strtolower(request()->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc',
+                ));
             }
 
             return view('ticket.sales_table', compact('sales', 'groupCounts', 'sortBy', 'sortDir'))
                 ->with('planBlockedRoles', $user->planBlockedRoles());
         } else {
-            $user = auth()->user();
             $waitlistCount = TicketWaitlist::whereHas('event', fn ($q) => $q->managedBy($user))
                 ->whereIn('status', ['waiting', 'notified'])->count();
 
@@ -112,13 +80,13 @@ class SaleAdminController extends Controller
             // nothing to see.
             $planBlockedRoles = $user->planBlockedRoles();
 
-            $subscriptions = $this->getSubscriptionsData();
+            $subscriptions = (new SubscriptionsTab)->load($user);
             $subscriptionsCount = $subscriptions->count();
 
-            $giftCards = $this->getGiftCardsData();
+            $giftCards = (new GiftCardsTab)->load($user);
             $giftCardsCount = $giftCards->count();
 
-            $installmentData = $this->getInstallmentsData();
+            $installmentData = (new InstallmentsTab)->load($user);
             $installments = $installmentData['installments'];
             $installmentsCount = $installments->count();
             $installmentTotals = $installmentData['installmentTotals'];
@@ -126,515 +94,6 @@ class SaleAdminController extends Controller
 
             return view('ticket.sales', compact('sales', 'count', 'waitlistCount', 'waitlistEntries', 'hasPro', 'planBlockedRoles', 'groupCounts', 'sortBy', 'sortDir', 'subscriptions', 'subscriptionsCount', 'giftCards', 'giftCardsCount', 'installments', 'installmentsCount', 'installmentTotals', 'installmentForecast'));
         }
-    }
-
-    /**
-     * Build the rows for the Gift cards tab: every card sold on schedules the
-     * user owns, its balance, and where it has been redeemed.
-     */
-    private function getGiftCardsData()
-    {
-        $user = auth()->user();
-
-        return GiftCard::whereIn('role_id', $user->manageableRoles()->pluck('id'))
-            ->with(['role:id,name,subdomain', 'sales' => function ($q) {
-                $q->where('is_deleted', false)->whereNotNull('gift_card_amount')->with('event:id,name');
-            }])
-            ->orderByDesc('id')
-            ->get()
-            ->map(function ($giftCard) {
-                return [
-                    'id' => UrlUtils::encodeId($giftCard->id),
-                    'code' => $giftCard->formattedCode(),
-                    'schedule' => $giftCard->role->name,
-                    'purchaser_name' => $giftCard->purchaser_name,
-                    'purchaser_email' => $giftCard->purchaser_email,
-                    'recipient_name' => $giftCard->recipient_name,
-                    'recipient_email' => $giftCard->recipient_email,
-                    'message' => $giftCard->message,
-                    'amount' => $giftCard->amount,
-                    'remaining_amount' => $giftCard->remaining_amount,
-                    'currency_code' => $giftCard->currency_code,
-                    'status' => $giftCard->displayStatus(),
-                    'payment_method' => $giftCard->payment_method,
-                    'expires_at' => $giftCard->expires_at ? $giftCard->expires_at->format('M j, Y') : null,
-                    'created_at' => $giftCard->created_at->format('M j, Y'),
-                    'view_url' => $giftCard->getViewUrl(),
-                    'can_mark_paid' => in_array($giftCard->status, ['unpaid', 'amount_mismatch']),
-                    'can_cancel' => in_array($giftCard->status, ['unpaid', 'active', 'amount_mismatch']),
-                    'can_refund' => $giftCard->status === 'active',
-                    'can_resend' => $giftCard->status === 'active',
-                    'redemptions' => $giftCard->sales->sortByDesc('id')->values()->map(fn ($sale) => [
-                        'event' => $sale->event?->name ?? '-',
-                        'date' => $sale->created_at->format('M j, Y'),
-                        'amount' => (float) $sale->gift_card_amount,
-                        'status' => $sale->status,
-                    ]),
-                ];
-            });
-    }
-
-    /**
-     * Build the per-subscriber subscription/pass usage rows for the Subscriptions
-     * tab: who holds a pass, how many visits they've used, and at which events.
-     */
-    private function getSubscriptionsData()
-    {
-        $user = auth()->user();
-
-        $saleTickets = SaleTicket::whereHas('ticket', fn ($q) => $q->where('is_pass', true))
-            ->whereHas('sale', function ($q) use ($user) {
-                $q->where('is_deleted', false)
-                    ->where('status', 'paid')
-                    ->whereHas('event', fn ($eq) => $eq->managedBy($user));
-            })
-            ->with(['sale:id,name,email,event_id,secret', 'ticket:id,type,pass_usage_type,pass_max_uses'])
-            ->get();
-
-        // Resolve names for every event referenced in a usage log, in one query.
-        $eventIds = $saleTickets->flatMap(fn ($st) => collect($st->pass_usages ?? [])
-            ->map(fn ($u) => (int) ($u['event_id'] ?? 0)))->filter()->unique();
-        $eventNames = Event::whereIn('id', $eventIds)->pluck('name', 'id');
-
-        return $saleTickets->map(function ($st) use ($eventNames) {
-            $usages = collect($st->pass_usages ?? [])->sortByDesc('at')->values();
-            $count = $usages->count();
-            $type = $st->ticket->pass_usage_type;
-            $max = $st->ticket->pass_max_uses;
-
-            if ($type === 'total' && $max) {
-                $limitLabel = $count.' / '.$max;
-            } else {
-                $limitLabel = trans_choice('messages.visits_count', $count, ['count' => $count]);
-            }
-
-            if ($st->passIsExpired()) {
-                $status = 'expired';
-            } elseif ($type === 'total' && $max && $count >= $max) {
-                $status = 'used_up';
-            } else {
-                $status = 'active';
-            }
-
-            return [
-                'name' => $st->sale->name,
-                'email' => $st->sale->email,
-                'ticket_type' => $st->ticket->type,
-                'limit_label' => $limitLabel,
-                'expires_at' => $st->pass_expires_at ? $st->pass_expires_at->format('M j, Y') : null,
-                'status' => $status,
-                'ticket_url' => route('ticket.view', [
-                    'event_id' => UrlUtils::encodeId($st->sale->event_id),
-                    'secret' => $st->sale->secret,
-                ]),
-                'usages' => $usages->map(fn ($u) => [
-                    'event' => $eventNames[(int) ($u['event_id'] ?? 0)] ?? '—',
-                    'date' => $u['date'] ?? '',
-                    'time' => isset($u['at']) ? Carbon::createFromTimestamp((int) $u['at'])->format('M j, g:i A') : '',
-                    'kind' => match ($u['kind'] ?? 'redemption') {
-                        'booking' => 'booked',
-                        'forfeited' => 'forfeited',
-                        default => 'attended',
-                    },
-                ])->values(),
-            ];
-        })->sortBy('name')->values();
-    }
-
-    /**
-     * The Installments tab.
-     *
-     * Scoped like the rest of this page: every event the signed-in user owns, across all of their
-     * schedules. Two things it returns beyond the plan rows themselves:
-     *
-     * - Per-CURRENCY totals. /sales aggregates across schedules, so an organizer with a Rome event
-     *   and a London one has two currencies and a single summed figure would simply be wrong. The
-     *   gift-cards partial already solves this the same way.
-     * - A cash-flow forecast by month, which is the thing an organizer selling months ahead
-     *   actually wants to know and what turns this from a page you visit when something breaks
-     *   into one you open on purpose.
-     */
-    private function getInstallmentsData(): array
-    {
-        $user = auth()->user();
-
-        $plans = SaleInstallmentPlan::query()
-            ->whereHas('sale', function ($q) use ($user) {
-                // Paid sales only, matching getSubscriptionsData(). An abandoned Stripe session
-                // leaves an `active` plan on an `unpaid` sale, and without this it showed as a
-                // live plan reading "On track, 0 / 4" and its scheduled rows inflated the
-                // "Expected by month" forecast with money nobody ever committed to paying.
-                $q->where('is_deleted', false)
-                    ->where('status', 'paid')
-                    ->whereHas('event', fn ($eq) => $eq->managedBy($user));
-            })
-            ->with(['installments', 'sale:id,name,email,event_id,secret', 'sale.event:id,name'])
-            ->get();
-
-        $rows = $plans->map(function ($plan) {
-            $next = $plan->nextDueInstallment();
-            $overdue = $plan->isDelinquent()
-                || $plan->installments->contains(fn ($i) => $i->isOverdue());
-
-            return [
-                'name' => $plan->sale?->name,
-                'email' => $plan->sale?->email,
-                'event' => $plan->sale?->event?->name,
-                'currency' => $plan->currency,
-                'progress' => $plan->paidCount().' / '.$plan->installment_count,
-                'collected' => (float) $plan->amount_paid,
-                'outstanding' => $plan->amountRemaining(),
-                'next_due' => $next?->due_at?->format('M j, Y'),
-                'next_amount' => $next ? (float) $next->amount : null,
-                // 'delinquent' is a schema value; the organizer reads "overdue".
-                'status' => $plan->status === 'delinquent' ? 'overdue' : $plan->status,
-                'is_overdue' => $overdue,
-                'card' => $plan->card_brand && $plan->card_last4
-                    ? __('messages.installment_card_on_file', ['brand' => ucfirst($plan->card_brand), 'last4' => $plan->card_last4])
-                    : null,
-                'card_expiring' => $plan->cardExpiresBeforeFinalPayment(),
-                'error' => $next?->humanErrorKey() ? __($next->humanErrorKey()) : null,
-                // Money that arrived and could not be applied to a row: an overpayment, or a
-                // payment for a plan that had already been cancelled. It is deliberately never
-                // auto-applied, so it sits here until the organizer looks. Without this it was
-                // written to the database and read by nothing.
-                'unmatched' => (float) $plan->unmatched_amount > 0 ? (float) $plan->unmatched_amount : null,
-                // A charge whose outcome we never learned. Not retried on purpose: a retry after
-                // Stripe's idempotency key expires is how a timeout becomes a double charge, so
-                // the resolution is a human comparing the reference against their dashboard.
-                'needs_check' => $plan->installments
-                    ->where('status', 'awaiting_reconciliation')
-                    ->isNotEmpty(),
-                // Every payment reference, one per charge. Refunding the sale walks these
-                // rather than sales.transaction_reference, which is a single id and cannot
-                // identify N charges - and they stay listed so an organizer can still reconcile
-                // any leg by hand against their own dashboard.
-                'payments' => $plan->installments->map(fn ($i) => [
-                    'sequence' => $i->sequence,
-                    'amount' => (float) $i->amount,
-                    'due_at' => $i->due_at?->format('M j, Y'),
-                    'status' => $i->status,
-                    'reference' => $i->transaction_reference,
-                ])->values(),
-            ];
-        })
-            // An action queue, not a ledger: the rows that need doing something about come first.
-            // Money that arrived and could not be applied, and a charge with no known outcome,
-            // outrank an overdue payment - they are the two the organizer alone can resolve.
-            ->sortBy(fn ($r) => [
-                $r['unmatched'] || $r['needs_check'] ? 0 : 1,
-                $r['is_overdue'] ? 0 : 1,
-                $r['next_due'] ?? '9999',
-            ])
-            ->values();
-
-        $totals = $plans->groupBy('currency')->map(fn ($group, $currency) => [
-            'currency' => $currency,
-            'count' => $group->count(),
-            'collected' => (float) $group->sum(fn ($p) => (float) $p->amount_paid),
-            'outstanding' => (float) $group->sum(fn ($p) => $p->amountRemaining()),
-        ])->values();
-
-        // Everything still owed, not merely everything still on schedule. Filtering to 'scheduled'
-        // silently dropped overdue and parked payments out of the figure the organizer plans
-        // against, so a plan going wrong made the forecast look better rather than worse.
-        $forecast = $plans->flatMap(fn ($p) => $p->installments
-            ->whereNotIn('status', ['paid', 'cancelled'])
-            ->map(fn ($i) => [
-                'month' => $i->due_at?->format('Y-m'),
-                'label' => $i->due_at?->format('M Y'),
-                'amount' => (float) $i->amount,
-                'currency' => $p->currency,
-            ]))
-            ->filter(fn ($r) => $r['month'])
-            ->groupBy(fn ($r) => $r['currency'].'|'.$r['month'])
-            ->map(fn ($group) => [
-                'month' => $group->first()['month'],
-                'label' => $group->first()['label'],
-                'currency' => $group->first()['currency'],
-                'amount' => $group->sum('amount'),
-                'count' => $group->count(),
-            ])
-            // By the month itself. Sorted by its label, "Dec 2026" came before "Nov 2026" and
-            // "Jan 2027" before both: the forecast read in the order of the alphabet.
-            ->sortBy(fn ($r) => $r['month'].'|'.$r['currency'])
-            ->values();
-
-        return [
-            'installments' => $rows,
-            'installmentTotals' => $totals,
-            'installmentForecast' => $forecast,
-        ];
-    }
-
-    private function salesQuery(?string $filter, bool $primaryOnly = true, bool $includePast = false)
-    {
-        $user = auth()->user();
-
-        // event.user, not just event.creatorRole: sales_table.blade.php calls
-        // PaymentGatewayDriver::referenceUrl() once per row, and PayPal's is the first that has to
-        // read the OWNER (for the sandbox flag, which decides whether the deep link points at
-        // paypal.com or sandbox.paypal.com). Without this it lazy-loads the owner per row.
-        // event.roles: a row names its event's venue and links its page, and Event::venue and the
-        // guest URL each load the event's schedules when they are not there (PageQueryScalingTest).
-        $query = Sale::with('event.creatorRole', 'event.user', 'event.roles', 'saleTickets.ticket', 'promoCode', 'feedback', 'refunds', 'installmentPlan')
-            ->where('is_deleted', false)
-            ->whereHas('event', fn ($query) => $query->managedBy($user));
-
-        if (! $includePast) {
-            $query->where(function ($q) {
-                $q->where(function ($q2) {
-                    $q2->where('event_date', '>=', now()->subDay()->startOfDay())
-                        ->whereHas('event', function ($eq) {
-                            $eq->where('starts_at', '>=', now()->subDay()->startOfDay());
-                        });
-                })->orWhereHas('event', function ($eq) {
-                    $eq->where('duration', '>=', 24)
-                        ->whereRaw('DATE_ADD(starts_at, INTERVAL duration HOUR) >= ?', [now()]);
-                });
-            });
-        }
-
-        if ($primaryOnly) {
-            $query->where(function ($q) {
-                $q->whereNull('group_id')
-                    ->orWhereColumn('group_id', 'id');
-            });
-        }
-
-        if ($filter) {
-            $query->where(function ($q) use ($filter, $primaryOnly) {
-                $q->where('status', 'LIKE', "%{$filter}%")
-                    ->orWhere('transaction_reference', 'LIKE', "%{$filter}%")
-                    ->orWhere('email', 'LIKE', "%{$filter}%")
-                    ->orWhere('name', 'LIKE', "%{$filter}%")
-                    ->orWhere('phone', 'LIKE', "%{$filter}%")
-                    ->orWhereHas('event', function ($q) use ($filter) {
-                        $q->where('name', 'LIKE', "%{$filter}%");
-                    });
-
-                if ($primaryOnly) {
-                    $q->orWhereExists(function ($sub) use ($filter) {
-                        $sub->select(DB::raw(1))
-                            ->from('sales as guest')
-                            ->whereColumn('guest.group_id', 'sales.id')
-                            ->whereColumn('guest.id', '!=', 'guest.group_id')
-                            ->where('guest.is_deleted', false)
-                            ->where(function ($gq) use ($filter) {
-                                $gq->where('guest.name', 'LIKE', "%{$filter}%")
-                                    ->orWhere('guest.email', 'LIKE', "%{$filter}%")
-                                    ->orWhere('guest.phone', 'LIKE', "%{$filter}%");
-                            });
-                    });
-                }
-            });
-        }
-
-        return $query;
-    }
-
-    private function getFeedbackData()
-    {
-        $user = auth()->user();
-
-        // --- Submitted feedback (existing) ---
-        $sortBy = request()->get('sort_by', 'created_at');
-        $sortDir = strtolower(request()->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $allowedSortColumns = ['rating', 'created_at', 'event_date', 'event_name', 'attendee_name'];
-        if (! in_array($sortBy, $allowedSortColumns)) {
-            $sortBy = 'created_at';
-        }
-
-        $feedbackQuery = EventFeedback::whereHas('event', fn ($q) => $q->managedBy($user))
-            ->whereHas('sale', fn ($q) => $q->where('is_deleted', false))
-            ->with(['event', 'sale']);
-
-        if ($sortBy === 'event_name') {
-            $feedbackQuery->orderBy(
-                Event::select('name')->whereColumn('events.id', 'event_feedbacks.event_id'),
-                $sortDir
-            );
-        } elseif ($sortBy === 'attendee_name') {
-            $feedbackQuery->orderBy(
-                Sale::select('name')->whereColumn('sales.id', 'event_feedbacks.sale_id'),
-                $sortDir
-            );
-        } else {
-            $feedbackQuery->orderBy($sortBy, $sortDir);
-        }
-
-        $feedbacks = $feedbackQuery->paginate(50, ['*'], 'feedback_page')->withQueryString();
-
-        $stats = EventFeedback::whereHas('event', fn ($q) => $q->managedBy($user))
-            ->whereHas('sale', fn ($q) => $q->where('is_deleted', false)->where('status', 'paid'))
-            ->selectRaw('COUNT(*) as feedback_count, AVG(rating) as avg_rating')
-            ->first();
-
-        $feedbackCount = $stats->feedback_count;
-        $averageRating = $stats->avg_rating ? round($stats->avg_rating, 1) : null;
-
-        $totalEligibleSales = Sale::where('status', 'paid')
-            ->where('is_deleted', false)
-            ->where(function ($q) {
-                $q->where(fn ($q2) => $q2->whereNotNull('feedback_sent_at')->where('feedback_sent_at', '>', '2000-01-02'))
-                    ->orWhereHas('feedback');
-            })
-            ->whereHas('event', fn ($q) => $q->managedBy($user))
-            ->count();
-
-        $responseRate = $totalEligibleSales > 0 ? round(($feedbackCount / $totalEligibleSales) * 100) : 0;
-
-        // --- Pending sales (eligible but not yet sent) ---
-        // Pre-load roles by subdomain for eligibility checks (mirrors SendFeedbackRequests command)
-        $rolesBySubdomain = Role::where('is_deleted', false)
-            ->get()
-            ->filter(fn ($r) => $r->isPro())
-            ->keyBy('subdomain');
-
-        $pendingSales = Sale::where('status', 'paid')
-            ->where('is_deleted', false)
-            ->whereNull('feedback_sent_at')
-            ->whereDoesntHave('feedback')
-            ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
-            ->excludeTestEmails()
-            ->whereHas('event', fn ($q) => $q->managedBy($user))
-            ->with(['event.creatorRole'])
-            ->get();
-
-        $pendingGroups = collect();
-        $nextSendAt = null;
-
-        foreach ($pendingSales as $sale) {
-            $event = $sale->event;
-            if (! $event) {
-                continue;
-            }
-
-            // Resolve role from sale's subdomain (same as command)
-            $saleRole = $rolesBySubdomain->get($sale->subdomain);
-            if (! $saleRole) {
-                continue;
-            }
-
-            if (is_demo_role($saleRole)) {
-                continue;
-            }
-
-            // Check email sending capability (same as command)
-            if (config('app.hosted')) {
-                if (! $saleRole->hasEmailSettings()) {
-                    continue;
-                }
-            } else {
-                $mailer = config('mail.default');
-                if (in_array($mailer, ['log', 'array'])) {
-                    continue;
-                }
-            }
-
-            // Check feedback enabled using event's own setting or role fallback
-            if (! is_null($event->feedback_enabled)) {
-                if (! $event->feedback_enabled) {
-                    continue;
-                }
-            } else {
-                if (! $saleRole->feedback_enabled) {
-                    continue;
-                }
-            }
-
-            $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
-            if ($endDateTime->isFuture() || $endDateTime->copy()->addDays(30)->isPast()) {
-                continue;
-            }
-
-            $delayHours = (int) ($saleRole->feedback_delay_hours ?? 24);
-            $estimatedSendAt = $endDateTime->copy()->addHours($delayHours);
-
-            // Ceil to next hour boundary (cron runs hourly)
-            if ($estimatedSendAt->minute > 0 || $estimatedSendAt->second > 0) {
-                $estimatedSendAt->startOfHour()->addHour();
-            }
-
-            $groupKey = $event->id.'-'.($sale->event_date ?? 'default');
-
-            if (! $pendingGroups->has($groupKey)) {
-                $pendingGroups[$groupKey] = (object) [
-                    'event_name' => $event->name,
-                    'event_date' => $sale->event_date,
-                    'estimated_send_at' => $estimatedSendAt,
-                    'count' => 0,
-                    'sales' => collect(),
-                ];
-            }
-
-            $pendingGroups[$groupKey]->count++;
-            if ($pendingGroups[$groupKey]->sales->count() < 100) {
-                $pendingGroups[$groupKey]->sales->push($sale);
-            }
-
-            if (! $nextSendAt || $estimatedSendAt->lt($nextSendAt)) {
-                $nextSendAt = $estimatedSendAt;
-            }
-        }
-
-        $pendingGroups = $pendingGroups->sortBy('estimated_send_at')->values();
-        $pendingCount = $pendingGroups->sum('count');
-        $readyToSendCount = $pendingGroups->filter(fn ($g) => $g->estimated_send_at->isPast())->sum('count');
-
-        // --- Sent awaiting response (exclude cancelled with sentinel date) ---
-        $awaitingQuery = Sale::where('status', 'paid')
-            ->where('is_deleted', false)
-            ->whereNotNull('feedback_sent_at')
-            ->where('feedback_sent_at', '>', '2000-01-02')
-            ->whereDoesntHave('feedback')
-            ->whereHas('event', fn ($q) => $q->managedBy($user));
-
-        $awaitingCount = $awaitingQuery->count();
-
-        $awaitingSales = (clone $awaitingQuery)
-            ->with('event')
-            ->orderByDesc('feedback_sent_at')
-            ->limit(50)
-            ->get();
-
-        // --- Excluded count (for debugging) ---
-        // Only count exclusions for events that have feedback enabled
-        $feedbackEnabledEventIds = $pendingGroups->flatMap(fn ($g) => $g->sales->pluck('event_id'))
-            ->merge($awaitingSales->pluck('event_id'))
-            ->unique();
-
-        $excludedCount = 0;
-        if ($feedbackEnabledEventIds->isNotEmpty()) {
-            $excludedCount = Sale::where('status', 'paid')
-                ->where('is_deleted', false)
-                ->whereNull('feedback_sent_at')
-                ->whereDoesntHave('feedback')
-                ->whereIn('event_id', $feedbackEnabledEventIds)
-                ->where(function ($q) {
-                    $q->whereNull('email')
-                        ->orWhere('email', '')
-                        ->orWhere('email', 'like', '%@example.com')
-                        ->orWhere('email', 'like', '%@example.org')
-                        ->orWhere('email', 'like', '%@example.net')
-                        ->orWhere('email', 'like', '%@test.com')
-                        ->orWhere('email', 'like', '%@test.org')
-                        ->orWhere('email', 'like', '%@test.net')
-                        ->orWhere('email', 'like', '%@localhost')
-                        ->orWhere(function ($q2) {
-                            $q2->whereNotNull('group_id')
-                                ->whereColumn('group_id', '!=', 'id');
-                        });
-                })
-                ->count();
-        }
-
-        return compact(
-            'feedbacks', 'feedbackCount', 'averageRating', 'responseRate', 'sortBy', 'sortDir',
-            'pendingGroups', 'pendingCount', 'readyToSendCount', 'nextSendAt',
-            'awaitingSales', 'awaitingCount',
-            'excludedCount'
-        );
     }
 
     public function sendFeedbackNow()
@@ -811,7 +270,7 @@ class SaleAdminController extends Controller
 
         $filter = strtolower(request()->filter ?? '');
         $includePast = request()->query('include_past') == 1;
-        $sales = $this->salesQuery($filter, primaryOnly: false, includePast: $includePast)->with('promoterLink')->orderBy('created_at', 'DESC')->get();
+        $sales = (new SalesQuery)->build(auth()->user(), $filter, primaryOnly: false, includePast: $includePast)->with('promoterLink')->orderBy('created_at', 'DESC')->get();
 
         // First pass: collect unique custom field names
         $customFieldNames = [];

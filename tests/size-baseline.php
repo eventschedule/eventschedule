@@ -65,7 +65,6 @@ return [
     'App\\Http\\Controllers\\RoleController::update' => 588,
     'App\\Http\\Controllers\\RoleController::viewGuest' => 844,
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
-    'App\\Http\\Controllers\\SaleAdminController::getFeedbackData' => 203,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 202,
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
     'App\\Http\\Controllers\\StripeController::webhook' => 218,
@@ -113,4 +112,5 @@ return [
     'App\\Services\\SaleSettlementService::settle' => 176,
     'App\\Services\\ScheduleTransferService::accept' => 202,
     'App\\Services\\SeatingStructureService::save' => 170,
+    'App\\View\\Sales\\FeedbackTab::load' => 199, // Stage 4: SaleAdminController::getFeedbackData() as a page view-model, not new code
 ];

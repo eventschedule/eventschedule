@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\InstallmentService;
+use App\View\Sales\InstallmentsTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -120,19 +121,14 @@ class InstallmentsTabTest extends TestCase
         $owner = $this->createOwner();
         $plan = $this->planFor($owner);
 
-        // getInstallmentsData() scopes to auth()->user(), so the act has to come first.
-        $this->actingAs($owner);
+        $tab = new InstallmentsTab;
 
-        $controller = app(\App\Http\Controllers\SaleAdminController::class);
-        $method = new \ReflectionMethod($controller, 'getInstallmentsData');
-        $method->setAccessible(true);
-
-        $before = collect($method->invoke($controller)['installmentForecast'])->sum('amount');
+        $before = collect($tab->load($owner)['installmentForecast'])->sum('amount');
 
         // Park one payment. The money is still owed, so the total must not move.
         $plan->installments->firstWhere('sequence', 3)->update(['status' => 'awaiting_customer']);
 
-        $after = collect($method->invoke($controller)['installmentForecast'])->sum('amount');
+        $after = collect($tab->load($owner)['installmentForecast'])->sum('amount');
 
         $this->assertSame($before, $after, 'Parking a payment must not shrink the forecast');
         $this->assertGreaterThan(0, $after);
