@@ -8,7 +8,9 @@ use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\Sale;
+use App\Models\SaleInstallmentPlan;
 use App\Models\Ticket;
+use App\Services\InstallmentService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -480,6 +482,32 @@ class PriceSaleLegCharacterizationTest extends TestCase
             ['A', 'cara@guests.org', 'Cara Buyer', 'checkout', true, null],
             ['B', 'cara@guests.org', 'Earlier Name', 'panel', true, null],
         ], $followers);
+    }
+
+    /** A payment plan is for one event: a cart that asks for one is sent to pay in full (Stage 4 net). */
+    public function test_a_cart_never_takes_a_payment_plan(): void
+    {
+        config(['services.stripe_platform.secret' => 'sk_test_price_sale_leg']);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner);
+        $plan = ['payment_method' => 'stripe', 'installments_enabled' => true, 'installment_count' => 2,
+            'starts_at' => now()->addMonths(6)->setTime(12, 0)->format('Y-m-d H:i:s')];
+        $eventA = $this->ticketedEvent($role, ['name' => 'First Night'] + $plan);
+        $eventB = $this->ticketedEvent($role, ['name' => 'Second Night'] + $plan);
+        $ticketA = $this->createTicket($eventA, ['price' => 100, 'quantity' => 10]);
+        $ticketB = $this->createTicket($eventB, ['price' => 100, 'quantity' => 10]);
+        $this->assertNull(app(InstallmentService::class)->ineligibleReason($eventA->fresh(), 200.0, 'USD', $this->dateOf($eventA)), 'fixture: the event offers a plan');
+
+        $this->checkout($role, [
+            'name' => 'Cara Buyer', 'email' => 'cara@guests.org', 'installments' => '1', 'installments_consent' => '1',
+            'legs' => [
+                ['event_id' => UrlUtils::encodeId($eventA->id), 'event_date' => $this->dateOf($eventA), 'tickets' => [UrlUtils::encodeId($ticketA->id) => 1]],
+                ['event_id' => UrlUtils::encodeId($eventB->id), 'event_date' => $this->dateOf($eventB), 'tickets' => [UrlUtils::encodeId($ticketB->id) => 1]],
+            ],
+        ])->assertRedirect('https://checkout.stripe.test/cs_test_legs');
+
+        $this->assertSame(2, Sale::count());
+        $this->assertSame(0, SaleInstallmentPlan::count());
     }
 
     /**
