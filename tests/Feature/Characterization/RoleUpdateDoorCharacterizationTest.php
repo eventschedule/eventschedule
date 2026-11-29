@@ -370,7 +370,7 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
     /**
      * Found, pinned and not fixed (R4): the old webhook is deleted at Google, but the schedule keeps
-     * its id, because RoleController::handleSyncAndCalendarChanges() clears the three
+     * its id, because ScheduleCalendarSync::handleSyncAndCalendarChanges() clears the three
      * google_webhook_* columns with update(), and none of them is fillable. hasActiveWebhook() then
      * goes on answering yes for a webhook that no longer exists, until it expires.
      */

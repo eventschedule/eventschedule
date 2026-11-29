@@ -4387,7 +4387,7 @@
                             </div>
                         </div>
                         @endif
-                        {{-- Booking form options, saved by RoleController::applyBookingFormConfig(). Rendered for
+                        {{-- Booking form options, saved by ScheduleFormFields::applyBookingFormConfig(). Rendered for
                              every type, since a talent always uses the booking form; the script at the top of
                              the page shows it only while the booking form is the one guests get. --}}
                         @php

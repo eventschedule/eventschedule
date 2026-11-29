@@ -244,7 +244,7 @@ class Role extends Model implements MustVerifyEmail
         'email_settings_failed_at' => 'datetime',
         'email_settings_failure_notified_at' => 'datetime',
         'event_categories' => 'array',
-        // Deliberately not fillable: RoleController::applyBookingFormConfig() is the only writer,
+        // Deliberately not fillable: ScheduleFormFields::applyBookingFormConfig() is the only writer,
         // and it whitelists the keys. Read it through bookingFormConfig().
         'booking_form_config' => 'array',
         // Deliberately not fillable: RoleController::update() writes the shared notification

@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * The booking form options on Engagement > Requests (issue #124): which default fields a visitor
  * must fill in, and whether the form offers Online. Stored in roles.booking_form_config, written only
- * by RoleController::applyBookingFormConfig().
+ * by ScheduleFormFields::applyBookingFormConfig().
  */
 class BookingFormSettingsTest extends TestCase
 {

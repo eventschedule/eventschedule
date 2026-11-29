@@ -71,6 +71,8 @@ use App\Services\Participants\ParticipantBookings;
 use App\Services\PromoterLinks;
 use App\Services\ScheduleDeletionService;
 use App\Services\Schedules\ScheduleAdminTabs;
+use App\Services\Schedules\ScheduleCalendarSync;
+use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\ScheduleTransferService;
 use App\Services\SmsService;
@@ -4978,9 +4980,9 @@ class RoleController extends Controller
         // held, below, to the ones the picker offered the person making the schedule.
         // A custom domain is set on the schedule's own form, where the plan and the address are checked.
         $role->fill($request->except([...self::SERVER_OWNED_FIELDS, 'sponsor_logos', 'default_curator_ids', 'custom_domain', 'custom_domain_mode']));
-        $this->applyListWording($role, $request);
+        ScheduleFormFields::applyListWording($role, $request);
         // sync_direction is fillable: hold it to what the person's Google connection may do.
-        $role->sync_direction = self::googleDirectionFor($request->user(), $request->input('sync_direction'));
+        $role->sync_direction = ScheduleCalendarSync::googleDirectionFor($request->user(), $request->input('sync_direction'));
 
         // The "offer a second language" toggle maps onto the target column: when it is off (or the
         // submitted target is blank), the target equals the authored language = "no translation".
@@ -5062,8 +5064,8 @@ class RoleController extends Controller
 
         // The new-schedule page renders both of these sections too, so saving has to read them
         // here as well as in update() - the import toggles used to be dropped on create.
-        $this->applyImportFormFields($request, $role);
-        $this->applyBookingFormConfig($request, $role);
+        ScheduleFormFields::applyImportFormFields($request, $role);
+        ScheduleFormFields::applyBookingFormConfig($request, $role);
 
         if (config('app.is_testing')) {
             $role->plan_type = 'enterprise';
@@ -5098,17 +5100,17 @@ class RoleController extends Controller
         }
 
         // Handle sync direction and calendar setup for new role
-        $syncDirection = self::googleDirectionFor($request->user(), $request->input('sync_direction'));
+        $syncDirection = ScheduleCalendarSync::googleDirectionFor($request->user(), $request->input('sync_direction'));
         $calendarId = $request->input('google_calendar_id');
         if ($syncDirection || $calendarId) {
-            $this->handleSyncAndCalendarChanges($role, $syncDirection, null, $calendarId, null);
+            ScheduleCalendarSync::handleSyncAndCalendarChanges($role, $syncDirection, null, $calendarId, null);
         }
 
         // Handle Outlook / Microsoft sync direction and calendar setup for new role
         $microsoftSyncDirection = $request->input('microsoft_sync_direction');
         $microsoftCalendarId = $request->input('microsoft_calendar_id');
         if ($microsoftSyncDirection || $microsoftCalendarId) {
-            $this->handleMicrosoftSyncAndCalendarChanges($role, $microsoftSyncDirection, null, $microsoftCalendarId, null);
+            ScheduleCalendarSync::handleMicrosoftSyncAndCalendarChanges($role, $microsoftSyncDirection, null, $microsoftCalendarId, null);
         }
 
         // Save groups
@@ -5553,26 +5555,6 @@ class RoleController extends Controller
         'graphic_settings',
     ];
 
-    /**
-     * "Event list wording" (Style, Events; App\Utils\ListWording): how the schedule's list
-     * words each event. Kept in graphic_settings, which no fill reaches (SERVER_OWNED_FIELDS), so it
-     * is written here, by key, and only from a save whose form carried the field: absent is not
-     * "standard". A wording of the list's own is kept when another choice is made, so choosing it
-     * again brings it back.
-     */
-    private function applyListWording(Role $role, Request $request): void
-    {
-        if (! $request->boolean('list_wording_submitted')) {
-            return;
-        }
-
-        $mode = $request->input('list_wording');
-        $settings = $role->graphic_settings ?? [];
-        $settings['list_wording'] = in_array($mode, ListWording::MODES, true) ? $mode : 'standard';
-        $settings['list_template'] = mb_substr(str_replace("\r\n", "\n", (string) $request->input('list_template', '')), 0, 2000);
-        $role->graphic_settings = $settings;
-    }
-
     public function update(RoleUpdateRequest $request, $subdomain): RedirectResponse
     {
         if (! auth()->user()->isEditor($subdomain)) {
@@ -5611,7 +5593,7 @@ class RoleController extends Controller
         $googleSubmitted = $request->has('google_integration_submitted') && $isOwner;
         $oldSyncDirection = $role->sync_direction;
         $newSyncDirection = $googleSubmitted
-            ? self::googleDirectionFor($request->user(), $request->input('sync_direction'))
+            ? ScheduleCalendarSync::googleDirectionFor($request->user(), $request->input('sync_direction'))
             : $oldSyncDirection;
         $ownerPivot = RoleUser::where('role_id', $role->id)->where('user_id', $role->user_id)->first();
         $oldCalendarId = $ownerPivot?->google_calendar_id;
@@ -5672,7 +5654,7 @@ class RoleController extends Controller
         // Not the columns only the server writes (SERVER_OWNED_FIELDS), and not the type: what kind
         // of schedule this is was decided when it was made.
         $role->fill($request->except([...self::SERVER_OWNED_FIELDS, 'type']));
-        $this->applyListWording($role, $request);
+        ScheduleFormFields::applyListWording($role, $request);
 
         // sync_direction is fillable, so undo it when the Google controls were not submitted,
         // and hold it to what the connection may do when they were.
@@ -5695,13 +5677,13 @@ class RoleController extends Controller
         }
 
         if ($request->has('youtube_links')) {
-            $role->youtube_links = $this->sanitizeLinksJson($request->input('youtube_links'));
+            $role->youtube_links = ScheduleFormFields::sanitizeLinksJson($request->input('youtube_links'));
         }
         if ($request->has('social_links')) {
-            $role->social_links = $this->sanitizeLinksJson($request->input('social_links'), true);
+            $role->social_links = ScheduleFormFields::sanitizeLinksJson($request->input('social_links'), true);
         }
         if ($request->has('payment_links')) {
-            $role->payment_links = $this->sanitizeLinksJson($request->input('payment_links'));
+            $role->payment_links = ScheduleFormFields::sanitizeLinksJson($request->input('payment_links'));
         }
 
         // Logo wall order: hidden input holds encoded role IDs in drag order; it is
@@ -5726,13 +5708,13 @@ class RoleController extends Controller
         // Only from a page that drew the switch: one opened before it existed posts the row's
         // marker and no switch, which would read as "off" and quietly stop a sync that publishes.
         if ($googleSubmitted && ! is_demo_mode() && $request->has('google_publish_on_arrival')) {
-            $this->savePublishOnArrival($role, CalendarArrival::GOOGLE, $newSyncDirection, $oldSyncDirection, $request->boolean('google_publish_on_arrival'), $request->input('google_publish_rendered'));
+            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::GOOGLE, $newSyncDirection, $oldSyncDirection, $request->boolean('google_publish_on_arrival'), $request->input('google_publish_rendered'));
         }
 
         // If sync_direction or calendar changed, handle webhook management
         if (($newSyncDirection && $oldSyncDirection !== $newSyncDirection) ||
             ($oldCalendarId !== $newCalendarId)) {
-            $this->handleSyncAndCalendarChanges($role, $newSyncDirection, $oldSyncDirection, $newCalendarId, $oldCalendarId);
+            ScheduleCalendarSync::handleSyncAndCalendarChanges($role, $newSyncDirection, $oldSyncDirection, $newCalendarId, $oldCalendarId);
         }
 
         // The whole Outlook tab (Teams toggle, calendar select, direction radios) only renders
@@ -5753,7 +5735,7 @@ class RoleController extends Controller
             }
 
             if (! is_demo_mode() && $request->has('microsoft_publish_on_arrival')) {
-                $this->savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $request->boolean('microsoft_publish_on_arrival'), $request->input('microsoft_publish_rendered'));
+                ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $request->boolean('microsoft_publish_on_arrival'), $request->input('microsoft_publish_rendered'));
             }
 
             // Handle subscription management whenever the direction (incl. to "no sync") or the
@@ -5761,14 +5743,14 @@ class RoleController extends Controller
             // switching to "no sync" would leave the subscription live until it auto-expires.
             if (($oldMicrosoftSyncDirection !== $newMicrosoftSyncDirection) ||
                 ($oldMicrosoftCalendarId !== $newMicrosoftCalendarId)) {
-                $this->handleMicrosoftSyncAndCalendarChanges($role, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $newMicrosoftCalendarId, $oldMicrosoftCalendarId);
+                ScheduleCalendarSync::handleMicrosoftSyncAndCalendarChanges($role, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $newMicrosoftCalendarId, $oldMicrosoftCalendarId);
             }
         }
 
         // CalDAV's direction is a field of this form (its connection is made on the page by
         // CalDAVController); the switch beside it is saved here, behind its own marker.
         if ($isOwner && $request->has('caldav_integration_submitted') && $request->has('caldav_publish_on_arrival') && ! is_demo_mode()) {
-            $this->savePublishOnArrival($role, CalendarArrival::CALDAV, $role->caldav_sync_direction, $role->getOriginal('caldav_sync_direction'), $request->boolean('caldav_publish_on_arrival'), $request->input('caldav_publish_rendered'));
+            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::CALDAV, $role->caldav_sync_direction, $role->getOriginal('caldav_sync_direction'), $request->boolean('caldav_publish_on_arrival'), $request->input('caldav_publish_rendered'));
         }
 
         // Only a CHANGE is cleaned, and the outer guard is load-bearing now that cleanSubdomain()
@@ -5814,8 +5796,8 @@ class RoleController extends Controller
             $role->import_config = $importConfig;
         }
 
-        $this->applyImportFormFields($request, $role);
-        $this->applyBookingFormConfig($request, $role);
+        ScheduleFormFields::applyImportFormFields($request, $role);
+        ScheduleFormFields::applyBookingFormConfig($request, $role);
 
         $this->applyCustomFields($request, $role, $storedCustomFields);
 
@@ -6007,7 +5989,7 @@ class RoleController extends Controller
         // After the group sync on purpose: a source can be filed under a sub-schedule created
         // in this same save, and role_sources.group_id is ON DELETE SET NULL, so running before
         // the delete above would hand back a group id that is about to disappear.
-        $this->saveEventSources($role, $request);
+        ScheduleFormFields::saveEventSources($role, $request);
 
         if ($refusal = $this->saveUploadedImages($request, $role)) {
             return $refusal;
@@ -7579,111 +7561,6 @@ class RoleController extends Controller
         }
     }
 
-    /**
-     * The AI import form's optional fields (Settings > New events): which ones it shows, and which of
-     * those a submitter must fill in. Only when the section was on the page.
-     */
-    private function applyImportFormFields(Request $request, Role $role): void
-    {
-        if (! $request->has('import_fields')) {
-            return;
-        }
-
-        $fields = [];
-        $required = [];
-        foreach (['short_description', 'description', 'ticket_price', 'coupon_code', 'registration_url', 'category_id', 'group_id'] as $field) {
-            $fields[$field] = (bool) $request->input('import_fields.'.$field);
-            $required[$field] = (bool) $request->input('required_fields.'.$field);
-        }
-
-        $importConfig = $role->import_config;
-        $importConfig['fields'] = $fields;
-        $importConfig['required_fields'] = $required;
-        $role->import_config = $importConfig;
-    }
-
-    /**
-     * The booking form options (Engagement > Requests): which default fields a visitor must fill in,
-     * and whether the form offers Online.
-     *
-     * Gated on the section's sentinel, so a save from anywhere that does not render it leaves the
-     * stored options alone. A key that was not posted keeps its stored value - the Location row is
-     * not rendered on a venue, where it can never apply.
-     */
-    private function applyBookingFormConfig(Request $request, Role $role): void
-    {
-        if (! $request->boolean('booking_form_submitted')) {
-            return;
-        }
-
-        $current = $role->bookingFormConfig();
-        $submitted = $request->input('booking_required_fields');
-        $submitted = is_array($submitted) ? $submitted : [];
-
-        $required = [];
-        foreach (Role::BOOKING_FORM_REQUIRABLE_FIELDS as $field) {
-            $required[$field] = array_key_exists($field, $submitted)
-                ? filter_var($submitted[$field], FILTER_VALIDATE_BOOLEAN)
-                : $current['required_fields'][$field];
-        }
-
-        if ($role->isVenue()) {
-            $required['location'] = false;
-        }
-
-        $role->booking_form_config = [
-            'required_fields' => $required,
-            'allow_online' => $request->has('booking_allow_online')
-                ? $request->boolean('booking_allow_online')
-                : $current['allow_online'],
-            'ask_phone' => $request->has('booking_ask_phone')
-                ? $request->boolean('booking_ask_phone')
-                : $current['ask_phone'],
-        ];
-    }
-
-    /**
-     * @param  bool  $withSlugs  normalize the optional custom short-link slug (social links only)
-     */
-    private function sanitizeLinksJson($value, bool $withSlugs = false)
-    {
-        $links = json_decode($value ?? '');
-
-        if (! is_array($links)) {
-            return null;
-        }
-
-        $links = array_values(array_filter($links, function ($link) {
-            return $link && isset($link->url) && $link->url !== '';
-        }));
-
-        if ($withSlugs) {
-            foreach ($links as $link) {
-                // Scratch field added by RoleUpdateRequest so a slug that normalizes away to
-                // nothing is still reportable. It must never reach the column.
-                unset($link->slug_input);
-
-                if (! isset($link->slug)) {
-                    continue;
-                }
-
-                // RoleUpdateRequest has already normalized and validated these; this is the
-                // belt-and-braces pass so no other caller can land an unnormalized slug in the
-                // column. An empty result drops the key rather than storing "", which keeps an
-                // untouched link byte-identical to how it was stored before this feature.
-                $slug = UrlUtils::normalizeLinkSlug(is_string($link->slug) ? $link->slug : null);
-
-                if ($slug === '') {
-                    unset($link->slug);
-                } else {
-                    $link->slug = $slug;
-                }
-            }
-        }
-
-        return $links ? json_encode($links) : null;
-    }
-
     public function previewLink(Request $request, $subdomain): JsonResponse
     {
         if (! auth()->user()->isEditor($subdomain)) {
@@ -8339,74 +8216,6 @@ class RoleController extends Controller
         $roles = array_values($roles->toArray());
 
         return response()->json($roles);
-    }
-
-    /**
-     * Persist the curator's event sources and relink its calendar.
-     *
-     * Adding a source can move thousands of event_role rows, so this both audit-logs each
-     * change and leans on CuratorSourceService's set queries rather than looping rows.
-     */
-    protected function saveEventSources(Role $role, Request $request): void
-    {
-        if (! $request->boolean('source_schedules_submitted') || ! $role->isCurator()) {
-            return;
-        }
-
-        $subdomains = array_map('trim', (array) $request->input('source_schedules', []));
-        $groups = (array) $request->input('source_groups', []);
-
-        $ownGroupIds = $role->groups()->pluck('id')->all();
-        $desired = [];
-
-        // The count is bounded by RoleUpdateRequest so an over-long list is refused outright
-        // rather than trimmed here, where the user would get no feedback.
-        foreach ($subdomains as $index => $subdomain) {
-            if ($subdomain === '') {
-                continue;
-            }
-
-            $source = Role::subdomain($subdomain)->where('is_deleted', false)->first();
-
-            // Only talent and venue schedules, and never the curator itself: a curator
-            // pulling from a curator would chain one aggregation onto another.
-            if (! $source || $source->id === $role->id || ! in_array($source->type, ['talent', 'venue'])) {
-                continue;
-            }
-
-            $groupId = ! empty($groups[$index]) ? UrlUtils::decodeId($groups[$index]) : null;
-
-            $desired[$source->id] = in_array($groupId, $ownGroupIds) ? $groupId : null;
-        }
-
-        $existing = $role->sources()->get()->keyBy('source_role_id');
-
-        foreach ($existing as $sourceRoleId => $source) {
-            if (! array_key_exists($sourceRoleId, $desired)) {
-                $source->delete();
-                AuditService::log('source.removed', auth()->id(), 'Role', $role->id, ['source_role_id' => $sourceRoleId], null);
-            }
-        }
-
-        $curatorSources = app(CuratorSourceService::class);
-
-        foreach ($desired as $sourceRoleId => $groupId) {
-            $current = $existing->get($sourceRoleId);
-
-            if (! $current) {
-                $role->sources()->create(['source_role_id' => $sourceRoleId, 'group_id' => $groupId]);
-                AuditService::log('source.added', auth()->id(), 'Role', $role->id, null, ['source_role_id' => $sourceRoleId]);
-            } elseif ($current->group_id != $groupId) {
-                $current->update(['group_id' => $groupId]);
-                // Existing links keep the old sub-schedule unless they are moved explicitly.
-                $curatorSources->refileSource($role, $sourceRoleId, $groupId);
-            }
-        }
-
-        // pruneDeclined: editing the source list is the one moment a per-event removal should be
-        // cleared, so re-adding a source restores everything it covers. Events still covered by a
-        // remaining source are unaffected - they never become ineligible.
-        $curatorSources->reconcile($role, null, true);
     }
 
     public function searchSubdomains(Request $request): JsonResponse
@@ -9073,242 +8882,6 @@ class RoleController extends Controller
         );
 
         return redirect()->back()->with('message', __('messages.video_removed'));
-    }
-
-    /**
-     * The sync direction a Google connection can actually carry. One made from the import page
-     * may only read, so "to Google" is dropped and "both ways" becomes "from Google". The
-     * settings page disables those two choices and says how to allow them; this is what holds
-     * when a request arrives anyway.
-     */
-    /**
-     * The owner's "Publish new events automatically" for one calendar (CalendarArrival). Only
-     * while the sync reads that calendar; turned on, it is bound to the calendar now chosen, so
-     * choosing another one by any path falls back to drafts. Choosing a direction also answers
-     * a pause or a change of owner that stopped the reading.
-     */
-    private function savePublishOnArrival(Role $role, string $provider, ?string $direction, ?string $oldDirection, bool $wanted, ?string $rendered = null): void
-    {
-        $reads = in_array($direction, ['from', 'both'], true);
-
-        if ($direction !== $oldDirection) {
-            CalendarArrival::clearStopped($role, $provider);
-        }
-
-        // A sync that no longer reads takes the word given for its arrivals with it, whatever the
-        // hidden switch still posts; so does a word given for another calendar (the binding no
-        // longer matches), or it would hold again the day that calendar is chosen again.
-        if (CalendarArrival::tablesReady() && CalendarArrival::settings($role)->{"{$provider}_publishes"}
-            && (! $reads || ! CalendarArrival::publishes($role, $provider))) {
-            CalendarArrival::setPublishing($role, $provider, false);
-        }
-        if (! $reads) {
-            return;
-        }
-
-        // The switch as the page drew it: left as it was, it says nothing. Otherwise a tab opened
-        // before the operator paused the sync (which takes the owner's word back) would give it
-        // again with the next save. A page from before this was posted has no such field.
-        if ($rendered !== null && (bool) $rendered === $wanted) {
-            return;
-        }
-
-        // Only a CHANGE is the owner's word. The rows post on every save the owner makes, from any
-        // tab, and a sync carried over from before drafts renders with the switch on: answering
-        // here would quietly settle the Schedule tab's "keep publishing your main calendar?"
-        // (publish_confirmed_at) for somebody who only fixed a typo.
-        if ($wanted) {
-            if (! CalendarArrival::publishes($role, $provider)) {
-                CalendarArrival::setPublishing($role, $provider, true);
-            }
-        } elseif (CalendarArrival::publishes($role, $provider)) {
-            CalendarArrival::setPublishing($role, $provider, false);
-        }
-    }
-
-    private static function googleDirectionFor($user, $direction): ?string
-    {
-        if (! in_array($direction, ['to', 'from', 'both'], true)) {
-            return null;
-        }
-
-        if ($direction !== 'from' && ! $user?->googleCanWrite()) {
-            return $direction === 'both' ? 'from' : null;
-        }
-
-        return $direction;
-    }
-
-    /**
-     * Handle sync direction and calendar changes and webhook management
-     */
-    private function handleSyncAndCalendarChanges($role, $newSyncDirection, $oldSyncDirection, $newCalendarId = null, $oldCalendarId = null)
-    {
-        $user = auth()->user();
-
-        if (! $user->google_token) {
-            return; // No Google Calendar connected, skip webhook management
-        }
-
-        try {
-            $googleCalendarService = app(GoogleCalendarService::class);
-
-            // Check if we need to remove old webhook (calendar changed or sync direction changed)
-            $shouldRemoveOldWebhook = ($oldCalendarId !== $newCalendarId) ||
-                                    ($oldSyncDirection !== $newSyncDirection &&
-                                     ($oldSyncDirection === 'from' || $oldSyncDirection === 'both'));
-
-            if ($shouldRemoveOldWebhook && $role->google_webhook_id) {
-                // Delete existing webhook
-                if ($googleCalendarService->ensureValidToken($user)) {
-                    $googleCalendarService->setAccessToken([
-                        'access_token' => $user->fresh()->google_token,
-                        'refresh_token' => $user->fresh()->google_refresh_token,
-                        'expires_in' => $this->calculateExpiresIn($user->fresh()->google_token_expires_at),
-                    ]);
-
-                    $googleCalendarService->deleteWebhook($role->google_webhook_id, $role->google_webhook_resource_id);
-                }
-
-                $role->update([
-                    'google_webhook_id' => null,
-                    'google_webhook_resource_id' => null,
-                    'google_webhook_expires_at' => null,
-                ]);
-            }
-
-            // Handle webhook management based on sync direction
-            if ($newSyncDirection === 'from' || $newSyncDirection === 'both') {
-                // Need webhook for syncing from Google
-                if (! $role->hasActiveWebhook()) {
-                    // Ensure user has valid token before creating webhook
-                    if (! $googleCalendarService->ensureValidToken($user)) {
-                        \Log::warning('Google Calendar token invalid and refresh failed during sync direction change', [
-                            'user_id' => $user->id,
-                            'role_id' => $role->id,
-                        ]);
-
-                        return;
-                    }
-
-                    $googleCalendarService->setAccessToken([
-                        'access_token' => $user->fresh()->google_token,
-                        'refresh_token' => $user->fresh()->google_refresh_token,
-                        'expires_in' => $this->calculateExpiresIn($user->fresh()->google_token_expires_at),
-                    ]);
-
-                    $calendarId = $role->getGoogleCalendarId();
-                    $webhookUrl = route('google.calendar.webhook.handle');
-
-                    $webhook = $googleCalendarService->createWebhook($calendarId, $webhookUrl);
-
-                    $role->update([
-                        'google_webhook_id' => $webhook['id'],
-                        'google_webhook_resource_id' => $webhook['resourceId'],
-                        'google_webhook_expires_at' => Carbon::createFromTimestamp($webhook['expiration'] / 1000),
-                    ]);
-                }
-            }
-
-        } catch (\Exception $e) {
-            \Log::error('Failed to handle sync and calendar changes', [
-                'user_id' => $user->id,
-                'role_id' => $role->id,
-                'old_sync_direction' => $oldSyncDirection,
-                'new_sync_direction' => $newSyncDirection,
-                'old_calendar_id' => $oldCalendarId,
-                'new_calendar_id' => $newCalendarId,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Handle Outlook / Microsoft sync direction and calendar changes and Graph subscription management
-     */
-    private function handleMicrosoftSyncAndCalendarChanges($role, $newSyncDirection, $oldSyncDirection, $newCalendarId = null, $oldCalendarId = null)
-    {
-        $user = auth()->user();
-
-        if (! $user->microsoft_token) {
-            return; // No Outlook Calendar connected, skip subscription management
-        }
-
-        try {
-            $microsoftCalendarService = app(MicrosoftCalendarService::class);
-
-            // A deltaLink is scoped to a calendar, so a calendar switch invalidates the stored token.
-            // forceFill: system-managed columns kept out of $fillable.
-            if ($oldCalendarId !== $newCalendarId) {
-                $role->forceFill(['microsoft_sync_token' => null, 'microsoft_last_sync_at' => null])->save();
-            }
-
-            $shouldRemoveOldSubscription = ($oldCalendarId !== $newCalendarId) ||
-                                    ($oldSyncDirection !== $newSyncDirection &&
-                                     ($oldSyncDirection === 'from' || $oldSyncDirection === 'both'));
-
-            if ($shouldRemoveOldSubscription && $role->microsoft_webhook_id) {
-                if ($microsoftCalendarService->ensureValidToken($user)) {
-                    $microsoftCalendarService->deleteSubscription($user, $role->microsoft_webhook_id);
-                }
-
-                $role->forceFill([
-                    'microsoft_webhook_id' => null,
-                    'microsoft_webhook_expires_at' => null,
-                ])->save();
-            }
-
-            if ($newSyncDirection === 'from' || $newSyncDirection === 'both') {
-                if (! $role->hasActiveMicrosoftWebhook()) {
-                    if (! $microsoftCalendarService->ensureValidToken($user)) {
-                        \Log::warning('Outlook Calendar token invalid and refresh failed during sync direction change', [
-                            'user_id' => $user->id,
-                            'role_id' => $role->id,
-                        ]);
-
-                        return;
-                    }
-
-                    $webhook = $microsoftCalendarService->createSubscription(
-                        $user,
-                        $role->getMicrosoftCalendarId(),
-                        route('microsoft.calendar.webhook.handle')
-                    );
-
-                    $role->forceFill([
-                        'microsoft_webhook_id' => $webhook['id'],
-                        'microsoft_webhook_expires_at' => $webhook['expiration'] ? Carbon::parse($webhook['expiration']) : null,
-                    ])->save();
-                }
-            }
-
-        } catch (\Exception $e) {
-            \Log::error('Failed to handle Outlook sync and calendar changes', [
-                'user_id' => $user->id,
-                'role_id' => $role->id,
-                'old_sync_direction' => $oldSyncDirection,
-                'new_sync_direction' => $newSyncDirection,
-                'old_calendar_id' => $oldCalendarId,
-                'new_calendar_id' => $newCalendarId,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Safely calculate expires_in seconds from google_token_expires_at
-     */
-    private function calculateExpiresIn($expiresAt): int
-    {
-        if (! $expiresAt) {
-            return 3600; // Default to 1 hour
-        }
-
-        if (is_string($expiresAt)) {
-            $expiresAt = Carbon::parse($expiresAt);
-        }
-
-        return now()->diffInSeconds($expiresAt);
     }
 
     /**

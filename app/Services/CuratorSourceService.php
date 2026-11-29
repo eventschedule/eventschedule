@@ -35,7 +35,7 @@ class CuratorSourceService
      * cascade firing: RoleController::unfollow() sets is_deleted on an unclaimed schedule that
      * loses its last follower, as does ApiScheduleController. Without this a retired source
      * keeps feeding events into every curator that lists it. Matches the filter on
-     * Role::connectedRoleIds() and on the add path in RoleController::saveEventSources().
+     * Role::connectedRoleIds() and on the add path in ScheduleFormFields::saveEventSources().
      *
      * The curator's type is re-checked for the same reason: RoleController::update() mass-fills
      * from the request and `type` is fillable, so a curator can be flipped to a venue while its
@@ -135,7 +135,7 @@ class CuratorSourceService
      * tombstones Uncurate and the event form leave behind, and the docs promise a removed event
      * "stays gone even though the source is still connected" - so the source owner unpublishing
      * and republishing must not quietly undo it. Only editing the source list itself
-     * (RoleController::saveEventSources) clears them, which is what makes re-adding a source
+     * (ScheduleFormFields::saveEventSources) clears them, which is what makes re-adding a source
      * restore everything it covers.
      */
     protected function unlinkStale(?int $curatorId, ?int $eventId, bool $pruneDeclined = false): int
