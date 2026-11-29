@@ -72,7 +72,7 @@ class InstallmentService
 
     /**
      * The smallest per-installment amount Stripe will accept, in the currency's own units.
-     * Mirrors the existing guard in TicketController::priceSaleLeg().
+     * Mirrors the existing guard in PriceLeg::priceSaleLeg().
      */
     public function minimumChargeAmount(string $currency): float
     {

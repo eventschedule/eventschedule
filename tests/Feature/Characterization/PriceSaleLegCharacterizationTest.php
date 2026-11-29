@@ -19,8 +19,8 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The checkout's leg pipeline (TicketController::resolveCheckoutLegs() through priceSaleLeg(), and
- * captureAudienceOptIn()), pinned before S1.2 moves it out of the controller verbatim
+ * The checkout's leg pipeline (ResolveLegs, OpenLegSale and PriceLeg in App\Services\Ticketing\Checkout,
+ * and App\Services\Ticketing\AudienceOptIn), pinned before S1.2 moved it out of TicketController verbatim
  * (docs/REFACTOR_PLAN.md, Section 6.1).
  *
  * Every row an order writes is read back whole (sales, their ticket lines, the gift card's balance,

@@ -413,7 +413,7 @@ class ApiSaleController extends Controller
             // The date a sale is for is decided by the event, never by the request: stock is kept
             // per date string, so a date the event does not happen on had a full allotment of its
             // own and a sold-out ticket type sold again under it. The same test as checkout's
-            // TicketController::assertSaleDateIsTheEvents().
+            // SaleDate::assertIsTheEvents().
             return response()->json(['error' => 'The event does not take place on this event_date'], 422);
         }
 

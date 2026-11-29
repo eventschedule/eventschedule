@@ -171,7 +171,7 @@ class InstallmentScheduleTest extends TestCase
     }
 
     /**
-     * Mirrors the guard already in TicketController::priceSaleLeg(): Stripe refuses charges below
+     * Mirrors the guard already in PriceLeg::priceSaleLeg(): Stripe refuses charges below
      * roughly 50 smallest units, so the floor is currency-relative, not a hardcoded 50 cents.
      */
     public function test_minimum_charge_is_currency_relative(): void

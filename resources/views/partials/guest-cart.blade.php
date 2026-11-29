@@ -192,7 +192,7 @@
                      asks for the address it would use.
 
                      The cart can span several schedules, so the copy says "these schedules" and
-                     TicketController::captureAudienceOptIn() captures every distinct one in the
+                     AudienceOptIn::captureAudienceOptIn() captures every distinct one in the
                      basket rather than arbitrarily picking the first leg.
 
                      Shown to signed-in buyers too. It used to be signed-out only, on the reasoning

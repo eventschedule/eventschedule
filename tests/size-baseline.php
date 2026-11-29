@@ -10,6 +10,7 @@
  */
 
 return [
+    'App\\Services\\Ticketing\\Checkout\\PriceLeg::priceSaleLeg' => 388,
     'App\\Http\\Controllers\\AdminController::boost' => 252,
     'App\\Http\\Controllers\\AdminController::getTrendData' => 203,
     'App\\Http\\Controllers\\AdminController::queue' => 158,
@@ -67,7 +68,6 @@ return [
     'App\\Http\\Controllers\\TicketController::getFeedbackData' => 203,
     'App\\Http\\Controllers\\TicketController::handleAction' => 202,
     'App\\Http\\Controllers\\TicketController::importAttendeesStore' => 205,
-    'App\\Http\\Controllers\\TicketController::priceSaleLeg' => 388,
     'App\\Http\\Controllers\\TicketController::rsvp' => 293,
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
