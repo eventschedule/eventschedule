@@ -118,28 +118,29 @@
         // The tabs, once, for the strip. 'count' is how many; 'waiting' marks a count of things
         // that want an answer (requests, bookings to confirm), which is the only loud one.
         $monthParams = (now()->year == $year && now()->month == $month) ? [] : ((now()->year == $year) ? ['month' => $month] : ['year' => $year, 'month' => $month]);
-        $isEditorHere = auth()->user()->isEditor($role->subdomain);
+        // Which tabs this member may open: the rule viewAdmin() refuses the others by.
+        $mayOpen = \App\Services\Schedules\ScheduleAdminTabs::opener(auth()->user(), $role->subdomain);
         $adminTabs = array_filter([
             'schedule' => ['label' => __('messages.schedule'), 'params' => $tab == 'schedule' ? [] : $monthParams],
-            'templates' => $isEditorHere ? ['label' => __('messages.templates')] : null,
+            'templates' => $mayOpen('templates') ? ['label' => __('messages.templates')] : null,
             // Booking details for the people on its events, where there are any. A viewer opens it
             // too (riders, photos), never its contacts or notes (ParticipantBookingController).
             'participants' => ($participantsShown ?? false) ? ['label' => __('messages.participants')] : null,
-            'videos' => $isEditorHere && $role->isCurator() ? ['label' => __('messages.videos')] : null,
+            'videos' => $mayOpen('videos') && $role->isCurator() ? ['label' => __('messages.videos')] : null,
             'availability' => $role->isTalent() ? ['label' => __('messages.availability'), 'params' => $tab == 'availability' ? [] : $monthParams] : null,
-            'appointments' => $isEditorHere ? ['label' => __('messages.appointments'), 'count' => $pendingBookingCount, 'waiting' => true] : null,
-            'seating' => $role->isVenue() && $isEditorHere ? ['label' => __('messages.seating_plans')] : null,
+            'appointments' => $mayOpen('appointments') ? ['label' => __('messages.appointments'), 'count' => $pendingBookingCount, 'waiting' => true] : null,
+            'seating' => $role->isVenue() && $mayOpen('seating') ? ['label' => __('messages.seating_plans')] : null,
             // A venue's, always, beside its seating plans: the tab is where the first map is made.
-            'vendor-map' => $isEditorHere && $role->isVenue() ? ['label' => __('messages.vm_tab'), 'count' => $vendorMapWaiting ?? 0, 'waiting' => true] : null,
-            'requests' => $isEditorHere && count($requests) ? ['label' => __('messages.requests'), 'count' => count($requests), 'waiting' => true] : null,
+            'vendor-map' => $mayOpen('vendor-map') && $role->isVenue() ? ['label' => __('messages.vm_tab'), 'count' => $vendorMapWaiting ?? 0, 'waiting' => true] : null,
+            'requests' => $mayOpen('requests') && count($requests) ? ['label' => __('messages.requests'), 'count' => count($requests), 'waiting' => true] : null,
             // Shown once the schedule has a feed, and while the page itself is open (which is how
             // the first one is added). Its count is what waits for somebody: drafts and decisions.
-            'feeds' => $isEditorHere && (($feedsCount ?? 0) > 0 || $tab == 'feeds') ? ['label' => __('messages.feeds_tab'), 'count' => $feedsWaiting ?? 0, 'waiting' => true] : null,
-            'followers' => $isEditorHere && (config('app.hosted') || config('app.is_testing') || $subscribersCount) ? ['label' => __('messages.followers'), 'count' => count($followers) + $subscribersCount] : null,
-            'team' => $isEditorHere ? ['label' => __('messages.team'), 'count' => count($members) > 1 ? count($members) : 0] : null,
+            'feeds' => $mayOpen('feeds') && (($feedsCount ?? 0) > 0 || $tab == 'feeds') ? ['label' => __('messages.feeds_tab'), 'count' => $feedsWaiting ?? 0, 'waiting' => true] : null,
+            'followers' => $mayOpen('followers') && (config('app.hosted') || config('app.is_testing') || $subscribersCount) ? ['label' => __('messages.followers'), 'count' => count($followers) + $subscribersCount] : null,
+            'team' => $mayOpen('team') ? ['label' => __('messages.team'), 'count' => count($members) > 1 ? count($members) : 0] : null,
             // Pro. Kept for a schedule that has links from when it was, so what they earned stays readable.
-            'promoters' => $isEditorHere && ($role->isPro() || $tab == 'promoters' || \App\Models\PromoterLink::where('role_id', $role->id)->exists()) ? ['label' => __('messages.promoters')] : null,
-            'plan' => $isEditorHere && config('app.hosted') ? ['label' => __('messages.plan')] : null,
+            'promoters' => $mayOpen('promoters') && ($role->isPro() || $tab == 'promoters' || \App\Models\PromoterLink::where('role_id', $role->id)->exists()) ? ['label' => __('messages.promoters')] : null,
+            'plan' => $mayOpen('plan') && config('app.hosted') ? ['label' => __('messages.plan')] : null,
         ]);
     @endphp
 

@@ -5,9 +5,9 @@
     // sees what it buys rather than a dead link - the same call the promo-codes tab makes.
     $canSeat = $role->seatingEnabled();
     $plans = $seatingPlans;
-    // viewAdmin() only checks isMember, so a viewer can reach ?tab=seating by URL even though the
-    // nav entry is isEditor-gated. Every write here 403s, but showing the buttons anyway is a
-    // trap - matches how show-admin-appointments guards on the same variable.
+    // A viewer never reaches this tab (ScheduleAdminTabs::mayOpen() refuses it, and the strip
+    // asks the same), so this is a second guard: every write here 403s for a viewer anyway, and
+    // the buttons stay hidden if the gate ever lets one in - as show-admin-appointments does.
     $canEdit = ! $isViewer;
 @endphp
 

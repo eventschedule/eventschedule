@@ -6,7 +6,8 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\MethodSizes;
 
 /**
- * No method under app/Http, app/Repos, app/Actions or app/Services grows past LIMIT lines, and
+ * No method under app/Http, app/Repos, app/Actions, app/Services or app/View (the page view-models)
+ * grows past LIMIT lines, and
  * none of the long ones listed in tests/size-baseline.php grows at all (docs/REFACTOR_PLAN.md,
  * S0.3 and target T2). The long methods are where a change is hardest to review and where the
  * load-bearing orders live (RoleController::update() saves before it refuses), so new code goes
@@ -22,7 +23,7 @@ class CodeSizeBudgetTest extends TestCase
 {
     public const LIMIT = 150;
 
-    public const DIRECTORIES = ['app/Http', 'app/Repos', 'app/Actions', 'app/Services'];
+    public const DIRECTORIES = ['app/Http', 'app/Repos', 'app/Actions', 'app/Services', 'app/View'];
 
     private const BASELINE = __DIR__.'/../size-baseline.php';
 

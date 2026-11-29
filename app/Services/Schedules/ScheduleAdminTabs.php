@@ -6,8 +6,8 @@ use App\Models\User;
 
 /**
  * Which tab of a schedule's admin page a member may open (RoleController::viewAdmin(), which
- * asks it after the tab checks and before any tab is loaded past them). The tab strip
- * (role/show-admin, $isEditorHere) hides the same tabs from a viewer; this is what refuses them.
+ * asks it after the tab checks and before any tab is loaded past them), and the tab strip
+ * (role/show-admin, through opener()), so a tab a member may not open is neither shown nor opened.
  */
 final class ScheduleAdminTabs
 {
@@ -24,6 +24,21 @@ final class ScheduleAdminTabs
     // links only an owner or admin marked "Viewers can see it" (ParticipantBookingController).
     public static function mayOpen(User $user, $subdomain, $tab): bool
     {
-        return in_array($tab, self::FOR_VIEWERS, true) || $user->isEditor($subdomain);
+        return self::opener($user, $subdomain)($tab);
+    }
+
+    /**
+     * The same question for every tab of one page: isEditor() is a query, so it is asked once,
+     * the first time a tab outside FOR_VIEWERS is, and never for a tab a viewer opens.
+     *
+     * @return \Closure(mixed): bool
+     */
+    public static function opener(User $user, $subdomain): \Closure
+    {
+        $editor = null;
+
+        return function ($tab) use ($user, $subdomain, &$editor): bool {
+            return in_array($tab, self::FOR_VIEWERS, true) || ($editor ??= $user->isEditor($subdomain));
+        };
     }
 }

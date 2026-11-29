@@ -4,7 +4,9 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleAdminTabs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -127,6 +129,36 @@ class ScheduleAdminTabsCharacterizationTest extends TestCase
             $zed = strpos($html, 'Zed Admin');
             $this->assertTrue($ann < $mia && $mia < $zed, "name order for '{$query}'");
         }
+    }
+
+    /** The rule itself: three tabs for a viewer, every tab for an admin, isEditor() asked once a page. */
+    public function test_the_rule_opens_three_tabs_to_a_viewer_and_asks_once(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $viewer = $this->createOwner();
+        $role->users()->attach($viewer->id, ['level' => 'viewer']);
+        $admin = $this->createOwner();
+        $role->users()->attach($admin->id, ['level' => 'admin']);
+        $tabs = ['schedule', 'availability', 'participants', 'followers', 'team', 'plan', 'requests', 'feeds', 'templates'];
+
+        foreach ($tabs as $tab) {
+            $this->assertSame(in_array($tab, ScheduleAdminTabs::FOR_VIEWERS, true), ScheduleAdminTabs::mayOpen($viewer, $role->subdomain, $tab), $tab);
+            $this->assertTrue(ScheduleAdminTabs::mayOpen($admin, $role->subdomain, $tab), $tab);
+        }
+
+        DB::enableQueryLog();
+        $admin->isEditor($role->subdomain);
+        $one = count(DB::getQueryLog());
+        DB::flushQueryLog();
+        $mayOpen = ScheduleAdminTabs::opener($admin, $role->subdomain);
+        $mayOpen('schedule');
+        $this->assertCount(0, DB::getQueryLog(), 'a tab a viewer opens asks nothing');
+        foreach ($tabs as $tab) {
+            $mayOpen($tab);
+        }
+        $this->assertCount($one, DB::getQueryLog(), 'isEditor() once for the whole strip');
+        DB::disableQueryLog();
     }
 
     /** The demo account is shown no import offer on an empty schedule. */
