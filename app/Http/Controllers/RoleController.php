@@ -3909,10 +3909,10 @@ class RoleController extends Controller
             return redirect()->route('home')->with('error', __('messages.enterprise_required_for_team_access'));
         }
 
-        ['teamSortBy' => $teamSortBy, 'teamSortDir' => $teamSortDir, 'members' => $members] = (new TeamTab)->load($role, $tab);
+        ['teamSortBy' => $teamSortBy, 'teamSortDir' => $teamSortDir, 'members' => $members] = (new TeamTab)->load($role, $tab, $request->get('sort_by', ''), $request->get('sort_dir', 'asc'));
         ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount] = (new AudienceSummary)->load($role);
 
-        ['openTransfer' => $openTransfer] = (new TransferPanel)->load($role, $tab);
+        ['openTransfer' => $openTransfer] = (new TransferPanel)->load($role, $tab, auth()->user());
 
         $events = collect();
         $eventTemplates = collect();
@@ -3952,9 +3952,9 @@ class RoleController extends Controller
         ['vendorMapWaiting' => $vendorMapWaiting] = (new VendorMapCount)->load($role);
 
         if ($tab == 'schedule' || $tab == 'availability') {
-            ['events' => $events, 'unscheduled' => $unscheduled, 'datesUnavailable' => $datesUnavailable, 'unavailableMembers' => $unavailableMembers] = (new CalendarTab)->load($request, $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers);
+            ['events' => $events, 'unscheduled' => $unscheduled, 'datesUnavailable' => $datesUnavailable, 'unavailableMembers' => $unavailableMembers] = (new CalendarTab)->load($request->user(), $request->graphic, $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers);
         } elseif ($tab == 'followers') {
-            ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats] = (new FollowersTab)->load($role);
+            ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats] = (new FollowersTab)->load($role, $request->get('sort_by', 'pivot_created_at'), $request->get('sort_dir', 'desc'));
         } elseif ($tab == 'templates') {
             $eventTemplates = $role->eventTemplates;
         } elseif ($tab == 'seating') {
@@ -3983,7 +3983,7 @@ class RoleController extends Controller
 
         ['venueDuplicateGroupCount' => $venueDuplicateGroupCount, 'timezoneMismatchEvents' => $timezoneMismatchEvents] = $this->loadCuratorNotices($role, $tab, $subdomain);
 
-        ['showFederationPrompt' => $showFederationPrompt, 'federationListingSchedules' => $federationListingSchedules] = (new FederationPrompts)->load($role, $tab);
+        ['showFederationPrompt' => $showFederationPrompt, 'federationListingSchedules' => $federationListingSchedules] = (new FederationPrompts)->load($role, $tab, auth()->user());
 
         if (! ScheduleAdminTabs::mayOpen(auth()->user(), $subdomain, $tab)) {
             return redirect()->route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'schedule'])
@@ -3992,11 +3992,11 @@ class RoleController extends Controller
 
         ['feeds' => $feeds, 'feedsCount' => $feedsCount, 'feedsWaiting' => $feedsWaiting] = (new FeedsTab)->load($role, $tab);
 
-        ['showImportOptions' => $showImportOptions] = (new ImportOffer)->load($role, $tab, $subdomain);
+        ['showImportOptions' => $showImportOptions] = (new ImportOffer)->load($role, $tab, $subdomain, auth()->user(), is_demo_mode(), session('import_undone'));
 
         ['promoters' => $promoters] = (new PromotersTab)->load($role, $tab);
 
-        ['participantsShown' => $participantsShown, 'participantsTab' => $participantsTab] = (new ParticipantsTab)->load($role, $tab, $subdomain);
+        ['participantsShown' => $participantsShown, 'participantsTab' => $participantsTab] = (new ParticipantsTab)->load($role, $tab, $subdomain, auth()->user(), $request->input('sort'), $request->input('q'), $request->boolean('hidden'), $request->input('page', 1));
 
         return view('role/show-admin', compact(
             'participantsShown',

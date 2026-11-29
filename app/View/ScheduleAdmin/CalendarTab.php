@@ -5,20 +5,20 @@ namespace App\View\ScheduleAdmin;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
+use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 
 /**
  * The Schedule and Availability tabs: the month's events for ?graphic=1, the events with no date,
  * and the days the team and the viewer cannot make. A page view-model of the schedule admin page
  * (RoleController::viewAdmin(), role/show-admin).
- *
- * Moved verbatim from viewAdmin() (S2.4), so it still reads `request()` itself; passing them in is
- * the Stage 4 pass (A1).
  */
 final class CalendarTab
 {
-    public function load(Request $request, Role $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers): array
+    /**
+     * @param  mixed  $graphic  the address's ?graphic, which draws the month as a picture with its events
+     */
+    public function load(User $user, $graphic, Role $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers): array
     {
         // The schedule's timezone bounds the query because the schedule's timezone renders it.
         $timezone = $role->timezone ?: config('app.timezone');
@@ -74,11 +74,10 @@ final class CalendarTab
             }
 
             // Events will be loaded via Ajax in the calendar partial
-            if (! request()->graphic) {
+            if (! $graphic) {
                 $events = collect();
             }
         } elseif ($tab == 'availability') {
-            $user = $request->user();
             $roleUser = RoleUser::where('user_id', $user->id)
                 ->where('role_id', $role->id)
                 ->first();

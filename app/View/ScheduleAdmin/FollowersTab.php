@@ -11,16 +11,20 @@ use Illuminate\Support\Facades\DB;
 /**
  * The Followers tab: followers and subscribers, a page of each, and the subscribers' counts. A
  * page view-model of the schedule admin page (RoleController::viewAdmin(), role/show-admin).
- *
- * Moved verbatim from viewAdmin() (S2.4), so it still reads `request()` itself; passing them in is
- * the Stage 4 pass (A1).
  */
 final class FollowersTab
 {
-    public function load(Role $role): array
+    /**
+     * The two lists' pages (page, subscribers_page) and their links' query strings are read by
+     * Laravel's paginator from the current request, as paginate() and withQueryString() always do.
+     *
+     * @param  mixed  $sortBy  the address's sort_by ('pivot_created_at' when absent)
+     * @param  mixed  $sortDir  the address's sort_dir ('desc' when absent)
+     */
+    public function load(Role $role, $sortBy, $sortDir): array
     {
-        $followerSortBy = request()->get('sort_by', 'pivot_created_at');
-        $followerSortDir = strtolower(request()->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $followerSortBy = $sortBy;
+        $followerSortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
         $allowedFollowerSortColumns = ['name', 'email', 'pivot_created_at'];
         if (! in_array($followerSortBy, $allowedFollowerSortColumns)) {
             $followerSortBy = 'pivot_created_at';
