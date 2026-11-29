@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AdminAlertService;
 use App\Utils\AdminReauthUtils;
 use App\Utils\GitHubUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -189,6 +190,11 @@ class HtmlSnapshotTest extends TestCase
         foreach ($pages as [$slug, $url, $viewer]) {
             $this->assertArrayNotHasKey($slug, $manifest, "{$slug} is listed twice in tests/Snapshot/urls.php");
 
+            // Each page as its own request, the way production serves it. `userRoles` is a
+            // singleton, so in one test app it outlives the request that built it: without this,
+            // every page after the first signed-in one was drawn with that first user's schedules.
+            $this->app->forgetInstance('userRoles');
+            AdminAlertService::flush();
             Auth::forgetGuards();
             $this->flushSession();
             if ($viewer !== 'guest') {
