@@ -176,6 +176,33 @@ class SeatingE2EFixesTest extends TestCase
         $this->assertSame('held', $seat->fresh()->status, 'the buyer keeps their hold');
     }
 
+    /** More tickets than seats held: refused in the seat claim's own words, nothing written (Stage 4 net). */
+    public function test_a_checkout_for_more_seats_than_it_holds_is_refused_in_its_own_words(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $event = $this->seatedEvent($role, $this->makePlan($role));
+        $map = $this->maps()->materialize($event);
+        $seat = $this->seats($map, 'Stalls')->first();
+
+        $this->postJson(route('seating.hold', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'date' => $event->saleEventDateFromStartsAt(),
+            'seat_ids' => [$seat->id],
+        ])->assertOk();
+
+        $this->from('https://eventschedule.test/seated-show')->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => $event->saleEventDateFromStartsAt(),
+            'name' => 'Buyer', 'email' => 'buyer@gmail.com',
+            'tickets' => [UrlUtils::encodeId($event->tickets->firstWhere('type', 'Stalls')->id) => 2],
+        ])->assertRedirect('https://eventschedule.test/seated-show')
+            ->assertSessionHas('error', __('messages.seating_seats_no_longer_held'));
+
+        $this->assertSame(0, Sale::count());
+        $this->assertSame('held', $seat->fresh()->status, 'the hold is rolled back to a hold');
+    }
+
     // ------------------------------------------------------------ B2
 
     public function test_an_imported_attendee_is_given_a_real_seat(): void

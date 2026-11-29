@@ -242,6 +242,61 @@ class CheckoutDoorCharacterizationTest extends TestCase
         $this->assertSame(0, Sale::count());
     }
 
+    /** The refusals the order's transaction raises, each in its own words (Stage 4: they become codes). */
+    public function test_every_refusal_from_inside_the_order_keeps_its_words(): void
+    {
+        [, $role, $event, $ticket] = $this->freeEvent();
+        $refused = fn (array $extra) => $this->post_($role, $this->single($event, $ticket, $extra))->assertRedirect(self::FROM);
+
+        $ended = $this->createTicket($event, ['price' => 0, 'quantity' => 50, 'sales_end_at' => now()->subDay()]);
+        $refused(['tickets' => [UrlUtils::encodeId($ended->id) => 1]])->assertSessionHas('error', __('messages.tickets_not_available'));
+
+        $early = $this->createTicket($event, ['price' => 0, 'quantity' => 50, 'sales_start_at' => now()->addDay()]);
+        $refused(['tickets' => [UrlUtils::encodeId($early->id) => 1]])->assertSessionHas('error', __('messages.tickets_not_available'));
+
+        [, , $other, $otherTicket] = $this->freeEvent();
+        $refused(['tickets' => [UrlUtils::encodeId($otherTicket->id) => 1]])->assertSessionHas('error', __('messages.ticket_not_found'));
+
+        $refused(['addons' => [UrlUtils::encodeId(999999) => 1]])->assertSessionHas('error', __('messages.ticket_not_found'));
+
+        $addon = $this->createTicket($event, ['price' => 0, 'quantity' => 50, 'is_addon' => true, 'max_per_order' => 1]);
+        $refused(['addons' => [UrlUtils::encodeId($addon->id) => 2]])->assertSessionHas('error', __('messages.exceeded_max_per_order', ['max' => 1]));
+
+        $refused(['gift_card_code' => 'NOSUCHCARD'])->assertSessionHas('error', __('messages.gift_card_invalid'));
+
+        $refused(['event_date' => '2031-02-03'])->assertSessionHas('error', __('messages.invalid_request'));
+
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_a_guest_list_refusal_keeps_its_words(): void
+    {
+        [, $role, $event, $ticket] = $this->freeEvent(['individual_tickets' => true]);
+        $guests = fn (array $emails) => array_map(fn ($e) => ['name' => 'G '.$e, 'email' => $e], $emails);
+        $two = [UrlUtils::encodeId($ticket->id) => 2];
+
+        $this->post_($role, $this->single($event, $ticket, ['tickets' => $two, 'guests' => $guests(['a@gmail.com', 'a@gmail.com'])]))
+            ->assertRedirect(self::FROM)->assertSessionHas('error', __('messages.duplicate_guest_emails'));
+
+        $this->post_($role, $this->single($event, $ticket, ['tickets' => $two, 'guests' => $guests(['a@gmail.com', 'b@gmail.com', 'c@gmail.com'])]))
+            ->assertRedirect(self::FROM)->assertSessionHas('error', __('messages.error'));
+
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_a_combined_house_says_it_is_sold_out(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $event = $this->createEvent($role, ['tickets_enabled' => true, 'payment_method' => 'cash', 'ticket_currency_code' => 'USD',
+            'creator_role_id' => $role->id, 'total_tickets_mode' => 'combined']);
+        $a = $this->createTicket($event, ['price' => 0, 'quantity' => 2]);
+        $b = $this->createTicket($event, ['price' => 0, 'quantity' => 2]);
+        $this->createSale($event, $role, ['status' => 'paid', 'email' => 'held@gmail.com'], $a, 2);
+
+        $this->post_($role, $this->single($event, $b, ['tickets' => [UrlUtils::encodeId($b->id) => 1]]))
+            ->assertRedirect(self::FROM)->assertSessionHas('error', __('messages.tickets_not_available'));
+    }
+
     public function test_a_cart_posted_out_of_order_is_filed_under_its_lowest_event(): void
     {
         Bus::fake([SendWebhook::class]);

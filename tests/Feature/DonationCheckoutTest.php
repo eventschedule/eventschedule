@@ -341,6 +341,23 @@ class DonationCheckoutTest extends TestCase
         $this->assertStringContainsString("v-if=\"donationChoice === 'other' && donationCustom\"", $html);
     }
 
+    /** What the discounted tickets still cost counts toward the minimum (Stage 4 net). */
+    public function test_the_gateway_minimum_counts_what_the_tickets_still_cost(): void
+    {
+        config(['services.stripe_platform.secret' => 'sk_test_donation_minimum']);
+        [$role, $event] = $this->donationEvent(['payment_method' => 'stripe']);
+        $event->user->forceFill(['stripe_account_id' => 'acct_donation_minimum', 'stripe_completed_at' => now()])->save();
+        $event = $event->fresh();
+        $ticket = $this->createTicket($event, ['price' => 10, 'quantity' => 100]);
+        PromoCode::create(['event_id' => $event->id, 'code' => 'NEARLY', 'type' => 'percentage', 'value' => 98, 'is_active' => true]);
+
+        // 10 less 98% is 0.20, and a 0.10 donation leaves 0.30 to charge, under 0.50.
+        $this->checkout($role, $event, $ticket, 1, ['donation_amount' => '0.10', 'promo_code' => 'NEARLY'])
+            ->assertSessionHas('error', __('messages.donation_out_of_range', ['min' => '$0.30', 'max' => '$10,000']));
+
+        $this->assertSame(0, Sale::count());
+    }
+
     /**
      * Beside a priced ticket the gateway's minimum is waived, from list prices; a promo code that
      * takes the ticket to nothing leaves the donation as the whole charge, and Stripe refuses one
