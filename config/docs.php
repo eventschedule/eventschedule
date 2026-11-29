@@ -57,7 +57,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | 'category' must match the category strings used by
-    | MarketingController::getDocSearchIndex() so search results can be
+    | App\Services\Marketing\DocSearchIndex::entries() so search results can be
     | labelled from the manifest.
     |
     | 'index_route' is the group's landing page. When it equals a page's own

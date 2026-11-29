@@ -27,7 +27,7 @@ must point at a commit that is green on CI. Releases are patch bumps by default 
 ## 1. Release notes
 
 Follow CLAUDE.md's **Release Notes** section exactly (house style, `Added:` / `Updated:` / `Fixed:`
-bullets, a user-guide link on every Added and Updated bullet taken from `getDocSearchIndex()` or
+bullets, a user-guide link on every Added and Updated bullet taken from `App\Services\Marketing\DocSearchIndex` or
 `HelpUtils`, never invented; none on Fixed; no em dashes; "schedule", "selfhost").
 
 - Read `git log <last-tag>..HEAD --oneline` and the commits behind each bullet. Skip test-only, CI,

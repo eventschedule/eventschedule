@@ -27,9 +27,10 @@ use Tests\TestCase;
  *
  * Scanned: every marketing view (the user guide included, since its pages describe the card too),
  * the comparison and alternative copy in MarketingController, and public/llms-full.txt, which AI
- * agents are pointed at. Comments are stripped first - they quote the old claim on purpose - and so
- * is MarketingController::getDocSearchIndex(), whose entries name the switch and would otherwise
- * satisfy the page check for every FAQ in that file.
+ * agents are pointed at. Comments are stripped first - they quote the old claim on purpose. The docs
+ * search index, whose entries name the switch, used to be cut out of MarketingController because
+ * it would otherwise satisfy the page check for every FAQ in that file; it is a file of its own now
+ * (App\Services\Marketing\DocSearchIndex), checked by itself like any other.
  */
 class NotifyMeCardClaimTest extends TestCase
 {
@@ -159,24 +160,13 @@ class NotifyMeCardClaimTest extends TestCase
     }
 
     /**
-     * A file as the checks should read it: without comments, and for the controller without the
-     * docs search index. The comment patterns are MarketingAudienceClaimTest's; the line-comment
-     * arm must not carry /s, or `.*$` runs to the end of the file.
+     * A file as the checks should read it: without comments. The comment patterns are
+     * MarketingAudienceClaimTest's; the line-comment arm must not carry /s, or `.*$` runs to the
+     * end of the file.
      */
     private function contents(string $label, string $path): string
     {
         $body = File::get($path);
-
-        if ($label === 'MarketingController.php') {
-            $start = strpos($body, 'function getDocSearchIndex(');
-
-            if ($start !== false) {
-                $end = preg_match('~\n    (?:public|protected|private)(?: static)? function ~', $body, $m, PREG_OFFSET_CAPTURE, $start)
-                    ? $m[0][1]
-                    : strlen($body);
-                $body = substr($body, 0, $start).substr($body, $end);
-            }
-        }
 
         $body = preg_replace('~\{\{--.*?--\}\}|/\*.*?\*/~s', ' ', $body);
 

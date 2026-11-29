@@ -49,7 +49,6 @@ return [
     'App\\Http\\Controllers\\HomeController::processPendingFanContent' => 156,
     'App\\Http\\Controllers\\InstallmentController::pay' => 158,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,
-    'App\\Http\\Controllers\\MarketingController::getDocSearchIndex' => 839,
     'App\\Http\\Controllers\\NewsletterController::sendAbTest' => 205,
     'App\\Http\\Controllers\\ProfileController::destroy' => 253,
     'App\\Http\\Controllers\\PromotionController::store' => 219,
@@ -97,6 +96,7 @@ return [
     'App\\Services\\GrowthExportService::scheduleRows' => 319,
     'App\\Services\\InstallmentService::settle' => 220,
     'App\\Services\\Marketing\\ComparisonData::for' => 4749,
+    'App\\Services\\Marketing\\DocSearchIndex::entries' => 839, // moved from MarketingController::getDocSearchIndex (S1.1)
     'App\\Services\\Marketing\\ReplacementData::for' => 1234,
     'App\\Services\\MicrosoftCalendarService::syncFromMicrosoftCalendar' => 199,
     'App\\Services\\NewsletterService::send' => 178,

@@ -135,7 +135,7 @@ class DocsUtils
 
     /**
      * Page key => URL, for callers that need the whole map at once
-     * (getDocSearchIndex, the sitemap).
+     * (DocSearchIndex, the sitemap).
      */
     public static function urlMap(): array
     {

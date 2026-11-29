@@ -89,6 +89,7 @@ return [
             ['hosted-guest-curator', "http://{$f['curator']->subdomain}.{$base}/", 'guest'],
             ['hosted-guest-unknown-slug', "{$talent}/no-such-event", 'guest'],
             ['hosted-guest-calendar-json', "{$talent}/api/calendar-events?month=7&year=2026", 'guest'],
+            ['hosted-docs-search-index', "http://{$base}/docs/search-index.json", 'guest'],
         ];
 
         foreach (['concert', 'weekly', 'gala', 'secret', 'past'] as $key) {
