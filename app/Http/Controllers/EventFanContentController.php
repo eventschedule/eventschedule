@@ -12,7 +12,7 @@ use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
@@ -670,8 +670,7 @@ class EventFanContentController extends Controller
         }
 
         $eventIdParam = $id ? UrlUtils::decodeId($id) : null;
-        $eventRepo = app(EventRepo::class);
-        $event = $slug ? $eventRepo->getEvent($subdomain, $slug, $date, $eventIdParam, $role) : null;
+        $event = $slug ? app(GuestEventLookup::class)->getEvent($subdomain, $slug, $date, $eventIdParam, $role) : null;
 
         if (! $event) {
             // Same reasoning as viewGuest's bottom rung: a gallery address that names nothing must

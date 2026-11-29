@@ -4,7 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -22,9 +22,9 @@ class GuestUpcomingCharacterizationTest extends TestCase
     use CreatesScheduleData;
     use RefreshDatabase;
 
-    private function repo(): EventRepo
+    private function repo(): UpcomingEvents
     {
-        return app(EventRepo::class);
+        return app(UpcomingEvents::class);
     }
 
     private function at(int $days, int $hour = 20): string
@@ -92,7 +92,7 @@ class GuestUpcomingCharacterizationTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue');
         // Made in start order: the newest rows started last, so the budget is not the newest rows.
-        for ($i = 0; $i <= EventRepo::UPCOMING_SERIES_LIMIT + 1; $i++) {
+        for ($i = 0; $i <= UpcomingEvents::UPCOMING_SERIES_LIMIT + 1; $i++) {
             $this->series($role, 'Series '.$i, [
                 'starts_at' => Carbon::now('UTC')->subDays(40 - $i)->setTime(12, 0)->format('Y-m-d H:i:s'),
             ]);
@@ -101,7 +101,7 @@ class GuestUpcomingCharacterizationTest extends TestCase
         $names = array_unique($this->names($this->repo()->upcomingForGuest($role, null, 500)));
 
         $this->assertContains('Series 0', $names);
-        $this->assertNotContains('Series '.(EventRepo::UPCOMING_SERIES_LIMIT + 1), $names);
+        $this->assertNotContains('Series '.(UpcomingEvents::UPCOMING_SERIES_LIMIT + 1), $names);
     }
 
     public function test_a_series_added_or_edited_on_the_same_day_is_seen_at_once(): void

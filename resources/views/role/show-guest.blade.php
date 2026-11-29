@@ -415,7 +415,7 @@ html[data-es-view="list"] #gp-calendar {
            (in the list view this card stands aside, see the style block at the top): the
            month is fetched by the page's script, and until it arrives the page has a header
            and a grey placeholder.
-           The first of the schedule's upcoming events the page already has (EventRepo::
+           The first of the schedule's upcoming events the page already has (UpcomingEvents::
            upcomingForGuest(), which leaves out anything draft, private or behind a password),
            inside the category the address names. Not in an embed, which is the list alone.
 
@@ -436,7 +436,7 @@ html[data-es-view="list"] #gp-calendar {
         // apps lead IAW's gallery).
         $leadRows = (request()->embed || request()->graphic || $leadNarrowed || ! $role->guestPageSetting->show_next_event)
             ? []
-            : app(\App\Repos\EventRepo::class)->leadRowsOf($upcoming ?? collect(), $leadCategory, 3, $role->id);
+            : app(\App\Queries\Events\UpcomingEvents::class)->leadRowsOf($upcoming ?? collect(), $leadCategory, 3, $role->id);
       @endphp
       @if ($leadRows)
         <div class="mt-2 md:mt-6 mb-4 px-0 md:px-6 lg:px-16 mx-auto transition-[max-width] duration-300 ease-in-out" data-view-width data-lead-wrap data-view="{{ $role->activeEventLayout() }}"

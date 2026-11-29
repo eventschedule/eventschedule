@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\QueryException;
@@ -13,7 +13,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * EventRepo::upcomingForGuest() feeds everything a crawler reads about a schedule's coming events:
+ * UpcomingEvents::upcomingForGuest() feeds everything a crawler reads about a schedule's coming events:
  * the noscript list, the "Upcoming: ..." meta description, the "- Upcoming Events" title and the
  * JSON-LD event list. So what it may and may not return is public.
  */
@@ -35,7 +35,7 @@ class UpcomingForGuestTest extends TestCase
 
         DB::table('events')->where('id', $gated->id)->update(['event_password' => 'secret', 'is_private' => false]);
 
-        $names = app(EventRepo::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
+        $names = app(UpcomingEvents::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
 
         $this->assertContains($open->name, $names);
         $this->assertNotContains('Members Night', $names);
@@ -51,7 +51,7 @@ class UpcomingForGuestTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue');
         $longAgo = Carbon::now('UTC')->subYears(3)->setTime(12, 0);
 
-        for ($i = 0; $i < EventRepo::UPCOMING_SERIES_LIMIT + 5; $i++) {
+        for ($i = 0; $i < UpcomingEvents::UPCOMING_SERIES_LIMIT + 5; $i++) {
             $this->createEvent($role, [
                 'name' => 'Finished Series '.$i,
                 'creator_role_id' => $role->id,
@@ -71,7 +71,7 @@ class UpcomingForGuestTest extends TestCase
             'recurring_frequency' => 'weekly',
         ]);
 
-        $names = app(EventRepo::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
+        $names = app(UpcomingEvents::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
 
         $this->assertContains('Weekly Jam', $names);
         $this->assertSame(['Weekly Jam'], array_values(array_unique($names)));
@@ -100,7 +100,7 @@ class UpcomingForGuestTest extends TestCase
         $series('Zero Interval', ['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 0]);
         $series('Garbled End', ['recurring_end_type' => 'on_date', 'recurring_end_value' => 'soon']);
 
-        $names = app(EventRepo::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
+        $names = app(UpcomingEvents::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
 
         $this->assertSame(['Weekly Jam'], array_values(array_unique($names)));
         Exceptions::assertReported(\DivisionByZeroError::class);
@@ -136,7 +136,7 @@ class UpcomingForGuestTest extends TestCase
             }
         });
 
-        $names = app(EventRepo::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
+        $names = app(UpcomingEvents::class)->upcomingForGuest($role)->map(fn ($row) => $row['event']->name)->all();
 
         $this->assertSame(['One Night Only'], $names);
         Exceptions::assertReported(QueryException::class);
@@ -161,7 +161,7 @@ class UpcomingForGuestTest extends TestCase
         ]);
         $this->createEvent($role, ['name' => 'Live Music', 'creator_role_id' => $role->id, 'starts_at' => $at($day, '20:00')]);
 
-        $rows = app(EventRepo::class)->upcomingForGuest($role);
+        $rows = app(UpcomingEvents::class)->upcomingForGuest($role);
 
         $this->assertSame(['Live Music', 'DJ'], $rows->map(fn ($row) => $row['event']->name)->all());
         $this->assertSame([$day->format('Y-m-d'), $day->format('Y-m-d')], $rows->pluck('date')->all());

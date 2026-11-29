@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -226,7 +226,7 @@ class PasswordEventSharedSurfacesTest extends TestCase
         Event::whereKey($spaces->id)->update(['event_password' => '   ']);
         Event::whereKey($empty->id)->update(['event_password' => '']);
 
-        $names = app(EventRepo::class)->upcomingForGuest($role)->pluck('event.name')->all();
+        $names = app(UpcomingEvents::class)->upcomingForGuest($role)->pluck('event.name')->all();
 
         $this->assertContains('Empty Night', $names, 'an empty password is no password');
         $this->assertNotContains('Spaced Night', $names);

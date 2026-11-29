@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use App\Services\EventGraphicGenerator;
 use App\Services\GraphicEmailService;
 use App\Services\GraphicLink;
@@ -640,7 +640,7 @@ class GraphicController extends Controller
         $lang = $english ? 'en' : ($role->language_code ?: 'en');
         $format = get_use_24_hour_time($role) ? 'H:i' : 'g:i A';
 
-        $rows = app(EventRepo::class)->upcomingForGuest($role, null, 3);
+        $rows = app(UpcomingEvents::class)->upcomingForGuest($role, null, 3);
 
         return response()->json(['cards' => $rows->map(function (array $row) use ($role, $template, $lang, $format) {
             $event = $row['event'];
@@ -1093,7 +1093,7 @@ class GraphicController extends Controller
      * The upcoming events the graphic, its caption, its AI rewrite and its scheduled email list,
      * earliest first (by start, then id), at most $limit of them (null for all).
      *
-     * From the schedule page's own list (EventRepo::upcomingForGuest()), so the rules are the
+     * From the schedule page's own list (UpcomingEvents::upcomingForGuest()), so the rules are the
      * page's: accepted on this schedule, public, not a draft, not cancelled, no password. These
      * used to be one query on `starts_at >= now`, and a series' starts_at is its FIRST date, so a
      * weekly night begun last month was on no graphic at all. A series is listed once, under the
@@ -1122,7 +1122,7 @@ class GraphicController extends Controller
         $fetch = $limit === null ? PHP_INT_MAX : max(1, $limit * 2);
 
         while (true) {
-            $rows = app(EventRepo::class)
+            $rows = app(UpcomingEvents::class)
                 ->upcomingForGuest($role, null, $fetch, self::SERIES_HORIZON_DAYS, $narrow);
 
             $events = $rows

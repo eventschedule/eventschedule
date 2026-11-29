@@ -84,7 +84,7 @@ class AppGuestLayout extends Component
          */
         public ?string $occurrenceDate = null,
         /**
-         * The schedule page's upcoming events, EventRepo::upcomingForGuest(): whether there are
+         * The schedule page's upcoming events, UpcomingEvents::upcomingForGuest(): whether there are
          * any picks its title ("Upcoming Events" or "Events"), and the first few are named in its
          * meta description. Null on every page that did not look them up, which then keeps the
          * bare schedule name as its title.

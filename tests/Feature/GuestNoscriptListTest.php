@@ -18,7 +18,7 @@ use Tests\TestCase;
  * ever created (scopeInMonth() admits any days_of_week row, ended or not), each loaded with its
  * roles, parts, videos, photos, commenters and polls, and then its creating schedule lazily, one
  * query per row. A 3,000-event schedule took 6.65 s to first byte. It is now
- * EventRepo::upcomingForGuest($role, $group, 50) - the next 50 public events, dated by occurrence -
+ * UpcomingEvents::upcomingForGuest($role, $group, 50) - the next 50 public events, dated by occurrence -
  * while ?graphic=1, which renders the month itself, keeps the full month.
  */
 class GuestNoscriptListTest extends TestCase

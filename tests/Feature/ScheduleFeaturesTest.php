@@ -577,7 +577,7 @@ class ScheduleFeaturesTest extends TestCase
         // same helper with the same wrong argument.
         $this->assertSame($this->guestEventUrl($curator, $soonest), $row['event_url']);
 
-        // And it actually resolves. EventRepo::getEvent matches on the id plus an accepted pivot,
+        // And it actually resolves. GuestEventLookup::getEvent matches on the id plus an accepted pivot,
         // which is the same condition the matcher selected on, so the two cannot drift apart.
         $this->actingAs($owner)->get($row['event_url'])->assertOk();
 

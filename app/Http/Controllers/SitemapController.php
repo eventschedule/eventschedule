@@ -74,7 +74,7 @@ class SitemapController extends Controller
         .'is_deleted,is_unlisted,custom_domain,custom_domain_mode,custom_domain_status';
 
     /**
-     * EventRepo::getEvent()'s "upcoming" test for a bare slug, bound to [now less a day, now]: the
+     * GuestEventLookup::getEvent()'s "upcoming" test for a bare slug, bound to [now less a day, now]: the
      * instance a bare /{slug} shows is the next one it passes, else the latest. See collapseWinners().
      */
     private const UPCOMING = '(events.starts_at >= ? OR (events.duration >= 24 AND DATE_ADD(events.starts_at, INTERVAL events.duration HOUR) >= ?))';
@@ -746,7 +746,7 @@ class SitemapController extends Controller
      * Google Calendar sync imports a recurring series with singleEvents (GoogleCalendarService),
      * so every occurrence arrives as a one-off row of its own sharing a slug: one schedule put
      * 3,090 of the 4,441 event URLs in the sitemap, 404 of them a single slug. Each row keeps its
-     * page; the sitemap lists one - the one a bare /{slug} shows (EventRepo::getEvent()), which is
+     * page; the sitemap lists one - the one a bare /{slug} shows (GuestEventLookup::getEvent()), which is
      * the next upcoming instance, else the latest. A recurring series is a single row already, and
      * an event with no creator, or another creator's, is never folded into a group.
      *

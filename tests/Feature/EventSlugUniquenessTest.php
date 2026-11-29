@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * events.slug has no unique constraint and SlugPatternUtils::generateSlug() applies none of its
  * own, so a pattern like {event_name}-{day_pad}-{month} collides twice over: two shows at one venue
- * on one night, and the same calendar date next year. EventRepo::getEvent() answers a bare /slug
+ * on one night, and the same calendar date next year. GuestEventLookup::getEvent() answers a bare /slug
  * with a single row, so on a collision the other event is unreachable at that address, records no
  * page views, and is simply absent from /analytics - which is what "this event is missing from
  * statistics" turned out to mean for a venue running near-nightly shows.

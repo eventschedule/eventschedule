@@ -238,7 +238,7 @@ class RecurringSeriesCanonicalTest extends TestCase
     public function test_a_pending_performer_hands_the_canonical_to_the_venue_that_accepted(): void
     {
         foreach (['one-off' => false, 'series' => true] as $label => $recurring) {
-            // A fresh pair each time: with its id unresolved, EventRepo::getEvent() falls back to
+            // A fresh pair each time: with its id unresolved, GuestEventLookup::getEvent() falls back to
             // the next event BOTH schedules accepted, which a shared pair would make the last
             // iteration's event, and the performer's URL would answer 200 with the wrong page.
             $venue = $this->createRole($this->createOwner(), 'venue', ['name' => 'The Hall']);

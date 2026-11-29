@@ -159,7 +159,7 @@ class GuestSeo
      * and, while there is room, the next few events by name. The old "View the event schedule for
      * X" is the fallback only for a schedule with nothing at all to say.
      *
-     * @param  Collection<int, array{event: Event, date: string}>|null  $upcoming  EventRepo::upcomingForGuest()
+     * @param  Collection<int, array{event: Event, date: string}>|null  $upcoming  UpcomingEvents::upcomingForGuest()
      */
     public static function scheduleDescription(Role $role, ?Collection $upcoming = null): string
     {

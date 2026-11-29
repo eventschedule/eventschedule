@@ -147,7 +147,7 @@ class CheckData extends Command
      * events.slug has no unique constraint, and until uniqueSlugFor() landed nothing in the save
      * path checked for a collision, so a pattern like {venue}-{day_pad}-{month} produced one
      * whenever a venue ran two shows on a night - and produces one every year on the anniversary of
-     * any dated slug. EventRepo::getEvent() answers a bare /slug with a single row, so the other
+     * any dated slug. GuestEventLookup::getEvent() answers a bare /slug with a single row, so the other
      * event is unreachable at that address, records no page views, and is simply missing from
      * /analytics. That is not visible from anywhere else: both events render fine by their id URLs.
      *

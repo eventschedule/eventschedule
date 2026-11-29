@@ -3972,7 +3972,7 @@ class Role extends Model implements MustVerifyEmail
      * person or an organization. sameAs is withheld for an unverified schedule ($isUnverified), so
      * a page nobody has vouched for cannot seed structured-data backlinks.
      *
-     * $upcoming is EventRepo::upcomingForGuest(): up to SCHEMA_UPCOMING_LIMIT of those events with a
+     * $upcoming is UpcomingEvents::upcomingForGuest(): up to SCHEMA_UPCOMING_LIMIT of those events with a
      * location are listed as compact Event nodes - "event" on a venue or an organization,
      * "performerIn" on a person - at their undated canonical URLs, dated by the occurrence the list
      * computed. Everything they read is already loaded with them, so the list adds no queries.

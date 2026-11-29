@@ -15,7 +15,7 @@ use App\Models\User;
  */
 final class GuestHeader
 {
-    /** EventRepo::upcomingForGuest() is asked for this many, so a full list means "at least". */
+    /** UpcomingEvents::upcomingForGuest() is asked for this many, so a full list means "at least". */
     public const UPCOMING_CAP = 50;
 
     /**

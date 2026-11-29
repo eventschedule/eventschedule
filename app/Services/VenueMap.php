@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\VenueMapMark;
 use App\Models\VenueMapSetting;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -253,7 +253,7 @@ class VenueMap
      * What the closed band shows, or null when there is no band: the map is off, not ready yet,
      * or fewer than two venues have a pin (one pin is what an event page already shows).
      *
-     * $upcoming is the page's own list of coming events (EventRepo::upcomingForGuest()), used only
+     * $upcoming is the page's own list of coming events (UpcomingEvents::upcomingForGuest()), used only
      * to put the venues with the soonest events first among the logos.
      *
      * @return array{logos: array<int, string>, total: int, towns: array<int, string>, more_towns: bool}|null
@@ -317,7 +317,7 @@ class VenueMap
 
         // What the list itself can show, soonest first, grouped by the venue the list files each
         // event under.
-        $upcoming = app(EventRepo::class)->upcomingForGuest($role, $group, self::CAP)->values();
+        $upcoming = app(UpcomingEvents::class)->upcomingForGuest($role, $group, self::CAP)->values();
         $coming = $upcoming->groupBy(fn (array $row) => $row['event']->venue?->id ?? 0);
         $soonest = $upcoming->map(fn (array $row) => $row['event']->venue?->id ?? 0)->unique()->values()->flip();
 

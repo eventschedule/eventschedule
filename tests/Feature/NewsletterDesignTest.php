@@ -9,7 +9,7 @@ use App\Models\EventPoll;
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\Role;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use App\Services\NewsletterService;
 use App\Utils\ColorUtils;
 use App\Utils\EmailTheme;
@@ -574,7 +574,7 @@ class NewsletterDesignTest extends TestCase
 
         // The page's list stops at 60 days, and is not answered from the newsletter's year: the
         // horizon is part of the cache key.
-        $onPage = app(EventRepo::class)->upcomingForGuest($role)->map(fn ($pair) => $pair['event']->name)->all();
+        $onPage = app(UpcomingEvents::class)->upcomingForGuest($role)->map(fn ($pair) => $pair['event']->name)->all();
         $this->assertNotContains('January Series', $onPage);
     }
 

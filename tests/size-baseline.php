@@ -73,8 +73,8 @@ return [
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
     'App\\Http\\Requests\\RoleUpdateRequest::rules' => 265,
-    'App\\Repos\\EventRepo::getEvent' => 154,
     'App\\Repos\\EventRepo::saveEvent' => 293,
+    'App\\Queries\\Events\\GuestEventLookup::getEvent' => 154, // S3.1: moved from EventRepo::getEvent, verbatim, not new code
     'App\\Repos\\EventRepo::resolveVenue' => 174, // S2.7(a): the venue section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Repos\\EventRepo::syncSchedules' => 266, // S2.7(a): the schedules and curators section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Repos\\EventRepo::syncTickets' => 340, // S2.7(a): the ticket types section of saveEvent() (2149), moved out verbatim, not new code

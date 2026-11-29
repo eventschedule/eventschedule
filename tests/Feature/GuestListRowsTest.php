@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -150,7 +150,7 @@ class GuestListRowsTest extends TestCase
         $make('Bar Three', 3, $bar);
         $hallNight = $make('Hall Night', 4, $hall);
 
-        $repo = app(EventRepo::class);
+        $repo = app(UpcomingEvents::class);
         $rows = $repo->leadRowsOf($repo->upcomingForGuest($curator->fresh(), null, 12), '', 3, $curator->id);
         $this->assertSame([$first->id, $hallNight->id], array_map(fn ($row) => $row['event']->id, $rows), 'one from the bar, then the hall: never three nights at one bar');
 
@@ -281,7 +281,7 @@ class GuestListRowsTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['timezone' => 'UTC']);
         $this->travelTo(now('UTC')->addDay()->setTime(18, 0));
-        $repo = app(EventRepo::class);
+        $repo = app(UpcomingEvents::class);
 
         $class = $this->createEvent($role, [
             'name' => 'Morning Class', 'creator_role_id' => $role->id,

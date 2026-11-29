@@ -115,7 +115,7 @@ class EventInterestController extends Controller
         }
 
         // guestVisibilityFailure() only asks whether the event is ATTACHED to this schedule. The
-        // page that carries the form is stricter - EventRepo::getEvent() renders an event on a
+        // page that carries the form is stricter - GuestEventLookup::getEvent() renders an event on a
         // schedule only once that listing is accepted - so a pending or declined listing must not
         // take sign-ups by direct POST either.
         if (! $event->roles()->wherePivot('role_id', $role->id)->wherePivot('is_accepted', true)->exists()) {

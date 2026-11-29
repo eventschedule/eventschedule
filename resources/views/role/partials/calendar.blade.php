@@ -5436,7 +5436,7 @@ calendarAppInstance.$watch('activeFilterCount', updateHeroFiltersButton);
      this an event named "{{ constructor... }}" runs as JavaScript on the schedule's public page.
      CSP unsafe-eval is on by design (Vue template compilation), so it does not block this.
 
-     The list is EventRepo::upcomingForGuest(): the schedule's next 50 public events, each dated by
+     The list is UpcomingEvents::upcomingForGuest(): the schedule's next 50 public events, each dated by
      the occurrence it next happens on - the same list its title and description read. It used to
      be the whole month's grid plus every recurring series ever created, with a heavy eager load
      per row, on every schedule page for a list only a crawler reads. --}}

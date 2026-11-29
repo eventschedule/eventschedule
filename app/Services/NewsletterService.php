@@ -15,7 +15,7 @@ use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Queries\Events\UpcomingEvents;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -1162,7 +1162,7 @@ class NewsletterService
 
     /**
      * What the schedule's own page lists as upcoming, as [event, date] pairs: accepted on the
-     * schedule, public, and a recurring series under its NEXT date (EventRepo::upcomingForGuest()).
+     * schedule, public, and a recurring series under its NEXT date (UpcomingEvents::upcomingForGuest()).
      *
      * This used to be `$role->events()` filtered to `starts_at >= now`. That relation has no
      * accepted filter, so a booking request the schedule had not answered was mailed to its
@@ -1178,7 +1178,7 @@ class NewsletterService
      */
     private function upcomingEvents(Role $role, int $limit = 10, ?Group $group = null): Collection
     {
-        $pairs = app(EventRepo::class)->upcomingForGuest($role, $group, $limit * 2, self::SERIES_HORIZON_DAYS)
+        $pairs = app(UpcomingEvents::class)->upcomingForGuest($role, $group, $limit * 2, self::SERIES_HORIZON_DAYS)
             ->map(fn (array $pair) => $this->aheadOfNow($pair['event'], $pair['date']))
             ->filter()
             ->sortBy(fn (array $pair) => $pair['date'].' '.$pair['event']->localTimeOfDay())
@@ -1327,7 +1327,7 @@ class NewsletterService
         $lowerUtc = $startsLater ? $from->copy()->subDay()->setTimezone('UTC') : $asOf->copy()->setTimezone('UTC');
         $upperUtc = $to->copy()->addDay()->setTimezone('UTC');
 
-        $pairs = app(EventRepo::class)->upcomingForGuest(
+        $pairs = app(UpcomingEvents::class)->upcomingForGuest(
             $role,
             $group,
             self::RANGE_EVENT_LIMIT * 4,
@@ -1513,7 +1513,7 @@ class NewsletterService
      * A series' next day within the horizon, or null: none left, or a recurrence that cannot be
      * read. matchesDate() throws on a restored series (an interval of 0, a days_of_week shorter
      * than seven characters, an end date that is not a date), and one such event must cost
-     * itself, not the newsletter: EventRepo::nextOccurrenceOrNull() guards the page the same way.
+     * itself, not the newsletter: UpcomingEvents::nextOccurrenceOrNull() guards the page the same way.
      */
     private function nextOccurrence(Event $event): ?string
     {

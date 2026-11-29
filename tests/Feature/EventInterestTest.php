@@ -148,7 +148,7 @@ class EventInterestTest extends TestCase
     public function test_a_pending_listing_takes_no_signups(): void
     {
         // guestVisibilityFailure() only asks whether the event is attached. A listing that is not
-        // accepted never renders the page (EventRepo::getEvent()), so it takes no direct POST.
+        // accepted never renders the page (GuestEventLookup::getEvent()), so it takes no direct POST.
         $other = $this->createCurator($this->createOwner());
         $this->event->roles()->attach($other->id, ['is_accepted' => null]);
         $this->assertNull($this->event->roles()->where('roles.id', $other->id)->first()->pivot->is_accepted);

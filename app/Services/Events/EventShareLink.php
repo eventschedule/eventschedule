@@ -12,7 +12,7 @@ use App\Utils\UrlUtils;
  * page's own address (null here, and the button shares location.href as it always has).
  *
  * A bare /{slug} is not looked up by id. RoleController::viewGuest() reads it, in order, as a
- * social link's short URL, a sub-schedule, and then EventRepo::getEvent(), which tries the slug as
+ * social link's short URL, a sub-schedule, and then GuestEventLookup::getEvent(), which tries the slug as
  * an encoded id, as another schedule's subdomain (an event both schedules are on), and only then
  * as an event slug, "the next one" among the schedule's events with that slug, because
  * events.slug is not unique and a {day}-{month} pattern collides every year. So the short link is

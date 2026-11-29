@@ -4,7 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Repos\EventRepo;
+use App\Queries\Events\GuestEventLookup;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,7 +36,7 @@ class GuestEventLookupCharacterizationTest extends TestCase
 
     private function find(Role $role, string $slug, ?string $date = null, $id = null): ?Event
     {
-        return app(EventRepo::class)->getEvent($role->subdomain, $slug, $date, $id, $role);
+        return app(GuestEventLookup::class)->getEvent($role->subdomain, $slug, $date, $id, $role);
     }
 
     private function eventOn(Role $role, string $startsUtc, array $attrs = []): Event

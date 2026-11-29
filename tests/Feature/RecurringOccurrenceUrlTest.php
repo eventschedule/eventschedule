@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\EventComment;
 use App\Models\EventPhoto;
 use App\Models\EventVideo;
-use App\Repos\EventRepo;
+use App\Queries\Events\GuestEventLookup;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -261,7 +261,7 @@ class RecurringOccurrenceUrlTest extends TestCase
         [$role, $event] = $this->sundayEvent();
 
         // By slug, with no id, so the lookup runs the dated branches that parse the date.
-        $found = app(EventRepo::class)->getEvent($role->subdomain, $event->slug, '2026-13-45', null, $role);
+        $found = app(GuestEventLookup::class)->getEvent($role->subdomain, $event->slug, '2026-13-45', null, $role);
 
         $this->assertSame($event->id, $found?->id);
     }

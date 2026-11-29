@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\MethodSizes;
 
 /**
- * No method under app/Http, app/Repos, app/Actions, app/Services or app/View (the page view-models)
+ * No method under app/Http, app/Repos, app/Actions, app/Services, app/View (the page view-models) or app/Queries
  * grows past LIMIT lines, and
  * none of the long ones listed in tests/size-baseline.php grows at all (docs/REFACTOR_PLAN.md,
  * S0.3 and target T2). The long methods are where a change is hardest to review and where the
@@ -23,7 +23,7 @@ class CodeSizeBudgetTest extends TestCase
 {
     public const LIMIT = 150;
 
-    public const DIRECTORIES = ['app/Http', 'app/Repos', 'app/Actions', 'app/Services', 'app/View'];
+    public const DIRECTORIES = ['app/Http', 'app/Repos', 'app/Actions', 'app/Services', 'app/View', 'app/Queries'];
 
     private const BASELINE = __DIR__.'/../size-baseline.php';
 

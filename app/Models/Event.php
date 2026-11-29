@@ -2856,7 +2856,7 @@ class Event extends Model
 
             return ['label' => $label, 'days' => count($days) === 7 ? [] : $days, 'until' => $until];
         } catch (\Throwable $e) {
-            // A restored backup never went through saveEvent(): see EventRepo::nextOccurrenceOrNull().
+            // A restored backup never went through saveEvent(): see UpcomingEvents::nextOccurrenceOrNull().
             report($e);
 
             return null;
@@ -4754,7 +4754,7 @@ class Event extends Model
      *
      * The home schedule is the one getGuestUrlData() picks - the claimed performer, then the
      * claimed venue, then the creator - but only while that schedule SERVES the event: its pivot
-     * accepted, claimed, and not deleted. Every guest lookup requires that (EventRepo::getEvent()
+     * accepted, claimed, and not deleted. Every guest lookup requires that (GuestEventLookup::getEvent()
      * requires is_accepted on the host), while saveEvent() leaves a claimed performer on a venue's
      * or curator's event pending until they accept, so a pick that ignored the pivot named a host
      * where the event 404s, in the canonical and in the sitemap built from it. When the pick does
@@ -4810,7 +4810,7 @@ class Event extends Model
 
     /**
      * Whether $role, one of this event's roles, renders the event on its own host: the three
-     * things RoleController::viewGuest() and EventRepo::getEvent() check before answering 200.
+     * things RoleController::viewGuest() and GuestEventLookup::getEvent() check before answering 200.
      * Needs the pivot, so only for a role that came through the roles relation.
      */
     private static function servesGuestPage(Role $role): bool
