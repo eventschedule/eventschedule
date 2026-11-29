@@ -9,6 +9,8 @@
  *
  * 'flat' is what every test loads (path routing). 'hosted' is the subdomain group, which only a
  * rebuilt app with IS_HOSTED=true and APP_TESTING=false registers; its urls are absolute.
+ * 'admin' is the schedule admin page on HtmlSnapshotTest::buildAdminFixture(), which gives every
+ * tab something to show (S2.4); flat path routing, written to its own directory.
  */
 
 use App\Utils\UrlUtils;
@@ -71,6 +73,62 @@ return [
         $pages[] = ['analytics-as-owner', '/analytics', 'owner'];
         $pages[] = ['settings-as-owner', '/settings', 'owner'];
         $pages[] = ['platform-admin-dashboard', '/admin/dashboard', 'platform'];
+
+        return $pages;
+    },
+
+    // HtmlSnapshotTest::buildAdminFixture(): the schedule admin page with something on every tab.
+    'admin' => function (array $f): array {
+        $talent = $f['talent']->subdomain;
+        $venue = $f['venue']->subdomain;
+        $curator = $f['curator']->subdomain;
+        $type = UrlUtils::encodeId($f['appointmentType']->id);
+
+        $pages = [];
+        $tabs = ['schedule', 'availability', 'requests', 'followers', 'team', 'plan', 'videos', 'participants',
+            'promoters', 'seating', 'templates', 'feeds', 'appointments', 'vendor-map'];
+        foreach (['owner', 'admin', 'viewer'] as $who) {
+            foreach ($tabs as $tab) {
+                $pages[] = ["talent-{$tab}-as-{$who}", "/{$talent}/{$tab}", $who];
+            }
+        }
+        foreach (['owner', 'viewer'] as $who) {
+            $pages[] = ["talent-schedule-graphic-as-{$who}", "/{$talent}/schedule?graphic=1&month=7&year=2026", $who];
+            $pages[] = ["talent-participants-searched-as-{$who}", "/{$talent}/participants?sort=name&q=b&hidden=1", $who];
+        }
+        foreach (['owner', 'viewer'] as $who) {
+            $pages[] = ["talent-participants-by-contact-as-{$who}", "/{$talent}/participants?q=keeper", $who];
+        }
+        $pages[] = ['talent-schedule-august-as-owner', "/{$talent}/schedule?month=8&year=2027", 'owner'];
+        $pages[] = ['talent-schedule-bad-month-as-owner', "/{$talent}/schedule?month=13&year=99999", 'owner'];
+        $pages[] = ['talent-availability-august-as-viewer', "/{$talent}/availability?month=8&year=2027", 'viewer'];
+        $pages[] = ['talent-team-sorted-as-owner', "/{$talent}/team?sort_by=email&sort_dir=desc", 'owner'];
+        $pages[] = ['talent-schedule-team-sort-as-owner', "/{$talent}/schedule?sort_by=email&sort_dir=desc", 'owner'];
+        $pages[] = ['talent-team-by-name-as-owner', "/{$talent}/team?sort_by=name&sort_dir=asc", 'owner'];
+        $pages[] = ['talent-team-by-name-desc-as-owner', "/{$talent}/team?sort_by=name&sort_dir=desc", 'owner'];
+        $pages[] = ['talent-team-bad-sort-as-owner', "/{$talent}/team?sort_by=id&sort_dir=desc", 'owner'];
+        $pages[] = ['talent-followers-sorted-as-owner', "/{$talent}/followers?sort_by=name&sort_dir=asc", 'owner'];
+        $pages[] = ['talent-followers-bad-sort-as-owner', "/{$talent}/followers?sort_by=password&sort_dir=up", 'owner'];
+        $pages[] = ['talent-followers-page-2-as-owner', "/{$talent}/followers?page=2", 'owner'];
+        $pages[] = ['talent-participants-by-last-as-owner', "/{$talent}/participants?sort=last&page=1", 'owner'];
+        $pages[] = ['talent-participants-bad-sort-as-owner', "/{$talent}/participants?sort=nope&page=0", 'owner'];
+        $pages[] = ['talent-appointments-editing-as-owner', "/{$talent}/appointments?edit={$type}", 'owner'];
+        foreach (['pending', 'past', 'cancelled'] as $filter) {
+            $pages[] = ["talent-appointments-{$filter}-as-owner", "/{$talent}/appointments?filter={$filter}", 'owner'];
+        }
+
+        foreach (['schedule', 'availability', 'requests', 'videos', 'seating', 'vendor-map', 'feeds'] as $tab) {
+            $pages[] = ["venue-{$tab}-as-owner", "/{$venue}/{$tab}", 'owner'];
+            $pages[] = ["curator-{$tab}-as-owner", "/{$curator}/{$tab}", 'owner'];
+        }
+        $pages[] = ['curator-schedule-as-viewer', "/{$curator}/schedule", 'viewer'];
+        $pages[] = ['venue-schedule-graphic-as-owner', "/{$venue}/schedule?graphic=1&month=7&year=2026", 'owner'];
+        $pages[] = ['curator-schedule-graphic-as-owner', "/{$curator}/schedule?graphic=1&month=7&year=2026", 'owner'];
+
+        $pages[] = ['empty-schedule-as-owner', '/snapempty/schedule', 'owner'];
+        $pages[] = ['empty-schedule-as-viewer', '/snapempty/schedule', 'viewer'];
+        $pages[] = ['unclaimed-schedule-as-owner', '/snapunclaimed/schedule', 'owner'];
+        $pages[] = ['talent-schedule-as-stranger', "/{$talent}/schedule", 'follower'];
 
         return $pages;
     },

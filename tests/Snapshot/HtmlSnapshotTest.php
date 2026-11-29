@@ -3,17 +3,30 @@
 namespace Tests\Snapshot;
 
 use App\Models\Event;
+use App\Models\EventFeed;
+use App\Models\EventFeedItem;
+use App\Models\EventTemplate;
 use App\Models\Group;
+use App\Models\NewsletterUnsubscribe;
+use App\Models\ParticipantBooking;
+use App\Models\PromoterLink;
 use App\Models\Role;
+use App\Models\RoleSubscriber;
+use App\Models\RoleTransfer;
+use App\Models\SeatingPlan;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\VendorMap;
+use App\Models\VendorMapOccupant;
 use App\Services\AdminAlertService;
 use App\Utils\AdminReauthUtils;
 use App\Utils\GitHubUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\ForcesEnvironment;
 use Tests\Support\QueryGuard;
@@ -101,6 +114,202 @@ class HtmlSnapshotTest extends TestCase
                 $connection->rollBack();
             }
         }
+    }
+
+    /**
+     * The schedule admin page's tabs with something on each (S2.4): the same fixture, and then
+     * what the flat run's tabs are empty of, written to its own directory so the flat pages stay
+     * exactly as they were. Requests waiting (a gig, appointment bookings), a team with days off
+     * and a handover open, followers and subscribers past one page, a feed, promoter links, a
+     * template, participants, seating plans and a vendor map at the venue, a curator listing two
+     * venues of one name and an event in another timezone, and two schedules with no events.
+     */
+    public function test_admin(): void
+    {
+        $this->capture('admin', $this->buildAdminFixture());
+    }
+
+    private function buildAdminFixture(): array
+    {
+        $f = $this->buildFixture();
+        $users = $f['users'];
+        $talent = $f['talent'];
+        $venue = $f['venue'];
+        $curator = $f['curator'];
+        $events = $f['events'];
+        $at = fn (int $days, int $hour = 20) => now()->addDays($days)->setTime($hour, 0)->format('Y-m-d H:i:s');
+        $person = fn (int $id, string $name) => User::factory()->create([
+            'id' => $id,
+            'name' => $name,
+            'email' => strtolower(str_replace(' ', '.', $name)).'@gmail.com',
+            'email_verified_at' => now(),
+            'timezone' => 'America/New_York',
+            'language_code' => 'en',
+        ]);
+
+        // The team: a day off each, and the owner handing the schedule over.
+        $talent->users()->updateExistingPivot($users['admin']->id, ['dates_unavailable' => json_encode(['2026-07-20'])]);
+        $talent->users()->updateExistingPivot($users['viewer']->id, ['dates_unavailable' => json_encode(['2026-07-22', '2026-07-23'])]);
+        // Two members of one name: the Team tab's own sort only ever orders a tie, because
+        // Role::members() orders by name first (ScheduleAdminTabsCharacterizationTest pins it).
+        foreach ([9030 => 'a.same@gmail.com', 9031 => 'z.same@gmail.com'] as $id => $email) {
+            $same = User::factory()->create(['id' => $id, 'name' => 'Sam Same', 'email' => $email, 'email_verified_at' => now(), 'timezone' => 'America/New_York', 'language_code' => 'en']);
+            $talent->users()->attach($same->id, ['level' => 'admin', 'dates_unavailable' => json_encode([$id === 9030 ? '2026-07-24' : '2026-07-25'])]);
+        }
+        $transfer = new RoleTransfer;
+        $transfer->role_id = $talent->id;
+        $transfer->from_user_id = $users['owner']->id;
+        $transfer->to_email = 'next.owner@gmail.com';
+        $transfer->save();
+
+        // Followers past one page, each followed at its own minute; one runs a schedule of its own.
+        $band = $this->createRole($users['owner'], 'talent', ['id' => 9110, 'subdomain' => 'snapband', 'name' => 'Snap Band']);
+        for ($i = 0; $i < 11; $i++) {
+            $fan = $person(9010 + $i, 'Fan Number'.chr(65 + $i));
+            $fan->roles()->attach($talent->id, ['level' => 'follower', 'created_at' => now()->subMinutes(30 - $i)]);
+            if ($i === 3) {
+                $band->users()->attach($fan->id, ['level' => 'admin']);
+            }
+        }
+
+        // Subscribers: confirmed, pending, unsubscribed here, unsubscribed only from another
+        // schedule, and one whose address has an account.
+        $subscriber = function (int $id, string $email, bool $confirmed, int $minutes) use ($talent) {
+            $row = new RoleSubscriber;
+            $row->forceFill([
+                'id' => $id, 'role_id' => $talent->id, 'email' => $email, 'name' => ucfirst(strtok($email, '@')),
+                'token' => str_repeat((string) ($id % 10), 32), 'confirmed_at' => $confirmed ? now()->subDays(3) : null,
+                'created_at' => now()->subMinutes($minutes), 'updated_at' => now()->subMinutes($minutes),
+            ])->save();
+        };
+        $subscriber(9501, 'sub.confirmed@gmail.com', true, 10);
+        $subscriber(9502, 'sub.pending@gmail.com', false, 9);
+        $subscriber(9503, 'sub.gone@gmail.com', true, 8);
+        $subscriber(9504, 'sub.elsewhere@gmail.com', true, 7);
+        $subscriber(9505, 'fan.numbera@gmail.com', true, 6);
+        NewsletterUnsubscribe::create(['role_id' => $talent->id, 'email' => 'sub.gone@gmail.com', 'unsubscribed_at' => now()->subDay()]);
+        NewsletterUnsubscribe::create(['role_id' => $venue->id, 'email' => 'sub.elsewhere@gmail.com', 'unsubscribed_at' => now()->subDay()]);
+
+        // Requests waiting: a gig another schedule asked for (here and at the venue), and
+        // appointment bookings (one to decide, one cancelled, one whose only sale expired).
+        $gig = $this->createEvent($band, ['id' => 9210, 'name' => 'Asked Gig', 'slug' => 'asked-gig', 'starts_at' => $at(12), 'creator_role_id' => $band->id, 'tickets_enabled' => true]);
+        $gig->roles()->attach($talent->id, ['is_accepted' => null]);
+        $gig->roles()->attach($venue->id, ['is_accepted' => null]);
+        // A sale on a request that is not a booking: the Appointments count leaves it out. Ticketed,
+        // and not the schedule's own, so no promoter link may point at it.
+        $this->createSale($gig, $band, ['id' => 9409, 'name' => 'Gig Goer', 'email' => 'gig.goer@gmail.com', 'secret' => str_repeat('g', 32)]);
+        $type = $this->createAppointmentType($talent, ['id' => 9601, 'name' => 'Lesson', 'slug' => 'lesson']);
+        foreach ([[9211, 'Lesson booked', false, 'paid'], [9212, 'Lesson called off', true, 'paid'], [9213, 'Lesson lapsed', false, 'expired']] as $n => [$id, $name, $cancelled, $status]) {
+            $booking = $this->createEvent($talent, [
+                'id' => $id, 'name' => $name, 'slug' => 'lesson-'.$id, 'starts_at' => $at(3 + $n, 15),
+                'creator_role_id' => $talent->id, 'appointment_type_id' => $type->id, 'is_cancelled' => $cancelled,
+            ]);
+            // Waiting for a decision (createEvent() reads a null is_accepted as accepted).
+            $booking->roles()->updateExistingPivot($talent->id, ['is_accepted' => null]);
+            $this->createSale($booking, $talent, ['id' => 9410 + $n, 'name' => 'Pupil '.$n, 'email' => 'pupil'.$n.'@gmail.com', 'status' => $status, 'secret' => str_repeat((string) $n, 32)]);
+        }
+
+        // Asked at different minutes, so the tab's order is the query's and not a tie's.
+        foreach ([9210, 9211, 9212, 9213] as $n => $id) {
+            DB::table('events')->where('id', $id)->update(['created_at' => now()->subMinutes(40 - $n)]);
+        }
+
+        // In the first hours of the first day the July grid draws (Sunday June 28 in New York, still
+        // Saturday in UTC): the month's query is bounded in the schedule's own timezone.
+        $this->createEvent($talent, ['id' => 9225, 'name' => 'Early Bird', 'slug' => 'early-bird', 'starts_at' => '2026-06-28 06:00:00', 'creator_role_id' => $talent->id]);
+
+        // On the Schedule tab: an event with no date yet. A template on its own tab.
+        // (createEvent() gives a null start its default, so the date is taken off afterwards.)
+        $this->createEvent($talent, ['id' => 9214, 'name' => 'Someday Show', 'slug' => 'someday-show', 'creator_role_id' => $talent->id]);
+        DB::table('events')->where('id', 9214)->update(['starts_at' => null]);
+        EventTemplate::create(['role_id' => $talent->id, 'user_id' => $users['owner']->id, 'name' => 'Usual night', 'template_data' => ['name' => 'Usual night']]);
+
+        // Promoter links (one archived, which sorts last whatever its name), and the events a link
+        // may and may not point at.
+        PromoterLink::create(['role_id' => $talent->id, 'name' => 'Zoe Zed', 'code' => 'zoe', 'commission_percent' => 10]);
+        PromoterLink::create(['role_id' => $talent->id, 'name' => 'Aaron Archived', 'code' => 'aaron'])->forceFill(['archived_at' => now()->subDay()])->save();
+        foreach ([
+            [9215, 'Free Signup', ['rsvp_enabled' => true]],
+            [9216, 'Ticketed Draft', ['tickets_enabled' => true, 'is_draft' => true]],
+            [9217, 'Ticketed Cancelled', ['tickets_enabled' => true, 'is_cancelled' => true]],
+            [9218, 'Ticketed Last Week', ['tickets_enabled' => true, 'starts_at' => $at(-7)]],
+            [9219, 'Ticketed Weekly Since May', ['tickets_enabled' => true, 'starts_at' => $at(-60), 'days_of_week' => '0001000', 'recurring_frequency' => 'weekly']],
+        ] as [$id, $name, $attrs]) {
+            $this->createEvent($talent, $attrs + ['id' => $id, 'name' => $name, 'slug' => Str::slug($name), 'creator_role_id' => $talent->id, 'starts_at' => $at(5)]);
+        }
+        $events['gala']->forceFill(['creator_role_id' => $talent->id])->save();
+        $events['concert']->forceFill(['creator_role_id' => $talent->id])->save();
+
+        // A feed whose stored counts are stale: one item to decide, one imported draft.
+        $feedUrl = 'https://calendar.example.org/town.ics';
+        $feed = EventFeed::create([
+            'role_id' => $talent->id, 'added_by' => $users['owner']->id, 'name' => 'Town calendar', 'url' => $feedUrl,
+            'url_hash' => EventFeed::hashOf($feedUrl), 'host' => '93.184.216.34', 'kind' => EventFeed::KIND_CALENDAR,
+            'source_timezone' => 'America/New_York', 'can_see_leaving' => true, 'publish_mode' => EventFeed::DRAFT,
+            'left_action' => EventFeed::LEFT_CANCEL, 'baseline_batch' => 'abcdef012345',
+        ]);
+        DB::table('event_feeds')->where('id', $feed->id)->update(['waiting_count' => 4, 'decide_count' => 3]);
+        foreach ([['a', null, EventFeedItem::STATE_DECIDE], ['b', $events['draft']->id, EventFeedItem::STATE_IMPORTED]] as [$key, $eventId, $state]) {
+            DB::table('event_feed_items')->insert([
+                'event_feed_id' => $feed->id, 'external_key' => str_repeat($key, 64), 'external_id' => 'item-'.$key,
+                'event_id' => $eventId, 'state' => $state, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        // Participants: an act on the concert, and one booked by name only, hidden.
+        $events['concert']->roles()->attach($band->id, ['is_accepted' => true]);
+        $booked = new ParticipantBooking(['name' => 'Booked By Name']);
+        $booked->role_id = $talent->id;
+        $booked->hidden_at = now()->subDay();
+        $booked->save();
+        // The act's own booking: a contact a viewer may not search by, and a link only the team sees.
+        $actBooking = new ParticipantBooking(['name' => 'Snap Band']);
+        $actBooking->role_id = $talent->id;
+        $actBooking->participant_id = $band->id;
+        $actBooking->save();
+        DB::table('participant_booking_contacts')->insert(['participant_booking_id' => $actBooking->id, 'name' => 'Kit Keeper', 'organisation' => 'Quiet Agency', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('participant_booking_items')->insert(['participant_booking_id' => $actBooking->id, 'kind' => 'link', 'label' => 'Rider', 'url' => 'https://example.org/rider', 'created_at' => now(), 'updated_at' => now()]);
+
+        // The venue: seating plans (one deleted) and a vendor map with a vendor waiting.
+        // Weeks from Monday, and a night on the Tuesday before July begins, which the July grid
+        // draws because the week it falls in does.
+        $venue->forceFill(['first_day_of_week' => 1])->save();
+        $this->createEvent($venue, ['id' => 9223, 'name' => 'June Closer', 'slug' => 'june-closer', 'starts_at' => $at(-15), 'creator_role_id' => $venue->id]);
+        SeatingPlan::create(['role_id' => $venue->id, 'name' => 'Upper Room']);
+        SeatingPlan::create(['role_id' => $venue->id, 'name' => 'Main Hall']);
+        SeatingPlan::create(['role_id' => $venue->id, 'name' => 'Old Barn', 'is_deleted' => true]);
+        $map = VendorMap::create(['role_id' => $venue->id, 'kind' => 'market', 'width' => 1000, 'height' => 700]);
+        $spot = DB::table('vendor_map_spots')->insertGetId(['vendor_map_id' => $map->id, 'label' => '1', 'x' => 10, 'y' => 10, 'w' => 50, 'h' => 50, 'created_at' => now(), 'updated_at' => now()]);
+        foreach (['Waiting Baker' => 'pending', 'Waiting Potter' => 'pending', 'Settled Florist' => 'approved'] as $name => $status) {
+            $row = new VendorMapOccupant(['vendor_map_id' => $map->id, 'spot_id' => $spot, 'event_date' => '*', 'kind' => 'present', 'placeholder_name' => $name]);
+            $row->status = $status;
+            $row->save();
+        }
+
+        // The curator: two venues of one name in one city, each on an event it lists, and an
+        // event of its own in another timezone.
+        foreach ([9111, 9112] as $n => $id) {
+            $hall = $this->createVenueWithAddress($users['owner'], ['id' => $id, 'subdomain' => 'snaphall'.$n, 'name' => 'Dup Hall', 'address1' => ($n + 1).' Main St']);
+            $listed = $this->createEvent($hall, ['id' => 9220 + $n, 'name' => 'Hall Night '.$n, 'slug' => 'hall-night-'.$n, 'starts_at' => $at(9 + $n), 'creator_role_id' => $hall->id]);
+            $listed->roles()->attach($curator->id, ['is_accepted' => true]);
+        }
+        $curator->users()->attach($users['viewer']->id, ['level' => 'viewer']);
+        // And one with no date yet, which only a schedule that is not a curator lists as unscheduled.
+        $this->createEvent($curator, ['id' => 9224, 'name' => 'Curator Someday', 'slug' => 'curator-someday', 'creator_role_id' => $curator->id]);
+        DB::table('events')->where('id', 9224)->update(['starts_at' => null]);
+        $this->createEvent($curator, ['id' => 9222, 'name' => 'Tokyo Time', 'slug' => 'tokyo-time', 'starts_at' => $at(6), 'creator_role_id' => $curator->id, 'timezone' => 'Asia/Tokyo']);
+
+        // Two schedules with no events: one claimed (it offers an import), one not.
+        $empty = $this->createRole($users['owner'], 'talent', ['id' => 9113, 'subdomain' => 'snapempty', 'name' => 'Snap Empty']);
+        $empty->users()->attach($users['viewer']->id, ['level' => 'viewer']);
+        $this->createRole($users['owner'], 'talent', ['id' => 9114, 'subdomain' => 'snapunclaimed', 'name' => 'Snap Unclaimed', 'email_verified_at' => null]);
+
+        $f['talent'] = $talent->fresh();
+        $f['venue'] = $venue->fresh();
+        $f['curator'] = $curator->fresh();
+        $f['appointmentType'] = $type;
+
+        return $f;
     }
 
     private function buildFixture(): array
