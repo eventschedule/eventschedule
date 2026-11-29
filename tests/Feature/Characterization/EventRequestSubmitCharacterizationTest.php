@@ -260,6 +260,19 @@ class EventRequestSubmitCharacterizationTest extends TestCase
         $this->assertTrue(Event::where('name', 'Jazz Night')->sole()->roles()->where('roles.id', $other->id)->exists());
     }
 
+    public function test_a_default_curator_accepts_on_its_own_rule_for_whoever_is_signed_in(): void
+    {
+        $member = $this->createOwner();
+        $other = $this->createCurator($member, ['accept_requests' => true, 'require_approval' => true]);
+        $open = $this->curator(['require_account' => false, 'default_curator_ids' => [$other->id]]);
+
+        // The default curator's own owner sends it: that curator lists it at once, this schedule waits.
+        $this->actingAs($member)->submit($open)->assertOk();
+
+        $event = Event::where('name', 'Jazz Night')->sole();
+        $this->assertSame(1, (int) $event->roles()->where('roles.id', $other->id)->first()->pivot->is_accepted);
+    }
+
     public function test_the_status_is_this_schedules_answer_whatever_the_venue_says(): void
     {
         $owner = $this->createOwner();
