@@ -212,6 +212,9 @@ final class QueryGuardExtension implements Extension
             'complete' => $complete,
             'tests' => self::$finished,
             'hits' => array_keys(QueryGuard::hits()),
+            // For the untested-routes report (docs/REFACTOR_PLAN.md, S0.6).
+            'routes' => QueryGuard::allRoutes(),
+            'routes_hit' => QueryGuard::routeKeysHit(),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
@@ -223,6 +226,8 @@ final class QueryGuardExtension implements Extension
     {
         $hits = [];
         $tests = 0;
+        $routes = [];
+        $routesHit = [];
 
         for ($shard = 1; $shard <= $count; $shard++) {
             $path = self::shardPath($dir, $shard);
@@ -238,7 +243,13 @@ final class QueryGuardExtension implements Extension
             foreach ((array) $data['hits'] as $key) {
                 $hits[(string) $key] = true;
             }
+            $routes += (array) ($data['routes'] ?? []);
+            foreach ((array) ($data['routes_hit'] ?? []) as $key) {
+                $routesHit[(string) $key] = true;
+            }
         }
+
+        self::reportUntestedRoutes($routes, $routesHit);
 
         $base = (string) (getenv('QUERY_GUARD_BASE') ?: '');
         $verdict = self::judge(
@@ -259,6 +270,42 @@ final class QueryGuardExtension implements Extension
         self::say("QueryGuard: {$count} shards, {$tests} tests, ".count($hits).' key(s) hit, '.count($verdict['fail']).' to take off the baseline.');
 
         return $verdict['fail'] ? 1 : 0;
+    }
+
+    /**
+     * The routes no test in the whole run requested, which no single shard can know. Printed and
+     * added to the job summary; it fails nothing. It is the list of what a refactor step cannot
+     * lean on the suite for, so a step that moves one of these writes its test first (S0.6).
+     * Only the routes the test environment registers are counted: the hosted subdomain group is
+     * not among them (storage/refactor/routes_snapshot.php covers its surface).
+     *
+     * @param  array<string, string>  $routes  routeKey() => name
+     * @param  array<string, true>  $hit
+     * @return list<string> the untested routes, `key  name`
+     */
+    public static function reportUntestedRoutes(array $routes, array $hit): array
+    {
+        if ($routes === []) {
+            return [];
+        }
+
+        $untested = array_diff_key($routes, $hit);
+        ksort($untested);
+        $lines = array_map(fn ($key, $name) => $name !== '' ? "{$key}  ({$name})" : $key, array_keys($untested), $untested);
+
+        self::say('QueryGuard: '.count($untested).' of '.count($routes).' routes were requested by no test.');
+
+        $summary = getenv('GITHUB_STEP_SUMMARY');
+        if (is_string($summary) && $summary !== '') {
+            file_put_contents($summary, '### Routes no test requested ('.count($untested).' of '.count($routes).")\n\n"
+                ."<details><summary>The list</summary>\n\n```\n".implode("\n", $lines)."\n```\n</details>\n\n", FILE_APPEND);
+        } else {
+            foreach ($lines as $line) {
+                self::say('  '.$line);
+            }
+        }
+
+        return $lines;
     }
 
     /** @return list<string>|null */

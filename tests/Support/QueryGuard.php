@@ -78,6 +78,12 @@ final class QueryGuard
     /** Named GET routes of the app, read once. @var array<string, string>|null */
     private static ?array $getRoutes = null;
 
+    /** Every route the app registers (any method, named or not), keyed by routeKey(), to its name. */
+    private static ?array $allRoutes = null;
+
+    /** routeKey() of every route a test requested. */
+    private static array $routeKeysHit = [];
+
     private static ?array $baseline = null;
 
     /** compiled view path => blade path */
@@ -367,14 +373,25 @@ final class QueryGuard
         $entry['count']++;
     }
 
-    public static function requested(?string $routeName): void
+    public static function requested(?string $routeName, ?Route $route = null): void
     {
         if ($routeName !== null && $routeName !== '') {
             self::$routesHit[$routeName] = true;
         }
+        if ($route !== null) {
+            self::$routeKeysHit[self::routeKey($route)] = true;
+        }
     }
 
-    /** @param  iterable<\Illuminate\Routing\Route>  $routes */
+    /** `GET /path`, the domain first when it has one: names a route whether or not it is named. */
+    public static function routeKey(Route $route): string
+    {
+        $methods = array_values(array_diff($route->methods(), ['HEAD'])) ?: ['HEAD'];
+
+        return ltrim(($route->getDomain() ?? '').' '.implode('|', $methods).' /'.ltrim($route->uri(), '/'));
+    }
+
+    /** @param  iterable<Route>  $routes */
     public static function rememberRoutes(iterable $routes): void
     {
         if (self::$getRoutes !== null) {
@@ -382,11 +399,13 @@ final class QueryGuard
         }
 
         self::$getRoutes = [];
+        self::$allRoutes = [];
         foreach ($routes as $route) {
             $name = $route->getName();
             if ($name && in_array('GET', $route->methods(), true)) {
                 self::$getRoutes[$name] = $route->uri();
             }
+            self::$allRoutes[self::routeKey($route)] = (string) $name;
         }
     }
 
@@ -400,6 +419,18 @@ final class QueryGuard
     public static function totals(): array
     {
         return self::$totals;
+    }
+
+    /** @return array<string, string> routeKey() => name, for every route the app registers */
+    public static function allRoutes(): array
+    {
+        return self::$allRoutes ?? [];
+    }
+
+    /** @return list<string> routeKey() of every route a test requested */
+    public static function routeKeysHit(): array
+    {
+        return array_keys(self::$routeKeysHit);
     }
 
     /** @return array<string, string> named GET routes no test requested */

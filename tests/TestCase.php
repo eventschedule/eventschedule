@@ -106,7 +106,7 @@ abstract class TestCase extends BaseTestCase
 
             $route = $response->baseRequest?->route();
             if ($route instanceof Route) {
-                QueryGuard::requested($route->getName());
+                QueryGuard::requested($route->getName(), $route);
                 QueryGuard::relabel($id, $method.' '.($route->getName() ?: '/'.ltrim($route->uri(), '/')));
             }
 

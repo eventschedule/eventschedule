@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\QueryGuard;
 use Tests\Support\QueryGuardExtension;
@@ -124,5 +125,49 @@ class TestShardsTest extends TestCase
 
         $write(2, true, ['repeat|b.php|y|-']);
         $this->assertSame(0, QueryGuardExtension::mergeShards($this->dir, 2));
+    }
+
+    /**
+     * No shard knows which routes the whole run missed: a route shard 1 never requested may be
+     * shard 2's. The merge reports the routes NO shard requested, and the report judges nothing.
+     * Mutation: report one shard's misses, or let the report change the exit code.
+     */
+    public function test_the_untested_routes_are_the_ones_no_shard_requested(): void
+    {
+        $said = [];
+        QueryGuardExtension::$sayUsing = function (string $line) use (&$said): void {
+            $said[] = $line;
+        };
+        QueryGuard::setBaseline([]);
+        $summary = $this->dir.'/summary.md';
+        $before = getenv('GITHUB_STEP_SUMMARY');
+        putenv('GITHUB_STEP_SUMMARY='.$summary);
+
+        try {
+            $routes = ['GET /a' => 'a.show', 'POST /b' => 'b.store', 'GET /c/{id}' => ''];
+            foreach ([1 => ['GET /a'], 2 => ['POST /b']] as $shard => $hit) {
+                file_put_contents(QueryGuardExtension::shardPath($this->dir, $shard), json_encode([
+                    'shard' => $shard, 'complete' => true, 'tests' => 1, 'hits' => [],
+                    'routes' => $routes, 'routes_hit' => $hit,
+                ]));
+            }
+
+            $this->assertSame(0, QueryGuardExtension::mergeShards($this->dir, 2), 'the report fails nothing');
+            $this->assertContains('QueryGuard: 1 of 3 routes were requested by no test.', $said);
+            $this->assertStringContainsString("```\nGET /c/{id}\n```", (string) file_get_contents($summary));
+        } finally {
+            putenv($before === false ? 'GITHUB_STEP_SUMMARY' : 'GITHUB_STEP_SUMMARY='.$before);
+        }
+    }
+
+    public function test_a_route_is_keyed_by_its_methods_and_address(): void
+    {
+        $get = new Route(['GET', 'HEAD'], 'events/{id}', fn () => null);
+        $any = new Route(['PUT', 'PATCH'], '/', fn () => null);
+        $hosted = (new Route(['GET', 'HEAD'], 'feed', fn () => null))->domain('{subdomain}.eventschedule.com');
+
+        $this->assertSame('GET /events/{id}', QueryGuard::routeKey($get));
+        $this->assertSame('PUT|PATCH /', QueryGuard::routeKey($any));
+        $this->assertSame('{subdomain}.eventschedule.com GET /feed', QueryGuard::routeKey($hosted));
     }
 }
