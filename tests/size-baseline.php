@@ -42,7 +42,7 @@ return [
     'App\\Http\\Controllers\\EventController::create' => 303,
     'App\\Http\\Controllers\\EventSubmissionController::guestImport' => 171,
     'App\\Http\\Controllers\\EventSubmissionController::guestImportWithAccount' => 191,
-    'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 219,
+    'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 218,
     'App\\Http\\Controllers\\EventController::store' => 177,
     'App\\Http\\Controllers\\EventController::update' => 176,
     'App\\Http\\Controllers\\EventbriteController::connect' => 152,
@@ -88,7 +88,7 @@ return [
     'App\\Services\\BoostPartnerService::edit' => 156,
     'App\\Services\\CalDAVService::syncFromCalDAV' => 224,
     'App\\Services\\Dashboard\\NextSteps::items' => 390, // moved from HomeController::getNextStepItems (S1.3)
-    'App\\Services\\Dashboard\\PendingActions::items' => 279, // moved from HomeController::getPendingActionItems (S1.3)
+    'App\\Services\\Dashboard\\PendingActions::items' => 278, // moved from HomeController::getPendingActionItems (S1.3)
     'App\\Services\\DemoService::createDemoTalents' => 251,
     'App\\Services\\DemoService::createDemoVenues' => 241,
     'App\\Services\\DemoService::createFollowedSchedules' => 346,

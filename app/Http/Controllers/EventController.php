@@ -24,6 +24,7 @@ use App\Models\Sale;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\DeletedEventNotification;
+use App\Queries\Events\PendingRequests;
 use App\Repos\EventRepo;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
@@ -1524,11 +1525,8 @@ class EventController extends Controller
         $role = Role::subdomain($subdomain)->firstOrFail();
 
         // Get all pending events for this role
-        $pendingEvents = Event::with(['creatorRole'])
-            ->whereHas('roles', function ($query) use ($role) {
-                $query->where('role_id', $role->id)
-                    ->whereNull('is_accepted');
-            })
+        $pendingEvents = PendingRequests::events($role)
+            ->with(['creatorRole'])
             ->get();
 
         $acceptedCount = 0;

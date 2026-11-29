@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\Role;
 use App\Notifications\NewRequestsNotification;
+use App\Queries\Events\PendingRequests;
 use App\Utils\RequestSummary;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
@@ -102,10 +103,7 @@ class RequestNotifier
             return false;
         }
 
-        $pendingCount = Event::whereHas('roles', function ($query) use ($role) {
-            $query->where('event_role.role_id', $role->id)
-                ->whereNull('event_role.is_accepted');
-        })->count();
+        $pendingCount = PendingRequests::events($role)->count();
 
         // An appointment waiting to be confirmed is counted and never spelled out here: its own
         // mail said who booked what the moment they did (AppointmentBookedNotification).
@@ -252,9 +250,8 @@ class RequestNotifier
 
     private function unannounced(Role $role)
     {
-        return DB::table('event_role')
+        return PendingRequests::rows()
             ->where('role_id', $role->id)
-            ->whereNull('is_accepted')
             ->whereNull('request_notified_at');
     }
 }

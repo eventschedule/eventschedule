@@ -2,8 +2,8 @@
 
 namespace App\View\ScheduleAdmin;
 
-use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\PendingRequests;
 
 /**
  * The requests waiting for this schedule's answer, and the appointment bookings among them (the
@@ -16,13 +16,8 @@ final class RequestsTab
     {
         // sales + appointmentType are read by the appointment branch of show-admin-requests;
         // creatorRole by the localStartsAt() on each row.
-        $requests = Event::with(['roles', 'sales', 'appointmentType', 'creatorRole'])
-            ->where(function ($query) use ($role) {
-                $query->whereHas('roles', function ($query) use ($role) {
-                    $query->where('role_id', $role->id)
-                        ->whereNull('is_accepted');
-                });
-            })
+        $requests = PendingRequests::events($role)
+            ->with(['roles', 'sales', 'appointmentType', 'creatorRole'])
             ->orderBy('created_at', 'desc')
             ->get();
 

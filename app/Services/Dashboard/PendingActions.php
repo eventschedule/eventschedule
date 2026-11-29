@@ -10,6 +10,7 @@ use App\Models\EventVideo;
 use App\Models\RoleTransfer;
 use App\Models\SaleInstallmentPlan;
 use App\Models\User;
+use App\Queries\Events\PendingRequests;
 use App\Services\CalendarArrival;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\DB;
@@ -100,9 +101,8 @@ final class PendingActions
         // 1) Pending event requests (per schedule) - event_role.is_accepted IS NULL.
         // count(distinct event_id) mirrors the Requests tab's whereHas (distinct-event)
         // semantics exactly, regardless of how many pivot rows an event has per role.
-        $requestCounts = DB::table('event_role')
+        $requestCounts = PendingRequests::rows()
             ->whereIn('role_id', $roleIds)
-            ->whereNull('is_accepted')
             ->select('role_id', DB::raw('count(distinct event_id) as cnt'))
             ->groupBy('role_id')
             ->pluck('cnt', 'role_id');
