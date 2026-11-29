@@ -25,6 +25,22 @@ Most of CLAUDE.md's invariants already have a named class that holds the rule (`
 
 **The target in one sentence: every business rule has a named class of its own, and thin controllers sit around those classes.**
 
+### 0.1a The end state, measured (owner, 2026-11-29: "make sure the end state after refactoring is excellent")
+
+A verbatim move makes code safe to change; it does not make it good. A 388-line method that moved is still 388 lines, and a class that is a bag of static helpers moved out of a controller is still a bag. So the campaign is not finished when the moves are, only when every line below holds, and each is a number a test or a script reports:
+
+| | Measure | Held by | 2026-11-29 |
+|---|---|---|---|
+| E1 | No method under `app/Http`, `app/Repos`, `app/Actions`, `app/Services` over 150 lines: `tests/size-baseline.php` is EMPTY. | `CodeSizeBudgetTest` | 101 entries (a move adds one where it lifts a block out whole: S1.5, S2.2, S2.3) |
+| E2 | No controller file over 800 lines, no public controller method over 60 (T2). | a file and public-method budget added to `CodeSizeBudgetTest` when Stage 2 ends | `RoleController` ~10k, `EventController` 5.7k, `TicketController` 3.3k |
+| E3 | Every CLAUDE.md invariant that names a code home names a class built for that rule (T4), with a direct test, not a controller method. | the table in 0.1 | 4 of 6 rows done |
+| E4 | One write path per domain for the web and the API (T12); no form-shaped request synthesised by the API. | `CarryOver` deleted; S2.10's tests | not yet |
+| E5 | Every class moved as a group of static helpers (S1.2's `Services\Ticketing\Checkout\*`, S2.2's `ScheduleSaveGuard`, S1.4's `Services\Events\Api\*`) is reshaped: an Action with one `handle()` and its steps as private methods, or a rule class with one public question; no global `request()`/`session()` left from a verbatim move. | review at Stage 4 | moved, not yet reshaped |
+| E6 | PHPStan at level 5 with Larastan, baseline only shrinking (S0.4's open owner decision). | CI | level 0 |
+| E7 | The guards stay: route surface, HTML snapshots, QueryGuard, the characterization tests, every planted break CAUGHT or explained. | CI | holding |
+
+**Stage 4 - from moved to excellent.** After each domain's verbatim moves (Stage 1 and 2), one shaping pass per moved unit, in this order: split each method on the size baseline into named private steps (extract-method, still no logic edits); turn each static helper group into its Action or rule class (E5); replace `request()`/`session()` reads in moved code with values passed in; then delete what the API no longer needs (E4). Each pass is its own commit with the same proof as a move (3.9: the unit's characterization and plants first, byte-identical HTML, route surface). A pass that would change behaviour is not a shaping pass: it goes to the owner as a decision.
+
 ### 0.2 Layers (T1-T11) and how true each is today
 
 | # | Property | Today |
@@ -34,7 +50,8 @@ Most of CLAUDE.md's invariants already have a named class that holds the rule (`
 | T3 | Actions: `App\Actions\<Domain>\<VerbNoun>`, `final`, one public `handle()`, <= 400 lines. They may take the `Request` where the save is `fill($request->all())`-shaped. No global `request()` except in code moved verbatim, with a comment. | not yet: there is no `app/Actions` (action-shaped services exist: `ScheduleTransferService`, `SaleRefundService`) |
 | T4 | Rule classes: one invariant each, named by its CLAUDE.md bullet, tested directly. | partly (table above) |
 | T5 | Services: integrations and stateful subsystems, in domain folders. | partly: `VendorMaps`, `Feeds`, `Participants`, `Payments`, `Wallet` and `Marketing` are folders; ~120 files are flat in the root |
-| T6 | Repos and query objects hold reads; `EventRepo::saveEvent()` stays the stable entry point (~60 callers, 8 CLAUDE.md bullets). | partly |
+| T6 | Query classes hold reads; `EventRepo::saveEvent()` stays the stable entry point (~28 files call it, 8 CLAUDE.md bullets) until the `SaveEvent` Action (S2.7) has taken its callers over, and then `EventRepo` goes (S3.1). | partly |
+| T12 | **One write path per domain, shared by the web and the API** (owner, 2026-11-29). A save is an Action fed by an input that both the form and the API build, in which an absent field means "leave it alone". Today the API pretends to be a form for events (`Services\Events\Api\CarryOver` rebuilds every section it did not send, which is where the API's data-loss bugs came from), has a schedule update of its own (`ApiScheduleController::update()`, 12 fields, its own validation, nothing shared with `RoleController::update()`), and builds its own `Sale` instead of using the checkout pipeline (`Services\Ticketing\Checkout`). | not yet |
 | T7 | FormRequests where rule 5(a) allows; Policies only at bare-403 sites (rule 5(b)). | partly: 35 FormRequests and 197 inline `validate()` calls; 2 Policies |
 | T8 | Models: relations, casts, scopes, no workflows. | not yet (`Role` 6.7k lines, `Event` 7.1k). Out of scope except P16. |
 | T9 | Guest pages read a page view-model (`app/View`). | not yet (`show-guest.blade.php` 3.2k lines) |
@@ -45,7 +62,7 @@ Most of CLAUDE.md's invariants already have a named class that holds the rule (`
 1. A route in both the hosted and selfhost blocks.
 2. A controller method of 60 lines or less.
 3. A FormRequest.
-4. `App\Actions\<Domain>\DoThing`.
+4. `App\Actions\<Domain>\DoThing`, which the web controller and the API controller both call (T12).
 5. The invariant in a rule class, which its CLAUDE.md bullet names.
 6. A feature test per route, plus a direct test of the rule.
 7. A `PageQueryScalingTest` entry if the page lists things.
@@ -399,15 +416,19 @@ Do E steps before X steps on the same file. The churn sits in three methods of R
 |---|---|---|---|---|
 | S2.1 | **Done.** X: `AdminController` split by area (Users, Growth, Queue, Logs, Boost, Sales, Settings, Domains, AppUpdate). The re-auth pair stays. Practises the split recipe on low-churn admin code. | every moved GET requested by a test (S0.6 shows the gaps: queue retry/flush, logs clear/download, `app_update.check`) | T2 | M / low |
 | S2.2 | **Done.** E: `ScheduleSaveGuard`. The `update()` prelude and `mailServerMovedWithoutPassword()`, keeping `$request->merge` and the position before the calendar blocks. | `RoleUpdateFieldGroupsCharacterizationTest`: one test per field group, first the ones no test names (`approved_subdomains_submitted`, `event_categories_submitted`, `gallery_known_ids`, `google_publish_rendered`, `microsoft_publish_*`, `notification_email_*`), demo mode, the `*_direction_rendered` guard, Stay22, curator defaults; plus direct guard tests | T4 | M / medium |
-| S2.3 | E: `update()` sections. (a) private methods in place, in order; (b) `Actions\Schedules\UpdateSchedule` with `Sections\*`, returning an outcome that can say "refused after a partial save". | S2.2's, plus an image refused after the settings were saved (they must persist), `groups_submitted` deletion, the custom-domain main address | T3, T2 | L (two sessions) / high |
+| S2.3 | E: `update()` sections. (a) private methods in place, in order; (b) `Actions\Schedules\UpdateSchedule` with `Sections\*`, returning an outcome that can say "refused after a partial save", and taking an input the API can build too (T12, used by S2.10). | S2.2's, plus an image refused after the settings were saved (they must persist), `groups_submitted` deletion, the custom-domain main address | T3, T2 | L (two sessions) / high |
 | S2.4 | E: `viewAdmin` per-tab loaders to `Actions\Schedules\AdminTabs\*Tab`, gate to `ScheduleAdminTabs::mayOpen()` without moving it earlier. | HTML snapshots of every tab as owner and as viewer; thin tabs first (seating, videos, participants, promoters) | T4, T2 | M / medium |
 | S2.5 | E: `viewGuest`: resolution to `Actions\Schedules\Guest\ResolveGuestPage`, assembly to `App\View\GuestSchedulePage`. `request()` tokens kept. | public feedback block, trailing slash, `?graphic=`, embed with tickets, carousel, past events, unclaimed schedule; ~10 guest URL snapshots, flat and hosted | T9, T2 | L / high |
 | S2.6 | X: RoleController split: RoleGuest, RoleMerge, RoleClaim, RoleTeam, RoleAi, RoleMailTest controllers. Shared helpers in `app/Http/Controllers/Traits/`. | `RoleMergeCharacterizationTest` (all 11 tables `performMerge` writes, including `venue_map_marks`, `gallery_images`, `carpool_offers`, vendor-map occupants); route diff in 4 permutations (111 registrations, many twice: domain group and flat) | T2 | L / medium |
-| S2.7 | E: `saveEvent` decomposition into `Actions\Events\Save\*`, the facade kept. Fresh seam map in the session (anchors: validatePassConfiguration, venue, members, custom fields, recurrence (L1), the one save, roles and curators, flyer, tickets, parts, post-save). After S2.3 has proven the discipline. | the 7 `EventSave*` characterization classes; new: hosted claim-invite block (`send_email_to_*`, `send_sms_*`, SMS token cache) and the synthesized-Request callers (L1) | T3, T4, T6 | L x2 / highest |
+| S2.7 | E: `saveEvent` decomposition into `Actions\Events\Save\*` behind one `Actions\Events\SaveEvent`, the facade kept; its input is one the API can build without pretending to be the form (T12, used by S2.10). Fresh seam map in the session (anchors: validatePassConfiguration, venue, members, custom fields, recurrence (L1), the one save, roles and curators, flyer, tickets, parts, post-save). After S2.3 has proven the discipline. | the 7 `EventSave*` characterization classes; new: hosted claim-invite block (`send_email_to_*`, `send_sms_*`, SMS token cache) and the synthesized-Request callers (L1) | T3, T4, T6 | L x2 / highest |
 | S2.8 | X: EventController split: EventImport, EventSubmission (then `SubmitBookingRequest`), EventFanContent, EventPoll. | polls and comment/photo/video moderation are Dusk-only or untested: PHPUnit tests first | T2 | L / medium |
 | S2.9 | X: TicketController split: Checkout, SaleAdmin, Pass. | S1.2's nets | T2 | M / medium |
+| S2.10 | **Shared with the API (T12), not a pure refactor.** The schedule save: `ApiScheduleController::update()` calls S2.3(b)'s `UpdateSchedule` with the fields the API allows (`ScheduleSaveGuard` then holds plan and owner rules for it too). The event save: the API builds S2.7's `SaveEvent` input directly, absent meaning unchanged, and `CarryOver` is deleted. The sale: `ApiSaleController::store()` goes through `Services\Ticketing\Checkout`. Each one changes what the API does, so R1 does not hold: each is its own commit, with a characterization of the API's current behaviour first and the owner's decision on what the API may change (above all for schedules). | `ApiScheduleCreateTest`, `ApiEventUpdateProtectionTest`, `ApiEventExternalIdTest`, `ApiSaleStoreErrorsCharacterizationTest`; new: the full API schedule update and the API sale rows read back | T3, T12 | M x3 / medium |
 
 **Stage 3 - optional**
+
+- **S3.1** `EventRepo` goes: its reads (`upcomingForGuest()`, the guest-page queries, 3307-3775 and the rest) move to query classes in `App\Queries` (or a `Services` domain folder), and `saveEvent()` callers call `SaveEvent`, one file at a time. Only after S2.7 and S2.10. Jobs are not a destination for this code: a job is for work that must run in the background, and the queue here is drained by the scheduler about once a minute.
+
 
 Newsletter split; FormRequest and Policy waves (P17, P18); model `boot()` closures to Observers (P16: `Role` now has three `saving` closures, so it needs a rule for merging them in order); the frontend track (F1-F5: `event/edit` is now 12,739 lines, `role/edit` 11,949, the calendar partial 5,475); for-* consolidation (O1, now 44 pages).
 
