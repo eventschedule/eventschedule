@@ -175,6 +175,13 @@ class AdminNewsletterRoutesCharacterizationTest extends TestCase
         $this->asAdmin()->postJson(route('admin.newsletters.test_send', $this->hash($newsletter)))
             ->assertStatus(429)
             ->assertExactJson(['message' => __('messages.please_wait').'...']);
+
+        // Counted per admin: another admin can still send a test.
+        $other = $this->createOwner(admin: true);
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($other)
+            ->postJson(route('admin.newsletters.test_send', $this->hash($newsletter)))
+            ->assertOk()
+            ->assertExactJson(['message' => __('messages.newsletter_test_sent_to', ['email' => $other->email])]);
     }
 
     public function test_the_audience_line_counts_platform_users_and_names_no_allowance(): void

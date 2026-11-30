@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Services\AudienceMailGuard;
+use App\Services\NewsletterSendGates;
 use App\Services\NewsletterService;
 
 /**
@@ -57,22 +58,14 @@ trait ChecksNewsletterSends
     }
 
     /**
-     * Why a repeat at $every to $count people could never go out on this plan, or null. A month
-     * holds up to five weekly runs. Only where there is a limit at all: newsletterLimit() is null
-     * on selfhost and with the schedule's own email settings.
+     * Why a repeat at $every to $count people could never go out on this plan, or null
+     * (NewsletterSendGates::repeatOverLimit(), which ScheduleNewsletter asks too).
      */
     protected function repeatTooBig(Role $role, int $count, string $every): ?string
     {
-        $limit = $role->newsletterLimit();
-        if ($limit === null) {
-            return null;
-        }
+        $over = app(NewsletterSendGates::class)->repeatOverLimit($role, $count, $every);
 
-        $perMonth = $count * ($every === 'week' ? 5 : 1);
-
-        return $perMonth > $limit
-            ? __('messages.newsletter_repeat_too_big', ['count' => number_format($perMonth), 'limit' => number_format($limit)])
-            : null;
+        return $over ? __('messages.newsletter_repeat_too_big', $over) : null;
     }
 
     /** A variant of an A/B test that has not gone out yet. It is sent as a test, never on its own. */

@@ -8,16 +8,29 @@ use App\Actions\Newsletters\CancelNewsletterScheduleOutcome;
 use App\Actions\Newsletters\CloneNewsletter;
 use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Actions\Newsletters\NewsletterRefused;
+use App\Actions\Newsletters\NewsletterScheduled;
 use App\Actions\Newsletters\SaveNewsletter;
 use App\Actions\Newsletters\SaveNewsletterAsTemplate;
 use App\Actions\Newsletters\SaveNewsletterAsTemplateInput;
 use App\Actions\Newsletters\SaveNewsletterInput;
+use App\Actions\Newsletters\ScheduleNewsletter;
+use App\Actions\Newsletters\ScheduleNewsletterInput;
+use App\Actions\Newsletters\SendNewsletter;
+use App\Actions\Newsletters\SendNewsletterInput;
+use App\Actions\Newsletters\TestSendNewsletter;
+use App\Actions\Newsletters\TestSendNewsletterInput;
 use App\Models\Newsletter;
+use App\Models\NewsletterAbTest;
 use App\Models\NewsletterRecipient;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AudienceMailGuard;
+use App\Services\NewsletterSendGates;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -150,5 +163,167 @@ class NewsletterActionsTest extends TestCase
         $this->assertSame([$this->role->id, 'Design', 'modern'], [$template->role_id, $template->name, $template->template]);
         $this->assertSame('', $template->style_settings['previewText']);
         $this->assertSame('#123456', $template->style_settings['backgroundColor']);
+    }
+
+    /** AudienceMailGuard runs on hosted outside the test switch, as NewsletterAntiAbuseTest sets it. */
+    private function pauseTheOwner(): void
+    {
+        config(['app.hosted' => true, 'app.is_testing' => false]);
+        AudienceMailGuard::pause($this->owner, AudienceMailGuard::REASON_ADMIN, $this->createOwner(true));
+    }
+
+    private function scheduleInput(Newsletter $newsletter, ?Role $role, array $typed, array $checks, bool $offersRepeat): ScheduleNewsletterInput
+    {
+        return new ScheduleNewsletterInput($newsletter, $role, $this->owner->fresh(), $typed, singleSendZone: 'UTC', checks: $checks, offersRepeat: $offersRepeat);
+    }
+
+    public function test_the_order_a_door_names_decides_which_refusal_is_said(): void
+    {
+        $this->pauseTheOwner();
+        $sent = $this->newsletter(['status' => 'sent']);
+        $gates = app(NewsletterSendGates::class);
+
+        $this->assertSame(NewsletterRefused::MAIL_PAUSED, $gates->refusal(NewsletterSendGates::SCHEDULE_ORDER, $sent, $this->role, $this->owner->fresh())->code);
+        $this->assertSame(NewsletterRefused::ALREADY_SENT, $gates->refusal(NewsletterSendGates::SEND_ORDER, $sent, $this->role, $this->owner->fresh())->code);
+        $this->assertSame(NewsletterRefused::ALREADY_SENT, $gates->refusal(NewsletterSendGates::PLATFORM_ORDER, $sent, null, $this->owner->fresh())->code);
+
+        // The platform's order asks the status alone: a paused schedule's draft passes it.
+        $draft = $this->newsletter(['status' => 'draft']);
+        $this->assertNull($gates->refusal(NewsletterSendGates::PLATFORM_ORDER, $draft, $this->role, $this->owner->fresh()));
+
+        // Both Actions ask the order they are given.
+        $this->assertSame(NewsletterRefused::MAIL_PAUSED, app(ScheduleNewsletter::class)->handle($this->scheduleInput($sent, $this->role, [], NewsletterSendGates::SCHEDULE_ORDER, true))->code);
+        $this->assertSame(NewsletterRefused::ALREADY_SENT, app(SendNewsletter::class)->handle(new SendNewsletterInput($sent, $this->role, $this->owner->fresh(), NewsletterSendGates::SEND_ORDER))->code);
+    }
+
+    public function test_a_schedule_writes_a_repeat_only_where_one_is_offered(): void
+    {
+        $at = now()->addDays(2)->format('Y-m-d H:i');
+        $owners = $this->newsletter(['status' => 'draft']);
+        $platform = $this->newsletter(['status' => 'draft', 'role_id' => null, 'type' => 'admin']);
+
+        $weekly = app(ScheduleNewsletter::class)->handle($this->scheduleInput($owners, $this->role, ['scheduled_at' => $at, 'repeat' => 'week'], NewsletterSendGates::SCHEDULE_ORDER, true));
+        $once = app(ScheduleNewsletter::class)->handle($this->scheduleInput($platform, null, ['scheduled_at' => $at, 'repeat' => 'week'], NewsletterSendGates::PLATFORM_ORDER, false));
+
+        $this->assertInstanceOf(NewsletterScheduled::class, $weekly);
+        $this->assertSame('week', $weekly->every);
+        $this->assertEquals(['every' => 'week', 'at' => $at], $owners->fresh()->repeat);
+        $this->assertNull($once->every);
+        $this->assertSame(['scheduled', null], [$platform->fresh()->status, $platform->fresh()->repeat]);
+
+        // Turning a repeat off writes it away; a time gone by is refused, and nothing is written.
+        app(ScheduleNewsletter::class)->handle($this->scheduleInput($owners->fresh(), $this->role, ['scheduled_at' => $at], NewsletterSendGates::SCHEDULE_ORDER, true));
+        $this->assertNull($owners->fresh()->repeat);
+        $past = $this->newsletter(['status' => 'draft']);
+        $refused = app(ScheduleNewsletter::class)->handle($this->scheduleInput($past, $this->role, ['scheduled_at' => now()->subHour()->format('Y-m-d H:i')], NewsletterSendGates::SCHEDULE_ORDER, true));
+        $this->assertSame(NewsletterRefused::IN_PAST, $refused->code);
+        $this->assertSame('draft', $past->fresh()->status);
+    }
+
+    public function test_scheduling_asks_the_same_queries_however_many_people_it_goes_to(): void
+    {
+        $made = 0;
+
+        $this->assertQueriesDoNotGrow(
+            function (int $followers) use (&$made) {
+                for (; $made < $followers; $made++) {
+                    $this->followRole($this->createOwner(), $this->role);
+                }
+            },
+            fn () => app(ScheduleNewsletter::class)->handle($this->scheduleInput(
+                $this->newsletter(['status' => 'draft']), $this->role->fresh(),
+                ['scheduled_at' => now()->addDays(2)->format('Y-m-d H:i'), 'repeat' => 'month'],
+                NewsletterSendGates::SCHEDULE_ORDER, true,
+            )),
+            label: 'ScheduleNewsletter',
+        );
+    }
+
+    public function test_a_test_send_finds_its_newsletter_where_its_door_did_and_goes_where_it_is_told(): void
+    {
+        Mail::fake();
+        $draft = $this->newsletter(['status' => 'draft']);
+        $input = fn (mixed $id, bool $first, bool $toSchedule = false, bool $gates = true) => new TestSendNewsletterInput(
+            $id, $this->role->fresh(), $this->owner->fresh(), toSchedule: $toSchedule, rateKey: 'test-'.Str::random(8),
+            asksAudienceGates: $gates, findsNewsletterFirst: $first,
+        );
+
+        $toSchedule = app(TestSendNewsletter::class)->handle($input($draft->id, false, toSchedule: true));
+        $this->assertSame($this->role->email, $toSchedule);
+        $this->assertNull(NewsletterRecipient::where('newsletter_id', $draft->id)->sole()->user_id);
+
+        $this->pauseTheOwner();
+        $this->assertSame(NewsletterRefused::MAIL_PAUSED, app(TestSendNewsletter::class)->handle($input(999999, false))->code);
+        $this->assertSame($this->owner->email, app(TestSendNewsletter::class)->handle($input($draft->id, false, gates: false)));
+
+        $this->expectException(ModelNotFoundException::class);
+        app(TestSendNewsletter::class)->handle($input(999999, true));
+    }
+
+    public function test_both_orders_refuse_a_plan_whose_newsletters_are_used_up_with_the_figures(): void
+    {
+        config(['app.hosted' => true]);
+        $this->newsletter(['status' => 'sent', 'sent_at' => now(), 'sent_count' => 1000000]);
+        $draft = $this->newsletter(['status' => 'draft']);
+        $gates = app(NewsletterSendGates::class);
+
+        foreach ([NewsletterSendGates::SEND_ORDER, NewsletterSendGates::SCHEDULE_ORDER] as $order) {
+            $refused = $gates->refusal($order, $draft, $this->role->fresh(), $this->owner->fresh());
+            $this->assertSame(NewsletterRefused::PLAN_LIMIT, $refused?->code);
+            $this->assertSame(['used' => 1000000, 'limit' => $this->role->fresh()->newsletterLimit()], $refused->params);
+        }
+        $this->assertNull($gates->refusal(NewsletterSendGates::PLATFORM_ORDER, $draft, null, $this->owner->fresh()));
+    }
+
+    public function test_send_now_asks_for_verification_itself_before_anything_is_sent(): void
+    {
+        // NewsletterService::send() asks the same gate again and is worded the same, so only
+        // the Action can tell that Send now refused before sending.
+        config(['app.hosted' => true, 'app.is_testing' => false, 'usage.audience_mail_unverified_max_recipients' => 1]);
+        foreach (range(1, 3) as $i) {
+            $this->followRole($this->createOwner(), $this->role);
+        }
+        $draft = $this->newsletter(['status' => 'draft']);
+
+        $refused = app(SendNewsletter::class)->handle(new SendNewsletterInput($draft, $this->role->fresh(), $this->owner->fresh(), NewsletterSendGates::SEND_ORDER));
+
+        $this->assertInstanceOf(NewsletterRefused::class, $refused);
+        $this->assertSame(NewsletterRefused::NEEDS_VERIFICATION, $refused->code);
+        $this->assertSame('draft', $draft->fresh()->status);
+    }
+
+    public function test_a_schedule_refuses_a_repeat_of_an_ab_test_and_validates_what_was_typed(): void
+    {
+        $at = now()->addDays(2)->format('Y-m-d H:i');
+        $test = new NewsletterAbTest;
+        $test->forceFill(['role_id' => $this->role->id, 'name' => 'Subjects', 'test_field' => 'subject', 'status' => 'completed'])->save();
+        $variant = $this->newsletter(['status' => 'draft', 'ab_test_id' => $test->id]);
+
+        $refused = app(ScheduleNewsletter::class)->handle($this->scheduleInput($variant, $this->role, ['scheduled_at' => $at, 'repeat' => 'week'], [], true));
+        $this->assertSame(NewsletterRefused::REPEAT_AB_TEST, $refused->code);
+        $this->assertSame('draft', $variant->fresh()->status);
+
+        foreach ([[], ['scheduled_at' => 'not a date'], ['scheduled_at' => $at, 'repeat' => 'fortnight']] as $typed) {
+            try {
+                app(ScheduleNewsletter::class)->handle($this->scheduleInput($this->newsletter(['status' => 'draft']), $this->role, $typed, [], true));
+                $this->fail('accepted '.json_encode($typed));
+            } catch (ValidationException $e) {
+                $this->assertNotEmpty($e->errors());
+            }
+        }
+    }
+
+    public function test_a_test_send_asks_for_verification_on_the_owners_door_only(): void
+    {
+        Mail::fake();
+        config(['app.hosted' => true, 'app.is_testing' => false, 'usage.audience_mail_unverified_max_recipients' => 0]);
+        $draft = $this->newsletter(['status' => 'draft']);
+        $input = fn (bool $gates) => new TestSendNewsletterInput(
+            $draft->id, $this->role->fresh(), $this->owner->fresh(), toSchedule: false, rateKey: 'test-'.Str::random(8),
+            asksAudienceGates: $gates, findsNewsletterFirst: false,
+        );
+
+        $this->assertSame(NewsletterRefused::NEEDS_VERIFICATION, app(TestSendNewsletter::class)->handle($input(true))->code);
+        $this->assertSame($this->owner->email, app(TestSendNewsletter::class)->handle($input(false)));
     }
 }

@@ -5,17 +5,20 @@ namespace App\Http\Controllers;
 use App\Actions\Newsletters\CancelNewsletterSchedule;
 use App\Actions\Newsletters\CancelNewsletterScheduleInput;
 use App\Actions\Newsletters\NewsletterRefused;
+use App\Actions\Newsletters\ScheduleNewsletter;
+use App\Actions\Newsletters\ScheduleNewsletterInput;
+use App\Actions\Newsletters\SendNewsletter;
+use App\Actions\Newsletters\SendNewsletterInput;
+use App\Actions\Newsletters\TestSendNewsletter;
+use App\Actions\Newsletters\TestSendNewsletterInput;
 use App\Models\Newsletter;
-use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSegment;
 use App\Models\Role;
 use App\Services\AudienceMailGuard;
+use App\Services\NewsletterSendGates;
 use App\Services\NewsletterService;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 /**
  * Sending a schedule's newsletter: now, on a schedule or as a repeat, cancelling a schedule, a
@@ -28,8 +31,9 @@ class NewsletterSendController extends Controller
 {
     use Traits\ChecksNewsletterSends;
     use Traits\ScopesNewsletterToSchedule;
+    use Traits\WordsNewsletterRefusals;
 
-    public function send(Request $request, string $hash, NewsletterService $service)
+    public function send(Request $request, string $hash)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -38,50 +42,21 @@ class NewsletterSendController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        if (! in_array($newsletter->status, ['draft', 'scheduled'])) {
-            return back()->with('error', __('messages.newsletter_already_sent'));
-        }
-
         // One variant of a test on its own would reach everyone, and the other variant would then
-        // reach them all again. A test goes out as a test, from the builder's Review and send.
-        if ($this->isPendingAbVariant($newsletter)) {
-            return back()->with('error', __('messages.ab_test_send_as_test'));
+        // reach them all again (NewsletterSendGates::AB_VARIANT). The trust gate is scaled to the
+        // size of the send, so it is asked once the recipients are counted.
+        $outcome = app(SendNewsletter::class)->handle(new SendNewsletterInput(
+            newsletter: $newsletter,
+            role: $role,
+            user: auth()->user(),
+            checks: NewsletterSendGates::SEND_ORDER,
+        ));
+
+        if ($outcome instanceof NewsletterRefused) {
+            return back()->with('error', $this->newsletterRefusal($outcome));
         }
 
-        if ($this->mailPaused($role)) {
-            return back()->with('error', __('messages.mail_paused_send'));
-        }
-
-        if (! $role->canSendNewsletter()) {
-            $limit = $role->newsletterLimit();
-            $used = $role->newslettersSentThisMonth();
-
-            return back()->with('error', __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]));
-        }
-
-        // Resolved once, and used by both checks below.
-        $estimatedCount = $service->resolveRecipients($role, $newsletter->segment_ids ?? [])->count();
-
-        if ($refusal = $this->onlyUnsolicited($role, $newsletter->segment_ids ?? [], $estimatedCount, $service)) {
-            return back()->with('error', $refusal);
-        }
-
-        // Trust gate, scaled to the size of the send. Checked here rather than before the
-        // newsletter is loaded, because the recipient count is what decides it.
-        if ($this->requiresNewsletterVerification($role, $estimatedCount)) {
-            return back()->with('error', __('messages.newsletter_requires_verification', ['limit' => (int) config('usage.audience_mail_unverified_max_recipients', 50)]));
-        }
-
-        // On sync queue, large sends would timeout the HTTP request - advise scheduling instead
-        if (config('queue.default') === 'sync' && $estimatedCount > 50) {
-            return back()->with('error', __('messages.newsletter_sync_queue_limit'));
-        }
-
-        // A repeating newsletter is never sent itself, which would end the series: Send now
-        // sends one copy of it, by the person pressing it, and the series runs on.
-        $result = $newsletter->isRepeating()
-            ? $service->sendCopyNow($newsletter, auth()->user())
-            : $service->send($newsletter);
+        $result = $outcome->result;
 
         if ($result === false) {
             return back()->with('error', __('messages.newsletter_send_failed'));
@@ -139,91 +114,32 @@ class NewsletterSendController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        if ($this->mailPaused($role)) {
-            return back()->with('error', __('messages.mail_paused_send'));
+        // The audience gates come first here, before the newsletter's status (SCHEDULE_ORDER).
+        // They are scaled the same way as send(): the deferred send runs through
+        // NewsletterService::send(), which applies the same gates, so refusing a small send here
+        // would be inconsistent.
+        $outcome = app(ScheduleNewsletter::class)->handle(new ScheduleNewsletterInput(
+            newsletter: $newsletter,
+            role: $role,
+            user: auth()->user(),
+            typed: $request->only(['scheduled_at', 'repeat']),
+            singleSendZone: $this->scheduleTimezone($role),
+            checks: NewsletterSendGates::SCHEDULE_ORDER,
+            offersRepeat: true,
+        ));
+
+        if ($outcome instanceof NewsletterRefused) {
+            return $outcome->code === NewsletterRefused::IN_PAST
+                ? back()->withErrors(['scheduled_at' => __('messages.newsletter_schedule_in_past')])
+                : back()->with('error', $this->newsletterRefusal($outcome));
         }
 
-        // Scaled the same way as send(): the deferred send runs through NewsletterService::send(),
-        // which applies this same gate, so refusing a small send here would be inconsistent.
-        $service = app(NewsletterService::class);
-        $estimatedCount = $service->resolveRecipients($role, $newsletter->segment_ids ?? [])->count();
-
-        if ($refusal = $this->onlyUnsolicited($role, $newsletter->segment_ids ?? [], $estimatedCount, $service)) {
-            return back()->with('error', $refusal);
-        }
-
-        if ($this->requiresNewsletterVerification($role, $estimatedCount)) {
-            return back()->with('error', __('messages.newsletter_requires_verification', ['limit' => (int) config('usage.audience_mail_unverified_max_recipients', 50)]));
-        }
-
-        if (! in_array($newsletter->status, ['draft', 'scheduled'])) {
-            return back()->with('error', __('messages.newsletter_already_sent'));
-        }
-
-        if ($this->isPendingAbVariant($newsletter)) {
-            return back()->with('error', __('messages.ab_test_send_as_test'));
-        }
-
-        if (! $role->canSendNewsletter()) {
-            $limit = $role->newsletterLimit();
-            $used = $role->newslettersSentThisMonth();
-
-            return back()->with('error', __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]));
-        }
-
-        $request->validate([
-            'scheduled_at' => 'required|date',
-            'repeat' => 'nullable|in:'.implode(',', Newsletter::REPEAT_EVERY),
-        ]);
-
-        $every = $request->input('repeat') ?: null;
-
-        // A repeat runs on the schedule's clock, whoever sets it (Newsletter::repeatZone()), so
-        // the time typed for one is read there; a single send is read in the person's own. A
-        // newsletter that repeats now showed its time on the schedule's clock, and is read
-        // there when its repeat is turned off too, or the send would move by the difference.
-        $timezone = $every || $newsletter->isRepeating() ? Newsletter::zoneOf($role) : $this->scheduleTimezone($role);
-        $local = Carbon::parse($request->scheduled_at, $timezone);
-        $scheduledAtUtc = $local->copy()->setTimezone('UTC');
-
-        if ($scheduledAtUtc->lte(now())) {
-            return back()->withErrors(['scheduled_at' => __('messages.newsletter_schedule_in_past')]);
-        }
-
-        if (! $every) {
-            $newsletter->forceFill([
-                'status' => 'scheduled',
-                'scheduled_at' => $scheduledAtUtc,
-                'repeat' => null,
-            ])->save();
-
+        if (! $outcome->every) {
             return back()->with('status', __('messages.newsletter_scheduled'));
         }
 
-        if ($newsletter->ab_test_id) {
-            return back()->with('error', __('messages.newsletter_repeat_no_ab_test'));
-        }
-
-        if ($refusal = $this->repeatTooBig($role, $estimatedCount, $every)) {
-            return back()->with('error', $refusal);
-        }
-
-        // The anchor every run is counted from. Saving the dialog again with the time it shows
-        // (the NEXT run) and the same cadence keeps the one already stored: a monthly anchor on
-        // the 31st that shows Feb 28 must not become the 28th.
-        $typed = $local->format('Y-m-d H:i');
-        $stored = $newsletter->isRepeating() ? $newsletter->repeat : null;
-        $shownNext = $stored ? $newsletter->scheduled_at->copy()->setTimezone($timezone)->format('Y-m-d H:i') : null;
-        $anchor = $stored && $stored['every'] === $every && $shownNext === $typed ? $stored['at'] : $typed;
-
-        $newsletter->forceFill([
-            'status' => 'scheduled',
-            'scheduled_at' => $scheduledAtUtc,
-            'repeat' => ['every' => $every, 'at' => $anchor],
-        ])->save();
-
-        return back()->with('status', __('messages.newsletter_repeat_started_'.$every, [
-            'date' => $local->copy()->locale(app()->getLocale())->translatedFormat(get_use_24_hour_time($role) ? 'M j, Y H:i' : 'M j, Y g:i A'),
+        return back()->with('status', __('messages.newsletter_repeat_started_'.$outcome->every, [
+            'date' => $outcome->local->copy()->locale(app()->getLocale())->translatedFormat(get_use_24_hour_time($role) ? 'M j, Y H:i' : 'M j, Y g:i A'),
         ]));
     }
 
@@ -245,7 +161,7 @@ class NewsletterSendController extends Controller
         return back()->with('status', __($result->wasRepeating ? 'messages.newsletter_repeat_stopped' : 'messages.newsletter_cancelled'));
     }
 
-    public function testSend(Request $request, string $hash, NewsletterService $service)
+    public function testSend(Request $request, string $hash)
     {
         $this->authorizeAccess();
         $role = $this->getRole($request);
@@ -260,57 +176,24 @@ class NewsletterSendController extends Controller
             return back()->with($status === 200 ? 'status' : 'error', $message);
         };
 
-        if ($this->mailPaused($role)) {
-            return $answer(__('messages.mail_paused_send'), 422);
-        }
-
-        if ($this->requiresNewsletterVerification($role, 1)) {
-            return $answer(__('messages.newsletter_requires_verification', ['limit' => (int) config('usage.audience_mail_unverified_max_recipients', 50)]), 422);
-        }
-
         // Only an address the app already knows: the person's own, or the schedule's contact
-        // address. A typed address would make Send a test a way to mail anyone.
-        $to = $request->input('to') === 'schedule' ? 'schedule' : 'me';
-        $email = $to === 'schedule' ? $role->email : auth()->user()->email;
-        $name = $to === 'schedule' ? $role->name : auth()->user()->name;
+        // address. A typed address would make Send a test a way to mail anyone. The newsletter is
+        // looked up after the gates, the address and the rate limit, as before.
+        $outcome = app(TestSendNewsletter::class)->handle(new TestSendNewsletterInput(
+            newsletterId: UrlUtils::decodeId($hash),
+            role: $role,
+            user: auth()->user(),
+            toSchedule: $request->input('to') === 'schedule',
+            rateKey: 'test-newsletter-'.$role->id,
+            asksAudienceGates: true,
+            findsNewsletterFirst: false,
+        ));
 
-        if (empty($email)) {
-            return $answer(__('messages.email_required'), 422);
+        if ($outcome instanceof NewsletterRefused) {
+            return $answer($this->newsletterRefusal($outcome), $this->testRefusalStatus($outcome));
         }
 
-        $rateLimitKey = 'test-newsletter-'.$role->id;
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
-            return $answer(__('messages.please_wait').'...', 429);
-        }
-
-        $newsletter = Newsletter::where('role_id', $role->id)
-            ->where('id', UrlUtils::decodeId($hash))
-            ->firstOrFail();
-
-        // Create a temporary recipient for the test
-        $recipient = new NewsletterRecipient([
-            'newsletter_id' => $newsletter->id,
-            'user_id' => $to === 'me' ? auth()->id() : null,
-            'email' => $email,
-            'name' => $name,
-            'token' => Str::random(64),
-            'status' => 'pending',
-        ]);
-        $recipient->save();
-
-        $result = $service->sendToRecipient($newsletter, $recipient, isTest: true);
-
-        if (! $result) {
-            $recipient->delete();
-            RateLimiter::hit($rateLimitKey, 60);
-
-            return $answer(__('messages.test_email_failed'), 422);
-        }
-
-        $recipient->update(['status' => 'test']);
-        RateLimiter::hit($rateLimitKey, 60);
-
-        return $answer(__('messages.newsletter_test_sent_to', ['email' => $email]), 200);
+        return $answer(__('messages.newsletter_test_sent_to', ['email' => $outcome]), 200);
     }
 
     /**
