@@ -15,8 +15,8 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * PUT /api/schedules/{subdomain} (ApiScheduleController::update()), held as it answers before it
- * becomes a door around UpdateSchedule (docs/REFACTOR_PLAN.md S2.10): who may call it and the
+ * PUT /api/schedules/{subdomain} (ApiScheduleController::update()), a door around UpdateSchedule
+ * since S2.10 (docs/REFACTOR_PLAN.md), held as it answered before it was one: who may call it and the
  * answer each of the others gets, the twelve fields it writes, the validation it answers with
  * 422, the fields it ignores, the response it returns, and its audit entry.
  */
@@ -240,10 +240,11 @@ class ApiScheduleUpdateCharacterizationTest extends TestCase
     }
 
     /**
-     * As it is before the door: the API asks nothing of ScheduleSaveGuard, so the demo account
-     * changes its timezone and language here, which the schedule form holds for it.
+     * The demo account's timezone and language are held over the API as on the schedule form
+     * (ScheduleSaveGuard). Until the API became a door around UpdateSchedule (S2.10, 2026-11-30)
+     * it asked nothing of the guard, and the demo account changed both here.
      */
-    public function test_the_demo_account_changes_its_timezone_and_language_over_the_api(): void
+    public function test_the_demo_account_cannot_change_its_timezone_or_language_over_the_api(): void
     {
         $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
         $role = $this->createRole($demo, 'venue', ['timezone' => 'America/New_York', 'language_code' => 'en']);
@@ -251,8 +252,8 @@ class ApiScheduleUpdateCharacterizationTest extends TestCase
         $this->apiPut($demo, $role->subdomain, ['timezone' => 'Europe/Berlin', 'language_code' => 'de', 'name' => 'Demo Renamed'])->assertOk();
 
         $role = $role->fresh();
-        $this->assertSame('Europe/Berlin', $role->timezone);
-        $this->assertSame('de', $role->language_code);
-        $this->assertSame('Demo Renamed', $role->name);
+        $this->assertSame('America/New_York', $role->timezone);
+        $this->assertSame('en', $role->language_code);
+        $this->assertSame('Demo Renamed', $role->name, 'the other fields still save');
     }
 }

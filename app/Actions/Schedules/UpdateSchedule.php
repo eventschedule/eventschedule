@@ -224,7 +224,7 @@ final class UpdateSchedule
         // cleanSubdomain(), which now rewrites the demo- prefix, and rename the schedule.
         $storedSubdomain = $role->getOriginal('subdomain');
 
-        if ($input->newSubdomain !== $storedSubdomain) {
+        if ($input->newSubdomain !== null && $input->newSubdomain !== $storedSubdomain) {
             $newSubdomain = Role::cleanSubdomain($input->newSubdomain);
             if ($newSubdomain != $storedSubdomain) {
                 if (Role::subdomain($newSubdomain)->first()) {

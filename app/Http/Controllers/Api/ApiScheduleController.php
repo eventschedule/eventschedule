@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Schedules\ScheduleForm;
+use App\Actions\Schedules\UpdateSchedule;
+use App\Actions\Schedules\UpdateScheduleInput;
+use App\Actions\Schedules\UpdateScheduleRefused;
 use App\Exceptions\BillingCancellationException;
 use App\Http\Controllers\Controller;
 use App\Models\AnalyticsAppearancesDaily;
@@ -13,8 +17,12 @@ use App\Notifications\DeletedRoleNotification;
 use App\Rules\UsableTimezone;
 use App\Services\AuditService;
 use App\Services\BoostBillingService;
+use App\Services\BoostPartnerService;
+use App\Services\GoogleCalendarService;
 use App\Services\MetaAdsService;
+use App\Services\MicrosoftCalendarService;
 use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleSaveGuard;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
 use App\Utils\TimezoneUtils;
@@ -207,7 +215,7 @@ class ApiScheduleController extends Controller
         ], 201, [], JSON_PRETTY_PRINT);
     }
 
-    public function update(Request $request, $subdomain)
+    public function update(Request $request, $subdomain, UpdateSchedule $updateSchedule)
     {
         $role = auth()->user()->roles()
             ->where('subdomain', $subdomain)
@@ -252,20 +260,47 @@ class ApiScheduleController extends Controller
             ], 422);
         }
 
-        $role->fill($request->only([
-            'name', 'email', 'description', 'short_description',
-            'timezone', 'language_code', 'website', 'address1', 'city',
-            'state', 'postal_code', 'country_code',
-        ]));
-        $role->save();
+        // The schedule form's own save (docs/REFACTOR_PLAN.md S2.10), with only the fields the API
+        // accepts: ScheduleSaveGuard holds the plan, owner and demo rules for it as for the form,
+        // and the save audits itself. A refusal is answered as the API's validation is.
+        $result = $updateSchedule->handle($this->scheduleInput($role, $request));
+        if ($result instanceof UpdateScheduleRefused) {
+            return response()->json([
+                'error' => 'Validation failed',
+                'errors' => $result->errors,
+            ], 422);
+        }
 
-        AuditService::log(AuditService::SCHEDULE_UPDATE, auth()->id(), 'Role', $role->id, null, null, $role->name);
-
+        $role = $result->role;
         $role->load('groups');
 
         return response()->json([
             'data' => $role->toApiData(),
         ], 200, [], JSON_PRETTY_PRINT);
+    }
+
+    /** The fields the API accepts, and nothing it was not sent: every other part of the save is left alone. */
+    private const UPDATE_FIELDS = [
+        'name', 'email', 'description', 'short_description',
+        'timezone', 'language_code', 'website', 'address1', 'city',
+        'state', 'postal_code', 'country_code',
+    ];
+
+    /**
+     * UpdateSchedule's input for an API update, built here and not through RoleUpdateRequest: the
+     * form holds only the fields the API accepts, as sent, and every typed field keeps its default,
+     * which is "not sent" (no rename, no list, no switch). ScheduleSaveGuard runs over it first, as
+     * RoleUpdateRequest::toInput() runs it over the post.
+     */
+    private function scheduleInput(Role $role, Request $request): UpdateScheduleInput
+    {
+        $user = $request->user();
+        $isOwner = (int) $user->id === (int) $role->user_id;
+        $demoMode = is_demo_mode();
+        $form = new ScheduleForm($request->only(self::UPDATE_FIELDS));
+        ScheduleSaveGuard::apply($form, $role, $isOwner, $demoMode);
+
+        return new UpdateScheduleInput(role: $role, user: $user, isOwner: $isOwner, form: $form, demoMode: $demoMode);
     }
 
     public function destroy(Request $request, $subdomain)
@@ -310,7 +345,7 @@ class ApiScheduleController extends Controller
             try {
                 $webhookUser = $role->users()->first();
                 if ($webhookUser && $webhookUser->google_token) {
-                    $googleCalendarService = app(\App\Services\GoogleCalendarService::class);
+                    $googleCalendarService = app(GoogleCalendarService::class);
                     if ($googleCalendarService->ensureValidToken($webhookUser)) {
                         $googleCalendarService->deleteWebhook($role->google_webhook_id, $role->google_webhook_resource_id);
                     }
@@ -328,7 +363,7 @@ class ApiScheduleController extends Controller
             try {
                 $microsoftUser = $role->user;
                 if ($microsoftUser && $microsoftUser->microsoft_token) {
-                    app(\App\Services\MicrosoftCalendarService::class)
+                    app(MicrosoftCalendarService::class)
                         ->deleteSubscription($microsoftUser, $role->microsoft_webhook_id);
                 }
             } catch (\Exception $e) {
@@ -372,7 +407,7 @@ class ApiScheduleController extends Controller
             // A partner boost is stopped, never deleted at Meta and never refunded: the platform
             // holds none of its money, and its spend must stay readable for the statement.
             if ($campaign->isPartner()) {
-                \App\Services\BoostPartnerService::stopInCascade($campaign);
+                BoostPartnerService::stopInCascade($campaign);
 
                 continue;
             }

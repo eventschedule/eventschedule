@@ -58,6 +58,12 @@ final class SaveNotificationSettings
      */
     public function saveMembersOwn(UpdateScheduleInput $input, Role $role): void
     {
+        // Nothing posted, nothing written (the API sends no toggles): rewriting the same settings
+        // only bumped the team row and turned a NULL into '{}', which every reader takes alike.
+        if ($input->notificationToggles === []) {
+            return;
+        }
+
         $notificationPivot = $role->users()->where('user_id', $input->user->id)->first()?->pivot;
         $notificationSettings = json_decode($notificationPivot?->notification_settings ?? '{}', true);
         if (! is_array($notificationSettings)) {

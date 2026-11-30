@@ -132,6 +132,7 @@ final readonly class UpdateScheduleInput
         /** The logo wall's order, as posted JSON (logo_wall_order); null when empty, which is a wall nobody dragged. */
         public mixed $logoWallOrder = null,
         /** The schedule's address as posted (new_subdomain), which every page of the form posts. */
+        /** The address to rename to; null (the API sends none) is no rename. */
         public mixed $newSubdomain = null,
         /** The background gradient chosen (background_colors), as posted. */
         public mixed $backgroundColors = null,
