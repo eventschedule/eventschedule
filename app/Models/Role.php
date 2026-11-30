@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\DemoService;
@@ -2154,34 +2155,10 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleAccess($this))->isEditableBy($user);
     }
 
-    /**
-     * Push this schedule's events onto the curators its owner picked in default_curator_ids.
-     *
-     * $actingUser is the authenticated submitter, so a curator they run accepts immediately
-     * instead of queueing a request they would only have to approve themselves. Optional so
-     * an unauthenticated caller (webhooks, console) simply gets no membership credit.
-     */
+    /** See App\Actions\Schedules\AutoCurateEvent::handle(). */
     public function autoCurateEvent(Event $event, ?User $actingUser = null): void
     {
-        $curatorIds = $this->default_curator_ids;
-        if (empty($curatorIds)) {
-            return;
-        }
-
-        foreach ($curatorIds as $curatorId) {
-            $curator = Role::where('id', $curatorId)->where('is_deleted', false)->where('type', 'curator')->first();
-            if (! $curator) {
-                continue;
-            }
-
-            if ($event->roles()->where('roles.id', $curator->id)->exists()) {
-                continue;
-            }
-
-            $isAccepted = $curator->autoAcceptsEventFrom($actingUser, $this);
-
-            $event->roles()->attach($curator->id, ['is_accepted' => $isAccepted ?: null]);
-        }
+        app(AutoCurateEvent::class)->handle($this, $event, $actingUser);
     }
 
     public function getHeaderImageUrlAttribute($value)
