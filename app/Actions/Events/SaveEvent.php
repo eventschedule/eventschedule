@@ -2,9 +2,11 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
+use App\Actions\Events\Save\SyncListings;
 use App\Actions\Events\Save\SyncTicketSetup;
 use App\Actions\Events\Save\TicketSetup;
 use App\Actions\Events\Save\VenueChoice;
@@ -18,7 +20,6 @@ use App\Mail\ClaimVenue;
 use App\Models\CalendarExposure;
 use App\Models\Event;
 use App\Models\EventPart;
-use App\Models\Group;
 use App\Models\Role;
 use App\Models\SeatingPlan;
 use App\Models\Ticket;
@@ -28,7 +29,6 @@ use App\Repos\EventRepo;
 use App\Services\AuditService;
 use App\Services\CalendarArrival;
 use App\Services\CalendarExposureWatch;
-use App\Services\CuratorSourceService;
 use App\Services\EventChangeNotifier;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
@@ -43,7 +43,6 @@ use App\Utils\MoneyUtils;
 use App\Utils\SlugPatternUtils;
 use App\Utils\SlugUtils;
 use App\Utils\SponsorUtils;
-use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -73,7 +72,7 @@ final class SaveEvent
     /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
     public bool $aiImageRejected = false;
 
-    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup) {}
+    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -554,7 +553,7 @@ final class SaveEvent
             UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
         }
 
-        $roles = $this->syncSchedules($request, $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds);
+        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromRequest($request), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds);
 
         $this->saveFlyerImage($request, $event, $currentRole, $flyer);
 
@@ -1144,273 +1143,6 @@ final class SaveEvent
         }
     }
 
-    private function syncSchedules($request, Event $event, $currentRole, $user, ?Role $venue, array $roles, array $roleIds, array $reusedMemberIds): array
-    {
-        if ($venue) {
-            $roles[] = $venue;
-            $roleIds[] = $venue->id;
-        }
-
-        $selectedCurators = $request->input('curators', []);
-        $selectedCurators = array_map(function ($id) {
-            return UrlUtils::decodeId($id);
-        }, $selectedCurators);
-
-        // What the user ACTUALLY ticked, before the preservation loop below starts appending
-        // attached-but-invisible schedules to $selectedCurators. syncCuratorSources() reads this
-        // to decide whether a curator's earlier removal has been undone, and re-ticking is the
-        // only way to undo one - so it has to be the submitted tab, not the post-preservation
-        // array. Reading the mutated array meant a curator the saving user cannot even see (the
-        // normal case for a cross-user source) counted as "just re-ticked", the tombstone was
-        // skipped and the accept loop had already flipped the row back to accepted: the event
-        // reappeared on the curator's public page against their explicit removal, for good.
-        $tickedCurators = $selectedCurators;
-
-        $existingAttachedIds = ($event && $event->exists)
-            ? $event->roles()->pluck('roles.id')->toArray()
-            : [];
-
-        $availableSchedules = $user->availableEventSchedules();
-        $userVisibleIds = $availableSchedules->pluck('id')->toArray();
-
-        // Roles owned by the dedicated venue field / members section. Empty for a brand-new
-        // event; populated from the existing attachments just below.
-        $previousVenueIds = [];
-        $previousTalentIds = [];
-
-        // The schedules tab pre-checks every attached schedule (including the
-        // venue/talent on the event), but the dedicated venue field and members
-        // section may have been changed by the user without touching the tab.
-        // Treat those stale pre-checks as overridden by the dedicated sections.
-        if ($event && $event->exists) {
-            $previousVenueIds = $event->roles()
-                ->where('roles.type', 'venue')
-                ->pluck('roles.id')
-                ->toArray();
-            foreach ($previousVenueIds as $oldVenueId) {
-                if ($venue && $venue->id === $oldVenueId) {
-                    continue;
-                }
-                $selectedCurators = array_values(array_diff($selectedCurators, [$oldVenueId]));
-            }
-
-            $submittedMemberRoleIds = [];
-            foreach ((array) ($request->members ?? []) as $memberId => $member) {
-                if (! $memberId || strpos($memberId, 'new_') === 0) {
-                    continue;
-                }
-                $submittedMemberRoleIds[] = UrlUtils::decodeId($memberId);
-            }
-            $submittedMemberRoleIds = array_merge($submittedMemberRoleIds, $reusedMemberIds);
-            $previousTalentIds = $event->roles()
-                ->where('roles.type', 'talent')
-                ->pluck('roles.id')
-                ->toArray();
-            foreach ($previousTalentIds as $oldTalentId) {
-                if (in_array($oldTalentId, $submittedMemberRoleIds)) {
-                    continue;
-                }
-                $selectedCurators = array_values(array_diff($selectedCurators, [$oldTalentId]));
-            }
-        }
-
-        // Only the interactive event form submits these flags; the API and importers never do, so
-        // they fall through to the preservation below and never wipe attachments they did not
-        // manage. When the form's participants section / venue field IS submitted, a previously-
-        // attached talent/venue that is absent from this request was removed there on purpose.
-        $membersSubmitted = $request->boolean('members_submitted');
-        $venueSubmitted = $request->boolean('venue_submitted');
-
-        // Preserve attachments the user has no visibility into. Anything visible
-        // in the schedules tab is fully managed by this submission.
-        foreach ($existingAttachedIds as $attachedId) {
-            if (in_array($attachedId, $userVisibleIds)) {
-                continue;
-            }
-            if (in_array($attachedId, $roleIds)) {
-                continue;
-            }
-            if (in_array($attachedId, $selectedCurators)) {
-                continue;
-            }
-            // Talents/venue the user removed in their dedicated form section (only when that
-            // section was actually submitted) must not be resurrected here; otherwise preserve
-            // them so programmatic callers that omit the section never lose attachments they did
-            // not manage.
-            if ($membersSubmitted && in_array($attachedId, $previousTalentIds)) {
-                continue;
-            }
-            if ($venueSubmitted && in_array($attachedId, $previousVenueIds)) {
-                continue;
-            }
-            $selectedCurators[] = $attachedId;
-        }
-
-        foreach ($selectedCurators as $curatorId) {
-            $curator = Role::find($curatorId);
-            if ($curator) {
-                $roles[] = $curator;
-                $roleIds[] = $curator->id;
-            }
-        }
-
-        // "Also list on" is authoritative for the schedules it lists: one that was attached before
-        // this save, is visible to the user and is not in curators[] is detached.
-        //
-        // But not the event's own venue or participants. Those are decided by the venue field and
-        // the participants section, and the list no longer offers them: it used to, as ticked
-        // boxes, and to win - unticking the venue there took it off the event while the Event tab
-        // still showed it picked. So what those two sections posted on THIS request is exempt.
-        // Only when they were actually submitted, as everywhere else in this method.
-        $ownVenueIds = ($venueSubmitted && $venue) ? [$venue->id] : [];
-        $ownMemberIds = [];
-        if ($membersSubmitted) {
-            foreach ((array) ($request->members ?? []) as $memberId => $member) {
-                if ($memberId && strpos($memberId, 'new_') !== 0) {
-                    $ownMemberIds[] = UrlUtils::decodeId($memberId);
-                }
-            }
-            $ownMemberIds = array_merge($ownMemberIds, $reusedMemberIds);
-        }
-
-        if ($currentRole && ! empty($existingAttachedIds)) {
-            foreach ($availableSchedules as $schedule) {
-                if ($schedule->subdomain === $currentRole->subdomain) {
-                    continue;
-                }
-                if (! in_array($schedule->id, $existingAttachedIds)) {
-                    continue;
-                }
-                if (in_array($schedule->id, $selectedCurators)) {
-                    continue;
-                }
-                if (in_array($schedule->id, $ownVenueIds) || in_array($schedule->id, $ownMemberIds)) {
-                    continue;
-                }
-                $key = array_search($schedule->id, $roleIds);
-                if ($key !== false) {
-                    unset($roleIds[$key]);
-                    $roles = array_values(array_filter($roles, fn ($r) => $r->id !== $schedule->id));
-                }
-            }
-            $roleIds = array_values(array_unique($roleIds));
-        }
-
-        // The creator schedule's own pivot row is not optional. $roleIds is assembled from the
-        // form - talent members[], the venue field, curators[] - and none of those sections
-        // necessarily names the schedule that CREATED the event, so sync() below would delete its
-        // event_role row while events.creator_role_id, written once at insert (see the $isNewEvent
-        // block above), keeps pointing at it.
-        //
-        // That divergence is invisible to the owner, who reads sales through events.user_id, and
-        // total for a team member, whose only route is the event_role EXISTS in
-        // Event::scopeManagedThrough() - no is_accepted value and no plan can rescue a row that is
-        // not there. Api\ApiEventController::update() reaches it on every call: it picks
-        // $currentRole from an unordered $event->roles loop and its request whitelist never
-        // carries the creator.
-        //
-        // The loop above already protects $currentRole unconditionally for the same reason; the
-        // creator simply was never considered. Restored to $roleIds only, deliberately not to
-        // $roles: that would re-run autoAcceptsEventFrom() and could flip a deliberate decline
-        // back to accepted, and arm 1 of the scope ignores is_accepted for the creator anyway.
-        if ($event->creator_role_id && ! in_array($event->creator_role_id, $roleIds)) {
-            $creatorRole = Role::find($event->creator_role_id);
-
-            if ($creatorRole && ! $creatorRole->is_deleted) {
-                $roleIds[] = $creatorRole->id;
-            }
-        }
-
-        // sync() below detaches any curator that is visible to the saving user but absent from
-        // curators[], which for a co-owned curator happens on every programmatic save. The rows
-        // it drops are rebuilt by CuratorSourceService further down, so snapshot their
-        // is_accepted first: a false there is a removal the curator made on purpose (Uncurate,
-        // or unticking this box on an earlier save) and re-linking must not undo it.
-        $autoSourcedBefore = $event->exists
-            ? DB::table('event_role')
-                ->where('event_id', $event->id)
-                ->where('is_auto_sourced', true)
-                ->pluck('is_accepted', 'role_id')
-            : collect();
-
-        // is_accepted is not the only thing worth keeping. linkMissing() rebuilds a dropped row
-        // from five columns, so everything else on the pivot is silently reset: the curator's
-        // hand-filed sub-schedule reverts to the source's default, the paid-for translations are
-        // discarded and re-bought, and the CalDAV dedup keys are lost. Snapshot them and put them
-        // back after the relink.
-        $pivotBefore = $event->exists
-            ? DB::table('event_role')
-                ->where('event_id', $event->id)
-                ->where('is_auto_sourced', true)
-                ->get()
-                ->keyBy('role_id')
-            : collect();
-
-        $event->roles()->sync($roleIds);
-
-        $curatorGroups = $request->input('curator_groups', []);
-
-        // Only an actually-authenticated user counts as the submitter: $user falls back to
-        // $currentRole->user above for guest posts, and treating that owner as the submitter
-        // would auto-accept every guest submission onto the schedule it was sent to.
-        $actingUser = auth()->user() ? $user : null;
-
-        // Schedules the caller carried over rather than named. Api\ApiEventController::update()
-        // lists everything an event is already on, so that an update which mentions none of it
-        // does not detach it, and this loop would then ANSWER for each one: a venue or a
-        // performer that had turned the event down was accepted again by a rename. Nothing else
-        // sends the key, and all it can do is leave an answer as it is.
-        $acceptanceKeptFor = array_map('intval', (array) $request->input('acceptance_kept_for', []));
-
-        // An event a member made on ANOTHER schedule, which sells tickets or takes sign-ups, waits as
-        // a request on a schedule whose ticket preset switch binds that member: accepted at once,
-        // it was their prices on the owner's calendar, which is what the switch exists to stop.
-        $sellsOrSignsUp = $event->tickets_enabled || $event->rsvp_enabled || filled($event->registration_url);
-
-        foreach ($roles as $role) {
-            if (! in_array((int) $role->id, $acceptanceKeptFor, true) && $role->autoAcceptsEventFrom($actingUser, $currentRole)
-                && ! ($actingUser && $sellsOrSignsUp && (int) $role->id !== (int) $event->creator_role_id
-                    && TicketPresets::lockedFor($actingUser, $role))) {
-                $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
-            }
-
-            // If this is a curator and curator_groups is provided, add it to the pivot.
-            // The group has to belong to the schedule it is being filed under - both sibling
-            // writers check (EventController's guest request, RoleController::saveEventSources) -
-            // or a hand-crafted save writes another schedule's groups.id onto this pivot.
-            if ($role && $role->isCurator()) {
-                $curatorEncodedId = UrlUtils::encodeId($role->id);
-                if (isset($curatorGroups[$curatorEncodedId]) && $curatorGroups[$curatorEncodedId]) {
-                    $groupId = UrlUtils::decodeId($curatorGroups[$curatorEncodedId]);
-                    if ($this->groupBelongsToRole($groupId, $role->id)) {
-                        $event->roles()->updateExistingPivot($role->id, ['group_id' => $groupId]);
-                    }
-                }
-            }
-
-            // current_role_group_id names a sub-schedule of whichever attached role OWNS it, and
-            // that is not always the subdomain being edited: event/edit.blade.php renders the
-            // options from $effectiveRole->groups (the event's creator role) and reads the value
-            // back with getGroupIdForSubdomain($effectiveRole->subdomain). Matching on
-            // $currentRole meant that whenever the two differed - an event created under a talent
-            // and opened from a venue the user also administers - the ownership check failed and
-            // the user's choice was silently discarded. Groups are per-role, so at most one
-            // attached role can own the posted id, and writing it there is what the form reads.
-            if ($role && $request->has('current_role_group_id') && $request->current_role_group_id) {
-                $groupId = UrlUtils::decodeId($request->current_role_group_id);
-                if ($this->groupBelongsToRole($groupId, $role->id)) {
-                    $event->roles()->updateExistingPivot($role->id, ['group_id' => $groupId]);
-                }
-            }
-        }
-
-        $this->syncCuratorSources($event, $request, $currentRole, $userVisibleIds, $tickedCurators, $autoSourcedBefore);
-
-        $this->restoreAutoSourcedPivots($event, $pivotBefore);
-
-        return $roles;
-    }
-
     private function saveFlyerImage($request, Event $event, $currentRole, ?UploadedFile $flyer): void
     {
         // A flyer the caller hands over as a file of its own (the API, for a picture it fetched
@@ -1685,148 +1417,6 @@ final class SaveEvent
         // The schedules are settled now: a correction written for another language than the one
         // the event is now translated into (it moved venue) is given back to app:translate.
         $event->dropCorrectionsInAnotherLanguage();
-    }
-
-    /**
-     * Relink this event onto the curators that pull from its schedules, and preserve any
-     * removal the curator made by hand.
-     *
-     * This is the one hook CuratorSourceService needs. Everything else it covers on its own
-     * from app:sync-curator-sources; here it also repairs the rows roles()->sync() just
-     * detached, which is why it has to run after that and after the accept loop.
-     *
-     * @param  Collection  $autoSourcedBefore  role_id => is_accepted, as of before sync()
-     */
-    /**
-     * Put back the pivot columns a detach-and-relink cycle would otherwise have reset.
-     *
-     * CuratorSourceService::linkMissing() rebuilds a dropped auto-sourced row from
-     * (event_id, role_id, is_accepted, is_auto_sourced, group_id) only, so a row that was
-     * detached by sync() and re-added comes back stripped of everything else on the pivot.
-     * Only rows that came back are touched, and only columns that are now empty, so a value the
-     * relink DID carry (group_id, taken from the source's configured sub-schedule) still wins.
-     *
-     * @param  Collection  $pivotBefore  keyed by role_id
-     */
-    protected function restoreAutoSourcedPivots(Event $event, $pivotBefore): void
-    {
-        if ($pivotBefore->isEmpty()) {
-            return;
-        }
-
-        $columns = [
-            // group_id first, because it is the one a user actually chose. linkMissing() rebuilds
-            // the row with rs.group_id - the SOURCE's configured sub-schedule, usually null - so
-            // without this the curator's per-event filing silently reverts on any save that does
-            // not carry curators[]. The null-check below is what keeps a genuinely configured
-            // rs.group_id winning over a stale snapshot.
-            'group_id',
-            'name_translated',
-            'description_translated',
-            'description_html_translated',
-            'short_description_translated',
-            'google_event_id',
-            'caldav_event_uid',
-            'caldav_event_etag',
-        ];
-
-        $rows = DB::table('event_role')
-            ->where('event_id', $event->id)
-            ->whereIn('role_id', $pivotBefore->keys()->all())
-            // Only the auto-sourced rows. A row that came back HAND-CURATED (ticked in the
-            // schedules tab, so sync() re-attached it with is_auto_sourced = 0) is a different
-            // row conceptually, and grafting the old auto-sourced values onto it is not what
-            // this method is for.
-            ->where('is_auto_sourced', true)
-            ->get();
-
-        foreach ($rows as $row) {
-            $before = $pivotBefore->get($row->role_id);
-
-            if (! $before) {
-                continue;
-            }
-
-            $restore = [];
-
-            foreach ($columns as $column) {
-                if (property_exists($before, $column) && $before->{$column} !== null && $row->{$column} === null) {
-                    $restore[$column] = $before->{$column};
-                }
-            }
-
-            if ($restore) {
-                DB::table('event_role')->where('id', $row->id)->update($restore);
-            }
-        }
-    }
-
-    /** A sub-schedule may only be used by the schedule that owns it. */
-    protected function groupBelongsToRole($groupId, int $roleId): bool
-    {
-        return $groupId && Group::where('id', $groupId)->where('role_id', $roleId)->exists();
-    }
-
-    protected function syncCuratorSources(Event $event, $request, ?Role $currentRole, array $userVisibleIds, array $tickedCurators, $autoSourcedBefore): void
-    {
-        app(CuratorSourceService::class)->syncEvent($event);
-
-        $tombstoned = [];
-
-        // A removal made on an earlier request. Restore it however this one arrived: without
-        // this a plain API update - which sends no curators[] at all - detaches the curator,
-        // syncEvent() relinks it accepted, and a removal from days ago quietly reverses.
-        //
-        // Unless the user has just ticked that curator back on, which is the only way to undo a
-        // removal. Read from the submitted tab, so a request that never rendered it (the API,
-        // importers, calendar sync) cannot clear a removal by omission.
-        $reTicked = $request->boolean('curators_submitted') ? $tickedCurators : [];
-
-        foreach ($autoSourcedBefore as $roleId => $wasAccepted) {
-            if ($wasAccepted !== null && ! $wasAccepted && ! in_array((int) $roleId, $reTicked)) {
-                $tombstoned[] = (int) $roleId;
-            }
-        }
-
-        // A removal made on this request. The schedules tab is only authoritative when it was
-        // actually rendered, so without the marker (the API, importers, calendar sync) an absent
-        // curators[] means "not managed here" rather than "unticked". Read the relinked rows back
-        // rather than the pre-save snapshot, so a hand-curated row the source has now adopted is
-        // caught too.
-        if ($request->boolean('curators_submitted')) {
-            // The schedule being edited is deliberately left out of that tab
-            // (event/edit.blade.php filters it from $schedules), so it is absent from
-            // curators[] on every save and must never be read as an untick - otherwise
-            // saving a sourced event from the curator's own form drops it off that
-            // curator. Same guard the detach loop above uses.
-            $unticked = array_values(array_diff(
-                $userVisibleIds,
-                $tickedCurators,
-                array_filter([$currentRole?->id])
-            ));
-
-            if ($unticked) {
-                $tombstoned = array_merge($tombstoned, DB::table('event_role')
-                    ->where('event_id', $event->id)
-                    ->whereIn('role_id', $unticked)
-                    ->where('is_auto_sourced', true)
-                    ->pluck('role_id')
-                    ->map(fn ($id) => (int) $id)
-                    ->all());
-            }
-        }
-
-        $tombstoned = array_unique($tombstoned);
-
-        if (! $tombstoned) {
-            return;
-        }
-
-        DB::table('event_role')
-            ->where('event_id', $event->id)
-            ->whereIn('role_id', $tombstoned)
-            ->where('is_auto_sourced', true)
-            ->update(['is_accepted' => false]);
     }
 
     /**

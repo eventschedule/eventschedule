@@ -2,6 +2,7 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\TicketSetup;
 use App\Actions\Events\Save\VenueChoice;
@@ -28,5 +29,6 @@ final readonly class SaveEventInput
         public ?VenueChoice $venue = null,
         public ?ParticipantsChoice $participants = null,
         public ?TicketSetup $tickets = null,
+        public ?ListingChoice $listing = null,
     ) {}
 }
