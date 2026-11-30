@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
@@ -711,9 +713,7 @@ class ImportCuratorEvents extends Command
                 return User::find($curator->user_id);
             });
 
-            // Use the EventRepo to save the event
-            $eventRepo = app(\App\Repos\EventRepo::class);
-            $event = $eventRepo->saveEvent($curator, $request);
+            $event = app(SaveEvent::class)->handle(new SaveEventInput($curator, $request))->event;
 
             if ($imageData && $imageUrl) {
                 // Use the already-downloaded image data
