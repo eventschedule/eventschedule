@@ -19,6 +19,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveImportLists;
 use App\Actions\Schedules\UpdateSchedule\SaveLinks;
 use App\Actions\Schedules\UpdateSchedule\SaveLogoWallOrder;
+use App\Actions\Schedules\UpdateSchedule\SaveMailSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveSponsors;
 use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
@@ -79,6 +80,7 @@ final class UpdateSchedule
         private readonly SaveImportLists $importLists,
         private readonly SaveCuratorChoices $curatorChoices,
         private readonly VerifyPhone $phone,
+        private readonly SaveMailSettings $mailSettings,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -157,28 +159,7 @@ final class UpdateSchedule
 
         $this->phone->handle($input, $role);
 
-        // Handle email settings
-        if ($input->emailSettings !== null) {
-            $submittedSettings = $input->emailSettings;
-
-            // If password is all bullets, use the old value
-            if (isset($submittedSettings['password'])) {
-                $passwordValue = trim($submittedSettings['password']);
-                if ($passwordValue === '••••••••••' || $passwordValue === str_repeat('•', 10)) {
-                    // Use existing password instead
-                    if (isset($existingSettings['password'])) {
-                        $submittedSettings['password'] = $existingSettings['password'];
-                    } else {
-                        // No existing password, remove it
-                        unset($submittedSettings['password']);
-                    }
-                }
-            }
-
-            // Merge with existing settings to preserve values not being updated
-            $emailSettings = array_merge($existingSettings, $submittedSettings);
-            $role->setEmailSettings($emailSettings);
-        }
+        $this->mailSettings->handle($input, $role, $existingSettings);
 
         array_push($this->notices, ...$this->normaliseCategories->handle($input, $role, $eventCategoriesSubmitted, $oldEventCategories));
 
