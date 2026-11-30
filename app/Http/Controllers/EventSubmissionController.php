@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\SubmitBookingRequest;
 use App\Actions\Events\SubmitBookingRequestInput;
 use App\Actions\Events\SubmitEventRequest;
@@ -562,7 +563,7 @@ class EventSubmissionController extends Controller
         return new SubmitEventRequestInput(
             role: $role,
             submitter: $submitter,
-            eventFields: $request,
+            eventFields: EventFields::fromRequest($request),
             selectedTalentId: $request->filled('selected_talent_id') ? $request->selected_talent_id : null,
             scheduleName: $request->input('schedule_name'),
             curatorGroupId: $request->filled('curator_group_id') ? $request->curator_group_id : null,

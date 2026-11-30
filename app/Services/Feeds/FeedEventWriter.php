@@ -131,7 +131,7 @@ class FeedEventWriter
         Auth::setUser($owner);
 
         try {
-            $event = $this->saveEvent->handle(new SaveEventInput(
+            $event = $this->saveEvent->handle(SaveEventInput::fromRequest(
                 $role, $request, null, true, $role->captureTimezone(),
                 importSource: Event::IMPORT_FEED,
                 importBatch: $batch,

@@ -8,7 +8,7 @@ namespace App\Actions\Events\Save;
  * by ApplyRecurrence.
  *
  * It answers what the handed request answered for these keys: the magic read, input() with its
- * default, and has(). fromRequest() takes each answer from that request.
+ * default, and has(). fromFields() takes each answer from the fields it was handed (Save\EventFields).
  */
 final readonly class RecurrenceChoice
 {
@@ -29,17 +29,17 @@ final readonly class RecurrenceChoice
         private array $present,
     ) {}
 
-    public static function fromRequest($request): self
+    public static function fromFields(EventFields $fields): self
     {
         $absent = new \stdClass;
         $reads = $sent = $present = [];
         foreach (self::KEYS as $key) {
-            $reads[$key] = $request->{$key};
-            $value = $request->input($key, $absent);
+            $reads[$key] = $fields->{$key};
+            $value = $fields->input($key, $absent);
             if ($value !== $absent) {
                 $sent[$key] = $value;
             }
-            $present[$key] = $request->has($key);
+            $present[$key] = $fields->has($key);
         }
 
         return new self($reads, $sent, $present);

@@ -9,8 +9,8 @@ namespace App\Actions\Events\Save;
  *
  * It answers the questions the request answered, for these keys only, and answers them the way
  * the request did: a property per key (the request's own magic read), has() (the key was sent at
- * all), filled() (sent and not blank) and boolean(). fromRequest() takes each answer from the
- * request itself, so a door that builds it from a request changes nothing.
+ * all), filled() (sent and not blank) and boolean(). fromFields() takes each answer from the
+ * fields themselves (Save\EventFields, which answer as the request did), so building it changes nothing.
  */
 final readonly class VenueChoice
 {
@@ -45,17 +45,17 @@ final readonly class VenueChoice
         private array $flags = [],
     ) {}
 
-    public static function fromRequest($request): self
+    public static function fromFields(EventFields $fields): self
     {
         $values = [];
         $sent = [];
         $filledIn = [];
         $flags = [];
         foreach (self::KEYS as $key) {
-            $values[$key] = $request->{$key};
-            $sent[$key] = $request->has($key);
-            $filledIn[$key] = $request->filled($key);
-            $flags[$key] = $request->boolean($key);
+            $values[$key] = $fields->{$key};
+            $sent[$key] = $fields->has($key);
+            $filledIn[$key] = $fields->filled($key);
+            $flags[$key] = $fields->boolean($key);
         }
 
         return new self(

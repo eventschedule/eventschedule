@@ -89,6 +89,6 @@ class EventCreateRequest extends FormRequest
      */
     public function toInput(Role $role): SaveEventInput
     {
-        return new SaveEventInput($role, $this, null, true, $role->captureTimezone());
+        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone());
     }
 }

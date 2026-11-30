@@ -281,7 +281,7 @@ class EventbriteController extends Controller
                 return auth()->user();
             });
 
-            $event = $this->saveEvent->handle(new SaveEventInput(
+            $event = $this->saveEvent->handle(SaveEventInput::fromRequest(
                 $role, $eventRequest, null, false,
                 importSource: Event::IMPORT_EVENTBRITE,
                 importBatch: ImportRun::batch($role),
