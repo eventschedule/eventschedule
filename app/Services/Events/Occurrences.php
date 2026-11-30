@@ -577,7 +577,7 @@ final class Occurrences
      * Bounded by a horizon measured from TODAY, not from the day shown, and that bound is
      * load-bearing twice over. Every one of these is a real page, so three links on each dated
      * page, each to a later date, is a chain a crawler follows for ever: that space is what once
-     * cost the site some 164k "crawled, not indexed" addresses (see RoleController::viewGuest()).
+     * cost the site some 164k "crawled, not indexed" addresses (see RoleGuestController::viewGuest()).
      * With the horizon the page of a far-off date links nothing, and the chain ends where the
      * schedule's own list does. And the scan stops there, so a series that has run its course
      * ("after N events", which counts from the series' start on every pattern day) is not

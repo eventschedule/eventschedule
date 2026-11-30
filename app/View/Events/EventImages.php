@@ -193,7 +193,7 @@ final class EventImages
     /**
      * The image fields of a calendar card's payload, one definition for the three builders that
      * serialize an event for the Vue calendar (CalendarDataTrait::calendarEventToVueArray(),
-     * RoleController::eventToVueArray() for past events, and the ?graphic=1 builder in
+     * RoleCalendarController::eventToVueArray() for past events, and the ?graphic=1 builder in
      * role/partials/calendar.blade.php) - which is how the list, the agenda and the popups came
      * to request originals while every other card used derivatives.
      *

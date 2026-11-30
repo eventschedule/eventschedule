@@ -213,7 +213,7 @@ final class EventUrls
 
     /**
      * Whether $role, one of this event's roles, renders the event on its own host: the three
-     * things RoleController::viewGuest() and GuestEventLookup::getEvent() check before answering 200.
+     * things RoleGuestController::viewGuest() and GuestEventLookup::getEvent() check before answering 200.
      * Needs the pivot, so only for a role that came through the roles relation.
      */
     private static function servesGuestPage(Role $role): bool

@@ -11,7 +11,7 @@ use App\Utils\UrlUtils;
  * schedule the page is shown on, when that address can only open THIS event, and otherwise the
  * page's own address (null here, and the button shares location.href as it always has).
  *
- * A bare /{slug} is not looked up by id. RoleController::viewGuest() reads it, in order, as a
+ * A bare /{slug} is not looked up by id. RoleGuestController::viewGuest() reads it, in order, as a
  * social link's short URL, a sub-schedule, and then GuestEventLookup::getEvent(), which tries the slug as
  * an encoded id, as another schedule's subdomain (an event both schedules are on), and only then
  * as an event slug, "the next one" among the schedule's events with that slug, because
