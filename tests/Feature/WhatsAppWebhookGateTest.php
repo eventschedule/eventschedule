@@ -6,6 +6,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Services\UsageTrackingService;
+use App\Utils\GeminiUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
@@ -128,6 +130,37 @@ class WhatsAppWebhookGateTest extends TestCase
 
         $this->assertReplied(__('messages.whatsapp_parse_failed'));
         $this->assertNotReplied(__('messages.whatsapp_requires_enterprise'));
+    }
+
+    public function test_a_parsed_message_is_saved_as_an_event_with_its_new_performer_unfollowed(): void
+    {
+        // The model's answer, stood in for: parseEvent() posts to the provider over raw curl.
+        config(['services.google.gemini_key' => 'test-key']);
+        GeminiUtils::fakeResponses(fn () => [[
+            'event_name' => 'Jazz Night',
+            'event_date_time' => '2027-10-22 20:00',
+            'event_duration' => 2,
+            'category_id' => array_key_first(config('app.event_categories')),
+            'performers' => [['name' => 'Brand New Quartet']],
+        ]]);
+
+        try {
+            $role = $this->senderSchedule();
+            $owner = $role->user;
+
+            $this->sendWhatsApp(self::MESSAGE)->assertOk();
+        } finally {
+            GeminiUtils::fakeResponses(null);
+        }
+
+        $event = Event::where('name', 'Jazz Night')->sole();
+        $this->assertTrue($event->roles()->where('roles.id', $role->id)->exists());
+        $act = Role::where('type', 'talent')->where('name', 'Brand New Quartet')->sole();
+        $this->assertTrue($event->roles()->where('roles.id', $act->id)->exists());
+        // A message makes no follower of the schedules it names (the save's followNewRoles = false).
+        $this->assertFalse($owner->roles()->where('roles.id', $act->id)->exists());
+        $this->assertReplied(__('messages.whatsapp_event_created', ['name' => 'Jazz Night', 'url' => $event->getGuestUrl($role->subdomain)])
+            ."\n".Carbon::parse($event->starts_at)->setTimezone($role->timezone)->format('M j, Y g:ia'));
     }
 
     /**

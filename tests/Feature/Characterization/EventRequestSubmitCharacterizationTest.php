@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
@@ -209,8 +208,8 @@ class EventRequestSubmitCharacterizationTest extends TestCase
         $curator = $this->curator();
         $user = $this->createOwner();
         $this->createRole($user, 'talent');
-        $this->mock(EventRepo::class, fn ($mock) => $mock->shouldReceive('saveEvent')
-            ->andThrow(new QueryException('mysql', 'insert into events', [], new \Exception('refused'))));
+        // The database refuses the event row, whichever way the save writes it.
+        Event::creating(fn () => throw new QueryException('mysql', 'insert into events', [], new \Exception('refused')));
 
         $this->actingAs($user)->submit($curator)
             ->assertStatus(500)
