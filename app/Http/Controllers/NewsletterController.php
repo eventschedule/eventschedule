@@ -7,14 +7,12 @@ use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Actions\Newsletters\SaveNewsletter;
 use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Models\Newsletter;
-use App\Models\NewsletterClick;
-use App\Models\NewsletterRecipient;
-use App\Models\NewsletterSegment;
-use App\Models\NewsletterTemplate;
-use App\Models\NewsletterUnsubscribe;
 use App\Services\NewsletterService;
 use App\Utils\NewsletterBuilderRoutes;
 use App\Utils\UrlUtils;
+use App\View\Newsletters\BuilderPage;
+use App\View\Newsletters\SendingProgress;
+use App\View\Newsletters\StatsPage;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\AbstractPaginator;
 
@@ -24,28 +22,10 @@ class NewsletterController extends Controller
     use Traits\SanitizesNewsletterContent;
     use Traits\ScopesNewsletterToSchedule;
 
-    /**
-     * How far each newsletter that is going out has got: [id => ['done' => n, 'total' => n]], from
-     * its recipients (a test send is not one of them). One query for a whole list.
-     */
+    /** How far each newsletter that is going out has got (SendingProgress). */
     protected function sendingProgress($newsletters): array
     {
-        $ids = collect($newsletters)->filter(fn ($newsletter) => $newsletter->status === 'sending')->pluck('id')->all();
-        if (! $ids) {
-            return [];
-        }
-
-        $progress = [];
-        NewsletterRecipient::whereIn('newsletter_id', $ids)
-            ->where('status', '!=', 'test')
-            ->selectRaw('newsletter_id, COUNT(*) as total, SUM(status IN (\'sent\', \'failed\')) as done')
-            ->groupBy('newsletter_id')
-            ->get()
-            ->each(function ($row) use (&$progress) {
-                $progress[$row->newsletter_id] = ['done' => (int) $row->done, 'total' => (int) $row->total];
-            });
-
-        return $progress;
+        return SendingProgress::of($newsletters);
     }
 
     public function index(Request $request)
@@ -159,46 +139,7 @@ class NewsletterController extends Controller
         $this->authorizeAccess();
         $role = $this->getRole($request);
 
-        $segments = NewsletterSegment::where('role_id', $role->id)->get();
-        foreach ($segments as $segment) {
-            $segment->recipient_count = $segment->recipientCount();
-        }
-        $events = app(NewsletterService::class)->eventChoices($role);
-
-        $defaultBlocks = Newsletter::defaultBlocks($role);
-
-        $lastNewsletter = Newsletter::where('role_id', $role->id)
-            ->where('status', '!=', 'cancelled')
-            ->orderBy('created_at', 'desc')
-            ->first();
-
-        $defaultTemplate = $lastNewsletter ? $lastNewsletter->template : 'modern';
-        $defaultStyleSettings = $lastNewsletter
-            ? Newsletter::movedToCurrentPreset($lastNewsletter->template, Newsletter::designSettings($lastNewsletter->style_settings), $role)
-            : Newsletter::defaultStyleSettingsForRole($role);
-        $defaultSegmentIds = $lastNewsletter ? ($lastNewsletter->segment_ids ?? []) : [];
-
-        // Load saved templates for the template picker
-        $savedTemplates = NewsletterTemplate::where('role_id', $role->id)
-            ->where('is_system', false)
-            ->orderBy('name')
-            ->get();
-        // If a template_id is provided, use that template's design
-        if ($request->has('template_id')) {
-            $decoded = UrlUtils::decodeId($request->template_id);
-            if ($decoded) {
-                $fromTemplate = NewsletterTemplate::where('role_id', $role->id)
-                    ->where('id', $decoded)
-                    ->first();
-                if ($fromTemplate) {
-                    $defaultBlocks = ! empty($fromTemplate->blocks) ? $fromTemplate->blocks : $defaultBlocks;
-                    $defaultTemplate = $fromTemplate->template ?? 'modern';
-                    $defaultStyleSettings = Newsletter::designSettings($fromTemplate->style_settings) ?? $defaultStyleSettings;
-                }
-            }
-        }
-
-        return view('newsletter.create', compact('role', 'segments', 'events', 'defaultBlocks', 'defaultTemplate', 'defaultStyleSettings', 'defaultSegmentIds', 'savedTemplates'));
+        return view('newsletter.create', (new BuilderPage)->forNewSchedule($role, $request->has('template_id') ? $request->template_id : null));
     }
 
     public function store(Request $request)
@@ -256,13 +197,7 @@ class NewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $segments = NewsletterSegment::where('role_id', $role->id)->get();
-        foreach ($segments as $segment) {
-            $segment->recipient_count = $segment->recipientCount();
-        }
-        $events = app(NewsletterService::class)->eventChoices($role);
-
-        return view('newsletter.edit', compact('role', 'newsletter', 'segments', 'events'));
+        return view('newsletter.edit', (new BuilderPage)->forOpenSchedule($role, $newsletter));
     }
 
     public function update(Request $request, string $hash)
@@ -421,67 +356,7 @@ class NewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $sortBy = $request->get('sort_by', 'opened_at');
-        $sortDir = strtolower($request->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $allowedSortColumns = ['name', 'email', 'status', 'opened_at', 'clicked_at'];
-        if (! in_array($sortBy, $allowedSortColumns)) {
-            $sortBy = 'opened_at';
-        }
-
-        $recipients = $newsletter->recipients()
-            ->where('status', '!=', 'test')
-            ->orderBy($sortBy, $sortDir)
-            ->paginate(50)
-            ->withQueryString();
-
-        // Top clicked links
-        $topLinks = NewsletterClick::whereHas('recipient', function ($q) use ($newsletter) {
-            $q->where('newsletter_id', $newsletter->id)->where('status', '!=', 'test');
-        })
-            ->selectRaw('url, COUNT(*) as click_count')
-            ->groupBy('url')
-            ->orderByDesc('click_count')
-            ->limit(10)
-            ->get();
-
-        // Open timeline data (group by hour for first 48h, then by day)
-        $openTimeline = $newsletter->recipients()
-            ->where('status', '!=', 'test')
-            ->whereNotNull('opened_at')
-            ->selectRaw('DATE(opened_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        // Click timeline data
-        $clickTimeline = NewsletterClick::whereHas('recipient', function ($q) use ($newsletter) {
-            $q->where('newsletter_id', $newsletter->id)->where('status', '!=', 'test');
-        })
-            ->selectRaw('DATE(clicked_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        // A/B test comparison
-        $abTest = $newsletter->abTest;
-
-        // How far a send has got, while it is going out, and who left the list from this one.
-        $progress = $this->sendingProgress(collect([$newsletter]))[$newsletter->id] ?? null;
-        $unsubscribeCount = NewsletterUnsubscribe::where('newsletter_id', $newsletter->id)->count();
-
-        return view('newsletter.stats', compact(
-            'role',
-            'newsletter',
-            'recipients',
-            'topLinks',
-            'openTimeline',
-            'clickTimeline',
-            'abTest',
-            'sortBy',
-            'sortDir',
-            'progress',
-            'unsubscribeCount'
-        ));
+        return view('newsletter.stats', (new StatsPage)->forSchedule($role, $newsletter, $request->get('sort_by', 'opened_at'), $request->get('sort_dir', 'desc')));
     }
 
     public function getEvents(Request $request)

@@ -7,6 +7,7 @@ use App\Models\NewsletterSegment;
 use App\Models\NewsletterSegmentUser;
 use App\Models\User;
 use App\Utils\UrlUtils;
+use App\View\Newsletters\SegmentEditPage;
 use Illuminate\Http\Request;
 
 /**
@@ -93,16 +94,7 @@ class AdminNewsletterSegmentController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        if ($segment->type === 'manual') {
-            $subscribers = $segment->segmentUsers()->orderBy('created_at', 'desc')->paginate(50);
-            $recipientCount = $segment->segmentUsers()->count();
-        } else {
-            $recipients = $segment->resolveRecipients();
-            $recipientCount = $recipients->unique('email')->count();
-            $subscribers = $recipients->take(50);
-        }
-
-        return view('admin.newsletters.segment-edit', compact('segment', 'subscribers', 'recipientCount'));
+        return view('admin.newsletters.segment-edit', (new SegmentEditPage)->forPlatform($segment));
     }
 
     public function storeSegmentUser(Request $request, string $hash)

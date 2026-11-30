@@ -7,13 +7,12 @@ use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Actions\Newsletters\CloneNewsletter;
 use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Models\Newsletter;
-use App\Models\NewsletterSegment;
-use App\Models\NewsletterTemplate;
 use App\Services\NewsletterService;
 use App\Utils\NewsletterBuilderRoutes;
 use App\Utils\UrlUtils;
+use App\View\Newsletters\BuilderPage;
+use App\View\Newsletters\StatsPage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class AdminNewsletterController extends Controller
 {
@@ -31,62 +30,7 @@ class AdminNewsletterController extends Controller
 
     public function create(Request $request)
     {
-        $segments = NewsletterSegment::whereNull('role_id')->get();
-        foreach ($segments as $segment) {
-            $segment->recipient_count = $segment->recipientCount();
-        }
-
-        $defaultBlocks = [
-            [
-                'id' => Str::uuid()->toString(),
-                'type' => 'heading',
-                'data' => ['text' => '', 'level' => 'h1', 'align' => 'center'],
-            ],
-            [
-                'id' => Str::uuid()->toString(),
-                'type' => 'text',
-                'data' => ['content' => ''],
-            ],
-            [
-                'id' => Str::uuid()->toString(),
-                'type' => 'text',
-                'data' => ['content' => ''],
-            ],
-        ];
-
-        $lastNewsletter = Newsletter::admin()
-            ->where('status', '!=', 'cancelled')
-            ->orderBy('created_at', 'desc')
-            ->first();
-
-        $defaultTemplate = $lastNewsletter ? $lastNewsletter->template : 'modern';
-        $defaultStyleSettings = $lastNewsletter
-            ? Newsletter::movedToCurrentPreset($lastNewsletter->template, Newsletter::designSettings($lastNewsletter->style_settings))
-            : Newsletter::templateDefaults('modern');
-        $defaultSegmentIds = $lastNewsletter ? ($lastNewsletter->segment_ids ?? []) : [];
-
-        // Load saved templates for the template picker
-        $savedTemplates = NewsletterTemplate::whereNull('role_id')
-            ->where('is_system', false)
-            ->orderBy('name')
-            ->get();
-
-        // If a template_id is provided, use that template's design
-        if ($request->has('template_id')) {
-            $decoded = UrlUtils::decodeId($request->template_id);
-            if ($decoded) {
-                $fromTemplate = NewsletterTemplate::whereNull('role_id')
-                    ->where('id', $decoded)
-                    ->first();
-                if ($fromTemplate) {
-                    $defaultBlocks = ! empty($fromTemplate->blocks) ? $fromTemplate->blocks : $defaultBlocks;
-                    $defaultTemplate = $fromTemplate->template ?? 'modern';
-                    $defaultStyleSettings = Newsletter::designSettings($fromTemplate->style_settings) ?? $defaultStyleSettings;
-                }
-            }
-        }
-
-        return view('admin.newsletters.create', compact('segments', 'defaultBlocks', 'defaultTemplate', 'defaultStyleSettings', 'defaultSegmentIds', 'savedTemplates'));
+        return view('admin.newsletters.create', (new BuilderPage)->forNewPlatform($request->has('template_id') ? $request->template_id : null));
     }
 
     public function store(Request $request)
@@ -136,12 +80,7 @@ class AdminNewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $segments = NewsletterSegment::whereNull('role_id')->get();
-        foreach ($segments as $segment) {
-            $segment->recipient_count = $segment->recipientCount();
-        }
-
-        return view('admin.newsletters.edit', compact('newsletter', 'segments'));
+        return view('admin.newsletters.edit', (new BuilderPage)->forOpenPlatform($newsletter));
     }
 
     public function update(Request $request, string $hash)
@@ -261,43 +200,7 @@ class AdminNewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $recipients = $newsletter->recipients()
-            ->where('status', '!=', 'test')
-            ->orderBy('opened_at', 'desc')
-            ->paginate(50);
-
-        $topLinks = \App\Models\NewsletterClick::whereHas('recipient', function ($q) use ($newsletter) {
-            $q->where('newsletter_id', $newsletter->id)->where('status', '!=', 'test');
-        })
-            ->selectRaw('url, COUNT(*) as click_count')
-            ->groupBy('url')
-            ->orderByDesc('click_count')
-            ->limit(10)
-            ->get();
-
-        $openTimeline = $newsletter->recipients()
-            ->where('status', '!=', 'test')
-            ->whereNotNull('opened_at')
-            ->selectRaw('DATE(opened_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        $clickTimeline = \App\Models\NewsletterClick::whereHas('recipient', function ($q) use ($newsletter) {
-            $q->where('newsletter_id', $newsletter->id)->where('status', '!=', 'test');
-        })
-            ->selectRaw('DATE(clicked_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        return view('admin.newsletters.stats', compact(
-            'newsletter',
-            'recipients',
-            'topLinks',
-            'openTimeline',
-            'clickTimeline'
-        ));
+        return view('admin.newsletters.stats', (new StatsPage)->forPlatform($newsletter));
     }
 
     public function uploadImage(Request $request)

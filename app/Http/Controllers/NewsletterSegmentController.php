@@ -7,6 +7,7 @@ use App\Models\NewsletterSegment;
 use App\Models\NewsletterSegmentUser;
 use App\Models\User;
 use App\Utils\UrlUtils;
+use App\View\Newsletters\SegmentEditPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -184,73 +185,7 @@ class NewsletterSegmentController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $recipientCount = $segment->recipientCount();
-
-        $sortBy = 'created_at';
-        $sortDir = 'desc';
-
-        if ($segment->type === 'manual') {
-            $sortBy = $request->get('sort_by', 'created_at');
-            $sortDir = strtolower($request->get('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-            $allowedSortColumns = ['name', 'email', 'created_at'];
-            if (! in_array($sortBy, $allowedSortColumns)) {
-                $sortBy = 'created_at';
-            }
-
-            $subscribers = $segment->segmentUsers()
-                ->orderBy($sortBy, $sortDir)
-                ->paginate(50)
-                ->withQueryString();
-        } else {
-            $subscribers = $segment->resolveRecipients()->take(50);
-        }
-
-        // The choices for the one filter this type has, so it can be changed here: before, a
-        // segment of the wrong event had to be deleted and made again.
-        $filterEvents = [];
-        if (in_array($segment->type, ['ticket_buyers', 'waitlist'], true)) {
-            $filterEvents = $role->events()
-                ->with('creatorRole')
-                ->where('event_role.is_accepted', true)
-                ->where('is_draft', false)
-                ->where('name', '!=', '')
-                ->whereNotNull('name')
-                ->orderBy('starts_at', 'desc')
-                ->get()
-                ->map(fn ($event) => [
-                    'id' => $event->id,
-                    'hash' => UrlUtils::encodeId($event->id),
-                    'name' => $event->translatedName(),
-                    'date' => $event->starts_at ? $event->getShortDateRangeDisplay('M j, Y') : null,
-                ])
-                ->all();
-
-            // The event the segment is narrowed to stays a choice even when it is no longer one of
-            // the list's (a draft now, or turned down): otherwise the select would open on "All
-            // events", and saving a new name would widen the segment to every buyer.
-            $currentEventId = (int) ($segment->filter_criteria['event_id'] ?? 0);
-            if ($currentEventId && ! collect($filterEvents)->contains('id', $currentEventId)) {
-                $current = $role->events()->where('events.id', $currentEventId)->first();
-                array_unshift($filterEvents, [
-                    'id' => $currentEventId,
-                    'hash' => UrlUtils::encodeId($currentEventId),
-                    'name' => $current?->translatedName() ?: '#'.UrlUtils::encodeId($currentEventId),
-                    'date' => $current?->starts_at ? $current->getShortDateRangeDisplay('M j, Y') : null,
-                ]);
-            }
-        }
-        $groups = $segment->type === 'group' ? $role->groups()->orderBy('name')->get() : collect();
-
-        return view('newsletter.segment-edit', [
-            'role' => $role,
-            'segment' => $segment,
-            'subscribers' => $subscribers,
-            'recipientCount' => $recipientCount,
-            'sortBy' => $sortBy,
-            'sortDir' => $sortDir,
-            'filterEvents' => $filterEvents,
-            'groups' => $groups,
-        ]);
+        return view('newsletter.segment-edit', (new SegmentEditPage)->forSchedule($role, $segment, $request->get('sort_by', 'created_at'), $request->get('sort_dir', 'desc')));
     }
 
     public function storeSegmentUser(Request $request, string $hash)
