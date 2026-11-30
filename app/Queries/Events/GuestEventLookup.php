@@ -117,12 +117,13 @@ class GuestEventLookup
         // Use explicit event ID if provided, otherwise try to decode from slug
         $lookupEventId = $eventId ?: UrlUtils::decodeId($slug);
 
-        // Parse dates with timezone context - local timezone first, then UTC as fallback
+        // The date is a day in the schedule's own timezone. There used to be a second try on the
+        // same day read in UTC after each dated rung; it could never run (both were parsed from one
+        // Y-m-d string, so their days always matched) and went on 2026-11-30.
         $roleTimezone = $subdomainRole?->timezone ?? config('app.timezone');
         // A real calendar date, not just the shape of one: Carbon::parse() throws on 2026-13-45.
         $validDate = Event::isOccurrenceDate($date);
         $eventDateLocal = $validDate ? Carbon::parse($date, $roleTimezone) : null;
-        $eventDateUtc = $validDate ? Carbon::parse($date, 'UTC') : null;
 
         if ($subdomainRole && $lookupEventId) {
             $event = Event::with(['roles', 'parts.approvedVideos.user', 'parts.approvedComments.user', 'parts.approvedPhotos.user', 'tickets', 'addons', 'user', 'approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')])
@@ -141,14 +142,8 @@ class GuestEventLookup
 
         // Find events attached to both roles (handles all combinations: venue+talent, curator+venue, curator+talent, etc.)
         if ($subdomainRole && $slugRole && $slugRole->isClaimed()) {
-            // Try local timezone interpretation first
             if ($eventDateLocal) {
                 $event = $this->findEventForBothRoles($subdomainRole, $slugRole, $eventDateLocal);
-            }
-
-            // Fallback to UTC interpretation if local didn't find anything
-            if (! $event && $eventDateUtc && $eventDateLocal->format('Y-m-d') !== $eventDateUtc->format('Y-m-d')) {
-                $event = $this->findEventForBothRoles($subdomainRole, $slugRole, $eventDateUtc);
             }
 
             // No date provided - find most recent/upcoming
@@ -183,14 +178,9 @@ class GuestEventLookup
             }
         }
 
-        // Try slug-based search with local timezone first
+        // Slug-based search
         if ($eventDateLocal) {
             $event = $this->findEventBySlug($subdomain, $slug, $eventDateLocal);
-
-            // Fallback to UTC interpretation if local didn't find anything
-            if (! $event && $eventDateLocal->format('Y-m-d') !== $eventDateUtc->format('Y-m-d')) {
-                $event = $this->findEventBySlug($subdomain, $slug, $eventDateUtc);
-            }
         } else {
             $event = Event::with(['roles', 'parts.approvedVideos.user', 'parts.approvedComments.user', 'parts.approvedPhotos.user', 'tickets', 'addons', 'user', 'approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')])
                 ->where('slug', $slug)
@@ -251,14 +241,9 @@ class GuestEventLookup
             return $event;
         }
 
-        // Final fallback: try subdomain-based search with local timezone first
+        // Final fallback: subdomain-based search
         if ($eventDateLocal) {
             $event = $this->findEventBySubdomain($subdomain, $eventDateLocal);
-
-            // Fallback to UTC interpretation if local didn't find anything
-            if (! $event && $eventDateLocal->format('Y-m-d') !== $eventDateUtc->format('Y-m-d')) {
-                $event = $this->findEventBySubdomain($subdomain, $eventDateUtc);
-            }
         }
 
         return $event;

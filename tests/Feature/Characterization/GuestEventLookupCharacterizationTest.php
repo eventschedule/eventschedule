@@ -18,9 +18,10 @@ use Tests\TestCase;
  * on a date or without one, and by date alone. Each rung accepts only published events on accepted
  * pivots; dates are days in the schedule's own zone.
  *
- * Found while writing this (pinned, not a bug report): the "UTC day" second tries after each dated
- * rung can never run. Both dates are parsed from the same Y-m-d string, so their formatted days are
- * always equal and the condition that guards them is always false.
+ * Found while writing this: the "UTC day" second tries after each dated rung could never run (both
+ * dates were parsed from the same Y-m-d string, so their formatted days were always equal). They
+ * were removed on 2026-11-30, after the 112 guest-page test files and every HTML snapshot were run
+ * with each of them made to throw and none did.
  */
 class GuestEventLookupCharacterizationTest extends TestCase
 {
