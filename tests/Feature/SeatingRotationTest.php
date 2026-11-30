@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class SeatingRotationTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();

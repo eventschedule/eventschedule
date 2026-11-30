@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
-use App\Repos\EventRepo;
 use App\Services\InstallmentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,7 +57,7 @@ class InstallmentConfigTest extends TestCase
         // schedule, not the user - that is what supplies the Pro gate.
         $request->setUserResolver(fn () => $role->user);
 
-        return app(EventRepo::class)->saveEvent($role, $request, $event);
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event))->event;
     }
 
     public function test_a_free_schedule_cannot_turn_installments_on(): void

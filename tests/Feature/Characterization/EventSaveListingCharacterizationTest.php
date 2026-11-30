@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\TicketPreset;
 use App\Repos\EventRepo;
@@ -94,7 +96,7 @@ class EventSaveListingCharacterizationTest extends TestCase
             'curator_groups' => [UrlUtils::encodeId($curator->id) => UrlUtils::encodeId($foreignGroup->id)],
         ]);
         $request->setUserResolver(fn () => $owner);
-        $event = app(EventRepo::class)->saveEvent($schedule, $request, null, true, 'America/New_York');
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, null, true, 'America/New_York'))->event;
 
         $this->assertDatabaseHas('event_role', ['event_id' => $event->id, 'role_id' => $curator->id, 'group_id' => null]);
     }
@@ -111,10 +113,9 @@ class EventSaveListingCharacterizationTest extends TestCase
             'ai_flyer_image' => 'flyer_alreadyhere1.png',
         ]);
         $request->setUserResolver(fn () => $owner);
-        $repo = app(EventRepo::class);
-        $repo->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        $outcome = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'));
 
-        $this->assertFalse($repo->aiImageRejected);
+        $this->assertFalse($outcome->aiImageRejected);
         $this->assertSame('flyer_alreadyhere1.png', $event->fresh()->getAttributes()['flyer_image_url']);
     }
 }

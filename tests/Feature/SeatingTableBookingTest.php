@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\SeatingLevel;
@@ -9,9 +12,10 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\SeatingTable;
-use App\Repos\EventRepo;
 use App\Services\BestAvailableService;
+use App\Services\BoxOfficeSeatingService;
 use App\Services\SeatingMapService;
+use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -70,7 +74,7 @@ class SeatingTableBookingTest extends TestCase
             'tickets' => [['type' => 'Floor', 'price' => 100, 'quantity' => 999, 'seating_band' => 'Floor']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -87,7 +91,7 @@ class SeatingTableBookingTest extends TestCase
 
     public function test_a_size_limit_names_the_limit_it_hit(): void
     {
-        $svc = app(\App\Services\SeatingStructureService::class);
+        $svc = app(SeatingStructureService::class);
 
         // Thirteen levels, well inside the seat cap. Reporting "up to 6000 seats" here sends the
         // organizer deleting rows that were never the problem.
@@ -99,7 +103,7 @@ class SeatingTableBookingTest extends TestCase
         try {
             $svc->assertWithinLimits(['levels' => $levels]);
             $this->fail('thirteen levels should be refused');
-        } catch (\App\Exceptions\BusinessException $e) {
+        } catch (BusinessException $e) {
             $this->assertStringContainsString('levels', $e->getMessage());
             $this->assertStringNotContainsString('6000', $e->getMessage());
         }
@@ -109,7 +113,7 @@ class SeatingTableBookingTest extends TestCase
         try {
             $svc->assertWithinLimits(['levels' => [['name' => 'L', 'sections' => [['name' => 'S', 'seats' => $seats]]]]]);
             $this->fail('6001 seats should be refused');
-        } catch (\App\Exceptions\BusinessException $e) {
+        } catch (BusinessException $e) {
             $this->assertStringContainsString('6000', $e->getMessage());
         }
     }
@@ -208,7 +212,7 @@ class SeatingTableBookingTest extends TestCase
 
         // Staff can see the whole room; seating one person at a reserved table is their job, and
         // it is the same exemption the accessibility and orphan rules already make.
-        app(\App\Services\BoxOfficeSeatingService::class)->bookSeats($map, [$seats->first()->id], [
+        app(BoxOfficeSeatingService::class)->bookSeats($map, [$seats->first()->id], [
             'subdomain' => $role->subdomain, 'name' => 'Late Guest',
             'email' => null, 'phone' => null, 'status' => 'paid', 'amount' => null,
         ]);

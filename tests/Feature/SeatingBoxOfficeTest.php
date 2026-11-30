@@ -2,21 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
+use App\Models\EventSeatingMap;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\BoxOfficeSeatingService;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
+use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -69,7 +74,7 @@ class SeatingBoxOfficeTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -299,11 +304,11 @@ class SeatingBoxOfficeTest extends TestCase
 
         // The per-date editor posts the same structure the designer does. Deleting a seat somebody
         // is mid-purchase on leaves them to fail the balance check at the payment step.
-        $structure = app(\App\Services\SeatingStructureService::class)->toArray($map->fresh());
+        $structure = app(SeatingStructureService::class)->toArray($map->fresh());
         $structure['levels'][0]['sections'][0]['seats'] = [];
 
         $this->expectException(BusinessException::class);
-        app(\App\Services\SeatingStructureService::class)->save($map->fresh(), $structure);
+        app(SeatingStructureService::class)->save($map->fresh(), $structure);
     }
 
     // ------------------------------------------------ the console and the per-date editor
@@ -367,7 +372,7 @@ class SeatingBoxOfficeTest extends TestCase
         $map = $this->maps()->materialize($event);
         $seats = $this->seats($map)->take(2);
 
-        \Illuminate\Support\Facades\DB::enableQueryLog();
+        DB::enableQueryLog();
 
         $this->actingAs($owner)->postJson(route('box_office.book', [
             'subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id),
@@ -377,8 +382,8 @@ class SeatingBoxOfficeTest extends TestCase
             'status' => 'paid',
         ])->assertOk();
 
-        $sql = array_column(\Illuminate\Support\Facades\DB::getQueryLog(), 'query');
-        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $sql = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
 
         $ticketLock = null;
         $mapWrite = null;
@@ -698,7 +703,7 @@ class SeatingBoxOfficeTest extends TestCase
         $map = $this->maps()->materialize($event);
         $args = ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)];
 
-        $structure = app(\App\Services\SeatingStructureService::class)->toArray($map);
+        $structure = app(SeatingStructureService::class)->toArray($map);
         $structure['levels'][0]['sections'][0]['name'] = 'Stalls (this date only)';
 
         $this->actingAs($owner)->putJson(route('seating.occurrence_save', $args), $structure)->assertOk();
@@ -717,7 +722,7 @@ class SeatingBoxOfficeTest extends TestCase
 
         $this->actingAs($owner)->post(route('seating.occurrence_revert', $args))->assertRedirect();
 
-        $this->assertNull(\App\Models\EventSeatingMap::find($map->id));
+        $this->assertNull(EventSeatingMap::find($map->id));
     }
 
     public function test_a_date_with_a_sold_seat_cannot_be_reverted(): void
@@ -732,7 +737,7 @@ class SeatingBoxOfficeTest extends TestCase
             'subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id),
         ]))->assertRedirect();
 
-        $this->assertNotNull(\App\Models\EventSeatingMap::find($map->id), 'a booked date keeps its map');
+        $this->assertNotNull(EventSeatingMap::find($map->id), 'a booked date keeps its map');
     }
 
     /**
@@ -803,7 +808,7 @@ class SeatingBoxOfficeTest extends TestCase
         // The date a person can read, not the raw Y-m-d the column stores. This used to assert the
         // stored string, which passed precisely because the sheet printed "2026-01-01" at a venue.
         $this->assertStringContainsString(
-            \Carbon\Carbon::parse($map->event_date)->translatedFormat('l, F j, Y'),
+            Carbon::parse($map->event_date)->translatedFormat('l, F j, Y'),
             $html
         );
         $this->assertStringNotContainsString('>'.$map->event_date.'<', $html);
@@ -999,7 +1004,7 @@ class SeatingBoxOfficeTest extends TestCase
 
         // ...and the date it names is one a person would write, not the stored Y-m-d.
         $this->assertStringContainsString(
-            \Carbon\Carbon::parse($map->event_date)->translatedFormat('l, F j, Y'),
+            Carbon::parse($map->event_date)->translatedFormat('l, F j, Y'),
             $html
         );
         $this->assertStringNotContainsString('>'.$map->event_date.'<', $html);

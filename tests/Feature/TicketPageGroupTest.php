@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
@@ -11,7 +13,7 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
+use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -95,14 +97,14 @@ class TicketPageGroupTest extends TestCase
             ],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         $ticket = $event->tickets->firstWhere('seating_band', 'Stalls');
         [$primary, $guest] = $this->group($event, $role, $ticket);
 
         $date = $event->saleEventDateFromStartsAt();
-        $map = app(\App\Services\SeatingMapService::class)->materialize($event, $date);
+        $map = app(SeatingMapService::class)->materialize($event, $date);
 
         // One seat to the buyer's own line, one to the guest's. Only the aggregated branch can show
         // both, which is the whole reason that branch exists.

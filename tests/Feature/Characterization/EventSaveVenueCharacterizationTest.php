@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Role;
+use App\Notifications\VerifyEmail;
 use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -129,7 +134,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
         // Unclaimed venue that the normalized safety-net lookup should find.
         $existing = new Role;
         $existing->name = 'The Blue Note';
-        $existing->subdomain = 'bluenote'.strtolower(\Illuminate\Support\Str::random(6));
+        $existing->subdomain = 'bluenote'.strtolower(Str::random(6));
         $existing->type = 'venue';
         $existing->city = 'Springfield';
         $existing->save();
@@ -166,7 +171,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
 
         $unclaimed = new Role;
         $unclaimed->name = 'Unclaimed Venue';
-        $unclaimed->subdomain = 'unclaimed'.strtolower(\Illuminate\Support\Str::random(6));
+        $unclaimed->subdomain = 'unclaimed'.strtolower(Str::random(6));
         $unclaimed->type = 'venue';
         $unclaimed->website = 'https://keep-or-clear.example';
         $unclaimed->save();
@@ -192,7 +197,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
 
         $unclaimed = new Role;
         $unclaimed->name = 'Unclaimed Venue';
-        $unclaimed->subdomain = 'unclaimed'.strtolower(\Illuminate\Support\Str::random(6));
+        $unclaimed->subdomain = 'unclaimed'.strtolower(Str::random(6));
         $unclaimed->type = 'venue';
         $unclaimed->website = 'https://keep-or-clear.example';
         $unclaimed->save();
@@ -214,7 +219,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
         // pin hosted so this guards the fix regardless of the ambient IS_HOSTED env.
         config(['app.hosted' => true]);
 
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
 
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'talent');
@@ -237,9 +242,9 @@ class EventSaveVenueCharacterizationTest extends TestCase
         // on the now-dirty email.
         $this->assertNotNull($venue->email_verified_at);
         $this->assertTrue($venue->isClaimed());
-        \Illuminate\Support\Facades\Notification::assertNotSentTo(
+        Notification::assertNotSentTo(
             $venue,
-            \App\Notifications\VerifyEmail::class
+            VerifyEmail::class
         );
 
         $this->assertDatabaseHas('role_user', [
@@ -294,7 +299,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
         ]));
         $request->setUserResolver(fn () => $owner);
 
-        app(EventRepo::class)->saveEvent($role, $request, null, false);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, null, false))->event;
 
         $venue = Role::where('type', 'venue')->where('name', 'Import Hall')->firstOrFail();
 

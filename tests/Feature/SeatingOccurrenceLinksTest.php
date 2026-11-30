@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\SeatingLevel;
@@ -10,6 +12,7 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -56,7 +59,7 @@ class SeatingOccurrenceLinksTest extends TestCase
             ],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         // Set on the model rather than in the payload: EventRepo reads recurrence off the GLOBAL
@@ -73,7 +76,7 @@ class SeatingOccurrenceLinksTest extends TestCase
     private function laterNight(Event $event): string
     {
         $anchor = $event->saleEventDateFromStartsAt();
-        $later = \Carbon\Carbon::parse($anchor)->addDays(12)->format('Y-m-d');
+        $later = Carbon::parse($anchor)->addDays(12)->format('Y-m-d');
         $this->assertNotSame($anchor, $later);
 
         return $later;

@@ -2,7 +2,11 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Models\Event;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -88,7 +92,7 @@ class EventSaveCustomFieldsCharacterizationTest extends TestCase
 
         $response->assertRedirect();
         $response->assertSessionHasErrors(['custom_field_values.size', 'custom_field_values.tags.1']);
-        $this->assertSame(0, \App\Models\Event::count());
+        $this->assertSame(0, Event::count());
     }
 
     public function test_repo_whitelist_drops_invalid_values_for_synthesized_requests(): void
@@ -103,7 +107,7 @@ class EventSaveCustomFieldsCharacterizationTest extends TestCase
             ],
         ]);
 
-        $request = new \Illuminate\Http\Request($this->eventPayload([
+        $request = new Request($this->eventPayload([
             'custom_field_values' => [
                 'size' => 'XL',                 // not in S/M/L -> dropped
                 'tags' => ['Rock', 'Metal'],    // Metal filtered out
@@ -112,7 +116,7 @@ class EventSaveCustomFieldsCharacterizationTest extends TestCase
         ]));
         $request->setUserResolver(fn () => $owner);
 
-        app(\App\Repos\EventRepo::class)->saveEvent($role, $request);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event;
 
         // Whitelisted multiselect values collapse to a comma-joined string;
         // the invalid dropdown value and the empty are gone.

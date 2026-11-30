@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
@@ -11,9 +13,9 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\BackupService;
 use App\Services\BoxOfficeSeatingService;
+use App\Services\DemoService;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -79,7 +81,7 @@ class SeatingBackupTest extends TestCase
             ],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -248,7 +250,7 @@ class SeatingBackupTest extends TestCase
         // A snapshot with nothing on it is skipped by the exporter on purpose (it is a copy of the
         // template and re-materializes on demand), so put a booking on it - which is the only
         // state in which its ticket_id has to survive a restore anyway.
-        app(\App\Services\BoxOfficeSeatingService::class)->block($map, [
+        app(BoxOfficeSeatingService::class)->block($map, [
             SeatingSeat::where('event_seating_map_id', $map->id)->orderBy('position')->value('id'),
         ], 'house', 'Producer');
 
@@ -320,7 +322,7 @@ class SeatingBackupTest extends TestCase
     {
         // The demo is what a prospect clicks through before they buy Enterprise, so the seating
         // plan has to be real enough to open the picker, the console and the report on.
-        $svc = app(\App\Services\DemoService::class);
+        $svc = app(DemoService::class);
         $user = $svc->getOrCreateDemoUser();
         $svc->populateDemoData($svc->getOrCreateDemoRole($user), false);
 

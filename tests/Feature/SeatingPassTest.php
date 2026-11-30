@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Role;
@@ -11,8 +13,11 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
+use App\Services\BestAvailableService;
 use App\Services\PassBookingService;
+use App\Services\SeatHoldService;
+use App\Services\SeatingMapService;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -73,7 +78,7 @@ class SeatingPassTest extends TestCase
             ],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -154,7 +159,7 @@ class SeatingPassTest extends TestCase
         $holder = $this->createSale($event, $role, ['email' => 'h@gmail.com'], $pass);
 
         // Sell every seat in the map out from under the pass.
-        $map = app(\App\Services\SeatingMapService::class)->materialize($event, $date);
+        $map = app(SeatingMapService::class)->materialize($event, $date);
         SeatingSeat::where('event_seating_map_id', $map->id)->update(['status' => 'sold']);
 
         $result = $this->passes()->book($holder->fresh(), $event->id, $date);
@@ -175,7 +180,7 @@ class SeatingPassTest extends TestCase
         $this->assertSame(6, $before['seats_left']);
         $this->assertFalse($before['sold_out']);
 
-        $map = app(\App\Services\SeatingMapService::class)->materialize($event, $date);
+        $map = app(SeatingMapService::class)->materialize($event, $date);
         SeatingSeat::where('event_seating_map_id', $map->id)->update(['status' => 'sold']);
 
         // Otherwise the date is offered as bookable and the click fails at the far end.
@@ -313,7 +318,7 @@ class SeatingPassTest extends TestCase
 
         // ...and it actually reaches the page, which is the only place they see it before the door.
         $this->get(route('ticket.view', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'secret' => $holder->secret,
         ]))->assertOk()->assertSee($label, false);
     }
@@ -326,18 +331,18 @@ class SeatingPassTest extends TestCase
         $pass = $this->passTicket($event);
         $holder = $this->createSale($event, $role, ['email' => 'h@gmail.com'], $pass);
 
-        $map = app(\App\Services\SeatingMapService::class)->materialize($event, $date);
+        $map = app(SeatingMapService::class)->materialize($event, $date);
         $ticket = $event->tickets->firstWhere('seating_band', 'Stalls');
 
         // Stand where the race stands: pick a seat, let somebody else take it, then claim it.
         // BestAvailableService reads WITHOUT a lock by design, so the pick is only a proposal.
-        $picked = app(\App\Services\BestAvailableService::class)->pick($map, $ticket, 1);
+        $picked = app(BestAvailableService::class)->pick($map, $ticket, 1);
         $this->assertCount(1, $picked);
 
         $other = $this->createSale($event, $role, ['email' => 'other@gmail.com']);
         SeatingSeat::whereKey($picked[0])->update(['status' => 'sold', 'sale_id' => $other->id]);
 
-        $claimed = app(\App\Services\SeatHoldService::class)
+        $claimed = app(SeatHoldService::class)
             ->claimPickedSeats($map, $picked, $holder->id, null);
 
         $this->assertFalse($claimed, 'a stale pick must not overwrite a live booking');

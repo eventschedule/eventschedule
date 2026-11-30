@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -157,7 +158,7 @@ class TeamEventVisibilityDataTest extends TestCase
         ]);
         $request->setUserResolver(fn () => $owner);
 
-        app(EventRepo::class)->saveEvent($other, $request, $event->fresh());
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($other, $request, $event->fresh()))->event;
 
         $this->assertTrue(
             DB::table('event_role')->where('event_id', $event->id)->where('role_id', $creator->id)->exists(),

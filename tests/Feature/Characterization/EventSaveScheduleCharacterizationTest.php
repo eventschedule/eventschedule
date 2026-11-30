@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Repos\EventRepo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -68,7 +70,7 @@ class EventSaveScheduleCharacterizationTest extends TestCase
         ]));
         $request->setUserResolver(fn () => $owner);
 
-        app(EventRepo::class)->saveEvent($role, $request, null, true, 'Europe/Berlin');
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, null, true, 'Europe/Berlin'))->event;
 
         // 20:00 Berlin (CET, UTC+1) -> 19:00 UTC, and the override is recorded.
         $this->assertDatabaseHas('events', [

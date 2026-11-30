@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Role;
@@ -10,7 +12,6 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
@@ -79,7 +80,7 @@ class SeatingCheckoutTest extends TestCase
             ],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -383,7 +384,7 @@ class SeatingCheckoutTest extends TestCase
             'tickets' => [['type' => 'General', 'price' => 10, 'quantity' => 40]],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
         $event = $event->fresh();
 

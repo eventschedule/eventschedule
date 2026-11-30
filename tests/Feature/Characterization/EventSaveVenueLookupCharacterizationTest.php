@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
@@ -146,7 +148,7 @@ class EventSaveVenueLookupCharacterizationTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->actingAs($owner);
 
-        $event = app(EventRepo::class)->saveEvent($role, $request, null, true, 'America/New_York');
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, null, true, 'America/New_York'))->event;
 
         $this->assertNull($this->venueOf($event));
         $this->assertSame($venuesBefore, Role::where('type', 'venue')->count());

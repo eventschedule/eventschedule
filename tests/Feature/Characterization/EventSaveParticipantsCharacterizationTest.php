@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Jobs\SendQueuedEmail;
 use App\Models\Event;
 use App\Models\Role;
@@ -50,7 +52,7 @@ class EventSaveParticipantsCharacterizationTest extends TestCase
         $request = new Request($this->eventPayload($fields));
         $request->setUserResolver(fn () => $owner);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'))->event;
     }
 
     public function test_a_new_row_takes_the_posted_type_language_country_and_video(): void
@@ -79,8 +81,6 @@ class EventSaveParticipantsCharacterizationTest extends TestCase
         $owner = $this->createOwner();
         $schedule = $this->createRole($owner, 'venue');
         $known = $this->placeholder('Known Act');
-        $repo = app(EventRepo::class);
-
         $this->actingAs($owner);
         $request = new Request($this->eventPayload([
             'members' => [
@@ -89,13 +89,13 @@ class EventSaveParticipantsCharacterizationTest extends TestCase
             ],
         ]));
         $request->setUserResolver(fn () => $owner);
-        $repo->saveEvent($schedule, $request, null, true, 'America/New_York');
+        $outcome = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, null, true, 'America/New_York'));
 
         $fresh = Role::where('name', 'Fresh Act')->firstOrFail();
         $this->assertSame([
             UrlUtils::encodeId($known->id) => $known->id,
             'new_b42' => $fresh->id,
-        ], $repo->memberKeyMap());
+        ], $outcome->memberKeyMap);
     }
 
     public function test_an_attached_act_typed_again_as_someone_new_stays_on_the_event(): void

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
@@ -42,7 +44,7 @@ class EventSaveAttributesCharacterizationTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'))->event;
     }
 
     private function raw(Event $event, string $column): mixed

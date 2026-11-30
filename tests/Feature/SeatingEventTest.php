@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
@@ -80,7 +82,7 @@ class SeatingEventTest extends TestCase
         ], $input));
         $request->setUserResolver(fn () => $role->user);
 
-        return app(EventRepo::class)->saveEvent($role, $request, $event);
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event))->event;
     }
 
     private function bandedTickets(SeatingPlan $plan): array

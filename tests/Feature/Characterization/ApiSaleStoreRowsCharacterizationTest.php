@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Jobs\SendWebhook;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\AuditLog;
@@ -15,7 +17,6 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\User;
 use App\Models\Webhook;
-use App\Repos\EventRepo;
 use App\Services\AuditService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -250,7 +251,7 @@ class ApiSaleStoreRowsCharacterizationTest extends TestCase
             'tickets_enabled' => 1, 'payment_method' => 'cash', 'ticket_currency_code' => 'USD', 'creator_role_id' => $role->id,
             'seating_plan_id' => $plan->id, 'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']]]);
         $request->setUserResolver(fn () => $this->owner);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         $this->sell($this->body($event, ['Stalls' => 3]))->assertStatus(201);

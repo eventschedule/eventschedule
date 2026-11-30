@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\PromoCode;
@@ -47,7 +49,7 @@ class EventSaveTicketRowsCharacterizationTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'))->event;
     }
 
     public function test_pass_settings_are_clamped_decoded_and_kept_to_the_schedules_own_events(): void

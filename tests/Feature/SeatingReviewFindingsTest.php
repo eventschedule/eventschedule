@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Jobs\NotifyWaitlist;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Role;
@@ -9,11 +12,17 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
+use App\Models\TicketWaitlist;
 use App\Repos\EventRepo;
+use App\Services\BoxOfficeSeatingService;
+use App\Services\PassBookingService;
+use App\Services\PassRedemptionService;
 use App\Services\SeatingMapService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -61,7 +70,7 @@ class SeatingReviewFindingsTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ], $extra));
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -92,7 +101,7 @@ class SeatingReviewFindingsTest extends TestCase
         // A pass is redeemed AT the door, so stand on the night itself.
         Carbon::setTestNow(Carbon::parse($event->starts_at, 'UTC'));
 
-        $svc = app(\App\Services\PassRedemptionService::class);
+        $svc = app(PassRedemptionService::class);
         $first = $svc->redeem($holder->fresh(), $event->fresh(), Carbon::now());
         $this->assertSame('valid', $first->pass_status, 'the holder themselves gets in');
 
@@ -117,7 +126,7 @@ class SeatingReviewFindingsTest extends TestCase
         $map = app(SeatingMapService::class)->materialize($event, $event->saleEventDateFromStartsAt());
 
         $seatReads = [];
-        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$seatReads) {
+        DB::listen(function ($q) use (&$seatReads) {
             $sql = strtolower($q->sql);
             if (str_starts_with($sql, 'select') && str_contains($sql, 'seating_seats')) {
                 $seatReads[] = str_contains($sql, 'for update');
@@ -162,7 +171,7 @@ class SeatingReviewFindingsTest extends TestCase
 
     public function test_freeing_a_seat_at_the_box_office_offers_it_to_the_waitlist(): void
     {
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
 
         $role = $this->createRole($this->createOwner(), 'venue');
         $event = $this->seatedEvent($role, $this->makePlan($role, 2));
@@ -176,23 +185,23 @@ class SeatingReviewFindingsTest extends TestCase
         SeatingSeat::where('event_seating_map_id', $map->id)
             ->update(['status' => 'sold', 'sale_id' => $sale->id, 'sale_ticket_id' => $line->id]);
 
-        \App\Models\TicketWaitlist::create([
+        TicketWaitlist::create([
             'event_id' => $event->id, 'event_date' => $date, 'subdomain' => $role->subdomain,
             'name' => 'Hopeful', 'email' => 'hopeful@gmail.com', 'status' => 'waiting',
         ]);
 
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
 
         // Staff put one seat back on sale. Every OTHER way a seat frees up runs through
         // Sale::booted, which dispatches NotifyWaitlist.
-        app(\App\Services\BoxOfficeSeatingService::class)->releaseSeat($map, $line->seatingSeats()->first()->id ?? SeatingSeat::where('event_seating_map_id', $map->id)->value('id'));
+        app(BoxOfficeSeatingService::class)->releaseSeat($map, $line->seatingSeats()->first()->id ?? SeatingSeat::where('event_seating_map_id', $map->id)->value('id'));
 
         $this->assertSame(1, app(SeatingMapService::class)->availableSeatCount($map),
             'fixture: a seat really did go back on sale');
 
         // assertPushed's 2nd arg is a CALLBACK, not a message - passing a string makes PHPUnit
         // try to call it as a function, which reads as a failure for the wrong reason.
-        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\NotifyWaitlist::class);
+        Queue::assertPushed(NotifyWaitlist::class);
     }
 
     // ---------------------------------------------------------------- FINDING 8
@@ -207,7 +216,7 @@ class SeatingReviewFindingsTest extends TestCase
     private function lockOrderOf(\Closure $path): array
     {
         $order = [];
-        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$order) {
+        DB::listen(function ($q) use (&$order) {
             $sql = strtolower($q->sql);
             if (str_contains($sql, 'for update') && preg_match('/from\s+`?(\w+)`?/i', $q->sql, $m)) {
                 $order[] = $m[1];
@@ -235,7 +244,7 @@ class SeatingReviewFindingsTest extends TestCase
         $seatA->forceFill(['status' => 'sold', 'sale_id' => $sale->id, 'sale_ticket_id' => $line->id])->save();
 
         $orderA = $this->lockOrderOf(function () use ($map, $seatA) {
-            app(\App\Services\BoxOfficeSeatingService::class)->releaseSeat($map, $seatA->id);
+            app(BoxOfficeSeatingService::class)->releaseSeat($map, $seatA->id);
         });
 
         $pass = $this->createTicket($event, [
@@ -245,7 +254,7 @@ class SeatingReviewFindingsTest extends TestCase
         $holder = $this->createSale($event, $role, ['email' => 'h@gmail.com'], $pass);
 
         $orderB = $this->lockOrderOf(function () use ($holder, $event, $date) {
-            app(\App\Services\PassBookingService::class)->book($holder->fresh(), $event->id, $date);
+            app(PassBookingService::class)->book($holder->fresh(), $event->id, $date);
         });
 
         // The pair that actually closes a cycle: both rows are genuinely shared (same occurrence

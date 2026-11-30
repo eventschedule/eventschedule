@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Role;
@@ -9,9 +11,9 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
+use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -61,7 +63,7 @@ class SeatingRuleSettingsTest extends TestCase
             'tickets' => [['type' => 'Stools', 'price' => 10, 'quantity' => 999, 'seating_band' => 'Stools']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -71,7 +73,7 @@ class SeatingRuleSettingsTest extends TestCase
     {
         return $this->actingAs($role->user)->putJson(
             route('seating.save_structure', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($plan->id)]),
-            array_merge(['levels' => app(\App\Services\SeatingStructureService::class)->toArray($plan)['levels']], $extra)
+            array_merge(['levels' => app(SeatingStructureService::class)->toArray($plan)['levels']], $extra)
         );
     }
 

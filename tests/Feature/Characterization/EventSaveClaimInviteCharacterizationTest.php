@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Jobs\SendQueuedEmail;
 use App\Jobs\SendQueuedSms;
 use App\Mail\ClaimRole;
@@ -70,7 +72,7 @@ class EventSaveClaimInviteCharacterizationTest extends TestCase
         ], $fields));
         $request->setUserResolver(fn () => $owner);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, null, true, 'America/New_York');
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, null, true, 'America/New_York'))->event;
     }
 
     private function member(Role $role): array

@@ -2,14 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Models\BackupJob;
 use App\Models\Event;
+use App\Models\EventSeatingMap;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
+use App\Services\BackupService;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,7 +80,7 @@ class SeatingArrivalTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 20, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -209,8 +213,8 @@ class SeatingArrivalTest extends TestCase
 
         SeatingSeat::whereKey($seats[0])->update(['checked_in_at' => now()]);
 
-        $svc = app(\App\Services\BackupService::class);
-        $exportJob = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
+        $svc = app(BackupService::class);
+        $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
         $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $exported = collect($data['schedules'][0]['events'][0]['seating_maps'][0]['seats'] ?? [])
@@ -218,12 +222,12 @@ class SeatingArrivalTest extends TestCase
 
         $this->assertCount(1, $exported, 'exactly the seat that was scanned in must carry a stamp');
 
-        $importJob = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
+        $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
         $svc->importSchedules($data, [0], $owner->id, $importJob);
 
-        $newRole = \App\Models\Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
-        $newEvent = \App\Models\Event::where('creator_role_id', $newRole->id)->latest('id')->firstOrFail();
-        $newMap = \App\Models\EventSeatingMap::where('event_id', $newEvent->id)->firstOrFail();
+        $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
+        $newEvent = Event::where('creator_role_id', $newRole->id)->latest('id')->firstOrFail();
+        $newMap = EventSeatingMap::where('event_id', $newEvent->id)->firstOrFail();
 
         $arrived = SeatingSeat::where('event_seating_map_id', $newMap->id)->whereNotNull('checked_in_at')->count();
         $this->assertSame(1, $arrived, 'the arrival must survive the restore');

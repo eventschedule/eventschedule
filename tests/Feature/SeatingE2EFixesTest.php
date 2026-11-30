@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Role;
@@ -75,7 +77,7 @@ class SeatingE2EFixesTest extends TestCase
             ],
         ], $attrs));
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -319,7 +321,7 @@ class SeatingE2EFixesTest extends TestCase
             ],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        app(EventRepo::class)->saveEvent($role, $request, $event);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event))->event;
 
         $this->assertSame('Stalls', Ticket::where('event_id', $event->id)->where('type', 'Stalls')->value('seating_band'),
             'a lapse must not wipe seating that is already sold against');

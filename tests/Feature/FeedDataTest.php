@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\PersonalDataExportService;
 use App\Services\UsageTrackingService;
 use App\Utils\UrlUtils;
@@ -200,7 +201,7 @@ class FeedDataTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->actingAs($owner);
 
-        $event = app(EventRepo::class)->saveEvent($role, $request, null, true, null, importSource: Event::IMPORT_FEED, importBatch: 'abcdef012345');
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, null, true, null, importSource: Event::IMPORT_FEED, importBatch: 'abcdef012345'))->event;
 
         $this->assertSame('feed', $event->fresh()->import_source);
         $this->assertSame('abcdef012345', $event->fresh()->import_batch);

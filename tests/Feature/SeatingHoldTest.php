@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
@@ -11,7 +13,6 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
 use App\Services\BestAvailableService;
 use App\Services\OrphanSeatRule;
 use App\Services\SeatHoldService;
@@ -119,7 +120,7 @@ class SeatingHoldTest extends TestCase
         ]);
         $request->setUserResolver(fn () => $role->user);
 
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
 
         // saveEvent leaves the schedule pivot pending, and is_accepted is the universal visibility
         // gate - without this the guest page redirects instead of rendering.
@@ -191,7 +192,7 @@ class SeatingHoldTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
         $event = $event->fresh();
 
@@ -244,7 +245,7 @@ class SeatingHoldTest extends TestCase
             'tickets' => [['type' => 'Accessible', 'price' => 20, 'quantity' => 999, 'seating_band' => 'Accessible']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
         $event = $event->fresh();
 
@@ -289,7 +290,7 @@ class SeatingHoldTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
         $event = $event->fresh();
 
@@ -769,7 +770,7 @@ class SeatingHoldTest extends TestCase
             'tickets' => [['type' => 'General', 'price' => 10, 'quantity' => 40]],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         $html = $this->get(route('event.view_guest', [

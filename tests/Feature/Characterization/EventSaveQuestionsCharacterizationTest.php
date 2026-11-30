@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
@@ -62,7 +64,7 @@ class EventSaveQuestionsCharacterizationTest extends TestCase
         ], $fields));
         $request->setUserResolver(fn () => $owner);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'))->event;
     }
 
     private function translatingSchedule(User $owner, array $attrs = []): Role

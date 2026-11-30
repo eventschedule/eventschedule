@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Actions\Events\SaveEventOutcome;
 use App\Jobs\NotifyEventChange;
 use App\Jobs\SyncEventToCalDAV;
 use App\Jobs\SyncEventToGoogleCalendar;
@@ -48,7 +51,10 @@ class EventSaveAfterwardsCharacterizationTest extends TestCase
         parent::tearDown();
     }
 
-    private function save(User $owner, Role $schedule, array $fields, ?Event $event = null, ?EventRepo $repo = null): Event
+    /** What the last save() reported. */
+    private ?SaveEventOutcome $outcome = null;
+
+    private function save(User $owner, Role $schedule, array $fields, ?Event $event = null): Event
     {
         $this->actingAs($owner);
 
@@ -61,7 +67,9 @@ class EventSaveAfterwardsCharacterizationTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        return ($repo ?? app(EventRepo::class))->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        $this->outcome = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'));
+
+        return $this->outcome->event;
     }
 
     private static function read(object $job, string $property): mixed
@@ -189,13 +197,12 @@ class EventSaveAfterwardsCharacterizationTest extends TestCase
         $event->roles()->attach($old->id, ['is_accepted' => true]);
         $this->createSale($event, $schedule, ['email' => 'attendee@gmail.com', 'status' => 'paid']);
 
-        $repo = app(EventRepo::class);
         $this->save($owner, $schedule, [
             'venue_id' => UrlUtils::encodeId($new->id),
             'venue_submitted' => '1',
             'notify_attendees' => '1',
             'notify_message' => str_repeat('n', 400),
-        ], $event->fresh(), $repo);
+        ], $event->fresh());
 
         $jobs = Bus::dispatched(NotifyEventChange::class)->values();
         $this->assertCount(1, $jobs);
@@ -204,8 +211,8 @@ class EventSaveAfterwardsCharacterizationTest extends TestCase
         $this->assertSame('Old Room', $changes['location']['old_venue']);
         $this->assertSame('New Room', $changes['location']['new_venue']);
         $this->assertSame(280, mb_strlen(self::read($jobs[0], 'note')));
-        $this->assertSame(1, $repo->lastNotifiedCount);
-        $this->assertSame(0, $repo->lastNotifiedInterestCount);
+        $this->assertSame(1, $this->outcome->notifiedCount);
+        $this->assertSame(0, $this->outcome->notifiedInterestCount);
     }
 
     public function test_an_event_this_save_publishes_sends_no_change_notice(): void

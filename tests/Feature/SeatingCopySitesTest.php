@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Mail\TicketPurchase;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
@@ -9,7 +12,6 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,7 +80,7 @@ class SeatingCopySitesTest extends TestCase
         }
         $request = Request::create('/', 'POST', $payload);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -208,7 +210,7 @@ class SeatingCopySitesTest extends TestCase
         $sale = $this->buy($role, $event, 2);
 
         // Render the real mailable so the whole pipeline is proven, not a hand-assembled view.
-        $mail = new \App\Mail\TicketPurchase($sale->fresh()->load('saleTickets.ticket'), $event, $role);
+        $mail = new TicketPurchase($sale->fresh()->load('saleTickets.ticket'), $event, $role);
         $body = $mail->render();
 
         $content = $mail->content();

@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Exceptions\BusinessException;
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\SaleTicket;
@@ -10,11 +13,12 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\BoxOfficeSeatingService;
 use App\Services\SeatingMapService;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -62,7 +66,7 @@ class SeatingBulkReleaseTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 20, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -83,7 +87,7 @@ class SeatingBulkReleaseTest extends TestCase
             ->orderBy('position')->take($count)->pluck('id')->all();
 
         $this->actingAs($role->user)->postJson(route('box_office.book', [
-            'subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id),
+            'subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id),
         ]), [
             'seat_ids' => $seats,
             'name' => 'Party of '.$count,
@@ -158,11 +162,11 @@ class SeatingBulkReleaseTest extends TestCase
         // Flush as well as enable: the log is not cleared by enableQueryLog(), so without this it
         // still holds the booking above - and its map bump made the "once, not once per seat"
         // assertion fail against work this test never performed.
-        \Illuminate\Support\Facades\DB::enableQueryLog();
-        \Illuminate\Support\Facades\DB::flushQueryLog();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
         $this->boxOffice()->releaseSeats($map, $seats);
-        $sql = array_column(\Illuminate\Support\Facades\DB::getQueryLog(), 'query');
-        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $sql = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
 
         $ticketLocks = [];
         $mapWrites = [];
@@ -201,7 +205,7 @@ class SeatingBulkReleaseTest extends TestCase
         $event = $this->seatedEvent($role);
         [$map] = $this->sellParty($role, $event, 3);
 
-        $args = ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)];
+        $args = ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)];
 
         $all = $this->actingAs($role->user)->get(route('box_office.report', $args))->assertOk();
         $this->assertCount(10, $all->viewData('rows'), 'the default sheet lists the whole house');
@@ -221,7 +225,7 @@ class SeatingBulkReleaseTest extends TestCase
         $event = $this->seatedEvent($role);
         $date = $event->saleEventDateFromStartsAt();
         $map = app(SeatingMapService::class)->materialize($event, $date);
-        $args = ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)];
+        $args = ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)];
 
         // Two buyers, deliberately booked out of alphabetical order.
         foreach ([['Zed Zebra', 1], ['Abe Abbott', 2]] as [$name, $position]) {
@@ -245,7 +249,7 @@ class SeatingBulkReleaseTest extends TestCase
 
         $rows = $this->actingAs($role->user)->get(route('box_office.report', [
             'subdomain' => $role->subdomain,
-            'hash' => \App\Utils\UrlUtils::encodeId($event->id),
+            'hash' => UrlUtils::encodeId($event->id),
             'view' => 'anything',
         ]))->assertOk()->viewData('rows');
 
@@ -264,7 +268,7 @@ class SeatingBulkReleaseTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue');
         $event = $this->seatedEvent($role);
         [$map, $seats] = $this->sellParty($role, $event, 2);
-        $args = ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)];
+        $args = ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)];
 
         $free = SeatingSeat::where('event_seating_map_id', $map->id)->where('status', 'available')->first();
 
@@ -276,12 +280,12 @@ class SeatingBulkReleaseTest extends TestCase
             'seat_ids' => $seats,
         ])->assertOk();
 
-        $actions = \App\Models\AuditLog::pluck('action')->all();
+        $actions = AuditLog::pluck('action')->all();
         $this->assertContains('sale.seat_blocked', $actions);
         $this->assertContains('sale.seat_released', $actions);
         $this->assertContains('sale.seat_booked', $actions, 'the counter booking in the fixture must be recorded too');
 
-        $release = \App\Models\AuditLog::where('action', 'sale.seat_released')->firstOrFail();
+        $release = AuditLog::where('action', 'sale.seat_released')->firstOrFail();
 
         $this->assertSame($role->user->id, $release->user_id, 'the record must name who did it');
         $this->assertSame($event->id, (int) $release->model_id);
@@ -312,7 +316,7 @@ class SeatingBulkReleaseTest extends TestCase
         $this->sellParty($role, $event, 4);
 
         $response = $this->actingAs($role->user)->get(route('box_office.report', [
-            'subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id),
+            'subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id),
         ]))->assertOk();
 
         $occupancy = $response->viewData('occupancy');
@@ -338,7 +342,7 @@ class SeatingBulkReleaseTest extends TestCase
         [$map, $seats] = $this->sellParty($role, $event, 4);
         SeatingSeat::whereIn('id', [$seats[0]])->update(['checked_in_at' => now()]);
 
-        $args = ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)];
+        $args = ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)];
 
         $all = $this->actingAs($role->user)->get(route('box_office.report_csv', $args))->streamedContent();
         $taken = $this->actingAs($role->user)
@@ -361,7 +365,7 @@ class SeatingBulkReleaseTest extends TestCase
         $event = $this->seatedEvent($role);
 
         // A one-time event is not a run: one row comparing itself to itself is noise.
-        $args = ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)];
+        $args = ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)];
         $this->assertSame([], $this->actingAs($role->user)->get(route('box_office.report', $args))->assertOk()->viewData('run'));
 
         $event->days_of_week = '1111111';

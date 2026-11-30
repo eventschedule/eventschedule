@@ -2,10 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Models\AppointmentType;
+use App\Models\Event;
+use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\Ticket;
 use App\Models\User;
+use App\Services\DemoService;
+use App\Services\PassBookingService;
+use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -176,7 +187,7 @@ class FreePlanLimitsTest extends TestCase
         // Checked live rather than stamped, because reseeding the demo creates new events.
         $owner = $this->createOwner();
         $role = $this->createFreeRole($owner);
-        $role->forceFill(['subdomain' => \App\Services\DemoService::DEMO_ROLE_SUBDOMAIN])->save();
+        $role->forceFill(['subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN])->save();
 
         $event = $this->createEvent($role->fresh(), [
             'tickets_enabled' => true,
@@ -238,12 +249,12 @@ class FreePlanLimitsTest extends TestCase
         $addon = $this->createTicket($event, ['type' => 'Parking', 'price' => 15, 'quantity' => 50, 'is_addon' => true]);
 
         $this->post(route('event.checkout', ['subdomain' => $role->subdomain]), [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
-            'event_date' => \Carbon\Carbon::parse($event->starts_at)->format('Y-m-d'),
+            'event_id' => UrlUtils::encodeId($event->id),
+            'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'),
             'name' => 'Addon Buyer',
             'email' => 'addon@gmail.com',
-            'tickets' => [\App\Utils\UrlUtils::encodeId($ticket->id) => 1],
-            'addons' => [\App\Utils\UrlUtils::encodeId($addon->id) => 2],
+            'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
+            'addons' => [UrlUtils::encodeId($addon->id) => 2],
         ]);
 
         $this->assertDatabaseMissing('sales', ['email' => 'addon@gmail.com']);
@@ -366,7 +377,7 @@ class FreePlanLimitsTest extends TestCase
     // used to be unreachable.
     // ---------------------------------------------------------------------------------------
 
-    /** @return array{0: Role, 1: \App\Models\Event, 2: \App\Models\Ticket, 3: Sale, 4: User} */
+    /** @return array{0: Role, 1: Event, 2: Ticket, 3: Sale, 4: User} */
     private function freeScheduleWithAPaidSale(): array
     {
         $owner = $this->createOwner();
@@ -399,20 +410,20 @@ class FreePlanLimitsTest extends TestCase
         );
 
         $this->actingAs($owner)->post(route('ticket.scanned', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'secret' => $sale->secret,
         ]))->assertOk();
 
         // The richer dashboard is what Pro buys.
         $this->actingAs($owner)->get(route('checkin.stats', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'date' => now()->format('Y-m-d'),
         ]))->assertStatus(403);
 
         // And so is looking an attendee up by name or seat, which is part of the same dashboard.
         // It shipped guarded only by canViewEventData, so it answered on a free schedule.
         $this->actingAs($owner)->getJson(route('checkin.search', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
         ]).'?q=smith')->assertStatus(403);
 
         // The scanner does not offer the dashboard's button below Pro, as the Sales page does not.
@@ -439,7 +450,7 @@ class FreePlanLimitsTest extends TestCase
         $this->createSale($ticketed, $role, ['status' => 'paid', 'event_date' => $date], $ticket, 1);
 
         $this->post(route('waitlist.join', ['subdomain' => $role->subdomain]), [
-            'event_id' => \App\Utils\UrlUtils::encodeId($ticketed->id),
+            'event_id' => UrlUtils::encodeId($ticketed->id),
             'event_date' => $date,
             'name' => 'Hopeful',
             'email' => 'waitlist@gmail.com',
@@ -460,7 +471,7 @@ class FreePlanLimitsTest extends TestCase
         $this->assertTrue($freeTier->fresh()->canSellTickets($date), 'the $0 row keeps it selling');
 
         $this->post(route('waitlist.join', ['subdomain' => $role->subdomain]), [
-            'event_id' => \App\Utils\UrlUtils::encodeId($freeTier->id),
+            'event_id' => UrlUtils::encodeId($freeTier->id),
             'event_date' => $date,
             'name' => 'Hopeful',
             'email' => 'freetier-waitlist@gmail.com',
@@ -476,7 +487,7 @@ class FreePlanLimitsTest extends TestCase
         $rsvp->updateRsvpSold($date, 1);
 
         $this->post(route('waitlist.join', ['subdomain' => $role->subdomain]), [
-            'event_id' => \App\Utils\UrlUtils::encodeId($rsvp->id),
+            'event_id' => UrlUtils::encodeId($rsvp->id),
             'event_date' => $date,
             'name' => 'Hopeful',
             'email' => 'rsvp-waitlist@gmail.com',
@@ -487,7 +498,7 @@ class FreePlanLimitsTest extends TestCase
     {
         [$role, $event, $ticket] = $this->freeScheduleWithAPaidSale();
 
-        $promo = \App\Models\PromoCode::create([
+        $promo = PromoCode::create([
             'event_id' => $event->id,
             'code' => 'FREEBIE',
             'type' => 'percentage',
@@ -500,9 +511,9 @@ class FreePlanLimitsTest extends TestCase
         $this->assertFalse($promo->fresh()->isValid(), 'a free schedule\'s promo code never validates');
 
         $this->post(route('promo_code.validate', ['subdomain' => $role->subdomain]), [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'code' => 'FREEBIE',
-            'tickets' => [\App\Utils\UrlUtils::encodeId($ticket->id) => 1],
+            'tickets' => [UrlUtils::encodeId($ticket->id) => 1],
         ])->assertOk()->assertJson(['valid' => false]);
     }
 
@@ -511,7 +522,7 @@ class FreePlanLimitsTest extends TestCase
         [$role, , , , $owner] = $this->freeScheduleWithAPaidSale();
 
         $this->actingAs($owner)
-            ->get(route('sales.export', ['role_id' => \App\Utils\UrlUtils::encodeId($role->id)]))
+            ->get(route('sales.export', ['role_id' => UrlUtils::encodeId($role->id)]))
             ->assertStatus(403);
     }
 
@@ -600,7 +611,7 @@ class FreePlanLimitsTest extends TestCase
         $ticket->forceFill(['is_pass' => true, 'pass_allow_booking' => true])->save();
 
         $this->assertFalse(
-            app(\App\Services\PassBookingService::class)->isBookable($sale->fresh()),
+            app(PassBookingService::class)->isBookable($sale->fresh()),
             'the pass-booking chokepoint must refuse a free schedule, including the public secret-link routes'
         );
     }
@@ -614,12 +625,12 @@ class FreePlanLimitsTest extends TestCase
         // Rows a schedule kept from when it was Pro. Saving as a free schedule must leave them
         // alone: dormant is correct, deleted is not, and they come back on upgrade.
         $addon = $this->createTicket($event, ['price' => 5, 'is_addon' => true, 'type' => 'Parking']);
-        $promo = \App\Models\PromoCode::create([
+        $promo = PromoCode::create([
             'event_id' => $event->id, 'code' => 'KEEPME', 'type' => 'percentage',
             'value' => 10, 'is_active' => true,
         ]);
 
-        $request = \Illuminate\Http\Request::create('/', 'POST', [
+        $request = Request::create('/', 'POST', [
             'name' => 'Free Plan Event',
             'starts_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
             'duration' => 2,
@@ -635,7 +646,7 @@ class FreePlanLimitsTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        app(\App\Repos\EventRepo::class)->saveEvent($role, $request, $event->fresh(), false);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event->fresh(), false))->event;
 
         $event->refresh();
         $this->assertFalse((bool) $event->individual_tickets, 'individual tickets is Pro');
@@ -644,12 +655,12 @@ class FreePlanLimitsTest extends TestCase
             'a hand-posted pass flag is scrubbed to an ordinary ticket'
         );
         $this->assertFalse(
-            \App\Models\PromoCode::where('event_id', $event->id)->where('code', 'NEWCODE')->exists(),
+            PromoCode::where('event_id', $event->id)->where('code', 'NEWCODE')->exists(),
             'new promo codes are not persisted below Pro'
         );
 
         $this->assertTrue(
-            \App\Models\PromoCode::where('id', $promo->id)->exists(),
+            PromoCode::where('id', $promo->id)->exists(),
             'an existing promo code from a lapsed Pro plan is left intact'
         );
         $this->assertFalse(
@@ -677,7 +688,7 @@ class FreePlanLimitsTest extends TestCase
         $this->assertTrue((bool) $event->fresh()->individual_tickets, 'sanity check: stored on');
 
         // The form does not post the flag at all now that the control is locked below Pro.
-        $request = \Illuminate\Http\Request::create('/', 'POST', [
+        $request = Request::create('/', 'POST', [
             'name' => 'Lapsed Pro Event',
             'starts_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
             'duration' => 2,
@@ -687,7 +698,7 @@ class FreePlanLimitsTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        app(\App\Repos\EventRepo::class)->saveEvent($role, $request, $event->fresh(), false);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event->fresh(), false))->event;
 
         $this->assertTrue(
             (bool) $event->fresh()->individual_tickets,
@@ -707,7 +718,7 @@ class FreePlanLimitsTest extends TestCase
         $event = $this->createEvent($role, ['rsvp_enabled' => true]);
 
         $save = function (array $mode) use ($owner, $role, $event) {
-            $request = \Illuminate\Http\Request::create('/', 'POST', array_merge([
+            $request = Request::create('/', 'POST', array_merge([
                 'name' => 'Registration Event',
                 'starts_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
                 'duration' => 2,
@@ -717,7 +728,7 @@ class FreePlanLimitsTest extends TestCase
             $request->setUserResolver(fn () => $owner);
             $this->app->instance('request', $request);
 
-            app(\App\Repos\EventRepo::class)->saveEvent($role, $request, $event->fresh(), false);
+            app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event->fresh(), false))->event;
         };
 
         $save(['rsvp_enabled' => 1, 'tickets_enabled' => 0]);
@@ -741,7 +752,7 @@ class FreePlanLimitsTest extends TestCase
 
         $this->assertFalse((bool) $ticket->is_pass);
 
-        $request = \Illuminate\Http\Request::create('/', 'POST', [
+        $request = Request::create('/', 'POST', [
             'name' => 'Free Plan Event',
             'starts_at' => now()->addDays(3)->format('Y-m-d H:i:s'),
             'duration' => 2,
@@ -759,7 +770,7 @@ class FreePlanLimitsTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        app(\App\Repos\EventRepo::class)->saveEvent($role, $request, $event->fresh(), false);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event->fresh(), false))->event;
 
         $this->assertFalse(
             (bool) $ticket->fresh()->is_pass,
@@ -847,7 +858,7 @@ class FreePlanLimitsTest extends TestCase
             'hash' => $type->hashedId(),
         ]))->assertRedirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'appointments']));
 
-        $this->assertSame(1, \App\Models\AppointmentType::where('role_id', $role->id)->count(), 'no second type');
+        $this->assertSame(1, AppointmentType::where('role_id', $role->id)->count(), 'no second type');
     }
 
     /**
@@ -868,7 +879,7 @@ class FreePlanLimitsTest extends TestCase
             'hash' => $stamped->hashedId(),
         ]));
 
-        $copy = \App\Models\AppointmentType::where('role_id', $role->id)
+        $copy = AppointmentType::where('role_id', $role->id)
             ->where('id', '!=', $stamped->id)
             ->latest('id')
             ->firstOrFail();

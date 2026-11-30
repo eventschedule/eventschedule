@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
@@ -13,7 +15,9 @@ use App\Utils\ImportRun;
 use App\Utils\UrlUtils;
 use Google\Service\Calendar\EventDateTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -240,7 +244,7 @@ class ImportSourceTest extends TestCase
         $remembered->setValue(null, false);
 
         try {
-            \Illuminate\Support\Facades\Schema::partialMock()->shouldReceive('hasColumn')
+            Schema::partialMock()->shouldReceive('hasColumn')
                 ->with('events', 'import_source')->twice()->andReturn(false, true);
 
             $this->assertFalse(Event::importColumnsReady());
@@ -260,13 +264,13 @@ class ImportSourceTest extends TestCase
 
         // A source outside the vocabulary is dropped rather than stored, and takes its batch
         // with it: a batch only means something next to a source.
-        $request = \Illuminate\Http\Request::create('/', 'POST', $this->payload());
+        $request = Request::create('/', 'POST', $this->payload());
         $request->setUserResolver(fn () => $this->owner);
-        $event = app(\App\Repos\EventRepo::class)->saveEvent(
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest(
             $this->role, $request, null, true, null,
             importSource: 'made-up',
             importBatch: 'aaaaaaaaaaaa',
-        );
+        ))->event;
         $this->assertNull($event->fresh()->import_source);
         $this->assertNull($event->fresh()->import_batch);
 

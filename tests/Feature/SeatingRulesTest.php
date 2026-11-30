@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\Role;
@@ -9,7 +11,6 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
@@ -94,7 +95,7 @@ class SeatingRulesTest extends TestCase
         ]);
         $request->setUserResolver(fn () => $role->user);
 
-        return app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
     }
 
     private function row($map, string $section)

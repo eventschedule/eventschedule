@@ -2,10 +2,11 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -35,7 +36,7 @@ class EventSaveSynthesizedRequestCharacterizationTest extends TestCase
         ], $fields));
         $request->setUserResolver(fn () => $owner);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, null, false);
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, null, false))->event;
     }
 
     public function test_a_handed_request_asking_for_a_series_is_saved_as_that_series(): void

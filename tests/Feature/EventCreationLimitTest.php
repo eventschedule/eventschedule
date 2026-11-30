@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Exceptions\EventCreationLimitException;
+use App\Models\Event;
 use App\Models\UsageDaily;
 use App\Models\User;
 use App\Repos\EventRepo;
@@ -150,17 +153,17 @@ class EventCreationLimitTest extends TestCase
         $role = $this->createRole($owner, 'talent');
 
         // First create succeeds and records exactly one EVENT_CREATE for the schedule.
-        app(EventRepo::class)->saveEvent($role, $this->makeEventRequest($owner), null, false);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $this->makeEventRequest($owner), null, false))->event;
 
         $this->assertDatabaseHas('usage_daily', [
             'role_id' => $role->id,
             'operation' => UsageTrackingService::EVENT_CREATE,
             'count' => 1,
         ]);
-        $this->assertSame(1, \App\Models\Event::count(), 'exactly one event was created');
+        $this->assertSame(1, Event::count(), 'exactly one event was created');
 
         // Second create is blocked at the chokepoint: the schedule cap (1) is now hit.
         $this->expectException(EventCreationLimitException::class);
-        app(EventRepo::class)->saveEvent($role, $this->makeEventRequest($owner), null, false);
+        app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $this->makeEventRequest($owner), null, false))->event;
     }
 }

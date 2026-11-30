@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
+use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\SeatingDecoration;
+use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
-use App\Repos\EventRepo;
+use App\Models\SeatingSection;
+use App\Services\BackupService;
 use App\Services\SeatingMapService;
 use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
@@ -80,7 +85,7 @@ class SeatingDecorationTest extends TestCase
             'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']],
         ]);
         $request->setUserResolver(fn () => $role->user);
-        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
         return $event->fresh();
@@ -137,8 +142,8 @@ class SeatingDecorationTest extends TestCase
 
         // Re-post the SAME level, or it is recreated and the decoration dies by FK cascade rather
         // than by the rule under test.
-        $levelId = \App\Models\SeatingLevel::where('seating_plan_id', $plan->id)->value('id');
-        $sectionId = \App\Models\SeatingSection::where('seating_plan_id', $plan->id)->value('id');
+        $levelId = SeatingLevel::where('seating_plan_id', $plan->id)->value('id');
+        $sectionId = SeatingSection::where('seating_plan_id', $plan->id)->value('id');
 
         $silent = $this->payload([]);
         $silent['levels'][0]['id'] = $levelId;
@@ -228,8 +233,8 @@ class SeatingDecorationTest extends TestCase
         $event = $this->seatedEvent($role, $plan->fresh());
         app(SeatingMapService::class)->materialize($event, $event->saleEventDateFromStartsAt());
 
-        $job = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $backup = app(\App\Services\BackupService::class)->exportSchedules([$role->fresh()], false, $job)['json'];
+        $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
+        $backup = app(BackupService::class)->exportSchedules([$role->fresh()], false, $job)['json'];
 
         $planned = $backup['schedules'][0]['seating_plans'][0]['decorations'] ?? [];
         $this->assertCount(1, $planned, 'the template must carry its stage');
@@ -255,8 +260,8 @@ class SeatingDecorationTest extends TestCase
         ]);
         $this->save($role, $plan, $this->payload([]))->assertOk();
 
-        $svc = app(\App\Services\BackupService::class);
-        $exportJob = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
+        $svc = app(BackupService::class);
+        $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
         $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $exported = $data['schedules'][0]['seating_plans'][0];
@@ -264,10 +269,10 @@ class SeatingDecorationTest extends TestCase
         $this->assertSame(2, $exported['orphan_rule_min_gap']);
         $this->assertSame(75, $exported['orphan_rule_lift_pct']);
 
-        $importJob = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
+        $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
         $svc->importSchedules($data, [0], $owner->id, $importJob);
 
-        $newRole = \App\Models\Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
+        $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $restored = SeatingPlan::where('role_id', $newRole->id)->firstOrFail();
 
         $this->assertFalse((bool) $restored->orphan_rule_enabled, 'a rule turned off must stay off');

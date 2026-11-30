@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Repos\EventRepo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -37,7 +38,7 @@ class EventSaveRowsKeepWhatTheyDoNotSendTest extends TestCase
         $request->setUserResolver(fn () => $owner);
         $this->app->instance('request', $request);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, $event, true, 'America/New_York');
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, $event, true, 'America/New_York'))->event;
     }
 
     public function test_a_ticket_type_sent_with_only_a_new_price_keeps_the_rest(): void

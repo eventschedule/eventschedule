@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
@@ -35,7 +37,7 @@ class EventSaveFlyerCharacterizationTest extends TestCase
         ], $fields), [], [], [], $files);
         $request->setUserResolver(fn () => $owner);
 
-        return app(EventRepo::class)->saveEvent($schedule, $request, null, true, 'America/New_York', flyer: $flyer);
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($schedule, $request, null, true, 'America/New_York', flyer: $flyer))->event;
     }
 
     public function test_a_handed_file_is_stored_as_the_flyer(): void

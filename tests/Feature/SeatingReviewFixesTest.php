@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
@@ -11,7 +13,6 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\SeatingTable;
-use App\Repos\EventRepo;
 use App\Services\BackupService;
 use App\Services\SeatingMapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,7 +111,7 @@ class SeatingReviewFixesTest extends TestCase
 
         $request->setUserResolver(fn () => $role->user);
 
-        return app(EventRepo::class)->saveEvent($role, $request, $event);
+        return app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request, $event))->event;
     }
 
     // ---------------------------------------------------------------- finding 2
