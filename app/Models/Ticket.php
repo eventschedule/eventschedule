@@ -247,7 +247,7 @@ class Ticket extends Model
                 // ids cannot be trusted - deny, as `all_events` and `sub_schedule` already do.
                 // Returning them raw would cover any event id in the system, and would let a
                 // reservation be written for an event outside the pass's schedules, where
-                // Event::computePassReservedSeats() cannot see it.
+                // EventStock::computePassReservedSeats() cannot see it.
                 if (! $schedule || empty($ids)) {
                     return [];
                 }

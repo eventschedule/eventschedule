@@ -12,7 +12,7 @@ use Tests\TestCase;
  * stored ids against, so coverage must deny.
  *
  * A permissive fallback would let a pass cover any event id in the system, and would let a booking
- * be written for an event outside the pass's schedules, where Event::computePassReservedSeats()
+ * be written for an event outside the pass's schedules, where EventStock::computePassReservedSeats()
  * cannot see it - reselling a seat that is already held.
  *
  * These assertions need no database: covers() short-circuits before touching a relation.
