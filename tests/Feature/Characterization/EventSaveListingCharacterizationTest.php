@@ -55,6 +55,31 @@ class EventSaveListingCharacterizationTest extends TestCase
         $this->assertNotEquals(1, $accepted(), 'a link out to sign-ups waits too');
     }
 
+    public function test_a_posted_acceptance_kept_for_leaves_the_named_venue_unanswered(): void
+    {
+        // acceptance_kept_for is the key the API's keeps (Save\KeepUnsent) write for the schedules
+        // they carried rather than named, and the accept loop reads it from whatever was sent: a
+        // form that posts it by hand leaves its own venue waiting. Pinned as it behaves (S2.7(b)).
+        config(['app.hosted' => false]);
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $talent = $this->createRole($owner, 'talent');
+
+        $post = fn (array $data) => $this->actingAs($owner)->post(route('event.store', ['subdomain' => $talent->subdomain]), array_merge([
+            'name' => 'Our night '.Str::random(4),
+            'starts_at' => now()->addDays(10)->setTime(20, 0)->format('Y-m-d H:i:s'),
+            'duration' => 2, 'schedule_type' => 'one_time',
+            'venue_id' => UrlUtils::encodeId($venue->id), 'venue_submitted' => 1,
+        ], $data));
+        $accepted = fn () => DB::table('event_role')->where('event_id', Event::query()->latest('id')->value('id'))->where('role_id', $venue->id)->value('is_accepted');
+
+        $post([])->assertSessionHasNoErrors();
+        $this->assertEquals(1, $accepted(), 'the owner\'s own venue accepts it');
+
+        $post(['acceptance_kept_for' => [$venue->id]])->assertSessionHasNoErrors();
+        $this->assertNull($accepted(), 'the posted key leaves it unanswered');
+    }
+
     public function test_a_curators_sub_schedule_from_another_schedule_is_not_filed(): void
     {
         $owner = $this->createOwner();
