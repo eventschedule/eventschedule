@@ -2,6 +2,8 @@
 
 namespace App\Services\Feeds;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Jobs\NotifyEventChange;
 use App\Models\Event;
 use App\Models\EventFeed;
@@ -57,7 +59,7 @@ class FeedEventWriter
 
     private const FLYER_MAX_BYTES = 8 * 1024 * 1024;
 
-    public function __construct(private EventRepo $events) {}
+    public function __construct(private EventRepo $events, private SaveEvent $saveEvent) {}
 
     /**
      * What the source says about an event, as the values a feed would write.
@@ -129,11 +131,11 @@ class FeedEventWriter
         Auth::setUser($owner);
 
         try {
-            $event = $this->events->saveEvent(
+            $event = $this->saveEvent->handle(new SaveEventInput(
                 $role, $request, null, true, $role->captureTimezone(),
                 importSource: Event::IMPORT_FEED,
                 importBatch: $batch,
-            );
+            ))->event;
         } finally {
             $before ? Auth::setUser($before) : Auth::forgetUser();
         }
