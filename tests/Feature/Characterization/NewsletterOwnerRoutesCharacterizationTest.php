@@ -23,10 +23,11 @@ use Tests\TestCase;
 /**
  * The schedule owner's newsletter door (NewsletterController): every route no test requested (CI's
  * route records of 2026-11-30), each requested once before the newsletter split
- * (docs/REFACTOR_PLAN.md, the newsletter domain), and the places where it does not do what the
- * platform admin's door does, pinned as they are until the owner decides (the lane 4 map):
- *
- *  - a pasted manual segment stores its addresses with no account;
+ * (docs/REFACTOR_PLAN.md, the newsletter domain). The places where it did not do what the
+ * platform admin's door does were decided by the owner on 2026-11-30 (the lane 4 map): a clone
+ * is by whoever clones it, Schedule asks as Send now does, and a pasted list links its addresses
+ * to their accounts as a single add and an import do. The offer block stays the platform's, and
+ * uploading an image stays Pro on this door.
  *
  * Of 30 breaks planted in both doors and in the rules they lean on (NewsletterTheme, the events a
  * newsletter lists, AudienceMailGuard's pause and review, the optional-mail default), one is not
@@ -254,19 +255,20 @@ class NewsletterOwnerRoutesCharacterizationTest extends TestCase
         $this->assertSame('draft', $newsletter->fresh()->status);
     }
 
-    public function test_a_pasted_manual_segment_stores_its_addresses_with_no_account(): void
+    /** Decided 2026-11-30: linked as a single add and an import link (it stored no account before). */
+    public function test_a_pasted_manual_segment_links_its_addresses_to_their_accounts(): void
     {
         $known = User::factory()->create(['email' => 'known@gmail.com']);
 
         $this->actingAs($this->owner)->from(route('newsletter.segments', $this->p()))
-            ->post(route('newsletter.segment.store', $this->p()), ['name' => 'Pasted', 'type' => 'manual', 'emails' => "known@gmail.com, Known\nnew@gmail.com\nnot-an-address"])
+            ->post(route('newsletter.segment.store', $this->p()), ['name' => 'Pasted', 'type' => 'manual', 'emails' => "Known@Gmail.com, Known\nnew@gmail.com\nnot-an-address\nknown@gmail.com, Twice"])
             ->assertSessionHas('status', __('messages.segment_created'));
 
         $rows = NewsletterSegmentUser::orderBy('email')->get();
         $this->assertSame(['known@gmail.com', 'new@gmail.com'], $rows->pluck('email')->all());
-        $this->assertSame([null, null], $rows->pluck('user_id')->all());
+        $this->assertSame([$known->id, null], $rows->pluck('user_id')->all());
         $this->assertSame('Known', $rows[0]->name);
-        unset($known);
+        $this->assertFalse(User::where('email', 'new@gmail.com')->exists(), 'no account is made for a pasted address');
     }
 
     public function test_a_manual_segments_members_are_added_with_their_account_edited_and_removed(): void

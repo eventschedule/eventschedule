@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
 use App\Models\NewsletterSegmentUser;
-use App\Models\User;
 use App\Utils\UrlUtils;
 use App\View\Newsletters\SegmentEditPage;
 use Illuminate\Http\Request;
@@ -79,23 +78,28 @@ class NewsletterSegmentController extends Controller
             'filter_criteria' => $filterCriteria,
         ]);
 
-        // Add manual users if provided
+        // Add manual users if provided. An address with an account is linked to it, as a single
+        // add and an import link it (NewsletterSegmentUser::accountIdsByEmail()).
         if ($validated['type'] === 'manual' && ! empty($validated['emails'])) {
             $emails = array_filter(array_map('trim', explode("\n", $validated['emails'])));
-            $seen = [];
+            $rows = [];
             foreach ($emails as $line) {
                 $parts = array_map('trim', explode(',', $line));
                 $email = strtolower($parts[0] ?? '');
                 $name = $parts[1] ?? null;
-                if (filter_var($email, FILTER_VALIDATE_EMAIL) && ! in_array($email, $seen)) {
-                    $seen[] = $email;
-                    NewsletterSegmentUser::create([
-                        'newsletter_segment_id' => $segment->id,
-                        'email' => $email,
-                        'name' => $name,
-                        'created_at' => now(),
-                    ]);
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) && ! isset($rows[$email])) {
+                    $rows[$email] = $name;
                 }
+            }
+            $accounts = NewsletterSegmentUser::accountIdsByEmail(array_keys($rows));
+            foreach ($rows as $email => $name) {
+                NewsletterSegmentUser::create([
+                    'newsletter_segment_id' => $segment->id,
+                    'user_id' => $accounts[$email] ?? null,
+                    'email' => $email,
+                    'name' => $name,
+                    'created_at' => now(),
+                ]);
             }
         }
 
@@ -215,7 +219,7 @@ class NewsletterSegmentController extends Controller
         // signed up for either. An existing account is linked only so its opt-outs apply.
         NewsletterSegmentUser::create([
             'newsletter_segment_id' => $segment->id,
-            'user_id' => User::where('email', $email)->value('id'),
+            'user_id' => NewsletterSegmentUser::accountIdsByEmail([$email])[$email] ?? null,
             'email' => $email,
             'name' => $validated['name'] ?? '',
             'created_at' => now(),
@@ -330,7 +334,7 @@ class NewsletterSegmentController extends Controller
             // follower links for people who never signed up. Existing accounts are linked so their
             // opt-outs apply.
             $allEmails = collect($validated['entries'])->pluck('email')->map(fn ($e) => strtolower(trim($e)))->unique();
-            $existingUsers = User::whereIn('email', $allEmails)->get()->keyBy(fn ($u) => strtolower($u->email));
+            $accounts = NewsletterSegmentUser::accountIdsByEmail($allEmails);
 
             $imported = 0;
             $duplicates = 0;
@@ -346,7 +350,7 @@ class NewsletterSegmentController extends Controller
 
                 NewsletterSegmentUser::create([
                     'newsletter_segment_id' => $segment->id,
-                    'user_id' => $existingUsers->get($email)?->id,
+                    'user_id' => $accounts[$email] ?? null,
                     'email' => $email,
                     'name' => $entry['name'] ?? '',
                     'created_at' => now(),
