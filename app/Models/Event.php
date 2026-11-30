@@ -12,6 +12,7 @@ use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\Ticketing\EventSelling;
 use App\Traits\HasImageVariants;
 use App\Utils\UrlUtils;
@@ -675,41 +676,10 @@ class Event extends Model
         return null;
     }
 
-    /**
-     * Get a role associated with this event that has email settings configured.
-     * Prefers venue, then first role, then any role with settings.
-     * Falls back to venue-or-first if none have settings.
-     */
+    /** See App\Services\Events\ScheduleForEvent::getRoleWithEmailSettings(). */
     public function getRoleWithEmailSettings(): ?Role
     {
-        if (! $this->relationLoaded('roles')) {
-            $this->load('roles');
-        }
-
-        $venue = $this->venue;
-        $firstRole = $this->roles->first();
-
-        // Prefer venue if it has email settings
-        if ($venue && $venue->hasEmailSettings()) {
-            return $venue;
-        }
-
-        // Then first role if it has email settings
-        if ($firstRole && $firstRole->hasEmailSettings()) {
-            return $firstRole;
-        }
-
-        // Then any role with email settings
-        foreach ($this->roles as $role) {
-            if ($role->hasEmailSettings()) {
-                return $role;
-            }
-        }
-
-        // No schedule on the event has its own email settings. Return the venue or the first schedule
-        // anyway: transactional mail (ticket confirmations) then goes out through the platform
-        // mailer, and the strict gates (sale notifications, gift cards) still refuse on their own.
-        return $venue ?: $firstRole;
+        return (new ScheduleForEvent($this))->getRoleWithEmailSettings();
     }
 
     public function getGroupIdForSubdomain($subdomain)
@@ -1002,25 +972,10 @@ class Event extends Model
         return (new TicketNotes($this))->parsedTicketNotesText($date, $role);
     }
 
-    /**
-     * Get a role that can be used to view this event publicly.
-     * Priority: first claimed role, then creatorRole if claimed, then any role.
-     */
+    /** See App\Services\Events\ScheduleForEvent::getViewableRole(). */
     public function getViewableRole()
     {
-        // First, try to find a claimed role
-        $claimed = $this->roles->first(fn ($role) => $role->isClaimed());
-        if ($claimed) {
-            return $claimed;
-        }
-
-        // Fall back to creatorRole (which should be claimed if it's a curator)
-        if ($this->creatorRole && $this->creatorRole->isClaimed()) {
-            return $this->creatorRole;
-        }
-
-        // Last resort: return first role even if unclaimed
-        return $this->roles->first();
+        return (new ScheduleForEvent($this))->getViewableRole();
     }
 
     public function isPro()

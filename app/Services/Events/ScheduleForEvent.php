@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Services\Events;
+
+use App\Models\Event;
+use App\Models\Role;
+
+/**
+ * Which of an event's schedules answers for it: the one whose mail settings send its mail, a
+ * venue first (getRoleWithEmailSettings()), and the one a visitor is shown it under, a claimed
+ * schedule first (getViewableRole()). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B);
+ * the model keeps one-line delegates for the methods other code calls.
+ */
+final class ScheduleForEvent
+{
+    public function __construct(private Event $event) {}
+
+    /**
+     * Get a role associated with this event that has email settings configured.
+     * Prefers venue, then first role, then any role with settings.
+     * Falls back to venue-or-first if none have settings.
+     */
+    public function getRoleWithEmailSettings(): ?Role
+    {
+        if (! $this->event->relationLoaded('roles')) {
+            $this->event->load('roles');
+        }
+
+        $venue = $this->event->venue;
+        $firstRole = $this->event->roles->first();
+
+        // Prefer venue if it has email settings
+        if ($venue && $venue->hasEmailSettings()) {
+            return $venue;
+        }
+
+        // Then first role if it has email settings
+        if ($firstRole && $firstRole->hasEmailSettings()) {
+            return $firstRole;
+        }
+
+        // Then any role with email settings
+        foreach ($this->event->roles as $role) {
+            if ($role->hasEmailSettings()) {
+                return $role;
+            }
+        }
+
+        // No schedule on the event has its own email settings. Return the venue or the first schedule
+        // anyway: transactional mail (ticket confirmations) then goes out through the platform
+        // mailer, and the strict gates (sale notifications, gift cards) still refuse on their own.
+        return $venue ?: $firstRole;
+    }
+
+    /**
+     * Get a role that can be used to view this event publicly.
+     * Priority: first claimed role, then creatorRole if claimed, then any role.
+     */
+    public function getViewableRole()
+    {
+        // First, try to find a claimed role
+        $claimed = $this->event->roles->first(fn ($role) => $role->isClaimed());
+        if ($claimed) {
+            return $claimed;
+        }
+
+        // Fall back to creatorRole (which should be claimed if it's a curator)
+        if ($this->event->creatorRole && $this->event->creatorRole->isClaimed()) {
+            return $this->event->creatorRole;
+        }
+
+        // Last resort: return first role even if unclaimed
+        return $this->event->roles->first();
+    }
+}
