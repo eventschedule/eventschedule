@@ -71,6 +71,9 @@ use Tests\TestCase;
  * started reading in for Outlook and for CalDAV (only with a connection), and not for a Google
  * sync that was already reading.
  *
+ * And before the notification settings become a step: the shared address is confirmed only when
+ * a new one is saved, and keeps a toggle the save did not post.
+ *
  * Three findings are pinned as they are (R4); the third, the demo account's uploads, is pinned
  * where its test is. The first two: a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
@@ -263,6 +266,38 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    /**
+     * The shared notification address: a save that leaves a confirmed address as it was sends no
+     * confirmation and keeps a toggle it did not post, and a save that clears it sends none either.
+     * Both land on the ordinary success toast.
+     */
+    public function test_the_shared_address_is_confirmed_only_when_a_new_one_is_saved(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill([
+            'notification_email' => 'team@example.org',
+            'notification_email_verified_at' => now(),
+            'notification_email_settings' => ['new_request' => false],
+        ])->save();
+
+        $this->save($owner, $role->fresh(), ['notification_email' => 'team@example.org', 'notification_email_new_sale' => '1'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('error')
+            ->assertSessionHas('message', __('messages.updated_schedule'));
+        $kept = $role->fresh();
+        $this->assertNotNull($kept->notification_email_verified_at);
+        $this->assertFalse($kept->notificationEmailSettings()['new_request'], 'a toggle the save did not post keeps its value, here against its default');
+        $this->assertTrue($kept->notificationEmailSettings()['new_sale']);
+
+        $this->flushSession();
+        $this->save($owner, $role->fresh(), ['notification_email' => ''])
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('error')
+            ->assertSessionHas('message', __('messages.updated_schedule'));
+        $this->assertNull($role->fresh()->notification_email);
+    }
 
     public function test_the_demo_account_cannot_change_the_glossary(): void
     {
