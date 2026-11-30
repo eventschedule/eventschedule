@@ -11,6 +11,7 @@ use App\Actions\Schedules\UpdateSchedule\ProvisionCustomDomain;
 use App\Actions\Schedules\UpdateSchedule\RecordEventCategoryChanges;
 use App\Actions\Schedules\UpdateSchedule\RenameSchedule;
 use App\Actions\Schedules\UpdateSchedule\SaveCalendarSync;
+use App\Actions\Schedules\UpdateSchedule\SaveCuratorChoices;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomFields;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
@@ -76,6 +77,7 @@ final class UpdateSchedule
         private readonly RenameSchedule $rename,
         private readonly ApplyCustomBackground $customBackground,
         private readonly SaveImportLists $importLists,
+        private readonly SaveCuratorChoices $curatorChoices,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -150,44 +152,7 @@ final class UpdateSchedule
 
         $this->customLabels->handle($input, $role);
 
-        // Gated on the sentinel, not on the values: role/edit.blade.php renders this list only for
-        // a non-talent schedule, so an unconditional write nulled the column on every talent save.
-        // A claim pre-approves the schedules already listing the act (User::preserveExistingListers)
-        // and the act's first visit to their own settings page used to throw that away silently.
-        if ($input->approvedSubdomainsSubmitted) {
-            $approvedSubdomains = array_filter(array_map('trim', $input->approvedSubdomains));
-            $role->approved_subdomains = ! empty($approvedSubdomains) ? array_values($approvedSubdomains) : null;
-        }
-
-        // Handle default curator schedules
-        if ($input->defaultCuratorIdsSent && ! $role->isCurator()) {
-            $curatorIds = array_filter(array_map('intval', $input->defaultCuratorIds));
-            $allowedCuratorIds = $input->user->allCurators()->pluck('id')->toArray();
-            // The picker lists the curators of whoever is saving, so their save decides those and
-            // no others: a curator another member chose was never on this page, and its absence
-            // from the post used to take it off the schedule. Kept only while some OTHER member
-            // can still manage it, though: a curator nobody on the schedule can reach any more
-            // (unfollowed, or no longer taking requests) is on nobody's page, so nobody could
-            // ever untick it, and every new event would go on being sent there.
-            // "Member" here is one who can open this form (an owner or an admin, as edit() and
-            // update() ask): someone with view access never sees the picker. And they are only
-            // asked about when the schedule holds a curator that is not the saver's own.
-            $notOnThisPage = array_diff(array_map('intval', $storedCuratorIds ?? []), $allowedCuratorIds);
-            $othersCuratorIds = $notOnThisPage ? $role->members()
-                ->wherePivotIn('level', ['owner', 'admin'])
-                ->where('users.id', '!=', $input->user->id)
-                ->get()
-                ->flatMap(fn ($member) => $member->allCurators()->pluck('id'))
-                ->map(fn ($id) => (int) $id)
-                ->all() : [];
-            $validCuratorIds = array_values(array_intersect($notOnThisPage, $othersCuratorIds));
-            foreach ($curatorIds as $curatorId) {
-                if (in_array($curatorId, $allowedCuratorIds) && ! in_array($curatorId, $validCuratorIds)) {
-                    $validCuratorIds[] = $curatorId;
-                }
-            }
-            $role->default_curator_ids = ! empty($validCuratorIds) ? $validCuratorIds : null;
-        }
+        $this->curatorChoices->handle($input, $role, $storedCuratorIds);
 
         // Auto-verify phone for selfhost, or if it matches the user's verified phone
         if (! config('app.hosted') && $role->phone && $role->isDirty('phone')) {
