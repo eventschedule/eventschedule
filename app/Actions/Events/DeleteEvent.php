@@ -14,7 +14,8 @@ use App\Services\EventLifecycleService;
  *
  *  1. A booking is never deleted: that would cascade-delete its Sale, the refund trail. It is
  *     cancelled instead (EventLifecycleService::cancelBooking() frees the slot and tells the
- *     guest), or refused, as the door asks.
+ *     guest), on every door: until 2026-11-30 undoing an import left it as it was (the owner's
+ *     decision, docs/REFACTOR_PLAN.md).
  *  2. An event with sales is refused. sales.event_id cascades on delete, so deleting would destroy
  *     the buyers' rows outright: no refund trail, no inventory released, nobody told. Not just
  *     'paid': 'amount_mismatch' means money was taken and waits on an admin, an 'unpaid' leg may
@@ -38,10 +39,6 @@ final class DeleteEvent
         $event = $input->event;
 
         if ($event->appointment_type_id) {
-            if (! $input->cancelBooking) {
-                return new DeleteEventRefused(DeleteEventRefused::IS_BOOKING);
-            }
-
             if ($input->auditBeforeCancellingBooking) {
                 $this->auditCancel($input);
                 $this->lifecycle->cancelBooking($event);

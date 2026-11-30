@@ -1388,7 +1388,6 @@ class ApiEventController extends Controller
         $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
             event: $event,
             actorUserId: auth()->id(),
-            cancelBooking: true,
             auditBeforeCancellingBooking: false,
             dismissFeedItem: true,
         ));

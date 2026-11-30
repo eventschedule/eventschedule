@@ -39,12 +39,11 @@ class DeleteEventTest extends TestCase
         $this->role = $this->createRole($this->owner, 'talent');
     }
 
-    private function input(Event $event, bool $cancelBooking = true): DeleteEventInput
+    private function input(Event $event): DeleteEventInput
     {
         return new DeleteEventInput(
             event: $event,
             actorUserId: $this->owner->id,
-            cancelBooking: $cancelBooking,
             auditBeforeCancellingBooking: true,
             dismissFeedItem: true,
         );
@@ -62,16 +61,11 @@ class DeleteEventTest extends TestCase
         $this->assertSame($this->owner->id, AuditLog::where('action', AuditService::EVENT_DELETE)->where('model_id', $event->id)->sole()->user_id);
     }
 
-    public function test_a_booking_is_cancelled_or_refused_as_the_input_asks(): void
+    public function test_a_booking_is_cancelled_and_the_row_kept(): void
     {
         $type = $this->createAppointmentType($this->role);
         $event = $this->createEvent($this->role, ['appointment_type_id' => $type->id]);
         $sale = $this->createSale($event, $this->role, ['status' => 'unpaid']);
-
-        $refused = app(DeleteEvent::class)->handle($this->input($event, cancelBooking: false));
-        $this->assertInstanceOf(DeleteEventRefused::class, $refused);
-        $this->assertSame(DeleteEventRefused::IS_BOOKING, $refused->code);
-        $this->assertSame('unpaid', $sale->fresh()->status);
 
         $this->assertSame(DeleteEventOutcome::BOOKING_CANCELLED, app(DeleteEvent::class)->handle($this->input($event))->kind);
         $this->assertSame('cancelled', $sale->fresh()->status);

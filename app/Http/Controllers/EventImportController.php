@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Events\DeleteEvent;
 use App\Actions\Events\DeleteEventInput;
+use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
 use App\Exceptions\LinkImportException;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
@@ -225,17 +226,16 @@ class EventImportController extends Controller
                 continue;
             }
 
-            // The same two refusals as deleting one by hand, except that a booking is kept here
-            // rather than cancelled, and a feed's item is left as it was.
+            // The same rules as deleting one by hand, except that a feed's item is left as it was.
+            // A booking is cancelled, not deleted, and so is kept: "someone has a booking for it".
             $result = $deleteEvent->handle(new DeleteEventInput(
                 event: $event,
                 actorUserId: $request->user()->id,
-                cancelBooking: false,
                 auditBeforeCancellingBooking: true,
                 dismissFeedItem: false,
             ));
 
-            if ($result instanceof DeleteEventRefused) {
+            if ($result instanceof DeleteEventRefused || $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {
                 $kept++;
 
                 continue;

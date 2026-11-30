@@ -26,7 +26,8 @@ use Tests\TestCase;
  * with sales is refused, a feed's item is dismissed, then EventLifecycleService::delete()) and do
  * not apply them the same way, which is what this file pins as it is (not as it should be):
  *
- *  - A booking: the form and the API cancel it, the import undo keeps it and counts it kept.
+ *  - A booking: every door cancels it through its sale; the import undo counts it kept (the
+ *    owner's decision of 2026-11-30: until then the undo left it as it was).
  *  - The cancel's audit row: the form writes it BEFORE cancelling, the API AFTER, so a cancel that
  *    throws leaves the form's row behind and no API row.
  *  - A feed's item: the form and the API dismiss it, the import undo leaves it as it was.
@@ -154,7 +155,7 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
         $this->assertSame(0, $this->audited(AuditService::EVENT_CANCEL, $apiBooking));
     }
 
-    public function test_the_import_undo_keeps_a_booking_and_an_event_with_sales_and_counts_them_kept(): void
+    public function test_the_import_undo_cancels_a_booking_keeps_an_event_with_sales_and_counts_them_kept(): void
     {
         [$booking, $bookingSale] = $this->booking();
         // A booking with no sale of its own: only the booking rule keeps it.
@@ -170,8 +171,9 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
         $this->assertNotNull(Event::find($bare->id));
 
         $this->assertNotNull(Event::find($booking->id));
-        $this->assertSame('unpaid', $bookingSale->fresh()->status);
-        $this->assertSame(0, $this->audited(AuditService::EVENT_CANCEL, $booking));
+        $this->assertSame('cancelled', $bookingSale->fresh()->status);
+        $this->assertSame(1, $this->audited(AuditService::EVENT_CANCEL, $booking));
+        $this->assertTrue((bool) Event::find($bare->id)->is_cancelled);
         $this->assertNotNull(Event::find($sold->id));
         $this->assertNull(Event::find($plain->id));
         $this->assertSame(1, $this->audited(AuditService::EVENT_DELETE, $plain));
