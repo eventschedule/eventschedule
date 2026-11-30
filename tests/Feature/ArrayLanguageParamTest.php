@@ -12,7 +12,7 @@ use Tests\TestCase;
  * A query param arrives as an array for ?lang[]=en, and is_valid_language_code() used to be typed
  * ?string - an uncaught TypeError on every page that forwards the visitor's language. The bug was
  * patched with an inline is_string() guard four separate times (app-guest.blade.php,
- * RoleController::viewGuest, showGuestSubmit, showGuestImport) while roughly nine other call sites
+ * RoleGuestController::viewGuest, showGuestSubmit, showGuestImport) while roughly nine other call sites
  * across controllers and Blade views stayed exposed, because each fix only covered the page that
  * had just been reported. The helper now takes mixed and answers false for a non-string, so the
  * whole class is closed at the root; these are the pages that were still live.

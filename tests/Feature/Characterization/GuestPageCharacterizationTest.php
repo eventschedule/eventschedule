@@ -13,7 +13,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The guest page (RoleController::viewGuest()) as it answers before S2.5 moves it into
+ * The guest page (RoleGuestController::viewGuest()) as it answers before S2.5 moves it into
  * ResolveGuestPage and GuestSchedulePage (docs/REFACTOR_PLAN.md): the public feedback block, the
  * trailing slash on an event, ?graphic=, the ticket and RSVP embeds, the videos carousel, the past
  * events ?graphic= draws, and an unclaimed schedule. The rendered pages themselves are held by the

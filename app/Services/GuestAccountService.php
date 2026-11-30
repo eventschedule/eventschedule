@@ -236,7 +236,7 @@ class GuestAccountService
         $talent->language_code = is_valid_language_code($languageCode) ? $languageCode : 'en';
 
         // Mark verified (without an email/phone) so the page is "claimed" and public:
-        // RoleController::viewGuest() answers an unpublished schedule as an unknown address,
+        // RoleGuestController::viewGuest() answers an unpublished schedule as an unknown address,
         // and sends its own members into the app. Leaving email/phone null keeps the
         // auto-created page noindex and out of the sitemap.
         $talent->email_verified_at = now();

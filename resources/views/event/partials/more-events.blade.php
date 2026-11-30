@@ -8,7 +8,7 @@
      It is drawn with the schedule's own row classes (partials/guest-kit-styles: .gk-day,
      .gk-row) and says what they say (partials/guest-ticket-chips).
 
-     It is drawn by the server from UpcomingEvents::upcomingForGuest() (RoleController::viewGuest()
+     It is drawn by the server from UpcomingEvents::upcomingForGuest() (RoleGuestController::viewGuest()
      hands over up to twenty, with their tickets loaded in ONE query for the chips). It used to
      be a second copy of the calendar's Vue app, which fetched up to 400 events and built
      twenty cards from them in the browser.

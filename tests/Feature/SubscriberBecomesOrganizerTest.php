@@ -108,7 +108,7 @@ class SubscriberBecomesOrganizerTest extends TestCase
         $this->assertCanCreateSchedule($user);
     }
 
-    /** Mutation: drop the member() check in RoleController::following(). */
+    /** Mutation: drop the member() check in RoleFollowController::following(). */
     public function test_the_following_page_makes_no_offer_to_somebody_who_runs_a_schedule(): void
     {
         $owner = $this->createOwner();

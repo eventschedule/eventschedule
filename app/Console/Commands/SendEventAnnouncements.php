@@ -355,7 +355,7 @@ class SendEventAnnouncements extends Command
             ->where('creator_role_id', $role->id)
             ->where('is_draft', false)
             ->where('is_private', false)
-            // Matches the guest calendar's own filter (RoleController::viewGuest and friends): a
+            // Matches the guest calendar's own filter (RoleGuestController::viewGuest and friends): a
             // password-gated event is not something to broadcast either.
             ->whereNull('event_password')
             // published_at, falling back to created_at. Keying on created_at alone meant a draft

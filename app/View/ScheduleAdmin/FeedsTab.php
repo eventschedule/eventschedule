@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The Feeds tab, and on every other tab the strip's count of feeds and what waits on them. A page
- * view-model of the schedule admin page (RoleController::viewAdmin(), role/show-admin).
+ * view-model of the schedule admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class FeedsTab
 {

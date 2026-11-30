@@ -151,7 +151,7 @@ class TeamMemberSalesVisibilityTest extends TestCase
 
     public function test_hosted_team_access_closes_when_the_schedule_is_not_enterprise(): void
     {
-        // Mirrors RoleController::viewAdmin(): on hosted, a team member only reaches somebody
+        // Mirrors RoleAdminController::viewAdmin(): on hosted, a team member only reaches somebody
         // else's schedule while it is Enterprise. Without this a previous owner demoted to
         // 'admin' by a transfer would keep reading the new owner's sales.
         config(['app.hosted' => true]);

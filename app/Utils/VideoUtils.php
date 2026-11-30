@@ -19,7 +19,7 @@ class VideoUtils
      * $target is usually a talent schedule appearing on someone else's page; it is $viewedRole
      * itself for the schedule's own video grid.
      *
-     * This deliberately does NOT mirror RoleController::saveVideo()'s contract, and the two should
+     * This deliberately does NOT mirror RoleVideoController::saveVideo()'s contract, and the two should
      * not be "aligned" without thinking about it:
      *
      *  - BROADER in who may act. saveVideo requires the acting schedule to be a curator, but the
@@ -130,7 +130,7 @@ class VideoUtils
      * The value to store in `roles.youtube_links` for a given set of links.
      *
      * An emptied list becomes null, not '[]'. The two are not interchangeable: '[]' is what the
-     * matcher's Skip button writes, and RoleController::getTalentRolesWithoutVideos() reads it as
+     * matcher's Skip button writes, and RoleVideoController::getTalentRolesWithoutVideos() reads it as
      * "a person decided this act gets no video". Removing a video that turned out to be broken is
      * a different fact, and writing the tombstone for it would blacklist the act from ever being
      * offered a working replacement, with no UI anywhere to undo that.

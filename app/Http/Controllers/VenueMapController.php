@@ -21,7 +21,7 @@ class VenueMapController extends Controller
      *
      * One answer for everything that is not a map: an unknown, deleted or unclaimed schedule, a
      * venue schedule, a map that is switched off or has not had its first pass. The same shape
-     * RoleController::calendarEvents() gives a schedule it will not show.
+     * RoleCalendarController::calendarEvents() gives a schedule it will not show.
      */
     public function show(Request $request, $subdomain): JsonResponse
     {

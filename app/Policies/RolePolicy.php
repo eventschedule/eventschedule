@@ -26,7 +26,7 @@ class RolePolicy
      * The Team tab has always hidden both controls behind $isOwner and the docs have always said
      * an admin "cannot change anyone's level, remove another member" - but the server checked
      * manageMembers(), so an admin could do either with a direct request. Removing YOURSELF is
-     * not this ability; RoleController::removeMember handles that case before it authorizes.
+     * not this ability; RoleTeamController::removeMember handles that case before it authorizes.
      */
     public function manageMemberLevels(User $user, Role $role): bool
     {

@@ -18,7 +18,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What a guest address answers (RoleController::viewGuest()), for the breaks planted in it before
+ * What a guest address answers (RoleGuestController::viewGuest()), for the breaks planted in it before
  * S2.5 moves it (docs/REFACTOR_PLAN.md) that no other test caught. GuestPageCharacterizationTest
  * holds the rest of S2.5's list.
  */

@@ -53,7 +53,7 @@ class VendorMapPublicController extends Controller
     {
         $role = Role::subdomain($subdomain)->first();
 
-        // The guest page's own rule (RoleController::viewGuest): a deleted schedule, and one
+        // The guest page's own rule (RoleGuestController::viewGuest): a deleted schedule, and one
         // nobody has published, answer as an address that matches nothing.
         if (! $role || $role->is_deleted || ! $role->isClaimed()) {
             abort(404);
@@ -64,7 +64,7 @@ class VendorMapPublicController extends Controller
         // No market map here: the address is what it was before maps existed, an event slugged
         // "map" (its short link keeps working).
         if (! $map) {
-            return app(RoleController::class)->viewGuest($request, $subdomain, 'map');
+            return app(RoleGuestController::class)->viewGuest($request, $subdomain, 'map');
         }
 
         $map->setRelation('role', $role);
@@ -286,7 +286,7 @@ class VendorMapPublicController extends Controller
         ];
     }
 
-    /** The language the schedule's guest page would be in (RoleController::viewGuest), without its redirects. */
+    /** The language the schedule's guest page would be in (RoleGuestController::viewGuest), without its redirects. */
     private function useScheduleLanguage(Request $request, Role $role): void
     {
         $lang = is_string($request->lang) ? $request->lang : null;

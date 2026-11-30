@@ -100,7 +100,7 @@ class Stay22Service
         }
 
         // $passwordGate cannot currently be true: a password-protected event returns
-        // event/password-prompt from RoleController::viewGuest() and never reaches the view
+        // event/password-prompt from RoleGuestController::viewGuest() and never reaches the view
         // that renders this. Belt-and-braces rather than dead code, for the same reason
         // partials/promo-slot.blade.php keeps its copy - adding this component to a gated
         // view later must not quietly start earning commission on a page whose content the

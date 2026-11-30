@@ -475,7 +475,7 @@ class ScheduleTransferService
      * reconnects. Nulling the channel ids here means nothing re-uses a subscription that
      * belongs to someone else's OAuth token.
      *
-     * Both calendar tables are cleaned. RoleController::removeMember only clears the
+     * Both calendar tables are cleaned. RoleTeamController::removeMember only clears the
      * Google one - that gap is not worth copying.
      */
     private function releaseCalendarRows(Role $role, User $previousOwner): void

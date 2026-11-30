@@ -5,7 +5,7 @@ namespace App\Services\Schedules;
 use App\Models\User;
 
 /**
- * Which tab of a schedule's admin page a member may open (RoleController::viewAdmin(), which
+ * Which tab of a schedule's admin page a member may open (RoleAdminController::viewAdmin(), which
  * asks it after the tab checks and before any tab is loaded past them), and the tab strip
  * (role/show-admin, through opener()), so a tab a member may not open is neither shown nor opened.
  */

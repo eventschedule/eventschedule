@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 
 /**
- * The placeholder page's view-model (RoleController::viewGuestUnclaimed(),
+ * The placeholder page's view-model (RoleGuestController::viewGuestUnclaimed(),
  * role/show-guest-unclaimed): the events a guest could see on a schedule nobody runs yet, and the
  * schedule to name as the one that brought the page into being.
  */

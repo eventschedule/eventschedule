@@ -1,6 +1,6 @@
 @php
     // The addresses this schedule keeps reading for events (App\Models\EventFeed), for the people
-    // who run it. Set by RoleController::viewAdmin on this tab only.
+    // who run it. Set by RoleAdminController::viewAdmin on this tab only.
     $feeds = $feeds ?? collect();
     $feedsAllowed = \App\Models\EventFeed::allowedFor($role);
     $use24 = get_use_24_hour_time($role);

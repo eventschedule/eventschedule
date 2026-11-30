@@ -6,7 +6,7 @@ use App\Models\Role;
 
 /**
  * The Team tab's members, and the sort its headings ask for. A page view-model of the schedule
- * admin page (RoleController::viewAdmin(), role/show-admin).
+ * admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class TeamTab
 {

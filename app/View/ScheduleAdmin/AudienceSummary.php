@@ -8,7 +8,7 @@ use App\Models\RoleSubscriber;
 /**
  * The audience every tab's strip counts (followers with an account, subscribers), and the
  * Followers tab's defaults. A page view-model of the schedule admin page
- * (RoleController::viewAdmin(), role/show-admin).
+ * (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class AudienceSummary
 {

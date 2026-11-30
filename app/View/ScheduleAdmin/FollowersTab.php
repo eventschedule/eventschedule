@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The Followers tab: followers and subscribers, a page of each, and the subscribers' counts. A
- * page view-model of the schedule admin page (RoleController::viewAdmin(), role/show-admin).
+ * page view-model of the schedule admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class FollowersTab
 {

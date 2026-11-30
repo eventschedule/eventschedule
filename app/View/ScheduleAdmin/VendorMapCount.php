@@ -8,7 +8,7 @@ use App\Models\VendorMapOccupant;
 
 /**
  * The Vendor map tab's count: the vendors waiting for an answer. A page view-model of the schedule
- * admin page (RoleController::viewAdmin(), role/show-admin).
+ * admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class VendorMapCount
 {

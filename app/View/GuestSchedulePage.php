@@ -15,7 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The guest page's view-model (RoleController::viewGuest(), role/show-guest, event/show-guest and
+ * The guest page's view-model (RoleGuestController::viewGuest(), role/show-guest, event/show-guest and
  * their embeds): what the page lists, once ResolveGuestPage has said which schedule, event and
  * date the address means. Each method returns its names keyed, as the door hands them to the view.
  * The door reads the request, the session and the signed-in account, and hands in what is asked.

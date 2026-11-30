@@ -695,7 +695,7 @@ class SitemapController extends Controller
         // The role-side predicate has to live INSIDE this subquery so it binds to the same pivot
         // row as is_accepted, the way publicUpcomingEventsQuery() and
         // FederationService::federatableQuery() do it. Without it, an event whose only accepted
-        // pivot is an ownerless placeholder schedule qualifies - and RoleController::viewGuest()
+        // pivot is an ownerless placeholder schedule qualifies - and RoleGuestController::viewGuest()
         // turns away anything that fails isClaimed(), so the URL we would emit is a 404.
         //
         // The demo exclusion (inside isIndexableHost) binds to the same pivot row for the same

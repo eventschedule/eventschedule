@@ -6,7 +6,7 @@ use App\Models\Event;
 
 /**
  * A guest address that does not resolve to a page: what ResolveGuestPage says instead of a
- * schedule or an event. The door (RoleController::viewGuest()) turns it into the response, so
+ * schedule or an event. The door (RoleGuestController::viewGuest()) turns it into the response, so
  * nothing below the door builds one:
  *
  * - notFound: what an address matching no schedule gets (RendersGuestNotFound::platformNotFound()).

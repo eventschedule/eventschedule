@@ -615,7 +615,7 @@ class BoxOfficeController extends Controller
      * audit row for block, unblock, release, exchange or a counter booking, so "who released whose
      * seat" had no answer at all - which is the first question after a refund dispute.
      *
-     * The `event_id:` suffix is load-bearing. RoleController::auditLog() surfaces `sale.%` rows to
+     * The `event_id:` suffix is load-bearing. RoleAdminController::auditLog() surfaces `sale.%` rows to
      * a schedule owner only when the metadata ends with it, so without it these would be written
      * and then be invisible to the one person who needs them.
      *

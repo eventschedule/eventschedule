@@ -290,7 +290,7 @@ class SeatingBulkReleaseTest extends TestCase
         $this->assertSame($role->user->id, $release->user_id, 'the record must name who did it');
         $this->assertSame($event->id, (int) $release->model_id);
 
-        // The event_id suffix is load-bearing: RoleController::auditLog() only surfaces `sale.%`
+        // The event_id suffix is load-bearing: RoleAdminController::auditLog() only surfaces `sale.%`
         // rows to a schedule owner when the metadata ends with it. Without it these are written and
         // then invisible to the one person who needs them.
         $this->assertStringEndsWith('event_id:'.$event->id, $release->metadata);

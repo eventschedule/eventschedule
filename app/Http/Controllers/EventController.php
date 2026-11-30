@@ -1385,7 +1385,7 @@ class EventController extends Controller
         //
         // Defensive today rather than a live path: CuratorSourceService::linkMissing() inserts
         // is_accepted = 1, so these rows miss the Requests tab (pending only), and the Schedule
-        // tab's Unscheduled list is populated for non-curators only (RoleController) while
+        // tab's Unscheduled list is populated for non-curators only (RoleAdminController) while
         // auto-sourced rows exist on curators only. This route is a plain isEditor()-gated POST
         // though, so it stays reachable outside those two buttons.
         //
@@ -2288,7 +2288,7 @@ class EventController extends Controller
         //   booking, whose .ics goes out behind the booking's own secret instead
         //   (AppointmentController::ical());
         // - past any password: a member, an admin or a session that entered it, as
-        //   RoleController::bypassesEventPassword() has it. Unlisted is no bar of its own, as it
+        //   RoleGuestController::bypassesEventPassword() has it. Unlisted is no bar of its own, as it
         //   is none on the page: anybody holding the link may open it.
         $event = Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id)
             ->when(! $isMemberOrAdmin, fn ($q) => $q->where('event_role.is_accepted', true)))

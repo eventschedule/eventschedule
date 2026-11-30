@@ -8,7 +8,7 @@ use App\Services\Participants\ParticipantDirectory;
 
 /**
  * The Participants tab, and whether the strip shows it. A page view-model of the schedule admin
- * page (RoleController::viewAdmin(), role/show-admin).
+ * page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class ParticipantsTab
 {

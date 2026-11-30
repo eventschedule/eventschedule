@@ -715,7 +715,7 @@ class EventFanContentController extends Controller
             return redirect($event->getGuestUrl($subdomain, $date ?: false));
         }
 
-        // The event page's rule (RoleController::viewGuest()): a date in the URL has to be a real
+        // The event page's rule (RoleGuestController::viewGuest()): a date in the URL has to be a real
         // occurrence, or every well-formed date is another 200, self-canonical gallery. A path date
         // that is not one - or that isOccurrenceDate() already nulled - goes to the UNDATED gallery,
         // keeping the query, as a 302 because an owner can re-include an excluded date. reflash()
@@ -733,7 +733,7 @@ class EventFanContentController extends Controller
         }
 
         // The occurrence the URL asked for, taken before the fill-in below puts a date the visitor
-        // did NOT ask for in its place (RoleController::viewGuest()'s $requestedOccurrence). A
+        // did NOT ask for in its place (RoleGuestController::viewGuest()'s $requestedOccurrence). A
         // dated gallery shows that night's photos and is its own canonical; the undated one is the
         // series gallery, which names no date, and whose next-occurrence fill-in moves every week.
         $occurrenceDate = $date;

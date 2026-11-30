@@ -8,7 +8,7 @@ use App\Services\FederationService;
 
 /**
  * The Schedule tab's two network prompts: join the network, or list this schedule on it. A page
- * view-model of the schedule admin page (RoleController::viewAdmin(), role/show-admin).
+ * view-model of the schedule admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class FederationPrompts
 {

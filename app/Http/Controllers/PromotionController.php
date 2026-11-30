@@ -675,7 +675,7 @@ class PromotionController extends Controller
     /**
      * Count and bill one click.
      *
-     * Mirrors RoleController::recordSocialClick(), but goes through
+     * Mirrors RoleGuestController::recordSocialClick(), but goes through
      * PageView::incrementDailyCounter() rather than rebuilding the midnight TTL by hand -
      * that open-coded version had its Carbon operands reversed and silently never capped.
      */

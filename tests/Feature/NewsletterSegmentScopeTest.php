@@ -16,7 +16,7 @@ use Tests\TestCase;
  *
  * That had two halves. A renamed schedule silently lost its own audience, and - the part that
  * matters - whoever next claimed the freed subdomain inherited it and could mail those people.
- * RoleController::appointmentsTabData() documents the identical hazard and routes around it.
+ * RoleAdminController::appointmentsTabData() documents the identical hazard and routes around it.
  *
  * They now resolve through the event_role pivot, which is stable across a rename and is what the
  * docs actually promise: "everyone who has bought a ticket ... for one of your events".

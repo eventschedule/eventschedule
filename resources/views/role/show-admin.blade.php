@@ -6,7 +6,7 @@
         {{-- The grid's look is the month kit's (partials/month-kit-styles, .gk-cal-pick and .day-x).
              The grid makes a day pressable on the condition this script is given on ($pickMarks in
              role/partials/calendar): change one and change the other. A viewer marks their own
-             days too: RoleController::availability() writes only the caller's own team row. --}}
+             days too: RoleAdminController::availability() writes only the caller's own team row. --}}
         <script {!! nonce_attr() !!}>
         // Plain script, and listening on the document: the grid sits inside the calendar's Vue
         // mount, which re-creates its elements, and a listener put on a day would be left on the

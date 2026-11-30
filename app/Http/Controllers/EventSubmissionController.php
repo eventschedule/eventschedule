@@ -200,7 +200,7 @@ class EventSubmissionController extends Controller
      *
      * SocialAuthController ends every account path with redirect()->intended(). Without a stored
      * URL the pending_request chain wins and lands the visitor in the admin event editor
-     * (HomeController -> role.follow -> RoleController -> event.create), with the curator's form
+     * (HomeController -> role.follow -> RoleFollowController -> event.create), with the curator's form
      * abandoned and the localStorage draft - keyed es_guest_submit_draft_<subdomain> to the page
      * they just left - orphaned.
      *
@@ -721,7 +721,7 @@ class EventSubmissionController extends Controller
         }
 
         // A venue or curator that requires an account never shows guests this form -
-        // RoleController::request() sends them through sign-up instead - so a typed or stale link
+        // RoleGuestController::request() sends them through sign-up instead - so a typed or stale link
         // takes the same route. Before the session writes below, which would label the pending
         // request as a booking-form one. ?lang= can arrive as an array, so narrow it first.
         if (! auth()->check() && $role->bookingFormRequiresAccount()) {

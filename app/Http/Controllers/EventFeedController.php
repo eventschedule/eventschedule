@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * A schedule's feeds: the addresses it keeps reading for events.
  *
- * The list of them is a tab of the schedule (RoleController::viewAdmin, role/show-admin-feeds).
+ * The list of them is a tab of the schedule (RoleAdminController::viewAdmin, role/show-admin-feeds).
  * Everything that changes a feed is here, and is for the people who run the schedule: its owner
  * and its admins. A viewer sees the schedule and changes nothing, and the tab is not shown to
  * them either, but the check lives here because an address is not a permission.

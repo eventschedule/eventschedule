@@ -27,7 +27,7 @@
         // user_id as well as the contact columns, because only one half was being asked.
         // AdminScheduleController::verifyScheduleEmail() stamps email_verified_at on whatever row it is
         // handed - including a placeholder, reachable in one click from the ?owner=unclaimed list -
-        // and RoleController::verify() does the same for anyone holding the link. Either one used
+        // and RoleVerificationController::verify() does the same for anyone holding the link. Either one used
         // to flip a page about a third party who never signed up to "index, follow".
         //
         // Deliberately NOT hasRealOwner(), which is the predicate showAds() uses. That one is also
@@ -49,7 +49,7 @@
         //
         // ?lang[]=x hands is_valid_language_code() an array against its ?string signature. The
         // old call site only ran inside the alternate-language branch; this one runs on every
-        // guest render, so it takes the same is_string() guard RoleController::viewGuest() uses.
+        // guest render, so it takes the same is_string() guard RoleGuestController::viewGuest() uses.
         $guestPrimaryLang = $role->language_code;
         $guestTargetLang = $role->translation_language_code ?: 'en';
         $guestHasAltLang = $guestPrimaryLang != $guestTargetLang;

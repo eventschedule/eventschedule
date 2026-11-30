@@ -310,7 +310,7 @@ class EventInterestSendTest extends TestCase
         $listUnsubscribe = $headers->text['List-Unsubscribe'] ?? '';
 
         // The row's OWN token. WaitlistNotification points this header at
-        // RoleController::unsubscribe(), which matches on Role::where('email') - so a one-click
+        // RoleUnsubscribeController::unsubscribe(), which matches on Role::where('email') - so a one-click
         // POST, carrying neither an address nor a signature, fails and the header is decorative.
         $this->assertStringContainsString('/int/u/'.$interest->token, $listUnsubscribe);
         $this->assertSame('List-Unsubscribe=One-Click', $headers->text['List-Unsubscribe-Post'] ?? null);

@@ -251,7 +251,7 @@ class UnclaimedSchedulePageTest extends TestCase
     public function test_a_verified_contact_on_an_ownerless_row_withdraws_the_page_entirely(): void
     {
         // AdminScheduleController::verifyScheduleEmail() stamps a verified address on whatever row it is
-        // handed, one click from the ?owner=unclaimed list, and RoleController::verify() does the
+        // handed, one click from the ?owner=unclaimed list, and RoleVerificationController::verify() does the
         // same for anyone holding the link. isClaimable() is what the page, getClaimUrl() and the
         // two buttons all now agree on, so such a row simply stops offering a claim page rather
         // than rendering one whose buttons bounce to the marketing home page.

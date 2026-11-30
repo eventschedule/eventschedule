@@ -1,5 +1,5 @@
 @php
-    // RoleController::viewAdmin builds $promoters on this tab alone: the links, what each brought
+    // RoleAdminController::viewAdmin builds $promoters on this tab alone: the links, what each brought
     // in (PromoterLinks::stats()), and the schedule's own coming events with tickets.
     $promoterLinks = $promoters['links'] ?? collect();
     $promoterStats = $promoters['stats'] ?? [];

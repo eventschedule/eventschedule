@@ -120,7 +120,7 @@ class EmailGuestCommerceRenderTest extends TestCase
         $html = $this->assertRendersCleanly(new FeedbackRequest($sale->fresh(), $event->fresh(), $role));
         $this->assertStringContainsString(route('feedback.show', ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'secret' => $sale->secret]), $html);
 
-        // RoleController::testFeedbackEmail sends an unsaved sale: the button is shown but inert.
+        // RoleMailTestController::testFeedbackEmail sends an unsaved sale: the button is shown but inert.
         $fake = new \App\Models\Sale([
             'name' => 'Test Attendee', 'email' => 'owner@gmail.com', 'secret' => Str::random(32), 'event_id' => $event->id,
             'event_date' => Carbon::parse($event->starts_at)->format('Y-m-d'), 'subdomain' => $role->subdomain, 'status' => 'paid',

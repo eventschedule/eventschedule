@@ -8,7 +8,7 @@ use App\Queries\Events\PendingRequests;
 /**
  * The requests waiting for this schedule's answer, and the appointment bookings among them (the
  * Appointments tab's count). A page view-model of the schedule admin page
- * (RoleController::viewAdmin(), role/show-admin).
+ * (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class RequestsTab
 {

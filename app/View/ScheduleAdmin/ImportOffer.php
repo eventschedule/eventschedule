@@ -8,7 +8,7 @@ use App\Utils\ImportOptions;
 
 /**
  * Whether the Schedule tab offers an import (a schedule with no events). A page view-model of the
- * schedule admin page (RoleController::viewAdmin(), role/show-admin).
+ * schedule admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class ImportOffer
 {

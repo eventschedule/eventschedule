@@ -88,8 +88,22 @@ use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\RealtimeController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\RoleAdminController;
+use App\Http\Controllers\RoleAiController;
+use App\Http\Controllers\RoleCalendarController;
+use App\Http\Controllers\RoleClaimController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\RoleFollowController;
+use App\Http\Controllers\RoleGuestController;
+use App\Http\Controllers\RoleMailTestController;
+use App\Http\Controllers\RoleMergeController;
+use App\Http\Controllers\RoleSearchController;
 use App\Http\Controllers\RoleSubscriberController;
+use App\Http\Controllers\RoleTeamController;
+use App\Http\Controllers\RoleTransferController;
+use App\Http\Controllers\RoleUnsubscribeController;
+use App\Http\Controllers\RoleVerificationController;
+use App\Http\Controllers\RoleVideoController;
 use App\Http\Controllers\SaleAdminController;
 use App\Http\Controllers\SaleImportController;
 use App\Http\Controllers\SeatingPickerController;
@@ -145,7 +159,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
     Route::domain('{subdomain}.'._base_domain())->where(['subdomain' => '(?!(?:www|app)\.).+'])->group(function () {
         // Must be registered here, ahead of the domain-less marketing "/" routes below,
         // otherwise those match first on every host and send schedule home pages to login.
-        Route::get('/', [RoleController::class, 'viewGuest'])->name('role.view_guest');
+        Route::get('/', [RoleGuestController::class, 'viewGuest'])->name('role.view_guest');
         // This schedule's own sitemap. It exists for custom domains, whose URLs the global sitemap
         // is not allowed to carry - see SitemapController::schedule(). withoutMiddleware('web') for
         // the same reason the global sitemap routes use it: a Set-Cookie stops Cloudflare caching.
@@ -158,8 +172,8 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/manifest.webmanifest', [AppController::class, 'manifest'])
             ->name('role.manifest')
             ->withoutMiddleware('web');
-        Route::get('/api/past-events', [RoleController::class, 'listPastEvents'])->name('role.list_past_events');
-        Route::get('/api/calendar-events', [RoleController::class, 'calendarEvents'])->name('role.calendar_events');
+        Route::get('/api/past-events', [RoleCalendarController::class, 'listPastEvents'])->name('role.list_past_events');
+        Route::get('/api/calendar-events', [RoleCalendarController::class, 'calendarEvents'])->name('role.calendar_events');
         // The venue map's venues (App\Services\VenueMap). Its own named bucket: an unnamed throttle
         // shares one with every other throttled route on the host.
         Route::get('/api/venue-map', [VenueMapController::class, 'show'])->name('role.venue_map')->middleware('throttle:60,1,venue_map');
@@ -176,19 +190,19 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/spot/{token}/home', [VendorSpotController::class, 'home'])->name('vendor_map.claim.home')->middleware('throttle:30,1,vendor_spot_home');
         Route::get('/vendor-away/{occupant}/{hash}', [VendorSpotController::class, 'awayForm'])->name('vendor_map.away')->middleware('throttle:30,1,vendor_spot_home');
         Route::post('/vendor-away/{occupant}/{hash}', [VendorSpotController::class, 'away'])->name('vendor_map.away.submit')->middleware('throttle:30,1,vendor_spot_home');
-        Route::get('/request', [RoleController::class, 'request'])->name('role.request');
-        Route::post('/follow', [RoleController::class, 'follow'])->name('role.follow');
-        Route::get('/follow', [RoleController::class, 'followLanding']);
+        Route::get('/request', [RoleGuestController::class, 'request'])->name('role.request');
+        Route::post('/follow', [RoleFollowController::class, 'follow'])->name('role.follow');
+        Route::get('/follow', [RoleFollowController::class, 'followLanding']);
         // Claiming a schedule the app created while somebody entered an event, and the other
         // answer to the same page: this is not me. Registered ahead of the /{slug} catch-alls, and
         // throttled because both send a signed-out visitor into sign-up. The limiters are NAMED for
         // the reason spelled out above /audience/join: an unprefixed throttle shares one bucket
         // with every other throttled route on the host, so a visitor who had just used the seat
         // picker would arrive here pre-blocked.
-        Route::get('/claim', [RoleController::class, 'claimStart'])->name('role.claim.start')->middleware('throttle:20,1,schedule_claim');
-        Route::post('/claim', [RoleController::class, 'claimConfirm'])->name('role.claim.confirm')->middleware('throttle:5,1,schedule_claim');
-        Route::get('/not-me', [RoleController::class, 'claimNotMe'])->name('role.claim.not_me')->middleware('throttle:20,1,schedule_claim');
-        Route::post('/not-me', [RoleController::class, 'claimNotMeSubmit'])->name('role.claim.not_me.submit')->middleware('throttle:5,1,schedule_takedown');
+        Route::get('/claim', [RoleClaimController::class, 'claimStart'])->name('role.claim.start')->middleware('throttle:20,1,schedule_claim');
+        Route::post('/claim', [RoleClaimController::class, 'claimConfirm'])->name('role.claim.confirm')->middleware('throttle:5,1,schedule_claim');
+        Route::get('/not-me', [RoleClaimController::class, 'claimNotMe'])->name('role.claim.not_me')->middleware('throttle:20,1,schedule_claim');
+        Route::post('/not-me', [RoleClaimController::class, 'claimNotMeSubmit'])->name('role.claim.not_me.submit')->middleware('throttle:5,1,schedule_takedown');
         // Account-less audience capture. The path segment is NOT "subscribe": that URI is
         // already taken by the authenticated plan checkout (SubscriptionController@store, below),
         // whose group is registered first and would shadow this on selfhost.
@@ -247,14 +261,14 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware('throttle:10,1');
         Route::post('/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
         Route::post('/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
-        Route::get('/guest-search-youtube', [RoleController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
+        Route::get('/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
         Route::post('/curate-event/{hash}', [EventController::class, 'curate'])->name('event.curate');
         Route::post('/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
         Route::post('/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
         Route::post('/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
         Route::post('/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
         Route::post('/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
-        Route::post('/event-password', [RoleController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
+        Route::post('/event-password', [RoleGuestController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
         Route::post('/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware('throttle:20,1');
         // Allocated seating, guest side. The hold token lives in the SESSION, never in the
         // payload, so one visitor cannot claim another's held seats by replaying a token.
@@ -306,17 +320,17 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/{slug}/photos', [EventFanContentController::class, 'photoGallery']);
 
         // Event with ID and date (recurring)
-        Route::get('/{slug}/{id}/{date}', [RoleController::class, 'viewGuest'])
+        Route::get('/{slug}/{id}/{date}', [RoleGuestController::class, 'viewGuest'])
             ->name('event.view_guest_full')
             ->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
 
         // Event with ID only
-        Route::get('/{slug}/{id}', [RoleController::class, 'viewGuest'])
+        Route::get('/{slug}/{id}', [RoleGuestController::class, 'viewGuest'])
             ->name('event.view_guest_with_id')
             ->where(['id' => '[A-Za-z0-9+=]+']);
 
         // Existing catch-all remains last
-        Route::get('/{slug}', [RoleController::class, 'viewGuest'])->name('event.view_guest');
+        Route::get('/{slug}', [RoleGuestController::class, 'viewGuest'])->name('event.view_guest');
     });
 } else {
     Route::post('/test_database', [AppController::class, 'testDatabase'])->name('app.test_database');
@@ -424,20 +438,20 @@ if (config('app.hosted') && ! config('app.is_testing')) {
     // Selfhost is path-routed on an arbitrary host, so no domain constraint.
     Route::withoutMiddleware('web')->group($sitemapRoutes);
 }
-Route::get('/unsubscribe', [RoleController::class, 'showUnsubscribe'])->name('role.show_unsubscribe');
-Route::post('/unsubscribe', [RoleController::class, 'unsubscribe'])->name('role.unsubscribe')->middleware('throttle:2,2');
+Route::get('/unsubscribe', [RoleUnsubscribeController::class, 'showUnsubscribe'])->name('role.show_unsubscribe');
+Route::post('/unsubscribe', [RoleUnsubscribeController::class, 'unsubscribe'])->name('role.unsubscribe')->middleware('throttle:2,2');
 // RFC 8058 one-click, signed (UrlUtils::roleUnsubscribeOneClickUrl). CSRF-exempt in bootstrap/app.php.
-Route::post('/unsubscribe/one-click', [RoleController::class, 'unsubscribeOneClick'])->name('role.unsubscribe.one_click')->middleware('throttle:user_unsubscribe');
+Route::post('/unsubscribe/one-click', [RoleUnsubscribeController::class, 'unsubscribeOneClick'])->name('role.unsubscribe.one_click')->middleware('throttle:user_unsubscribe');
 // A mail app that opens the same link in a browser sends a GET: hand it to the unsubscribe page.
-Route::get('/unsubscribe/one-click', [RoleController::class, 'showUnsubscribeOneClick'])->middleware('throttle:user_unsubscribe');
+Route::get('/unsubscribe/one-click', [RoleUnsubscribeController::class, 'showUnsubscribeOneClick'])->middleware('throttle:user_unsubscribe');
 // Account-wide email opt-out (users.is_subscribed). Same GET-shows / POST-acts split as /sub/u and
 // /int/u below: the link ships in high-volume mail (event request decisions, the owner digest, the
 // nudges), and a mutating GET is fetched by corporate mail scanners, which would opt people out of
 // every email we send without their ever clicking. The POST is CSRF-exempt in bootstrap/app.php so a
 // mail client's RFC 8058 one-click works; the HMAC over the email is what authorises it. Throttled
 // per signed address, not per IP - see user_unsubscribe in AppServiceProvider.
-Route::get('/user/unsubscribe', [RoleController::class, 'showUnsubscribeUser'])->name('user.unsubscribe')->middleware('throttle:user_unsubscribe');
-Route::post('/user/unsubscribe', [RoleController::class, 'unsubscribeUser'])->name('user.unsubscribe.confirm')->middleware('throttle:user_unsubscribe');
+Route::get('/user/unsubscribe', [RoleUnsubscribeController::class, 'showUnsubscribeUser'])->name('user.unsubscribe')->middleware('throttle:user_unsubscribe');
+Route::post('/user/unsubscribe', [RoleUnsubscribeController::class, 'unsubscribeUser'])->name('user.unsubscribe.confirm')->middleware('throttle:user_unsubscribe');
 Route::post('/clear-pending-request', [EventSubmissionController::class, 'clearPendingRequest'])->name('event.clear_pending_request');
 
 // The Events graphic at its public address, for a screen or a website (GraphicLink). Outside the
@@ -522,9 +536,9 @@ Route::post('/ne/u/{role}/{token}', [NotificationEmailController::class, 'unsubs
 // The GET is public because the invitee may have no account yet; the token identifies the
 // offer but never authorises it, so accepting is auth-gated and additionally requires being
 // signed in as the address the offer was sent to.
-Route::get('/schedule-transfer/{token}', [RoleController::class, 'showTransfer'])->name('role.transfer.show')->middleware('throttle:20,1');
-Route::post('/schedule-transfer/{token}/accept', [RoleController::class, 'acceptTransfer'])->name('role.transfer.accept')->middleware(['auth', 'verified', 'throttle:10,1']);
-Route::post('/schedule-transfer/{token}/decline', [RoleController::class, 'declineTransfer'])->name('role.transfer.decline')->middleware(['auth', 'verified', 'throttle:10,1']);
+Route::get('/schedule-transfer/{token}', [RoleTransferController::class, 'showTransfer'])->name('role.transfer.show')->middleware('throttle:20,1');
+Route::post('/schedule-transfer/{token}/accept', [RoleTransferController::class, 'acceptTransfer'])->name('role.transfer.accept')->middleware(['auth', 'verified', 'throttle:10,1']);
+Route::post('/schedule-transfer/{token}/decline', [RoleTransferController::class, 'declineTransfer'])->name('role.transfer.decline')->middleware(['auth', 'verified', 'throttle:10,1']);
 
 Route::post('/stripe/webhook', [StripeController::class, 'webhook'])->name('stripe.webhook');
 Route::post('/stripe/subscription-webhook', [SubscriptionWebhookController::class, 'handleWebhook'])->name('stripe.subscription_webhook');
@@ -679,24 +693,24 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/new/{type}', [RoleController::class, 'create'])->name('new')->where('type', 'talent|venue|curator');
     Route::post('/validate_address', [RoleController::class, 'validateAddress'])->name('validate_address')->middleware('throttle:25,1440');
     Route::post('/store', [RoleController::class, 'store'])->name('role.store');
-    Route::get('/search-roles', [RoleController::class, 'search'])->name('role.search');
-    Route::get('/search-subdomains', [RoleController::class, 'searchSubdomains'])->name('role.search-subdomains');
-    Route::get('/search-events/{subdomain}', [RoleController::class, 'searchEvents'])->name('role.search_events');
+    Route::get('/search-roles', [RoleSearchController::class, 'search'])->name('role.search');
+    Route::get('/search-subdomains', [RoleSearchController::class, 'searchSubdomains'])->name('role.search-subdomains');
+    Route::get('/search-events/{subdomain}', [RoleSearchController::class, 'searchEvents'])->name('role.search_events');
     Route::get('/admin-edit-event/{hash}', [EventController::class, 'editAdmin'])->name('event.edit_admin');
-    Route::get('/following', [RoleController::class, 'following'])->name('following');
-    Route::post('/following/bulk-unfollow', [RoleController::class, 'bulkUnfollow'])->name('following.bulk-unfollow');
+    Route::get('/following', [RoleFollowController::class, 'following'])->name('following');
+    Route::post('/following/bulk-unfollow', [RoleFollowController::class, 'bulkUnfollow'])->name('following.bulk-unfollow');
     // Account-wide duplicate venues. Must stay ahead of /{subdomain}/merge-venues below, which
     // has the same segment count and would otherwise match with subdomain = "following".
-    Route::get('/following/merge-venues', [RoleController::class, 'mergeMyVenues'])->name('following.merge_venues');
-    Route::get('/following/merge-venues/preview', [RoleController::class, 'mergeMyVenuesPreview'])->name('following.merge_venues_preview');
-    Route::post('/following/merge-venues', [RoleController::class, 'mergeMyVenuesGroup'])->name('following.merge_venues_group');
-    Route::post('/following/merge-venues/dismiss', [RoleController::class, 'dismissMyVenueMergeSuggestion'])->name('following.merge_venues_dismiss');
+    Route::get('/following/merge-venues', [RoleMergeController::class, 'mergeMyVenues'])->name('following.merge_venues');
+    Route::get('/following/merge-venues/preview', [RoleMergeController::class, 'mergeMyVenuesPreview'])->name('following.merge_venues_preview');
+    Route::post('/following/merge-venues', [RoleMergeController::class, 'mergeMyVenuesGroup'])->name('following.merge_venues_group');
+    Route::post('/following/merge-venues/dismiss', [RoleMergeController::class, 'dismissMyVenueMergeSuggestion'])->name('following.merge_venues_dismiss');
     // The same page for participant schedules (talent), which a curator typing a team in as
     // "Someone new" for every game piles up the same way. Ahead of /{subdomain}/{slug} too.
-    Route::get('/following/merge-participants', [RoleController::class, 'mergeMyParticipants'])->name('following.merge_participants');
-    Route::get('/following/merge-participants/preview', [RoleController::class, 'mergeMyParticipantsPreview'])->name('following.merge_participants_preview');
-    Route::post('/following/merge-participants', [RoleController::class, 'mergeMyParticipantsGroup'])->name('following.merge_participants_group');
-    Route::post('/following/merge-participants/dismiss', [RoleController::class, 'dismissMyParticipantMergeSuggestion'])->name('following.merge_participants_dismiss');
+    Route::get('/following/merge-participants', [RoleMergeController::class, 'mergeMyParticipants'])->name('following.merge_participants');
+    Route::get('/following/merge-participants/preview', [RoleMergeController::class, 'mergeMyParticipantsPreview'])->name('following.merge_participants_preview');
+    Route::post('/following/merge-participants', [RoleMergeController::class, 'mergeMyParticipantsGroup'])->name('following.merge_participants_group');
+    Route::post('/following/merge-participants/dismiss', [RoleMergeController::class, 'dismissMyParticipantMergeSuggestion'])->name('following.merge_participants_dismiss');
     Route::get('/tickets', [TicketHolderController::class, 'tickets'])->name('tickets');
     Route::get('/my-carpools', [CarpoolController::class, 'myCarpools'])->name('my_carpools');
     Route::get('/sales', [SaleAdminController::class, 'sales'])->name('sales');
@@ -903,9 +917,9 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     // Find an attendee at the door. Read-only: admitting still goes through the scan.
     Route::get('/checkin/{event_id}/search', [CheckInController::class, 'search'])->name('checkin.search')->middleware('throttle:60,1');
 
-    Route::get('/{subdomain}/api/admin-calendar-events', [RoleController::class, 'adminCalendarEvents'])->name('role.admin_calendar_events');
+    Route::get('/{subdomain}/api/admin-calendar-events', [RoleCalendarController::class, 'adminCalendarEvents'])->name('role.admin_calendar_events');
     Route::post('/{subdomain}/change-plan/{plan_type}', [RoleController::class, 'changePlan'])->name('role.change_plan');
-    Route::post('/{subdomain}/availability', [RoleController::class, 'availability'])->name('role.availability');
+    Route::post('/{subdomain}/availability', [RoleAdminController::class, 'availability'])->name('role.availability');
     Route::get('/{subdomain}/edit', [RoleController::class, 'edit'])->name('role.edit');
     Route::get('/{subdomain}/subscribe', [SubscriptionController::class, 'show'])->name('role.subscribe');
     Route::post('/{subdomain}/subscribe', [SubscriptionController::class, 'store'])->name('subscription.store');
@@ -916,33 +930,33 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/subscription/resume', [SubscriptionController::class, 'resume'])->name('subscription.resume');
     Route::post('/{subdomain}/subscription/end-trial', [SubscriptionController::class, 'endTrial'])->name('subscription.end_trial');
     Route::post('/{subdomain}/subscription/swap', [SubscriptionController::class, 'swap'])->name('subscription.swap');
-    Route::post('/{subdomain}/unfollow', [RoleController::class, 'unfollow'])->name('role.unfollow');
+    Route::post('/{subdomain}/unfollow', [RoleFollowController::class, 'unfollow'])->name('role.unfollow');
     Route::put('/{subdomain}/update', [RoleController::class, 'update'])->name('role.update');
     // The ticket reminder as the schedule's guests will get it (Tickets > Reminders), for its editors.
-    Route::get('/{subdomain}/ticket-reminder-preview', [RoleController::class, 'ticketReminderPreview'])->name('role.ticket_reminder_preview')->middleware('throttle:30,1');
+    Route::get('/{subdomain}/ticket-reminder-preview', [RoleMailTestController::class, 'ticketReminderPreview'])->name('role.ticket_reminder_preview')->middleware('throttle:30,1');
     // How a schedule's venues are placed on its venue map, for its editors.
     Route::get('/{subdomain}/venue-map/status', [VenueMapController::class, 'status'])->name('role.venue_map.status');
     Route::put('/{subdomain}/venue-map/marks/{venue}', [VenueMapController::class, 'mark'])->name('role.venue_map.mark');
     Route::delete('/{subdomain}/venue-map/marks/{venue}', [VenueMapController::class, 'unmark'])->name('role.venue_map.unmark');
-    Route::post('/{subdomain}/test-email', [RoleController::class, 'testEmail'])->name('role.test_email')->middleware('throttle:10,1');
+    Route::post('/{subdomain}/test-email', [RoleMailTestController::class, 'testEmail'])->name('role.test_email')->middleware('throttle:10,1');
     Route::post('/{subdomain}/notification-email/resend', [NotificationEmailController::class, 'resend'])->name('role.notification_email.resend')->middleware('throttle:5,1');
-    Route::post('/{subdomain}/test-feedback-email', [RoleController::class, 'testFeedbackEmail'])->name('role.test_feedback_email');
+    Route::post('/{subdomain}/test-feedback-email', [RoleMailTestController::class, 'testFeedbackEmail'])->name('role.test_feedback_email');
     Route::delete('/{subdomain}/delete', [RoleController::class, 'delete'])->name('role.delete');
     Route::delete('/{subdomain}/delete-image', [RoleController::class, 'deleteImage'])->name('role.delete_image');
-    Route::get('/{subdomain}/merge-preview', [RoleController::class, 'mergePreview'])->name('role.merge_preview');
-    Route::post('/{subdomain}/merge', [RoleController::class, 'mergeInto'])->name('role.merge');
-    Route::get('/{subdomain}/merge-venues', [RoleController::class, 'mergeVenues'])->name('role.merge_venues');
-    Route::get('/{subdomain}/merge-venues/preview', [RoleController::class, 'mergeVenuesGroupPreview'])->name('role.merge_venues_preview');
-    Route::post('/{subdomain}/merge-venues', [RoleController::class, 'mergeVenuesGroup'])->name('role.merge_venues_group');
-    Route::post('/{subdomain}/merge-venues/dismiss', [RoleController::class, 'dismissVenueMergeSuggestion'])->name('role.merge_venues_dismiss');
-    Route::post('/{subdomain}/timezone-warning/dismiss', [RoleController::class, 'dismissTimezoneWarning'])->name('role.timezone_warning_dismiss');
-    Route::post('/{subdomain}/timezone-warning/fix-events', [RoleController::class, 'fixEventsTimezone'])->name('role.timezone_warning_fix_events');
+    Route::get('/{subdomain}/merge-preview', [RoleMergeController::class, 'mergePreview'])->name('role.merge_preview');
+    Route::post('/{subdomain}/merge', [RoleMergeController::class, 'mergeInto'])->name('role.merge');
+    Route::get('/{subdomain}/merge-venues', [RoleMergeController::class, 'mergeVenues'])->name('role.merge_venues');
+    Route::get('/{subdomain}/merge-venues/preview', [RoleMergeController::class, 'mergeVenuesGroupPreview'])->name('role.merge_venues_preview');
+    Route::post('/{subdomain}/merge-venues', [RoleMergeController::class, 'mergeVenuesGroup'])->name('role.merge_venues_group');
+    Route::post('/{subdomain}/merge-venues/dismiss', [RoleMergeController::class, 'dismissVenueMergeSuggestion'])->name('role.merge_venues_dismiss');
+    Route::post('/{subdomain}/timezone-warning/dismiss', [RoleAdminController::class, 'dismissTimezoneWarning'])->name('role.timezone_warning_dismiss');
+    Route::post('/{subdomain}/timezone-warning/fix-events', [RoleAdminController::class, 'fixEventsTimezone'])->name('role.timezone_warning_fix_events');
     Route::get('/{subdomain}/add-event', [EventController::class, 'create'])->name('event.create');
-    Route::get('/{subdomain}/verify/{hash}', [RoleController::class, 'verify'])->name('role.verification.verify');
-    Route::get('/{subdomain}/resend', [RoleController::class, 'resendVerify'])->name('role.verification.resend')->middleware('throttle:5,1');
-    Route::post('/{subdomain}/phone/send-code', [RoleController::class, 'phoneSendCode'])->name('role.phone.send_code')->middleware('throttle:5,1');
-    Route::post('/{subdomain}/phone/verify-code', [RoleController::class, 'phoneVerifyCode'])->name('role.phone.verify_code')->middleware('throttle:10,1');
-    Route::post('/{subdomain}/resend-invite/{hash}', [RoleController::class, 'resendInvite'])->name('role.resend_invite')->middleware('throttle:5,1');
+    Route::get('/{subdomain}/verify/{hash}', [RoleVerificationController::class, 'verify'])->name('role.verification.verify');
+    Route::get('/{subdomain}/resend', [RoleVerificationController::class, 'resendVerify'])->name('role.verification.resend')->middleware('throttle:5,1');
+    Route::post('/{subdomain}/phone/send-code', [RoleVerificationController::class, 'phoneSendCode'])->name('role.phone.send_code')->middleware('throttle:5,1');
+    Route::post('/{subdomain}/phone/verify-code', [RoleVerificationController::class, 'phoneVerifyCode'])->name('role.phone.verify_code')->middleware('throttle:10,1');
+    Route::post('/{subdomain}/resend-invite/{hash}', [RoleTeamController::class, 'resendInvite'])->name('role.resend_invite')->middleware('throttle:5,1');
     Route::post('/{subdomain}/store-event', [EventController::class, 'store'])->name('event.store')->middleware('throttle:60,1');
     Route::get('/{subdomain}/edit-event/{hash}', [EventController::class, 'edit'])->name('event.edit');
     Route::get('/{subdomain}/clone-event/{hash}', [EventController::class, 'clone'])->name('event.clone');
@@ -1058,19 +1072,19 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/appointments/bookings/{saleHash}/cancel', [AppointmentTypeController::class, 'bookingCancel'])->name('appointments.booking_cancel');
     Route::post('/{subdomain}/publish-event/{hash}', [EventController::class, 'publish'])->name('event.publish');
     Route::post('/{subdomain}/preview-link', [RoleController::class, 'previewLink'])->name('role.preview_link');
-    Route::get('/{subdomain}/followers/qr-code', [RoleController::class, 'qrCode'])->name('role.qr_code');
+    Route::get('/{subdomain}/followers/qr-code', [RoleFollowController::class, 'qrCode'])->name('role.qr_code');
     Route::delete('/{subdomain}/subscribers/{hash}', [RoleSubscriberController::class, 'remove'])
         ->name('role.subscribers.remove')->where('hash', '[A-Za-z0-9+=]+');
-    Route::get('/{subdomain}/team/add-member', [RoleController::class, 'createMember'])->name('role.create_member');
-    Route::post('/{subdomain}/team/add-member', [RoleController::class, 'storeMember'])->name('role.store_member');
-    Route::delete('/{subdomain}/team/remove-member/{hash}', [RoleController::class, 'removeMember'])->name('role.remove_member');
-    Route::patch('/{subdomain}/team/update-member-level/{hash}', [RoleController::class, 'updateMemberLevel'])->name('role.update_member_level');
+    Route::get('/{subdomain}/team/add-member', [RoleTeamController::class, 'createMember'])->name('role.create_member');
+    Route::post('/{subdomain}/team/add-member', [RoleTeamController::class, 'storeMember'])->name('role.store_member');
+    Route::delete('/{subdomain}/team/remove-member/{hash}', [RoleTeamController::class, 'removeMember'])->name('role.remove_member');
+    Route::patch('/{subdomain}/team/update-member-level/{hash}', [RoleTeamController::class, 'updateMemberLevel'])->name('role.update_member_level');
     // Ownership handover, owner side. Owner-only in the controller (roles.user_id, not
     // isEditor) - an admin can manage members but cannot give the schedule away.
-    Route::get('/{subdomain}/team/transfer', [RoleController::class, 'createTransfer'])->name('role.transfer.create');
-    Route::post('/{subdomain}/team/transfer', [RoleController::class, 'storeTransfer'])->name('role.transfer.store')->middleware('throttle:5,1');
-    Route::post('/{subdomain}/team/transfer/cancel', [RoleController::class, 'cancelTransfer'])->name('role.transfer.cancel');
-    Route::post('/{subdomain}/team/transfer/resend', [RoleController::class, 'resendTransfer'])->name('role.transfer.resend')->middleware('throttle:5,1');
+    Route::get('/{subdomain}/team/transfer', [RoleTransferController::class, 'createTransfer'])->name('role.transfer.create');
+    Route::post('/{subdomain}/team/transfer', [RoleTransferController::class, 'storeTransfer'])->name('role.transfer.store')->middleware('throttle:5,1');
+    Route::post('/{subdomain}/team/transfer/cancel', [RoleTransferController::class, 'cancelTransfer'])->name('role.transfer.cancel');
+    Route::post('/{subdomain}/team/transfer/resend', [RoleTransferController::class, 'resendTransfer'])->name('role.transfer.resend')->middleware('throttle:5,1');
     // Promoter links: their list is a tab of the schedule (role.view_admin, tab "promoters");
     // these answer its forms. For the owner and the admins, checked in the controller.
     Route::post('/{subdomain}/promoters', [PromoterLinkController::class, 'store'])->name('role.promoters.store')->where('subdomain', '(?!admin(?=/|$))[^/]+');
@@ -1119,28 +1133,28 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/parse-event-parts', [EventImportController::class, 'parseEventParts'])->name('event.parse_parts')->middleware('throttle:30,1');
     Route::post('/{subdomain}/generate-flyer', [EventController::class, 'generateFlyer'])->name('event.generate_flyer');
     Route::get('/{subdomain}/generate-flyer/{requestId}', [EventController::class, 'pollFlyer'])->name('event.poll_flyer');
-    Route::post('/{subdomain}/generate-style', [RoleController::class, 'generateStyle'])->name('role.generate_style');
-    Route::post('/{subdomain}/generate-style-image', [RoleController::class, 'generateStyleImage'])->name('role.generate_style_image');
-    Route::get('/{subdomain}/generate-style-image/{requestId}', [RoleController::class, 'pollStyleImage'])->name('role.poll_style_image');
-    Route::post('/{subdomain}/generate-schedule-details', [RoleController::class, 'generateScheduleDetails'])->name('role.generate_schedule_details');
-    Route::post('/{subdomain}/get-style-prompt', [RoleController::class, 'getStylePrompt'])->name('role.get_style_prompt');
-    Route::post('/{subdomain}/get-schedule-details-prompt', [RoleController::class, 'getScheduleDetailsPrompt'])->name('role.get_schedule_details_prompt');
-    Route::post('/generate-style', [RoleController::class, 'generateStyleNew'])->name('role.generate_style_new');
-    Route::post('/generate-style-image', [RoleController::class, 'generateStyleImageNew'])->name('role.generate_style_image_new');
-    Route::get('/generate-style-image/{requestId}', [RoleController::class, 'pollStyleImageNew'])->name('role.poll_style_image_new');
-    Route::post('/generate-schedule-details', [RoleController::class, 'generateScheduleDetailsNew'])->name('role.generate_schedule_details_new');
-    Route::post('/get-style-prompt', [RoleController::class, 'getStylePromptNew'])->name('role.get_style_prompt_new');
-    Route::post('/get-schedule-details-prompt', [RoleController::class, 'getScheduleDetailsPromptNew'])->name('role.get_schedule_details_prompt_new');
+    Route::post('/{subdomain}/generate-style', [RoleAiController::class, 'generateStyle'])->name('role.generate_style');
+    Route::post('/{subdomain}/generate-style-image', [RoleAiController::class, 'generateStyleImage'])->name('role.generate_style_image');
+    Route::get('/{subdomain}/generate-style-image/{requestId}', [RoleAiController::class, 'pollStyleImage'])->name('role.poll_style_image');
+    Route::post('/{subdomain}/generate-schedule-details', [RoleAiController::class, 'generateScheduleDetails'])->name('role.generate_schedule_details');
+    Route::post('/{subdomain}/get-style-prompt', [RoleAiController::class, 'getStylePrompt'])->name('role.get_style_prompt');
+    Route::post('/{subdomain}/get-schedule-details-prompt', [RoleAiController::class, 'getScheduleDetailsPrompt'])->name('role.get_schedule_details_prompt');
+    Route::post('/generate-style', [RoleAiController::class, 'generateStyleNew'])->name('role.generate_style_new');
+    Route::post('/generate-style-image', [RoleAiController::class, 'generateStyleImageNew'])->name('role.generate_style_image_new');
+    Route::get('/generate-style-image/{requestId}', [RoleAiController::class, 'pollStyleImageNew'])->name('role.poll_style_image_new');
+    Route::post('/generate-schedule-details', [RoleAiController::class, 'generateScheduleDetailsNew'])->name('role.generate_schedule_details_new');
+    Route::post('/get-style-prompt', [RoleAiController::class, 'getStylePromptNew'])->name('role.get_style_prompt_new');
+    Route::post('/get-schedule-details-prompt', [RoleAiController::class, 'getScheduleDetailsPromptNew'])->name('role.get_schedule_details_prompt_new');
     Route::post('/{subdomain}/generate-event-details', [EventController::class, 'generateEventDetails'])->name('event.generate_event_details');
     Route::post('/{subdomain}/get-event-details-prompt', [EventController::class, 'getEventDetailsPrompt'])->name('event.get_event_details_prompt');
     Route::post('/{subdomain}/test-import', [RoleController::class, 'testImport'])->name('role.test_import');
     Route::post('/{subdomain}/update-all-categories', [RoleController::class, 'updateAllCategories'])->name('role.update_all_categories');
     Route::post('/{subdomain}/update-all-slugs', [RoleController::class, 'updateAllSlugs'])->name('role.update_all_slugs');
-    Route::get('/{subdomain}/search-youtube', [RoleController::class, 'searchYouTube'])->name('role.search_youtube');
-    Route::get('/{subdomain}/match-videos', [RoleController::class, 'getTalentRolesWithoutVideos'])->name('role.talent_roles_without_videos');
-    Route::post('/{subdomain}/save-video', [RoleController::class, 'saveVideo'])->name('role.save_video');
-    Route::post('/{subdomain}/save-videos', [RoleController::class, 'saveVideos'])->name('role.save_videos');
-    Route::post('/{subdomain}/remove-video', [RoleController::class, 'removeVideo'])->name('role.remove_video')->middleware('throttle:60,1');
+    Route::get('/{subdomain}/search-youtube', [RoleVideoController::class, 'searchYouTube'])->name('role.search_youtube');
+    Route::get('/{subdomain}/match-videos', [RoleVideoController::class, 'getTalentRolesWithoutVideos'])->name('role.talent_roles_without_videos');
+    Route::post('/{subdomain}/save-video', [RoleVideoController::class, 'saveVideo'])->name('role.save_video');
+    Route::post('/{subdomain}/save-videos', [RoleVideoController::class, 'saveVideos'])->name('role.save_videos');
+    Route::post('/{subdomain}/remove-video', [RoleVideoController::class, 'removeVideo'])->name('role.remove_video')->middleware('throttle:60,1');
 
     Route::post('/{subdomain}/approve-video/{hash}', [EventFanContentController::class, 'approveVideo'])->name('event.approve_video');
     Route::delete('/{subdomain}/reject-video/{hash}', [EventFanContentController::class, 'rejectVideo'])->name('event.reject_video');
@@ -1162,7 +1176,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/{subdomain}/scan-agenda', [EventImportController::class, 'scanAgenda'])->name('event.scan_agenda')->where('subdomain', '(?!docs(?=/|$))[^/]+');
     Route::post('/{subdomain}/save-event-parts', [EventImportController::class, 'saveEventParts'])->name('event.save_parts');
 
-    Route::get('/{subdomain}/audit-log', [RoleController::class, 'auditLog'])->name('role.audit_log')->where('subdomain', '(?!docs(?=/|$)|admin(?=/|$))[^/]+');
+    Route::get('/{subdomain}/audit-log', [RoleAdminController::class, 'auditLog'])->name('role.audit_log')->where('subdomain', '(?!docs(?=/|$)|admin(?=/|$))[^/]+');
     // `features` is excluded for the same reason as `docs`: this group is domain-less and is
     // registered first, so /features/availability and /features/appointments would otherwise match
     // here as subdomain+tab and 302 to the login page instead of reaching the marketing pages.
@@ -1177,7 +1191,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     $adminTabSubdomain = config('app.is_nexus')
         ? '(?!docs(?=/|$)|features(?=/|$)|admin(?=/|$))[^/]+'
         : '(?!docs(?=/|$)|admin(?=/|$))[^/]+';
-    Route::get('/{subdomain}/{tab}', [RoleController::class, 'viewAdmin'])->name('role.view_admin')->where('tab', 'schedule|templates|participants|availability|appointments|seating|vendor-map|requests|feeds|followers|team|promoters|plan|videos')->where('subdomain', $adminTabSubdomain);
+    Route::get('/{subdomain}/{tab}', [RoleAdminController::class, 'viewAdmin'])->name('role.view_admin')->where('tab', 'schedule|templates|participants|availability|appointments|seating|vendor-map|requests|feeds|followers|team|promoters|plan|videos')->where('subdomain', $adminTabSubdomain);
 
     Route::post('/{subdomain}/upload-image', [EventController::class, 'uploadImage'])->name('event.upload_image')->middleware('throttle:60,1');
 
@@ -2544,8 +2558,8 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::get('/{subdomain}/manifest.webmanifest', [AppController::class, 'manifest'])
         ->name('role.manifest')
         ->withoutMiddleware('web');
-    Route::get('/{subdomain}/api/past-events', [RoleController::class, 'listPastEvents'])->name('role.list_past_events');
-    Route::get('/{subdomain}/api/calendar-events', [RoleController::class, 'calendarEvents'])->name('role.calendar_events');
+    Route::get('/{subdomain}/api/past-events', [RoleCalendarController::class, 'listPastEvents'])->name('role.list_past_events');
+    Route::get('/{subdomain}/api/calendar-events', [RoleCalendarController::class, 'calendarEvents'])->name('role.calendar_events');
     Route::get('/{subdomain}/api/venue-map', [VenueMapController::class, 'show'])->name('role.venue_map')->middleware('throttle:60,1,venue_map');
     Route::get('/{subdomain}/map', [VendorMapPublicController::class, 'show'])->name('vendor_map.public');
     Route::get('/{subdomain}/map/picture', [VendorMapPublicController::class, 'picture'])->name('vendor_map.public_picture');
@@ -2555,13 +2569,13 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::post('/{subdomain}/spot/{token}/home', [VendorSpotController::class, 'home'])->name('vendor_map.claim.home')->middleware('throttle:30,1,vendor_spot_home');
     Route::get('/{subdomain}/vendor-away/{occupant}/{hash}', [VendorSpotController::class, 'awayForm'])->name('vendor_map.away')->middleware('throttle:30,1,vendor_spot_home');
     Route::post('/{subdomain}/vendor-away/{occupant}/{hash}', [VendorSpotController::class, 'away'])->name('vendor_map.away.submit')->middleware('throttle:30,1,vendor_spot_home');
-    Route::get('/{subdomain}/request', [RoleController::class, 'request'])->name('role.request');
-    Route::post('/{subdomain}/follow', [RoleController::class, 'follow'])->name('role.follow');
-    Route::get('/{subdomain}/follow', [RoleController::class, 'followLanding']);
-    Route::get('/{subdomain}/claim', [RoleController::class, 'claimStart'])->name('role.claim.start')->middleware('throttle:20,1,schedule_claim');
-    Route::post('/{subdomain}/claim', [RoleController::class, 'claimConfirm'])->name('role.claim.confirm')->middleware('throttle:5,1,schedule_claim');
-    Route::get('/{subdomain}/not-me', [RoleController::class, 'claimNotMe'])->name('role.claim.not_me')->middleware('throttle:20,1,schedule_claim');
-    Route::post('/{subdomain}/not-me', [RoleController::class, 'claimNotMeSubmit'])->name('role.claim.not_me.submit')->middleware('throttle:5,1,schedule_takedown');
+    Route::get('/{subdomain}/request', [RoleGuestController::class, 'request'])->name('role.request');
+    Route::post('/{subdomain}/follow', [RoleFollowController::class, 'follow'])->name('role.follow');
+    Route::get('/{subdomain}/follow', [RoleFollowController::class, 'followLanding']);
+    Route::get('/{subdomain}/claim', [RoleClaimController::class, 'claimStart'])->name('role.claim.start')->middleware('throttle:20,1,schedule_claim');
+    Route::post('/{subdomain}/claim', [RoleClaimController::class, 'claimConfirm'])->name('role.claim.confirm')->middleware('throttle:5,1,schedule_claim');
+    Route::get('/{subdomain}/not-me', [RoleClaimController::class, 'claimNotMe'])->name('role.claim.not_me')->middleware('throttle:20,1,schedule_claim');
+    Route::post('/{subdomain}/not-me', [RoleClaimController::class, 'claimNotMeSubmit'])->name('role.claim.not_me.submit')->middleware('throttle:5,1,schedule_takedown');
     // Selfhost twin. See the hosted route for why this is not /{subdomain}/subscribe.
     Route::post('/{subdomain}/audience/join', [RoleSubscriberController::class, 'store'])
         ->name('role.audience.join')->middleware('throttle:5,1,audience_join');
@@ -2594,14 +2608,14 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::post('/{subdomain}/book/{typeSlug}', [AppointmentController::class, 'book'])->name('appointments.book.store')->middleware('throttle:10,1');
     Route::post('/{subdomain}/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
     Route::post('/{subdomain}/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
-    Route::get('/{subdomain}/guest-search-youtube', [RoleController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
+    Route::get('/{subdomain}/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
     Route::post('/{subdomain}/curate-event/{hash}', [EventController::class, 'curate'])->name('event.curate');
     Route::post('/{subdomain}/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
     Route::post('/{subdomain}/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
     Route::post('/{subdomain}/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
     Route::post('/{subdomain}/vote-poll/{event_hash}/{poll_hash}', [EventPollController::class, 'votePoll'])->name('event.vote_poll')->middleware('throttle:30,60');
     Route::post('/{subdomain}/suggest-poll-option/{event_hash}/{poll_hash}', [EventPollController::class, 'suggestPollOption'])->name('event.suggest_poll_option')->middleware('throttle:20,60');
-    Route::post('/{subdomain}/event-password', [RoleController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
+    Route::post('/{subdomain}/event-password', [RoleGuestController::class, 'checkEventPassword'])->name('event.check_password')->middleware('throttle:10,5');
     Route::post('/{subdomain}/promo-code/validate', [PromoCodeController::class, 'validate'])->name('promo_code.validate')->middleware('throttle:20,1');
     // Allocated seating, guest side. Mirrors the subdomain block above - the guest routes are
     // registered twice, once per routing mode, and only the path-based copy exists on selfhost.
@@ -2622,7 +2636,7 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::get('/{subdomain}/gift-cards/payment/success/{gift_card_id}', [GiftCardController::class, 'paymentUrlSuccess'])->name('gift_card.payment_url.success')->middleware('throttle:100,1');
     Route::get('/{subdomain}/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware('throttle:100,1');
     Route::post('/{subdomain}/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware('throttle:20,1');
-    Route::get('/{subdomain}', [RoleController::class, 'viewGuest'])->name('role.view_guest');
+    Route::get('/{subdomain}', [RoleGuestController::class, 'viewGuest'])->name('role.view_guest');
 
     // iCal download for Apple Calendar
     Route::get('/{subdomain}/{slug}/{id}/ical', [EventController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
@@ -2649,17 +2663,17 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::get('/{subdomain}/{slug}/photos', [EventFanContentController::class, 'photoGallery']);
 
     // Event with ID and date (recurring)
-    Route::get('/{subdomain}/{slug}/{id}/{date}', [RoleController::class, 'viewGuest'])
+    Route::get('/{subdomain}/{slug}/{id}/{date}', [RoleGuestController::class, 'viewGuest'])
         ->name('event.view_guest_full')
         ->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
 
     // Event with ID only
-    Route::get('/{subdomain}/{slug}/{id}', [RoleController::class, 'viewGuest'])
+    Route::get('/{subdomain}/{slug}/{id}', [RoleGuestController::class, 'viewGuest'])
         ->name('event.view_guest_with_id')
         ->where(['id' => '[A-Za-z0-9+=]+']);
 
     // Existing catch-all remains last
-    Route::get('/{subdomain}/{slug}', [RoleController::class, 'viewGuest'])->name('event.view_guest');
+    Route::get('/{subdomain}/{slug}', [RoleGuestController::class, 'viewGuest'])->name('event.view_guest');
 }
 
 Route::get('/{slug?}', [HomeController::class, 'landing'])->name('landing');

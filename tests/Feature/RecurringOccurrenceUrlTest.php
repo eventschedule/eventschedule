@@ -19,7 +19,7 @@ use Tests\TestCase;
  * A date in a guest event URL must be a real occurrence of that event.
  *
  * The route only constrains the SHAPE of {date} ('\d{4}-\d{2}-\d{2}'), so before
- * RoleController::viewGuest() guarded with Event::matchesDate() every well-formed date rendered a
+ * RoleGuestController::viewGuest() guarded with Event::matchesDate() every well-formed date rendered a
  * distinct, self-canonical, index,follow page carrying identical content and a synthesized
  * startDate. 1999-01-03 and 2099-12-25 both returned 200. That is an unbounded duplicate-content
  * space, and it is what Google had crawled its way into: ~164k "Crawled - currently not indexed"

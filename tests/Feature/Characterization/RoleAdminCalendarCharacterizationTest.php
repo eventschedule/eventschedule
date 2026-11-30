@@ -7,7 +7,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Route-level characterization of RoleController::adminCalendarEvents(), the Ajax endpoint
+ * Route-level characterization of RoleCalendarController::adminCalendarEvents(), the Ajax endpoint
  * behind the AP schedule tab. The AP renders a month grid on desktop but a flat four-month
  * agenda on mobile with no month navigation, so the query deliberately carries no upper
  * date bound and is capped by row count instead. Pins that window and the member gate.

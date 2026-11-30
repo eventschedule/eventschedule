@@ -982,7 +982,7 @@ class AppController extends Controller
     private function scheduleManifest(string $subdomain): array
     {
         // Filtered like its siblings in this route group: SitemapController uses
-        // claimed()->where('is_deleted', false) and RoleController::viewGuest redirects an
+        // claimed()->where('is_deleted', false) and RoleGuestController::viewGuest redirects an
         // unclaimed schedule away. Unfiltered, a placeholder a curator created - which has no
         // guest page at all - still answered 200 with its name and logo URL, cached publicly
         // for an hour and enumerable by subdomain.

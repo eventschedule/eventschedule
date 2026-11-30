@@ -16,7 +16,7 @@ trait ResolvesGuestLanguage
      * language, and left `app()->getLocale()` at the app default so `__()`-driven payload fields
      * such as category names came back in English on a Hebrew schedule.
      *
-     * Deliberately unlike RoleController::viewGuest's block: this never writes the session flag (a
+     * Deliberately unlike RoleGuestController::viewGuest's block: this never writes the session flag (a
      * GET data endpoint must not change the parent page's language) and never redirects. Only the
      * two languages the visitor's switcher actually offers are honored; anything else falls through
      * to the session/authored default rather than half-applying.

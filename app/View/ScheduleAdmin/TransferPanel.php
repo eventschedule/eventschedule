@@ -7,7 +7,7 @@ use App\Models\User;
 
 /**
  * The handover waiting on the Team tab, for its owner. A page view-model of the schedule admin
- * page (RoleController::viewAdmin(), role/show-admin).
+ * page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class TransferPanel
 {

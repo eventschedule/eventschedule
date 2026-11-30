@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * Account-less audience capture.
  *
- * The point of the feature is that CAPTURE stops costing a user account: RoleController::follow()
+ * The point of the feature is that CAPTURE stops costing a user account: RoleFollowController::follow()
  * bounces a signed-out visitor to sign_up, which is why 139k guest page views produced 764
  * followers. Confirming now grants the account instead, so the split matters: at SUBMIT the
  * load-bearing assertion is still "and NO account was created", and at CONFIRM it is that a stub
@@ -635,7 +635,7 @@ class RoleSubscriberTest extends TestCase
         // the behaviour it describes is worse than silence.
         //
         // Rendered as a partial rather than through a page, because neither gate can be turned off
-        // on a real request: RoleController::viewGuest() redirects an unclaimed schedule away
+        // on a real request: RoleGuestController::viewGuest() redirects an unclaimed schedule away
         // before any of this renders, and closing registration means app.hosted = false, which
         // routes/web.php reads at BOOT to decide which half of the route table to register. The
         // partial is the whole of the behaviour under test either way.

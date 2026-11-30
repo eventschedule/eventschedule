@@ -409,7 +409,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Schedules whose ticketing LISTS this user may read: the ones they own or administer.
      *
-     * On hosted this mirrors RoleController::viewAdmin() - a team member only reaches somebody
+     * On hosted this mirrors RoleAdminController::viewAdmin() - a team member only reaches somebody
      * else's schedule while it is Enterprise - so a downgrade empties the Sales page, and a
      * previous owner whom ScheduleTransferService demoted to 'admin' stops reading the new
      * owner's sales on a Pro schedule.
@@ -466,7 +466,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Whether this schedule's plan lets the user read its ticketing data as a team member.
      *
-     * Mirrors RoleController::viewAdmin(): your own schedule always, somebody else's only while
+     * Mirrors RoleAdminController::viewAdmin(): your own schedule always, somebody else's only while
      * it is Enterprise. Keys on roles.user_id exactly like viewAdmin() does.
      */
     public function planAllowsTeamAccess(Role $role): bool

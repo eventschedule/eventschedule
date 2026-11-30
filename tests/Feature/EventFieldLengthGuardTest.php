@@ -217,7 +217,7 @@ class EventFieldLengthGuardTest extends TestCase
 
     /**
      * event_password is stored in plaintext and checked with hash_equals() against a raw,
-     * un-normalized request value (RoleController::checkEventPassword). Normalizing the stored side
+     * un-normalized request value (RoleGuestController::checkEventPassword). Normalizing the stored side
      * alone would make a password containing a CR permanently unmatchable, so the newline handling
      * is deliberately scoped to agenda_ai_prompt. This pins that so a later "normalize them all"
      * tidy-up cannot silently break password-gated events.

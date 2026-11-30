@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
  * frame or in the overlay public/embed.js draws over their page (the Embed dialog's "Show it on
  * your website", `events=onsite` on the calendar's address).
  *
- * The event's own page with `embed=true&view=event`, rendered by RoleController::viewGuest() as a
+ * The event's own page with `embed=true&view=event`, rendered by RoleGuestController::viewGuest() as a
  * signed-out visitor sees it, with none of the site's chrome, and with every link but Back and the
  * other dates of a series leaving the frame (`<base target="_blank">`): our pages, the maps, a
  * video and an organizer's own site all refuse to be framed, and a cross-site frame has no session,

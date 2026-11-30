@@ -240,7 +240,7 @@ A checklist of every WP (marketing) site page, used to track review progress as 
 > homepage newsletter mock showing a send of 1,248 recipients (impossible - the Enterprise
 > ceiling is 1,000), "Followers get notified when you add events" on `/use-cases` (there is no
 > automatic follower notification at all), and a claim that one extra team member is free
-> (`RoleController::createMember()` hard-returns unless `isEnterprise()`).
+> (`RoleTeamController::createMember()` hard-returns unless `isEnterprise()`).
 >
 > Result: **0 nonexistent-feature claims and 0 impossible numbers site-wide.** Two categories
 > are left deliberately unfixed because they are risks rather than present contradictions:

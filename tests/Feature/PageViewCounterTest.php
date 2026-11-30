@@ -9,7 +9,7 @@ use Tests\TestCase;
 /**
  * Regression cover for the daily-counter helpers on PageView.
  *
- * These exist because RoleController::recordSocialClick() built its own TTL with the
+ * These exist because RoleGuestController::recordSocialClick() built its own TTL with the
  * operands reversed - now()->endOfDay()->diffInSeconds(now()) is NEGATIVE under Carbon's
  * signed diffs, so Cache::add() rejected it, stored nothing, and the 10-clicks-per-IP-per-day
  * cap silently never applied. Anything that rate-limits per visitor per day must go through

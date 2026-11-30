@@ -11,7 +11,7 @@ use Carbon\Carbon;
 use Closure;
 
 /**
- * What a guest address means (RoleController::viewGuest(), the schedule's public page and an
+ * What a guest address means (RoleGuestController::viewGuest(), the schedule's public page and an
  * event's): which schedule, then which event, sub-schedule and date, and the schedule an event is
  * shown beside. An address that does not resolve to a page comes back as a GuestPageOutcome (a 404,
  * a redirect, a short link, a registration link) for the door to answer; one that does, as a

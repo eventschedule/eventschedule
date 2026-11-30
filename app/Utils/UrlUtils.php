@@ -167,7 +167,7 @@ class UrlUtils
 
     /**
      * The signed link to the account-wide email opt-out (users.is_subscribed). Signed over the
-     * BASE64 value, which is what RoleController::signedUnsubscribeEmail() verifies. $lang only
+     * BASE64 value, which is what RoleUnsubscribeController::signedUnsubscribeEmail() verifies. $lang only
      * picks the language of the confirm page and is not covered by the signature.
      *
      * Serves as both the footer link and the List-Unsubscribe header: the GET confirms, and a

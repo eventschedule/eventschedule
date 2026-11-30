@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The doors of the schedule admin page, RoleController::viewAdmin() (docs/REFACTOR_PLAN.md,
+ * The doors of the schedule admin page, RoleAdminController::viewAdmin() (docs/REFACTOR_PLAN.md,
  * S2.4), where an HTML snapshot sees only a redirect's address: who is sent away, where to, and
  * whether a message goes with them. The tab loaders' output is held by the snapshot harness
  * (tests/Snapshot, its `admin` run) and by the tab's own tests; these pin what runs before the

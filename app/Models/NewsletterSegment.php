@@ -146,7 +146,7 @@ class NewsletterSegment extends Model
      * the storefront the buyer checked out through, and RoleController::update() never rewrites it
      * on rename - so a renamed schedule silently lost its own audience, and whoever next claimed the
      * freed subdomain inherited it and could mail those people. Same hazard
-     * RoleController::appointmentsTabData() documents and routes around via creator_role_id.
+     * RoleAdminController::appointmentsTabData() documents and routes around via creator_role_id.
      *
      * The pivot is also what the docs promise: "everyone who has bought a ticket ... for one of your
      * events", not everyone who happened to check out through your page. is_accepted keeps a

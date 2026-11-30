@@ -80,7 +80,7 @@ class HomeDashboard
         }
 
         // A schedule whose plan no longer includes a team: its own pages turn this person away
-        // (RoleController::viewAdmin()), so a row for it is named with the reason and not linked.
+        // (RoleAdminController::viewAdmin()), so a row for it is named with the reason and not linked.
         $blocked = $user->planBlockedRoles()->pluck('id')->all();
 
         if ($editor->isEmpty()) {

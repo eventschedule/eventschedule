@@ -208,7 +208,7 @@ class ParticipantBookings
     }
 
     /**
-     * A schedule merged into another (RoleController::performMerge()), on both sides: the
+     * A schedule merged into another (RoleMergeController::performMerge()), on both sides: the
      * source's bookings ABOUT it follow it to the target, and the bookings it KEPT (as the
      * schedule whose record they are) follow it too. Where the target already has that pair, the
      * two are folded into the target's: empty fields filled, notes appended, contacts and items

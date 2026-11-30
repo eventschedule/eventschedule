@@ -21,7 +21,7 @@ use Illuminate\Queue\SerializesModels;
  * the headers, the sender resolution and the RTL handling three ways.
  *
  * Carries List-Unsubscribe with the row's OWN token. The nearest existing model,
- * WaitlistNotification, points that header at RoleController::unsubscribe(), which matches on
+ * WaitlistNotification, points that header at RoleUnsubscribeController::unsubscribe(), which matches on
  * Role::where('email', ...) - so a Gmail one-click POST, which carries neither an address nor a
  * signature, fails validation and the header is decorative. Bulk mail with a dead one-click
  * unsubscribe earns spam complaints instead of unsubscribes, on a From address shared by every

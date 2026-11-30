@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
  *
  * So each name is recorded where the file is written, keyed to the schedule in that request's URL,
  * and a save stores a posted name only when it was issued to the same schedule. A session list
- * cannot do this: RoleController::generateStyleImage() and EventController::generateFlyer() write
+ * cannot do this: RoleAiController::generateStyleImage() and EventController::generateFlyer() write
  * their file after the response, when the session has already been saved, and the style modal runs
  * its image requests in parallel, each of which rewrites the whole session. One cache key per file
  * has no such race.

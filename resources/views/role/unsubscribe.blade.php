@@ -2,7 +2,7 @@
     The schedule-level opt-out (roles.is_subscribed, which gates claim invites) and the landing
     page for a bad account-wide link.
 
-    Success is a session flag set by RoleController::unsubscribe(), never the presence of ?email=.
+    Success is a session flag set by RoleUnsubscribeController::unsubscribe(), never the presence of ?email=.
     It used to be ?email=, and the unsigned footer links in the event request emails carried one,
     so they reported an unsubscribe that never happened. The claim invites still send that unsigned
     link (as do older event request emails in inboxes); it now only prefills the form below.

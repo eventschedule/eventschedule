@@ -1,7 +1,7 @@
 @php
     use App\Utils\UrlUtils;
 
-    // Data comes from RoleController::appointmentsTabData(). Only presentation lives here.
+    // Data comes from RoleAdminController::appointmentsTabData(). Only presentation lives here.
     //
     // Appointments are on every plan. The free plan carries one appointment type, so the count is
     // shown as an allowance rather than a paywall: the editor always renders and only "add another"

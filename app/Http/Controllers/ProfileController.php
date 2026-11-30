@@ -513,7 +513,7 @@ class ProfileController extends Controller
 
         // "Change credentials" leaves the token blank (or as the bullet placeholder) to
         // mean "unchanged", so the owner can correct just the URL. Same idea as the
-        // password sentinel in RoleController::testEmail().
+        // password sentinel in RoleMailTestController::testEmail().
         if ($apiKey === '' || $apiKey === str_repeat('•', 10)) {
             $apiKey = $request->has('invoiceninja_api_key') ? (string) $user->invoiceninja_api_key : '';
         }
@@ -550,7 +550,7 @@ class ProfileController extends Controller
                 // Invoice Ninja, or a proxy in front of it, rejected the request (bad token,
                 // unreachable host, WAF challenge, wrong API URL). Its message is the
                 // actionable content for the account owner configuring their own server,
-                // exactly like the SMTP case in RoleController::testEmail(). Expected
+                // exactly like the SMTP case in RoleMailTestController::testEmail(). Expected
                 // user-config failure, so it is logged but not reported to Sentry.
                 \Log::error('Invoice Ninja connection failed: '.$e->getMessage(), [
                     'user_id' => $user->id,

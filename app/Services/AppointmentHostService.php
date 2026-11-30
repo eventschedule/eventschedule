@@ -135,7 +135,7 @@ class AppointmentHostService
     /**
      * Upcoming, live bookings on this schedule still made with $userId: the rows the Bookings
      * list shows under Upcoming (or, with $pending, under Pending) for that host, counted by the
-     * same rules (RoleController::appointmentsTabData()), so a link that names a number opens a
+     * same rules (RoleAdminController::appointmentsTabData()), so a link that names a number opens a
      * list of that many.
      */
     public static function futureBookingCount(Role $role, int $userId, bool $pending = false): int

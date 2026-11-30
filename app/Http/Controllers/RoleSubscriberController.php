@@ -92,7 +92,7 @@ class RoleSubscriberController extends Controller
     /**
      * The embeddable signup form: the guest page's subscribe panel on a transparent page of its own.
      *
-     * Shared by the GET (RoleController::viewGuest() with ?embed=true&form=subscribe), the POST
+     * Shared by the GET (RoleGuestController::viewGuest() with ?embed=true&form=subscribe), the POST
      * outcome (respond()) and the throttle bail (bootstrap/app.php), so all three render the same
      * frame. $state carries what the panel otherwise reads out of the session: done, error,
      * errorField, email and name.
@@ -519,7 +519,7 @@ class RoleSubscriberController extends Controller
             }
 
             // isConnected() is any role_user row at any level, which is the guard
-            // RoleController::follow() uses - so an owner or admin who subscribes to their own
+            // RoleFollowController::follow() uses - so an owner or admin who subscribes to their own
             // schedule does not get a second pivot, and does not get demoted to follower.
             if (! $user->isConnected($role->subdomain)) {
                 try {

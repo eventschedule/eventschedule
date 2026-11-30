@@ -32,7 +32,7 @@ class CuratorSourceService
      * still render, struck through, on the source's own page.
      *
      * Both roles are checked for is_deleted because a role can be retired without the FK
-     * cascade firing: RoleController::unfollow() sets is_deleted on an unclaimed schedule that
+     * cascade firing: RoleFollowController::unfollow() sets is_deleted on an unclaimed schedule that
      * loses its last follower, as does ApiScheduleController. Without this a retired source
      * keeps feeding events into every curator that lists it. Matches the filter on
      * Role::connectedRoleIds() and on the add path in ScheduleFormFields::saveEventSources().

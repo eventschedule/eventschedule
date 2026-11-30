@@ -53,7 +53,7 @@ class RedirectIfAuthenticated
                 // here via redirect_with_pending_action(). Now that the cookie applies
                 // and we can see the user is already authenticated, restore the cached
                 // pending action and bounce to the subdomain /request URL so
-                // RoleController::request can route them correctly.
+                // RoleGuestController::request can route them correctly.
                 if ($request->query('pa')) {
                     restore_pending_action();
                     $pendingRequest = session('pending_request');

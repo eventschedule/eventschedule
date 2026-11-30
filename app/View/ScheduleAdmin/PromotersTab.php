@@ -8,7 +8,7 @@ use App\Services\PromoterLinks;
 
 /**
  * The Promoters tab: the links, what each brought in, and the events a link may point at. A page
- * view-model of the schedule admin page (RoleController::viewAdmin(), role/show-admin).
+ * view-model of the schedule admin page (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class PromotersTab
 {

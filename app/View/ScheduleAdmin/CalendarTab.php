@@ -11,7 +11,7 @@ use Carbon\Carbon;
 /**
  * The Schedule and Availability tabs: the month's events for ?graphic=1, the events with no date,
  * and the days the team and the viewer cannot make. A page view-model of the schedule admin page
- * (RoleController::viewAdmin(), role/show-admin).
+ * (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class CalendarTab
 {

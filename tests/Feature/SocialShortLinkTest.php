@@ -16,7 +16,7 @@ use Tests\TestCase;
  * /promee). All three are free; the custom one only overrides. The pair is the whole point:
  * /facebook is printed on flyers, so adding /fb must not retire it.
  *
- * Resolution happens inside RoleController::viewGuest, and the tier decides WHERE in that ladder:
+ * Resolution happens inside RoleGuestController::viewGuest, and the tier decides WHERE in that ladder:
  * an OWNED slug (typed or platform-derived) resolves ahead of event and sub-schedule lookup, a
  * SUGGESTED one after both. These pin that precedence, because a slug nobody asked for must never
  * cost a schedule a page of its own.

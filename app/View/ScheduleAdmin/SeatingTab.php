@@ -7,7 +7,7 @@ use App\Models\SeatingPlan;
 
 /**
  * The Seating tab's plans. A page view-model of the schedule admin page
- * (RoleController::viewAdmin(), role/show-admin).
+ * (RoleAdminController::viewAdmin(), role/show-admin).
  */
 final class SeatingTab
 {

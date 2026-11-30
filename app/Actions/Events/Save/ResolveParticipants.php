@@ -70,7 +70,7 @@ final class ResolveParticipants
      *
      * A row that carries an email, a phone or a video is left to make its own schedule, because
      * those are details of a particular person the existing one may not share, and an email sends
-     * an invitation. The account-wide merge page (RoleController::sameNameGroups()) groups on the
+     * an invitation. The account-wide merge page (FindsDuplicateSchedules::sameNameGroups()) groups on the
      * same key, and a group the person marked "Not duplicates" there is two different people, so
      * nothing is reused for that name: the save makes a schedule of its own, as it always did.
      *
