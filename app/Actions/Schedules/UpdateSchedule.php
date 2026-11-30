@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
@@ -9,7 +10,6 @@ use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
-use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\CalendarArrival;
@@ -79,59 +79,13 @@ final class UpdateSchedule
             return $this->refused(['email_settings.password' => __('messages.email_settings_password_again')]);
         }
 
-        // Handle sync_direction and calendar changes and webhook management.
-        //
-        // The schedule-level Google controls render only for the connected owner, beside a hidden
-        // marker. Without that marker, or from anyone but the owner, this save must leave them
-        // alone: an absent select used to read as "calendar cleared", which nulled the owner's
-        // pivot, and Role::getGoogleCalendarId() then fell back to 'primary' - so the standing
-        // sync started pulling the owner's main calendar onto the public schedule.
-        $googleSubmitted = $input->googleIntegrationSubmitted && $isOwner;
-        $oldSyncDirection = $role->sync_direction;
-        $newSyncDirection = $googleSubmitted
-            ? ScheduleCalendarSync::googleDirectionFor($input->user, $input->syncDirection)
-            : $oldSyncDirection;
-        $ownerPivot = RoleUser::where('role_id', $role->id)->where('user_id', $role->user_id)->first();
-        $oldCalendarId = $ownerPivot?->google_calendar_id;
-        // An empty select is its placeholder or a list that had not loaded yet (the options
-        // arrive by fetch after the page renders), never a choice, so it cannot clear the id.
-        $newCalendarId = $googleSubmitted && $input->googleCalendarId !== null
-            ? $input->googleCalendarId
-            : $oldCalendarId;
-
-        // Outlook / Microsoft sync direction + calendar changes. The new direction is read from
-        // the model AFTER fill() (below), not the raw request, so a hand-crafted POST that sets
-        // the marker but omits the direction radio can't spuriously null it and tear the sub down.
-        //
-        // Held to the owner and to a calendar that was really chosen, as Google's are above: the
-        // select is empty until its list arrives (and after a failed load), so a save made in
-        // that moment cleared the owner's calendar, and the marker posted by any other member
-        // set it.
-        $microsoftSubmitted = $input->microsoftIntegrationSubmitted && $isOwner;
-        $oldMicrosoftSyncDirection = $role->microsoft_sync_direction;
-        $oldMicrosoftCalendarId = $ownerPivot?->microsoft_calendar_id;
-        $newMicrosoftCalendarId = $microsoftSubmitted && $input->microsoftCalendarId !== null
-            ? $input->microsoftCalendarId
-            : $oldMicrosoftCalendarId;
-
-        // Starting to read a calendar needs one the owner chose. With none, the sync read the
-        // account's main calendar (Google's 'primary', Outlook's default), which is how one
-        // schedule published somebody's whole work calendar. A sync already reading is left as
-        // it is; the row's main-calendar notice speaks to it.
-        $startsReading = fn ($old, $new) => in_array($new, ['from', 'both'], true) && ! in_array($old, ['from', 'both'], true);
-        if ($googleSubmitted && $startsReading($oldSyncDirection, $newSyncDirection) && ! $newCalendarId) {
-            return $this->refused(['google_calendar_id' => __('messages.calendar_sync_choose_calendar')]);
+        // What this save does to the calendar syncs, read before fill() (CalendarChanges). Starting
+        // to read a calendar in needs one the owner chose: with none, the sync read the account's
+        // main calendar.
+        $calendar = CalendarChanges::read($input, $role);
+        if ($calendar->refusedField !== null) {
+            return $this->refused([$calendar->refusedField => __('messages.calendar_sync_choose_calendar')]);
         }
-        if ($microsoftSubmitted && $startsReading($oldMicrosoftSyncDirection, $input->microsoftSyncDirection) && ! $newMicrosoftCalendarId) {
-            return $this->refused(['microsoft_calendar_id' => __('messages.calendar_sync_choose_calendar')]);
-        }
-        // Said on the Schedule tab this save lands on: where the events will turn up, as drafts.
-        $readingStarted = match (true) {
-            $googleSubmitted && $startsReading($oldSyncDirection, $newSyncDirection) => CalendarArrival::GOOGLE,
-            $microsoftSubmitted && $startsReading($oldMicrosoftSyncDirection, $input->microsoftSyncDirection) => CalendarArrival::MICROSOFT,
-            $isOwner && $startsReading($role->caldav_sync_direction, $input->caldavSyncDirectionSent ? $input->caldavSyncDirection : $role->caldav_sync_direction) && $role->hasCalDAVSettings() => CalendarArrival::CALDAV,
-            default => null,
-        };
 
         // Capture old category state for rename detection.
         $oldEventCategories = $role->event_categories;
@@ -154,9 +108,9 @@ final class UpdateSchedule
 
         // sync_direction is fillable, so undo it when the Google controls were not submitted,
         // and hold it to what the connection may do when they were.
-        $role->sync_direction = $googleSubmitted ? $newSyncDirection : $oldSyncDirection;
-        if (! $microsoftSubmitted) {
-            $role->microsoft_sync_direction = $oldMicrosoftSyncDirection;
+        $role->sync_direction = $calendar->googleSubmitted ? $calendar->newSyncDirection : $calendar->oldSyncDirection;
+        if (! $calendar->microsoftSubmitted) {
+            $role->microsoft_sync_direction = $calendar->oldMicrosoftSyncDirection;
         }
 
         // The "offer a second language" toggle maps onto the target column: when it is off (or the
@@ -195,22 +149,22 @@ final class UpdateSchedule
         }
 
         // Save calendar ID to owner's pivot
-        if ($oldCalendarId !== $newCalendarId) {
-            $ownerPivot?->update(['google_calendar_id' => $newCalendarId ?: null]);
+        if ($calendar->oldCalendarId !== $calendar->newCalendarId) {
+            $calendar->ownerPivot?->update(['google_calendar_id' => $calendar->newCalendarId ?: null]);
         }
 
         // Before the webhook below is made: Google's first ping pulls inside this request, and
         // what it reads in must arrive the way this save says.
         // Only from a page that drew the switch: one opened before it existed posts the row's
         // marker and no switch, which would read as "off" and quietly stop a sync that publishes.
-        if ($googleSubmitted && ! $input->demoMode && $input->googlePublishOnArrival !== null) {
-            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::GOOGLE, $newSyncDirection, $oldSyncDirection, $input->googlePublishOnArrival, $input->googlePublishRendered);
+        if ($calendar->googleSubmitted && ! $input->demoMode && $input->googlePublishOnArrival !== null) {
+            ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::GOOGLE, $calendar->newSyncDirection, $calendar->oldSyncDirection, $input->googlePublishOnArrival, $input->googlePublishRendered);
         }
 
         // If sync_direction or calendar changed, handle webhook management
-        if (($newSyncDirection && $oldSyncDirection !== $newSyncDirection) ||
-            ($oldCalendarId !== $newCalendarId)) {
-            ScheduleCalendarSync::handleSyncAndCalendarChanges($role, $newSyncDirection, $oldSyncDirection, $newCalendarId, $oldCalendarId);
+        if (($calendar->newSyncDirection && $calendar->oldSyncDirection !== $calendar->newSyncDirection) ||
+            ($calendar->oldCalendarId !== $calendar->newCalendarId)) {
+            ScheduleCalendarSync::handleSyncAndCalendarChanges($role, $calendar->newSyncDirection, $calendar->oldSyncDirection, $calendar->newCalendarId, $calendar->oldCalendarId);
         }
 
         // The whole Outlook tab (Teams toggle, calendar select, direction radios) only renders
@@ -219,27 +173,27 @@ final class UpdateSchedule
         // clobber the owner's calendar selection or tear down their Graph subscription with the
         // wrong account's token. NOTE: microsoft_sync_direction is fillable, so when the tab is
         // absent fill() simply leaves it unchanged.
-        if ($microsoftSubmitted) {
+        if ($calendar->microsoftSubmitted) {
             $role->microsoft_create_teams_meetings = $input->microsoftCreateTeamsMeetings;
 
             // Read the new direction from the model post-fill (fillable), not the raw request.
             $newMicrosoftSyncDirection = $role->microsoft_sync_direction;
 
             // Save Outlook calendar ID to owner's pivot
-            if ($oldMicrosoftCalendarId !== $newMicrosoftCalendarId) {
-                $ownerPivot?->update(['microsoft_calendar_id' => $newMicrosoftCalendarId ?: null]);
+            if ($calendar->oldMicrosoftCalendarId !== $calendar->newMicrosoftCalendarId) {
+                $calendar->ownerPivot?->update(['microsoft_calendar_id' => $calendar->newMicrosoftCalendarId ?: null]);
             }
 
             if (! $input->demoMode && $input->microsoftPublishOnArrival !== null) {
-                ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $input->microsoftPublishOnArrival, $input->microsoftPublishRendered);
+                ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $calendar->oldMicrosoftSyncDirection, $input->microsoftPublishOnArrival, $input->microsoftPublishRendered);
             }
 
             // Handle subscription management whenever the direction (incl. to "no sync") or the
             // calendar changed. The direction condition must NOT require a truthy new value, or
             // switching to "no sync" would leave the subscription live until it auto-expires.
-            if (($oldMicrosoftSyncDirection !== $newMicrosoftSyncDirection) ||
-                ($oldMicrosoftCalendarId !== $newMicrosoftCalendarId)) {
-                ScheduleCalendarSync::handleMicrosoftSyncAndCalendarChanges($role, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $newMicrosoftCalendarId, $oldMicrosoftCalendarId);
+            if (($calendar->oldMicrosoftSyncDirection !== $newMicrosoftSyncDirection) ||
+                ($calendar->oldMicrosoftCalendarId !== $calendar->newMicrosoftCalendarId)) {
+                ScheduleCalendarSync::handleMicrosoftSyncAndCalendarChanges($role, $newMicrosoftSyncDirection, $calendar->oldMicrosoftSyncDirection, $calendar->newMicrosoftCalendarId, $calendar->oldMicrosoftCalendarId);
             }
         }
 
@@ -481,8 +435,8 @@ final class UpdateSchedule
         // custom domain and the venue map, each in its own table (SaveGuestPageSettings).
         $venueMapWasOn = $this->guestPageSettings->handle($input, $role);
 
-        if ($readingStarted && ! $input->demoMode) {
-            $with['calendar_reading_started'] = $readingStarted;
+        if ($calendar->readingStarted && ! $input->demoMode) {
+            $with['calendar_reading_started'] = $calendar->readingStarted;
         }
 
         // The owner lands on the schedule's admin page, so that is where a map just switched on,
