@@ -7,6 +7,15 @@ before and after the deploy, what to watch, and how to undo it.
 Selfhosted installs are unaffected by everything here. Cutting the GitHub release that
 selfhosters update from is a **separate, later act** - see [Selfhost release](#selfhost-release).
 
+## Frozen: production stays on `b2a26cacd` until the refactor is proven on selfhost (owner, 2026-11-30)
+
+`main` carries the refactor campaign (`docs/REFACTOR_PLAN.md`). The owner wants none of it on the hosted install until selfhost installs have run it well, so production stays on `b2a26cacd` ("Security: Laravel 12.74.0 and Symfony 7.4.24/25 for the November advisories", deployed 2026-11-28 16:39 UTC) and the `hosted` branch on GitHub points there.
+
+- **Do not deploy `main`.** The app spec builds `main` (`deploy_on_push` is off), so the Deploy button or `POST /v2/apps/$APP/deployments` would ship the whole campaign.
+- **A hotfix** is a commit on `hosted`, written against that code and tested in a worktree of `hosted` (`git worktree add <dir> origin/hosted`). If `main` has the same bug, it gets its own fix there too: never merge `main` into `hosted`.
+- **Deploying a hotfix** needs the app spec's `branch` for both components (`eventschedule` and `scheduler`) set to `hosted`, which is a production config change: only with the owner's go-ahead, then a `POST /deployments` with `{}` (a spec PUT redeploys the commit already built, see the memory about that), then `/up`. Set it back to `main` when the freeze is lifted.
+- **Lifting the freeze** is the owner's call, after selfhost releases carrying the campaign have been out long enough. The first deploy after it is a large one: read every "Unreleased" section below and the Campaign Log's migrations first.
+
 ## Using this file
 
 1. **Find what is live.** The running version is in the admin sidebar footer, and in the
