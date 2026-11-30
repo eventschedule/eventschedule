@@ -8,6 +8,7 @@ use App\Models\EventFeedback;
 use App\Models\EventPhoto;
 use App\Models\EventPoll;
 use App\Models\Role;
+use App\Utils\GuestSeo;
 use App\Utils\UrlUtils;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -645,6 +646,19 @@ class GuestPageAddressCharacterizationTest extends TestCase
         $this->get($url)->assertOk()->assertSee(__('messages.add_photo'));
         EventPhoto::create(['event_id' => $event->id, 'photo_url' => 'p24.jpg', 'is_approved' => true]);
         $this->get($url)->assertOk()->assertDontSee(__('messages.add_photo'));
+    }
+
+    /**
+     * ?graphic= on the schedule page still asks for the schedule's next events, which title it
+     * ("Upcoming Events"), though the month it draws is its own query.
+     */
+    public function test_the_graphic_page_is_titled_by_the_schedules_next_events(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'talent', ['name' => 'Titled Band']);
+        $this->createEvent($role, ['name' => 'Coming Soon Gig', 'creator_role_id' => $role->id, 'starts_at' => now()->addDays(3)]);
+
+        $this->get('/'.$role->subdomain.'?graphic=true')->assertOk()
+            ->assertSee('<title>'.e(GuestSeo::scheduleTitle($role->fresh(), true)).'</title>', false);
     }
 
     /** Public reviews are listed newest first. */
