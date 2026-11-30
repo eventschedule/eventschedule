@@ -4,10 +4,10 @@ namespace App\Models;
 
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
-use App\Services\AdsService;
 use App\Services\AudienceMailGuard;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\UsageTrackingService;
 use App\Traits\HasImageVariants;
@@ -1518,7 +1518,7 @@ class Role extends Model implements MustVerifyEmail
      *
      * Never on a talent schedule. roles.require_account defaults to true and the settings page has
      * no toggle for it on a talent, so every talent carries a true it never chose - and a request to
-     * book a performer is read by hand anyway (see RoleController::request()).
+     * book a performer is read by hand anyway (see RoleGuestController::request()).
      */
     public function bookingFormRequiresAccount(): bool
     {
@@ -1638,7 +1638,7 @@ class Role extends Model implements MustVerifyEmail
      *
      * - **Unclaimed is the security clause, not tidiness.** isEditableBy() ends with
      *   "! $this->isClaimed() && $user->isFollowing($this->subdomain)", and the same rule is
-     *   repeated in RoleController::following(), VenueUtils and GeminiUtils' venue_is_editable. The
+     *   repeated in RoleFollowController::following(), VenueUtils and GeminiUtils' venue_is_editable. The
      *   bar for edit rights was "be signed in and press a button"; creating the account here would
      *   make it "type any address into a public form and click the link in the resulting email".
      *   Skipping costs nothing: an unclaimed schedule has no owner to write a newsletter, and
@@ -1807,7 +1807,7 @@ class Role extends Model implements MustVerifyEmail
      * `user_id IS NOT NULL` is NOT the same question, and reading it as such is a live bug:
      * ConvertsLocationToVenue::152 stamps the CURATOR's user_id onto every venue it invents while
      * attaching that user only as a `follower`, so an auto-created placeholder can carry somebody
-     * else's id and still have nobody running it. RoleController::performMerge() has had this test
+     * else's id and still have nobody running it. RoleMergeController::performMerge() has had this test
      * inline since the merge paths were written; this is that test, lifted so the rest of the app
      * can ask the same question the same way.
      *
@@ -3459,50 +3459,24 @@ class Role extends Model implements MustVerifyEmail
         });
     }
 
-    /**
-     * A card-free trial of paid ticket selling is running. Not a Pro trial: it opens
-     * canSellPaidTickets() and nothing else. See the 2026_09_28_000001 migration for why.
-     *
-     * Retired on 2026-10-20 (one trial per login, at checkout: RoleBillable::checkoutTrialEnd()).
-     * Nothing starts one any more; this, ticketTrialRunning(), the Plan tab's card and the
-     * ending reminders stay only for the trials already running, and can go once the last
-     * ticket_trial_ends_at has passed (2026-10-27 at the latest).
-     */
+    /** See App\Services\Schedules\SchedulePlan::onTicketTrial(). */
     public function onTicketTrial(): bool
     {
-        // False once the schedule is Pro: ticket_trial_ends_at is never cleared on subscribe, and
-        // a paying schedule shown "your trial ends in 5 days" with an Upgrade link that bounces
-        // is worse than silence. Column first, so the common case costs no plan lookup.
-        return $this->ticketTrialRunning() && ! $this->isPro();
+        return (new SchedulePlan($this))->onTicketTrial();
     }
 
     /** The raw window, plan aside. canSellPaidTickets() ORs isPro() itself. */
-    private function ticketTrialRunning(): bool
-    {
-        return config('app.hosted')
-            && $this->ticket_trial_ends_at !== null
-            && $this->ticket_trial_ends_at->isFuture();
-    }
-
     /** Whole days left on the selling trial, or null when none is running. */
+    /** See App\Services\Schedules\SchedulePlan::ticketTrialDaysRemaining(). */
     public function ticketTrialDaysRemaining(): ?int
     {
-        if (! $this->onTicketTrial()) {
-            return null;
-        }
-
-        return (int) ceil(now()->floatDiffInDays($this->ticket_trial_ends_at, false));
+        return (new SchedulePlan($this))->ticketTrialDaysRemaining();
     }
 
-    /**
-     * Whether this schedule's plan lets it sell a PRICED ticket: Pro/Enterprise, or a running
-     * selling trial. This is the schedule half of Event::canSellPaidTickets(). Anything asking
-     * "can this schedule sell paid tickets" asks this rather than isPro(), or a schedule on the
-     * trial is told it cannot. Pro extras (passes, installments, add-ons) stay on isPro().
-     */
+    /** See App\Services\Schedules\SchedulePlan::canSellPaidTickets(). */
     public function canSellPaidTickets(): bool
     {
-        return $this->isPro() || $this->ticketTrialRunning();
+        return (new SchedulePlan($this))->canSellPaidTickets();
     }
 
     /** The query form of canSellPaidTickets(). */
@@ -3516,67 +3490,22 @@ class Role extends Model implements MustVerifyEmail
             ->orWhere('ticket_trial_ends_at', '>', now()));
     }
 
-    /**
-     * The visibility state new events start with on this schedule.
-     * Internal and Unlisted are Enterprise-only, so for non-Enterprise schedules
-     * clamp them to the closest allowed state (internal -> draft to stay hidden,
-     * unlisted -> public) - matching SaveEvent's plan gate.
-     */
+    /** See App\Services\Schedules\SchedulePlan::defaultEventVisibility(). */
     public function defaultEventVisibility(): string
     {
-        $state = $this->default_event_visibility ?: 'public';
-
-        if (! $this->isEnterprise()) {
-            if ($state === 'internal') {
-                return 'draft';
-            }
-            if ($state === 'unlisted') {
-                return 'public';
-            }
-        }
-
-        return $state;
+        return (new SchedulePlan($this))->defaultEventVisibility();
     }
 
+    /** See App\Services\Schedules\SchedulePlan::isEnterprise(). */
     public function isEnterprise()
     {
-        // Selfhosted deployments get all features
-        if (! config('app.hosted')) {
-            return true;
-        }
-
-        // Check for active enterprise Stripe subscription
-        if ($this->hasActiveEnterpriseSubscription()) {
-            return true;
-        }
-
-        // Legacy: Check the plan_type field
-        return $this->plan_expires >= now()->format('Y-m-d') && $this->plan_type === 'enterprise';
+        return (new SchedulePlan($this))->isEnterprise();
     }
 
+    /** See App\Services\Schedules\SchedulePlan::isWhiteLabeled(). */
     public function isWhiteLabeled()
     {
-        if (! config('app.hosted')) {
-            return true;
-        }
-
-        // Check if user has an active Stripe subscription
-        if ($this->hasActiveSubscription()) {
-            return true;
-        }
-
-        // Check if user is on a generic trial
-        if ($this->onGenericTrial()) {
-            return true;
-        }
-
-        // Enterprise plans get white-labeling
-        if ($this->isEnterprise()) {
-            return true;
-        }
-
-        // Legacy: Check the plan_expires field
-        return $this->plan_expires >= now()->format('Y-m-d') && $this->plan_type == 'pro';
+        return (new SchedulePlan($this))->isWhiteLabeled();
     }
 
     /**
@@ -3600,155 +3529,34 @@ class Role extends Model implements MustVerifyEmail
         return $this->accent_color ?: null;
     }
 
+    /** See App\Services\Schedules\SchedulePlan::showBranding(). */
     public function showBranding()
     {
-        // The free-tier fact every free-tier surface reads: the event-page card, both embed
-        // snippet lines, the ticket-embed frame and the newsletter footer. The credit the page
-        // itself carries is creditChipReason()'s alone.
-        //
-        // A single-tenant install has no tiers - actualPlanTier() short-circuits to
-        // 'enterprise' - and those surfaces are a hosted platform's growth CTAs, so they have
-        // nothing to say there. Selfhost attribution is the credit chip instead; see
-        // creditChipReason(). This branch used to read `! $this->isWhiteLabeled()`, which
-        // was unconditionally false when unhosted, so the behaviour is unchanged.
-        if (! config('app.hosted')) {
-            return false;
-        }
-
-        return $this->actualPlanTier() === 'free';
+        return (new SchedulePlan($this))->showBranding();
     }
 
-    /**
-     * Where the credit chip points: eventschedule.com, tagged with why this page carries it, or
-     * null when it carries none. Always eventschedule.com and never marketing_url(): it is the
-     * license attribution, and that is not the operator's to rebrand. The tag lets the /admin
-     * traffic sources report tell an operator's platform from a selfhost install from our own
-     * free tier from a granted plan.
-     */
+    /** See App\Services\Schedules\SchedulePlan::creditChipUrl(). */
     public function creditChipUrl(): ?string
     {
-        $utm = [
-            'selfhost' => '?utm_source=selfhost&utm_medium=footer',
-            'saas' => '?utm_source=saas&utm_medium=footer',
-            'free_plan' => '?utm_source=free-plan&utm_medium=footer',
-            'granted_plan' => '?utm_source=granted-plan&utm_medium=footer',
-        ];
-        $reason = $this->creditChipReason();
-
-        return $reason ? 'https://eventschedule.com'.($utm[$reason] ?? '') : null;
+        return (new SchedulePlan($this))->creditChipUrl();
     }
 
-    /**
-     * The words that say who the credit chip credits: its tooltip, and the ticket frame's line.
-     * They come from the translations for the visitor's language, but a translation can be
-     * overridden at /admin/translations, and an operator renamed the chip's tooltip to their own
-     * brand that way while the link still went to eventschedule.com. It is the license
-     * attribution and not the operator's to rebrand (docs/BRANDING_MATRIX.md rule 1), so any
-     * wording that drops the name falls back to the English line.
-     */
+    /** See App\Services\Schedules\SchedulePlan::creditChipTitle(). */
     public static function creditChipTitle(): string
     {
-        $title = __('messages.powered_by_event_schedule');
-
-        return is_string($title) && str_contains($title, 'Event Schedule') ? $title : 'Powered by Event Schedule';
+        return SchedulePlan::creditChipTitle();
     }
 
-    /**
-     * Why this schedule's guest pages carry the small "Event Schedule" credit chip, or null when
-     * they do not:
-     *
-     *  - 'selfhost'     the Attribution Assurance License credit on a single-tenant install.
-     *  - 'saas'         the same credit on an operator's own multi-tenant platform, on every
-     *                   tenant whatever its tier.
-     *  - 'free_plan'    a free schedule on eventschedule.com, where a paid plan takes it off.
-     *  - 'granted_plan' an Enterprise plan a nexus admin handed out by hand. Customers paying
-     *                   through Stripe buy white-label and never carry it, and neither do
-     *                   plans earned through the referral programme.
-     *
-     * Off the nexus it is keyed on the deployment rather than the plan: the chip is the license
-     * credit, owed by whoever redistributes the software, and an operator's tenant is part of
-     * that redistribution on every tier, the free one and the ones they charge for alike. The
-     * tenant's subscription is between them and the operator. Operators once had a dark footer
-     * strip on their free tier, linking their own marketing_url(), and the chip stood down
-     * wherever it rendered, so a free tenant there carried no Event Schedule credit at all; the
-     * strip was removed on 2026-10-20 and the chip now sits on every page there.
-     * eventschedule.com is still the one install that sells white-label, so it is the one install
-     * where the chip turns on the plan: its free tier carries it, a paid plan takes it off, and an
-     * admin-granted one keeps it.
-     *
-     * Both halves of the granted-plan test are load-bearing. plan_source alone would keep
-     * branding someone who was granted a plan and later subscribed, if any Stripe path ever
-     * forgot to clear it; hasActiveEnterpriseSubscription() alone would also catch referral
-     * rewards, which are earned rather than given (see ReferralController).
-     */
+    /** See App\Services\Schedules\SchedulePlan::creditChipReason(). */
     public function creditChipReason(): ?string
     {
-        // Tested before is_nexus, and not folded into the branch below: they are independent
-        // env vars, so a selfhost operator who also sets IS_NEXUS=true has to land here rather
-        // than fall through to the nexus's plan logic, where actualPlanTier() short-circuits to
-        // 'enterprise' for every schedule and would answer null - dropping the attribution from
-        // every public page on an install that is meant to always carry it.
-        if (! config('app.hosted')) {
-            return 'selfhost';
-        }
-
-        if (! config('app.is_nexus')) {
-            return 'saas';
-        }
-
-        // The nexus's free tier. Ahead of the granted-plan test, though the order is not load-bearing:
-        // that one needs the Enterprise tier, so a lapsed grant - plan_source still 'admin', tier
-        // now free - lands here either way.
-        if ($this->showBranding()) {
-            return 'free_plan';
-        }
-
-        $isGrantedPlan = $this->plan_source === 'admin'
-            && $this->actualPlanTier() === 'enterprise'
-            && ! $this->hasActiveEnterpriseSubscription();
-
-        return $isGrantedPlan ? 'granted_plan' : null;
+        return (new SchedulePlan($this))->creditChipReason();
     }
 
-    /**
-     * Whether this schedule's public pages are monetized (ads / paid promotions).
-     *
-     * Mirrors showBranding(): a free-tier schedule carries them, a paying one does not,
-     * so removing ads is a concrete Pro benefit alongside removing the free-tier branding.
-     *
-     * Gated on actualPlanTier() rather than config('app.hosted') on purpose. Selfhost
-     * already resolves to 'enterprise' there, so a single-tenant install is never
-     * monetized - while a self-hosted SaaS operator, who legitimately wants to monetize
-     * their own free tier, still is.
-     *
-     * Deliberately free of request state: the embed / graphic / member / custom-domain
-     * guards live in AdsService::isEligible() so this stays safe to call anywhere.
-     */
+    /** See App\Services\Schedules\SchedulePlan::showAds(). */
     public function showAds(): bool
     {
-        if (! AdsService::isEnabled()) {
-            return false;
-        }
-
-        // The nexus stays ad-free.
-        if (config('app.is_nexus')) {
-            return false;
-        }
-
-        // The demo schedule is a sales surface.
-        if (is_demo_role($this)) {
-            return false;
-        }
-
-        // A placeholder nobody has claimed is on the free tier by definition, so without this it
-        // would be the most ad-eligible page on the platform - and it is a page about a named
-        // third party who never signed up. Serving somebody else's paid promotion beside their
-        // name is not a trade we are entitled to make on their behalf.
-        if (! $this->hasRealOwner()) {
-            return false;
-        }
-
-        return $this->actualPlanTier() === 'free';
+        return (new SchedulePlan($this))->showAds();
     }
 
     public function acceptEventRequests()
@@ -4290,33 +4098,10 @@ class Role extends Model implements MustVerifyEmail
         return $this->hasMany(BoostCampaign::class);
     }
 
+    /** See App\Services\Schedules\SchedulePlan::actualPlanTier(). */
     public function actualPlanTier(): string
     {
-        if (! config('app.hosted')) {
-            return 'enterprise';
-        }
-
-        if ($this->hasActiveEnterpriseSubscription()) {
-            return 'enterprise';
-        }
-
-        if ($this->plan_type === 'enterprise' && $this->plan_expires >= now()->format('Y-m-d')) {
-            return 'enterprise';
-        }
-
-        if ($this->hasActiveSubscription()) {
-            return 'pro';
-        }
-
-        if ($this->onGenericTrial()) {
-            return 'pro';
-        }
-
-        if ($this->plan_type === 'pro' && $this->plan_expires >= now()->format('Y-m-d')) {
-            return 'pro';
-        }
-
-        return 'free';
+        return (new SchedulePlan($this))->actualPlanTier();
     }
 
     /**
@@ -4417,32 +4202,17 @@ class Role extends Model implements MustVerifyEmail
         return self::FREE_NEWSLETTER_LIMIT;
     }
 
-    /**
-     * A Stripe subscription is still inside its trial window, so nothing has been paid for it yet.
-     * Cancelled or not: a cancelled trial runs to its end, and must not keep a plan's allowance
-     * meanwhile. endTrial() asks for an uncancelled one itself.
-     */
+    /** See App\Services\Schedules\SchedulePlan::onSubscriptionTrial(). */
     public function onSubscriptionTrial(): bool
     {
-        if (! config('app.hosted')) {
-            return false;
-        }
-
-        $subscription = $this->subscription('default');
-
-        return $subscription && $subscription->onTrial();
+        return (new SchedulePlan($this))->onSubscriptionTrial();
     }
 
     /** A trial that can be ended early and paid for now: running and not cancelled. */
+    /** See App\Services\Schedules\SchedulePlan::canEndTrial(). */
     public function canEndTrial(): bool
     {
-        if (! config('app.hosted')) {
-            return false;
-        }
-
-        $subscription = $this->subscription('default');
-
-        return $subscription && $subscription->onTrial() && ! $subscription->canceled();
+        return (new SchedulePlan($this))->canEndTrial();
     }
 
     public function newslettersSentThisMonth(): int
@@ -4476,15 +4246,10 @@ class Role extends Model implements MustVerifyEmail
         return $this->newslettersSentThisMonth() < $limit;
     }
 
+    /** See App\Services\Schedules\SchedulePlan::isOnTrial(). */
     public function isOnTrial(): bool
     {
-        if ($this->onGenericTrial()) {
-            return true;
-        }
-
-        $subscription = $this->subscription('default');
-
-        return $subscription && $subscription->onTrial() && ! $subscription->canceled();
+        return (new SchedulePlan($this))->isOnTrial();
     }
 
     public function aiImageDailyLimit(): ?int
@@ -5520,7 +5285,7 @@ class Role extends Model implements MustVerifyEmail
     /**
      * Mark the role's custom SMTP credentials as having failed. Uses a
      * targeted UPDATE so callers that have unsaved attribute changes on the
-     * model (e.g. RoleController::testEmail temporarily applying form data
+     * model (e.g. RoleMailTestController::testEmail temporarily applying form data
      * via setEmailSettings) don't accidentally persist them.
      */
     public function markEmailSettingsFailed(?string $message): void
