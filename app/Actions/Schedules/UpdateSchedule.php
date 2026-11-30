@@ -67,7 +67,7 @@ final class UpdateSchedule
 
         // Asked here, before the calendar blocks below, which save as they go: a refusal after
         // them would leave a half-saved form behind.
-        if (ScheduleSaveGuard::mailServerMovedWithoutPassword($existingSettings, (array) $request->input('email_settings', []))) {
+        if (ScheduleSaveGuard::mailServerMovedWithoutPassword($existingSettings, $input->emailSettingsSent)) {
             return $this->refused(['email_settings.password' => __('messages.email_settings_password_again')]);
         }
 
@@ -157,28 +157,28 @@ final class UpdateSchedule
         // and on a save that did not carry the toggle at all: absent is not "off", and reading it
         // as off discarded the translations the schedule already had.
         // Fall back to 'en' so a request that also omits language_code can't null this NOT NULL column.
-        if (! is_demo_mode() && $request->has('translation_enabled') && ! $request->boolean('translation_enabled')) {
+        if (! is_demo_mode() && $input->translationEnabled === false) {
             $role->translation_language_code = $role->language_code ?: 'en';
         }
         if (! $role->translation_language_code) {
             $role->translation_language_code = $role->language_code ?: 'en';
         }
 
-        if ($request->has('youtube_links')) {
-            $role->youtube_links = ScheduleFormFields::sanitizeLinksJson($request->input('youtube_links'));
+        if ($input->youtubeLinksSent) {
+            $role->youtube_links = ScheduleFormFields::sanitizeLinksJson($input->youtubeLinks);
         }
-        if ($request->has('social_links')) {
-            $role->social_links = ScheduleFormFields::sanitizeLinksJson($request->input('social_links'), true);
+        if ($input->socialLinksSent) {
+            $role->social_links = ScheduleFormFields::sanitizeLinksJson($input->socialLinks, true);
         }
-        if ($request->has('payment_links')) {
-            $role->payment_links = ScheduleFormFields::sanitizeLinksJson($request->input('payment_links'));
+        if ($input->paymentLinksSent) {
+            $role->payment_links = ScheduleFormFields::sanitizeLinksJson($input->paymentLinks);
         }
 
         // Logo wall order: hidden input holds encoded role IDs in drag order; it is
         // only populated when the owner actually dragged, so an untouched save
         // leaves the stored order alone.
-        if ($request->filled('logo_wall_order')) {
-            $orderedIds = collect(json_decode($request->input('logo_wall_order'), true) ?: [])
+        if ($input->logoWallOrder !== null) {
+            $orderedIds = collect(json_decode($input->logoWallOrder, true) ?: [])
                 ->map(fn ($id) => UrlUtils::decodeId($id))
                 ->filter()
                 ->values();
@@ -253,8 +253,8 @@ final class UpdateSchedule
         // cleanSubdomain(), which now rewrites the demo- prefix, and rename the schedule.
         $storedSubdomain = $role->getOriginal('subdomain');
 
-        if ($request->new_subdomain !== $storedSubdomain) {
-            $newSubdomain = Role::cleanSubdomain($request->new_subdomain);
+        if ($input->newSubdomain !== $storedSubdomain) {
+            $newSubdomain = Role::cleanSubdomain($input->newSubdomain);
             if ($newSubdomain != $storedSubdomain) {
                 if (Role::subdomain($newSubdomain)->first()) {
                     return $this->refused(['new_subdomain' => __('messages.subdomain_taken')]);
@@ -265,8 +265,8 @@ final class UpdateSchedule
 
         // "Custom" is an empty select with two colours beside it. A save that sent none of the
         // three did not show the background at all, and used to store ", " in its place.
-        if (! $request->background_colors && ($request->has('background_colors') || $request->has('custom_color1'))) {
-            $role->background_colors = $request->custom_color1.', '.$request->custom_color2;
+        if (! $input->backgroundColors && $input->customBackgroundSent) {
+            $role->background_colors = $input->customColor1.', '.$input->customColor2;
         }
 
         // The marker says both lists were on the page: with every row removed nothing else is
@@ -340,8 +340,8 @@ final class UpdateSchedule
         }
 
         // Handle email settings
-        if ($request->filled('email_settings')) {
-            $submittedSettings = $request->input('email_settings', []);
+        if ($input->emailSettings !== null) {
+            $submittedSettings = $input->emailSettings;
 
             // If password is all bullets, use the old value
             if (isset($submittedSettings['password'])) {
@@ -368,14 +368,12 @@ final class UpdateSchedule
         // confirmation can only come from the mailbox's own link. Only the toggles the form posted
         // are written, like the personal ones below, so a greyed-out toggle keeps its value.
         $notificationEmailChanged = false;
-        if (! is_demo_mode() && $request->has('notification_email')) {
-            $notificationEmailChanged = $role->setNotificationEmail($request->input('notification_email'));
+        if (! is_demo_mode() && $input->notificationEmailSent) {
+            $notificationEmailChanged = $role->setNotificationEmail($input->notificationEmail);
 
             $notificationEmailSettings = $role->notificationEmailSettings();
-            foreach (Role::NOTIFICATION_EMAIL_TYPES as $notificationType) {
-                if ($request->has('notification_email_'.$notificationType)) {
-                    $notificationEmailSettings[$notificationType] = $request->boolean('notification_email_'.$notificationType);
-                }
+            foreach ($input->notificationEmailToggles as $notificationType => $on) {
+                $notificationEmailSettings[$notificationType] = $on;
             }
             $role->notification_email_settings = $notificationEmailSettings;
         }
@@ -461,10 +459,8 @@ final class UpdateSchedule
         if (! is_array($notificationSettings)) {
             $notificationSettings = [];
         }
-        foreach (['new_sale', 'new_request', 'new_fan_content', 'new_feedback', 'new_poll_option', 'installment_due', 'weekly_digest', 'feed'] as $notificationKey) {
-            if ($request->has('notification_'.$notificationKey)) {
-                $notificationSettings[$notificationKey] = $request->boolean('notification_'.$notificationKey);
-            }
+        foreach ($input->notificationToggles as $notificationKey => $on) {
+            $notificationSettings[$notificationKey] = $on;
         }
         $role->users()->updateExistingPivot(auth()->id(), [
             'notification_settings' => json_encode((object) $notificationSettings),
@@ -489,8 +485,8 @@ final class UpdateSchedule
 
         // The schedule's own gallery (GalleryUtils::sync()): the photos this form uploaded as
         // drafts are committed in the order it posted, and the ones it no longer lists removed.
-        $gallery = $request->has('gallery_images')
-            ? GalleryUtils::sync($role, null, $request->input('gallery_images'), $request->input('gallery_draft_token'), $input->user, $request->input('gallery_known_ids'))
+        $gallery = $input->galleryImagesSent
+            ? GalleryUtils::sync($role, null, $input->galleryImages, $input->galleryDraftToken, $input->user, $input->galleryKnownIds)
             : null;
 
         AuditService::log(AuditService::SCHEDULE_UPDATE, auth()->id(), 'Role', $role->id, null, null, $role->name);

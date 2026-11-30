@@ -112,5 +112,51 @@ final readonly class UpdateScheduleInput
         public ?bool $caldavPublishOnArrival = null,
         /** The calendar the CalDAV publish switch was drawn for (caldav_publish_rendered). */
         public mixed $caldavPublishRendered = null,
+        /** A second language is offered (translation_enabled); null when the toggle was not on the form. */
+        public ?bool $translationEnabled = null,
+        /** The videos list was posted (youtube_links). */
+        public bool $youtubeLinksSent = false,
+        /** The videos list, as posted JSON (youtube_links). */
+        public mixed $youtubeLinks = null,
+        /** The social links were posted (social_links). */
+        public bool $socialLinksSent = false,
+        /** The social links, as posted JSON (social_links). */
+        public mixed $socialLinks = null,
+        /** The payment links were posted (payment_links). */
+        public bool $paymentLinksSent = false,
+        /** The payment links, as posted JSON (payment_links). */
+        public mixed $paymentLinks = null,
+        /** The logo wall's order, as posted JSON (logo_wall_order); null when empty, which is a wall nobody dragged. */
+        public mixed $logoWallOrder = null,
+        /** The schedule's address as posted (new_subdomain), which every page of the form posts. */
+        public mixed $newSubdomain = null,
+        /** The background gradient chosen (background_colors), as posted. */
+        public mixed $backgroundColors = null,
+        /** The background select or its first colour was posted (background_colors, custom_color1). */
+        public bool $customBackgroundSent = false,
+        /** The custom gradient first colour (custom_color1). */
+        public mixed $customColor1 = null,
+        /** The custom gradient second colour (custom_color2). */
+        public mixed $customColor2 = null,
+        /** The mail settings as posted, as a list (email_settings), for the check that a moved server keeps no stored password. */
+        public array $emailSettingsSent = [],
+        /** The mail settings to store (email_settings); null when not filled in. */
+        public mixed $emailSettings = null,
+        /** The shared notification address was posted (notification_email). */
+        public bool $notificationEmailSent = false,
+        /** The shared notification address as posted (notification_email). */
+        public mixed $notificationEmail = null,
+        /** What the shared address is told about, by type, for the toggles the form posted (notification_email_*). */
+        public array $notificationEmailToggles = [],
+        /** The member's own notifications, by key, for the toggles the form posted (notification_*). */
+        public array $notificationToggles = [],
+        /** The schedule's gallery was posted (gallery_images). */
+        public bool $galleryImagesSent = false,
+        /** The gallery as posted JSON (gallery_images). */
+        public mixed $galleryImages = null,
+        /** The token of this page's uploaded drafts (gallery_draft_token). */
+        public mixed $galleryDraftToken = null,
+        /** The gallery photos the page knew of (gallery_known_ids). */
+        public mixed $galleryKnownIds = null,
     ) {}
 }
