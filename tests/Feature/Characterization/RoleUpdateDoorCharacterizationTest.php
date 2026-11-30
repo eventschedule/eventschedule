@@ -53,6 +53,9 @@ use Tests\TestCase;
  * nothing when absent, beside no row, or left as the page drew them, and a save that did not draw
  * the Outlook tab leaves its Teams switch alone (six of 16 breaks passed without them).
  *
+ * And for the hand-written fields' typed input: the custom background is stored only beside an
+ * empty select, and the gallery removes only the photos its page knew of.
+ *
  * Two findings are pinned as they are (R4): a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
  * by the save after the one that typed it in.
@@ -200,6 +203,48 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    /**
+     * The custom background: a gradient chosen from the list is kept, the two colours are stored
+     * only with the select empty, and the empty select posted alone, with neither colour, stores
+     * ", " (the colours it was posted beside were blank).
+     */
+    public function test_the_custom_background_is_stored_only_beside_an_empty_select(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['background_colors' => '#000000, #ffffff', 'custom_color1' => '#112233', 'custom_color2' => '#445566'])->assertSessionHasNoErrors();
+        $this->assertSame('#000000, #ffffff', $role->fresh()->background_colors);
+
+        $this->save($owner, $role->fresh(), ['background_colors' => '', 'custom_color1' => '#112233', 'custom_color2' => '#445566'])->assertSessionHasNoErrors();
+        $this->assertSame('#112233, #445566', $role->fresh()->background_colors);
+
+        $other = $this->createRole($owner, 'talent');
+        $this->save($owner, $other, ['background_colors' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(', ', $other->fresh()->getAttributes()['background_colors']);
+    }
+
+    public function test_the_gallery_removes_only_the_photos_the_page_knew_of(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        Queue::fake();
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $photo = function () use ($role, $owner) {
+            $filename = 'gallery_'.strtolower(Str::random(32)).'.jpg';
+            Storage::put(ImageUtils::storagePathFor($filename), 'bytes');
+
+            return GalleryImage::create(['role_id' => $role->id, 'user_id' => $owner->id, 'filename' => $filename, 'width' => 1200, 'height' => 800]);
+        };
+        $known = $photo();
+        $addedSince = $photo();
+
+        // The page knew of one photo and took it off; the one added from another tab since stays.
+        $this->save($owner, $role, ['gallery_images' => '[]', 'gallery_known_ids' => json_encode([UrlUtils::encodeId($known->id)])])->assertSessionHasNoErrors();
+
+        $this->assertSame([$addedSince->id], $role->fresh()->galleryImages->pluck('id')->all());
+    }
 
     public function test_aurora_and_the_next_event_switch_are_left_alone_by_a_save_that_did_not_draw_them(): void
     {
