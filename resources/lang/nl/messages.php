@@ -4404,6 +4404,7 @@ return [
     'remove_category' => 'Categorie verwijderen',
     'removed' => 'verwijderd',
     'categories_updated_with_events' => 'Categorieën bijgewerkt. Hernoeming toegepast op :count bestaande evenementen.',
+    'updated_schedule_with_renamed_events' => 'Schema succesvol bijgewerkt. Hernoeming toegepast op :count bestaande evenementen.',
     'category_ids_must_be_unique' => 'Categorie-ID\'s moeten uniek zijn.',
     'category_name_invalid' => 'Categorienamen mogen geen &lt;, &gt; of regeleinden bevatten.',
     'move_up' => 'Omhoog',

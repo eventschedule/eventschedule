@@ -4403,6 +4403,7 @@ return [
     'remove_category' => 'Rimuovi categoria',
     'removed' => 'rimossa',
     'categories_updated_with_events' => 'Categorie aggiornate. Ridenominazione applicata a :count eventi esistenti.',
+    'updated_schedule_with_renamed_events' => 'Programma aggiornato con successo. Ridenominazione applicata a :count eventi esistenti.',
     'category_ids_must_be_unique' => 'Gli identificatori di categoria devono essere unici.',
     'category_name_invalid' => 'I nomi di categoria non possono contenere &lt;, &gt; né interruzioni di riga.',
     'move_up' => 'Sposta su',

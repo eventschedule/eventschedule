@@ -4461,6 +4461,7 @@ return [
     'remove_category' => 'הסר קטגוריה',
     'removed' => 'הוסרה',
     'categories_updated_with_events' => 'הקטגוריות עודכנו. שינוי השם הוחל על :count אירועים קיימים.',
+    'updated_schedule_with_renamed_events' => 'לוח הזמנים עודכן בהצלחה. שינוי השם הוחל על :count אירועים קיימים.',
     'category_ids_must_be_unique' => 'מזהי הקטגוריות חייבים להיות ייחודיים.',
     'category_name_invalid' => 'שמות קטגוריות לא יכולים להכיל &lt;, &gt; או מעברי שורה.',
     'move_up' => 'הזז למעלה',

@@ -4405,6 +4405,7 @@ return [
     'remove_category' => 'Supprimer la catégorie',
     'removed' => 'supprimée',
     'categories_updated_with_events' => 'Catégories mises à jour. Renommage appliqué à :count événements existants.',
+    'updated_schedule_with_renamed_events' => 'Planning mis à jour avec succès. Renommage appliqué à :count événements existants.',
     'category_ids_must_be_unique' => 'Les identifiants de catégorie doivent être uniques.',
     'category_name_invalid' => 'Les noms de catégorie ne peuvent pas contenir &lt;, &gt; ni de sauts de ligne.',
     'move_up' => 'Monter',

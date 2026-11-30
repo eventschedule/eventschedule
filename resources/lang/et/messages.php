@@ -4401,6 +4401,7 @@ return [
     'remove_category' => 'Eemalda kategooria',
     'removed' => 'eemaldatud',
     'categories_updated_with_events' => 'Kategooriad uuendatud. Ümbernimetamine rakendatud :count olemasolevale sündmusele.',
+    'updated_schedule_with_renamed_events' => 'Ajakava edukalt värskendatud. Ümbernimetamine rakendatud :count olemasolevale sündmusele.',
     'category_ids_must_be_unique' => 'Kategooria identifikaatorid peavad olema unikaalsed.',
     'category_name_invalid' => 'Kategooria nimi ei tohi sisaldada märke &lt;, &gt; ega reavahetusi.',
     'move_up' => 'Liiguta üles',

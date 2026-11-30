@@ -273,6 +273,31 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
     // ---- the parts of update() that no section owns ---------------------------------------------
 
+    /**
+     * A rename that moves events tells the owner both that the schedule was saved and how many
+     * events took the new name. Until the owner approved the fix (2026-11-30) the count was flashed
+     * as a 'message' and the success toast replaced it on every save.
+     */
+    public function test_a_category_rename_that_moves_events_says_so_with_the_success(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['event_categories' => [['id' => 1, 'name' => 'Jazz', 'color' => '']]])->save();
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $event->forceFill(['category_id' => 1, 'category_name' => 'Jazz'])->save();
+
+        $this->save($owner, $role->fresh(), ['event_categories_submitted' => '1', 'event_categories' => [['id' => '1', 'name' => 'Blues', 'color' => '']]])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('message', __('messages.updated_schedule_with_renamed_events', ['count' => 1]));
+
+        $this->assertSame('Blues', $event->fresh()->category_name);
+
+        // A save that renames nothing says the schedule was saved, as before.
+        $this->flushSession();
+        $this->save($owner, $role->fresh(), ['event_categories_submitted' => '1', 'event_categories' => [['id' => '1', 'name' => 'Blues', 'color' => '']]])
+            ->assertSessionHas('message', __('messages.updated_schedule'));
+    }
+
     /** A category that was switched off and is switched back on is audited as added again. */
     public function test_a_category_switched_back_on_is_audited_as_added(): void
     {

@@ -4918,6 +4918,7 @@ return [
     'remove_category' => 'Remove category',
     'removed' => 'removed',
     'categories_updated_with_events' => 'Categories updated. Applied rename to :count existing events.',
+    'updated_schedule_with_renamed_events' => 'Successfully updated schedule. Applied rename to :count existing events.',
     'category_ids_must_be_unique' => 'Category ids must be unique.',
     'category_name_invalid' => 'Category names cannot contain &lt;, &gt; or line breaks.',
     'move_up' => 'Move up',

@@ -4465,6 +4465,7 @@ return [
     'remove_category' => 'إزالة الفئة',
     'removed' => 'تمت الإزالة',
     'categories_updated_with_events' => 'تم تحديث الفئات. تم تطبيق إعادة التسمية على :count حدثًا حاليًا.',
+    'updated_schedule_with_renamed_events' => 'تم تحديث الجدول بنجاح. تم تطبيق إعادة التسمية على :count حدثًا حاليًا.',
     'category_ids_must_be_unique' => 'يجب أن تكون معرّفات الفئات فريدة.',
     'category_name_invalid' => 'لا يمكن أن تحتوي أسماء الفئات على &lt; أو &gt; أو فواصل أسطر.',
     'move_up' => 'تحريك لأعلى',

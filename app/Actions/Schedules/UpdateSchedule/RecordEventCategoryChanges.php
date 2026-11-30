@@ -7,13 +7,12 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\AuditService;
 
-/** A step of UpdateSchedule: what a change of the event categories does to the events filed under them, and its audit trail. */
+/** A step of UpdateSchedule: what a change of the event categories does to the events filed under them, and its audit trail. Answers how many events took a renamed category's new name. */
 final class RecordEventCategoryChanges
 {
-    /** @return list<array{0: string, 1: mixed}> the notices to flash, in order */
-    public function handle(UpdateScheduleInput $input, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): array
+    public function handle(UpdateScheduleInput $input, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): int
     {
-        $notices = [];
+        $renamedEventCount = 0;
 
         // Bulk-update events.category_name for renames (always — no toggle) and
         // emit audit log entries for adds / renames / removes.
@@ -31,7 +30,6 @@ final class RecordEventCategoryChanges
                 }
             }
 
-            $renamedEventCount = 0;
             foreach ($newMap as $id => $entry) {
                 $old = $oldMap[$id] ?? null;
                 $name = $entry['name'] ?? null;
@@ -50,11 +48,30 @@ final class RecordEventCategoryChanges
                 }
             }
 
-            if ($renamedEventCount > 0) {
-                $notices[] = ['message', __('messages.categories_updated_with_events', ['count' => $renamedEventCount])];
-            }
         }
 
-        return $notices;
+        return $renamedEventCount;
+    }
+
+    /**
+     * What a save that moved events to a renamed category flashes beside its other notices, for
+     * the endings that say something else (a picture refused, a confirmation sent).
+     *
+     * @return list<array{0: string, 1: mixed}>
+     */
+    public static function notices(int $renamedEventCount): array
+    {
+        return $renamedEventCount > 0 ? [['message', __('messages.categories_updated_with_events', ['count' => $renamedEventCount])]] : [];
+    }
+
+    /**
+     * The success message of a save. The rename notice is a 'message' too, and until 2026-11-30
+     * this one replaced it, so the owner never heard that events took the new name: say both.
+     */
+    public static function savedMessage(int $renamedEventCount): string
+    {
+        return $renamedEventCount > 0
+            ? __('messages.updated_schedule_with_renamed_events', ['count' => $renamedEventCount])
+            : __('messages.updated_schedule');
     }
 }

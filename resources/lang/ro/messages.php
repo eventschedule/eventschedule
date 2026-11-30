@@ -4423,6 +4423,7 @@ return [
     'remove_category' => 'Elimină categoria',
     'removed' => 'eliminată',
     'categories_updated_with_events' => 'Categorii actualizate. Redenumirea aplicată la :count evenimente existente.',
+    'updated_schedule_with_renamed_events' => 'Program actualizat cu succes. Redenumirea aplicată la :count evenimente existente.',
     'category_ids_must_be_unique' => 'Identificatorii de categorie trebuie să fie unici.',
     'category_name_invalid' => 'Numele categoriilor nu pot conține &lt;, &gt; sau întreruperi de linie.',
     'move_up' => 'Mută sus',

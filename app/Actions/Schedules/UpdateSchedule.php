@@ -364,7 +364,8 @@ final class UpdateSchedule
         // return early; the result is flashed at the end, in place of the success toast.
         $notificationEmailResult = $this->notifications->confirmSharedAddress($input, $role, $notificationEmailChanged);
 
-        array_push($this->notices, ...$this->recordCategoryChanges->handle($input, $role, $eventCategoriesSubmitted, $oldEventCategories));
+        $renamedEventCount = $this->recordCategoryChanges->handle($input, $role, $eventCategoriesSubmitted, $oldEventCategories);
+        array_push($this->notices, ...RecordEventCategoryChanges::notices($renamedEventCount));
 
         // The member's own notification toggles, on their own row.
         $this->notifications->saveMembersOwn($input, $role);
@@ -449,7 +450,7 @@ final class UpdateSchedule
             return $this->saved($role, $with, $flashKey, $flashMessage);
         }
 
-        return $this->saved($role, $with, 'message', __('messages.updated_schedule'));
+        return $this->saved($role, $with, 'message', RecordEventCategoryChanges::savedMessage($renamedEventCount));
     }
 
     private function refused(array $errors, bool $withInput = true, bool $afterSave = false): UpdateScheduleRefused

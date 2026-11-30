@@ -4404,6 +4404,7 @@ return [
     'remove_category' => 'Kategorie entfernen',
     'removed' => 'entfernt',
     'categories_updated_with_events' => 'Kategorien aktualisiert. Umbenennung auf :count bestehende Veranstaltungen angewendet.',
+    'updated_schedule_with_renamed_events' => 'Zeitplan erfolgreich aktualisiert. Umbenennung auf :count bestehende Veranstaltungen angewendet.',
     'category_ids_must_be_unique' => 'Kategorie-IDs müssen eindeutig sein.',
     'category_name_invalid' => 'Kategorienamen dürfen kein &lt;, &gt; oder Zeilenumbrüche enthalten.',
     'move_up' => 'Nach oben',

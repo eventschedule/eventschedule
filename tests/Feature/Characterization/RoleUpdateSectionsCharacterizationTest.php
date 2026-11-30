@@ -118,8 +118,9 @@ class RoleUpdateSectionsCharacterizationTest extends TestCase
         $this->assertTrue($audited('category.renamed'));
         $this->assertTrue($audited('category.added'));
         $this->assertTrue($audited('category.removed'));
-        // Pinned as found (R4): "1 event updated" is flashed and then overwritten by the save's own message.
-        $response->assertSessionHas('message', __('messages.updated_schedule'));
+        // Both facts in the one message (fixed 2026-11-30, on the owner's approval): until then
+        // "1 event updated" was flashed and then overwritten by the save's own message.
+        $response->assertSessionHas('message', __('messages.updated_schedule_with_renamed_events', ['count' => 1]));
     }
 
     /**

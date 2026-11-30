@@ -4404,6 +4404,7 @@ return [
     'remove_category' => 'Remover categoria',
     'removed' => 'removida',
     'categories_updated_with_events' => 'Categorias atualizadas. Renomeação aplicada a :count eventos existentes.',
+    'updated_schedule_with_renamed_events' => 'Agenda atualizada com sucesso. Renomeação aplicada a :count eventos existentes.',
     'category_ids_must_be_unique' => 'Os identificadores de categoria devem ser únicos.',
     'category_name_invalid' => 'Nomes de categoria não podem conter &lt;, &gt; nem quebras de linha.',
     'move_up' => 'Mover para cima',

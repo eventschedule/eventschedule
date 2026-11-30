@@ -4404,6 +4404,7 @@ return [
     'remove_category' => 'Eliminar categoría',
     'removed' => 'eliminada',
     'categories_updated_with_events' => 'Categorías actualizadas. Cambio de nombre aplicado a :count eventos existentes.',
+    'updated_schedule_with_renamed_events' => 'Horario actualizado con éxito. Cambio de nombre aplicado a :count eventos existentes.',
     'category_ids_must_be_unique' => 'Los identificadores de categoría deben ser únicos.',
     'category_name_invalid' => 'Los nombres de categoría no pueden contener &lt;, &gt; ni saltos de línea.',
     'move_up' => 'Mover arriba',
