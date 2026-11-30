@@ -259,7 +259,7 @@ class WhatsAppWebhookController extends Controller
         $data['registration_url'] = $eventData['registration_url'] ?? '';
 
         // Category
-        $data['category_id'] = $eventData['category_id'] ?? '';
+        $data['category_id'] = $eventData['category_id'] ?? null;
 
         // Custom field values
         if (! empty($eventData['custom_field_values'])) {

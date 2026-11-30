@@ -163,6 +163,32 @@ class WhatsAppWebhookGateTest extends TestCase
             ."\n".Carbon::parse($event->starts_at)->setTimezone($role->timezone)->format('M j, Y g:ia'));
     }
 
+    public function test_a_parsed_message_with_no_category_is_saved_without_one(): void
+    {
+        // The model often names no category. The door's own request skips the middleware that
+        // turns '' into null, so it used to hand the save category_id = '', which MySQL refuses
+        // for an integer column (1366): the sender was told "Could not create event".
+        config(['services.google.gemini_key' => 'test-key']);
+        GeminiUtils::fakeResponses(fn () => [[
+            'event_name' => 'Uncategorised Night',
+            'event_date_time' => '2027-10-22 20:00',
+            'event_duration' => 2,
+        ]]);
+
+        try {
+            $role = $this->senderSchedule();
+
+            $this->sendWhatsApp(self::MESSAGE)->assertOk();
+        } finally {
+            GeminiUtils::fakeResponses(null);
+        }
+
+        $this->assertNotReplied(__('messages.whatsapp_error'));
+        $event = Event::where('name', 'Uncategorised Night')->sole();
+        $this->assertNull($event->category_id);
+        $this->assertTrue($event->roles()->where('roles.id', $role->id)->exists());
+    }
+
     /**
      * An owner whose verified phone is on their account and whose default schedule is the new one.
      */
