@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Jobs\PlaceScheduleVenues;
 use App\Models\AuditLog;
 use App\Models\AuroraSetting;
+use App\Models\CustomDomainSetting;
 use App\Models\GalleryImage;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
@@ -59,6 +60,9 @@ use Tests\TestCase;
  * And before the Action stops asking auth() and is_demo_mode(): a member's own notifications are
  * saved on their own row, the demo account cannot change the sponsors, and a new category is
  * audited under the member who added it.
+ *
+ * And before the guest page's settings become a step of their own: a ready venue map is announced
+ * only on the save that switches it on, and a custom domain's main address is stored only in Direct mode.
  *
  * Three findings are pinned as they are (R4); the third, the demo account's uploads, is pinned
  * where its test is. The first two: a change of Google direction deletes the old webhook
@@ -207,6 +211,50 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         Queue::assertPushed(PlaceScheduleVenues::class, 1);
     }
 
+    public function test_a_ready_venue_map_is_announced_only_when_it_is_switched_on(): void
+    {
+        config(['services.map.geocoder_url' => 'https://lookup.test/search', 'queue.default' => 'database']);
+        Http::preventStrayRequests();
+        Queue::fake();
+        $owner = $this->createOwner();
+        $curator = $this->createRole($owner, 'curator', ['country_code' => 'il']);
+        $venue = $this->createRole($this->createOwner(), 'venue', ['address1' => '1 Main St', 'city' => 'Binyamina', 'country_code' => 'il']);
+        $this->createEvent($curator, ['creator_role_id' => $curator->id])->roles()->attach($venue->id, ['is_accepted' => true]);
+
+        $this->save($owner, $curator, ['show_venues_map' => '1'])->assertSessionHas('venue_map_saved');
+        DB::table('venue_map_settings')->where('role_id', $curator->id)->update(['ready_at' => now()]);
+        $this->flushSession();
+
+        $this->save($owner, $curator->fresh(), ['show_venues_map' => '1'])->assertSessionHasNoErrors()->assertSessionMissing('venue_map_saved');
+
+        // Switched off and on again, it keeps its first pass, and is announced as switched on.
+        $this->save($owner, $curator->fresh(), ['show_venues_map' => '0'])->assertSessionHasNoErrors();
+        $this->flushSession();
+        $this->save($owner, $curator->fresh(), ['show_venues_map' => '1'])->assertSessionHas('venue_map_saved');
+    }
+
+    /** The main address of a custom domain is stored only for a schedule served on it directly. */
+    public function test_the_main_address_is_stored_only_in_direct_mode(): void
+    {
+        config(['app.hosted' => true]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', [
+            'custom_domain' => 'https://main-address.test',
+            'custom_domain_host' => 'main-address.test',
+            'custom_domain_mode' => 'redirect',
+            'custom_domain_status' => 'active',
+        ]);
+
+        $this->save($owner, $role, [
+            'custom_domain' => 'https://main-address.test',
+            'custom_domain_mode' => 'redirect',
+            'custom_domain_main_address' => CustomDomainSetting::SUBDOMAIN,
+            'custom_domain_main_address_submitted' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(0, CustomDomainSetting::where('role_id', $role->id)->count());
+    }
+
     // ---- the parts of update() that no section owns ---------------------------------------------
 
     /**
@@ -228,7 +276,6 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         $this->assertSame($stored, $role->fresh()->timezone);
     }
 
-
     /**
      * Pinned as it is (R4, for the owner): ScheduleSaveGuard takes the demo account's uploads off
      * the request with `$request->files->remove()`, but validation has already read every file
@@ -245,7 +292,6 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
         $this->assertNotNull($role->fresh()->getAttributes()['profile_image_url']);
     }
-
 
     public function test_a_members_own_notifications_are_saved_on_their_own_row(): void
     {
