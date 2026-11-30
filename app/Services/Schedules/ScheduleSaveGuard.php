@@ -64,9 +64,9 @@ final class ScheduleSaveGuard
                 // kind of change demo mode exists to prevent.
                 'source_schedules_submitted' => 0,
             ]);
-            // The uploads stay: `$request->files->remove()` here never took effect (validation had
-            // read them through allFiles(), which Laravel keeps), and taking them off the form would
-            // change what the door does. For the owner; RoleUpdateDoorCharacterizationTest pins it.
+            // No pictures from the demo account. `$request->files->remove()` never took effect here
+            // (allFiles() had already been read) and named the wrong header and background keys.
+            array_map($form->removeFile(...), ['profile_image', 'header_image_url', 'background_image_url', 'new_sponsor_logos']);
         }
 
         // A calendar row posts the direction it was drawn with (role/partials/calendar-publish-
@@ -135,7 +135,7 @@ final class ScheduleSaveGuard
             $form->merge([
                 'sponsor_background_color' => $role->sponsor_background_color,
             ]);
-            // new_sponsor_logos stays, for the reason given under demo mode above.
+            $form->removeFile('new_sponsor_logos'); // the sponsor step asks for Pro itself too
         }
 
         // Guard feedback settings behind Pro plan

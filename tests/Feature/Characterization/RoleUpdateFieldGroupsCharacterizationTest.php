@@ -166,7 +166,7 @@ class RoleUpdateFieldGroupsCharacterizationTest extends TestCase
         $this->assertEquals([10.56, 25.0], array_map('floatval', (array) $role->fresh()->gift_card_amounts));
     }
 
-    public function test_demo_mode_holds_the_settings_a_visitor_must_not_change_but_not_an_upload(): void
+    public function test_demo_mode_holds_the_settings_a_visitor_must_not_change_and_the_uploads(): void
     {
         Storage::fake(config('filesystems.default'));
         $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL]);
@@ -184,10 +184,9 @@ class RoleUpdateFieldGroupsCharacterizationTest extends TestCase
         $this->assertSame('America/New_York', $role->timezone);
         $this->assertSame($subdomain, $role->subdomain);
         $this->assertEmpty($role->getEmailSettings()['host'] ?? null);
-        // Found and pinned, not fixed (R4): the prelude takes the upload out of $request->files,
-        // but the form request has already read the uploaded files and keeps its own copy, so a
-        // demo visitor's new profile image is stored anyway.
-        $this->assertNotSame($image, $role->profile_image_url);
+        // Stored anyway until the owner approved the fix (2026-11-30): the prelude took the upload
+        // out of $request->files, which the form request had already read and kept a copy of.
+        $this->assertSame($image, $role->profile_image_url);
     }
 
     public function test_demo_mode_keeps_the_owners_google_calendar(): void

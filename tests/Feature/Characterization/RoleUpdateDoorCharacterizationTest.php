@@ -80,10 +80,10 @@ use Tests\TestCase;
  * And before the categories become steps: a category switched back on is audited as added.
  *
  * Findings pinned as they are (R4), each where its test is: on hosted the member's own verified
- * number is verified only by the save after the one that typed it in; the demo account's uploads
- * are stored; and an English schedule's custom labels lose their translations. The owner approved
+ * number is verified only by the save after the one that typed it in; and an English schedule's
+ * custom labels lose their translations. The owner approved
  * fixing them on 2026-11-30, and each test is turned to the fixed behaviour by the commit that
- * fixes it (the Google webhook's id, the first of them, already is).
+ * fixes it (the Google webhook's id and the demo account's pictures already are).
  */
 class RoleUpdateDoorCharacterizationTest extends TestCase
 {
@@ -401,20 +401,48 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     /**
-     * Pinned as it is (R4, for the owner): ScheduleSaveGuard takes the demo account's uploads off
-     * the request with `$request->files->remove()`, but validation has already read every file
-     * through allFiles(), which Laravel keeps (convertedFiles), so the removal changes nothing and
-     * the picture is stored. The same holds for a sponsor logo on a schedule without Pro.
+     * The demo account stores no pictures: not a profile image, a header or a background. Until the
+     * owner approved the fix (2026-11-30) they were stored: ScheduleSaveGuard took them off the
+     * request with `$request->files->remove()`, which validation's allFiles() had already made a
+     * no-op, under keys the form does not post for the header and background. (Sponsor logos were
+     * never stored for it: the sponsor step asks about demo mode and Pro itself.)
      */
-    public function test_the_demo_accounts_picture_upload_still_goes_through(): void
+    public function test_the_demo_account_stores_no_pictures(): void
     {
         Storage::fake(config('filesystems.default'));
         $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
         $role = $this->createRole($demo, 'talent');
 
-        $this->save($demo, $role, [], ['profile_image' => UploadedFile::fake()->image('me.png', 400, 400)]);
+        $this->save($demo, $role, ['background' => 'image'], [
+            'profile_image' => UploadedFile::fake()->image('me.png', 400, 400),
+            'header_image_url' => UploadedFile::fake()->image('header.png', 1200, 400),
+            'background_image_url' => UploadedFile::fake()->image('background.png', 1200, 800),
+        ])->assertSessionHasNoErrors();
 
-        $this->assertNotNull($role->fresh()->getAttributes()['profile_image_url']);
+        $stored = $role->fresh()->getAttributes();
+        $this->assertNull($stored['profile_image_url']);
+        $this->assertNull($stored['header_image_url']);
+        $this->assertNull($stored['background_image_url']);
+        $this->assertSame([], Storage::allFiles());
+    }
+
+    /** The same pictures from an owner who is not the demo account are stored. */
+    public function test_an_owners_pictures_are_stored(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['background' => 'image'], [
+            'profile_image' => UploadedFile::fake()->image('me.png', 400, 400),
+            'header_image_url' => UploadedFile::fake()->image('header.png', 1200, 400),
+            'background_image_url' => UploadedFile::fake()->image('background.png', 1200, 800),
+        ])->assertSessionHasNoErrors();
+
+        $stored = $role->fresh()->getAttributes();
+        $this->assertNotNull($stored['profile_image_url']);
+        $this->assertNotNull($stored['header_image_url']);
+        $this->assertNotNull($stored['background_image_url']);
     }
 
     public function test_a_members_own_notifications_are_saved_on_their_own_row(): void

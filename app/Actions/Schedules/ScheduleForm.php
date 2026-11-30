@@ -26,7 +26,7 @@ final class ScheduleForm
      */
     public function __construct(
         private array $input,
-        private readonly array $files = [],
+        private array $files = [],
     ) {}
 
     /**
@@ -36,6 +36,12 @@ final class ScheduleForm
     public function merge(array $values): void
     {
         $this->input = array_replace($this->input, $values);
+    }
+
+    /** Take an uploaded file out, so no step sees it (ScheduleSaveGuard, for demo mode and the plan). */
+    public function removeFile(string $key): void
+    {
+        unset($this->files[$key]);
     }
 
     public function all($keys = null)
