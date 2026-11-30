@@ -1002,7 +1002,7 @@ class EventController extends Controller
         // Who was on the event before this save, so the Participants tab can tell who is new.
         $talentBefore = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
 
-        $saved = $saveEvent->handle($request->toInput($role, $event));
+        $saved = $saveEvent->handle($input = $request->toInput($role, $event));
 
         $this->linkParticipantBookings($role, $event, $talentBefore, $saved->memberKeyMap);
 
@@ -1054,14 +1054,14 @@ class EventController extends Controller
         // "Save these tickets as a preset" (Tickets tab, bottom). Written to the event's OWN schedule,
         // not the one in the address, and only by whoever may change that schedule's presets: its
         // owner, or an editor while the team does not pick from presets (TicketPresets::mayEdit()).
-        if ($request->boolean('save_ticket_preset')) {
+        if ($input->fields->boolean('save_ticket_preset')) {
             $presetSchedule = $event->ticketingRole() ?? Role::subdomain($subdomain)->first();
             if ($presetSchedule && TicketPresets::mayEdit($request->user(), $presetSchedule)) {
                 TicketPresets::saveFromEvent(
                     $presetSchedule,
                     $event->fresh(['tickets', 'addons', 'promoCodes']),
-                    (string) $request->input('ticket_preset_name', ''),
-                    $request->boolean('ticket_preset_default'),
+                    (string) $input->fields->input('ticket_preset_name', ''),
+                    $input->fields->boolean('ticket_preset_default'),
                 );
             }
         }
@@ -1643,7 +1643,7 @@ class EventController extends Controller
 
         $this->refuseUnsavablePreset($request, $role);
 
-        $event = ($saved = $saveEvent->handle($request->toInput($role)))->event;
+        $event = ($saved = $saveEvent->handle($input = $request->toInput($role)))->event;
 
         $this->linkParticipantBookings($role, $event, [], $saved->memberKeyMap);
 
@@ -1672,14 +1672,14 @@ class EventController extends Controller
         // "Save these tickets as a preset" (Tickets tab, bottom). Written to the event's OWN schedule,
         // not the one in the address, and only by whoever may change that schedule's presets: its
         // owner, or an editor while the team does not pick from presets (TicketPresets::mayEdit()).
-        if ($request->boolean('save_ticket_preset')) {
+        if ($input->fields->boolean('save_ticket_preset')) {
             $presetSchedule = $event->ticketingRole() ?? Role::subdomain($subdomain)->first();
             if ($presetSchedule && TicketPresets::mayEdit($request->user(), $presetSchedule)) {
                 TicketPresets::saveFromEvent(
                     $presetSchedule,
                     $event->fresh(['tickets', 'addons', 'promoCodes']),
-                    (string) $request->input('ticket_preset_name', ''),
-                    $request->boolean('ticket_preset_default'),
+                    (string) $input->fields->input('ticket_preset_name', ''),
+                    $input->fields->boolean('ticket_preset_default'),
                 );
             }
         }

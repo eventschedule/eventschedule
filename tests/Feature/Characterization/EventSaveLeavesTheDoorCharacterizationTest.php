@@ -134,4 +134,27 @@ class EventSaveLeavesTheDoorCharacterizationTest extends TestCase
 
         $this->assertNull(Event::where('name', 'Submitted With Account')->firstOrFail()->custom_field_values);
     }
+
+    public function test_a_submission_with_an_account_is_saved_as_the_submitters_own_event(): void
+    {
+        // Who saves is the account the door signed in, not a stand-in: the event is theirs and
+        // not marked as a guest's (EventController::decline() mails a guest submission's maker).
+        $curator = $this->createCurator($this->createOwner(), ['accept_requests' => true, 'require_account' => true]);
+
+        $this->postJson(route('event.guest_import.store', ['subdomain' => $curator->subdomain]), [
+            'name' => 'Submitted With Account',
+            'starts_at' => now()->addDays(4)->format('Y-m-d H:i:s'),
+            'duration' => 2,
+            'account_mode' => 'register',
+            'terms' => true,
+            'account_name' => 'Sam Guest',
+            'account_email' => 'sam-submit@eventschedule-test.org',
+            'account_password' => 'password1234',
+            'schedule_name' => 'Sam Band',
+        ])->assertOk();
+
+        $event = Event::where('name', 'Submitted With Account')->firstOrFail();
+        $this->assertFalse((bool) $event->is_guest_submission);
+        $this->assertSame('sam-submit@eventschedule-test.org', $event->user->email);
+    }
 }

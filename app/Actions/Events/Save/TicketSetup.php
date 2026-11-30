@@ -7,7 +7,7 @@ namespace App\Actions\Events\Save;
  * add-on pictures and promo codes). Read by SyncTicketSetup.
  *
  * input() answers as the request's input() did: the value sent, or the default when the key was
- * not sent at all. fromRequest() takes each list from the request at the moment it is called.
+ * not sent at all. fromFields() takes each list from the fields (Save\EventFields) at the moment it is called.
  */
 final readonly class TicketSetup
 {
@@ -16,12 +16,12 @@ final readonly class TicketSetup
     /** @param  array<string, mixed>  $sent  key => value, for the keys that were sent */
     public function __construct(private array $sent) {}
 
-    public static function fromRequest($request): self
+    public static function fromFields(EventFields $fields): self
     {
         $absent = new \stdClass;
         $sent = [];
         foreach (self::KEYS as $key) {
-            $value = $request->input($key, $absent);
+            $value = $fields->input($key, $absent);
             if ($value !== $absent) {
                 $sent[$key] = $value;
             }

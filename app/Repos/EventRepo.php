@@ -390,7 +390,7 @@ class EventRepo
         $this->saver ??= new SaveEvent($this, new ResolveVenue($this), new ResolveParticipants, new SyncTicketSetup, new SyncListings, new ApplyRecurrence);
 
         try {
-            return $this->saver->handle(new SaveEventInput($currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer))->event;
+            return $this->saver->handle(SaveEventInput::fromRequest($currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer))->event;
         } finally {
             $this->lastNotifiedCount = $this->saver->lastNotifiedCount;
             $this->lastNotifiedInterestCount = $this->saver->lastNotifiedInterestCount;

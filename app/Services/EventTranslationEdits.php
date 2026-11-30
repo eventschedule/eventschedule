@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Actions\Events\Save\EventFields;
 use App\Models\Event;
 use Illuminate\Http\Request;
 
@@ -57,11 +58,11 @@ class EventTranslationEdits
         return $rules;
     }
 
-    public static function apply(Event $event, Request $request): void
+    public static function apply(Event $event, EventFields $fields): void
     {
-        $edits = $request->input('translations');
-        $keep = $request->input('translations_keep');
-        $basis = $request->input('translation_basis');
+        $edits = $fields->input('translations');
+        $keep = $fields->input('translations_keep');
+        $basis = $fields->input('translation_basis');
 
         $edits = is_array($edits) ? $edits : [];
         $keep = is_array($keep) ? $keep : [];

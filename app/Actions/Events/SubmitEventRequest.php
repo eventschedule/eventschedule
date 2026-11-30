@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * (GuestAccountService, with its two-factor and waiting-account rules), the session, the funnel
  * counter and the answer. Moved out of guestImport() and guestImportWithAccount() as it was
  * (docs/REFACTOR_PLAN.md, Stage 4 for events), reading the page's own values from its input and
- * the event's fields from the request they came in (SubmitEventRequestInput says why).
+ * the event's fields from the EventFields the door took from its request.
  */
 final class SubmitEventRequest
 {
@@ -41,9 +41,9 @@ final class SubmitEventRequest
     private function onTheSchedule(SubmitEventRequestInput $input): SubmitEventRequestOutcome
     {
         $role = $input->role;
-        $request = $input->eventFields;
+        $fields = $input->eventFields;
 
-        $event = $this->saveEvent->handle(new SaveEventInput($role, $request, null, false, $role->captureTimezone()))->event;
+        $event = $this->saveEvent->handle(new SaveEventInput($role, $fields, $input->submitter, null, false, $role->captureTimezone()))->event;
 
         $this->attachGuestFlyerImage($input->socialImage, $event);
 
@@ -67,7 +67,7 @@ final class SubmitEventRequest
     private function onSubmittersSchedule(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
     {
         $role = $input->role;
-        $request = $input->eventFields;
+        $fields = $input->eventFields;
         $user = $input->submitter;
 
         // Tag the auto-created talent/venue with the language the event is actually written in, not
@@ -75,7 +75,7 @@ final class SubmitEventRequest
         // content keeps the account language. Without this, an English-account guest posting Hebrew
         // gets getLanguageCode() == target so the name never translates. The user's own account
         // language_code is intentionally left untouched.
-        $contentLang = detect_content_language($request->input('name'), $request->input('short_description'));
+        $contentLang = detect_content_language($fields->input('name'), $fields->input('short_description'));
 
         // Resolve the submitter's talent schedule (reuse, or auto-create from the page name).
         if ($input->selectedTalentId !== null) {
@@ -116,8 +116,8 @@ final class SubmitEventRequest
 
         // Tag the auto-created venue with the event's content language too (the venue wins in
         // Event::getLanguageCode()), so translation also works when an existing talent is reused.
-        if ($contentLang && ! $request->filled('venue_language_code')) {
-            $request->merge(['venue_language_code' => $contentLang]);
+        if ($contentLang && ! $fields->filled('venue_language_code')) {
+            $fields->merge(['venue_language_code' => $contentLang]);
         }
 
         // The answers belong to the CURATOR's fields, but saveEvent() below runs against the
@@ -125,13 +125,13 @@ final class SubmitEventRequest
         // dropping them. Sanitize here and reapply after the save instead.
         $curatorCustomFields = $role->isPro() ? $role->getRequestFormCustomFields() : [];
         $curatorCustomFieldValues = $curatorCustomFields
-            ? $role->sanitizeCustomFieldValues($request->input('custom_field_values', []), $curatorCustomFields)
+            ? $role->sanitizeCustomFieldValues($fields->input('custom_field_values', []), $curatorCustomFields)
             : [];
 
         // Same two-bag removal as in guestImport(): this endpoint receives JSON, so the json bag is
         // what saveEvent() will read.
-        $request->json()->remove('custom_field_values');
-        $request->request->remove('custom_field_values');
+        $fields->removeFromJson('custom_field_values');
+        $fields->removeFromBody('custom_field_values');
 
         try {
             // The event saves onto the submitter's talent schedule, but the time they typed is the
@@ -140,7 +140,7 @@ final class SubmitEventRequest
             // captureTimezone() rather than ->timezone: a curator with no timezone of its own used
             // to pass null here, which fell through to saveEvent()'s venue-first chain and shifted
             // the time it was meant to pin.
-            $event = $this->saveEvent->handle(new SaveEventInput($talent, $request, null, false, $role->captureTimezone()))->event;
+            $event = $this->saveEvent->handle(new SaveEventInput($talent, $fields, $input->submitter, null, false, $role->captureTimezone()))->event;
 
             if (! empty($curatorCustomFieldValues)) {
                 $event->custom_field_values = $curatorCustomFieldValues;

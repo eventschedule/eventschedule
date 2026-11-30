@@ -452,7 +452,7 @@ class EventImportController extends Controller
         //
         // This is the only endpoint whose UI offers "I manage this venue" for a venue that
         // already exists, and the isEditor() check above is what earns it that capability.
-        $event = $saveEvent->handle(new SaveEventInput(
+        $event = $saveEvent->handle(SaveEventInput::fromRequest(
             $role, $request, null, true, $role->captureTimezone(),
             allowExistingVenueClaim: true,
             // Which import the row came from: the token a link preview handed the page, and

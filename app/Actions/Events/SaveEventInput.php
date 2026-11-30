@@ -2,23 +2,28 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\RecurrenceChoice;
 use App\Actions\Events\Save\TicketSetup;
 use App\Actions\Events\Save\VenueChoice;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 
 /**
- * What a door asks SaveEvent to save (docs/REFACTOR_PLAN.md 6.2, "An Action's input"). For now the
- * request rides along whole: the sections read it as they did inside EventRepo::saveEvent(), and
- * each becomes a typed part of this input in its own commit (S2.7(b)).
+ * What a door asks SaveEvent to save (docs/REFACTOR_PLAN.md 6.2, "An Action's input"): the schedule
+ * it saves through, what was sent (Save\EventFields, never the Request), who saves (`actor`, null
+ * for a visitor nobody signed in), and the typed parts a door hands over instead of the fields.
  */
 final readonly class SaveEventInput
 {
     public function __construct(
         public mixed $schedule,
-        public mixed $request,
+        public EventFields $fields,
+        /** Who saves: the request's user as the door had it. Null for a guest, whose event borrows the schedule's owner. */
+        public ?User $actor,
         public mixed $event = null,
         public mixed $followNewRoles = true,
         public ?string $timezoneOverride = null,
@@ -35,4 +40,13 @@ final readonly class SaveEventInput
         /** @var list<string>|null The sections the door did not send (Save\KeepUnsent::SECTIONS); null for a door that sends them all. */
         public ?array $keep = null,
     ) {}
+
+    /**
+     * The input a door that saves from a request of its own makes: what it sent and its user, as
+     * of now, and the rest as named. The event form's toInput() and every importer use this.
+     */
+    public static function fromRequest(mixed $schedule, Request $request, mixed ...$rest): self
+    {
+        return new self($schedule, EventFields::fromRequest($request), $request->user(), ...$rest);
+    }
 }

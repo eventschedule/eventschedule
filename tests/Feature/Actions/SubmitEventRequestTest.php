@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Actions;
 
+use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\SubmitEventRequest;
 use App\Actions\Events\SubmitEventRequestInput;
 use App\Actions\Events\SubmitEventRequestOutcome;
@@ -52,12 +53,11 @@ class SubmitEventRequestTest extends TestCase
             'duration' => 2,
             'custom_field_values' => [],
         ]);
-        $fields->setUserResolver(fn () => $submitter);
 
         return new SubmitEventRequestInput(
             role: $role,
             submitter: $submitter,
-            eventFields: $fields,
+            eventFields: EventFields::fromRequest($fields),
             selectedTalentId: null,
             scheduleName: 'Night Owls',
             curatorGroupId: null,
