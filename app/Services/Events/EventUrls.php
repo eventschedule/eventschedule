@@ -446,6 +446,7 @@ final class EventUrls
         return $guestUrl.'/ical';
     }
 
+    /** $details: see getGoogleCalendarUrl(). */
     public function getMicrosoftCalendarUrl($date = null, ?string $details = null)
     {
         $title = $this->getTitle();
@@ -469,6 +470,7 @@ final class EventUrls
         return $url;
     }
 
+    /** The text an add-to-calendar link describes the event with: its own description, else its schedule's. */
     private function calendarDescription(): string
     {
         return $this->event->description_html ? strip_tags($this->event->description_html) : ($this->event->role() ? strip_tags($this->event->role()->description_html) : '');

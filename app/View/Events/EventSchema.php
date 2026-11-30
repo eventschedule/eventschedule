@@ -182,6 +182,7 @@ final class EventSchema
         };
     }
 
+    /** The attendance mode a getSchemaLocation() result describes. */
     private static function schemaAttendanceModeOf(array $location): string
     {
         if (array_is_list($location)) {
@@ -245,6 +246,7 @@ final class EventSchema
             ->all();
     }
 
+    /** Cancelled or scheduled: the app records no postponement to report, and no completion. */
     public function getSchemaEventStatus(): string
     {
         return $this->event->is_cancelled
@@ -377,11 +379,13 @@ final class EventSchema
         return [[], null];
     }
 
+    /** An Offer node from $fields, leaving out the ones that have no value. */
     private static function schemaOffer(array $fields): array
     {
         return ['@type' => 'Offer'] + array_filter($fields, fn ($value) => $value !== null && $value !== '');
     }
 
+    /** When the event went public, as an offer's default validFrom. */
     private function schemaPublishedAt(): ?string
     {
         return ($this->event->published_at ?? $this->event->created_at)?->toIso8601String();
@@ -409,6 +413,7 @@ final class EventSchema
         return $this->event->getEndDateTime($date, true, $timezone)->isPast();
     }
 
+    /** $url with $query appended, after any query it already carries (the page's ?lang=). */
     private static function withSchemaQuery(string $url, string $query): string
     {
         return $url.(str_contains($url, '?') ? '&' : '?').$query;

@@ -329,17 +329,6 @@ class Event extends Model
     ];
 
     /**
-     * Whether the import columns are in the database yet. The scheduler worker starts on new
-     * code while the web container is still running that release's migrations, and for that
-     * minute a calendar sync that names its source fails on an unknown column: the event is
-     * skipped, the sync moves its cursor on, and it is never pulled again. The syncs ask this
-     * before stamping. Removable a release after 2026-10.
-     *
-     * Only "yes" is remembered. The worker that asks during that minute is the same process an
-     * hour later, and a "no" kept for its lifetime left every event it synced unlabelled long
-     * after the columns were there. Until the answer is yes it is one small query per ask.
-     */
-    /**
      * Whether a feed made this event and is still keeping it up to date. Such an event is
      * written by its feed and by its owner, and by nothing else: an inbound calendar sync that
      * rewrote it would look to the feed exactly like the owner editing every field.
@@ -399,6 +388,17 @@ class Event extends Model
         return $role === null || (int) $this->creator_role_id === (int) $role->id;
     }
 
+    /**
+     * Whether the import columns are in the database yet. The scheduler worker starts on new
+     * code while the web container is still running that release's migrations, and for that
+     * minute a calendar sync that names its source fails on an unknown column: the event is
+     * skipped, the sync moves its cursor on, and it is never pulled again. The syncs ask this
+     * before stamping. Removable a release after 2026-10.
+     *
+     * Only "yes" is remembered. The worker that asks during that minute is the same process an
+     * hour later, and a "no" kept for its lifetime left every event it synced unlabelled long
+     * after the columns were there. Until the answer is yes it is one small query per ask.
+     */
     public static function importColumnsReady(): bool
     {
         return self::$importColumnsReady = self::$importColumnsReady
@@ -2107,14 +2107,12 @@ class Event extends Model
         return (new EventUrls($this))->getAppleCalendarUrl($date, $subdomain, $useCustomDomain);
     }
 
-    /** $details: see getGoogleCalendarUrl(). */
     /** See App\Services\Events\EventUrls::getMicrosoftCalendarUrl(). */
     public function getMicrosoftCalendarUrl($date = null, ?string $details = null)
     {
         return (new EventUrls($this))->getMicrosoftCalendarUrl($date, $details);
     }
 
-    /** The text an add-to-calendar link describes the event with: its own description, else its schedule's. */
     /** See App\Services\Events\Occurrences::getStartDateTime(). */
     public function getStartDateTime($date = null, $locale = false, $timezoneOverride = null)
     {
@@ -2584,11 +2582,6 @@ class Event extends Model
         return (new EventSchema($this))->getSchemaAttendanceMode();
     }
 
-    /** The attendance mode a getSchemaLocation() result describes. */
-    /** Cancelled or scheduled: the app records no postponement to report, and no completion. */
-    /** An Offer node from $fields, leaving out the ones that have no value. */
-    /** When the event went public, as an offer's default validFrom. */
-    /** $url with $query appended, after any query it already carries (the page's ?lang=). */
     /** Whether starts_at is a bare date (Y-m-d): an all-day event, already the schedule's calendar day. */
     public function hasDateOnlyStart(): bool
     {
