@@ -79,11 +79,9 @@ use Tests\TestCase;
  *
  * And before the categories become steps: a category switched back on is audited as added.
  *
- * Findings pinned as they are (R4), each where its test is: an English schedule's custom labels
- * lose their translations. The owner approved
- * fixing them on 2026-11-30, and each test is turned to the fixed behaviour by the commit that
- * fixes it (the Google webhook's id, the demo account's pictures, the rename message and the
- * hosted phone number already are).
+ * The findings this test pinned were fixed on the owner's approval (2026-11-30), each test turned
+ * to the fixed behaviour by the commit that fixed it: the Google webhook's id, the demo account's
+ * pictures, the rename message, the hosted phone number and an English schedule's custom labels.
  */
 class RoleUpdateDoorCharacterizationTest extends TestCase
 {
@@ -273,6 +271,40 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
     // ---- the parts of update() that no section owns ---------------------------------------------
 
+    /**
+     * The settings page as an owner opens it, its custom labels posted back as it drew them: an
+     * English schedule translated into another language is drawn no second-language box (the page
+     * draws one only for a schedule not written in English), so the post carries the labels' own
+     * values and nothing else.
+     */
+    public function test_an_english_schedules_custom_labels_posted_back_as_drawn(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['language_code' => 'en', 'translation_language_code' => 'es']);
+        $role->forceFill(['custom_labels' => ['about' => ['value' => 'Shows', 'value_en' => 'Espectaculos']]])->save();
+
+        $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
+        preg_match_all('/name="(custom_labels\[[a-z_]+\]\[[a-z_]+\]|custom_labels_submitted)"[^>]*?value="([^"]*)"/', $html, $fields, PREG_SET_ORDER);
+        $this->assertNotEmpty($fields, 'the page draws the labels');
+        $this->assertStringNotContainsString('custom_labels[about][value_en]', $html, 'no second-language box on an English schedule');
+
+        $post = [];
+        foreach ($fields as [, $name, $value]) {
+            if ($name === 'custom_labels_submitted') {
+                $post['custom_labels_submitted'] = $value;
+            } else {
+                preg_match('/custom_labels\[([a-z_]+)\]\[([a-z_]+)\]/', $name, $m);
+                $post['custom_labels'][$m[1]][$m[2]] = html_entity_decode($value);
+            }
+        }
+        $post['custom_labels_submitted'] ??= '1';
+        $this->assertSame(['about' => ['value' => 'Shows']], $post['custom_labels']);
+
+        $this->save($owner, $role->fresh(), $post)->assertSessionHasNoErrors();
+
+        $this->assertSame(['about' => ['value' => 'Shows', 'value_en' => 'Espectaculos']], $role->fresh()->custom_labels, 'the translation is kept');
+    }
+
     /** A schedule without Pro cannot change its sponsors from the form. */
     public function test_a_schedule_without_pro_cannot_change_its_sponsors(): void
     {
@@ -285,7 +317,6 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
         $this->assertNull($role->fresh()->sponsor_logos);
     }
-
 
     /** A background picture is stored only when the background is set to a picture. */
     public function test_a_background_picture_is_stored_only_for_a_picture_background(): void
@@ -301,7 +332,6 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         $this->assertNull($role->fresh()->getAttributes()['background_image_url']);
         $this->assertSame([], Storage::allFiles());
     }
-
 
     /**
      * A rename that moves events tells the owner both that the schedule was saved and how many
@@ -357,19 +387,35 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     /**
-     * Pinned as it is (R4, for the owner): an unchanged custom label is meant to keep its
-     * translation, but the labels are compared with $role->custom_labels after fill(), which by
-     * then holds the post, so the stored translation is never found. The form posts value_en only
-     * for a schedule not written in English, so an English schedule translated into another
-     * language loses its labels' translations on every save, until they are translated again.
+     * An unchanged custom label keeps its translation, and a changed one is translated again. Until
+     * the owner approved the fix (2026-11-30) the labels were compared with $role->custom_labels
+     * after fill(), which by then held the post, so an English schedule translated into another
+     * language lost every label's translation on every save, until the translator ran again.
      */
-    public function test_an_english_schedules_unchanged_custom_label_loses_its_translation(): void
+    public function test_an_english_schedules_unchanged_custom_label_keeps_its_translation(): void
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['language_code' => 'en', 'translation_language_code' => 'es']);
         $role->forceFill(['custom_labels' => ['about' => ['value' => 'Shows', 'value_en' => 'Espectaculos']]])->save();
 
         $this->save($owner, $role->fresh(), ['custom_labels_submitted' => '1', 'custom_labels' => ['about' => ['value' => 'Shows']]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['about' => ['value' => 'Shows', 'value_en' => 'Espectaculos']], $role->fresh()->custom_labels);
+
+        $this->save($owner, $role->fresh(), ['custom_labels_submitted' => '1', 'custom_labels' => ['about' => ['value' => 'Concerts']]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['about' => ['value' => 'Concerts']], $role->fresh()->custom_labels, 'a new value is translated again');
+    }
+
+    /** A schedule not written in English is drawn the box: sent empty, it asks for a new translation. */
+    public function test_a_second_language_box_sent_empty_asks_for_a_new_translation(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['language_code' => 'he', 'translation_language_code' => 'en']);
+        $role->forceFill(['custom_labels' => ['about' => ['value' => 'Shows', 'value_en' => 'About us']]])->save();
+
+        $this->save($owner, $role->fresh(), ['custom_labels_submitted' => '1', 'custom_labels' => ['about' => ['value' => 'Shows', 'value_en' => '']]])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(['about' => ['value' => 'Shows']], $role->fresh()->custom_labels);

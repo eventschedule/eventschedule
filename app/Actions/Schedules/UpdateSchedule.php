@@ -127,6 +127,7 @@ final class UpdateSchedule
         // options changed?" are questions about what is SAVED. getOriginal() cannot answer
         // them there either, because a calendar-sync change saves the model on the way.
         $storedCustomFields = (array) $role->event_custom_fields;
+        $storedCustomLabels = (array) $role->custom_labels;
 
         // The schedule filled from the form (FillSchedule).
         $this->fill->handle($input, $role, $calendar);
@@ -155,7 +156,7 @@ final class UpdateSchedule
 
         array_push($this->notices, ...$this->customFields->handle($input, $role, $storedCustomFields));
 
-        $this->customLabels->handle($input, $role);
+        $this->customLabels->handle($input, $role, $storedCustomLabels);
 
         $this->curatorChoices->handle($input, $role, $storedCuratorIds);
 
