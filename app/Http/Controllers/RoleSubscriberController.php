@@ -468,7 +468,7 @@ class RoleSubscriberController extends Controller
      * confirmed_at, the locale, the source and the permanent RFC 8058 unsubscribe token, and
      * EventAnnouncement takes a RoleSubscriber. The account is an identity layered on top of it.
      *
-     * Modelled on NewsletterController::storeSegmentUser(), which has always created exactly this
+     * Modelled on NewsletterSegmentController::storeSegmentUser(), which has always created exactly this
      * shape (passwordless stub + follower pivot) for an owner-imported address.
      */
     private function linkAccount(Role $role, RoleSubscriber $subscriber): ?User

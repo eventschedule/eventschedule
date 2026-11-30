@@ -597,7 +597,7 @@ class NewsletterService
     }
 
     /**
-     * Per-instance memo. NewsletterController::send() now resolves recipients to size the trust
+     * Per-instance memo. NewsletterSendController::send() now resolves recipients to size the trust
      * gate, and send() resolves them again to build the recipient rows - and each pass plucks
      * every unsubscribed address on the platform. Recipients cannot change mid-request, so one
      * resolution per (role, segments) is enough.

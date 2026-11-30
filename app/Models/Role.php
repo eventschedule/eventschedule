@@ -5253,7 +5253,7 @@ class Role extends Model implements MustVerifyEmail
      * May this schedule send audience mail (a newsletter, or an automatic event announcement)?
      *
      * The single answer for what used to be duplicated in NewsletterService::send() and
-     * NewsletterController::requiresNewsletterVerification(). Both now call this so the three
+     * ChecksNewsletterSends::requiresNewsletterVerification(). Both now call this so the three
      * cannot drift.
      *
      * $recipients scales the gate to the size of the send. Requiring SMTP or an SMS-verified phone

@@ -1,6 +1,6 @@
 @php
     // A row leads to the newsletter's statistics where the person may open them: the owners and
-    // admins of its schedule (NewsletterController::getRole()); for anybody else it stays a line.
+    // admins of its schedule (ScopesNewsletterToSchedule::getRole()); for anybody else it stays a line.
     $newsletterRoleIds = auth()->user()->roles()->wherePivotIn('level', ['owner', 'admin'])->get()
         ->filter(fn ($role) => auth()->user()->planAllowsTeamAccess($role))
         ->pluck('id')->values()->all();
