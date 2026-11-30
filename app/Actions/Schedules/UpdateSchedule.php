@@ -6,6 +6,7 @@ use App\Actions\Schedules\UpdateSchedule\ApplyAiImages;
 use App\Actions\Schedules\UpdateSchedule\ApplyCustomBackground;
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
 use App\Actions\Schedules\UpdateSchedule\FillSchedule;
+use App\Actions\Schedules\UpdateSchedule\ForgetRenamedDomain;
 use App\Actions\Schedules\UpdateSchedule\NormaliseEventCategories;
 use App\Actions\Schedules\UpdateSchedule\ProvisionCustomDomain;
 use App\Actions\Schedules\UpdateSchedule\RecordEventCategoryChanges;
@@ -81,6 +82,7 @@ final class UpdateSchedule
         private readonly SaveCuratorChoices $curatorChoices,
         private readonly VerifyPhone $phone,
         private readonly SaveMailSettings $mailSettings,
+        private readonly ForgetRenamedDomain $forgetRenamedDomain,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -174,16 +176,7 @@ final class UpdateSchedule
             $this->notices[] = ['error', __('messages.an_error_occurred')];
         }
 
-        // ResolveCustomDomain keeps a custom host's row for ten minutes, subdomain included, and
-        // the custom domain block below forgets it only when the host or the mode changes. After a
-        // rename (the field is shown in Direct mode when the subdomain is the main address), the
-        // domain would route to the old name: a 404, or the schedule of whoever claims it next.
-        // After the save, so a request in between cannot cache the old row again.
-        if ($role->subdomain !== $storedSubdomain) {
-            foreach (array_unique(array_filter([$oldCustomDomainHost, $role->custom_domain_host])) as $host) {
-                Cache::forget("custom_domain:{$host}");
-            }
-        }
+        $this->forgetRenamedDomain->handle($role, $storedSubdomain, $oldCustomDomainHost);
 
         // The ticket presets (SaveTicketPresets), before the image checks below can return early.
         $this->ticketPresets->handle($input, $role);
