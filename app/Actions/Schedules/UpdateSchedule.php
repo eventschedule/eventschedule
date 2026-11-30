@@ -15,6 +15,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveCustomFields;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
+use App\Actions\Schedules\UpdateSchedule\SaveImportLists;
 use App\Actions\Schedules\UpdateSchedule\SaveLinks;
 use App\Actions\Schedules\UpdateSchedule\SaveLogoWallOrder;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
@@ -33,7 +34,6 @@ use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\VenueMap;
 use App\Utils\GalleryUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -75,6 +75,7 @@ final class UpdateSchedule
         private readonly SaveLogoWallOrder $logoWall,
         private readonly RenameSchedule $rename,
         private readonly ApplyCustomBackground $customBackground,
+        private readonly SaveImportLists $importLists,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -138,19 +139,8 @@ final class UpdateSchedule
 
         $this->customBackground->handle($input, $role);
 
-        // The marker says both lists were on the page: with every row removed nothing else is
-        // posted, and the last address or city could not be taken off.
-        if ($input->importListsSent) {
-            $importConfig = $role->import_config;
-            $importUrls = array_map('strtolower', array_filter(array_map('trim', $input->importUrls)));
-            foreach ($importUrls as $importUrl) {
-                if (! UrlUtils::isUrlSafe($importUrl)) {
-                    return $this->refused(['import_urls' => __('messages.invalid_url')]);
-                }
-            }
-            $importConfig['urls'] = $importUrls;
-            $importConfig['cities'] = array_map('strtolower', array_filter(array_map('trim', $input->importCities)));
-            $role->import_config = $importConfig;
+        if ($errors = $this->importLists->handle($input, $role)) {
+            return $this->refused($errors);
         }
 
         ScheduleFormFields::applyImportFormFields($request, $role);
