@@ -3,6 +3,8 @@
 namespace App\Actions\Schedules;
 
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
+use App\Actions\Schedules\UpdateSchedule\SaveCustomFields;
+use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
@@ -22,7 +24,6 @@ use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\TranslationGlossary;
 use App\Services\VenueMap;
 use App\Utils\AiImageIssuance;
-use App\Utils\CustomFieldUtils;
 use App\Utils\GalleryUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\SponsorUtils;
@@ -57,6 +58,8 @@ final class UpdateSchedule
         private readonly SaveTicketPresets $ticketPresets,
         private readonly SaveGuestPageSettings $guestPageSettings,
         private readonly SaveNotificationSettings $notifications,
+        private readonly SaveCustomFields $customFields,
+        private readonly SaveCustomLabels $customLabels,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -251,9 +254,9 @@ final class UpdateSchedule
         ScheduleFormFields::applyImportFormFields($request, $role);
         ScheduleFormFields::applyBookingFormConfig($request, $role);
 
-        $this->applyCustomFields($input, $role, $storedCustomFields);
+        array_push($this->notices, ...$this->customFields->handle($input, $role, $storedCustomFields));
 
-        $this->applyCustomLabels($input, $role);
+        $this->customLabels->handle($input, $role);
 
         // Gated on the sentinel, not on the values: role/edit.blade.php renders this list only for
         // a non-talent schedule, so an unconditional write nulled the column on every talent save.
@@ -453,192 +456,6 @@ final class UpdateSchedule
     private function saved(Role $role, array $with, string $flashKey, mixed $flashMessage): UpdateScheduleOutcome
     {
         return new UpdateScheduleOutcome($role, $with, $flashKey, $flashMessage, $this->notices);
-    }
-
-    private function applyCustomFields(UpdateScheduleInput $input, Role $role, array $storedCustomFields): void
-    {
-        // Handle event custom fields (Pro feature)
-        if ($input->customFields !== null && $role->isPro()) {
-            $existingCustomFields = $role->event_custom_fields ?? [];
-            // A field new to this save never takes a key some event still holds an answer under:
-            // CustomFieldUtils::withUnusedKeys() says how that happens and what it would print.
-            // "New" is against what was SAVED ($storedCustomFields): the fill() above has put the
-            // posted list on the model, so $existingCustomFields is the post itself by now.
-            $submittedFields = CustomFieldUtils::withUnusedKeys($role, $input->customFields, $storedCustomFields);
-            $eventCustomFields = [];
-            $fieldsNeedingTranslation = [];
-
-            // Collect indices already used by existing (persisted) fields
-            $usedIndices = [];
-            foreach ($submittedFields as $fieldKey => $fieldData) {
-                if (! empty($fieldData['name'])) {
-                    if (isset($existingCustomFields[$fieldKey]['index'])) {
-                        $usedIndices[] = $existingCustomFields[$fieldKey]['index'];
-                    }
-                }
-            }
-
-            foreach ($submittedFields as $fieldKey => $fieldData) {
-                // Skip fields without a name
-                if (empty($fieldData['name'])) {
-                    continue;
-                }
-
-                // Preserve existing index or assign next available (1-10)
-                $fieldIndex = $existingCustomFields[$fieldKey]['index'] ?? null;
-                if (! $fieldIndex) {
-                    // Try client-submitted index
-                    if (! empty($fieldData['index'])) {
-                        $submittedIndex = (int) $fieldData['index'];
-                        if ($submittedIndex >= 1 && $submittedIndex <= 10 && ! in_array($submittedIndex, $usedIndices)) {
-                            $fieldIndex = $submittedIndex;
-                            $usedIndices[] = $submittedIndex;
-                        }
-                    }
-                    // Fall back to next available
-                    if (! $fieldIndex) {
-                        for ($i = 1; $i <= 10; $i++) {
-                            if (! in_array($i, $usedIndices)) {
-                                $fieldIndex = $i;
-                                $usedIndices[] = $i;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                $fieldType = $fieldData['type'] ?? 'string';
-                // A pattern only makes sense on free text; the other types are already constrained
-                // by their own widget, so drop a stale pattern when the type is switched.
-                $acceptsRegex = in_array($fieldType, ['string', 'multiline_string'], true);
-
-                $eventCustomFields[$fieldKey] = [
-                    'name' => $fieldData['name'],
-                    'type' => $fieldType,
-                    'required' => ! empty($fieldData['required']),
-                    'private' => ! empty($fieldData['private']),
-                    // Missing means an older row that predates the checkbox, which has always been
-                    // shown on the request form - the editor posts a paired hidden 0 for new rows.
-                    'show_on_request' => (bool) ($fieldData['show_on_request'] ?? true),
-                    'show_on_event' => ! empty($fieldData['show_on_event']),
-                    // "Show as filter". Missing falls back to the type's default (every dropdown and
-                    // multiselect was a filter before the flag existed); the editor posts a paired
-                    // hidden 0. Stored false for types that cannot filter, whatever was posted.
-                    'filter' => in_array($fieldType, Role::FILTERABLE_CUSTOM_FIELD_TYPES, true)
-                        && (bool) ($fieldData['filter'] ?? Role::customFieldFilterDefault($fieldType)),
-                    'regex' => $acceptsRegex ? trim($fieldData['regex'] ?? '') : '',
-                    'regex_hint' => $acceptsRegex ? trim($fieldData['regex_hint'] ?? '') : '',
-                    'options' => implode(',', array_map('trim', explode(',', $fieldData['options'] ?? ''))),
-                    'ai_prompt' => $fieldData['ai_prompt'] ?? '',
-                    'index' => $fieldIndex,
-                ];
-
-                // Preserve options_en if dropdown options haven't changed. Against the stored
-                // field: read from the post, it was never there to preserve, and every save of
-                // the schedule dropped the options' translations until the next translation run.
-                $existingField = $storedCustomFields[$fieldKey] ?? null;
-                if ($existingField && ! empty($existingField['options_en'])
-                    && implode(',', array_map('trim', explode(',', $existingField['options'] ?? ''))) === $eventCustomFields[$fieldKey]['options']) {
-                    $eventCustomFields[$fieldKey]['options_en'] = $existingField['options_en'];
-                }
-
-                // Handle name_en - preserve manually entered value or check if translation needed
-                if (! empty($fieldData['name_en'])) {
-                    // User provided a manual English name
-                    $eventCustomFields[$fieldKey]['name_en'] = $fieldData['name_en'];
-                } elseif ($role->offersTranslation()) {
-                    // Check if name changed or name_en is missing
-                    $existingField = $existingCustomFields[$fieldKey] ?? null;
-                    $existingName = $existingField['name'] ?? null;
-                    $existingNameEn = $existingField['name_en'] ?? null;
-
-                    if ($existingNameEn && $existingName === $fieldData['name']) {
-                        // Name unchanged, keep existing translation
-                        $eventCustomFields[$fieldKey]['name_en'] = $existingNameEn;
-                    } else {
-                        // Name changed or no translation exists - mark for translation
-                        $fieldsNeedingTranslation[$fieldKey] = $fieldData['name'];
-                    }
-                }
-            }
-
-            // Batch translate field names that need translation
-            if (! empty($fieldsNeedingTranslation)) {
-                $translations = [];
-                try {
-                    $translations = GeminiUtils::translateCustomFieldNames(
-                        array_values($fieldsNeedingTranslation),
-                        $role->language_code,
-                        $role->translation_language_code,
-                        TranslationGlossary::relevant(TranslationGlossary::forRole($role), array_values($fieldsNeedingTranslation))
-                    );
-
-                    foreach ($fieldsNeedingTranslation as $fieldKey => $fieldName) {
-                        if (isset($translations[$fieldName])) {
-                            $eventCustomFields[$fieldKey]['name_en'] = $translations[$fieldName];
-                        }
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Failed to translate custom field names: '.$e->getMessage());
-                    // Continue without translations if API fails
-                }
-
-                // Warn user if translation failed
-                if (empty($translations)) {
-                    $this->notices[] = ['warning', __('messages.translation_failed_warning')];
-                }
-            }
-
-            // De-duplicate indices as a safety net
-            $usedIndices = [];
-            foreach ($eventCustomFields as $fieldKey => $fieldData) {
-                $index = $fieldData['index'] ?? null;
-                if ($index && ! in_array($index, $usedIndices)) {
-                    $usedIndices[] = $index;
-                } elseif ($index) {
-                    for ($i = 1; $i <= 10; $i++) {
-                        if (! in_array($i, $usedIndices)) {
-                            $eventCustomFields[$fieldKey]['index'] = $i;
-                            $usedIndices[] = $i;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $role->event_custom_fields = ! empty($eventCustomFields) ? $eventCustomFields : null;
-        }
-    }
-
-    private function applyCustomLabels(UpdateScheduleInput $input, Role $role): void
-    {
-        // Handle custom labels (Pro feature)
-        if ($input->customLabelsSubmitted && $role->isPro()) {
-            $submittedLabels = $input->customLabels;
-            $existingLabels = $role->custom_labels ?? [];
-            $validKeys = array_keys(Role::getCustomizableLabels());
-            $customLabels = [];
-
-            foreach ($submittedLabels as $key => $labelData) {
-                if (! in_array($key, $validKeys) || empty($labelData['value'])) {
-                    continue;
-                }
-
-                $customLabels[$key] = ['value' => $labelData['value']];
-
-                if (! empty($labelData['value_en'])) {
-                    $customLabels[$key]['value_en'] = $labelData['value_en'];
-                } elseif ($role->offersTranslation()) {
-                    // Preserve existing translation if value unchanged, otherwise null out for re-translation
-                    $existingLabel = $existingLabels[$key] ?? null;
-                    if ($existingLabel && ($existingLabel['value'] ?? null) === $labelData['value'] && ! empty($existingLabel['value_en'])) {
-                        $customLabels[$key]['value_en'] = $existingLabel['value_en'];
-                    }
-                }
-            }
-
-            $role->custom_labels = ! empty($customLabels) ? $customLabels : null;
-        }
     }
 
     private function normaliseEventCategories(UpdateScheduleInput $input, Role $role, bool $eventCategoriesSubmitted, $oldEventCategories): void
