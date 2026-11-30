@@ -7,6 +7,7 @@ use App\Observers\RoleObserver;
 use App\Services\AdsService;
 use App\Services\AudienceMailGuard;
 use App\Services\DemoService;
+use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\UsageTrackingService;
 use App\Support\HomeSchedule;
 use App\Traits\HasImageVariants;
@@ -3752,73 +3753,16 @@ class Role extends Model implements MustVerifyEmail
             ->all();
     }
 
+    /** See App\Services\Schedules\Api\ScheduleApiData::toData(). */
     public function toData()
     {
-        $url = $this->getGuestUrl();
-        $youtubeUrl = $this->getFirstVideoUrl();
-
-        $data = $this->toArray();
-        $data['id'] = UrlUtils::encodeId($data['id']);
-        $data['user_id'] = UrlUtils::encodeId($data['user_id']);
-        $data['url'] = $url;
-        $data['youtube_url'] = $youtubeUrl;
-
-        return $data;
+        return (new ScheduleApiData($this))->toData();
     }
 
-    /**
-     * @param  bool  $whateverThePlan  true only where the schedule is being handed to the person
-     *                                 who has just made it: POST /api/schedules creates a Free
-     *                                 schedule on hosted, and answering that with an empty object
-     *                                 told the caller neither its subdomain nor its address.
-     */
+    /** See App\Services\Schedules\Api\ScheduleApiData::toApiData(). */
     public function toApiData(bool $whateverThePlan = false)
     {
-        $data = new \stdClass;
-
-        if (! $whateverThePlan && ! $this->isPro()) {
-            return $data;
-        }
-
-        $data->id = UrlUtils::encodeId($this->id);
-        $data->subdomain = $this->subdomain;
-        $data->url = $this->getGuestUrl();
-        $data->type = $this->type;
-        $data->name = $this->name;
-        $data->email = $this->email;
-        $data->phone = $this->phone;
-        $data->show_phone = $this->show_phone;
-        $data->website = $this->website;
-        $data->description = $this->description;
-        $data->short_description = $this->short_description;
-        $data->timezone = $this->timezone;
-        $data->language_code = $this->language_code;
-
-        // Profile image URL
-        $rawProfileImage = $this->getAttributes()['profile_image_url'] ?? null;
-        $data->profile_image_url = $rawProfileImage ? $this->profile_image_url : null;
-
-        $data->address1 = $this->address1;
-        $data->city = $this->city;
-        $data->state = $this->state;
-        $data->postal_code = $this->postal_code;
-        $data->country_code = $this->country_code;
-
-        $data->created_at = $this->created_at ? $this->created_at->toIso8601String() : null;
-        $data->updated_at = $this->updated_at ? $this->updated_at->toIso8601String() : null;
-
-        if ($this->relationLoaded('groups')) {
-            $data->groups = $this->groups->map(function ($group) {
-                return [
-                    'id' => UrlUtils::encodeId($group->id),
-                    'name' => $group->name,
-                    'slug' => $group->slug,
-                    'color' => $group->color,
-                ];
-            })->values();
-        }
-
-        return $data;
+        return (new ScheduleApiData($this))->toApiData($whateverThePlan);
     }
 
     public function isPro()
