@@ -101,6 +101,7 @@ class RoleUpdateRequest extends FormRequest
             user: $this->user(),
             isOwner: $isOwner,
             form: new ScheduleForm($this->input(), $this->allFiles()),
+            demoMode: is_demo_mode(),
             auroraSubmitted: $this->boolean('aurora_submitted'),
             showNextEvent: $this->has('show_next_event') ? $this->boolean('show_next_event') : null,
             ticketRemindersEnabled: $this->has('ticket_reminders_enabled') ? $this->boolean('ticket_reminders_enabled') : null,

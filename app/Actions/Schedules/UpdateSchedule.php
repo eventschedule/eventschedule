@@ -41,18 +41,23 @@ use Illuminate\Support\Str;
  * save as they go, the schedule's own save, the lists and tables beside it, and the pictures, which
  * can still refuse after the rest is saved (UpdateScheduleRefused::$afterSave).
  *
- * Moved verbatim from the controller, so it still asks auth() and is_demo_mode() itself; the form's
- * fields are read from a ScheduleForm with the request's own semantics. Turning those into the
- * explicit fields of UpdateScheduleInput is the next step (A3).
+ * Everything it reads comes with the input (A3): who is saving and whether it is the demo
+ * account, never auth(); each field it acts on as a typed field, null when the form did not
+ * send it. What it still reads from $input->form is what fill() takes, the uploaded files, and
+ * what Aurora, three ScheduleFormFields helpers and the picture and sponsor steps read.
  */
 final class UpdateSchedule
 {
     /** @var list<array{0: string, 1: mixed}> flashes a step asked for, in order; the door flashes them */
     private array $notices = [];
 
+    /** The save being made, for the steps that name the member or ask about demo mode. */
+    private UpdateScheduleInput $input;
+
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
     {
         $this->notices = [];
+        $this->input = $input;
         $request = $input->form;
         $role = $input->role;
         $isOwner = $input->isOwner;
@@ -157,7 +162,7 @@ final class UpdateSchedule
         // and on a save that did not carry the toggle at all: absent is not "off", and reading it
         // as off discarded the translations the schedule already had.
         // Fall back to 'en' so a request that also omits language_code can't null this NOT NULL column.
-        if (! is_demo_mode() && $input->translationEnabled === false) {
+        if (! $input->demoMode && $input->translationEnabled === false) {
             $role->translation_language_code = $role->language_code ?: 'en';
         }
         if (! $role->translation_language_code) {
@@ -195,7 +200,7 @@ final class UpdateSchedule
         // what it reads in must arrive the way this save says.
         // Only from a page that drew the switch: one opened before it existed posts the row's
         // marker and no switch, which would read as "off" and quietly stop a sync that publishes.
-        if ($googleSubmitted && ! is_demo_mode() && $input->googlePublishOnArrival !== null) {
+        if ($googleSubmitted && ! $input->demoMode && $input->googlePublishOnArrival !== null) {
             ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::GOOGLE, $newSyncDirection, $oldSyncDirection, $input->googlePublishOnArrival, $input->googlePublishRendered);
         }
 
@@ -222,7 +227,7 @@ final class UpdateSchedule
                 $ownerPivot?->update(['microsoft_calendar_id' => $newMicrosoftCalendarId ?: null]);
             }
 
-            if (! is_demo_mode() && $input->microsoftPublishOnArrival !== null) {
+            if (! $input->demoMode && $input->microsoftPublishOnArrival !== null) {
                 ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::MICROSOFT, $newMicrosoftSyncDirection, $oldMicrosoftSyncDirection, $input->microsoftPublishOnArrival, $input->microsoftPublishRendered);
             }
 
@@ -237,7 +242,7 @@ final class UpdateSchedule
 
         // CalDAV's direction is a field of this form (its connection is made on the page by
         // CalDAVController); the switch beside it is saved here, behind its own marker.
-        if ($isOwner && $input->caldavIntegrationSubmitted && $input->caldavPublishOnArrival !== null && ! is_demo_mode()) {
+        if ($isOwner && $input->caldavIntegrationSubmitted && $input->caldavPublishOnArrival !== null && ! $input->demoMode) {
             ScheduleCalendarSync::savePublishOnArrival($role, CalendarArrival::CALDAV, $role->caldav_sync_direction, $role->getOriginal('caldav_sync_direction'), $input->caldavPublishOnArrival, $input->caldavPublishRendered);
         }
 
@@ -303,7 +308,7 @@ final class UpdateSchedule
         // Handle default curator schedules
         if ($input->defaultCuratorIdsSent && ! $role->isCurator()) {
             $curatorIds = array_filter(array_map('intval', $input->defaultCuratorIds));
-            $allowedCuratorIds = auth()->user()->allCurators()->pluck('id')->toArray();
+            $allowedCuratorIds = $input->user->allCurators()->pluck('id')->toArray();
             // The picker lists the curators of whoever is saving, so their save decides those and
             // no others: a curator another member chose was never on this page, and its absence
             // from the post used to take it off the schedule. Kept only while some OTHER member
@@ -316,7 +321,7 @@ final class UpdateSchedule
             $notOnThisPage = array_diff(array_map('intval', $storedCuratorIds ?? []), $allowedCuratorIds);
             $othersCuratorIds = $notOnThisPage ? $role->members()
                 ->wherePivotIn('level', ['owner', 'admin'])
-                ->where('users.id', '!=', auth()->id())
+                ->where('users.id', '!=', $input->user->id)
                 ->get()
                 ->flatMap(fn ($member) => $member->allCurators()->pluck('id'))
                 ->map(fn ($id) => (int) $id)
@@ -334,7 +339,7 @@ final class UpdateSchedule
         if (! config('app.hosted') && $role->phone && $role->isDirty('phone')) {
             $role->phone_verified_at = now();
         }
-        $user = auth()->user();
+        $user = $input->user;
         if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
             $role->phone_verified_at = now();
         }
@@ -368,7 +373,7 @@ final class UpdateSchedule
         // confirmation can only come from the mailbox's own link. Only the toggles the form posted
         // are written, like the personal ones below, so a greyed-out toggle keeps its value.
         $notificationEmailChanged = false;
-        if (! is_demo_mode() && $input->notificationEmailSent) {
+        if (! $input->demoMode && $input->notificationEmailSent) {
             $notificationEmailChanged = $role->setNotificationEmail($input->notificationEmail);
 
             $notificationEmailSettings = $role->notificationEmailSettings();
@@ -388,7 +393,7 @@ final class UpdateSchedule
         // Only the rows the page showed are its to remove (glossary_seen[]), as with ticket presets:
         // a term added from another tab since stays. A failure here must not stop the rest of
         // this save, which has already begun (the schedule is saved above).
-        if (! is_demo_mode() && $input->glossary !== null) {
+        if (! $input->demoMode && $input->glossary !== null) {
             try {
                 $glossaryChanges = TranslationGlossary::save(
                     $role,
@@ -419,7 +424,7 @@ final class UpdateSchedule
         // checks below can return early. Only from a page that showed the list, and only by whoever
         // may change it (the owner, or an editor while the team does not pick from presets); the
         // switch is the owner's alone and is offered where a schedule can have a team.
-        if ($input->ticketPresets !== null && TicketPresets::mayEdit(auth()->user(), $role)) {
+        if ($input->ticketPresets !== null && TicketPresets::mayEdit($input->user, $role)) {
             TicketPresets::saveFromSchedule(
                 $role,
                 $input->ticketPresets,
@@ -443,7 +448,7 @@ final class UpdateSchedule
         // email on its way would sit "waiting for confirmation" for nothing. The result is
         // flashed at the end, in place of the success toast.
         $notificationEmailResult = ($notificationEmailChanged && $role->notification_email)
-            ? app(NotificationEmailService::class)->sendVerification($role, auth()->user())
+            ? app(NotificationEmailService::class)->sendVerification($role, $input->user)
             : null;
 
         $this->recordEventCategoryChanges($role, $eventCategoriesSubmitted, $oldEventCategories);
@@ -454,7 +459,7 @@ final class UpdateSchedule
         // disables its hidden "0" along with the checkbox), so writing all six keys stored every
         // greyed-out preference as OFF on each save, including installment_due, which defaults ON.
         // A key the form did not post keeps its stored value, or stays absent so its default holds.
-        $notificationPivot = $role->users()->where('user_id', auth()->id())->first()?->pivot;
+        $notificationPivot = $role->users()->where('user_id', $input->user->id)->first()?->pivot;
         $notificationSettings = json_decode($notificationPivot?->notification_settings ?? '{}', true);
         if (! is_array($notificationSettings)) {
             $notificationSettings = [];
@@ -462,7 +467,7 @@ final class UpdateSchedule
         foreach ($input->notificationToggles as $notificationKey => $on) {
             $notificationSettings[$notificationKey] = $on;
         }
-        $role->users()->updateExistingPivot(auth()->id(), [
+        $role->users()->updateExistingPivot($input->user->id, [
             'notification_settings' => json_encode((object) $notificationSettings),
         ]);
 
@@ -489,7 +494,7 @@ final class UpdateSchedule
             ? GalleryUtils::sync($role, null, $input->galleryImages, $input->galleryDraftToken, $input->user, $input->galleryKnownIds)
             : null;
 
-        AuditService::log(AuditService::SCHEDULE_UPDATE, auth()->id(), 'Role', $role->id, null, null, $role->name);
+        AuditService::log(AuditService::SCHEDULE_UPDATE, $input->user->id, 'Role', $role->id, null, null, $role->name);
 
         // What the page the save lands on is told, in the order the redirect was given it.
         $with = [];
@@ -591,7 +596,7 @@ final class UpdateSchedule
             }
         }
 
-        if ($readingStarted && ! is_demo_mode()) {
+        if ($readingStarted && ! $input->demoMode) {
             $with['calendar_reading_started'] = $readingStarted;
         }
 
@@ -946,17 +951,17 @@ final class UpdateSchedule
                 $old = $oldMap[$id] ?? null;
                 $name = $entry['name'] ?? null;
                 if (! $old) {
-                    AuditService::log('category.added', auth()->id(), 'Role', $role->id, null, ['id' => $id, 'name' => $name]);
+                    AuditService::log('category.added', $this->input->user->id, 'Role', $role->id, null, ['id' => $id, 'name' => $name]);
                 } elseif (($old['name'] ?? null) !== $name) {
                     $renamedEventCount += Event::where('creator_role_id', $role->id)
                         ->where('category_id', $id)
                         ->update(['category_name' => $name]);
-                    AuditService::log('category.renamed', auth()->id(), 'Role', $role->id, ['name' => $old['name'] ?? null], ['name' => $name]);
+                    AuditService::log('category.renamed', $this->input->user->id, 'Role', $role->id, ['name' => $old['name'] ?? null], ['name' => $name]);
                 }
             }
             foreach ($oldMap as $id => $entry) {
                 if (! isset($newMap[$id])) {
-                    AuditService::log('category.removed', auth()->id(), 'Role', $role->id, ['id' => $id, 'name' => $entry['name'] ?? null], null);
+                    AuditService::log('category.removed', $this->input->user->id, 'Role', $role->id, ['id' => $id, 'name' => $entry['name'] ?? null], null);
                 }
             }
 
@@ -1304,7 +1309,7 @@ final class UpdateSchedule
         // block rebuilds the stored list from existing_sponsors and deletes every logo file the
         // rebuilt list drops, so read with a default of '[]' a save from anywhere else - an API
         // client, a form that never drew the Sponsors row - deleted every sponsor and its files.
-        if ($role->isPro() && ! is_demo_mode() && $request->has('existing_sponsors')) {
+        if ($role->isPro() && ! $this->input->demoMode && $request->has('existing_sponsors')) {
             $oldSponsors = json_decode($role->getAttributes()['sponsor_logos'] ?? '[]', true) ?: [];
             $oldLogoFiles = array_filter(array_column($oldSponsors, 'logo'));
 

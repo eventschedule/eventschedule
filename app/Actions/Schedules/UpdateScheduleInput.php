@@ -10,10 +10,11 @@ use App\Models\User;
  * web form builds it in one place, RoleUpdateRequest::toInput(), after ScheduleSaveGuard has held
  * what the member may not change.
  *
- * The form's fields ride in $form, read with the request's own semantics (a field that was not
- * posted is absent, which every step reads as "leave it alone"). They become explicit fields here,
- * one section at a time, with each `*_submitted` marker as `null` (not sent) or its value and a list
- * that can be emptied as `?array` (A3).
+ * Each field the save acts on is a typed field below, computed by toInput() with the read the
+ * save used to make: a switch or a marked list is null when the form did not send it (leave it
+ * alone), and a list that can be emptied is `?array`, with [] for emptied. Where the save never
+ * cast a posted list, the marker and the value are two fields, so a malformed post is read as
+ * before. $form keeps what fill() takes, the uploaded files, and what a few helpers still read.
  */
 final readonly class UpdateScheduleInput
 {
@@ -22,6 +23,8 @@ final readonly class UpdateScheduleInput
         public User $user,
         public bool $isOwner,
         public ScheduleForm $form,
+        /** The save is the demo account's (is_demo_mode()): what it may not change is held. */
+        public bool $demoMode = false,
         /** The form drew Style > Background (aurora_submitted): Aurora's fields are the form's to save. */
         public bool $auroraSubmitted = false,
         /** The guest page shows the next event (show_next_event); null when the switch was not on the form. */
