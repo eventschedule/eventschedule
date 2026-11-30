@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Schedules\Guest\GuestAddressQuery;
 use App\Actions\Schedules\Guest\GuestPageOutcome;
 use App\Actions\Schedules\Guest\ResolveGuestPage;
 use App\Actions\Schedules\UpdateSchedule;
@@ -2349,36 +2350,8 @@ class RoleController extends Controller
             return $this->answerGuestOutcome($role, null, $request);
         }
 
-        // Query params can arrive as arrays (?lang[]=en); is_valid_language_code() is typed
-        // ?string, so only honor a string value (matches the sibling submission methods).
-        $lang = is_string($request->lang) ? $request->lang : null;
-
-        if ($lang) {
-            // Validate the language code before setting it
-            if (is_valid_language_code($lang)) {
-                app()->setLocale($lang);
-
-                if ($lang == $role->translation_language_code && $lang != $role->language_code) {
-                    session()->put('translate', true);
-                } else {
-                    session()->forget('translate');
-
-                    // Drop only ?lang=. url() would strip the whole query string, so switching
-                    // back to the authored language would silently lose ?layout=, ?month=,
-                    // ?category= and the rest of the visitor's context.
-                    return redirect(request()->fullUrlWithoutQuery('lang'));
-                }
-            } else {
-                // If invalid language code, redirect to the same URL without the lang parameter
-                return redirect(request()->fullUrlWithoutQuery('lang'));
-            }
-        } elseif (session()->has('translate')) {
-            app()->setLocale($role->translation_language_code);
-        } else {
-            // Validate the language code from database before setting it
-            if (is_valid_language_code($role->language_code)) {
-                app()->setLocale($role->language_code);
-            }
+        if ($languageRedirect = $this->applyGuestLanguage($request, $role)) {
+            return $languageRedirect;
         }
 
         // Split AFTER the language block so a claim page still honours ?lang= and the schedule's
@@ -2407,7 +2380,17 @@ class RoleController extends Controller
             return RoleSubscriberController::renderEmbed($role);
         }
 
-        $address = $this->resolveGuestPage->address($request, $role, $subdomain, $slug, $id, $date, $user,
+        $asked = new GuestAddressQuery(
+            date: $request->date,
+            id: $request->id,
+            month: $request->month,
+            year: $request->year,
+            trailingSlash: $request->attributes->get('has_trailing_slash'),
+            hasSchedule: $request->has('schedule'),
+            schedule: $request->input('schedule'),
+            queryString: $request->getQueryString(),
+        );
+        $address = $this->resolveGuestPage->address($asked, $role, $subdomain, $slug, $id, $date, $user,
             fn (Event $event) => $this->bypassesEventPassword($user, $subdomain, $event));
         if ($address instanceof GuestPageOutcome) {
             return $this->answerGuestOutcome($address, $role, $request);
@@ -2420,9 +2403,9 @@ class RoleController extends Controller
         $month = $address->month;
         $year = $address->year;
 
-        ['startOfMonth' => $startOfMonth, 'isMemberOrAdmin' => $isMemberOrAdmin, 'unlockedEventIds' => $unlockedEventIds, 'upcoming' => $upcoming, 'moreEvents' => $moreEvents, 'hasActivePolls' => $hasActivePolls, 'events' => $events] = $this->guestSchedulePage->events($role, $event, $selectedGroup, $user, $subdomain, $month, $year, $this->getUnlockedEventIds());
+        ['startOfMonth' => $startOfMonth, 'isMemberOrAdmin' => $isMemberOrAdmin, 'unlockedEventIds' => $unlockedEventIds, 'upcoming' => $upcoming, 'moreEvents' => $moreEvents, 'hasActivePolls' => $hasActivePolls, 'events' => $events] = $this->guestSchedulePage->events($role, $event, $selectedGroup, $user, $subdomain, $month, $year, $this->getUnlockedEventIds(), request()->graphic);
 
-        ['pastEvents' => $pastEvents, 'hasMorePastEvents' => $hasMorePastEvents, 'events' => $events] = $this->guestSchedulePage->pastEvents($role, $isMemberOrAdmin, $unlockedEventIds, $events);
+        ['pastEvents' => $pastEvents, 'hasMorePastEvents' => $hasMorePastEvents, 'events' => $events] = $this->guestSchedulePage->pastEvents($role, $isMemberOrAdmin, $unlockedEventIds, $events, request()->graphic);
 
         ['carouselEvents' => $carouselEvents] = $this->guestSchedulePage->carousel($role, $event, $isMemberOrAdmin);
 
@@ -2534,7 +2517,7 @@ class RoleController extends Controller
             // a schedule's own team, embeds and demo schedules (GuestFunnel::counts()).
             GuestFunnel::count('event_view', $request, $role);
 
-            ['moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSales' => $userSales, 'userSale' => $userSale, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating] = $this->guestSchedulePage->eventPage($role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating, self::creatorPlanRelations());
+            ['moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSales' => $userSales, 'userSale' => $userSale, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating] = $this->guestSchedulePage->eventPage($role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating, self::creatorPlanRelations(), request('category'), auth()->user(), is_demo_mode());
         }
 
         ['fonts' => $fonts] = $this->guestSchedulePage->fonts($role, $event);
@@ -2582,6 +2565,48 @@ class RoleController extends Controller
         $render = fn () => response()->view($view, $viewData);
 
         return $embedEvent ? $this->renderSignedOut($render) : $render();
+    }
+
+    /**
+     * The guest page's language: ?lang= (the translation language, remembered in the session, or
+     * the schedule's own, which forgets it and drops ?lang=), else the remembered translation,
+     * else the schedule's language. Returns the redirect that drops ?lang=, or null.
+     */
+    private function applyGuestLanguage(Request $request, Role $role): ?RedirectResponse
+    {
+        // Query params can arrive as arrays (?lang[]=en); is_valid_language_code() is typed
+        // ?string, so only honor a string value (matches the sibling submission methods).
+        $lang = is_string($request->lang) ? $request->lang : null;
+
+        if ($lang) {
+            // Validate the language code before setting it
+            if (is_valid_language_code($lang)) {
+                app()->setLocale($lang);
+
+                if ($lang == $role->translation_language_code && $lang != $role->language_code) {
+                    session()->put('translate', true);
+                } else {
+                    session()->forget('translate');
+
+                    // Drop only ?lang=. url() would strip the whole query string, so switching
+                    // back to the authored language would silently lose ?layout=, ?month=,
+                    // ?category= and the rest of the visitor's context.
+                    return redirect(request()->fullUrlWithoutQuery('lang'));
+                }
+            } else {
+                // If invalid language code, redirect to the same URL without the lang parameter
+                return redirect(request()->fullUrlWithoutQuery('lang'));
+            }
+        } elseif (session()->has('translate')) {
+            app()->setLocale($role->translation_language_code);
+        } else {
+            // Validate the language code from database before setting it
+            if (is_valid_language_code($role->language_code)) {
+                app()->setLocale($role->language_code);
+            }
+        }
+
+        return null;
     }
 
     /**

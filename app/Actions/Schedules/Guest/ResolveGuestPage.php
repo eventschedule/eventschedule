@@ -9,7 +9,6 @@ use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Closure;
-use Illuminate\Http\Request;
 
 /**
  * What a guest address means (RoleController::viewGuest(), the schedule's public page and an
@@ -75,9 +74,9 @@ final class ResolveGuestPage
      *
      * @param  Closure(Event): bool  $bypassesPassword  whether the visitor gets past a password event's prompt
      */
-    public function address(Request $request, Role $role, $subdomain, $slug, $id, $date, $user, Closure $bypassesPassword): GuestAddress|GuestPageOutcome
+    public function address(GuestAddressQuery $asked, Role $role, $subdomain, $slug, $id, $date, $user, Closure $bypassesPassword): GuestAddress|GuestPageOutcome
     {
-        $resolved = $this->event($request, $role, $subdomain, $slug, $id, $date, $user, $bypassesPassword);
+        $resolved = $this->event($asked, $role, $subdomain, $slug, $id, $date, $user, $bypassesPassword);
         if ($resolved instanceof GuestPageOutcome) {
             return $resolved;
         }
@@ -91,7 +90,7 @@ final class ResolveGuestPage
     /**
      * @param  Closure(Event): bool  $bypassesPassword
      */
-    private function event(Request $request, Role $role, $subdomain, $slug, $id, $date, $user, Closure $bypassesPassword): array|GuestPageOutcome
+    private function event(GuestAddressQuery $asked, Role $role, $subdomain, $slug, $id, $date, $user, Closure $bypassesPassword): array|GuestPageOutcome
     {
         $otherRole = null;
         $event = null;
@@ -100,7 +99,7 @@ final class ResolveGuestPage
         $requestedOccurrence = null;
         // Support both path params and query params (backwards compatibility).
         // ?date[]=x hands strtotime() an array, which is a TypeError, so only take a string.
-        $requestDate = is_string($request->date) ? $request->date : null;
+        $requestDate = is_string($asked->date) ? $asked->date : null;
         // Kept before the merge below: only the PATH form is a crawlable, self-canonical URL, so
         // only it is redirected away from a date that is not an occurrence. See the guard further
         // down, which also needs it to know a path date was nulled here.
@@ -113,15 +112,15 @@ final class ResolveGuestPage
         if ($date && ! Event::isOccurrenceDate($date)) {
             $date = null;
         }
-        $eventIdParam = $id ? UrlUtils::decodeId($id) : ($request->id ? UrlUtils::decodeId($request->id) : null);
+        $eventIdParam = $id ? UrlUtils::decodeId($id) : ($asked->id ? UrlUtils::decodeId($asked->id) : null);
 
         if ($date && $date != '1970-01-01') {
             $dateObj = Carbon::parse($date);
             $month = $dateObj->month;
             $year = $dateObj->year;
         } else {
-            $month = DateUtils::normalizeMonth($request->month);
-            $year = DateUtils::normalizeYear($request->year);
+            $month = DateUtils::normalizeMonth($asked->month);
+            $year = DateUtils::normalizeYear($asked->year);
         }
 
         if ($slug) {
@@ -247,7 +246,7 @@ final class ResolveGuestPage
                     // none.
                     $target = $event->getUndatedGuestUrl($subdomain);
 
-                    if ($query = $request->getQueryString()) {
+                    if ($query = $asked->queryString) {
                         $target .= (str_contains($target, '?') ? '&' : '?').$query;
                     }
 
@@ -275,7 +274,7 @@ final class ResolveGuestPage
                 // visitor the password gate below would let through - this runs before that gate,
                 // and used to hand a password event's link to anybody who added the slash.
                 // Otherwise the request falls through to the page, which asks for the password.
-                $registrationHref = $request->attributes->get('has_trailing_slash') ? $event->registrationHref() : null;
+                $registrationHref = $asked->trailingSlash ? $event->registrationHref() : null;
 
                 if ($registrationHref && (! $event->isPasswordProtected() || $bypassesPassword($event))) {
                     return GuestPageOutcome::registration($registrationHref, $event);
@@ -327,8 +326,8 @@ final class ResolveGuestPage
         }
 
         // Also check for schedule parameter in query string
-        if (! $selectedGroup && $request->has('schedule')) {
-            $scheduleSlug = $request->input('schedule');
+        if (! $selectedGroup && $asked->hasSchedule) {
+            $scheduleSlug = $asked->schedule;
             if ($role->groups) {
                 $group = $role->groups->where('slug', $scheduleSlug)->first();
                 if ($group) {

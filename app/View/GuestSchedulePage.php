@@ -9,6 +9,7 @@ use App\Models\EventPoll;
 use App\Models\EventVideo;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,9 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
  * The guest page's view-model (RoleController::viewGuest(), role/show-guest, event/show-guest and
  * their embeds): what the page lists, once ResolveGuestPage has said which schedule, event and
  * date the address means. Each method returns its names keyed, as the door hands them to the view.
- *
- * Still asked here rather than handed in (the Stage 4 pass, docs/REFACTOR_PLAN.md): ?graphic and
- * ?category from request(), the signed-in visitor from auth() and the demo flag.
+ * The door reads the request, the session and the signed-in account, and hands in what is asked.
  */
 final class GuestSchedulePage
 {
@@ -30,8 +29,9 @@ final class GuestSchedulePage
      * ?graphic=, otherwise the schedule's next public events.
      *
      * @param  list<int>  $sessionUnlockedEventIds  the password events this session has unlocked
+     * @param  mixed  $graphic  the address's ?graphic, which draws the month as a picture with its events
      */
-    public function events(Role $role, $event, $selectedGroup, $user, $subdomain, $month, $year, array $sessionUnlockedEventIds): array
+    public function events(Role $role, $event, $selectedGroup, $user, $subdomain, $month, $year, array $sessionUnlockedEventIds, $graphic): array
     {
         // The schedule's, not the viewer's: buildEventsMap() places every event by its own
         // schedule's calendar date, so a window built around the viewer's day can clip an edge
@@ -67,12 +67,12 @@ final class GuestSchedulePage
         // partial to its own check of $events, which ?graphic=1 still uses.
         $hasActivePolls = null;
 
-        if ($event && ! request()->graphic) {
+        if ($event && ! $graphic) {
             // An event page has no calendar on it any more (its other events are drawn by the
             // server, $moreEvents below), so there is nothing to ask about this month. It used
             // to run an EXISTS here on every view, for a second calendar app that is gone.
             $events = collect();
-        } elseif (request()->graphic) {
+        } elseif ($graphic) {
             // ?graphic=1 renders the month itself (role/partials/calendar-graphic), so it keeps the
             // full month's events with everything a card shows.
             //
@@ -133,13 +133,17 @@ final class GuestSchedulePage
         return ['startOfMonth' => $startOfMonth, 'isMemberOrAdmin' => $isMemberOrAdmin, 'unlockedEventIds' => $unlockedEventIds, 'upcoming' => $upcoming, 'moreEvents' => $moreEvents, 'hasActivePolls' => $hasActivePolls, 'events' => $events];
     }
 
-    /** ?graphic='s past events, and the draft and unlisted events a visitor is not shown. */
-    public function pastEvents(Role $role, $isMemberOrAdmin, $unlockedEventIds, $events): array
+    /**
+     * ?graphic='s past events, and the draft and unlisted events a visitor is not shown.
+     *
+     * @param  mixed  $graphic  the address's ?graphic
+     */
+    public function pastEvents(Role $role, $isMemberOrAdmin, $unlockedEventIds, $events, $graphic): array
     {
         // Fetch past non-recurring events only for graphic mode (otherwise loaded via Ajax)
         $pastEvents = collect();
         $hasMorePastEvents = false;
-        if (request()->graphic && ! $role->hide_past_events) {
+        if ($graphic && ! $role->hide_past_events) {
             if ($role->isCurator()) {
                 $pastEvents = Event::with(['roles', 'parts', 'tickets', 'approvedVideos', 'approvedPhotos', 'approvedComments.user', 'polls' => fn ($q) => $q->withCount('votes')])->withCount(['approvedVideos', 'approvedComments', 'approvedPhotos', 'polls'])
                     ->fullyPast(Carbon::now('UTC'))
@@ -221,8 +225,11 @@ final class GuestSchedulePage
      * as it came where nothing here sets it.
      *
      * @param  string[]  $creatorPlanRelations  CalendarDataTrait::creatorPlanRelations()
+     * @param  mixed  $category  the address's ?category, the category the visitor is browsing
+     * @param  User|null  $viewer  the signed-in account, whose pending content and tickets the page shows
+     * @param  bool  $demoMode  whether that account is the shared demo account (is_demo_mode())
      */
-    public function eventPage(Role $role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating, array $creatorPlanRelations): array
+    public function eventPage(Role $role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating, array $creatorPlanRelations, $category, ?User $viewer, bool $demoMode): array
     {
         // The schedule's other upcoming events, for the page's left column: up to twenty, as
         // the list there always held, from the schedule's list of what is next (a handful
@@ -232,7 +239,7 @@ final class GuestSchedulePage
         // is_scalar: ?category[]=x arrives as an array, and casting one is an error page.
         // A category is looked for further down the schedule's list than the plain
         // twenty are, or one whose events come later in line would have none.
-        $moreCategory = is_scalar(request('category')) ? (string) request('category') : '';
+        $moreCategory = is_scalar($category) ? (string) $category : '';
         $moreEvents = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, $moreCategory !== '' ? 80 : 21)
             ->reject(fn (array $row) => $row['event']->id === $event->id)
             ->when($moreCategory !== '', fn ($rows) => $rows->filter(fn (array $row) => (string) $row['event']->category_id === $moreCategory))
@@ -247,18 +254,18 @@ final class GuestSchedulePage
         $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
         $photoLimitReached = ! $role->canUploadPhoto();
 
-        if (auth()->check()) {
+        if ($viewer !== null) {
             $myPendingVideos = EventVideo::where('event_id', $event->id)
-                ->where('user_id', auth()->id())
+                ->where('user_id', $viewer->id)
                 ->where('is_approved', false)
                 ->get();
             $myPendingComments = EventComment::where('event_id', $event->id)
-                ->where('user_id', auth()->id())
+                ->where('user_id', $viewer->id)
                 ->where('is_approved', false)
                 ->with('user')
                 ->get();
             $myPendingPhotos = EventPhoto::where('event_id', $event->id)
-                ->where('user_id', auth()->id())
+                ->where('user_id', $viewer->id)
                 ->where('is_approved', false)
                 ->get();
 
@@ -268,8 +275,8 @@ final class GuestSchedulePage
                 ->where('event_id', $event->id)
                 ->where('status', 'paid')
                 ->where('is_deleted', false)
-                ->where(function ($q) {
-                    $q->where('user_id', auth()->id());
+                ->where(function ($q) use ($viewer, $demoMode) {
+                    $q->where('user_id', $viewer->id);
 
                     // Not for the shared demo account. Every visitor signed into it has the
                     // same address and the ticket forms prefill it, so the address would hand
@@ -282,8 +289,8 @@ final class GuestSchedulePage
                     // same bar as User::claimSalesByEmail(), and not one to leave to
                     // EnsureEmailIsVerified, whose redirect happens to keep unverified
                     // accounts off this page today.
-                    if (! is_demo_mode() && auth()->user()->hasVerifiedEmail()) {
-                        $q->orWhere('email', auth()->user()->email);
+                    if (! $demoMode && $viewer->hasVerifiedEmail()) {
+                        $q->orWhere('email', $viewer->email);
                     }
                 })
                 ->when($date, fn ($q, $d) => $q->where('event_date', $d))

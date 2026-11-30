@@ -65,7 +65,7 @@ return [
     'App\\Http\\Controllers\\RoleController::performMerge' => 323,
     'App\\Http\\Controllers\\RoleController::store' => 346,
     'App\\Http\\Controllers\\RoleController::storeMember' => 157,
-    'App\\Http\\Controllers\\RoleController::viewGuest' => 258, // S2.5(b): +5 that read the resolved GuestAddress into the names the view data uses
+    'App\\Http\\Controllers\\RoleController::viewGuest' => 240,
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 202,
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
