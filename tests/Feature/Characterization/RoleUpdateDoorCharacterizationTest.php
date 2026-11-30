@@ -77,6 +77,8 @@ use Tests\TestCase;
  * And before custom fields and labels become steps: a custom field name that cannot be translated
  * warns (an English schedule's unchanged label losing its translation is pinned where its test is).
  *
+ * And before the categories become steps: a category switched back on is audited as added.
+ *
  * Four findings are pinned as they are (R4); the third (the demo account's uploads) and the fourth
  * (an English schedule's custom labels losing their translations) are pinned where their tests are. The first two: a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
@@ -269,6 +271,20 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    /** A category that was switched off and is switched back on is audited as added again. */
+    public function test_a_category_switched_back_on_is_audited_as_added(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['event_categories' => [['id' => 1, 'name' => 'Jazz', 'color' => '', 'disabled' => true]]])->save();
+
+        $this->save($owner, $role->fresh(), ['event_categories_submitted' => '1', 'event_categories' => [['id' => '1', 'name' => 'Jazz', 'color' => '']]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, AuditLog::where('action', 'category.added')->where('model_id', $role->id)->count());
+    }
+
 
     /** A new custom field whose name cannot be translated is saved, and the member is warned. */
     public function test_a_custom_field_name_that_cannot_be_translated_warns(): void
