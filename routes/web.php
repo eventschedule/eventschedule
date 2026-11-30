@@ -456,7 +456,7 @@ Route::post('/clear-pending-request', [EventSubmissionController::class, 'clearP
 
 // The Events graphic at its public address, for a screen or a website (GraphicLink). Outside the
 // web group: a screen keeps no cookie, so every request would otherwise start a session. Under
-// /events, which no schedule can be named (Role::RESERVED_SUBDOMAINS), so on a selfhost install it
+// /events, which no schedule can be named (Subdomains::RESERVED_SUBDOMAINS), so on a selfhost install it
 // cannot answer for a schedule's own /{subdomain}/... pages.
 Route::get('/events/graphic/{key}.png', [GraphicController::class, 'publicImage'])->name('graphic.link')->where('key', GraphicLink::KEY_PATTERN)->withoutMiddleware('web')->middleware('throttle:60,1,graphic_link');
 
@@ -741,7 +741,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/analytics/realtime/activity', [RealtimeController::class, 'activity'])->name('analytics.realtime.activity')->middleware('throttle:60,1,realtime_activity');
     // The view had a page of its own at /realtime when it first landed on main (2026-10-06),
     // before it became a tab. Kept as a way in for a bookmark or a dashboard left open since, so the name stays
-    // in Role::RESERVED_SUBDOMAINS. The old `?schedule=` is the Analytics page's `role_id`.
+    // in Subdomains::RESERVED_SUBDOMAINS. The old `?schedule=` is the Analytics page's `role_id`.
     Route::get('/realtime', fn (Request $request) => redirect()->route('analytics', array_filter([
         'tab' => 'realtime',
         'role_id' => is_string($request->query('schedule')) ? $request->query('schedule') : null,
@@ -1187,7 +1187,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     // is gated on config('app.hosted') and is not consulted by the rename path at all, so a
     // schedule really can hold that subdomain.
     // "admin" as well: /admin/feeds is the platform's own page, and without this it is the Feeds
-    // tab of a schedule called admin, which no schedule can be (Role::RESERVED_SUBDOMAINS).
+    // tab of a schedule called admin, which no schedule can be (Subdomains::RESERVED_SUBDOMAINS).
     $adminTabSubdomain = config('app.is_nexus')
         ? '(?!docs(?=/|$)|features(?=/|$)|admin(?=/|$))[^/]+'
         : '(?!docs(?=/|$)|admin(?=/|$))[^/]+';

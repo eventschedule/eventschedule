@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\Subdomains;
 use App\Utils\SlugPatternUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -415,7 +416,7 @@ class ShadowedEventSlugTest extends TestCase
     /** On selfhost the global /map-image/{id} route takes a whole schedule of that name. */
     public function test_a_schedule_cannot_be_named_map_image(): void
     {
-        $this->assertContains('map-image', Role::RESERVED_SUBDOMAINS);
+        $this->assertContains('map-image', Subdomains::RESERVED_SUBDOMAINS);
         $this->assertNotSame('map-image', Role::generateSubdomain('Map Image'));
         $this->assertNotSame('map-image', Role::cleanSubdomain('map-image'));
     }

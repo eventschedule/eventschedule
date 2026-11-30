@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -52,7 +53,7 @@ class AdminScheduleDetailsRequest extends FormRequest
                     function ($attribute, $value, $fail) use ($role) {
                         // demo- is the demo's namespace, reserved in Role::cleanSubdomain(). This
                         // branch only runs for a changed value, so an existing demo-night saves.
-                        if (in_array($value, Role::RESERVED_SUBDOMAINS, true)
+                        if (in_array($value, Subdomains::RESERVED_SUBDOMAINS, true)
                             || str_starts_with(Str::slug((string) $value), 'demo-')) {
                             $fail(__('messages.subdomain_reserved'));
 

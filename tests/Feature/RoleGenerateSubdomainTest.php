@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ use Tests\TestCase;
 /**
  * Role::generateSubdomain() tries the name's left-to-right prefixes first ("live", "live-music",
  * "live-music-shop") and keeps the first free one. cleanSubdomain() only ever vetted the WHOLE name
- * against RESERVED_SUBDOMAINS, so the prefixes were never checked: "App Night" was handed "app",
+ * against Subdomains::RESERVED_SUBDOMAINS, so the prefixes were never checked: "App Night" was handed "app",
  * "Events at the Park" was handed "events", "WWW Fans" was handed "www" - names an app route, a
  * robots.txt rule or the hosted app/www hosts already own.
  */
@@ -73,10 +74,10 @@ class RoleGenerateSubdomainTest extends TestCase
 
     public function test_no_reserved_name_is_ever_handed_out(): void
     {
-        foreach (Role::RESERVED_SUBDOMAINS as $reserved) {
+        foreach (Subdomains::RESERVED_SUBDOMAINS as $reserved) {
             $subdomain = Role::generateSubdomain($reserved.' Community Club');
 
-            $this->assertNotContains($subdomain, Role::RESERVED_SUBDOMAINS,
+            $this->assertNotContains($subdomain, Subdomains::RESERVED_SUBDOMAINS,
                 "'{$reserved} Community Club' was handed the reserved name '{$subdomain}'");
             // 'demo' is on the list, and "demo Community Club" used to skip it for demo-community.
             $this->assertStringStartsNotWith('demo-', $subdomain,

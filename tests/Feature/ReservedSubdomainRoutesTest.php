@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Process;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -14,7 +15,7 @@ use Tests\TestCase;
  * Selfhost serves a schedule at /{subdomain}/..., in the same path space as the app's own routes,
  * so a schedule named after one lost pages to it: /new/{type} took /new/{slug} - the sub-schedules
  * and event short links of a schedule called "new" - and /feedback/{event_id}/{secret} every event
- * of one called "feedback". Role::RESERVED_SUBDOMAINS keeps a new schedule off those names. This
+ * of one called "feedback". Subdomains::RESERVED_SUBDOMAINS keeps a new schedule off those names. This
  * reads the route tables of both kinds of install and fails when a route arrives that the list does
  * not reserve.
  */
@@ -114,8 +115,8 @@ class ReservedSubdomainRoutesTest extends TestCase
 
             $this->assertSame(
                 [],
-                array_values(array_diff($words, Role::RESERVED_SUBDOMAINS, self::CANNOT_BE_A_SUBDOMAIN)),
-                "a {$install} route owns a first path segment that Role::RESERVED_SUBDOMAINS does not reserve"
+                array_values(array_diff($words, Subdomains::RESERVED_SUBDOMAINS, self::CANNOT_BE_A_SUBDOMAIN)),
+                "a {$install} route owns a first path segment that Subdomains::RESERVED_SUBDOMAINS does not reserve"
             );
         }
 
@@ -123,7 +124,7 @@ class ReservedSubdomainRoutesTest extends TestCase
         foreach (self::CANNOT_BE_A_SUBDOMAIN as $word) {
             $this->assertFalse(
                 strlen($word) >= 3 && preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $word) === 1,
-                "{$word} could be a subdomain, so it belongs in Role::RESERVED_SUBDOMAINS"
+                "{$word} could be a subdomain, so it belongs in Subdomains::RESERVED_SUBDOMAINS"
             );
         }
     }
