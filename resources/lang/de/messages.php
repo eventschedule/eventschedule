@@ -8923,6 +8923,7 @@ return [
     'vm_event' => 'Veranstaltung',
     'vm_turn_off' => 'Standplan ausschalten',
     'vm_turn_off_confirm' => 'Besucher sehen den Plan dann nicht mehr. Ihre Standplätze und Händler bleiben erhalten.',
+    'vm_shoppers_see_map' => 'Besucher sehen den Plan',
     'vm_empty_spots' => 'Leer',
     'vm_search' => 'Suchen',
     'vm_no_results' => 'Nichts gefunden',

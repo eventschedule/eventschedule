@@ -8923,6 +8923,7 @@ return [
     'vm_event' => 'Evento',
     'vm_turn_off' => 'Desactivar el mapa de vendedores',
     'vm_turn_off_confirm' => 'El público dejará de ver el mapa. Tus puestos y vendedores se conservan.',
+    'vm_shoppers_see_map' => 'El público puede ver el mapa',
     'vm_empty_spots' => 'Libres',
     'vm_search' => 'Buscar',
     'vm_no_results' => 'No se encontró nada',

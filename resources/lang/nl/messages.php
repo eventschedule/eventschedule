@@ -8925,6 +8925,7 @@ return [
     'vm_event' => 'Evenement',
     'vm_turn_off' => 'Standplattegrond uitzetten',
     'vm_turn_off_confirm' => 'Bezoekers zien de plattegrond dan niet meer. Je standplaatsen en standhouders blijven bewaard.',
+    'vm_shoppers_see_map' => 'Bezoekers zien de plattegrond',
     'vm_empty_spots' => 'Leeg',
     'vm_search' => 'Zoeken',
     'vm_no_results' => 'Niets gevonden',

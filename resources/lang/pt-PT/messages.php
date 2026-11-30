@@ -2850,6 +2850,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'vm_couldnt_save' => 'Não foi possível guardar. Tente novamente.',
     'vm_settings' => 'Definições',
     'vm_turn_off_confirm' => 'O público deixará de ver o mapa. Os seus espaços e expositores ficam guardados.',
+    'vm_shoppers_see_map' => 'O público pode ver o mapa',
     'vm_event_gone' => 'O evento deste mapa já não existe. Escolha a que evento pertence agora; todos os expositores se mantêm.',
     'vm_mail_owner_subject' => '{0} Novidades dos expositores da agenda ":name"|{1} Um expositor está à sua espera na agenda ":name"|[2,*] :count expositores estão à sua espera na agenda ":name"',
     'vm_mail_owner_waiting_heading' => '{0} Ninguém está à sua espera|{1} :count expositor está à sua espera|[2,*] :count expositores estão à sua espera',

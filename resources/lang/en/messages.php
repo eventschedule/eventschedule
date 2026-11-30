@@ -8996,6 +8996,7 @@ return [
     'vm_event' => 'Event',
     'vm_turn_off' => 'Turn the vendor map off',
     'vm_turn_off_confirm' => 'Shoppers will no longer see the map. Your spots and vendors are kept.',
+    'vm_shoppers_see_map' => 'Shoppers can see the map',
     'vm_empty_spots' => 'Empty',
     'vm_search' => 'Search',
     'vm_no_results' => 'Nothing found',

@@ -78,7 +78,7 @@ return [
     '/docs/sharing' => '2026-11-28',
     '/docs/subscriptions' => '2026-11-20',
     '/docs/tickets' => '2026-11-24',
-    '/docs/vendor-maps' => '2026-11-26',
+    '/docs/vendor-maps' => '2026-11-30',
     '/doodle-replacement' => '2026-11-28',
     '/event-landing-page' => '2026-11-11',
     '/eventbrite-alternative' => '2026-11-28',

@@ -322,6 +322,21 @@ class VendorMapPublicTest extends TestCase
         $this->assertStringNotContainsString('gp-vendor-map', $html);
     }
 
+    public function test_no_band_once_the_maps_event_has_no_date_to_come_and_back_when_it_has(): void
+    {
+        // A one-day fair, last Saturday, and nothing planned yet.
+        $fair = $this->createEvent($this->market, ['name' => 'Spring fair', 'starts_at' => '2026-06-13 09:00:00', 'duration' => 8, 'creator_role_id' => $this->market->id]);
+        $this->map->forceFill(['event_id' => $fair->id])->save();
+
+        $this->assertStringNotContainsString('gk-vm-band', $this->get('/'.$this->market->subdomain)->assertOk()->getContent());
+        // The map's own address still answers, for a sign or a link already shared.
+        $this->get($this->mapUrl())->assertOk();
+
+        // The next fair is set: the band is back.
+        $fair->forceFill(['starts_at' => '2026-06-27 09:00:00'])->save();
+        $this->assertStringContainsString('gk-vm-band', $this->get('/'.$this->market->subdomain)->getContent());
+    }
+
     public function test_no_band_for_a_map_with_no_spots_or_switched_off(): void
     {
         $this->map->forceFill(['enabled' => false])->save();

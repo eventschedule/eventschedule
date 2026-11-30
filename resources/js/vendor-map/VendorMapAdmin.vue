@@ -139,6 +139,14 @@
                         <code dir="ltr">{{ embedCode }}</code>
                         <button type="button" class="vma-link" @click="copy(embedCode)">{{ copied === embedCode ? t.copied : t.copy_link }}</button>
                     </div>
+                    <div class="vma-link-row">
+                        <label class="vma-toggle">
+                            <input type="checkbox" :checked="state.enabled" class="sr-only" :disabled="busy" @change="saveSettings({ enabled: !state.enabled })" />
+                            <span class="vma-switch" :class="{ 'is-on': state.enabled }" aria-hidden="true"><i></i></span>
+                            <span>{{ t.shoppers_see_map }}</span>
+                        </label>
+                    </div>
+                    <p v-if="!state.enabled" class="vma-muted">{{ t.turn_off_confirm }}</p>
                 </section>
             </div>
 

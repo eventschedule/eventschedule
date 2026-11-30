@@ -8924,6 +8924,7 @@ return [
     'vm_event' => 'Sündmus',
     'vm_turn_off' => 'Lülita müüjate kaart välja',
     'vm_turn_off_confirm' => 'Külastajad ei näe enam kaarti. Teie kohad ja müüjad jäävad alles.',
+    'vm_shoppers_see_map' => 'Külastajad näevad kaarti',
     'vm_empty_spots' => 'Vabad',
     'vm_search' => 'Otsi',
     'vm_no_results' => 'Midagi ei leitud',

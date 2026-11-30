@@ -8924,6 +8924,7 @@ return [
     'vm_event' => 'Evento',
     'vm_turn_off' => 'Desativar o mapa de expositores',
     'vm_turn_off_confirm' => 'O público não vai mais ver o mapa. Seus espaços e expositores ficam guardados.',
+    'vm_shoppers_see_map' => 'O público pode ver o mapa',
     'vm_empty_spots' => 'Vazios',
     'vm_search' => 'Pesquisar',
     'vm_no_results' => 'Nada encontrado',

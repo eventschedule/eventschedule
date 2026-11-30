@@ -263,8 +263,12 @@
 
         <ul class="doc-list mb-6">
             <li><strong class="text-gray-900 dark:text-white">Put the map on your website</strong> shows a short snippet to paste where the map should appear on your own site. It is the same live map.</li>
-            <li>Your schedule's page and the market's event page show who is at the market this week, with a link to open the map.</li>
+            <li>Your schedule's page and the market's event page show who is at the market this week, with a link to open the map. Once the market's event has no date to come (a one-day fair that is over, or a season that has ended), your schedule's page stops showing it, and it is back as soon as the event has another date.</li>
         </ul>
+
+        <h3 class="doc-subheading">Turning the map off</h3>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Switch off <strong class="text-gray-900 dark:text-white">Shoppers can see the map</strong> on the For shoppers card to take the map down: its page is no longer found and your schedule's page stops linking to it. Your spots, areas and vendors are kept, and switching it back on brings the map back as it was.</p>
     </section>
 
     <!-- Kinds and plans -->

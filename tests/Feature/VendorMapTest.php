@@ -377,6 +377,22 @@ class VendorMapTest extends TestCase
         ])->assertStatus(422);
     }
 
+    public function test_the_owner_turns_the_map_off_and_on_again_from_the_tab(): void
+    {
+        $url = route('vendor_map.settings', ['subdomain' => $this->market->subdomain]);
+
+        $this->actingAs($this->owner)->postJson($url, ['enabled' => false])
+            ->assertOk()->assertJsonPath('props.enabled', false);
+        $this->assertFalse((bool) $this->map->fresh()->enabled);
+
+        $this->actingAs($this->owner)->postJson($url, ['enabled' => true])
+            ->assertOk()->assertJsonPath('props.enabled', true);
+        $this->assertTrue((bool) $this->map->fresh()->enabled);
+
+        $this->actingAs($this->createOwner())->postJson($url, ['enabled' => false])->assertForbidden();
+        $this->assertTrue((bool) $this->map->fresh()->enabled);
+    }
+
     public function test_the_tab_renders_for_an_editor_and_not_for_a_stranger(): void
     {
         VendorMapStructure::save($this->map, $this->payload(['1', '2']));

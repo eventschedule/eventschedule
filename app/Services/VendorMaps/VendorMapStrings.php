@@ -40,7 +40,7 @@ class VendorMapStrings
         'this_week_only', 'rest_of_season', 'move_help', 'not_coming', 'coming_after_all', 'remove_vendor',
         'add_for_today', 'add_for_today_lead', 'name', 'category', 'add', 'cancel', 'close', 'free_spot',
         'nobody_yet', 'list_all', 'all_vendors', 'visit_page', 'phone', 'claim_of', 'n_of_m', 'saving',
-        'couldnt_save', 'settings', 'kind', 'event', 'turn_off', 'turn_off_confirm', 'empty_spots', 'search',
+        'couldnt_save', 'settings', 'kind', 'event', 'turn_off', 'turn_off_confirm', 'shoppers_see_map', 'empty_spots', 'search',
         'no_results', 'next_market', 'event_gone', 'choose_event', 'spot_taken', 'zoom_in', 'zoom_out', 'fit', 'you_are_here',
     ];
 

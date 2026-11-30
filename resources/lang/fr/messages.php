@@ -8928,6 +8928,7 @@ return [
     'vm_event' => 'Événement',
     'vm_turn_off' => 'Désactiver le plan des exposants',
     'vm_turn_off_confirm' => 'Les visiteurs ne verront plus le plan. Vos emplacements et vos exposants sont conservés.',
+    'vm_shoppers_see_map' => 'Les visiteurs voient le plan',
     'vm_empty_spots' => 'Libres',
     'vm_search' => 'Rechercher',
     'vm_no_results' => 'Aucun résultat',

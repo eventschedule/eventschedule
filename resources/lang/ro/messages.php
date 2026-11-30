@@ -8943,6 +8943,7 @@ return [
     'vm_event' => 'Eveniment',
     'vm_turn_off' => 'Dezactivează harta vânzătorilor',
     'vm_turn_off_confirm' => 'Vizitatorii nu vor mai vedea harta. Locurile și vânzătorii tăi sunt păstrați.',
+    'vm_shoppers_see_map' => 'Vizitatorii pot vedea harta',
     'vm_empty_spots' => 'Libere',
     'vm_search' => 'Caută',
     'vm_no_results' => 'Nu s-a găsit nimic',

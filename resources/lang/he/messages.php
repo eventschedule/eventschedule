@@ -8922,6 +8922,7 @@ return [
     'vm_event' => 'אירוע',
     'vm_turn_off' => 'כיבוי מפת הדוכנים',
     'vm_turn_off_confirm' => 'המבקרים כבר לא יראו את המפה. הדוכנים והמוכרים שלכם יישמרו.',
+    'vm_shoppers_see_map' => 'המבקרים רואים את המפה',
     'vm_empty_spots' => 'ריקים',
     'vm_search' => 'חיפוש',
     'vm_no_results' => 'לא נמצא כלום',
