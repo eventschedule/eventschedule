@@ -19,6 +19,7 @@ use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSchema;
+use App\View\Events\EventSponsors;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -2030,79 +2031,22 @@ class Event extends Model
         return UrlUtils::safeHref($this->event_url);
     }
 
+    /** See App\View\Events\EventSponsors::getSponsorLogos(). */
     public function getSponsorLogos(): array
     {
-        if (! $this->sponsor_logos) {
-            return [];
-        }
-
-        $sponsors = json_decode($this->sponsor_logos, true);
-
-        if (! is_array($sponsors)) {
-            return [];
-        }
-
-        $useTranslation = showing_translation($this);
-
-        foreach ($sponsors as &$sponsor) {
-            if (! empty($sponsor['logo'])) {
-                $filename = $sponsor['logo'];
-
-                if (str_starts_with($filename, 'demo_')) {
-                    $sponsor['logo_url'] = url('/images/demo/'.$filename);
-                } elseif (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                    $sponsor['logo_url'] = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                    $sponsor['logo_url'] = url('/storage/'.$filename);
-                } else {
-                    $sponsor['logo_url'] = $filename;
-                }
-            } else {
-                $sponsor['logo_url'] = '';
-            }
-
-            if ($useTranslation && ! empty($sponsor['name_en'])) {
-                $sponsor['display_name'] = $sponsor['name_en'];
-            } else {
-                $sponsor['display_name'] = $sponsor['name'] ?? '';
-            }
-        }
-
-        return $sponsors;
+        return (new EventSponsors($this))->getSponsorLogos();
     }
 
+    /** See App\View\Events\EventSponsors::getEffectiveSponsorLogos(). */
     public function getEffectiveSponsorLogos($role): array
     {
-        if ($this->sponsor_mode === 'none') {
-            return [];
-        }
-
-        if ($this->sponsor_mode === 'custom') {
-            return $this->getSponsorLogos();
-        }
-
-        return $role->getSponsorLogos();
+        return (new EventSponsors($this))->getEffectiveSponsorLogos($role);
     }
 
-    /**
-     * The sponsors this event's guest page shows under $role's address: the event's own list when
-     * it has one, otherwise the schedule's - which its owner can switch off without deleting
-     * (Role::shownSponsorLogos()). An event's own list has an off of its own (sponsor_mode 'none').
-     *
-     * getEffectiveSponsorLogos() stays the unswitched answer on purpose: a newsletter's sponsors
-     * block reads it (NewsletterService), and a block an owner placed by hand is not a page section.
-     */
+    /** See App\View\Events\EventSponsors::guestSponsorLogos(). */
     public function guestSponsorLogos($role): array
     {
-        if ($this->sponsor_mode === 'none') {
-            return [];
-        }
-
-        if ($this->sponsor_mode === 'custom') {
-            return $this->getSponsorLogos();
-        }
-
-        return $role->shownSponsorLogos();
+        return (new EventSponsors($this))->guestSponsorLogos($role);
     }
 
     /** See App\Services\Events\EventUrls::getGuestUrl(). */
