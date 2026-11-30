@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\Newsletters\CloneNewsletter;
 use App\Actions\Newsletters\CloneNewsletterInput;
+use App\Actions\Newsletters\SaveNewsletter;
+use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterClick;
 use App\Models\NewsletterRecipient;
@@ -214,23 +216,20 @@ class NewsletterController extends Controller
         ]);
 
         $blocks = $this->parseBlocks($request);
-        $service = app(NewsletterService::class);
 
-        $newsletter = Newsletter::create([
-            'role_id' => $role->id,
-            'user_id' => auth()->id(),
-            'subject' => $validated['subject'],
-            'blocks' => $blocks,
-            'template' => $validated['template'],
-            'style_settings' => $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
-            'segment_ids' => ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
-            'status' => 'draft',
-            'type' => 'schedule',
-        ]);
-
-        // Derive event_ids from blocks for the send pipeline
-        $newsletter->event_ids = $service->deriveEventIds($newsletter);
-        $newsletter->save();
+        // A schedule's newsletter keeps the events it lists (SaveNewsletterInput says why).
+        $newsletter = app(SaveNewsletter::class)->handle(new SaveNewsletterInput(
+            newsletter: null,
+            role: $role,
+            authorUserId: auth()->id(),
+            subject: $validated['subject'],
+            blocks: $blocks,
+            template: $validated['template'],
+            styleSettings: $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
+            segmentIds: ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
+            listsEvents: true,
+            resetsApprovalOnChange: true,
+        ));
 
         // The builder saves without leaving the page, and carries on with the addresses of the
         // newsletter that now exists.
@@ -305,32 +304,19 @@ class NewsletterController extends Controller
         $blocks = $this->parseBlocks($request);
         $service = app(NewsletterService::class);
 
-        // What an operator approved: its words and who it goes to. Read before the save.
-        $approvedAs = fn (Newsletter $n) => json_encode([
-            (string) $n->subject,
-            (string) (($n->style_settings ?? [])['previewText'] ?? ''),
-            $n->blocks ?? [],
-            array_values(array_map('intval', $n->segment_ids ?? [])),
-        ]);
-        $before = $newsletter->approved_at ? $approvedAs($newsletter) : null;
-
-        $newsletter->update([
-            'subject' => $validated['subject'],
-            'blocks' => $blocks,
-            'template' => $validated['template'],
-            'style_settings' => $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
-            'segment_ids' => ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
-        ]);
-
-        // An operator approved the newsletter they read: a change to what it says or who it goes
-        // to is not that one. A save that changed neither (the design, a re-save) keeps it.
-        if ($before !== null && $before !== $approvedAs($newsletter->fresh())) {
-            $newsletter->approved_at = null;
-        }
-
-        // Derive event_ids from blocks
-        $newsletter->event_ids = $service->deriveEventIds($newsletter);
-        $newsletter->save();
+        // Keeps the events it lists, and an approval only while what was approved stands.
+        app(SaveNewsletter::class)->handle(new SaveNewsletterInput(
+            newsletter: $newsletter,
+            role: $role,
+            authorUserId: auth()->id(),
+            subject: $validated['subject'],
+            blocks: $blocks,
+            template: $validated['template'],
+            styleSettings: $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
+            segmentIds: ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
+            listsEvents: true,
+            resetsApprovalOnChange: true,
+        ));
 
         if ($request->header('X-Save-Before-Action')) {
             return response()->json(['saved' => true]);

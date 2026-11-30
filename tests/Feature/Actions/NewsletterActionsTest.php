@@ -8,8 +8,10 @@ use App\Actions\Newsletters\CancelNewsletterScheduleOutcome;
 use App\Actions\Newsletters\CloneNewsletter;
 use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Actions\Newsletters\NewsletterRefused;
+use App\Actions\Newsletters\SaveNewsletter;
 use App\Actions\Newsletters\SaveNewsletterAsTemplate;
 use App\Actions\Newsletters\SaveNewsletterAsTemplateInput;
+use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\Role;
@@ -99,6 +101,44 @@ class NewsletterActionsTest extends TestCase
         app(CancelNewsletterSchedule::class)->handle(new CancelNewsletterScheduleInput($kept, clearRepeat: false));
         $this->assertSame('draft', $kept->fresh()->status);
         $this->assertEquals($repeat, $kept->fresh()->repeat);
+    }
+
+    private function saveInput(?Newsletter $newsletter, ?Role $role, string $subject, array $blocks, bool $doorRules): SaveNewsletterInput
+    {
+        return new SaveNewsletterInput(
+            newsletter: $newsletter, role: $role, authorUserId: $this->owner->id, subject: $subject, blocks: $blocks,
+            template: 'modern', styleSettings: Newsletter::defaultStyleSettings(), segmentIds: null,
+            listsEvents: $doorRules, resetsApprovalOnChange: $doorRules,
+        );
+    }
+
+    public function test_a_save_lists_its_events_only_when_asked(): void
+    {
+        $event = $this->createEvent($this->role, ['creator_role_id' => $this->role->id]);
+        $blocks = [['id' => 'e1', 'type' => 'events', 'data' => ['useAllEvents' => false, 'eventIds' => [$event->id]]]];
+
+        $schedules = app(SaveNewsletter::class)->handle($this->saveInput(null, $this->role, 'Ours', $blocks, true));
+        $platform = app(SaveNewsletter::class)->handle($this->saveInput(null, null, 'Everyone', $blocks, false));
+
+        $this->assertSame([$event->id, 'schedule', 'draft'], [$schedules->fresh()->event_ids[0], $schedules->type, $schedules->status]);
+        $this->assertSame([null, 'admin', null], [$platform->fresh()->event_ids, $platform->type, $platform->role_id]);
+    }
+
+    public function test_an_approval_survives_a_save_only_while_what_was_approved_stands_and_only_when_asked(): void
+    {
+        $blocks = [['id' => 'b1', 'type' => 'text', 'data' => ['content' => 'Hi']]];
+        $approved = $this->newsletter(['status' => 'draft', 'subject' => 'Approved', 'blocks' => $blocks, 'approved_at' => now()]);
+
+        app(SaveNewsletter::class)->handle($this->saveInput($approved, $this->role, 'Approved', $blocks, true));
+        $this->assertNotNull($approved->fresh()->approved_at);
+
+        app(SaveNewsletter::class)->handle($this->saveInput($approved->fresh(), $this->role, 'Changed', $blocks, true));
+        $this->assertNull($approved->fresh()->approved_at);
+
+        $kept = $this->newsletter(['status' => 'draft', 'subject' => 'Kept', 'blocks' => $blocks, 'approved_at' => now()]);
+        app(SaveNewsletter::class)->handle($this->saveInput($kept, $this->role, 'Changed', $blocks, false));
+        $this->assertNotNull($kept->fresh()->approved_at);
+        $this->assertSame('Changed', $kept->fresh()->subject);
     }
 
     public function test_a_template_takes_the_design_and_leaves_the_preview_text(): void

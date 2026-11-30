@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Newsletters\SaveNewsletter;
+use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Actions\Newsletters\CloneNewsletter;
 use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Models\Newsletter;
@@ -100,17 +102,19 @@ class AdminNewsletterController extends Controller
 
         $blocks = $this->parseBlocks($request, ['offer']);
 
-        $newsletter = Newsletter::create([
-            'role_id' => null,
-            'user_id' => auth()->id(),
-            'type' => 'admin',
-            'subject' => $validated['subject'],
-            'blocks' => $blocks,
-            'template' => $validated['template'],
-            'style_settings' => $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
-            'segment_ids' => ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
-            'status' => 'draft',
-        ]);
+        // A platform newsletter lists no events and has no review (SaveNewsletterInput says why).
+        $newsletter = app(SaveNewsletter::class)->handle(new SaveNewsletterInput(
+            newsletter: null,
+            role: null,
+            authorUserId: auth()->id(),
+            subject: $validated['subject'],
+            blocks: $blocks,
+            template: $validated['template'],
+            styleSettings: $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
+            segmentIds: ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
+            listsEvents: false,
+            resetsApprovalOnChange: false,
+        ));
 
         // The builder saves without leaving the page (NewsletterController::store()).
         if ($request->header('X-Save-Before-Action')) {
@@ -165,13 +169,18 @@ class AdminNewsletterController extends Controller
 
         $blocks = $this->parseBlocks($request, ['offer']);
 
-        $newsletter->update([
-            'subject' => $validated['subject'],
-            'blocks' => $blocks,
-            'template' => $validated['template'],
-            'style_settings' => $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
-            'segment_ids' => ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
-        ]);
+        app(SaveNewsletter::class)->handle(new SaveNewsletterInput(
+            newsletter: $newsletter,
+            role: null,
+            authorUserId: auth()->id(),
+            subject: $validated['subject'],
+            blocks: $blocks,
+            template: $validated['template'],
+            styleSettings: $this->sanitizeStyleSettings($validated['style_settings'] ?? null),
+            segmentIds: ! empty($validated['segment_ids']) ? array_map('intval', $validated['segment_ids']) : null,
+            listsEvents: false,
+            resetsApprovalOnChange: false,
+        ));
 
         if ($request->header('X-Save-Before-Action')) {
             return response()->json(['saved' => true]);
