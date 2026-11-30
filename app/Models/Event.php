@@ -7,11 +7,11 @@ use App\Jobs\GenerateEventImageVariants;
 use App\Jobs\SyncEventToCalDAV;
 use App\Jobs\SyncEventToGoogleCalendar;
 use App\Jobs\SyncEventToMicrosoftCalendar;
-use App\Jobs\TranslateEventSoon;
 use App\Observers\EventObserver;
 use App\Queries\Events\EventStock;
 use App\Services\EventLifecycleService;
 use App\Services\Events\Api\EventApiData;
+use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\Ticketing\EventSelling;
@@ -2512,27 +2512,14 @@ class Event extends Model
      * Memoized: the resolver below asks for these once per field per event, and both walk the
      * `venue` accessor and the `roles` collection.
      */
-    protected ?string $languageCodeCache = null;
+    public ?string $languageCodeCache = null;
 
-    protected ?string $translationLanguageCodeCache = null;
+    public ?string $translationLanguageCodeCache = null;
 
+    /** See App\Services\Events\EventTranslations::getLanguageCode(). */
     public function getLanguageCode()
     {
-        if ($this->languageCodeCache !== null) {
-            return $this->languageCodeCache;
-        }
-
-        if ($this->venue && $this->venue->language_code) {
-            return $this->languageCodeCache = $this->venue->language_code;
-        }
-
-        foreach ($this->roles as $role) {
-            if ($role->isTalent() && $role->language_code) {
-                return $this->languageCodeCache = $role->language_code;
-            }
-        }
-
-        return $this->languageCodeCache = $this->languageCreator()?->language_code ?: 'en';
+        return (new EventTranslations($this))->getLanguageCode();
     }
 
     /**
@@ -2545,7 +2532,7 @@ class Event extends Model
      * creatorRole, never with a query of its own: a list of events calling this would pay one per
      * row. creator_role_id is read from the attributes, so a narrowed select without it is 'en'.
      */
-    protected function languageCreator(): ?Role
+    public function languageCreator(): ?Role
     {
         $creatorId = (int) ($this->attributes['creator_role_id'] ?? 0);
         if (! $creatorId) {
@@ -2560,40 +2547,16 @@ class Event extends Model
         return $creator;
     }
 
-    /**
-     * The TARGET language this event's content is translated INTO (stored in the `_en` columns),
-     * mirroring getLanguageCode()'s source resolution: the venue drives it when set, otherwise the
-     * first talent role, otherwise the schedule that created it (languageCreator()). Defaults to
-     * 'en', which reproduces the original English-only behavior.
-     */
+    /** See App\Services\Events\EventTranslations::getTranslationLanguageCode(). */
     public function getTranslationLanguageCode()
     {
-        if ($this->translationLanguageCodeCache !== null) {
-            return $this->translationLanguageCodeCache;
-        }
-
-        if ($this->venue && $this->venue->translation_language_code) {
-            return $this->translationLanguageCodeCache = $this->venue->translation_language_code;
-        }
-
-        foreach ($this->roles as $role) {
-            if ($role->isTalent() && $role->translation_language_code) {
-                return $this->translationLanguageCodeCache = $role->translation_language_code;
-            }
-        }
-
-        // The schedule that wrote it, as getLanguageCode() falls back to it.
-        return $this->translationLanguageCodeCache = $this->languageCreator()?->translation_language_code ?: 'en';
+        return (new EventTranslations($this))->getTranslationLanguageCode();
     }
 
-    /**
-     * Whether a save's untranslated text is translated a minute or so later (TranslateEventSoon)
-     * rather than on the next fifteen-minute run: a provider key is set and the queue is a real one.
-     */
+    /** See App\Services\Events\EventTranslations::translatesSoon(). */
     public static function translatesSoon(): bool
     {
-        return (config('services.google.gemini_key') || config('services.openai.api_key'))
-            && config('queue.default') !== 'sync';
+        return EventTranslations::translatesSoon();
     }
 
     /**
@@ -2603,30 +2566,16 @@ class Event extends Model
      */
     public const HAND_TRANSLATABLE_FIELDS = ['name', 'short_description', 'description'];
 
-    /**
-     * Whether a person corrected this field's translation by hand. app:translate never writes such
-     * a field, a change of the original keeps it (marked by translationIsStale()), and anything
-     * that refreshes translations in bulk must skip it too.
-     */
+    /** See App\Services\Events\EventTranslations::translationIsManual(). */
     public function translationIsManual(string $field): bool
     {
-        return isset($this->translationOverrides()[$field]);
+        return (new EventTranslations($this))->translationIsManual($field);
     }
 
-    /**
-     * A correction made against an original that has changed since: kept and still shown, and the
-     * event form says the original changed so its owner can look again.
-     */
+    /** See App\Services\Events\EventTranslations::translationIsStale(). */
     public function translationIsStale(string $field): bool
     {
-        $entry = $this->translationOverrides()[$field] ?? null;
-
-        // Not stamped yet: made in this save, and stamped from the original as it is written.
-        if (! $entry || ($entry['source'] ?? null) === null) {
-            return false;
-        }
-
-        return ! hash_equals($entry['source'], self::translationSourceHash($this->{$field}));
+        return (new EventTranslations($this))->translationIsStale($field);
     }
 
     /**
@@ -2670,151 +2619,52 @@ class Event extends Model
         return $overrides;
     }
 
-    /**
-     * Corrections written in a language the event no longer translates into (it moved to a venue,
-     * or onto a schedule, with another target) are forgotten and their fields given back to
-     * app:translate. Called by SaveEvent once the event's schedules are settled. A
-     * query-builder write, so no saving hook re-derives anything from a half-loaded model.
-     */
+    /** See App\Services\Events\EventTranslations::dropCorrectionsInAnotherLanguage(). */
     public function dropCorrectionsInAnotherLanguage(): void
     {
-        $overrides = $this->translationOverrides();
-        if (! $overrides) {
-            return;
-        }
-
-        $this->unsetRelation('roles');
-        $this->unsetRelation('venue');
-        $this->languageCodeCache = null;
-        $this->translationLanguageCodeCache = null;
-        $target = $this->getTranslationLanguageCode();
-
-        $update = [];
-        $stamped = false;
-        foreach ($overrides as $field => $entry) {
-            if ($entry['lang'] === null) {
-                // A new event's correction, saved before it had schedules: it is in this language.
-                $overrides[$field]['lang'] = $target;
-                $stamped = true;
-            } elseif ($entry['lang'] !== $target) {
-                unset($overrides[$field]);
-                $update[$field.'_en'] = null;
-                if ($field === 'description') {
-                    $update['description_html_en'] = null;
-                }
-            }
-        }
-
-        if (! $update && ! $stamped) {
-            return;
-        }
-
-        $update['translation_overrides'] = $overrides ? json_encode($overrides) : null;
-        if (count($update) > 1) {
-            $update['translation_attempts'] = 0;
-        }
-        static::query()->whereKey($this->getKey())->update($update);
-        $this->forceFill(array_merge($update, ['translation_overrides' => $overrides ?: null]));
-        $this->syncOriginal();
+        (new EventTranslations($this))->dropCorrectionsInAnotherLanguage();
     }
 
-    /** What a correction is dated against: the original, with line endings and edges evened out. */
+    /** See App\Services\Events\EventTranslations::translationSourceHash(). */
     public static function translationSourceHash(?string $text): string
     {
-        return sha1(trim(str_replace(["\r\n", "\r"], "\n", (string) $text)));
+        return EventTranslations::translationSourceHash($text);
     }
 
-    /**
-     * Record that $field's translation is a person's. $basis is the hash of the original it was
-     * made against when that is not the original being saved (a copy of an event carries its
-     * source's); null stamps the original as this save writes it.
-     */
+    /** See App\Services\Events\EventTranslations::markTranslationManual(). */
     public function markTranslationManual(string $field, ?string $basis = null, ?string $lang = null): void
     {
-        $overrides = $this->translationOverrides();
-        $overrides[$field] = [
-            'source' => $basis !== null && preg_match('/^[0-9a-f]{40}$/', $basis) ? $basis : null,
-            'at' => now()->toIso8601String(),
-            // Stamped once the save has settled the event's schedules, which decide its target
-            // (dropCorrectionsInAnotherLanguage()), when not given.
-            'lang' => $lang,
-        ];
-        $this->translation_overrides = $overrides;
+        (new EventTranslations($this))->markTranslationManual($field, $basis, $lang);
     }
 
-    /** "Keep mine": the correction still fits the changed original, so it is dated against it now. */
+    /** See App\Services\Events\EventTranslations::keepTranslationOverride(). */
     public function keepTranslationOverride(string $field): void
     {
-        $overrides = $this->translationOverrides();
-        if (! isset($overrides[$field])) {
-            return;
-        }
-        $overrides[$field]['source'] = null;
-        $this->translation_overrides = $overrides;
+        (new EventTranslations($this))->keepTranslationOverride($field);
     }
 
-    /** Forget that $field was corrected, leaving its translation as it is. */
+    /** See App\Services\Events\EventTranslations::forgetTranslationOverride(). */
     public function forgetTranslationOverride(string $field): void
     {
-        $overrides = $this->translationOverrides();
-        unset($overrides[$field]);
-        $this->translation_overrides = $overrides ?: null;
+        (new EventTranslations($this))->forgetTranslationOverride($field);
     }
 
-    /** Back to the automatic translation: the correction goes and app:translate takes the field up again. */
+    /** See App\Services\Events\EventTranslations::useAutomaticTranslation(). */
     public function useAutomaticTranslation(string $field): void
     {
-        $this->forgetTranslationOverride($field);
-        $this->{$field.'_en'} = null;
-        if ($field === 'description') {
-            $this->description_html_en = null;
-        }
-        $this->translation_attempts = 0;
+        (new EventTranslations($this))->useAutomaticTranslation($field);
     }
 
-    /**
-     * Saving hook: a corrected translation that something other than the correction itself wrote
-     * to (an import or a feed filling name_en on an event it updates) is put back as it was.
-     */
+    /** See App\Services\Events\EventTranslations::holdHandTranslations(). */
     public function holdHandTranslations(): void
     {
-        if (! $this->exists || ! $this->isDirty(array_map(fn ($field) => $field.'_en', self::HAND_TRANSLATABLE_FIELDS))) {
-            return;
-        }
-
-        $overrides = $this->translationOverrides();
-        $before = $this->getOriginal('translation_overrides');
-        $before = is_array($before) ? $before : [];
-
-        foreach ($overrides as $field => $entry) {
-            // The entry changed in this save: this IS the correction (or Keep), so it stands.
-            if (! isset($before[$field]) || ($before[$field]['at'] ?? null) !== $entry['at'] || ($before[$field]['source'] ?? null) !== $entry['source']) {
-                continue;
-            }
-            if ($this->isDirty($field.'_en')) {
-                $this->{$field.'_en'} = $this->getOriginal($field.'_en');
-            }
-        }
+        (new EventTranslations($this))->holdHandTranslations();
     }
 
-    /**
-     * Saving hook, when $field's original changed: whether its translation stays. A correction
-     * does, and is marked as made against an older original; with the original emptied there is
-     * nothing left to translate, and the correction goes with it.
-     */
+    /** See App\Services\Events\EventTranslations::keepsHandTranslation(). */
     public function keepsHandTranslation(string $field): bool
     {
-        if (! $this->translationIsManual($field)) {
-            return false;
-        }
-
-        if (trim((string) $this->{$field}) === '') {
-            $this->forgetTranslationOverride($field);
-
-            return false;
-        }
-
-        return true;
+        return (new EventTranslations($this))->keepsHandTranslation($field);
     }
 
     /** Saving hook: date each correction made in this save against the original as it is written. */
