@@ -8,6 +8,7 @@ use App\Actions\Schedules\UpdateSchedule\FillSchedule;
 use App\Actions\Schedules\UpdateSchedule\NormaliseEventCategories;
 use App\Actions\Schedules\UpdateSchedule\ProvisionCustomDomain;
 use App\Actions\Schedules\UpdateSchedule\RecordEventCategoryChanges;
+use App\Actions\Schedules\UpdateSchedule\RenameSchedule;
 use App\Actions\Schedules\UpdateSchedule\SaveCalendarSync;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomFields;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
@@ -71,6 +72,7 @@ final class UpdateSchedule
         private readonly FillSchedule $fill,
         private readonly SaveLinks $links,
         private readonly SaveLogoWallOrder $logoWall,
+        private readonly RenameSchedule $rename,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -126,26 +128,10 @@ final class UpdateSchedule
         // The calendar syncs, from what was read before fill() (SaveCalendarSync).
         $this->calendarSync->handle($input, $role, $calendar);
 
-        // Only a CHANGE is cleaned, and the outer guard is load-bearing now that cleanSubdomain()
-        // applies its reserved list on selfhost too. new_subdomain is rendered on every settings
-        // page and posted on every save, so running the list over an ALREADY-STORED reserved value
-        // would replace it with a random string - silently renaming a live schedule on a save that
-        // never touched the field, breaking every link to it. Grandfathering the stored value is
-        // the same call the custom_domain rule in RoleUpdateRequest makes, for the same reason.
-        //
-        // Compared with the STORED name, not the URL's: the lookup above matches case-blind, so a
-        // /Demo-Night/update path would otherwise send an untouched demo-night through
-        // cleanSubdomain(), which now rewrites the demo- prefix, and rename the schedule.
+        // Read before the rename, for the custom domain's cache after the save.
         $storedSubdomain = $role->getOriginal('subdomain');
-
-        if ($input->newSubdomain !== null && $input->newSubdomain !== $storedSubdomain) {
-            $newSubdomain = Role::cleanSubdomain($input->newSubdomain);
-            if ($newSubdomain != $storedSubdomain) {
-                if (Role::subdomain($newSubdomain)->first()) {
-                    return $this->refused(['new_subdomain' => __('messages.subdomain_taken')]);
-                }
-                $role->subdomain = $newSubdomain;
-            }
+        if ($errors = $this->rename->handle($input, $role)) {
+            return $this->refused($errors);
         }
 
         // "Custom" is an empty select with two colours beside it. A save that sent none of the
