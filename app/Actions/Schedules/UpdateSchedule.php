@@ -5,6 +5,7 @@ namespace App\Actions\Schedules;
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
+use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
@@ -55,6 +56,7 @@ final class UpdateSchedule
         private readonly SaveGlossary $glossary,
         private readonly SaveTicketPresets $ticketPresets,
         private readonly SaveGuestPageSettings $guestPageSettings,
+        private readonly SaveNotificationSettings $notifications,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -326,19 +328,8 @@ final class UpdateSchedule
 
         $this->normaliseEventCategories($input, $role, $eventCategoriesSubmitted, $oldEventCategories);
 
-        // The shared notification address. Not fillable, so fill() above never touches it: a
-        // confirmation can only come from the mailbox's own link. Only the toggles the form posted
-        // are written, like the personal ones below, so a greyed-out toggle keeps its value.
-        $notificationEmailChanged = false;
-        if (! $input->demoMode && $input->notificationEmailSent) {
-            $notificationEmailChanged = $role->setNotificationEmail($input->notificationEmail);
-
-            $notificationEmailSettings = $role->notificationEmailSettings();
-            foreach ($input->notificationEmailToggles as $notificationType => $on) {
-                $notificationEmailSettings[$notificationType] = $on;
-            }
-            $role->notification_email_settings = $notificationEmailSettings;
-        }
+        // The shared notification address and its toggles, onto the schedule before its save.
+        $notificationEmailChanged = $this->notifications->fillSharedAddress($input, $role);
 
         $role->save();
 
@@ -362,33 +353,14 @@ final class UpdateSchedule
         // The ticket presets (SaveTicketPresets), before the image checks below can return early.
         $this->ticketPresets->handle($input, $role);
 
-        // A new shared notification address gets its confirmation straight after the save that
-        // stored it, before the image checks below can return early: an address saved with no
-        // email on its way would sit "waiting for confirmation" for nothing. The result is
-        // flashed at the end, in place of the success toast.
-        $notificationEmailResult = ($notificationEmailChanged && $role->notification_email)
-            ? app(NotificationEmailService::class)->sendVerification($role, $input->user)
-            : null;
+        // A new shared address is sent its confirmation now, before the image checks below can
+        // return early; the result is flashed at the end, in place of the success toast.
+        $notificationEmailResult = $this->notifications->confirmSharedAddress($input, $role, $notificationEmailChanged);
 
         $this->recordEventCategoryChanges($role, $eventCategoriesSubmitted, $oldEventCategories);
 
-        // Save notification preferences for the current user.
-        //
-        // Only the keys the request carries. A greyed-out toggle posts nothing at all (<x-toggle>
-        // disables its hidden "0" along with the checkbox), so writing all six keys stored every
-        // greyed-out preference as OFF on each save, including installment_due, which defaults ON.
-        // A key the form did not post keeps its stored value, or stays absent so its default holds.
-        $notificationPivot = $role->users()->where('user_id', $input->user->id)->first()?->pivot;
-        $notificationSettings = json_decode($notificationPivot?->notification_settings ?? '{}', true);
-        if (! is_array($notificationSettings)) {
-            $notificationSettings = [];
-        }
-        foreach ($input->notificationToggles as $notificationKey => $on) {
-            $notificationSettings[$notificationKey] = $on;
-        }
-        $role->users()->updateExistingPivot($input->user->id, [
-            'notification_settings' => json_encode((object) $notificationSettings),
-        ]);
+        // The member's own notification toggles, on their own row.
+        $this->notifications->saveMembersOwn($input, $role);
 
         $this->provisionCustomDomain($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
 
