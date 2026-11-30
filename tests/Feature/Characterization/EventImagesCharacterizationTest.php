@@ -49,6 +49,18 @@ class EventImagesCharacterizationTest extends TestCase
         $this->assertSame($venue->getProfileImageUrl(null), $event->getImageUrl());
     }
 
+    public function test_a_card_with_no_picture_carries_nulls(): void
+    {
+        $event = new Event;
+        $event->setRelation('roles', collect());
+
+        $this->assertSame([
+            'image_url' => null, 'image_thumb_url' => null, 'image_srcset' => null, 'flyer_url' => null,
+            'flyer_thumb_url' => null, 'flyer_srcset' => null, 'flyer_width' => null, 'flyer_height' => null,
+            'venue_profile_image' => null, 'venue_header_image' => null,
+        ], $event->cardImageFields());
+    }
+
     private function schedule(string $type, ?string $photo, array $attributes = []): Role
     {
         $role = new Role;
