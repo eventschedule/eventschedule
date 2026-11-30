@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Events\SaveEventInput;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
+use App\Models\Role;
 use App\Utils\MoneyUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -78,5 +80,15 @@ class EventCreateRequest extends FormRequest
     public function attributes(): array
     {
         return $this->eventCustomFieldAttributes();
+    }
+
+    /**
+     * The save this form asks for: a new event on the schedule in the address, following the new
+     * schedules it names, times read in the zone that schedule captures them in. Every part is
+     * taken from this request (App\Actions\Events\SaveEvent builds each from it).
+     */
+    public function toInput(Role $role): SaveEventInput
+    {
+        return new SaveEventInput($role, $this, null, true, $role->captureTimezone());
     }
 }

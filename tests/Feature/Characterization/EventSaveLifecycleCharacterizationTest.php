@@ -3,11 +3,13 @@
 namespace Tests\Feature\Characterization;
 
 use App\Jobs\NotifyEventChange;
+use App\Models\EventInterest;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -107,6 +109,32 @@ class EventSaveLifecycleCharacterizationTest extends TestCase
 
         $this->assertDatabaseHas('events', ['id' => $event->id, 'ical_sequence' => 1]);
         Queue::assertPushed(NotifyEventChange::class);
+    }
+
+    public function test_a_notice_that_reaches_the_interest_list_says_people_not_attendees(): void
+    {
+        Queue::fake();
+
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['email_settings' => [
+            'host' => 'smtp.test', 'username' => 'u', 'password' => 'p',
+            'port' => 587, 'from_address' => 'sched@gmail.com', 'from_name' => 'Sched',
+        ]]);
+        $event = $this->createEvent($role, ['starts_at' => '2026-08-16 00:00:00', 'timezone' => 'America/New_York', 'creator_role_id' => $role->id]);
+        // Somebody who left an address on the public page: not an attendee, so the toast counts people.
+        EventInterest::create([
+            'event_id' => $event->id, 'event_date' => '', 'email' => 'fan@gmail.com',
+            'confirmed_at' => now(), 'token' => Str::random(40),
+        ]);
+
+        $response = $this->putUpdateEvent($owner, $role, $event, [
+            'starts_at' => '2026-08-20 21:00:00',
+            'notify_attendees' => '1',
+            'notify_message' => 'Moved to Thursday!',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('message', trans_choice('messages.people_notified', 1, ['count' => 1]));
     }
 
     public function test_material_change_without_notify_still_bumps_sequence_but_sends_nothing(): void

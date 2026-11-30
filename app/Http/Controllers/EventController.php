@@ -6,6 +6,7 @@ use App\Actions\Events\DeleteEvent;
 use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
+use App\Actions\Events\SaveEvent;
 use App\Exceptions\ContentModerationException;
 use App\Http\Requests\EventCreateRequest;
 use App\Http\Requests\EventUpdateRequest;
@@ -368,13 +369,14 @@ class EventController extends Controller
     /**
      * After the event form saved: link this schedule's booking details (the Participants tab) to
      * the participants the save attached. A booking picked in the picker goes to whatever its row
-     * became (EventRepo::memberKeyMap()); a participant new to the event that nobody runs takes
+     * became (SaveEventOutcome::$memberKeyMap); a participant new to the event that nobody runs takes
      * the one unlinked booking of its name. Here and never inside saveEvent(), which also serves
      * guest submissions, feeds, imports and the API. Never in the way of the save itself.
      *
      * @param  int[]  $talentBefore
+     * @param  array<string, int>  $memberKeyMap
      */
-    private function linkParticipantBookings(Role $role, Event $event, array $talentBefore): void
+    private function linkParticipantBookings(Role $role, Event $event, array $talentBefore, array $memberKeyMap): void
     {
         try {
             if (! request()->user()?->isEditor($role->subdomain)) {
@@ -383,7 +385,7 @@ class EventController extends Controller
 
             // A picked booking whose row became a participant this schedule already has booking
             // details about stays where it was; say so, or the second copy looks lost.
-            $kept = ParticipantBookings::linkPicked($role, $this->eventRepo->memberKeyMap());
+            $kept = ParticipantBookings::linkPicked($role, $memberKeyMap);
             if ($kept !== []) {
                 session()->flash('warning', __('messages.participant_booking_kept_unlinked', ['name' => implode(', ', array_unique($kept))]));
             }
@@ -963,7 +965,7 @@ class EventController extends Controller
         }
     }
 
-    public function update(EventUpdateRequest $request, $subdomain, $hash)
+    public function update(EventUpdateRequest $request, SaveEvent $saveEvent, $subdomain, $hash)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -1000,9 +1002,9 @@ class EventController extends Controller
         // Who was on the event before this save, so the Participants tab can tell who is new.
         $talentBefore = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
 
-        $this->eventRepo->saveEvent($role, $request, $event, true, $role->captureTimezone());
+        $saved = $saveEvent->handle($request->toInput($role, $event));
 
-        $this->linkParticipantBookings($role, $event, $talentBefore);
+        $this->linkParticipantBookings($role, $event, $talentBefore, $saved->memberKeyMap);
 
         $gallery = $this->syncGallery($request, $role, $event);
 
@@ -1103,8 +1105,8 @@ class EventController extends Controller
         // address on the public page is not an attendee, so a count including them uses the neutral
         // string - otherwise an event with an interest list and no sales reported "saved without
         // notifying" while the mail went out.
-        $notified = $this->eventRepo->lastNotifiedCount;
-        $interested = $this->eventRepo->lastNotifiedInterestCount ?? 0;
+        $notified = $saved->notifiedCount;
+        $interested = $saved->notifiedInterestCount ?? 0;
 
         $message = $notified
             ? ($interested > 0
@@ -1118,7 +1120,7 @@ class EventController extends Controller
 
         // Only a save that went through whole: the layout toasts one message, and a refused flyer
         // or gallery is said on the schedule page below.
-        if (! $this->eventRepo->aiImageRejected && ! GalleryUtils::errorMessage($gallery)
+        if (! $saved->aiImageRejected && ! GalleryUtils::errorMessage($gallery)
             && ($checkout = $this->subscribeAfterSave($request, $event))) {
             return $checkout->with('message', $message);
         }
@@ -1127,8 +1129,8 @@ class EventController extends Controller
         $this->flashGalleryPublished($redirect, $gallery, $event, $subdomain);
 
         // Instead of the success toast, which the layout would show in its place: the event saved,
-        // and the flyer did not (EventRepo::$aiImageRejected).
-        if ($this->eventRepo->aiImageRejected) {
+        // and the flyer did not (SaveEventOutcome::$aiImageRejected).
+        if ($saved->aiImageRejected) {
             return $redirect->with('error', __('messages.ai_image_not_applied'));
         }
 
@@ -1624,7 +1626,7 @@ class EventController extends Controller
         }
     }
 
-    public function store(EventCreateRequest $request, $subdomain)
+    public function store(EventCreateRequest $request, SaveEvent $saveEvent, $subdomain)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -1641,9 +1643,9 @@ class EventController extends Controller
 
         $this->refuseUnsavablePreset($request, $role);
 
-        $event = $this->eventRepo->saveEvent($role, $request, null, true, $role->captureTimezone());
+        $event = ($saved = $saveEvent->handle($request->toInput($role)))->event;
 
-        $this->linkParticipantBookings($role, $event, []);
+        $this->linkParticipantBookings($role, $event, [], $saved->memberKeyMap);
 
         $gallery = $this->syncGallery($request, $role, $event);
 
@@ -1735,7 +1737,7 @@ class EventController extends Controller
         // The layout toasts a single error string, so a save that refused both says both in it; it
         // used to return on the flyer and never mention the agenda.
         $refused = array_filter([
-            $this->eventRepo->aiImageRejected ? __('messages.ai_image_not_applied') : null,
+            $saved->aiImageRejected ? __('messages.ai_image_not_applied') : null,
             $agendaImageRejected ? __('messages.agenda_image_not_applied') : null,
         ]);
 

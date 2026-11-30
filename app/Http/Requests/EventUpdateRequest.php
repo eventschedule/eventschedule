@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Events\SaveEventInput;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
 use App\Models\Event;
+use App\Models\Role;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\FormRequest;
@@ -170,5 +172,15 @@ class EventUpdateRequest extends FormRequest
     public function attributes(): array
     {
         return $this->eventCustomFieldAttributes();
+    }
+
+    /**
+     * The save this form asks for: $event, saved through the schedule in the address, following
+     * the new schedules it names, times read in the zone that schedule captures them in. Every part
+     * is taken from this request (App\Actions\Events\SaveEvent builds each from it).
+     */
+    public function toInput(Role $role, Event $event): SaveEventInput
+    {
+        return new SaveEventInput($role, $this, $event, true, $role->captureTimezone());
     }
 }

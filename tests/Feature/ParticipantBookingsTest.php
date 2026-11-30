@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -29,6 +30,7 @@ class ParticipantBookingsTest extends TestCase
 {
     use CreatesScheduleData;
     use RefreshDatabase;
+    use SavesEventsOverHttp;
 
     protected function setUp(): void
     {
@@ -251,6 +253,45 @@ class ParticipantBookingsTest extends TestCase
 
         $this->assertSame($newAct->id, $mine->fresh()->participant_id);
         $this->assertNull($theirs->fresh()->participant_id);
+    }
+
+    /** Two bookings of one name, so linking by name links neither: only the pick can. */
+    private function pickedTwin(Role $venue): ParticipantBooking
+    {
+        ParticipantBookings::createByName($venue, 'Twin Act');
+
+        return ParticipantBookings::createByName($venue, 'Twin Act');
+    }
+
+    public function test_a_booking_picked_on_the_new_event_form_links_to_the_participant_the_save_made(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $picked = $this->pickedTwin($venue);
+
+        $this->postCreateEvent($owner, $venue, [
+            'members' => [ParticipantBookings::PICKER_KEY_PREFIX.UrlUtils::encodeId($picked->id) => ['name' => 'Twin Act']],
+            'members_submitted' => '1',
+        ])->assertRedirect();
+
+        $act = Role::where('type', 'talent')->where('name', 'Twin Act')->sole();
+        $this->assertSame($act->id, $picked->fresh()->participant_id);
+    }
+
+    public function test_a_booking_picked_on_the_edit_form_links_to_the_participant_the_save_made(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $event = $this->createEvent($venue, ['creator_role_id' => $venue->id]);
+        $picked = $this->pickedTwin($venue);
+
+        $this->putUpdateEvent($owner, $venue, $event, [
+            'members' => [ParticipantBookings::PICKER_KEY_PREFIX.UrlUtils::encodeId($picked->id) => ['name' => 'Twin Act']],
+            'members_submitted' => '1',
+        ])->assertRedirect();
+
+        $act = Role::where('type', 'talent')->where('name', 'Twin Act')->sole();
+        $this->assertSame($act->id, $picked->fresh()->participant_id);
     }
 
     public function test_the_picker_entries_carry_no_notes_or_contacts(): void

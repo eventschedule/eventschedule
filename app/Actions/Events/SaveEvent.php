@@ -302,7 +302,7 @@ final class SaveEvent
      * caller grants explicitly, and it defaults to false, because there is nothing about the
      * request itself that can tell the two cases apart safely - see the gate below.
      */
-    public function handle(SaveEventInput $input)
+    public function handle(SaveEventInput $input): SaveEventOutcome
     {
         [$currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer]
             = [$input->schedule, $input->request, $input->event, $input->followNewRoles, $input->timezoneOverride, $input->allowExistingVenueClaim, $input->importSource, $input->importBatch, $input->externalId, $input->flyer];
@@ -580,7 +580,7 @@ final class SaveEvent
 
         $this->afterSave($request, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
 
-        return $event;
+        return new SaveEventOutcome($event, $this->lastNotifiedCount, $this->lastNotifiedInterestCount, $this->aiImageRejected, $this->memberKeyMap());
     }
 
     private function applyOrderCustomFields($request, $currentRole, Event $event): void
