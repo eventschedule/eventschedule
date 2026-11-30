@@ -94,6 +94,19 @@ class SeatingTest extends DuskTestCase
     }
 
     /**
+     * A real click on a seat, then the seat's own answer. toggle() sets aria-pressed the moment it
+     * runs, before the hold goes out, so this proves the click arrived without waiting on the
+     * server; a fixed pause after the click proved nothing and raced the next one.
+     */
+    private function pressSeat(Browser $browser, int $seatId, bool $selected = true): void
+    {
+        $seat = '#seat-1-'.$seatId;
+
+        $browser->scrollIntoView($seat)->click($seat);
+        $browser->waitUntil('document.querySelector('.json_encode($seat).').getAttribute("aria-pressed") === "'.($selected ? 'true' : 'false').'"', 10);
+    }
+
+    /**
      * Turn the trait's plain ticketed event into an allocated one.
      *
      * The band on the ticket is what makes it allocated - without it the form renders the ordinary
@@ -162,14 +175,16 @@ class SeatingTest extends DuskTestCase
             $browser->script('document.querySelector(\'button[data-preset="theatre"]\').click();');
 
             // The preset only touches client state, so the toolbar must say so before saving.
-            $browser->waitFor('#seating-dirty', 15)
-                ->pause(500);
+            $browser->waitFor('#seating-dirty', 15);
 
             // Naming happens HERE now, not on the tab: New plan creates an "Untitled plan" and
             // the designer's toolbar box is where it gets its real name.
             $browser->assertPresent('#seating-plan-name')
-                ->type('#seating-plan-name', 'Main House')
-                ->pause(300);
+                ->type('#seating-plan-name', 'Main House');
+
+            // Save posts whatever the box holds when it is pressed, so wait for the box to hold the
+            // name. A fixed pause here let Save go with the keystrokes still on their way.
+            $browser->waitUntil('document.getElementById("seating-plan-name").value === "Main House"', 10);
 
             $browser->script('document.querySelector(\'#seating-save\').click();');
 
@@ -304,9 +319,7 @@ class SeatingTest extends DuskTestCase
             $this->assertCount(2, $seats, 'the occurrence map was never materialized');
 
             foreach ($seats as $seatId) {
-                $browser->scrollIntoView('#seat-1-'.$seatId)
-                    ->click('#seat-1-'.$seatId)
-                    ->pause(700);
+                $this->pressSeat($browser, $seatId);
             }
 
             // The hold is a POST, and the hidden inputs are what the checkout will claim. waitFor()
@@ -371,18 +384,18 @@ class SeatingTest extends DuskTestCase
 
             // Five of six: the sixth is left on its own.
             foreach ($rowA->take(5) as $seatId) {
-                $browser->scrollIntoView('#seat-1-'.$seatId)->click('#seat-1-'.$seatId)->pause(700);
+                $this->pressSeat($browser, $seatId);
             }
 
             $browser->waitFor('#seatpick-warning', 15);
             $this->assertCount(1, $browser->elements('#seatpick-warning'), 'the notice must not double up');
 
             // Taking the sixth as well strands nobody, so the warning clears.
-            $browser->scrollIntoView('#seat-1-'.$rowA[5])->click('#seat-1-'.$rowA[5])->pause(700);
+            $this->pressSeat($browser, $rowA[5]);
             $browser->waitUntil('document.querySelectorAll("#seatpick-warning").length === 0', 15);
 
             // ...and letting it go again strands it once more. THIS is the reported bug.
-            $browser->click('#seat-1-'.$rowA[5])->pause(700);
+            $this->pressSeat($browser, $rowA[5], false);
             $browser->waitFor('#seatpick-warning', 15);
 
             $browser->waitUntil('document.querySelectorAll(\'input[name="seat_ids[]"]\').length === 5', 15);
@@ -415,7 +428,7 @@ class SeatingTest extends DuskTestCase
 
             // Five of six strands the sixth.
             foreach ($rowA->take(5) as $seatId) {
-                $browser->scrollIntoView('#seat-1-'.$seatId)->click('#seat-1-'.$seatId)->pause(700);
+                $this->pressSeat($browser, $seatId);
             }
 
             // The hold first, then the verdict it produces: a bare wait on the notice cannot tell
@@ -471,7 +484,7 @@ class SeatingTest extends DuskTestCase
                 ->where('row_position', 1)->orderBy('position')->pluck('id');
 
             foreach ($rowA->take(5) as $seatId) {
-                $browser->scrollIntoView('#seat-1-'.$seatId)->click('#seat-1-'.$seatId)->pause(700);
+                $this->pressSeat($browser, $seatId);
             }
 
             // As above: prove the hold landed before asking what it should have warned about.
@@ -556,7 +569,7 @@ class SeatingTest extends DuskTestCase
 
             // Four seats strand nobody: a run of two is not an orphan at the default gap of 1.
             foreach ($rowA->take(4) as $seatId) {
-                $browser->scrollIntoView('#seat-1-'.$seatId)->click('#seat-1-'.$seatId)->pause(700);
+                $this->pressSeat($browser, $seatId);
             }
 
             // Wait for a poll to actually be in flight before the click that changes the verdict,
@@ -564,7 +577,7 @@ class SeatingTest extends DuskTestCase
             $browser->waitUntil('window.__pollsIssued >= 1', 20);
 
             // The fifth strands the sixth, and the hold answers straight away.
-            $browser->scrollIntoView('#seat-1-'.$rowA[4])->click('#seat-1-'.$rowA[4])->pause(700);
+            $this->pressSeat($browser, $rowA[4]);
             $browser->waitFor('#seatpick-warning', 15);
 
             // ...and now the four-seat answer arrives.
@@ -599,7 +612,7 @@ class SeatingTest extends DuskTestCase
                 ->where('row_position', 1)->orderBy('position')->pluck('id');
             $seated = 'document.querySelectorAll(\'input[name="seat_ids[]"]\').length';
 
-            $browser->scrollIntoView('#seat-1-'.$rowA[0])->click('#seat-1-'.$rowA[0]);
+            $this->pressSeat($browser, $rowA[0]);
             $browser->waitUntil($seated.' === 1', 15);
             $this->waitForHolds(1);
 
@@ -630,7 +643,7 @@ class SeatingTest extends DuskTestCase
                 };
             JS);
 
-            $browser->scrollIntoView('#seat-1-'.$rowA[1])->click('#seat-1-'.$rowA[1])->pause(300);
+            $this->pressSeat($browser, $rowA[1]);
 
             // Another buyer moves the room, and a poll comes back with it.
             $map = EventSeatingMap::findOrFail(SeatingSeat::findOrFail($rowA[0])->event_seating_map_id);
@@ -642,7 +655,7 @@ class SeatingTest extends DuskTestCase
 
             $this->assertSame(2, (int) $browser->script('return '.$seated.';')[0], 'the poll dropped the seat whose hold was on the wire');
 
-            $browser->scrollIntoView('#seat-1-'.$rowA[2])->click('#seat-1-'.$rowA[2])->pause(300);
+            $this->pressSeat($browser, $rowA[2]);
             $browser->script('window.__release();');
             $browser->waitUntil('window.__released === true', 20)->pause(500);
 
@@ -919,12 +932,13 @@ class SeatingTest extends DuskTestCase
             // THE PRESS. A real one, on the section background - the centre of the box is in the
             // gap between four seats by construction (see makePlan), so no seat intercepts it.
             $circleRect = '#seating-designer [data-section-id="'.$circle->id.'"] > rect';
-            $browser->scrollIntoView($circleRect)->click($circleRect)->pause(500);
+            $browser->scrollIntoView($circleRect)->click($circleRect);
 
             // Prove the press did the selecting, which is the whole reason there are two sections.
             // This is the earliest readable failure: a no-op press leaves the auto-selected Stalls
             // here, and the test says so instead of timing out further down.
-            $browser->waitFor('#seating-remove-section', 15)->pause(300);
+            $browser->waitFor('#seating-remove-section', 15)
+                ->waitUntil('(document.getElementById("seating-section-name") || {}).value === "Circle"', 10);
 
             // Read through script(), not value(): `v-model` assigns the DOM value PROPERTY and never
             // writes the attribute, and Dusk's value() goes through getAttribute.

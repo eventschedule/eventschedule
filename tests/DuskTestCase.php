@@ -11,6 +11,7 @@ use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Facebook\WebDriver\WebDriverBy;
 use Illuminate\Support\Collection;
+use Laravel\Dusk\Browser;
 use Laravel\Dusk\OperatingSystem;
 use Laravel\Dusk\TestCase as BaseTestCase;
 use PHPUnit\Framework\Attributes\BeforeClass;
@@ -257,6 +258,66 @@ abstract class DuskTestCase extends BaseTestCase
     }
 
     /**
+     * The switches Puppeteer and Playwright start every Chrome with, for the input they deliver.
+     *
+     * On CI a page could lose every real WebDriver input from the moment it loaded: the typed plan
+     * name, the seats clicked, the buyer's name, the image's Remove, each gone with no error while
+     * script() and Vue went on working (SeatingTest, CartTest, ImageTest, about one CI run in two
+     * on 2026-11-29). Chrome's own word for it, read from a failed run's console in 2026-10, was a
+     * frame that "never had a user gesture since its load", and failureEvidence() below now records
+     * `navigator.userActivation.hasBeenActive` beside each failure to say the same.
+     *
+     * Without --allow-pre-commit-input, Chrome drops input that reaches a page before its first
+     * compositor commit, and a busy runner can hold that commit back (paint holding keeps the old
+     * page on screen until the new one paints). The backgrounding switches keep a headless page that
+     * Chrome judges hidden or occluded drawing frames, and --disable-dev-shm-usage stops a small
+     * /dev/shm on the Linux runners starving the renderer. None of them changes what the app does.
+     */
+    private const AUTOMATION_ARGUMENTS = [
+        '--allow-pre-commit-input',
+        '--disable-features=PaintHolding',
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
+        '--disable-ipc-flooding-protection',
+        '--disable-hang-monitor',
+        '--disable-dev-shm-usage',
+    ];
+
+    /**
+     * Beside the screenshot of a failure, what the page knew about input: whether any real input
+     * ever reached it (`userActivation.hasBeenActive`), whether it was visible and focused, and when
+     * it first painted. A lost WebDriver input and an app that ignored it look the same on a
+     * screenshot; this says which it was.
+     */
+    protected function captureFailuresFor($browsers)
+    {
+        parent::captureFailuresFor($browsers);
+
+        $browsers->each(function ($browser, $key) {
+            try {
+                $seen = $browser->driver->executeScript('return {
+                    url: location.href,
+                    hasBeenActive: navigator.userActivation ? navigator.userActivation.hasBeenActive : null,
+                    visibilityState: document.visibilityState,
+                    hasFocus: document.hasFocus(),
+                    activeElement: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : null,
+                    paint: performance.getEntriesByType("paint").map(function (e) { return [e.name, Math.round(e.startTime)]; }),
+                    sinceLoad: Math.round(performance.now()),
+                };');
+                $seen['windows'] = count($browser->driver->getWindowHandles());
+            } catch (Throwable $e) {
+                $seen = ['error' => get_class($e).': '.strtok($e->getMessage(), "\n")];
+            }
+
+            $dir = Browser::$storeConsoleLogAt;
+            if ($dir && is_dir($dir)) {
+                file_put_contents($dir.'/'.$this->getCallerName().'-'.$key.'-input.json', json_encode($seen, JSON_PRETTY_PRINT));
+            }
+        });
+    }
+
+    /**
      * Create the RemoteWebDriver instance.
      */
     protected function driver(): RemoteWebDriver
@@ -264,6 +325,7 @@ abstract class DuskTestCase extends BaseTestCase
         $options = (new ChromeOptions)->addArguments(collect([
             $this->shouldStartMaximized() ? '--start-maximized' : '--window-size=1920,1080',
             '--disable-search-engine-choice-screen',
+            ...self::AUTOMATION_ARGUMENTS,
         ])->unless($this->hasHeadlessDisabled(), function (Collection $items) {
             return $items->merge([
                 '--disable-gpu',
