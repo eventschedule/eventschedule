@@ -25,8 +25,9 @@ final class GuestSchedulePage
     public function __construct(private UpcomingEvents $upcomingEvents) {}
 
     /**
-     * The month's window, and the events the page lists: none for an event page, the month's for
-     * ?graphic=, otherwise the schedule's next public events.
+     * The month's window, and the events the page draws: the month's for ?graphic=, and none
+     * anywhere else (the calendar fetches its months by Ajax, and a schedule page's next public
+     * events are $upcoming).
      *
      * @param  list<int>  $sessionUnlockedEventIds  the password events this session has unlocked
      * @param  mixed  $graphic  the address's ?graphic, which draws the month as a picture with its events
@@ -116,7 +117,12 @@ final class GuestSchedulePage
             // its parts, videos, photos, commented users and polls. A 3,000-event schedule spent
             // 6.65 s on it.
             $upcoming = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, 50);
-            $events = $upcoming->pluck('event');
+
+            // Not the list above again: outside ?graphic= the calendar partial reads $events only
+            // to decide on the poll script, and only when $hasActivePolls (set below) is null,
+            // which it never is here. Handing it the next 50 events only made pastEvents() filter
+            // a list nothing drew (lane 7's note after S2.6).
+            $events = collect();
 
             // The list's cards let a visitor vote in any active poll of the events it shows,
             // and it shows past nights, and unlisted events to the schedule's own people, none
