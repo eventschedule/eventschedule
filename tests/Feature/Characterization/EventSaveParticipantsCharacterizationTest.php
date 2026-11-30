@@ -230,12 +230,11 @@ class EventSaveParticipantsCharacterizationTest extends TestCase
         $this->assertDatabaseHas('event_role', ['event_id' => $event->id, 'role_id' => $act->id]);
     }
 
-    public function test_an_own_act_named_in_members_but_neither_marked_nor_ticked_is_taken_off(): void
+    public function test_an_own_act_named_in_members_stays_without_the_marker_or_a_tick(): void
     {
-        // As it behaves: "Also list on" is authoritative for a schedule the saver can see, and
-        // without members_submitted the participants section's own posting does not exempt it.
-        // The event form always sends the marker and the API ticks what it carries over
-        // (CarryOver::keepAttachments()), so neither door reaches this; a bare internal call does.
+        // Owner decision (2026-11-30, the SaveEvent input proposal): naming a performer keeps it.
+        // Until then this pinned the opposite: without members_submitted the participants
+        // section's own posting did not exempt it, and "Also list on" took it off.
         $owner = $this->createOwner();
         $schedule = $this->createRole($owner, 'venue');
         $act = $this->createRole($owner, 'talent', ['name' => 'Named Act']);
@@ -247,7 +246,7 @@ class EventSaveParticipantsCharacterizationTest extends TestCase
             'curators' => [],
         ], $event);
 
-        $this->assertDatabaseMissing('event_role', ['event_id' => $event->id, 'role_id' => $act->id]);
+        $this->assertDatabaseHas('event_role', ['event_id' => $event->id, 'role_id' => $act->id]);
     }
 
     public function test_an_act_the_saver_cannot_see_is_removed_when_the_participants_section_drops_it(): void

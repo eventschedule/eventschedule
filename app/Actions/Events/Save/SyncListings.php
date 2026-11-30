@@ -137,18 +137,18 @@ final class SyncListings
         // But not the event's own venue or participants. Those are decided by the venue field and
         // the participants section, and the list no longer offers them: it used to, as ticked
         // boxes, and to win - unticking the venue there took it off the event while the Event tab
-        // still showed it picked. So what those two sections posted on THIS request is exempt.
-        // Only when they were actually submitted, as everywhere else in this method.
+        // still showed it picked. So what those two sections posted on THIS request is exempt:
+        // the venue only when its field was submitted, as everywhere else in this method; a
+        // performer whenever the save names it, section on the page or not (owner decision,
+        // 2026-11-30; until then one named without members_submitted or a tick was taken off).
         $ownVenueIds = ($venueSubmitted && $venue) ? [$venue->id] : [];
         $ownMemberIds = [];
-        if ($membersSubmitted) {
-            foreach ((array) ($choice->members ?? []) as $memberId => $member) {
-                if ($memberId && strpos($memberId, 'new_') !== 0) {
-                    $ownMemberIds[] = UrlUtils::decodeId($memberId);
-                }
+        foreach ((array) ($choice->members ?? []) as $memberId => $member) {
+            if ($memberId && strpos($memberId, 'new_') !== 0) {
+                $ownMemberIds[] = UrlUtils::decodeId($memberId);
             }
-            $ownMemberIds = array_merge($ownMemberIds, $reusedMemberIds);
         }
+        $ownMemberIds = array_merge($ownMemberIds, $reusedMemberIds);
 
         if ($currentRole && ! empty($existingAttachedIds)) {
             foreach ($availableSchedules as $schedule) {
