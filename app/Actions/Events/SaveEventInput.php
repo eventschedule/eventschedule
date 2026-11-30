@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
+use App\Actions\Events\Save\RecurrenceChoice;
 use App\Actions\Events\Save\TicketSetup;
 use App\Actions\Events\Save\VenueChoice;
 use Illuminate\Http\UploadedFile;
@@ -30,5 +31,6 @@ final readonly class SaveEventInput
         public ?ParticipantsChoice $participants = null,
         public ?TicketSetup $tickets = null,
         public ?ListingChoice $listing = null,
+        public ?RecurrenceChoice $recurrence = null,
     ) {}
 }

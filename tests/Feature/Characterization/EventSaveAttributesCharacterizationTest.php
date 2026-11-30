@@ -22,7 +22,7 @@ use Tests\TestCase;
  * feedback and fan switches, and the event's own sponsors.
  *
  * Driven by direct saveEvent() calls, the handed request bound as the global one too (the
- * recurrence section reads request(), landmine L1).
+ * recurrence section read request() until 2026-11-30, landmine L1).
  */
 class EventSaveAttributesCharacterizationTest extends TestCase
 {

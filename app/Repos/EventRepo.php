@@ -2,6 +2,7 @@
 
 namespace App\Repos;
 
+use App\Actions\Events\Save\ApplyRecurrence;
 use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
 use App\Actions\Events\Save\SyncListings;
@@ -386,7 +387,7 @@ class EventRepo
      */
     public function saveEvent($currentRole, $request, $event = null, $followNewRoles = true, ?string $timezoneOverride = null, bool $allowExistingVenueClaim = false, ?string $importSource = null, ?string $importBatch = null, ?string $externalId = null, ?UploadedFile $flyer = null)
     {
-        $this->saver ??= new SaveEvent($this, new ResolveVenue($this), new ResolveParticipants, new SyncTicketSetup, new SyncListings);
+        $this->saver ??= new SaveEvent($this, new ResolveVenue($this), new ResolveParticipants, new SyncTicketSetup, new SyncListings, new ApplyRecurrence);
 
         try {
             return $this->saver->handle(new SaveEventInput($currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer));

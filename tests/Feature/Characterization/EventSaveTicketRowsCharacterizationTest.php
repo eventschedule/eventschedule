@@ -37,7 +37,7 @@ class EventSaveTicketRowsCharacterizationTest extends TestCase
     {
         $this->actingAs($owner);
 
-        // Bound as the global request too: the recurrence section reads request() (landmine L1).
+        // Bound as the global request too: the recurrence section read request() (landmine L1).
         $request = new Request(array_merge([
             'name' => 'Ticketed',
             'starts_at' => '2026-08-15 20:00:00',

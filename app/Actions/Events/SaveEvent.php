@@ -2,8 +2,10 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\ApplyRecurrence;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
+use App\Actions\Events\Save\RecurrenceChoice;
 use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
 use App\Actions\Events\Save\SyncListings;
@@ -72,7 +74,7 @@ final class SaveEvent
     /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
     public bool $aiImageRejected = false;
 
-    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings) {}
+    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -490,7 +492,7 @@ final class SaveEvent
 
         $this->applySlug($request, $event, $isNewEvent, $currentRole, $venue);
 
-        $this->applyRecurrence($request, $event);
+        $this->applyRecurrence->handle($input->recurrence ?? RecurrenceChoice::fromRequest($request), $event);
 
         /*
         if (auth()->user()->isMember($venue->subdomain) || !$venue->user_id) {
@@ -945,83 +947,6 @@ final class SaveEvent
                 $currentRole,
                 $venue  // Pass venue directly since relationship isn't loaded yet
             ), $currentRole, $venue);
-        }
-    }
-
-    private function applyRecurrence($request, Event $event): void
-    {
-        // Handle recurring frequency and days_of_week
-        if (request()->schedule_type == 'recurring') {
-            $frequency = $request->input('recurring_frequency', 'weekly');
-            $event->recurring_frequency = $frequency;
-
-            if ($frequency === 'every_n_weeks') {
-                $event->recurring_interval = max(2, (int) $request->input('recurring_interval', 2));
-            } else {
-                $event->recurring_interval = null;
-            }
-
-            if (in_array($frequency, ['weekly', 'every_n_weeks'])) {
-                // Build days_of_week from checkboxes
-                $days_of_week = '';
-                $days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-                foreach ($days as $index => $day) {
-                    $days_of_week .= request()->has('days_of_week_'.$index) ? '1' : '0';
-                }
-                $event->days_of_week = $days_of_week;
-            } else {
-                // daily, monthly_date, monthly_weekday, yearly - set all days for query compatibility
-                $event->days_of_week = '1111111';
-            }
-        } else {
-            $event->days_of_week = null;
-            $event->recurring_frequency = null;
-            $event->recurring_interval = null;
-        }
-
-        // Handle recurring end configuration (only for recurring events)
-        if (request()->schedule_type == 'recurring') {
-            $event->recurring_end_type = $request->input('recurring_end_type', 'never');
-            $event->recurring_end_value = $request->input('recurring_end_value');
-
-            // Validate and clean up recurring_end_value based on type
-            if ($event->recurring_end_type === 'never') {
-                $event->recurring_end_value = null;
-            } elseif ($event->recurring_end_type === 'on_date') {
-                // Ensure it's a valid date format (YYYY-MM-DD)
-                if ($event->recurring_end_value && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $event->recurring_end_value)) {
-                    $event->recurring_end_value = null;
-                }
-            } elseif ($event->recurring_end_type === 'after_events') {
-                // Ensure it's a positive integer
-                $event->recurring_end_value = $event->recurring_end_value && is_numeric($event->recurring_end_value) && (int) $event->recurring_end_value > 0
-                    ? (string) (int) $event->recurring_end_value
-                    : null;
-            }
-        } else {
-            // Clear recurring end fields for non-recurring events
-            $event->recurring_end_type = 'never';
-            $event->recurring_end_value = null;
-        }
-
-        // Handle recurring include/exclude dates
-        if (request()->schedule_type == 'recurring') {
-            $includeDates = array_filter(
-                array_unique($request->input('recurring_include_dates', [])),
-                fn ($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)
-            );
-            sort($includeDates);
-            $event->recurring_include_dates = ! empty($includeDates) ? array_values($includeDates) : null;
-
-            $excludeDates = array_filter(
-                array_unique($request->input('recurring_exclude_dates', [])),
-                fn ($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)
-            );
-            sort($excludeDates);
-            $event->recurring_exclude_dates = ! empty($excludeDates) ? array_values($excludeDates) : null;
-        } else {
-            $event->recurring_include_dates = null;
-            $event->recurring_exclude_dates = null;
         }
     }
 

@@ -11,9 +11,9 @@ use Tests\TestCase;
 
 /**
  * Characterizes the timezone-conversion and recurrence sections of
- * EventRepo::saveEvent() (REFACTOR_PLAN.md P11). The recurrence block reads
- * the GLOBAL request() helper (landmine L1) - over HTTP request() === $request,
- * so these pins hold for the form path the decomposition must preserve.
+ * EventRepo::saveEvent() (REFACTOR_PLAN.md P11). The recurrence block read
+ * the GLOBAL request() helper until 2026-11-30 (landmine L1, now
+ * Save\ApplyRecurrence on the handed request); over HTTP the two are one.
  */
 class EventSaveScheduleCharacterizationTest extends TestCase
 {
