@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature\Characterization;
+
+use App\Models\Event;
+use App\Models\Role;
+use Tests\TestCase;
+
+/**
+ * An event's sponsors and its ticket notes, called directly, where the planted breaks of the nets
+ * for moving them out of the model found nothing holding them (REFACTOR_PLAN.md P-B). The
+ * sponsor, ticket page and mail tests hold the rest. Built in memory.
+ */
+class EventSponsorsAndNotesCharacterizationTest extends TestCase
+{
+    private function sponsored(?string $json): Event
+    {
+        $event = new Event;
+        $event->sponsor_logos = $json;
+
+        return $event;
+    }
+
+    private function schedule(): Role
+    {
+        return new class extends Role
+        {
+            public function getSponsorLogos(): array
+            {
+                return ['the schedule\'s'];
+            }
+
+            public function shownSponsorLogos(): array
+            {
+                return ['the schedule\'s, as shown'];
+            }
+        };
+    }
+
+    public function test_a_sponsor_has_a_logo_address_and_a_display_name(): void
+    {
+        config(['app.hosted' => false, 'filesystems.default' => 'public']);
+        $event = $this->sponsored(json_encode([
+            ['name' => 'Acme', 'name_en' => 'Acme in English', 'logo' => 'demo_acme.png'],
+            ['name' => 'Local', 'logo' => 'local.png'],
+            ['logo' => ''],
+        ]));
+
+        $logos = $event->getSponsorLogos();
+        $this->assertSame([url('/images/demo/demo_acme.png'), url('/storage/local.png'), ''], array_column($logos, 'logo_url'));
+        $this->assertSame(['Acme', 'Local', ''], array_column($logos, 'display_name'));
+
+        session()->put('translate', true);
+        $this->assertSame('Acme in English', $event->getSponsorLogos()[0]['display_name']);
+
+        config(['filesystems.default' => 's3']);
+        $this->assertSame('local.png', $event->getSponsorLogos()[1]['logo_url'], 'another disk: as stored');
+        config(['app.hosted' => true, 'filesystems.default' => 'do_spaces']);
+        $this->assertSame('https://eventschedule.nyc3.cdn.digitaloceanspaces.com/local.png', $event->getSponsorLogos()[1]['logo_url']);
+
+        $this->assertSame([], $this->sponsored(null)->getSponsorLogos());
+        $this->assertSame([], $this->sponsored('"not a list"')->getSponsorLogos());
+    }
+
+    public function test_the_list_is_the_events_own_the_schedules_or_none(): void
+    {
+        $own = json_encode([['name' => 'Own']]);
+        $with = function (?string $mode) use ($own) {
+            $event = $this->sponsored($own);
+            $event->sponsor_mode = $mode;
+
+            return $event;
+        };
+
+        $this->assertSame([], $with('none')->getEffectiveSponsorLogos($this->schedule()));
+        $this->assertSame(['Own'], array_column($with('custom')->getEffectiveSponsorLogos($this->schedule()), 'name'));
+        $this->assertSame(['the schedule\'s'], $with(null)->getEffectiveSponsorLogos($this->schedule()));
+
+        $this->assertSame([], $with('none')->guestSponsorLogos($this->schedule()));
+        $this->assertSame(['Own'], array_column($with('custom')->guestSponsorLogos($this->schedule()), 'name'));
+        $this->assertSame(['the schedule\'s, as shown'], $with(null)->guestSponsorLogos($this->schedule()));
+    }
+
+    public function test_ticket_notes_read_their_variables_in_html_and_in_text(): void
+    {
+        $event = new Event;
+        $event->name = 'Tom & Jerry';
+        $event->starts_at = '2026-07-10 21:00:00';
+        $event->ticket_notes_html = '<p>Doors at {event_name}.<br>Bring &amp; show ID.</p><ul><li>One</li><li>Two</li></ul>';
+        $event->setRelation('roles', collect());
+        $event->setRelation('creatorRole', new Role(['timezone' => 'UTC']));
+        $role = new Role(['timezone' => 'UTC']);
+        $role->name = 'The Hall';
+
+        $this->assertSame('<p>Doors at Tom &amp; Jerry.<br>Bring &amp; show ID.</p><ul><li>One</li><li>Two</li></ul>', $event->parsedTicketNotesHtml('2026-07-10', $role));
+        $this->assertSame("Doors at Tom & Jerry.\nBring & show ID.\nOne\nTwo", $event->parsedTicketNotesText('2026-07-10', $role));
+
+        $this->assertSame($event->ticket_notes_html, $event->parsedTicketNotesHtml(), 'no schedule: as written');
+        $this->assertSame("Doors at {event_name}.\nBring & show ID.\nOne\nTwo", $event->parsedTicketNotesText(), 'no schedule: the text as written');
+
+        $event->ticket_notes_html = '<p>A</p><p></p><p></p><p>B</p>';
+        $this->assertSame("A\n\nB", $event->parsedTicketNotesText('2026-07-10', $role), 'blank lines squeezed to one');
+
+        // With no schedule named, the mail's schedule: the venue here, whose clock the time is read on.
+        $event->ticket_notes_html = '<p>{date_dmy} {day_name}</p>';
+        $act = new Role(['timezone' => 'UTC']);
+        $act->type = 'talent';
+        $venue = new Role(['timezone' => 'Asia/Tokyo']);
+        $venue->type = 'venue';
+        $event->setRelation('roles', collect([$act, $venue]));
+        $this->assertSame($event->parsedTicketNotesHtml(null, $venue), $event->parsedTicketNotesHtml());
+        $this->assertNotSame($event->parsedTicketNotesHtml(null, $act), $event->parsedTicketNotesHtml());
+        $this->assertNotSame($event->parsedTicketNotesHtml('2026-07-17', $venue), $event->parsedTicketNotesHtml(null, $venue), 'the occurrence date');
+
+        $event->ticket_notes_html = null;
+        $this->assertNull($event->parsedTicketNotesHtml('2026-07-10', $role));
+        $this->assertNull($event->parsedTicketNotesText('2026-07-10', $role));
+    }
+}
