@@ -457,7 +457,7 @@ class UrlUtils
      * A link owns at most two: the one derived from its domain (facebook.com -> "facebook") and
      * an optional custom one the owner typed. The custom one is what renders, but BOTH keep
      * resolving, which is what stops a slug already printed on a flyer from breaking the day an
-     * owner adds a nicer one. See RoleController::resolveSocialLink().
+     * owner adds a nicer one. See ResolveGuestPage::resolveSocialLink().
      *
      * A link on a domain we do not recognise owns nothing here and is handed its brand name by
      * shortLinkSlugs() instead - a weaker claim, resolved after the schedule's own pages. Call

@@ -14,6 +14,7 @@ return [
     'App\\Observers\\EventObserver::saving' => 258, // P-B (P16): Event::boot()'s saving closure, moved whole into its observer method as rule 5(f) requires (never split one closure across methods), not new code
     'App\\Actions\\Schedules\\UpdateSchedule\\SaveCustomFields::handle' => 158, // S2.3(a): a section of update(), moved out verbatim; S2.3(b) made it a step, +4 for the notices it returns instead of appending
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 166, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
+    'App\\Actions\\Schedules\\Guest\\ResolveGuestPage::event' => 248, // S2.5(b): RoleController::resolveGuestEvent() (254), the address ladder of viewGuest(), moved verbatim but for its five answers, which are outcome values now, not new code
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Services\\Ticketing\\Checkout\\PriceLeg::priceSaleLeg' => 388,
@@ -63,8 +64,7 @@ return [
     'App\\Http\\Controllers\\RoleController::performMerge' => 323,
     'App\\Http\\Controllers\\RoleController::store' => 346,
     'App\\Http\\Controllers\\RoleController::storeMember' => 157,
-    'App\\Http\\Controllers\\RoleController::viewGuest' => 253,
-    'App\\Http\\Controllers\\RoleController::resolveGuestEvent' => 254, // S2.5(a): the address ladder of viewGuest() (844), lifted out whole and verbatim, not new code
+    'App\\Http\\Controllers\\RoleController::viewGuest' => 258, // S2.5(b): +5 that read the resolved GuestAddress into the names the view data uses
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 202,
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
