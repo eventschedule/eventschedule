@@ -153,7 +153,7 @@ class WindDownCompedPlans extends Command
             // It used to be load-bearing too. Role::saving() re-derived description_html and the
             // banner HTML from sources a partial hydrate does not carry, read them as null, and
             // every comped schedule's guest page lost its description and banner. The hook now
-            // skips a column whose source was never loaded (Role::columnsLoaded()), so a plain
+            // skips a column whose source was never loaded (RoleObserver::columnsLoaded()), so a plain
             // save() here would no longer do damage - but it would still be the wrong tool.
             $role->saveQuietly();
 

@@ -59,7 +59,7 @@ use Illuminate\Support\Facades\Log;
  *      COALESCE(published_at, created_at), so older rows keep today's behaviour exactly.
  *   e. CLOSED. A canSendAudienceMail() refusal continued without stamping and so re-resolved and
  *      re-refused every hour for ever. It now claims the window like any other outcome.
- *   f. CLOSED. The watermark writes used save(), firing Role::boot()'s saving hook and with it a
+ *   f. CLOSED. The watermark writes used save(), firing RoleObserver::saving() and with it a
  *      synchronous Google Geocoding call per schedule inside a mail loop. claimWindow() goes
  *      through the query builder.
  *   g. CLOSED. AudienceResolver::suppressedEmails() ran a platform-wide scan of an unindexed
@@ -267,7 +267,7 @@ class SendEventAnnouncements extends Command
      * Returns whether this runner owned the transition. A false means a concurrent run on the
      * other rail got there first and has already taken responsibility for this window.
      *
-     * Written with the query builder, not save(): Role::boot()'s saving hook performs a
+     * Written with the query builder, not save(): RoleObserver::saving() performs a
      * SYNCHRONOUS Google Geocoding call for any role whose geo_address is stale, and a watermark
      * is not a reason to make a network request per schedule inside a mail loop.
      */

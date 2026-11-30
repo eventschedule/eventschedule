@@ -2,38 +2,25 @@
 
 namespace App\Models;
 
-use App\Http\Controllers\MarketingController;
-use App\Jobs\GenerateRoleImageVariants;
-use App\Jobs\RegenerateRoleTranslations;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
+use App\Observers\RoleObserver;
 use App\Services\AdsService;
 use App\Services\AudienceMailGuard;
-use App\Services\BoostBillingService;
-use App\Services\BoostPartnerService;
 use App\Services\DemoService;
-use App\Services\GeocodingService;
-use App\Services\MetaAdsService;
-use App\Services\Participants\ParticipantFiles;
 use App\Services\UsageTrackingService;
-use App\Services\VendorMaps\VendorMapImages;
 use App\Support\HomeSchedule;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
 use App\Utils\CalendarPrivacy;
-use App\Utils\CountryUtils;
-use App\Utils\CssUtils;
 use App\Utils\CustomFieldUtils;
-use App\Utils\GalleryUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
-use App\Utils\MarkdownUtils;
-use App\Utils\PhoneUtils;
 use App\Utils\ScheduleTypeLabel;
 use App\Utils\SeoUtils;
-use App\Utils\TextUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Notifications\Notifiable;
@@ -43,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
+#[ObservedBy([RoleObserver::class])]
 class Role extends Model implements MustVerifyEmail
 {
     use HasImageVariants, MustVerifyEmailTrait, Notifiable, RoleBillable;
@@ -352,7 +340,7 @@ class Role extends Model implements MustVerifyEmail
      * The columns fullAddressRaw() composes, in order, ahead of the country. One list, so the
      * saving hook's "were these loaded?" check cannot fall behind the address it guards.
      */
-    private const ADDRESS_PARTS = ['address1', 'address2', 'city', 'state', 'postal_code'];
+    public const ADDRESS_PARTS = ['address1', 'address2', 'city', 'state', 'postal_code'];
 
     /**
      * Columns whose change makes this schedule's federated listings stale: the name
@@ -646,416 +634,6 @@ class Role extends Model implements MustVerifyEmail
         'wordpress-replacement',
         'zeffy-alternative',
     ];
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::saving(function ($model) {
-            if ($model->email) {
-                $model->email = strtolower($model->email);
-            }
-            if ($model->phone) {
-                $model->phone = PhoneUtils::normalize($model->phone);
-            }
-            if ($model->country_code) {
-                // Normalize to lowercase ISO 3166-1 alpha-2 (e.g. "ISR" -> "il"). The country
-                // picker (intl-tel-input) only accepts alpha-2, so alpha-3 values throw.
-                $model->country_code = CountryUtils::normalizeCountryCode($model->country_code);
-            }
-
-            // roles.website is a varchar(255) under a strict connection, so an over-long value is
-            // a QueryException (MySQL 1406), not a truncation - pasting a 390-character Facebook
-            // link shim into the venue Website field used to 500 the event create form and cost
-            // the user the whole event. Unwrapping the shim is what makes the value fit, and it
-            // stores the site the paste actually stood for; the clamp is the last resort.
-            //
-            // Guarded on dirty, like the *_normalized block below: the column can only overflow on
-            // a fresh assignment, and re-cleaning an untouched legacy value would rewrite stored
-            // data during an unrelated save. saveQuietly() fires no events and so skips this
-            // entirely - see BackupService::importRole(), which re-applies it by hand.
-            if (! $model->exists || $model->isDirty('website')) {
-                $model->website = TextUtils::clamp(UrlUtils::normalizeWebsiteUrl($model->website), 255);
-            }
-
-            // roles.agenda_ai_prompt is the same shape as the events column: a varchar(500) fed by
-            // a textarea capped at maxlength="500", which a form submits with CRLF line breaks, so
-            // a full-length prompt arrives over the ceiling. Normalizing stores exactly what was
-            // typed; the clamp is the last resort. saveQuietly() skips this - see
-            // BackupService::importRole().
-            if (! $model->exists || $model->isDirty('agenda_ai_prompt')) {
-                $model->agenda_ai_prompt = TextUtils::clamp(
-                    TextUtils::normalizeNewlines($model->agenda_ai_prompt), 500
-                );
-            }
-
-            // Every schedule has a name: one made without (a venue given only by its address) is
-            // named after the address. Only on a create or a change of the name, so a row that did
-            // not load the column is never renamed by an unrelated save.
-            if ((! $model->exists || $model->isDirty('name')) && trim((string) $model->name) === '') {
-                $model->fillNameFromAddress();
-            } elseif ($model->exists && $model->type === 'venue' && ! $model->isDirty('name') && $model->isDirty(['address1', 'city'])
-                && self::columnsLoaded($model, ['type', 'name', 'name_en', 'address1', 'address1_en', 'city'])
-                && ! (clone $model)->setRawAttributes($model->getRawOriginal())->hasOwnName()) {
-                // A venue that is only an address keeps saying its address when the address is
-                // corrected, or it would be named after a street it is no longer on.
-                if (trim((string) $model->name_en) !== '' && trim((string) $model->name_en) === trim((string) $model->getOriginal('address1_en'))) {
-                    $model->name_en = null;
-                }
-                $model->name = null;
-                $model->fillNameFromAddress();
-            }
-
-            // Recompute the *_normalized columns used by the venue dedup lookup
-            // whenever the source field changes (or on initial create).
-            foreach (['name', 'name_en', 'city', 'address1', 'address1_en'] as $source) {
-                if (! $model->exists || $model->isDirty($source)) {
-                    $normalized = GeminiUtils::normalizeForMatch($model->{$source});
-                    $model->{$source.'_normalized'} = $normalized === '' ? null : $normalized;
-                }
-            }
-
-            // Rendered on every save, not only when the source is dirty, so a row heals after the
-            // renderer changes - but only from a source this instance actually carries. On a
-            // narrowed select the source reads null, convertToHtml(null) is null, and assigning
-            // that marks the column dirty: the save used to replace the stored HTML with nothing
-            // and the guest page lost its description.
-            foreach ([
-                'description' => 'description_html',
-                'description_en' => 'description_html_en',
-                'banner_message' => 'banner_message_html',
-                'banner_message_en' => 'banner_message_html_en',
-            ] as $source => $rendered) {
-                if (self::columnsLoaded($model, [$source])) {
-                    $model->{$rendered} = MarkdownUtils::convertToHtml($model->{$source});
-                }
-            }
-
-            if (isset($model->custom_css)) {
-                $model->custom_css = CssUtils::sanitizeCss($model->custom_css);
-            }
-
-            if ($model->accent_color == '#ffffff') {
-                $model->accent_color = '#000000';
-            }
-
-            // Store the default panel as null rather than an empty string. Read raw: the accessor
-            // already reads '' as null, which would hide the '' this is here to clear.
-            if (($model->getAttributes()['sponsor_background_color'] ?? null) === '') {
-                $model->sponsor_background_color = null;
-            }
-
-            // geo_address is the address the stored geocode belongs to: the one Google last
-            // resolved, or the one it last said it could not find. Recording the misses is what
-            // makes this converge. It used to be written only on a hit, so a schedule whose
-            // address Google cannot resolve was sent back to the (billed) Geocoding API on every
-            // save for ever - and `saving` fires before Eloquent's dirty check, so a sync cursor
-            // or a no-op save paid for it too.
-            //
-            // Skipped on a narrowed hydrate: with the address columns absent the composed address
-            // reads as empty (which would wipe the stored geocode) or as partial (which would
-            // geocode the wrong place and store it), and with geo_lat absent a resolved schedule
-            // reads as one Google could not place (which would ask again on every save).
-            $address = self::columnsLoaded($model, [...self::ADDRESS_PARTS, 'country_code', 'geo_address', 'geo_lat'])
-                ? $model->fullAddressRaw()
-                : null;
-
-            if ($address === '' && $model->geo_address) {
-                $model->geo_address = null;
-                $model->geo_lat = null;
-                $model->geo_lon = null;
-                $model->formatted_address = null;
-                $model->google_place_id = null;
-
-                self::forgetMapImages($model);
-            }
-
-            if (config('services.google.backend') && $address) {
-                $watermark = self::geocodeWatermark($address);
-
-                // Asked when the address is not the one the stored result belongs to - and again
-                // for one Google could not place, so that an address it learns later resolves
-                // without anyone having to retype it. GeocodingService answers that second kind
-                // from its cache for 30 days, so it costs one request a month per address, not
-                // one per save.
-                if ($watermark !== $model->geo_address || blank($model->geo_lat)) {
-                    $geocode = GeocodingService::lookup($address);
-
-                    if (GeocodingService::isResolved($geocode) || GeocodingService::isDefinitiveMiss($geocode)) {
-                        // All five together, on a miss as well: coordinates left over from the
-                        // previous address would otherwise be published as this one's - on the
-                        // map, in the JSON-LD, on a wallet pass and in an ad's geo-targeting.
-                        $model->geo_address = $watermark;
-                        $model->geo_lat = $geocode['lat'];
-                        $model->geo_lon = $geocode['lng'];
-                        // Both are varchar(255) on a strict connection. A formatted address can
-                        // be clamped; a place ID cannot - Google sets no maximum length on one,
-                        // and a truncated ID is an invalid one - so an over-long ID is dropped
-                        // and the guest map falls back to the address.
-                        $model->formatted_address = TextUtils::clamp($geocode['formatted_address'], 255);
-                        $model->google_place_id = mb_strlen((string) $geocode['place_id']) <= 255
-                            ? $geocode['place_id']
-                            : null;
-
-                        if ($model->isDirty(['geo_lat', 'geo_lon'])) {
-                            self::forgetMapImages($model);
-                        }
-                    }
-                    // Anything else is a failure of the request, not a verdict on the address, so
-                    // the row is left as it was and the next save asks again (GeocodingService
-                    // holds the failure for a few minutes, which is what bounds that).
-                }
-            }
-        });
-
-        static::deleting(function ($model) {
-            // Gallery rows cascade in the database, which leaves their files behind: the
-            // schedule's own gallery, drafts uploaded through it, and the galleries of the events
-            // it created (events.creator_role_id cascades too, without Event's hooks).
-            GalleryUtils::purge(GalleryImage::query()->where(function ($query) use ($model) {
-                $query->where('role_id', $model->id)
-                    ->orWhereIn('event_id', Event::where('creator_role_id', $model->id)->select('id'));
-            }));
-
-            // The vendor map's files, which its cascading rows would leave behind (some on the
-            // public store). A file that cannot be deleted must not stop the deletion.
-            try {
-                VendorMapImages::forgetSchedules([$model->id]);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-
-            // The files and photos of its booking details, private, which the cascade on
-            // participant_bookings would leave on the disk (the hourly demo reset comes this way).
-            try {
-                ParticipantFiles::forgetSchedules([$model->id]);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-
-            // Cancel active boost campaigns on Meta and issue refunds
-            $activeCampaigns = $model->boostCampaigns()
-                ->unsettled()
-                ->get();
-
-            foreach ($activeCampaigns as $campaign) {
-                // A partner boost is stopped, never deleted at Meta and never refunded: the platform
-                // holds none of its money, and its spend must stay readable for the statement.
-                if ($campaign->isPartner()) {
-                    BoostPartnerService::stopInCascade($campaign);
-
-                    continue;
-                }
-
-                try {
-                    if ($campaign->meta_campaign_id && MetaAdsService::isBoostConfigured()) {
-                        $metaService = app()->make(MetaAdsService::class);
-                        $metaService->deleteCampaign($campaign);
-                    }
-
-                    $campaign->update(['status' => 'cancelled', 'meta_status' => $campaign->meta_campaign_id ? 'DELETED' : null]);
-
-                    $billingService = new BoostBillingService;
-
-                    // Gate the STRIPE call, not the refund. settlePayment()'s credit branch debits
-                    // boost_credit regardless of mode, so gating the whole block meant deleting a
-                    // schedule on selfhost destroyed the advertiser's wallet balance outright.
-                    // refundOnCancellation() reaches Stripe only when there is an intent, which a
-                    // selfhost campaign never has. BoostController::cancel() already works this way.
-                    if ($campaign->billing_status === 'charged') {
-                        $billingService->refundOnCancellation($campaign);
-                    } elseif (config('app.hosted') && ! config('app.is_testing')
-                        && $campaign->billing_status === 'pending' && $campaign->stripe_payment_intent_id) {
-                        $billingService->cancelPaymentIntent($campaign);
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Failed to cancel boost campaign during role deletion', [
-                        'campaign_id' => $campaign->id,
-                        'role_id' => $model->id,
-                        'error' => $e->getMessage(),
-                    ]);
-                }
-            }
-        });
-
-        static::updating(function ($model) {
-            if ($model->isDirty('email') && config('app.hosted')) {
-                $model->email_verified_at = null;
-
-                // Only when there is somewhere to send it. VerifyEmail::toMail() returns a
-                // Mailable that does to($notifiable->getEmailForVerification()), and a Mailable
-                // bypasses MailChannel's null-route guard - so a cleared address reaches
-                // Symfony as a message with no To and throws "An email must have a To, Cc, or
-                // Bcc header" from INSIDE this hook, before the UPDATE runs. The whole save is
-                // lost, not just the mail. Reachable from /admin/schedules, where an operator may
-                // legitimately blank a junk schedule's address (the owner-facing form requires it).
-                if ($model->email) {
-                    $model->sendEmailVerificationNotification();
-                }
-            }
-
-            // A new number is unverified on hosted, unless this same save verified it (the schedule
-            // form does, for the member's own verified number): until 2026-11-30 that mark was
-            // cleared here, so only the save after the one that typed the number in kept it.
-            if ($model->isDirty('phone') && ! ($model->phone && $model->isDirty('phone_verified_at') && $model->phone_verified_at)) {
-                if (config('app.hosted') || ! $model->phone) {
-                    $model->phone_verified_at = null;
-                }
-            }
-
-            if ($model->isDirty(['name', 'short_description', 'description', 'address1', 'address2', 'city', 'state', 'request_terms', 'banner_message'])) {
-                $model->translation_attempts = 0;
-            }
-
-            if ($model->isDirty('name') && ! $model->isDirty('name_en')) {
-                $model->name_en = null;
-            }
-
-            if ($model->isDirty('description') && ! $model->isDirty('description_en')) {
-                $model->description_en = null;
-                $model->description_html_en = null;
-            }
-
-            if ($model->isDirty('short_description') && ! $model->isDirty('short_description_en')) {
-                $model->short_description_en = null;
-            }
-
-            if ($model->isDirty('address1') && ! $model->isDirty('address1_en')) {
-                $model->address1_en = null;
-            }
-
-            if ($model->isDirty('address2') && ! $model->isDirty('address2_en')) {
-                $model->address2_en = null;
-            }
-
-            if ($model->isDirty('city') && ! $model->isDirty('city_en')) {
-                $model->city_en = null;
-            }
-
-            if ($model->isDirty('state') && ! $model->isDirty('state_en')) {
-                $model->state_en = null;
-            }
-
-            if ($model->isDirty('request_terms') && ! $model->isDirty('request_terms_en')) {
-                $model->request_terms_en = null;
-            }
-
-            if ($model->isDirty('banner_message') && ! $model->isDirty('banner_message_en')) {
-                $model->banner_message_en = null;
-                $model->banner_message_html_en = null;
-            }
-        });
-
-        // When the translation TARGET changes, every stored `_en` value is now in the wrong
-        // language. Clear them (and reset attempts) so the cron regenerates in the new target;
-        // sub-schedule names are re-translated inline by the job since the cron skips groups.
-        static::saving(function ($model) {
-            // The per-schedule federation toggle is only rendered once the operator
-            // has switched the network on for the whole install. Re-assert that here
-            // rather than in the controller: RoleController fills from the request in
-            // three separate places, and a hand-crafted POST would otherwise let a
-            // customer opt into a network their operator never joined.
-            if ($model->isDirty('federation_enabled')
-                && (config('app.is_nexus') || ! Setting::get('federation_enabled'))) {
-                // Falls back to null, not to a decision. getOriginal() only returns
-                // null for a schedule being created, and a schedule created while the
-                // install is not on a network has not opted into anything - writing
-                // true here would quietly enrol it the day the operator joins one.
-                $model->federation_enabled = $model->getOriginal('federation_enabled');
-            }
-        });
-
-        // The WebP derivatives of every uploaded image (imageVariantSlots()), mirroring Event's
-        // flyer hooks. The profile photo is also the card image of every event without a flyer,
-        // including on the homepage wall; the background is the schedule page's LCP image.
-        static::saving(function ($model) {
-            // A new image invalidates every derivative of the old one. Cleared here rather than in
-            // the job so pages fall straight back to the (correct) original until the queue
-            // rebuilds, and the files deleted because their names derive from the old filename -
-            // once this row stops holding it nothing can address them. getRawOriginal(), because
-            // getOriginal() runs the accessor and would hand back a URL. deleteStoredVariants()
-            // never throws, so this cannot fail the save.
-            if (! $model->exists) {
-                return;
-            }
-
-            foreach ($model->imageVariantSlots() as [$source, $column]) {
-                if (! $model->isDirty($source)) {
-                    continue;
-                }
-
-                $previous = $model->getRawOriginal($source);
-                if (is_string($previous) && $previous !== '') {
-                    ImageUtils::deleteStoredVariants($previous);
-                }
-
-                $model->{$column} = null;
-            }
-        });
-
-        static::created(function ($model) {
-            foreach (array_keys($model->imageVariantSlots()) as $slot) {
-                self::queueImageVariants($model, $slot);
-            }
-        });
-
-        static::updated(function ($model) {
-            // created() is separate because an insert never syncs changes, so wasChanged() is
-            // blind to it. One job per slot: a save that replaces the header and the background
-            // queues two, which write two different columns.
-            foreach ($model->imageVariantSlots() as $slot => [$source]) {
-                if ($model->wasChanged($source)) {
-                    self::queueImageVariants($model, $slot);
-                }
-            }
-
-            if ($model->wasChanged('profile_image_url')) {
-                // Events wearing this photo on the wall are cached with it, and the saving hook
-                // above just deleted the derivative files the cached copy points at. Only the
-                // photo change busts, as Event::WALL_CACHE_FIELDS' flyer does; recording the new
-                // derivatives later does not (see recordImageVariants()). The header and the
-                // background are not on the wall.
-                MarketingController::forgetWallCache();
-            }
-
-            if ($model->wasChanged('translation_language_code')) {
-                RegenerateRoleTranslations::dispatch($model);
-            }
-
-            // A federated listing carries this schedule's name and its flattened venue
-            // address, and its backlink is built from the subdomain - none of which
-            // touch the event row, so nothing else would re-queue them. Without this,
-            // renaming a venue leaves every federated listing for it stale, and changing
-            // a subdomain leaves the network holding links that no longer resolve.
-            // Explicit Event query rather than $model->events()->update(), which would
-            // update through the belongsToMany join and can hit ambiguous columns.
-            // A query-builder update fires no model events, so this cannot recurse.
-            // Skipped for a soft-deleted schedule: an admin releasing a squatted subdomain
-            // renames the row, and subdomain is a FEDERATION_FIELD, so without this every event
-            // of a schedule we just took down gets re-queued for a federation push.
-            // federatableQuery() filters is_deleted, so those pushes would be dropped anyway -
-            // this is churn, not a leak - but re-queueing a deleted schedule is still wrong.
-            if ($model->wasChanged(self::FEDERATION_FIELDS) && ! $model->is_deleted) {
-                Event::whereIn('id', $model->events()->pluck('events.id'))
-                    ->where(function ($q) {
-                        $q->whereNotNull('federated_at')->orWhereNotNull('federated_skipped_at');
-                    })
-                    ->update(['federated_at' => null, 'federated_skipped_at' => null]);
-            }
-        });
-
-        static::deleted(function ($model) {
-            // Nothing can address this row's derivatives once it is gone. The controller deletes
-            // the originals itself; the derivatives are ours.
-            foreach (array_keys($model->imageVariantSlots()) as $slot) {
-                $raw = $model->imageVariantSource($slot);
-                if ($raw !== null) {
-                    ImageUtils::deleteStoredVariants($raw);
-                }
-            }
-        });
-
-    }
 
     public function encodeId()
     {
@@ -1741,64 +1319,7 @@ class Role extends Model implements MustVerifyEmail
         return $str;
     }
 
-    /**
-     * Whether this instance actually carries the given columns, as opposed to reading them as
-     * null because they were never loaded. The saving hook derives columns from other columns,
-     * and must not derive anything from one it cannot see.
-     *
-     * A model that is new, or was created by this instance, always does: a key it lacks was
-     * never assigned and is NULL in the database. Only a model hydrated from a narrowed select
-     * lacks a key whose value it does not know.
-     */
-    private static function columnsLoaded(self $model, array $columns): bool
-    {
-        if (! $model->exists || $model->wasRecentlyCreated) {
-            return true;
-        }
-
-        $loaded = $model->getAttributes();
-
-        foreach ($columns as $column) {
-            if (! array_key_exists($column, $loaded)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * What geo_address stores for a composed address: the address itself, unless that would not
-     * fit the column.
-     *
-     * geo_address is a varchar(255) on a strict connection and the composed address has no such
-     * limit (address1 alone may be 255, before the city and the country), so writing it raw is a
-     * MySQL 1406 that fails the whole save. The long ones are mostly calendar imports whose
-     * "location" is a meeting link. A plain clamp would not do: two addresses that differ only
-     * past the cut would compare equal, and a move between them would never be geocoded.
-     */
-    private static function geocodeWatermark(string $address): string
-    {
-        if (mb_strlen($address) <= 255) {
-            return $address;
-        }
-
-        return mb_substr($address, 0, 214).'#'.sha1($address);
-    }
-
     /** The cached static-map images for this schedule, which are drawn from its coordinates. */
-    private static function forgetMapImages(self $model): void
-    {
-        if (! $model->exists) {
-            return;
-        }
-
-        // glob() answers false, not an empty list, when it cannot read the directory.
-        foreach (glob(storage_path('app/map_cache/'.$model->id.'_*')) ?: [] as $file) {
-            @unlink($file);
-        }
-    }
-
     public function isVenue()
     {
         return $this->type == 'venue';
@@ -2873,27 +2394,6 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /**
-     * Queue the resized WebP derivatives of one of this schedule's images (a slot of
-     * imageVariantSlots()), if it has one worth resizing.
-     *
-     * afterCommit() for the same reason as Event::queueImageVariants(): schedules are saved inside
-     * transactions (calendar sync, merges), and on the `sync` queue the job would otherwise do
-     * S3 reads and writes inside the open transaction. The job itself swallows every failure on
-     * `sync`, so it cannot turn a successful save into a 500.
-     */
-    protected static function queueImageVariants(self $model, string $slot): void
-    {
-        $raw = $model->imageVariantSource($slot);
-
-        // demo_ images ship in the repo; a legacy http value is not ours to resize.
-        if ($raw === null || str_starts_with($raw, 'demo_') || str_starts_with($raw, 'http')) {
-            return;
-        }
-
-        GenerateRoleImageVariants::dispatch($model->id, $raw, $slot)->afterCommit();
-    }
-
     public function imageVariantSourceColumn(): string
     {
         return 'profile_image_url';
@@ -3427,7 +2927,7 @@ class Role extends Model implements MustVerifyEmail
 
                 // Query-builder update, NOT $role->save(): this runs inside
                 // ScheduleDeletionService::markDeleted()'s transaction, holding a row lock, and
-                // Role's `saving` hook geocodes through a 10-second Http::get() whenever a row's
+                // RoleObserver::saving() geocodes through a 10-second Http::get() whenever a row's
                 // stored geo_address does not match its composed address - which is any row whose
                 // address has not been asked about yet, or whose last ask failed in transit - and
                 // once a month for one Google could not place. Network I/O under a lock is the

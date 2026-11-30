@@ -187,8 +187,8 @@ class ApiScheduleController extends Controller
 
         Aurora::saveSettings($role, $auroraStart['palette'], null, $auroraStart['seed'], true);
 
-        // Mirrors the email half of RoleController::store(). Role::boot() has no created
-        // hook, so without this an API-created schedule sits unverified with no email ever
+        // Mirrors the email half of RoleController::store(). RoleObserver's created hook
+        // sends no mail, so without this an API-created schedule sits unverified with no email ever
         // sent, and a schedule with neither a verified email nor a verified phone is not
         // claimed, so its public page answers visitors as an unknown address does
         // (RoleController::viewGuest()). The guard skips the rows the block above already

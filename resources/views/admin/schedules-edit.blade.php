@@ -111,7 +111,7 @@
                             <input type="email" name="email" id="email" value="{{ old('email', $role->email) }}" dir="ltr" autocomplete="off" class="{{ $field }}">
                             <x-input-error :messages="$errors->get('email')" class="mt-2" />
 
-                            {{-- Role::boot()'s `updating` hook does this, and it is easy to trip over. --}}
+                            {{-- RoleObserver::updating() does this, and it is easy to trip over. --}}
                             <x-page-notice tone="warn" class="mt-2">@lang('messages.email_change_resends_verification')</x-page-notice>
                         </div>
 

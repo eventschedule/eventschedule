@@ -81,7 +81,7 @@ class ScheduleDeletionService
             $released = $locked->releasedSubdomain();
 
             // subdomain and is_deleted move in ONE save. `subdomain` is a FEDERATION_FIELD, and
-            // Role::boot()'s `updated` hook re-queues the schedule's events for a federation push
+            // RoleObserver::updated() re-queues the schedule's events for a federation push
             // when one changes; a single save means the hook sees is_deleted already true and
             // skips them.
             $locked->subdomain = $released;

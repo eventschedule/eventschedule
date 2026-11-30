@@ -141,7 +141,7 @@ class ApiAdminTest extends TestCase
     }
 
     /**
-     * Role::boot() has no created hook, so the create-time verification email is an
+     * RoleObserver's created hook sends no mail, so the create-time verification email is an
      * explicit call in each store() path. The API path used to omit it, leaving the
      * schedule permanently unverified - and an unverified schedule never gets a public
      * page, events or discovery - with its owner never told there was anything to do.
