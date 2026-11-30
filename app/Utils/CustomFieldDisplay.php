@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  * Both read the answers against the schedule whose form WROTE them. Field keys collide across
  * schedules, every schedule's first field being new_0, so a venue's "Room" read against an act's
  * definitions is printed under the act's unrelated label. The public page asks
- * Event::customFieldValuesBelongTo(), which fails closed on a row that records nobody. The
+ * customFieldValuesBelongTo() below, which fails closed on a row that records nobody. The
  * owner's side is looser for rows from before answers recorded their schedule (forRequest() says
  * which, and why).
  */
@@ -73,7 +73,7 @@ class CustomFieldDisplay
     /**
      * The schedule whose form wrote the event's answers, when it may print them. Four things,
      * each of which has to hold:
-     *  - the answers are recorded as that schedule's (Event::customFieldValuesBelongTo(), which
+     *  - the answers are recorded as that schedule's (customFieldValuesBelongTo(), which
      *    fails closed on a row that records nobody);
      *  - it is on the event AND has accepted it. A request's answers are keyed to the schedule
      *    that was asked, from the moment of asking: without this an act that sends a curator a
@@ -89,7 +89,7 @@ class CustomFieldDisplay
         }
 
         // A narrowed select that left out either ownership column reads as "nobody's": the same
-        // refusal as Event::publicCustomFieldValuesFor().
+        // refusal as publicCustomFieldValuesFor().
         $attributes = $event->getAttributes();
         if (! array_key_exists('creator_role_id', $attributes) || ! array_key_exists('custom_field_values_role_id', $attributes)) {
             return null;
@@ -107,6 +107,60 @@ class CustomFieldDisplay
             $owner->getEventCustomFields(),
             fn ($field) => is_array($field) && Role::isEventCustomFieldOnEventPage($field)
         );
+    }
+
+    /**
+     * Whether this event's custom_field_values are keyed by $role's field definitions.
+     *
+     * The values are written by whichever schedule's form saved them (custom_field_values_role_id,
+     * or the creator for rows written before that column), and field keys collide across
+     * schedules - every schedule's first field is new_0. Read against any other schedule's
+     * definitions, a venue's "Room" lands in a talent's unrelated field, and a private answer can
+     * pass another schedule's public check.
+     *
+     * Unknown ownership (both columns null: legacy rows with no creator) is a match only when
+     * $unknownCounts is set. Public reads leave it off and fail closed. The admin event form turns
+     * it on, because there an authorized editor is working on the event, and blanking its answers
+     * would lose them on the next save.
+     */
+    public static function customFieldValuesBelongTo(Event $event, ?Role $role, bool $unknownCounts = false): bool
+    {
+        if (! $role) {
+            return false;
+        }
+
+        $keyedBy = $event->custom_field_values_role_id ?? $event->creator_role_id;
+
+        if ($keyedBy === null) {
+            return $unknownCounts;
+        }
+
+        return (int) $keyedBy === (int) $role->id;
+    }
+
+    /**
+     * The custom field values a guest viewing $role's calendar may filter and search by: only
+     * values keyed by $role's own fields (customFieldValuesBelongTo()), minus the private ones,
+     * and nothing unless $role is Pro, the tier custom fields belong to.
+     */
+    public static function publicCustomFieldValuesFor(Event $event, ?Role $role): array
+    {
+        if (! $role || empty($event->custom_field_values)) {
+            return [];
+        }
+
+        // A narrowed select that left out either ownership column would read it as null and fall
+        // back to the wrong schedule's definitions - refuse to guess.
+        $attributes = $event->getAttributes();
+        if (! array_key_exists('creator_role_id', $attributes) || ! array_key_exists('custom_field_values_role_id', $attributes)) {
+            return [];
+        }
+
+        if (! self::customFieldValuesBelongTo($event, $role) || ! $role->isPro()) {
+            return [];
+        }
+
+        return $role->filterPublicCustomFieldValues($event->custom_field_values);
     }
 
     /**
