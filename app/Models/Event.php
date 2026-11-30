@@ -9,6 +9,7 @@ use App\Queries\Events\EventConstraints;
 use App\Queries\Events\EventStock;
 use App\Services\Events\Api\EventApiData;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Events\EventProvenance;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
@@ -330,64 +331,25 @@ class Event extends Model
         self::IMPORT_FEED,
     ];
 
-    /**
-     * Whether a feed made this event and is still keeping it up to date. Such an event is
-     * written by its feed and by its owner, and by nothing else: an inbound calendar sync that
-     * rewrote it would look to the feed exactly like the owner editing every field.
-     *
-     * "Still": import_source says where an event came from and stays for good. Once its feed is
-     * removed, or the owner has dismissed it from the feed, it is an event like any other.
-     */
+    /** See App\Services\Events\EventProvenance::isFromFeed(). */
     public function isFromFeed(): bool
     {
-        return $this->import_source === self::IMPORT_FEED
-            && EventFeed::tablesReady()
-            && EventFeedItem::where('event_id', $this->id)
-                ->whereIn('state', [EventFeedItem::STATE_IMPORTED, EventFeedItem::STATE_DECIDE])
-                ->exists();
+        return (new EventProvenance($this))->isFromFeed();
     }
 
-    /** The feed that is keeping this event up to date, for a page that says so. Null for any other event. */
+    /** See App\Services\Events\EventProvenance::keptByFeed(). */
     public function keptByFeed(): ?EventFeed
     {
-        if (! $this->exists || $this->import_source !== self::IMPORT_FEED || ! EventFeed::tablesReady()) {
-            return null;
-        }
-
-        return EventFeedItem::where('event_id', $this->id)
-            ->whereIn('state', [EventFeedItem::STATE_IMPORTED, EventFeedItem::STATE_DECIDE])
-            ->with('feed')
-            ->first()
-            ?->feed;
+        return (new EventProvenance($this))->keptByFeed();
     }
 
     /** The standing calendar syncs, as import_source names them. */
     public const CALENDAR_SYNC_SOURCES = [self::IMPORT_GOOGLE, self::IMPORT_MICROSOFT, self::IMPORT_CALDAV];
 
-    /**
-     * Whether a standing calendar sync read this event in from its schedule's calendar, so the
-     * entry there is the owner's own and this event the copy, not the other way round. Unpublishing
-     * or cancelling the copy must not reach back and delete the original (deleting the copy does,
-     * only while the schedule pushes its changes to that calendar), and the original must not be
-     * created a second time when the copy is published.
-     *
-     * A one-time import from the same calendar names the same source but always carries a batch
-     * (ImportRun), which a standing sync never writes. An event synced before import_source existed
-     * (2026-10-04) cannot be told from one made here and pushed out, and answers no.
-     */
+    /** See App\Services\Events\EventProvenance::cameFromCalendarSync(). */
     public function cameFromCalendarSync(?string $provider = null, ?Role $role = null): bool
     {
-        $source = $this->import_source;
-
-        if (! in_array($source, self::CALENDAR_SYNC_SOURCES, true) || $this->import_batch !== null) {
-            return false;
-        }
-
-        if ($provider !== null && $source !== $provider) {
-            return false;
-        }
-
-        return $role === null || (int) $this->creator_role_id === (int) $role->id;
+        return (new EventProvenance($this))->cameFromCalendarSync($provider, $role);
     }
 
     /**
@@ -804,31 +766,10 @@ class Event extends Model
         return EventConstraints::constrainNotOnHiddenSchedule($query, $table);
     }
 
-    /**
-     * constrainFromSchedule() for one loaded event, over its loaded roles and their pivots: whether
-     * a "Hide schedule" of $role would take this event out of discovery. The discovery cards offer
-     * that pill only where it would, so the card that was pressed is always one that goes.
-     */
+    /** See App\Services\Events\EventProvenance::isFromSchedule(). */
     public function isFromSchedule(Role $role): bool
     {
-        if ($this->creator_role_id) {
-            if ((int) $this->creator_role_id === (int) $role->id) {
-                return true;
-            }
-        } else {
-            $first = $this->roles->sortBy(fn ($r) => (int) $r->pivot?->id)->first();
-
-            if ($first && (int) $first->id === (int) $role->id) {
-                return true;
-            }
-        }
-
-        $link = $this->roles->first(fn ($r) => (int) $r->id === (int) $role->id);
-
-        return $link
-            && in_array($link->type, ['talent', 'venue'], true)
-            && $link->pivot
-            && ($link->pivot->is_accepted === null || (bool) $link->pivot->is_accepted);
+        return (new EventProvenance($this))->isFromSchedule($role);
     }
 
     /**

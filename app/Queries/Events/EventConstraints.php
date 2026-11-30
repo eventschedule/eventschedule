@@ -26,7 +26,7 @@ final class EventConstraints
      *
      * Never a curator's listing: any curator lists anybody's public event without asking, so a
      * hidden curator counted by its listings would knock other people's events off discovery
-     * simply by listing them. isFromSchedule() is the same rule in PHP.
+     * simply by listing them. EventProvenance::isFromSchedule() is the same rule in PHP.
      */
     public static function constrainFromSchedule($query, int $roleId, string $table = 'events')
     {
