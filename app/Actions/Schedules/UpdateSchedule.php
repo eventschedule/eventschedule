@@ -7,6 +7,7 @@ use App\Actions\Schedules\UpdateSchedule\ApplyCustomBackground;
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
 use App\Actions\Schedules\UpdateSchedule\FillSchedule;
 use App\Actions\Schedules\UpdateSchedule\ForgetRenamedDomain;
+use App\Actions\Schedules\UpdateSchedule\LandingNotices;
 use App\Actions\Schedules\UpdateSchedule\NormaliseEventCategories;
 use App\Actions\Schedules\UpdateSchedule\ProvisionCustomDomain;
 use App\Actions\Schedules\UpdateSchedule\RecordEventCategoryChanges;
@@ -28,25 +29,23 @@ use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
 use App\Actions\Schedules\UpdateSchedule\SaveUploadedImages;
 use App\Actions\Schedules\UpdateSchedule\VerifyPhone;
-use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Services\AuditService;
-use App\Services\NotificationEmailService;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
-use App\Services\VenueMap;
-use App\Utils\GalleryUtils;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Save a schedule from its settings form (RoleController::update(), docs/REFACTOR_PLAN.md S2.3(b)).
- * The door has authorised the member and its input has been through ScheduleSaveGuard (in
- * RoleUpdateRequest::toInput()); this is the save, in the order
- * it has always run: the refusals that come before anything is written, the calendar blocks that
- * save as they go, the schedule's own save, the lists and tables beside it, and the pictures, which
- * can still refuse after the rest is saved (UpdateScheduleRefused::$afterSave).
+ * Save a schedule: from its settings form (RoleController::update()) and from the API
+ * (ApiScheduleController::update(), S2.10), docs/REFACTOR_PLAN.md S2.3(b). Each door has authorised
+ * the member and built the input through ScheduleSaveGuard; this is the save, as the list of its
+ * steps (each a class under Actions\Schedules\UpdateSchedule) in the order it has always run: what
+ * is read before anything is written and the refusals that come first, the fill and the steps that
+ * change the schedule in memory (the calendar steps save as they go), the schedule's own save, the
+ * lists and tables beside it, the pictures, which can still refuse after the rest is saved
+ * (UpdateScheduleRefused::$afterSave), and what the page the save lands on is told.
  *
  * Everything it reads comes with the input (A3): who is saving and whether it is the demo
  * account, never auth(); each field it acts on as a typed field, null when the form did not
@@ -85,6 +84,7 @@ final class UpdateSchedule
         private readonly SaveMailSettings $mailSettings,
         private readonly ForgetRenamedDomain $forgetRenamedDomain,
         private readonly SaveGallery $gallery,
+        private readonly LandingNotices $landing,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -92,10 +92,8 @@ final class UpdateSchedule
         $this->notices = [];
         $request = $input->form;
         $role = $input->role;
-        $isOwner = $input->isOwner;
 
         // Track custom domain changes for DO API
-        $oldCustomDomain = $role->custom_domain;
         $oldCustomDomainMode = $role->custom_domain_mode;
         $oldCustomDomainHost = $role->custom_domain_host;
         $oldCustomDomainStatus = $role->custom_domain_status;
@@ -214,62 +212,15 @@ final class UpdateSchedule
 
         AuditService::log(AuditService::SCHEDULE_UPDATE, $input->user->id, 'Role', $role->id, null, null, $role->name);
 
-        // What the page the save lands on is told, in the order the redirect was given it.
-        $with = [];
-
-        // First photos published: a panel with a link to see them, as for an event's gallery.
-        if ($gallery && $gallery['before'] === 0 && $gallery['after'] > 0) {
-            $role->load('galleryImages');
-            $with['gallery_published'] = [
-                'name' => $role->translatedName(),
-                'count' => $gallery['after'],
-                'is_hidden' => ! $role->getGuestUrl(),
-                'thumbs' => $role->galleryImages->take(4)->map(fn ($image) => $image->thumbUrl())->all(),
-                'url' => $role->getGuestUrl() ? $role->getGuestUrl().'#gp-gallery' : null,
-                'edit_url' => route('role.edit', ['subdomain' => $role->subdomain]).'#page-tab-gallery',
-            ];
-        }
-
-        // What the guest page shows, how ticket holders are reminded, the main address of a direct
-        // custom domain and the venue map, each in its own table (SaveGuestPageSettings).
+        // What the page the save lands on is told (LandingNotices): the gallery's panel is built
+        // before the guest page settings, which can move the address it links to.
+        $with = $this->landing->galleryPanel($role, $gallery);
         $venueMapWasOn = $this->guestPageSettings->handle($input, $role);
+        $with += $this->landing->afterSettings($input, $role, $calendar, $venueMapWasOn, $oldListAnimation);
 
-        if ($calendar->readingStarted && ! $input->demoMode) {
-            $with['calendar_reading_started'] = $calendar->readingStarted;
-        }
+        [$flashKey, $flashMessage] = $this->landing->flash($role, $aiImageRejected, $gallery, $notificationEmailResult, $renamedEventCount);
 
-        // The owner lands on the schedule's admin page, so that is where a map just switched on,
-        // or still being prepared, says how far it is (role/show-admin-schedule).
-        if (VenueMap::enabledFor($role) && (! $venueMapWasOn || ! VenueMap::ready($role))) {
-            $with['venue_map_saved'] = true;
-        }
-
-        // A new event animation is the moment the page looks its best, so the schedule tab opens
-        // with an invitation to share it. Only for a schedule with a public page to share.
-        if ($role->listAnimation() !== 'none' && $role->listAnimation() !== $oldListAnimation && $role->getGuestUrl()) {
-            $with['list_animation_saved'] = $role->listAnimation();
-        }
-
-        // Instead of the success toast, which the layout would show in its place: the rest of the
-        // save went through, and the owner needs to know to generate the image again. A genuine
-        // name is refused only once its record is gone, which a deploy or a day does.
-        if ($aiImageRejected) {
-            return $this->saved($role, $with, 'error', __('messages.ai_image_not_applied'));
-        }
-
-        if ($galleryError = GalleryUtils::errorMessage($gallery)) {
-            return $this->saved($role, $with, 'error', $galleryError);
-        }
-
-        // Replaces the success toast: "saved" is implied either way, and a confirmation that did
-        // not go out is something the owner has to act on.
-        if ($notificationEmailResult) {
-            [$flashKey, $flashMessage] = NotificationEmailService::verificationFlash($notificationEmailResult, $role);
-
-            return $this->saved($role, $with, $flashKey, $flashMessage);
-        }
-
-        return $this->saved($role, $with, 'message', RecordEventCategoryChanges::savedMessage($renamedEventCount));
+        return $this->saved($role, $with, $flashKey, $flashMessage);
     }
 
     private function refused(array $errors, bool $withInput = true, bool $afterSave = false): UpdateScheduleRefused

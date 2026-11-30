@@ -11,7 +11,6 @@
 
 return [
     'App\\Actions\\Schedules\\UpdateSchedule\\SaveCustomFields::handle' => 158, // S2.3(a): a section of update(), moved out verbatim; S2.3(b) made it a step, +4 for the notices it returns instead of appending
-    'App\\Actions\\Schedules\\UpdateSchedule::handle' => 184, // S2.3(b): RoleController::update() (588) less its door; shrinking as its sections become steps
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 166, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
