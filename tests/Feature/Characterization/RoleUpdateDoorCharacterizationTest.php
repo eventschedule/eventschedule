@@ -56,6 +56,10 @@ use Tests\TestCase;
  * And for the hand-written fields' typed input: the custom background is stored only beside an
  * empty select, and the gallery removes only the photos its page knew of.
  *
+ * And before the Action stops asking auth() and is_demo_mode(): a member's own notifications are
+ * saved on their own row, the demo account cannot change the sponsors, and a new category is
+ * audited under the member who added it.
+ *
  * Two findings are pinned as they are (R4): a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
  * by the save after the one that typed it in.
@@ -203,6 +207,42 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    public function test_a_members_own_notifications_are_saved_on_their_own_row(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $admin = $this->createOwner();
+        $role->users()->attach($admin->id, ['level' => 'admin']);
+
+        $this->save($admin, $role, ['notification_new_sale' => '0', 'notification_new_request' => '1'])->assertSessionHasNoErrors();
+
+        $mine = json_decode(RoleUser::where('role_id', $role->id)->where('user_id', $admin->id)->value('notification_settings'), true);
+        $this->assertSame(['new_sale' => false, 'new_request' => true], $mine);
+        $this->assertNotEquals($mine, json_decode((string) RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->value('notification_settings'), true));
+    }
+
+    public function test_the_demo_account_cannot_change_the_sponsors(): void
+    {
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
+        $role = $this->createRole($demo, 'talent');
+
+        $this->save($demo, $role, ['existing_sponsors' => json_encode([['name' => 'Sneaky Sponsor', 'url' => 'https://example.org', 'logo' => null]])]);
+
+        $this->assertNull($role->fresh()->sponsor_logos);
+    }
+
+    public function test_a_new_category_is_audited_under_the_member_who_added_it(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $admin = $this->createOwner();
+        $role->users()->attach($admin->id, ['level' => 'admin']);
+
+        $this->save($admin, $role, ['event_categories_submitted' => '1', 'event_categories' => [['id' => '1', 'name' => 'Jazz', 'color' => '']]])->assertSessionHasNoErrors();
+
+        $this->assertSame([$admin->id], AuditLog::where('action', 'category.added')->where('model_id', $role->id)->pluck('user_id')->map(fn ($id) => (int) $id)->all());
+    }
 
     /**
      * The custom background: a gradient chosen from the list is kept, the two colours are stored
