@@ -273,6 +273,22 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
     // ---- the parts of update() that no section owns ---------------------------------------------
 
+    /** A background picture is stored only when the background is set to a picture. */
+    public function test_a_background_picture_is_stored_only_for_a_picture_background(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['background' => 'gradient'], [
+            'background_image_url' => UploadedFile::fake()->image('background.png', 1200, 800),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull($role->fresh()->getAttributes()['background_image_url']);
+        $this->assertSame([], Storage::allFiles());
+    }
+
+
     /**
      * A rename that moves events tells the owner both that the schedule was saved and how many
      * events took the new name. Until the owner approved the fix (2026-11-30) the count was flashed
