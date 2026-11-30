@@ -67,7 +67,7 @@ class SameDayEventOrderTest extends DuskTestCase
         $this->makeEvent('Brunch', $this->today, '10:00');
     }
 
-    /** Only $day's weekday set, Sunday first - the Event::matchesFrequency() convention. */
+    /** Only $day's weekday set, Sunday first - the Occurrences::matchesFrequency() convention. */
     private function weekdayOnly(Carbon $day): string
     {
         return str_pad(str_repeat('0', $day->dayOfWeek).'1', 7, '0');

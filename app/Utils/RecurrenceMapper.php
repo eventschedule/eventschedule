@@ -13,7 +13,7 @@ use Sabre\VObject\Recur\RRuleIterator;
  * fields SaveEvent reads, or with null when this app cannot express the rule
  * EXACTLY, and the caller then falls back to importing the next few dates one by one.
  *
- * What the app can express (Event::matchesFrequency()): daily; weekly on chosen days; every N
+ * What the app can express (App\Services\Events\Occurrences::matchesFrequency()): daily; weekly on chosen days; every N
  * weeks; monthly on the start's day of the month; monthly on the start's nth weekday; yearly. Each
  * with an end date, and with dates left out or added. So "the last Friday", "every three days",
  * "every other month" and anything keyed on an hour, a week number or a day of the year are null.

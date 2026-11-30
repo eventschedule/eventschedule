@@ -292,7 +292,7 @@ class OwnerDigestTest extends TestCase
         return Carbon::parse($day->format('Y-m-d').' '.$time, 'America/New_York')->utc()->format('Y-m-d H:i:s');
     }
 
-    /** Only $day's weekday set, Sunday first - the Event::matchesFrequency() convention. */
+    /** Only $day's weekday set, Sunday first - the Occurrences::matchesFrequency() convention. */
     private function weekdayOnly(Carbon $day): string
     {
         return str_pad(str_repeat('0', $day->dayOfWeek).'1', 7, '0');
