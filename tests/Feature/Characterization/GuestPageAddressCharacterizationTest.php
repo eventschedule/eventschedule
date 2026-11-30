@@ -392,6 +392,22 @@ class GuestPageAddressCharacterizationTest extends TestCase
         $this->assertStringContainsString('Unlisted Past', $drawn['past']);
     }
 
+    /**
+     * The carousel links each of its events, which asks for the event's creator: loaded with the
+     * events in one query, not one query an event (QueryGuard fails the request otherwise).
+     */
+    public function test_the_carousel_loads_its_events_creators_at_once(): void
+    {
+        $venue = $this->createRole($this->createOwner(), 'venue');
+        foreach (['bbbbbbbbbb1', 'bbbbbbbbbb2', 'bbbbbbbbbb3'] as $i => $video) {
+            $band = $this->createRole($this->createOwner(), 'talent', ['youtube_links' => json_encode([['url' => 'https://www.youtube.com/watch?v='.$video, 'name' => 'Live']])]);
+            $event = $this->createEvent($band, ['name' => 'Carousel Night '.$i, 'creator_role_id' => $band->id, 'starts_at' => now()->addDays(5 + $i)]);
+            $event->roles()->attach($venue->id, ['is_accepted' => true]);
+        }
+
+        $this->get('/'.$venue->subdomain)->assertOk()->assertSee('bbbbbbbbbb1', false)->assertSee('bbbbbbbbbb3', false);
+    }
+
     /** The videos carousel is a venue's and a curator's: a talent page does not carry its guests' videos. */
     public function test_a_talent_page_has_no_videos_carousel(): void
     {

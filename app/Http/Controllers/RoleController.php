@@ -2930,7 +2930,7 @@ class RoleController extends Controller
         // here just needs to be a superset.
         $carouselEvents = collect();
         if (! $event && ! $role->isTalent() && ! $role->hide_videos) {
-            $carouselEvents = Event::with('roles')
+            $carouselEvents = Event::with(['roles', 'creatorRole'])
                 ->upcomingOrOngoing(Carbon::now('UTC'))
                 ->whereHas('roles', fn ($q) => $q->where('role_id', $role->id)->where('is_accepted', true))
                 ->whereHas('roles', fn ($q) => $q->where('type', 'talent')
