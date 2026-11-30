@@ -14,6 +14,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveLinks;
+use App\Actions\Schedules\UpdateSchedule\SaveLogoWallOrder;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveSponsors;
 use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
@@ -69,6 +70,7 @@ final class UpdateSchedule
         private readonly SaveCalendarSync $calendarSync,
         private readonly FillSchedule $fill,
         private readonly SaveLinks $links,
+        private readonly SaveLogoWallOrder $logoWall,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -119,17 +121,7 @@ final class UpdateSchedule
 
         $this->links->handle($input, $role);
 
-        // Logo wall order: hidden input holds encoded role IDs in drag order; it is
-        // only populated when the owner actually dragged, so an untouched save
-        // leaves the stored order alone.
-        if ($input->logoWallOrder !== null) {
-            $orderedIds = collect(json_decode($input->logoWallOrder, true) ?: [])
-                ->map(fn ($id) => UrlUtils::decodeId($id))
-                ->filter()
-                ->values();
-            $validIds = $role->logoWallRoles()->pluck('id');
-            $role->logo_wall_order = $orderedIds->intersect($validIds)->values()->toJson();
-        }
+        $this->logoWall->handle($input, $role);
 
         // The calendar syncs, from what was read before fill() (SaveCalendarSync).
         $this->calendarSync->handle($input, $role, $calendar);
