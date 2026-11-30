@@ -2,6 +2,8 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\ParticipantsChoice;
+use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
 use App\Actions\Events\Save\VenueChoice;
 use App\Exceptions\EventCreationLimitException;
@@ -12,7 +14,6 @@ use App\Jobs\SyncEventToGoogleCalendar;
 use App\Mail\ClaimRole;
 use App\Mail\ClaimVenue;
 use App\Models\CalendarExposure;
-use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Group;
@@ -37,7 +38,6 @@ use App\Services\TicketVolumeDiscount;
 use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
-use App\Utils\ColorUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugPatternUtils;
@@ -73,7 +73,7 @@ final class SaveEvent
     /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
     public bool $aiImageRejected = false;
 
-    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue) {}
+    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -295,113 +295,6 @@ final class SaveEvent
     }
 
     /**
-     * The same-name schedules existingParticipantNamed() found marked "Not duplicates", for the
-     * row it was last asked about, or null.
-     *
-     * @var array<int, int>|null
-     */
-    private ?array $keptApartIds = null;
-
-    /**
-     * Which schedule each row of the last saveEvent()'s `members` became, keyed as posted. Read
-     * by EventController to link a booking picked in the participant picker (ParticipantBookings).
-     *
-     * @var array<string, int>
-     */
-    private array $memberKeyMap = [];
-
-    /**
-     * A schedule made for a name its owner marked "Not duplicates" joins that dismissal.
-     *
-     * A dismissal is a hash of the exact set of schedules, and the new one is connected to the
-     * person like the rest, so without this the set is one larger, nobody dismissed it, the merge
-     * page offers it again and the next save lands on whichever of them has the most events: a
-     * schedule its owner said was somebody else.
-     */
-    private function keepApart(Role $role, User $user): void
-    {
-        if ($this->keptApartIds === null
-            || ! DB::table('role_user')->where('user_id', $user->id)->where('role_id', $role->id)->exists()) {
-            return;
-        }
-
-        DismissedVenueMergeSuggestion::firstOrCreate([
-            'user_id' => $user->id,
-            'role_id' => null,
-            'venue_ids_hash' => DismissedVenueMergeSuggestion::hashForVenueIds(array_merge($this->keptApartIds, [$role->id])),
-        ]);
-    }
-
-    /**
-     * The participant schedule a "Someone new" row names, when the person saving already has one
-     * by that name: any of their schedules (owner, admin or follower) of the same type, name and
-     * country that they may edit, so their own placeholders and schedules they run, never
-     * somebody else's real page they merely follow.
-     *
-     * Without it a curator posting a team's season through "Someone new" made a new placeholder
-     * per game, each with its own address (childress-lady-cats2, 3, ...), and the Following list
-     * and the event form's picker filled with copies. The venue side has had this safety net
-     * since name_normalized was added; this is the same lookup on the same column.
-     *
-     * A row that carries an email, a phone or a video is left to make its own schedule, because
-     * those are details of a particular person the existing one may not share, and an email sends
-     * an invitation. The account-wide merge page (RoleController::sameNameGroups()) groups on the
-     * same key, and a group the person marked "Not duplicates" there is two different people, so
-     * nothing is reused for that name: the save makes a schedule of its own, as it always did.
-     *
-     * $user is the person who is SAVING, never the owner standing in for an anonymous guest:
-     * a stranger's typed name must not land on the owner's own schedules (saveEvent() passes null
-     * for a guest submission).
-     *
-     * @param  array<string, mixed>  $member
-     */
-    private function existingParticipantNamed(array $member, string $type, ?string $countryCode, ?User $user): ?Role
-    {
-        $this->keptApartIds = null;
-
-        if (! $user || ! empty($member['email']) || ! empty($member['phone']) || ! empty($member['youtube_url'])) {
-            return null;
-        }
-
-        $name = GeminiUtils::normalizeForMatch($member['name'] ?? null);
-
-        if ($name === '') {
-            return null;
-        }
-
-        $countryCode = $countryCode ? strtolower($countryCode) : null;
-
-        // Deleted rows too, because the merge page's group (and so the hash a dismissal was
-        // stored under) includes them. An empty country is the merge page's key for null as well.
-        $sameName = Role::where('type', $type)
-            ->where('name_normalized', $name)
-            ->when(
-                $countryCode,
-                fn ($q) => $q->where('country_code', $countryCode),
-                fn ($q) => $q->where(fn ($q) => $q->whereNull('country_code')->orWhere('country_code', ''))
-            )
-            ->whereIn('id', DB::table('role_user')->where('user_id', $user->id)->select('role_id'))
-            ->withCount(['events' => fn ($q) => $q->select(DB::raw('count(distinct events.id)'))])
-            ->orderBy('events_count', 'desc')
-            ->orderBy('id')
-            ->get();
-
-        if ($sameName->count() > 1 && DismissedVenueMergeSuggestion::where('user_id', $user->id)
-            ->whereNull('role_id')
-            ->where('venue_ids_hash', DismissedVenueMergeSuggestion::hashForVenueIds($sameName->pluck('id')->all()))
-            ->exists()) {
-            // saveEvent() adds the schedule it makes to this dismissal (keepApart()).
-            $this->keptApartIds = $sameName->pluck('id')->all();
-
-            return null;
-        }
-
-        return $sameName
-            ->where('is_deleted', false)
-            ->first(fn (Role $role) => $role->isEditableBy($user));
-    }
-
-    /**
      * $allowExistingVenueClaim lets this caller honour "I manage this venue" for a venue that
      * ALREADY EXISTS (ownerless ones only - see claimVenueOwnership()). It is a capability the
      * caller grants explicitly, and it defaults to false, because there is nothing about the
@@ -503,7 +396,7 @@ final class SaveEvent
 
         $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $request->user());
 
-        [$roles, $roleIds, $reusedMemberIds] = $this->resolveMembers($request, $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
+        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($input->participants ?? ParticipantsChoice::fromRequest($request), $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
 
         // Ensure current role is included if it's not already in the list
         if ($currentRole && ! in_array($currentRole->id, $roleIds)) {
@@ -690,156 +583,6 @@ final class SaveEvent
         $this->afterSave($request, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
 
         return $event;
-    }
-
-    private function resolveMembers($request, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone): array
-    {
-        $roles = [];
-        $roleIds = [];
-        $reusedMemberIds = [];
-        $this->memberKeyMap = [];
-
-        if ($request->members) {
-            foreach ($request->members as $memberId => $member) {
-                $isNewMember = ! $memberId || strpos($memberId, 'new_') === 0;
-                $existingParticipant = $isNewMember
-                    ? $this->existingParticipantNamed($member, $request->role_type ?: 'talent', $request->country_code ?: $currentRole?->country_code, $isGuestSubmission ? null : $user)
-                    : null;
-
-                if ($existingParticipant) {
-                    $role = $existingParticipant;
-                    // Counted as submitted by the later passes that keep what the form posted,
-                    // which read only real ids off the request: an attached schedule typed in
-                    // again as "Someone new" on an edit would otherwise be taken off the event.
-                    $reusedMemberIds[] = $role->id;
-                } elseif ($isNewMember) {
-                    $role = new Role;
-                    $role->name = $member['name'];
-                    $role->email = isset($member['email']) && $member['email'] !== '' ? $member['email'] : null;
-                    $role->phone = isset($member['phone']) && $member['phone'] !== '' ? $member['phone'] : null;
-                    $role->subdomain = Role::generateSubdomain($member['name'], shortest: false);
-                    $role->type = $request->role_type ? $request->role_type : 'talent';
-                    $role->timezone = $captureTimezone;
-                    $role->language_code = $request->language_code ? $request->language_code : $currentRole->language_code;
-                    $countryCode = $request->country_code ? $request->country_code : $currentRole->country_code;
-                    $role->country_code = $countryCode ? strtolower($countryCode) : null;
-                    $role->background_colors = ColorUtils::randomGradient();
-                    $role->background_rotation = rand(0, 359);
-                    $role->font_color = '#ffffff';
-
-                    $links = [];
-                    if (! empty($member['youtube_url'])) {
-                        $urlInfo = UrlUtils::getUrlInfo($member['youtube_url']);
-                        if ($urlInfo !== null) {
-                            $links[] = $urlInfo;
-                        }
-                    }
-                    if (count($links)) {
-                        $role->youtube_links = json_encode($links);
-                    }
-
-                    $role->save();
-                    $role->refresh();
-
-                    $matchingUser = null;
-                    if ($role->email) {
-                        $matchingUser = User::whereEmail($role->email)->first();
-                    }
-                    if (! $matchingUser && $role->phone) {
-                        $matchingUser = User::where('phone', $role->phone)->whereNotNull('phone_verified_at')->first();
-                    }
-
-                    if ($matchingUser) {
-                        $role->user_id = $matchingUser->id;
-                        if ($role->email && $matchingUser->email === $role->email) {
-                            $role->email_verified_at = $matchingUser->email_verified_at;
-                        }
-                        if ($role->phone && $matchingUser->phone === $role->phone) {
-                            $role->phone_verified_at = $matchingUser->phone_verified_at;
-                        }
-                        $role->save();
-                        $matchingUser->roles()->attach($role->id, ['level' => 'owner', 'created_at' => now()]);
-
-                        if (! $matchingUser->default_role_id) {
-                            $matchingUser->default_role_id = $role->id;
-                            $matchingUser->save();
-                        }
-                    }
-
-                    if ($followNewRoles && (! $matchingUser || $matchingUser->id != $user->id)) {
-                        $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
-                    }
-
-                    if (! $isGuestSubmission) {
-                        $this->keepApart($role, $user);
-                    }
-                } else {
-                    $roleId = UrlUtils::decodeId($memberId);
-                    $role = Role::findOrFail($roleId);
-
-                    // KNOWN WEAK, deliberately. $memberId is an arbitrary encoded role id off the
-                    // request and nothing here ties the sender to the row, so anyone who can edit
-                    // any schedule can rewrite an unclaimed act's name, contact and video. Since
-                    // /{subdomain}/claim hands a placeholder to whoever holds the address on it,
-                    // that is two requests from taking somebody else's page.
-                    //
-                    // An isEditableBy() guard was tried and reverted, because the legitimate action
-                    // and the attack are the same request. That pivot is attached to one user, once,
-                    // at creation, while EventController::update() admits any editor of the EVENT's
-                    // schedule - so the guard silently no-opped for teammates and for the
-                    // /search-roles autocomplete, and worse, silently stopped the invitation: the
-                    // dispatch below keys on the STORED roles.email, which the skipped write left
-                    // null. Guarding here also closes nothing on the venue side, where
-                    // claimVenueOwnership() already grants ownership with no proof at all.
-                    //
-                    // The real fix separates "a field organizers fill in" from "the credential that
-                    // grants ownership", which needs the contact's provenance recorded. Until that
-                    // decision is taken, unclaimed rows are weakly protected by design, for talent
-                    // and venues alike. EventSaveMembersCharacterizationTest pins both halves.
-                    if (! $role->isClaimed()) {
-                        if (! empty($member['name'])) {
-                            $role->name = $member['name'];
-                        }
-
-                        if (! empty($member['email'])) {
-                            $role->email = $member['email'];
-                        }
-
-                        if (! empty($member['phone'])) {
-                            $role->phone = $member['phone'];
-                        }
-
-                        $links = $role->youtube_links ? json_decode($role->youtube_links, true) : [];
-
-                        if (! empty($member['youtube_url'])) {
-                            $urlInfo = UrlUtils::getUrlInfo($member['youtube_url']);
-                            if ($urlInfo !== null) {
-                                $links = [$urlInfo];
-                            }
-
-                            $role->youtube_links = json_encode($links);
-                        }
-
-                        $role->save();
-                    }
-                }
-
-                // Which schedule each posted row became, before the merge below folds two rows of
-                // one name together: a booking picked in the participant picker (a `new_b...` key)
-                // is linked to whatever its row became, a reused same-name schedule included.
-                $this->memberKeyMap[(string) $memberId] = $role->id;
-
-                // Two rows typed with one name in one save land on one schedule.
-                if (in_array($role->id, $roleIds)) {
-                    continue;
-                }
-
-                $roles[] = $role;
-                $roleIds[] = $role->id;
-            }
-        }
-
-        return [$roles, $roleIds, $reusedMemberIds];
     }
 
     private function applyOrderCustomFields($request, $currentRole, Event $event): void
@@ -2725,6 +2468,6 @@ final class SaveEvent
     /** @return array<string, int> */
     public function memberKeyMap(): array
     {
-        return $this->memberKeyMap;
+        return $this->resolveParticipants->memberKeyMap();
     }
 }

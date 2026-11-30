@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * A curator who adds a team as "Someone new" for every game used to get one placeholder schedule
  * per game (team-name, team-name2, ...). A save now lands on the one the person already has
- * (SaveEvent::existingParticipantNamed()), and the copies already made are offered on the
+ * (ResolveParticipants::existingParticipantNamed()), and the copies already made are offered on the
  * account-wide merge page for participants (/following/merge-participants).
  */
 class ParticipantDuplicatesTest extends TestCase

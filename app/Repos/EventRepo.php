@@ -2,6 +2,7 @@
 
 namespace App\Repos;
 
+use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
@@ -383,7 +384,7 @@ class EventRepo
      */
     public function saveEvent($currentRole, $request, $event = null, $followNewRoles = true, ?string $timezoneOverride = null, bool $allowExistingVenueClaim = false, ?string $importSource = null, ?string $importBatch = null, ?string $externalId = null, ?UploadedFile $flyer = null)
     {
-        $this->saver ??= new SaveEvent($this, new ResolveVenue($this));
+        $this->saver ??= new SaveEvent($this, new ResolveVenue($this), new ResolveParticipants);
 
         try {
             return $this->saver->handle(new SaveEventInput($currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer));
