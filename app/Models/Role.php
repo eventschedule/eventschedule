@@ -7,6 +7,7 @@ use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
+use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCategories;
@@ -1004,13 +1005,10 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleCategories($this))->nextCustomCategoryId();
     }
 
+    /** See App\Services\Schedules\BookingForm::usesBookingForm(). */
     public function usesBookingForm()
     {
-        if ($this->isTalent()) {
-            return true;
-        }
-
-        return $this->event_request_form === 'booking';
+        return (new BookingForm($this))->usesBookingForm();
     }
 
     /**
@@ -1021,99 +1019,46 @@ class Role extends Model implements MustVerifyEmail
      */
     public const BOOKING_FORM_REQUIRABLE_FIELDS = ['event_name', 'date_time', 'description', 'location', 'phone'];
 
-    /**
-     * Whether a guest has to create an account to send a booking-form request.
-     *
-     * Never on a talent schedule. roles.require_account defaults to true and the settings page has
-     * no toggle for it on a talent, so every talent carries a true it never chose - and a request to
-     * book a performer is read by hand anyway (see RoleGuestController::request()).
-     */
+    /** See App\Services\Schedules\BookingForm::bookingFormRequiresAccount(). */
     public function bookingFormRequiresAccount(): bool
     {
-        return ! $this->isTalent() && (bool) $this->require_account;
+        return (new BookingForm($this))->bookingFormRequiresAccount();
     }
 
-    /**
-     * The booking form options with every key present and typed, whatever is stored.
-     *
-     * @return array{required_fields: array<string, bool>, allow_online: bool, ask_phone: bool}
-     */
+    /** See App\Services\Schedules\BookingForm::bookingFormConfig(). */
     public function bookingFormConfig(): array
     {
-        return self::normalizeBookingFormConfig($this->booking_form_config);
+        return (new BookingForm($this))->bookingFormConfig();
     }
 
-    /**
-     * Null (never saved) and anything malformed resolve to the defaults: nothing required and the
-     * Online option offered, which is how the form behaved before these options existed.
-     *
-     * @return array{required_fields: array<string, bool>, allow_online: bool, ask_phone: bool}
-     */
+    /** See App\Services\Schedules\BookingForm::normalizeBookingFormConfig(). */
     public static function normalizeBookingFormConfig(mixed $config): array
     {
-        $config = is_array($config) ? $config : [];
-        $stored = is_array($config['required_fields'] ?? null) ? $config['required_fields'] : [];
-
-        $required = [];
-        foreach (self::BOOKING_FORM_REQUIRABLE_FIELDS as $field) {
-            $required[$field] = filter_var($stored[$field] ?? false, FILTER_VALIDATE_BOOLEAN);
-        }
-
-        return [
-            'required_fields' => $required,
-            'allow_online' => array_key_exists('allow_online', $config)
-                ? filter_var($config['allow_online'], FILTER_VALIDATE_BOOLEAN)
-                : true,
-            // Defaults to FALSE, unlike allow_online: an existing schedule's form must not sprout a
-            // field its owner never asked for.
-            'ask_phone' => filter_var($config['ask_phone'] ?? false, FILTER_VALIDATE_BOOLEAN),
-        ];
+        return BookingForm::normalizeBookingFormConfig($config);
     }
 
+    /** See App\Services\Schedules\BookingForm::bookingFormRequires(). */
     public function bookingFormRequires(string $field): bool
     {
-        // A venue schedule's booking form has no location to fill in: the venue is the location.
-        if ($field === 'location' && $this->isVenue()) {
-            return false;
-        }
-
-        // A field the form does not ask for cannot be required. Keeps a stored `phone => true` inert
-        // while the owner has the phone field switched off, so an out-of-sync page or a stale config
-        // can never produce a requirement the visitor has no way to satisfy.
-        if ($field === 'phone' && ! $this->bookingFormAsksPhone()) {
-            return false;
-        }
-
-        return $this->bookingFormConfig()['required_fields'][$field] ?? false;
+        return (new BookingForm($this))->bookingFormRequires($field);
     }
 
-    /**
-     * @return array<string, bool> requirable field => whether this schedule requires it
-     */
+    /** See App\Services\Schedules\BookingForm::bookingFormRequiredFields(). */
     public function bookingFormRequiredFields(): array
     {
-        $required = [];
-        foreach (self::BOOKING_FORM_REQUIRABLE_FIELDS as $field) {
-            $required[$field] = $this->bookingFormRequires($field);
-        }
-
-        return $required;
+        return (new BookingForm($this))->bookingFormRequiredFields();
     }
 
+    /** See App\Services\Schedules\BookingForm::bookingFormAllowsOnline(). */
     public function bookingFormAllowsOnline(): bool
     {
-        return $this->bookingFormConfig()['allow_online'];
+        return (new BookingForm($this))->bookingFormAllowsOnline();
     }
 
-    /**
-     * Whether the booking form asks the visitor for a phone number at all.
-     *
-     * Asked of signed-in visitors too, unlike the name and email: the account supplies those, and a
-     * phone number is the one contact detail it does not have.
-     */
+    /** See App\Services\Schedules\BookingForm::bookingFormAsksPhone(). */
     public function bookingFormAsksPhone(): bool
     {
-        return $this->bookingFormConfig()['ask_phone'];
+        return (new BookingForm($this))->bookingFormAsksPhone();
     }
 
     public function getRequireApprovalAttribute($value)
