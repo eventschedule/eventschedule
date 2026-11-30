@@ -131,6 +131,8 @@ final readonly class UpdateScheduleInput
         public mixed $paymentLinks = null,
         /** The logo wall's order, as posted JSON (logo_wall_order); null when empty, which is a wall nobody dragged. */
         public mixed $logoWallOrder = null,
+        /** From the schedule form, which shows the custom domain: only then is a direct-mode domain provisioned or a failed one retried (an API update rewrote the DO app spec, a redeploy). */
+        public bool $customDomainShown = false,
         /** The schedule's address as posted (new_subdomain), which every page of the form posts. */
         /** The address to rename to; null (the API sends none) is no rename. */
         public mixed $newSubdomain = null,

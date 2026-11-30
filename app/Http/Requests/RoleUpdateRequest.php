@@ -108,6 +108,7 @@ class RoleUpdateRequest extends FormRequest
             isOwner: $isOwner,
             form: $form,
             demoMode: $demoMode,
+            customDomainShown: true,
             auroraSubmitted: $form->boolean('aurora_submitted'),
             showNextEvent: $form->has('show_next_event') ? $form->boolean('show_next_event') : null,
             ticketRemindersEnabled: $form->has('ticket_reminders_enabled') ? $form->boolean('ticket_reminders_enabled') : null,

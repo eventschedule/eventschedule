@@ -192,7 +192,9 @@ final class UpdateSchedule
         // The member's own notification toggles, on their own row.
         $this->notifications->saveMembersOwn($input, $role);
 
-        $this->customDomain->handle($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
+        if ($input->customDomainShown) {
+            $this->customDomain->handle($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
+        }
 
         $this->subSchedules->handle($input, $role);
 
