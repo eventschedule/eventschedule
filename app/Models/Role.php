@@ -1785,21 +1785,21 @@ class Role extends Model implements MustVerifyEmail
         return $value !== null && strcasecmp(rtrim($value, ' '), $expected) === 0;
     }
 
-    /**
-     * The set of schedules /admin/schedules shows by default: real, owned schedules,
-     * never the demo ones.
-     *
-     * Shared with the search-subdomains autocomplete that feeds that page's filter box.
-     * When the two drifted apart, the picker offered auto-created schedules (which have no
-     * user_id - see SaveEvent) that the table could never return, so picking one
-     * and filtering produced an empty list.
-     *
-     * Kept owner-only rather than widened. AdminSchedulesUnverifiedCountTest exists to pin that
-     * the Unverified card and the list it links to never disagree, and that card is owner-only;
-     * ownerless auto-created rows are also the long tail, so defaulting to them would bury the
-     * paying customers this page exists to manage. The admin opts into them with ?owner=.
-     */
     private ?bool $hasRealOwnerMemo = null;
+
+    /**
+     * Drop the ownership memo when the row is re-read.
+     *
+     * refresh() replaces $attributes in place and never touches declared properties, so without
+     * this the memo outlives the data it was computed from. ScheduleDeletionService::markDeleted()
+     * ends with setRawAttributes() on the caller's instance, which is the same shape.
+     */
+    public function refresh()
+    {
+        $this->hasRealOwnerMemo = null;
+
+        return parent::refresh();
+    }
 
     /**
      * Whether the schedule's nominal owner actually runs it.
@@ -1816,20 +1816,6 @@ class Role extends Model implements MustVerifyEmail
      * link. Anything deciding whether a schedule is a placeholder wants THIS, not that; the
      * AdminSchedulesUnverifiedCountTest population is exactly the set the two disagree on.
      */
-    /**
-     * Drop the ownership memo when the row is re-read.
-     *
-     * refresh() replaces $attributes in place and never touches declared properties, so without
-     * this the memo outlives the data it was computed from. ScheduleDeletionService::markDeleted()
-     * ends with setRawAttributes() on the caller's instance, which is the same shape.
-     */
-    public function refresh()
-    {
-        $this->hasRealOwnerMemo = null;
-
-        return parent::refresh();
-    }
-
     public function hasRealOwner(): bool
     {
         // Memoised per instance. Two calls per act on the event page, times every act on the bill,
@@ -1864,17 +1850,6 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
-     * The rows a person may take ownership of: a placeholder, and nothing else.
-     *
-     * ownerless() alone is not enough and the gap is a takeover. It answers "nobody holds an owner
-     * or admin pivot", which is ALSO true of a real customer's schedule whose pivot row has
-     * drifted - the exact state CheckData::checkRoleOwnership() exists to detect and repair. That
-     * row has a paying owner and a verified contact, and handing it to whoever proved control of
-     * the address in roles.email would simply take it off them. A placeholder never carries either
-     * verified stamp, because nothing verifies a contact nobody has claimed; a real schedule
-     * always carries one, because that is half of what isClaimed() means.
-     */
-    /**
      * In-memory mirror of scopeClaimable(). Keep in sync with it.
      *
      * The two used to disagree, and the gap was reachable: AdminScheduleController::verifyScheduleEmail()
@@ -1901,6 +1876,17 @@ class Role extends Model implements MustVerifyEmail
             && ! $this->hasRealOwner();
     }
 
+    /**
+     * The rows a person may take ownership of: a placeholder, and nothing else.
+     *
+     * ownerless() alone is not enough and the gap is a takeover. It answers "nobody holds an owner
+     * or admin pivot", which is ALSO true of a real customer's schedule whose pivot row has
+     * drifted - the exact state CheckData::checkRoleOwnership() exists to detect and repair. That
+     * row has a paying owner and a verified contact, and handing it to whoever proved control of
+     * the address in roles.email would simply take it off them. A placeholder never carries either
+     * verified stamp, because nothing verifies a contact nobody has claimed; a real schedule
+     * always carries one, because that is half of what isClaimed() means.
+     */
     public function scopeClaimable($query)
     {
         return $query->ownerless()
@@ -1976,6 +1962,20 @@ class Role extends Model implements MustVerifyEmail
         });
     }
 
+    /**
+     * The set of schedules /admin/schedules shows by default: real, owned schedules,
+     * never the demo ones.
+     *
+     * Shared with the search-subdomains autocomplete that feeds that page's filter box.
+     * When the two drifted apart, the picker offered auto-created schedules (which have no
+     * user_id - see SaveEvent) that the table could never return, so picking one
+     * and filtering produced an empty list.
+     *
+     * Kept owner-only rather than widened. AdminSchedulesUnverifiedCountTest exists to pin that
+     * the Unverified card and the list it links to never disagree, and that card is owner-only;
+     * ownerless auto-created rows are also the long tail, so defaulting to them would bury the
+     * paying customers this page exists to manage. The admin opts into them with ?owner=.
+     */
     public function scopeAdminListable($query)
     {
         return $query->notDemoSchedule()->owned();
