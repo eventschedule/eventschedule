@@ -346,12 +346,12 @@ class CheckoutDoorCharacterizationTest extends TestCase
     }
 
     /**
-     * Found while S2.10 put the API's sale on the same Action, pinned and not fixed (R4): the web
-     * checkout never sets a sale's status (the column's default makes it unpaid), and sale.created
-     * reports the sale in hand, so a priced order is announced with `status: null`. The API's
-     * sale says unpaid outright, and its sale.created says so.
+     * sale.created reports the sale in hand. The web checkout left its status to the column's
+     * default, so until 2026-11-30 a priced order was announced with `status: null`, which the
+     * documented sale object never is (found while S2.10 put the API's sale on the same Action,
+     * whose sale already said unpaid).
      */
-    public function test_a_priced_orders_sale_created_reports_no_status(): void
+    public function test_a_priced_orders_sale_created_reports_it_unpaid(): void
     {
         Bus::fake([SendWebhook::class]);
         [$owner, $role, $event] = $this->freeEvent();
@@ -365,7 +365,7 @@ class CheckoutDoorCharacterizationTest extends TestCase
             ->filter(fn ($job) => $this->prop($job, 'eventType') === 'sale.created')
             ->map(fn ($job) => $this->prop($job, 'payload')['data']->status)
             ->values()->all();
-        $this->assertSame([null], $statuses);
+        $this->assertSame(['unpaid'], $statuses);
     }
 
     public function test_a_hosted_stub_account_takes_the_session_attribution_and_its_sale_the_cookies(): void

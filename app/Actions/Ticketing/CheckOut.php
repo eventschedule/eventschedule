@@ -217,11 +217,10 @@ final class CheckOut
             $sale->event_date = $event->saleEventDateFromStartsAt();
         }
 
-        if ($input->recordOnly) {
-            // Said outright rather than left to the column's default, because the sale in hand is
-            // what the API answers with and what sale.created reports.
-            $sale->status = 'unpaid';
-        }
+        // Said outright rather than left to the column's default (also unpaid), because the sale
+        // in hand is what sale.created reports and what the API answers with: left to the default,
+        // every web checkout announced its sale with `status: null`.
+        $sale->status = 'unpaid';
 
         if ($input->origin !== null) {
             // Placed by the owner's API key, not by the buyer: not an opt-in (AudienceMailGuard),
