@@ -5,7 +5,7 @@ namespace App\Actions\Events\Save;
 /**
  * The listing part of a SaveEventInput: what a save said about the schedules the event is on
  * ("Also list on" and its sub-schedules, the posted performer rows, which sections were on the
- * page, the schedules a carry-over kept rather than named, the current schedule's sub-schedule).
+ * page, the current schedule's sub-schedule).
  * Read by SyncListings.
  *
  * It answers what the request answered for its keys, the way the request did: the magic read
@@ -16,7 +16,7 @@ final readonly class ListingChoice
 {
     public const KEYS = [
         'curators', 'curator_groups', 'curators_submitted', 'members', 'members_submitted',
-        'venue_submitted', 'acceptance_kept_for', 'current_role_group_id',
+        'venue_submitted', 'current_role_group_id',
     ];
 
     /**

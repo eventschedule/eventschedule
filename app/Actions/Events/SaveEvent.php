@@ -309,7 +309,7 @@ final class SaveEvent
         [$currentRole, $fields, $actor, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer]
             = [$input->schedule, $input->fields, $input->actor, $input->event, $input->followNewRoles, $input->timezoneOverride, $input->allowExistingVenueClaim, $input->importSource, $input->importBatch, $input->externalId, $input->flyer];
 
-        $this->begin($input);
+        $keptNotNamed = $this->begin($input);
 
         // Someone who may not see an event's ticket setup is not shown the Tickets panel, so their
         // save carries none of its fields. Reading that absence as "remove every ticket" is how a
@@ -558,7 +558,7 @@ final class SaveEvent
             UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
         }
 
-        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds);
+        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds, $keptNotNamed);
 
         $this->saveFlyerImage($fields, $event, $currentRole, $flyer);
 
@@ -1442,16 +1442,21 @@ final class SaveEvent
     }
 
     /**
-     * Before anything reads the request: a door that names the sections it did not send has
-     * what is stored laid in for each (Save\KeepUnsent), so the save reads it as sent.
+     * Before anything reads the fields: a door that names the sections it did not send has
+     * what is stored laid in for each (Save\KeepUnsent), so the save reads it as sent. Returns the
+     * schedules those keeps carried rather than named, for the accept loop to leave alone.
+     *
+     * @return list<int>
      */
-    private function begin(SaveEventInput $input): void
+    private function begin(SaveEventInput $input): array
     {
         $this->aiImageRejected = false;
 
         if ($input->keep !== null && $input->event) {
-            KeepUnsent::apply($input->fields, $input->event, $input->schedule, $input->keep);
+            return KeepUnsent::apply($input->fields, $input->event, $input->schedule, $input->keep);
         }
+
+        return [];
     }
 
     /** @return array<string, int> */

@@ -29,8 +29,11 @@ final class KeepUnsent
 {
     public const SECTIONS = ['tickets', 'addons', 'event_parts', 'promo_codes', 'venue', 'members', 'listing'];
 
-    /** @param  list<string>  $keep */
-    public static function apply(EventFields $fields, Event $event, ?Role $currentRole, array $keep): void
+    /**
+     * @param  list<string>  $keep
+     * @return list<int> the schedules kept rather than named, whose answer the accept loop leaves alone
+     */
+    public static function apply(EventFields $fields, Event $event, ?Role $currentRole, array $keep): array
     {
         foreach ([
             'tickets' => [fn () => $event->tickets, fn (Ticket $ticket) => StoredRows::ticket($ticket)],
@@ -49,8 +52,10 @@ final class KeepUnsent
         }
 
         if ($currentRole && in_array('listing', $keep, true)) {
-            self::keepAttachments($fields, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true));
+            return self::keepAttachments($fields, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true));
         }
+
+        return [];
     }
 
     /**
@@ -70,7 +75,7 @@ final class KeepUnsent
      * Kept is not accepted. Every schedule saveEvent() is handed goes through its accept loop,
      * which answers for any schedule the caller manages, any nobody has claimed and any that
      * takes requests without approval, so carrying a venue that had turned the event down
-     * accepted it. acceptance_kept_for names the schedules carried here, and saveEvent() leaves
+     * accepted it. This returns the schedules carried here, and the accept loop (SyncListings) leaves
      * their answer alone. The schedule the update runs through is not one of them: saving an
      * event from its own schedule has always accepted it there.
      *
@@ -79,7 +84,8 @@ final class KeepUnsent
      * that one is not a schedule the caller can see (a venue typed into a form, which nobody
      * owns, is the usual kind): without it the event ended up at both.
      */
-    private static function keepAttachments(EventFields $fields, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): void
+    /** @return list<int> */
+    private static function keepAttachments(EventFields $fields, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): array
     {
         $listed = array_values((array) $fields->input('curators', []));
         $kept = [];
@@ -133,7 +139,8 @@ final class KeepUnsent
 
         $fields->merge([
             'curators' => array_values(array_unique($listed)),
-            'acceptance_kept_for' => array_values(array_unique($kept)),
         ]);
+
+        return array_values(array_unique($kept));
     }
 }

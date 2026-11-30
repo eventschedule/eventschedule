@@ -21,7 +21,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class SyncListings
 {
-    public function handle(ListingChoice $choice, Event $event, $currentRole, $user, ?Role $venue, array $roles, array $roleIds, array $reusedMemberIds): array
+    /**
+     * @param  list<int>  $keptNotNamed  the schedules the door's keeps carried rather than named (Save\KeepUnsent), whose answer the accept loop leaves alone
+     */
+    public function handle(ListingChoice $choice, Event $event, $currentRole, $user, ?Role $venue, array $roles, array $roleIds, array $reusedMemberIds, array $keptNotNamed = []): array
     {
         if ($venue) {
             $roles[] = $venue;
@@ -233,11 +236,11 @@ final class SyncListings
         $actingUser = auth()->user() ? $user : null;
 
         // Schedules the caller carried over rather than named. Api\ApiEventController::update()
-        // lists everything an event is already on, so that an update which mentions none of it
-        // does not detach it, and this loop would then ANSWER for each one: a venue or a
-        // performer that had turned the event down was accepted again by a rename. Nothing else
-        // sends the key, and all it can do is leave an answer as it is.
-        $acceptanceKeptFor = array_map('intval', (array) $choice->input('acceptance_kept_for', []));
+        // keeps everything an event is already on (Save\KeepUnsent), so that an update which
+        // mentions none of it does not detach it, and this loop would then ANSWER for each one: a
+        // venue or a performer that had turned the event down was accepted again by a rename. The
+        // keeps hand their list over themselves; nothing the door sends can name one.
+        $acceptanceKeptFor = array_map('intval', $keptNotNamed);
 
         // An event a member made on ANOTHER schedule, which sells tickets or takes sign-ups, waits as
         // a request on a schedule whose ticket preset switch binds that member: accepted at once,

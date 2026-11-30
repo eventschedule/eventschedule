@@ -55,11 +55,11 @@ class EventSaveListingCharacterizationTest extends TestCase
         $this->assertNotEquals(1, $accepted(), 'a link out to sign-ups waits too');
     }
 
-    public function test_a_posted_acceptance_kept_for_leaves_the_named_venue_unanswered(): void
+    public function test_a_posted_acceptance_kept_for_is_not_read(): void
     {
-        // acceptance_kept_for is the key the API's keeps (Save\KeepUnsent) write for the schedules
-        // they carried rather than named, and the accept loop reads it from whatever was sent: a
-        // form that posts it by hand leaves its own venue waiting. Pinned as it behaves (S2.7(b)).
+        // The schedules the API's keeps carried rather than named reach the accept loop from
+        // Save\KeepUnsent itself. Until S2.7(b) they rode in an acceptance_kept_for key the loop
+        // read from whatever was sent, so a form that posted it by hand left its own venue waiting.
         config(['app.hosted' => false]);
         $owner = $this->createOwner();
         $venue = $this->createRole($owner, 'venue');
@@ -77,7 +77,7 @@ class EventSaveListingCharacterizationTest extends TestCase
         $this->assertEquals(1, $accepted(), 'the owner\'s own venue accepts it');
 
         $post(['acceptance_kept_for' => [$venue->id]])->assertSessionHasNoErrors();
-        $this->assertNull($accepted(), 'the posted key leaves it unanswered');
+        $this->assertEquals(1, $accepted(), 'a posted acceptance_kept_for is not read');
     }
 
     public function test_a_curators_sub_schedule_from_another_schedule_is_not_filed(): void
