@@ -3,6 +3,7 @@
 namespace App\Actions\Ticketing;
 
 use App\Exceptions\BusinessException;
+use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
@@ -26,7 +27,8 @@ use Illuminate\Support\Str;
  * priced and given its seats inside one transaction, then the audit row and the sale.created
  * webhooks, and an order with nothing to collect settled on the spot. Anything still to pay is the
  * door's to hand to a gateway. Built out of TicketCheckoutController::checkout() and
- * OpenLegSale (docs/REFACTOR_PLAN.md, Stage 4).
+ * OpenLegSale (docs/REFACTOR_PLAN.md, Stage 4); the API's POST /api/sales came onto it in S2.10,
+ * recorded rather than collected and seated on the best seats left (CheckOutInput).
  */
 final class CheckOut
 {
@@ -36,8 +38,10 @@ final class CheckOut
         // shares its owner, currency and payment method with every other leg.
         $event = $input->legs[0]['event'];
 
-        // In payment link mode, quantities are selected on the Invoice Ninja purchase page
-        $isPaymentLink = $event->payment_method === 'invoiceninja'
+        // In payment link mode, quantities are selected on the Invoice Ninja purchase page. A sale
+        // that is only recorded is never collected, so it has no purchase page to go to.
+        $isPaymentLink = ! $input->recordOnly
+            && $event->payment_method === 'invoiceninja'
             && $event->user->invoiceninja_mode === 'payment_link';
 
         // Allocated seating cannot work in payment-link mode: the quantities are chosen on the
@@ -91,6 +95,17 @@ final class CheckOut
             }
         }
 
+        if ($input->recordOnly) {
+            // Marked paid inside the order when there was nothing to pay (recordFreeLeg()), so the
+            // sale.created above already said so.
+            $settled = $sale->status === 'paid';
+            if ($settled) {
+                WebhookService::dispatch('sale.paid', $sale);
+            }
+
+            return new CheckOutOutcome($sale, $event, $total, false, $settled);
+        }
+
         $settled = $total == 0 && ! $isPaymentLink;
 
         if ($settled) {
@@ -130,9 +145,20 @@ final class CheckOut
 
             $legSale->save();
 
-            // Stage two of the seat claim, inside this transaction and before any payment
-            // page: the buyer's held seats become sold and are bound to their sale rows.
-            $this->claimSeatsForLeg($input->seatHoldToken, $legSale, $leg['event']);
+            if ($input->bestAvailableSeats) {
+                // No seat picker on this door, so the best seats left. Its lines' seats were
+                // written by row, so the loaded lines are dropped and read again when next asked.
+                app(SeatHoldService::class)->assignBestAvailableForSale($leg['event'], $legSale);
+                $legSale->unsetRelation('saleTickets');
+            } else {
+                // Stage two of the seat claim, inside this transaction and before any payment
+                // page: the buyer's held seats become sold and are bound to their sale rows.
+                $this->claimSeatsForLeg($input->seatHoldToken, $legSale, $leg['event']);
+            }
+
+            if ($input->recordOnly) {
+                $this->recordFreeLeg($legSale, $leg['event']);
+            }
 
             $sales[] = $legSale;
         }
@@ -191,10 +217,41 @@ final class CheckOut
             $sale->event_date = $event->saleEventDateFromStartsAt();
         }
 
+        if ($input->recordOnly) {
+            // Said outright rather than left to the column's default, because the sale in hand is
+            // what the API answers with and what sale.created reports.
+            $sale->status = 'unpaid';
+        }
+
+        if ($input->origin !== null) {
+            // Placed by the owner's API key, not by the buyer: not an opt-in (AudienceMailGuard),
+            // even once it is marked paid.
+            $sale->origin = $input->origin;
+        }
+
         // Store event-level custom field values using stable indices
         SaleIdentity::answers($sale, $event, $leg['event_custom_values']);
 
         return $sale;
+    }
+
+    /**
+     * A recorded sale with nothing to pay is paid: marked so where it is written, and counted as a
+     * sale (and a promo sale) of nothing, which is what the API's sale door has always done.
+     */
+    private function recordFreeLeg(Sale $sale, Event $event): void
+    {
+        if ($sale->payment_amount != 0) {
+            return;
+        }
+
+        $sale->status = 'paid';
+        $sale->save();
+
+        AnalyticsEventsDaily::incrementSale($event->id, 0);
+        if ($sale->discount_amount > 0) {
+            AnalyticsEventsDaily::incrementPromoSale($event->id, $sale->discount_amount);
+        }
     }
 
     /**

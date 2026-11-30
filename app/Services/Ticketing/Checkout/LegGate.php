@@ -106,25 +106,10 @@ final class LegGate
             // what its currency can charge. Refused rather than dropped: a buyer who chose to give
             // must never pay less, or more, than they saw.
             if ($leg['donation'] > 0) {
-                if ($isCart || ! $event->offersDonations()) {
-                    return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
-                }
+                $donation = self::donation($event, $leg['tickets'], $leg['donation'], $isCart);
 
-                $ticketsTotal = collect($leg['tickets'])->map(fn ($quantity, $hash) => (float) ($event->tickets->firstWhere('id', UrlUtils::decodeId($hash))?->price ?? 0) * (int) $quantity)->sum();
-                [$minimum, $maximum] = $event->donationLimits($ticketsTotal);
-                $donation = round($leg['donation'], MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD'));
-
-                // An owner who offers only their suggested amounts gets only those.
-                if ($event->donation_custom === false && ! in_array($donation, array_map(fn ($amount) => round((float) $amount, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD')), $event->donationAmounts()), true)) {
-                    return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
-                }
-
-                if ($donation < $minimum || $donation > $maximum) {
-                    return new CheckOutRefused(CheckOutRefused::DONATION_OUT_OF_RANGE, [
-                        'min' => $minimum,
-                        'max' => $maximum,
-                        'currency' => $event->ticket_currency_code,
-                    ]);
+                if ($donation instanceof CheckOutRefused) {
+                    return $donation;
                 }
 
                 $legs[$index]['donation'] = $donation;
@@ -148,6 +133,40 @@ final class LegGate
         usort($legs, fn ($a, $b) => $a['event']->id <=> $b['event']->id);
 
         return $legs;
+    }
+
+    /**
+     * A donation the buyer chose, rounded to what the event's currency can charge, or why it is
+     * refused: the event does not ask for one (and a cart never offers one), the owner offers only
+     * their suggested amounts and this is not one, or it is outside the event's limits for these
+     * tickets. Also asked by the API's sale door.
+     *
+     * @param  array<string, int>  $tickets  encoded ticket id => quantity
+     */
+    public static function donation(Event $event, array $tickets, float $donation, bool $isCart): float|CheckOutRefused
+    {
+        if ($isCart || ! $event->offersDonations()) {
+            return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
+        }
+
+        $ticketsTotal = collect($tickets)->map(fn ($quantity, $hash) => (float) ($event->tickets->firstWhere('id', UrlUtils::decodeId($hash))?->price ?? 0) * (int) $quantity)->sum();
+        [$minimum, $maximum] = $event->donationLimits($ticketsTotal);
+        $donation = round($donation, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD'));
+
+        // An owner who offers only their suggested amounts gets only those.
+        if ($event->donation_custom === false && ! in_array($donation, array_map(fn ($amount) => round((float) $amount, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD')), $event->donationAmounts()), true)) {
+            return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
+        }
+
+        if ($donation < $minimum || $donation > $maximum) {
+            return new CheckOutRefused(CheckOutRefused::DONATION_OUT_OF_RANGE, [
+                'min' => $minimum,
+                'max' => $maximum,
+                'currency' => $event->ticket_currency_code,
+            ]);
+        }
+
+        return $donation;
     }
 
     /**

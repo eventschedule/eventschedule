@@ -2,23 +2,21 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\BusinessException;
+use App\Actions\Ticketing\CheckOut;
+use App\Actions\Ticketing\CheckOutInput;
 use App\Http\Controllers\Controller;
-use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Services\AuditService;
 use App\Services\SaleRefundResult;
 use App\Services\SaleRefundService;
-use App\Services\SeatHoldService;
-use App\Services\TicketVolumeDiscount;
-use App\Services\WebhookService;
+use App\Services\Ticketing\Checkout\LegGate;
+use App\Services\Ticketing\CheckOutRefused;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ApiSaleController extends Controller
@@ -358,6 +356,9 @@ class ApiSaleController extends Controller
                 'event_date' => 'nullable|date_format:Y-m-d',
                 'addons' => 'nullable|array',
                 'addons.*' => 'integer|min:0',
+                'promo_code' => 'nullable|string|max:255',
+                'gift_card_code' => 'nullable|string|max:255',
+                'donation_amount' => 'nullable|numeric|min:0',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -423,7 +424,7 @@ class ApiSaleController extends Controller
         }
 
         // Validate tickets - support both ticket ID and ticket type
-        $ticketIds = [];
+        $tickets = [];
         foreach ($request->tickets as $ticketIdentifier => $quantity) {
             $ticket = null;
 
@@ -460,7 +461,7 @@ class ApiSaleController extends Controller
                 return response()->json(['error' => 'Ticket is not available for sale'], 422);
             }
 
-            $ticketIds[$ticket->id] = $quantity;
+            $tickets[UrlUtils::encodeId($ticket->id)] = (int) $quantity;
         }
 
         // ADD-ONS ARE A SEPARATE PASS, and must be: $event->tickets is scoped
@@ -515,164 +516,27 @@ class ApiSaleController extends Controller
             return response()->json(['error' => 'Unable to determine subdomain for event'], 422);
         }
 
-        // Use a transaction with row locking to prevent overselling
-        try {
-            $sale = DB::transaction(function () use ($event, $ticketIds, $eventDate, $request, $subdomain) {
-                // Re-fetch tickets with a lock to prevent race conditions
-                $lockedTickets = $event->tickets()->lockForUpdate()->get();
+        // A donation, on the same terms as the event's own checkout (LegGate::donation()).
+        $donation = 0.0;
+        if ((float) $request->input('donation_amount', 0) > 0) {
+            $donation = LegGate::donation($event, $tickets, (float) $request->input('donation_amount'), false);
 
-                // Check ticket availability
-                foreach ($ticketIds as $ticketId => $quantity) {
-                    $ticket = $lockedTickets->find($ticketId);
+            if ($donation instanceof CheckOutRefused) {
+                return $this->refused($donation);
+            }
+        }
 
-                    if (! $ticket) {
-                        throw new BusinessException('Ticket no longer available');
-                    }
+        // The order itself is the web checkout's (S2.10): stock under row locks, the web's pricing
+        // (volume discount, promo code, add-ons, donation, gift card), then the sale.created
+        // webhook. Recorded, never collected: a sale with nothing to pay is marked paid.
+        $outcome = app(CheckOut::class)->handle($this->checkOutInput($request, $event, $eventDate, $tickets, $donation, $subdomain));
 
-                    if ($ticket->quantity > 0) {
-                        // Handle combined mode logic
-                        if ($event->total_tickets_mode === 'combined' && $event->hasSameTicketQuantities()) {
-                            $totalSold = $lockedTickets->filter(fn ($t) => ! $t->is_pass)->sum(function ($t) use ($eventDate) {
-                                $ticketSold = $t->sold ? (json_decode($t->sold, true) ?? []) : [];
-
-                                return $ticketSold[$eventDate] ?? 0;
-                            });
-                            // Pass holders who booked this occurrence in advance occupy shared seats too.
-                            $totalSold += $eventDate ? $event->passReservedSeats($eventDate) : 0;
-                            $totalQuantity = $event->getSameTicketQuantity();
-                            $remainingTickets = $totalQuantity - $totalSold;
-
-                            $totalRequested = array_sum($ticketIds);
-                            if ($totalRequested > $remainingTickets) {
-                                throw new BusinessException('Tickets not available. Remaining: '.$remainingTickets);
-                            }
-                        } else {
-                            $sold = ($ticket->sold ? json_decode($ticket->sold, true) : null) ?? [];
-                            $soldCount = $sold[$eventDate] ?? 0;
-                            $remainingTickets = $ticket->quantity - $soldCount;
-
-                            if ($quantity > $remainingTickets) {
-                                throw new BusinessException('Tickets not available for ticket '.UrlUtils::encodeId($ticketId).'. Remaining: '.$remainingTickets);
-                            }
-                        }
-                    }
-                }
-
-                // Pass advance-bookings share the per-occurrence seat pool; cap a non-pass
-                // order at what's left after reservations (the combined+equal-quantity case is
-                // handled per-ticket above). No-op when nothing is reserved.
-                $positiveTicketIds = array_keys(array_filter($ticketIds, fn ($q) => (int) $q > 0));
-                $orderIsPass = $lockedTickets->whereIn('id', $positiveTicketIds)->contains(fn ($t) => $t->is_pass);
-                if (! $orderIsPass && $eventDate
-                    && ! ($event->total_tickets_mode === 'combined' && $event->hasSameTicketQuantities())) {
-                    $event->setRelation('tickets', $lockedTickets);
-                    $houseRemaining = $event->occurrenceSeatsRemaining($eventDate);
-                    if ($houseRemaining !== null && array_sum($ticketIds) > $houseRemaining) {
-                        throw new BusinessException('Tickets not available.');
-                    }
-                }
-
-                // Create sale
-                $sale = new Sale;
-                $sale->event_id = $event->id;
-                $sale->user_id = auth()->id();
-                $sale->name = $request->name;
-                $sale->email = $request->email;
-                $sale->secret = strtolower(Str::random(32));
-                $sale->event_date = $eventDate;
-                $sale->subdomain = $subdomain;
-                $sale->payment_method = $event->payment_method;
-                $sale->status = 'unpaid';
-                // Made by the owner's API key, not by the buyer: not an opt-in (AudienceMailGuard),
-                // even once it is marked paid.
-                $sale->origin = 'api';
-                $sale->save();
-
-                // Create sale tickets
-                foreach ($ticketIds as $ticketId => $quantity) {
-                    $sale->saleTickets()->create([
-                        'sale_id' => $sale->id,
-                        'ticket_id' => $ticketId,
-                        'quantity' => $quantity,
-                        'seats' => json_encode(array_fill(1, $quantity, null)),
-                    ]);
-                }
-
-                // Allocated seating: no picker on this path, so take the best seats available.
-                // Without this the sale takes quantity stock but no seats, and because an allocated
-                // ticket's availability reads the MAP the picker keeps offering the same seats.
-                app(SeatHoldService::class)->assignBestAvailableForSale($event, $sale);
-
-                // Create SaleTickets for add-ons
-                $addonSelections = $request->input('addons', []);
-                foreach ($addonSelections as $addonId => $addonQty) {
-                    $addonQty = (int) $addonQty;
-                    if ($addonQty > 0) {
-                        $addonModel = $event->addons()->lockForUpdate()->find(UrlUtils::decodeId($addonId));
-
-                        if (! $addonModel) {
-                            throw new BusinessException('Add-on not found: '.$addonId);
-                        }
-
-                        if ($addonModel->quantity > 0) {
-                            $sold = $addonModel->sold ? json_decode($addonModel->sold, true) : [];
-                            $soldCount = $sold[$eventDate] ?? 0;
-                            $remaining = $addonModel->quantity - $soldCount;
-
-                            if ($addonQty > $remaining) {
-                                throw new BusinessException('Add-on not available: '.$addonId.'. Remaining: '.$remaining);
-                            }
-                        }
-
-                        $sale->saleTickets()->create([
-                            'ticket_id' => $addonModel->id,
-                            'quantity' => $addonQty,
-                            'seats' => json_encode(array_fill(1, $addonQty, null)),
-                        ]);
-                    }
-                }
-
-                // Calculate and set payment amount (volume discount applies to ticket lines only)
-                $sale->loadMissing(['saleTickets.ticket']);
-                foreach ($sale->saleTickets as $st) {
-                    if ($st->ticket) {
-                        $st->ticket->setRelation('event', $event);
-                    }
-                }
-                $volumeTotal = TicketVolumeDiscount::totalVolumeDiscountForSaleTickets($sale->saleTickets);
-                $sale->volume_discount_amount = $volumeTotal > 0 ? $volumeTotal : null;
-                $grossTotal = $sale->calculateTotal();
-                $sale->payment_amount = max(0, $grossTotal - $volumeTotal);
-                $sale->save();
-
-                // If total is 0, mark as paid (free tickets)
-                if ($sale->payment_amount == 0) {
-                    $sale->status = 'paid';
-                    $sale->save();
-
-                    AnalyticsEventsDaily::incrementSale($event->id, 0);
-                    if ($sale->discount_amount > 0) {
-                        AnalyticsEventsDaily::incrementPromoSale($event->id, $sale->discount_amount);
-                    }
-                }
-
-                return $sale;
-            });
-        } catch (BusinessException $e) {
-            return response()->json(['error' => $e->getMessage()], 422);
-        } catch (\Exception $e) {
-            report($e);
-
-            return response()->json(['error' => 'An unexpected error occurred'], 500);
+        if ($outcome instanceof CheckOutRefused) {
+            return $this->refused($outcome);
         }
 
         // Reload sale with relationships for API response
-        $sale->load(['saleTickets.ticket', 'event']);
-
-        WebhookService::dispatch('sale.created', $sale);
-        if ($sale->status === 'paid') {
-            WebhookService::dispatch('sale.paid', $sale);
-        }
+        $sale = $outcome->sale->load(['saleTickets.ticket', 'event']);
 
         return response()->json([
             'data' => $sale->toApiData(),
@@ -680,5 +544,77 @@ class ApiSaleController extends Controller
                 'message' => 'Sale created successfully',
             ],
         ], 201, [], JSON_PRETTY_PRINT);
+    }
+
+    /**
+     * The one place this door builds the CheckOut Action's input: one leg, no attendee list or
+     * custom answers (the API asks for none), the key's owner as the sale's user, no attribution,
+     * no consent asked, and the three values that make it the API's sale.
+     *
+     * @param  array<string, int>  $tickets  encoded ticket id => quantity, resolved by store()
+     */
+    private function checkOutInput(Request $request, Event $event, string $eventDate, array $tickets, float $donation, string $subdomain): CheckOutInput
+    {
+        return new CheckOutInput(
+            subdomain: $subdomain,
+            legs: [[
+                'event' => $event,
+                'event_date' => $eventDate,
+                'tickets' => $tickets,
+                'addons' => (array) $request->input('addons', []),
+                'guests' => [],
+                'event_custom_values' => [],
+                'ticket_custom_values' => [],
+                'guest_ticket_custom_values' => [],
+                'promo_code' => $request->input('promo_code'),
+                'donation' => $donation,
+            ]],
+            user: auth()->user(),
+            name: $request->name,
+            email: $request->email,
+            phone: null,
+            language: null,
+            adConsent: null,
+            utm: [],
+            promoterLinkIds: [],
+            seatHoldToken: null,
+            audienceOptIn: false,
+            giftCardCode: $request->input('gift_card_code'),
+            origin: 'api',
+            bestAvailableSeats: true,
+            recordOnly: true,
+        );
+    }
+
+    /**
+     * Why CheckOut said no, in this API's own words and status: English, and the row and the count
+     * left where a shortfall names them, as the answers were before S2.10.
+     */
+    private function refused(CheckOutRefused $refusal): JsonResponse
+    {
+        $params = $refusal->params;
+
+        $words = match ($refusal->code) {
+            CheckOutRefused::TICKETS_NOT_AVAILABLE => match (true) {
+                isset($params['addon']) => 'Add-on not available: '.$params['addon'].'. Remaining: '.$params['remaining'],
+                isset($params['ticket']) => 'Tickets not available for ticket '.$params['ticket'].'. Remaining: '.$params['remaining'],
+                isset($params['remaining']) => 'Tickets not available. Remaining: '.$params['remaining'],
+                default => 'Tickets not available.',
+            },
+            CheckOutRefused::TICKET_NOT_FOUND => isset($params['addon']) ? 'Add-on not found: '.$params['addon'] : 'Ticket no longer available',
+            CheckOutRefused::EXCEEDED_MAX_PER_ORDER => 'Quantity exceeds the maximum per order. Maximum: '.$params['max'],
+            CheckOutRefused::PASS_CANNOT_COMBINE => 'A pass cannot be combined with other tickets in one sale',
+            CheckOutRefused::INVALID_DATE => 'The event does not take place on this event_date',
+            CheckOutRefused::GIFT_CARD_INVALID => 'Gift card not found or cannot be used for this event',
+            CheckOutRefused::DONATION_NOT_AVAILABLE => 'This event does not accept this donation',
+            CheckOutRefused::DONATION_OUT_OF_RANGE => 'Donation must be between '.$params['min'].' and '.$params['max'].' '.$params['currency'],
+            CheckOutRefused::RULE => $refusal->message,
+            CheckOutRefused::ERROR => null,
+            default => 'Sale could not be created',
+        };
+
+        return $words === null
+            ? response()->json(['error' => 'An unexpected error occurred'], 500)
+            : response()->json(['error' => $words], 422);
     }
 }

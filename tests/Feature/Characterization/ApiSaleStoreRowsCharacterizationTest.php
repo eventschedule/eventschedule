@@ -5,14 +5,22 @@ namespace Tests\Feature\Characterization;
 use App\Jobs\SendWebhook;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\AuditLog;
+use App\Models\GiftCard;
 use App\Models\PromoCode;
 use App\Models\Sale;
 use App\Models\SaleTicket;
+use App\Models\SeatingLevel;
+use App\Models\SeatingPlan;
+use App\Models\SeatingSeat;
+use App\Models\SeatingSection;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Repos\EventRepo;
+use App\Services\AuditService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -20,15 +28,17 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What POST /api/sales writes, read back row by row, before S2.10 (docs/REFACTOR_PLAN.md) puts it
- * on the CheckOut Action the web checkout uses. The refusals before the order are pinned word for
- * word in ApiSaleStoreErrorsCharacterizationTest; this pins the order itself: the sale's columns,
- * its lines, the stock it takes, what a free order is marked and counted, the webhooks, the
- * answer's JSON, and the refusals raised inside the order's transaction, in the API's words.
+ * What POST /api/sales writes, read back row by row. Written before S2.10 (docs/REFACTOR_PLAN.md)
+ * put it on the CheckOut Action the web checkout uses, and held through it. The refusals before the
+ * order are pinned word for word in ApiSaleStoreErrorsCharacterizationTest; this pins the order
+ * itself: the sale's columns, its lines, the stock and seats it takes, what a free order is marked
+ * and counted, the webhooks, the answer's JSON, and the refusals raised inside the order's
+ * transaction, in the API's words.
  *
- * Where the API does less than the web checkout today (no promo code, gift card or donation, no
- * per-order limit, a pass beside a ticket allowed, no audit row) it is pinned as it is, so the
- * report of S2.10 can list each answer that changes.
+ * What S2.10 changed on purpose, as the owner decided: the API takes the web's pricing (a promo
+ * code, a gift card and a donation, beside the volume discount and add-ons it had), the web's
+ * per-order limit and its rule that a pass is bought on its own, and writes the checkout's audit
+ * row. It still records and never collects, and still seats an order on the best seats left.
  */
 class ApiSaleStoreRowsCharacterizationTest extends TestCase
 {
@@ -116,7 +126,8 @@ class ApiSaleStoreRowsCharacterizationTest extends TestCase
         $this->assertSame('Sale created successfully', $response->json('meta.message'));
 
         $this->assertSame(['sale.created'], Bus::dispatchedAfterResponse(SendWebhook::class)->map(fn ($job) => $this->prop($job, 'eventType'))->values()->all());
-        $this->assertSame(0, AuditLog::count(), 'the API writes no audit row today');
+        // The checkout's audit row, since S2.10 (none before it).
+        $this->assertSame([[AuditService::SALE_CHECKOUT, $this->owner->id, $sale->id]], AuditLog::all()->map(fn ($row) => [$row->action, $row->user_id, $row->model_id])->all());
         $this->assertSame(0, (int) AnalyticsEventsDaily::sum('sales_count'));
     }
 
@@ -137,23 +148,123 @@ class ApiSaleStoreRowsCharacterizationTest extends TestCase
         $this->assertSame(2, $ticket->fresh()->soldCountFor($sale->event_date));
     }
 
-    public function test_what_the_api_does_not_apply_today(): void
+    private function paypalEvent(array $attrs = []): array
+    {
+        $this->owner->forceFill(['paypal_client_id' => 'client', 'paypal_client_secret' => 'secret', 'paypal_sandbox' => true])->save();
+
+        return $this->eventWith($attrs + ['payment_method' => 'paypal', 'donations_enabled' => true]);
+    }
+
+    private function giftCard($role, float $remaining): GiftCard
+    {
+        return GiftCard::create(['role_id' => $role->id, 'code' => GiftCard::generateCode(), 'secret' => Str::random(32),
+            'amount' => $remaining, 'remaining_amount' => $remaining, 'currency_code' => 'USD', 'status' => 'active',
+            'payment_method' => 'stripe', 'purchaser_name' => 'Gifter', 'purchaser_email' => 'gifter@gmail.com',
+            'recipient_name' => 'API Buyer', 'recipient_email' => 'buyer@gmail.com']);
+    }
+
+    public function test_the_api_takes_the_web_checkouts_pricing(): void
+    {
+        $this->setUpOwner();
+        [$role, $event] = $this->paypalEvent();
+        $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 20, 'quantity' => 20]);
+        PromoCode::create(['event_id' => $event->id, 'code' => 'HALF', 'type' => 'percentage', 'value' => 50, 'is_active' => true]);
+        $card = $this->giftCard($role, 10);
+
+        // 2 x 20 less half is 20, plus a donation of 5, less 10 from the card.
+        $this->sell($this->body($event, ['General' => 2], ['promo_code' => 'half', 'donation_amount' => '5', 'gift_card_code' => $card->code]))
+            ->assertStatus(201)
+            ->assertJsonPath('data.status', 'unpaid');
+
+        $sale = Sale::sole();
+        $this->assertSame([15.0, 20.0, 5.0, 10.0, 'paypal'], [(float) $sale->payment_amount, (float) $sale->discount_amount,
+            (float) $sale->donation_amount, (float) $sale->gift_card_amount, $sale->payment_method]);
+        $this->assertSame([PromoCode::where('code', 'HALF')->value('id'), $card->id], [$sale->promo_code_id, $sale->gift_card_id]);
+        $this->assertSame(1, (int) PromoCode::where('code', 'HALF')->value('times_used'));
+        $this->assertSame(0.0, (float) $card->fresh()->remaining_amount);
+        $this->assertSame(2, $ticket->fresh()->soldCountFor($sale->event_date));
+    }
+
+    public function test_an_order_a_promo_code_pays_for_is_recorded_paid_and_counted_as_a_promo_sale(): void
     {
         $this->setUpOwner();
         [, $event] = $this->eventWith();
-        $capped = $this->createTicket($event, ['type' => 'Capped', 'price' => 10, 'quantity' => 20, 'max_per_order' => 1]);
-        $pass = $this->createTicket($event, ['type' => 'Pass', 'price' => 50, 'quantity' => 20, 'is_pass' => true]);
-        PromoCode::create(['event_id' => $event->id, 'code' => 'HALF', 'type' => 'percentage', 'value' => 50, 'is_active' => true]);
+        $this->createTicket($event, ['type' => 'General', 'price' => 10, 'quantity' => 20]);
+        PromoCode::create(['event_id' => $event->id, 'code' => 'COMP', 'type' => 'percentage', 'value' => 100, 'is_active' => true]);
 
-        // Over the per-order limit, a pass beside a ticket, and a promo code: all taken as sent.
-        $this->sell($this->body($event, ['Capped' => 2, 'Pass' => 1], ['promo_code' => 'HALF', 'gift_card_code' => 'NOPE', 'donation_amount' => '5']))
-            ->assertStatus(201);
+        $this->sell($this->body($event, ['General' => 2], ['promo_code' => 'COMP']))->assertStatus(201)->assertJsonPath('data.status', 'paid');
+
+        $this->assertSame(['paid', 0.0, 20.0], [Sale::sole()->status, (float) Sale::sole()->payment_amount, (float) Sale::sole()->discount_amount]);
+        $daily = AnalyticsEventsDaily::where('event_id', $event->id)->firstOrFail();
+        $this->assertSame([1, 1, 20.0], [(int) $daily->sales_count, (int) $daily->promo_sales_count, (float) $daily->promo_discount_total]);
+    }
+
+    public function test_the_web_checkouts_rules_say_no_in_the_apis_words(): void
+    {
+        $this->setUpOwner();
+        [$role, $event] = $this->paypalEvent();
+        $this->createTicket($event, ['type' => 'Capped', 'price' => 10, 'quantity' => 20, 'max_per_order' => 1]);
+        $this->createTicket($event, ['type' => 'Pass', 'price' => 50, 'quantity' => 20, 'is_pass' => true]);
+        $this->createTicket($event, ['type' => 'General', 'price' => 10, 'quantity' => 20]);
+
+        $this->sell($this->body($event, ['Capped' => 2]))
+            ->assertStatus(422)->assertExactJson(['error' => 'Quantity exceeds the maximum per order. Maximum: 1']);
+        $this->sell($this->body($event, ['General' => 1, 'Pass' => 1]))
+            ->assertStatus(422)->assertExactJson(['error' => 'A pass cannot be combined with other tickets in one sale']);
+        $this->sell($this->body($event, ['General' => 1], ['gift_card_code' => 'NOPE-NOPE']))
+            ->assertStatus(422)->assertExactJson(['error' => 'Gift card not found or cannot be used for this event']);
+
+        [$maximum] = array_slice($event->fresh()->donationLimits(10), 1);
+        $this->sell($this->body($event, ['General' => 1], ['donation_amount' => (string) ($maximum + 1)]))
+            ->assertStatus(422)->assertExactJson(['error' => 'Donation must be between 0.01 and '.$maximum.' USD']);
+
+        [, $cashEvent] = $this->eventWith();
+        $this->createTicket($cashEvent, ['type' => 'General', 'price' => 10, 'quantity' => 20]);
+        $this->sell($this->body($cashEvent, ['General' => 1], ['donation_amount' => '5']))
+            ->assertStatus(422)->assertExactJson(['error' => 'This event does not accept this donation']);
+
+        $this->sell($this->body($event, ['General' => 1], ['promo_code' => ['x'], 'donation_amount' => 'lots']))
+            ->assertStatus(422)->assertJsonPath('error', 'Validation failed')
+            ->assertJsonValidationErrors(['promo_code', 'donation_amount'], 'errors');
+
+        $this->assertSame(0, Sale::count());
+
+        // An unknown promo code is no reason to refuse, as on the web: the sale is at full price.
+        $this->sell($this->body($event, ['General' => 1], ['promo_code' => 'NOPE']))->assertStatus(201);
+        $this->assertSame([10.0, null], [(float) Sale::sole()->payment_amount, Sale::sole()->promo_code_id]);
+    }
+
+    public function test_an_allocated_order_is_seated_on_the_best_seats_left(): void
+    {
+        $this->setUpOwner();
+        $role = $this->createRole($this->owner, 'venue');
+        $plan = SeatingPlan::create(['role_id' => $role->id, 'name' => 'House']);
+        $level = SeatingLevel::create(['seating_plan_id' => $plan->id, 'name' => 'Ground']);
+        $section = SeatingSection::create(['seating_plan_id' => $plan->id, 'seating_level_id' => $level->id,
+            'name' => 'Stalls', 'band' => 'Stalls', 'kind' => 'seated', 'position' => 0]);
+        foreach (range(1, 4) as $n) {
+            SeatingSeat::create(['seating_plan_id' => $plan->id, 'seating_section_id' => $section->id, 'row_label' => 'A',
+                'row_position' => 1, 'seat_label' => (string) $n, 'position' => $n, 'x' => $n * 26, 'y' => 0]);
+        }
+        $request = Request::create('/', 'POST', ['name' => 'Show', 'starts_at' => now()->addMonth()->setTime(19, 30)->format('Y-m-d H:i:s'),
+            'tickets_enabled' => 1, 'payment_method' => 'cash', 'ticket_currency_code' => 'USD', 'creator_role_id' => $role->id,
+            'seating_plan_id' => $plan->id, 'tickets' => [['type' => 'Stalls', 'price' => 40, 'quantity' => 999, 'seating_band' => 'Stalls']]]);
+        $request->setUserResolver(fn () => $this->owner);
+        $event = app(EventRepo::class)->saveEvent($role, $request)->fresh();
+        $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
+
+        $this->sell($this->body($event, ['Stalls' => 3]))->assertStatus(201);
 
         $sale = Sale::sole();
-        $this->assertSame([70.0, null, null, null], [(float) $sale->payment_amount, $sale->promo_code_id, $sale->gift_card_id, $sale->donation_amount]);
-        $this->assertSame(0, (int) PromoCode::where('code', 'HALF')->value('times_used'));
-        $this->assertSame(2, $capped->fresh()->soldCountFor($sale->event_date));
-        $this->assertSame(1, $pass->fresh()->soldCountFor($sale->event_date));
+        $line = SaleTicket::where('sale_id', $sale->id)->sole();
+        $this->assertSame(80.0 + 40.0, (float) $sale->payment_amount);
+        $this->assertSame(3, SeatingSeat::whereNotNull('event_seating_map_id')->where('status', 'sold')
+            ->where('sale_id', $sale->id)->where('sale_ticket_id', $line->id)->count());
+
+        // One seat left: an allocated ticket's stock is the map's, so the stock check says so first.
+        $this->sell($this->body($event, ['Stalls' => 2]))
+            ->assertStatus(422)->assertExactJson(['error' => 'Tickets not available for ticket '.UrlUtils::encodeId($line->ticket_id).'. Remaining: 1']);
+        $this->assertSame(1, Sale::count());
     }
 
     public function test_the_refusals_inside_the_order_keep_their_words(): void

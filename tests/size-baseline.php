@@ -28,7 +28,7 @@ return [
     'App\\Http\\Controllers\\AnalyticsController::index' => 436,
     'App\\Http\\Controllers\\Api\\ApiEventController::applyUpdate' => 453,
     'App\\Http\\Controllers\\Api\\ApiEventController::store' => 326,
-    'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 337,
+    'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 175,
     'App\\Http\\Controllers\\Api\\ApiScheduleController::destroy' => 171,
     'App\\Http\\Controllers\\AppController::translateData' => 650,

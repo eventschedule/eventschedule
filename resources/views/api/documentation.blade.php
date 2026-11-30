@@ -536,6 +536,8 @@
                                             <li><strong>email</strong> (required): Customer email</li>
                                             <li><strong>tickets</strong> (required): Object mapping ticket IDs or type names to quantities, e.g., <code>{"General Admission": 2}</code></li>
                                             <li><strong>event_date</strong> (optional): Event date in Y-m-d format (defaults to event start date)</li>
+                                            <li><strong>addons</strong> (optional): Object mapping encoded add-on IDs to quantities</li>
+                                            <li><strong>promo_code</strong>, <strong>gift_card_code</strong>, <strong>donation_amount</strong> (optional): priced as at the event's own checkout</li>
                                         </ul>
                                     </div>
 

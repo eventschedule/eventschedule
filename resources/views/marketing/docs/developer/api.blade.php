@@ -1703,6 +1703,9 @@
                                     <tr><td><code class="doc-inline-code">email</code></td><td>Yes</td><td>Buyer email (max 255 characters)</td></tr>
                                     <tr><td><code class="doc-inline-code">tickets</code></td><td>Yes</td><td>Object mapping ticket identifiers to quantities, each 1 or more. A key may be an encoded ticket ID or a ticket type name.</td></tr>
                                     <tr><td><code class="doc-inline-code">addons</code></td><td>No</td><td>Object mapping encoded add-on IDs to quantities</td></tr>
+                                    <tr><td><code class="doc-inline-code">promo_code</code></td><td>No</td><td>A promo code of the event's (max 255 characters). It is applied as at the event's own checkout; a code that does not apply leaves the sale at full price.</td></tr>
+                                    <tr><td><code class="doc-inline-code">gift_card_code</code></td><td>No</td><td>A gift card of the event's schedule (max 255 characters). Its balance pays what it can of the total and is spent at once; a card that cannot be used is refused with a <code class="doc-inline-code">422</code>.</td></tr>
+                                    <tr><td><code class="doc-inline-code">donation_amount</code></td><td>No</td><td>A donation added to the total, on an event that asks for donations, within the same limits as its checkout</td></tr>
                                     <tr><td><code class="doc-inline-code">event_date</code></td><td>No</td><td>Which date of the event the sale is for (Y-m-d). Defaults to the event's start date in the schedule's timezone, and is <strong class="text-gray-900 dark:text-white">required</strong> for a recurring event. It has to be one of the event's own dates, in the schedule's timezone: any other date is refused with a <code class="doc-inline-code">422</code>.</td></tr>
                                 </tbody>
                             </table>
@@ -1712,11 +1715,11 @@
                             <li>The reply is <code class="doc-inline-code">201</code> with <a href="#sale-object" class="doc-link">the sale object</a>, <code class="doc-inline-code">secret</code> included, since your key placed the sale.</li>
                             <li>The sale is created as <code class="doc-inline-code">unpaid</code>. You cannot set the status from the request; use <a href="#update-sale" class="doc-link">Update Sale Status</a> once you have the money.</li>
                             <li>A sale whose total comes to zero is marked <code class="doc-inline-code">paid</code> immediately.</li>
-                            <li>Any volume discount configured on the ticket type is applied to the total.</li>
+                            <li>The total is priced as the event's own checkout prices it: the ticket type's volume discount, the promo code, the add-ons, the donation and the gift card.</li>
                             <li>On an event with <a href="{{ route('marketing.docs.allocated_seating') }}" class="doc-link">allocated seating</a>, the best available seats are assigned, since this path has no seat picker.</li>
                             <li>A <code class="doc-inline-code">sale.created</code> <a href="{{ route('marketing.docs.developer.webhooks') }}" class="doc-link">webhook</a> fires, plus <code class="doc-inline-code">sale.paid</code> for a zero-total sale.</li>
                         </ul>
-                        <p class="text-gray-600 dark:text-gray-300 mb-6">Inventory is checked under a lock, so you cannot oversell through this endpoint. Common <code class="doc-inline-code">422</code> replies are a past event or occurrence, an <code class="doc-inline-code">event_date</code> that is not one of the event's dates, a ticket whose sales window has not opened or has closed, and a quantity larger than the remaining stock, which reports how many are left.</p>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">Inventory is checked under a lock, so you cannot oversell through this endpoint. Common <code class="doc-inline-code">422</code> replies are a past event or occurrence, an <code class="doc-inline-code">event_date</code> that is not one of the event's dates, a ticket whose sales window has not opened or has closed, a quantity larger than the remaining stock, which reports how many are left, or larger than the ticket type's maximum per order, and a pass sold together with other tickets, which has to be a sale of its own.</p>
                     </div>
                     <div class="api-endpoint-code">
                         <div class="doc-code-block">

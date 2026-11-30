@@ -12,6 +12,9 @@ use App\Utils\UrlUtils;
  * Whether one leg's tickets and add-ons are still there to sell, under row locks, inside the
  * checkout's transaction. Was OpenLegSale's (docs/REFACTOR_PLAN.md, S1.2), unchanged; the rest of
  * OpenLegSale is now the CheckOut Action's own (Stage 4).
+ *
+ * A shortfall's refusal carries the row (`ticket` or `addon`, the leg's own key for it) and what is
+ * left (`remaining`), because the API names both in its answer; the web's words use neither.
  */
 final class LegStock
 {
@@ -85,14 +88,16 @@ final class LegStock
                             // Check if the total requested quantity exceeds remaining tickets
                             $totalRequested = array_sum($leg['tickets']);
                             if ($totalRequested > $remainingTickets) {
-                                throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
+                                throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE, ['remaining' => $remainingTickets]);
                             }
                         } else {
                             $soldCount = $ticketModel->soldCountFor($eventDate);
                             $remainingTickets = $ticketModel->quantity - $soldCount;
 
                             if ($quantity > $remainingTickets) {
-                                throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
+                                throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE, [
+                                    'ticket' => $ticketId, 'remaining' => $remainingTickets,
+                                ]);
                             }
                         }
                     }
@@ -124,7 +129,7 @@ final class LegStock
                     $addonModel = $event->addons()->lockForUpdate()->find(UrlUtils::decodeId($addonId));
 
                     if (! $addonModel) {
-                        throw CheckOutRefusal::because(CheckOutRefused::TICKET_NOT_FOUND);
+                        throw CheckOutRefusal::because(CheckOutRefused::TICKET_NOT_FOUND, ['addon' => $addonId]);
                     }
 
                     if ($addonModel->max_per_order && $addonQty > $addonModel->max_per_order) {
@@ -138,7 +143,9 @@ final class LegStock
                         $remaining = $addonModel->quantity - $soldCount;
 
                         if ($addonQty > $remaining) {
-                            throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
+                            throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE, [
+                                'addon' => $addonId, 'remaining' => $remaining,
+                            ]);
                         }
                     }
                 }
