@@ -189,6 +189,28 @@ class WhatsAppWebhookGateTest extends TestCase
         $this->assertTrue($event->roles()->where('roles.id', $role->id)->exists());
     }
 
+    public function test_a_parsed_message_with_no_duration_is_saved_without_one(): void
+    {
+        // The model often names no length either, and the same request handed the save
+        // duration = '' for a float column, which MySQL refuses (1265): "Could not create event".
+        config(['services.google.gemini_key' => 'test-key']);
+        GeminiUtils::fakeResponses(fn () => [[
+            'event_name' => 'Open-ended Night',
+            'event_date_time' => '2027-10-22 20:00',
+        ]]);
+
+        try {
+            $this->senderSchedule();
+
+            $this->sendWhatsApp(self::MESSAGE)->assertOk();
+        } finally {
+            GeminiUtils::fakeResponses(null);
+        }
+
+        $this->assertNotReplied(__('messages.whatsapp_error'));
+        $this->assertNull(Event::where('name', 'Open-ended Night')->sole()->duration);
+    }
+
     /**
      * An owner whose verified phone is on their account and whose default schedule is the new one.
      */

@@ -229,7 +229,10 @@ class WhatsAppWebhookController extends Controller
         }
 
         // Duration
-        $data['duration'] = $eventData['event_duration'] ?? '';
+        // GeminiUtils::parseEvent() fills a field the model left out with '', and this request
+        // skips ConvertEmptyStringsToNull: '' (or "two hours") in the float column is a 1265.
+        $duration = $eventData['event_duration'] ?? null;
+        $data['duration'] = is_numeric($duration) ? $duration : null;
 
         // Descriptions
         $data['short_description'] = $eventData['short_description'] ?? '';
