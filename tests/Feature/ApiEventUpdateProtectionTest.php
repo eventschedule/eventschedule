@@ -102,6 +102,20 @@ class ApiEventUpdateProtectionTest extends TestCase
         $this->assertFalse(PromoCode::find($off->id)->is_active, 'a switched-off code stays off');
     }
 
+    public function test_a_sent_row_is_checked_with_what_it_keeps_from_its_stored_row(): void
+    {
+        // The row sent back says only how the pass is counted. Laid over its stored row it is a
+        // pass counted in visits with no number of visits, which is refused, not saved half-set.
+        [, , $event, $headers] = $this->ticketedEvent();
+        $pass = $this->createTicket($event, ['type' => 'Pass', 'price' => 50, 'is_pass' => true, 'max_per_order' => 1, 'pass_usage_type' => 'unlimited', 'pass_scope' => 'this_event']);
+
+        $this->rename($event, $headers, ['tickets' => [['id' => UrlUtils::encodeId($pass->id), 'pass_usage_type' => 'total']]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['tickets.0.pass_max_uses'], 'errors');
+
+        $this->assertSame('unlimited', $pass->fresh()->pass_usage_type);
+    }
+
     public function test_a_rename_keeps_what_the_api_cannot_say_about_a_ticket_type(): void
     {
         [, $talent, $event, $headers] = $this->ticketedEvent();
