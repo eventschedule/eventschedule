@@ -25,9 +25,18 @@ final class ScheduleForm
      * @param  array  $files  the uploaded files, Request::allFiles()
      */
     public function __construct(
-        private readonly array $input,
+        private array $input,
         private readonly array $files = [],
     ) {}
+
+    /**
+     * Put fields in, over what was posted, as Request::merge() does (ScheduleSaveGuard, which holds
+     * what a member may not change, is the only caller).
+     */
+    public function merge(array $values): void
+    {
+        $this->input = array_replace($this->input, $values);
+    }
 
     public function all($keys = null)
     {

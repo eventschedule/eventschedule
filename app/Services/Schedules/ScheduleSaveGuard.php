@@ -2,14 +2,14 @@
 
 namespace App\Services\Schedules;
 
+use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Services\Stay22Service;
-use Illuminate\Http\Request;
 
 /**
  * What a schedule save may not change, put back before UpdateSchedule fills the schedule from
- * the form (RoleController::update() asks it first): what demo mode holds, a calendar direction
+ * the form (RoleUpdateRequest::toInput() runs it over the posted fields first): what demo mode holds, a calendar direction
  * drawn before it changed, what the plan does not include, a list whose marker says it was not on
  * the page, what is the owner's alone, and the columns no form posts. Moved verbatim out of the top of update()
  * (docs/REFACTOR_PLAN.md, S2.2), with the stored-mail-password check that update() and the Test
@@ -40,15 +40,16 @@ final class ScheduleSaveGuard
     ];
 
     /**
-     * Rewrites $request in place (merge, and files removed), as the prelude always did, and saves
-     * nothing: update() calls it before the calendar blocks that save as they go.
+     * Rewrites the form's fields in place, as the prelude always did to the request, and saves
+     * nothing: RoleUpdateRequest::toInput() calls it before any typed field is
+     * read, so the input is what it leaves.
      */
-    public static function apply(Request $request, Role $role, bool $isOwner): void
+    public static function apply(ScheduleForm $form, Role $role, bool $isOwner, bool $demoMode): void
     {
         // Demo mode restrictions - prevent changes to sensitive settings
-        if (is_demo_mode()) {
-            // Remove sensitive fields from the request
-            $request->merge([
+        if ($demoMode) {
+            // Put the sensitive fields back as stored
+            $form->merge([
                 'language_code' => $role->language_code,
                 'translation_language_code' => $role->translation_language_code,
                 'timezone' => $role->timezone,
@@ -63,10 +64,9 @@ final class ScheduleSaveGuard
                 // kind of change demo mode exists to prevent.
                 'source_schedules_submitted' => 0,
             ]);
-            // Remove image uploads
-            $request->files->remove('profile_image');
-            $request->files->remove('header_image');
-            $request->files->remove('new_sponsor_logos');
+            // The uploads stay: `$request->files->remove()` here never took effect (validation had
+            // read them through allFiles(), which Laravel keeps), and taking them off the form would
+            // change what the door does. For the owner; RoleUpdateDoorCharacterizationTest pins it.
         }
 
         // A calendar row posts the direction it was drawn with (role/partials/calendar-publish-
@@ -74,35 +74,35 @@ final class ScheduleSaveGuard
         // that changed since the page was opened (the operator paused reading, a transfer stopped
         // it) stays as it is: a tab left open must not start reading the calendar again.
         foreach (['google' => 'sync_direction', 'microsoft' => 'microsoft_sync_direction', 'caldav' => 'caldav_sync_direction'] as $provider => $field) {
-            if ($request->has("{$provider}_direction_rendered") && $request->has($field)
-                && (string) $request->input($field) === (string) $request->input("{$provider}_direction_rendered")
-                && (string) $role->{$field} !== (string) $request->input("{$provider}_direction_rendered")) {
-                $request->merge([$field => $role->{$field}]);
+            if ($form->has("{$provider}_direction_rendered") && $form->has($field)
+                && (string) $form->input($field) === (string) $form->input("{$provider}_direction_rendered")
+                && (string) $role->{$field} !== (string) $form->input("{$provider}_direction_rendered")) {
+                $form->merge([$field => $role->{$field}]);
             }
         }
 
         // Guard custom_css behind Pro plan
         if (! $role->isPro()) {
-            $request->merge(['custom_css' => $role->custom_css]);
+            $form->merge(['custom_css' => $role->custom_css]);
         }
 
         // Custom fields and custom labels are Pro too, and each is rebuilt by its own block
         // below, which runs on Pro when the list was on the page (it posts a marker beside
         // itself). Both columns are fillable, so anywhere that block does not run - another plan,
         // or a post without the marker - the posted array used to be kept exactly as it came.
-        if (! $role->isPro() || ! $request->has('event_custom_fields_submitted')) {
-            $request->merge(['event_custom_fields' => $role->event_custom_fields]);
+        if (! $role->isPro() || ! $form->has('event_custom_fields_submitted')) {
+            $form->merge(['event_custom_fields' => $role->event_custom_fields]);
         }
-        if (! $role->isPro() || ! $request->has('custom_labels_submitted')) {
-            $request->merge(['custom_labels' => $role->custom_labels]);
+        if (! $role->isPro() || ! $form->has('custom_labels_submitted')) {
+            $form->merge(['custom_labels' => $role->custom_labels]);
         }
         // The same for the two other lists a block below tidies only when its marker says the list
         // was on the page: without the marker the posted array was filled in and kept as it came.
-        if (! $request->boolean('approved_subdomains_submitted')) {
-            $request->merge(['approved_subdomains' => $role->approved_subdomains]);
+        if (! $form->boolean('approved_subdomains_submitted')) {
+            $form->merge(['approved_subdomains' => $role->approved_subdomains]);
         }
-        if (! $request->boolean('event_categories_submitted')) {
-            $request->merge(['event_categories' => $role->event_categories]);
+        if (! $form->boolean('event_categories_submitted')) {
+            $form->merge(['event_categories' => $role->event_categories]);
         }
 
         // The CalDAV connection belongs to the owner (CalDAVController refuses anyone else), and
@@ -110,7 +110,7 @@ final class ScheduleSaveGuard
         // The same goes for what a deleted calendar event does here ("delete it too" removes
         // events), which sits beside those radios.
         if (! $isOwner) {
-            $request->merge([
+            $form->merge([
                 'caldav_sync_direction' => $role->caldav_sync_direction,
                 'calendar_delete_action' => $role->calendar_delete_action,
             ]);
@@ -120,7 +120,7 @@ final class ScheduleSaveGuard
         // down that checks the posted ids is skipped for one: without this they were stored as
         // posted, and new events were added to whatever they named.
         if ($role->isCurator()) {
-            $request->merge(['default_curator_ids' => $role->default_curator_ids]);
+            $form->merge(['default_curator_ids' => $role->default_curator_ids]);
         }
 
         // sponsor_logos is fillable, but no form posts it on any plan: the sponsor block at the end
@@ -128,19 +128,19 @@ final class ScheduleSaveGuard
         // drops from the stored one. A posted sponsor_logos was filled and saved before that block
         // ran, so it became the stored list, and any filename in it - another schedule's logo - was
         // deleted as an orphan.
-        $request->merge(['sponsor_logos' => $role->sponsor_logos]);
+        $form->merge(['sponsor_logos' => $role->sponsor_logos]);
 
         // Guard sponsor logos behind Pro plan
         if (! $role->isPro()) {
-            $request->merge([
+            $form->merge([
                 'sponsor_background_color' => $role->sponsor_background_color,
             ]);
-            $request->files->remove('new_sponsor_logos');
+            // new_sponsor_logos stays, for the reason given under demo mode above.
         }
 
         // Guard feedback settings behind Pro plan
         if (! $role->isPro()) {
-            $request->merge([
+            $form->merge([
                 'feedback_enabled' => $role->feedback_enabled,
                 'feedback_delay_hours' => $role->feedback_delay_hours,
                 'feedback_public' => $role->feedback_public,
@@ -149,17 +149,17 @@ final class ScheduleSaveGuard
 
         // Guard carpool_enabled behind Pro plan
         if (! $role->isPro()) {
-            $request->merge(['carpool_enabled' => $role->carpool_enabled]);
+            $form->merge(['carpool_enabled' => $role->carpool_enabled]);
         }
 
         // Guard the Stay22 fields behind the instance-level switch. The fields are only
         // rendered when the operator has enabled the integration, and the save below is
-        // fill($request->all()) rather than validated(), so without this a hand-crafted POST
+        // fill($form->all()) rather than validated(), so without this a hand-crafted POST
         // could store them on an install that never opted in. Restoring the stored values
         // (rather than nulling them) means an owner's choice survives an operator toggling
         // the integration off and back on.
         if (! Stay22Service::isEnabled()) {
-            $request->merge([
+            $form->merge([
                 'stay22_enabled' => $role->stay22_enabled,
                 'stay22_aid' => $role->stay22_aid,
             ]);
@@ -168,9 +168,9 @@ final class ScheduleSaveGuard
         // Normalize gift card denominations (unique, positive, sorted). The marker says the list
         // was on the page: with every amount taken off nothing else is posted, and the stored
         // list used to stay as it was while the page showed it empty.
-        if ($request->has('gift_card_amounts') || $request->boolean('gift_card_amounts_submitted')) {
-            $request->merge([
-                'gift_card_amounts' => collect($request->input('gift_card_amounts', []))
+        if ($form->has('gift_card_amounts') || $form->boolean('gift_card_amounts_submitted')) {
+            $form->merge([
+                'gift_card_amounts' => collect($form->input('gift_card_amounts', []))
                     ->map(fn ($amount) => round((float) $amount, 2))
                     ->filter(fn ($amount) => $amount > 0)
                     ->unique()
@@ -182,7 +182,7 @@ final class ScheduleSaveGuard
 
         // Guard gift card settings behind Pro plan
         if (! $role->isPro()) {
-            $request->merge([
+            $form->merge([
                 'gift_cards_enabled' => $role->gift_cards_enabled,
                 'gift_card_amounts' => $role->gift_card_amounts,
                 'gift_card_currency_code' => $role->gift_card_currency_code,
@@ -193,7 +193,7 @@ final class ScheduleSaveGuard
 
         // Guard banner behind Pro plan
         if (! $role->isPro()) {
-            $request->merge([
+            $form->merge([
                 'banner_enabled' => $role->banner_enabled,
                 'banner_on_event_pages' => $role->banner_on_event_pages,
                 'banner_message' => $role->banner_message,
@@ -203,7 +203,7 @@ final class ScheduleSaveGuard
 
         // Guard custom_domain behind Enterprise plan
         if (! $role->isEnterprise()) {
-            $request->merge([
+            $form->merge([
                 'custom_domain' => $role->custom_domain,
                 'custom_domain_mode' => $role->custom_domain_mode,
             ]);

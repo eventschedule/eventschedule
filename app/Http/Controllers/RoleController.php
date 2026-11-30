@@ -5534,7 +5534,6 @@ class RoleController extends Controller
         // are the owner's: ScheduleSaveGuard holds them for anyone else, with the rest of what this
         // save may not change.
         $isOwner = (int) auth()->id() === (int) $role->user_id;
-        ScheduleSaveGuard::apply($request, $role, $isOwner);
 
         $result = $updateSchedule->handle($request->toInput($role, $isOwner));
 
@@ -5547,6 +5546,8 @@ class RoleController extends Controller
         if ($result instanceof UpdateScheduleRefused) {
             $back = redirect()->back();
 
+            // The post as sent, not as ScheduleSaveGuard left it: withInput() reads the app's own
+            // request, which the guard never touched (RoleUpdateDoorCharacterizationTest).
             return ($result->withInput ? $back->withInput() : $back)->withErrors($result->errors);
         }
 

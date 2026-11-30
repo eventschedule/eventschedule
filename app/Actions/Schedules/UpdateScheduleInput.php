@@ -7,8 +7,8 @@ use App\Models\User;
 
 /**
  * A save of a schedule's settings, as values (docs/REFACTOR_PLAN.md 6.2, "An Action's input"). The
- * web form builds it in one place, RoleUpdateRequest::toInput(), after ScheduleSaveGuard has held
- * what the member may not change.
+ * web form builds it in one place, RoleUpdateRequest::toInput(), which first runs ScheduleSaveGuard
+ * over the posted fields, so every typed field is read from what the guard left.
  *
  * Each field the save acts on is a typed field below, computed by toInput() with the read the
  * save used to make: a switch or a marked list is null when the form did not send it (leave it

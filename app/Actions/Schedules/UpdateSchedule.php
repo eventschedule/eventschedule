@@ -36,7 +36,8 @@ use Illuminate\Support\Str;
 
 /**
  * Save a schedule from its settings form (RoleController::update(), docs/REFACTOR_PLAN.md S2.3(b)).
- * The door has authorised the member and applied ScheduleSaveGuard; this is the save, in the order
+ * The door has authorised the member and its input has been through ScheduleSaveGuard (in
+ * RoleUpdateRequest::toInput()); this is the save, in the order
  * it has always run: the refusals that come before anything is written, the calendar blocks that
  * save as they go, the schedule's own save, the lists and tables beside it, and the pictures, which
  * can still refuse after the rest is saved (UpdateScheduleRefused::$afterSave).
