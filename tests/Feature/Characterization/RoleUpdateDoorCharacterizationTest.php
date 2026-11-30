@@ -273,6 +273,20 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
     // ---- the parts of update() that no section owns ---------------------------------------------
 
+    /** A schedule without Pro cannot change its sponsors from the form. */
+    public function test_a_schedule_without_pro_cannot_change_its_sponsors(): void
+    {
+        config(['app.hosted' => true]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['plan_type' => 'free', 'plan_expires' => null]);
+        $this->assertFalse($role->fresh()->isPro(), 'sanity check');
+
+        $this->save($owner, $role->fresh(), ['existing_sponsors' => json_encode([['name' => 'A Sponsor', 'url' => 'https://example.org', 'logo' => null]])]);
+
+        $this->assertNull($role->fresh()->sponsor_logos);
+    }
+
+
     /** A background picture is stored only when the background is set to a picture. */
     public function test_a_background_picture_is_stored_only_for_a_picture_background(): void
     {
