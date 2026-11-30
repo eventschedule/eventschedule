@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
  * GuestAccountService calls).
  *
  * `eventFields` is the one exception to 6.2's "never a Request" (T3): the event itself is saved by
- * EventRepo::saveEvent(), which fills from a Request, so its fields travel as the request that
- * carried them, and the Action adjusts it as the door did (the venue's language, the custom field
- * answers it keeps for the curator). It becomes S2.7's SaveEvent input when that lands. The other
+ * SaveEvent, whose input still carries the Request it fills from, so its fields travel as the request
+ * that carried them, and the Action adjusts it as the door did (the venue's language, the custom
+ * field answers it keeps for the curator). It goes when SaveEventInput stops carrying the Request. The other
  * values are the page's own, not the event's, and are carried as posted (or null when not filled).
  */
 final readonly class SubmitEventRequestInput

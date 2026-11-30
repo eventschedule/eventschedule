@@ -4,7 +4,6 @@ namespace App\Actions\Events;
 
 use App\Models\Event;
 use App\Models\Group;
-use App\Repos\EventRepo;
 use App\Services\DemoService;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\GuestAccountService;
@@ -28,7 +27,7 @@ use Illuminate\Support\Str;
  */
 final class SubmitEventRequest
 {
-    public function __construct(private EventRepo $eventRepo) {}
+    public function __construct(private SaveEvent $saveEvent) {}
 
     public function handle(SubmitEventRequestInput $input): SubmitEventRequestOutcome|SubmitEventRequestRefused
     {
@@ -44,7 +43,7 @@ final class SubmitEventRequest
         $role = $input->role;
         $request = $input->eventFields;
 
-        $event = $this->eventRepo->saveEvent($role, $request, null, false, $role->captureTimezone());
+        $event = $this->saveEvent->handle(new SaveEventInput($role, $request, null, false, $role->captureTimezone()))->event;
 
         $this->attachGuestFlyerImage($input->socialImage, $event);
 
@@ -141,7 +140,7 @@ final class SubmitEventRequest
             // captureTimezone() rather than ->timezone: a curator with no timezone of its own used
             // to pass null here, which fell through to saveEvent()'s venue-first chain and shifted
             // the time it was meant to pin.
-            $event = $this->eventRepo->saveEvent($talent, $request, null, false, $role->captureTimezone());
+            $event = $this->saveEvent->handle(new SaveEventInput($talent, $request, null, false, $role->captureTimezone()))->event;
 
             if (! empty($curatorCustomFieldValues)) {
                 $event->custom_field_values = $curatorCustomFieldValues;
