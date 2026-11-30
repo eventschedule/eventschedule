@@ -79,11 +79,11 @@ use Tests\TestCase;
  *
  * And before the categories become steps: a category switched back on is audited as added.
  *
- * Findings pinned as they are (R4), each where its test is: on hosted the member's own verified
- * number is verified only by the save after the one that typed it in; and an English schedule's
- * custom labels lose their translations. The owner approved
+ * Findings pinned as they are (R4), each where its test is: an English schedule's custom labels
+ * lose their translations. The owner approved
  * fixing them on 2026-11-30, and each test is turned to the fixed behaviour by the commit that
- * fixes it (the Google webhook's id and the demo account's pictures already are).
+ * fixes it (the Google webhook's id, the demo account's pictures, the rename message and the
+ * hosted phone number already are).
  */
 class RoleUpdateDoorCharacterizationTest extends TestCase
 {
@@ -619,10 +619,9 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     /**
-     * On hosted, update() marks a schedule's number verified when it is the member's own verified
-     * number. Found, pinned and not fixed (R4): Role's updating hook clears that mark on hosted
-     * whenever the number changes, so the save that types the number in never verifies it; the next
-     * save, which leaves it as it is, does.
+     * On hosted, a schedule given the member's own verified number is verified by the save that
+     * types it in. Until the owner approved the fix (2026-11-30), Role's updating hook cleared that
+     * mark whenever the number changed, so only the next save kept it.
      */
     public function test_on_hosted_the_members_own_verified_number_is_taken_as_verified(): void
     {
@@ -635,10 +634,14 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
         $this->save($owner->fresh(), $role, ['phone' => '+15551234567'])->assertSessionHasNoErrors();
         $this->assertSame('+15551234567', $role->fresh()->phone);
-        $this->assertNull($role->fresh()->phone_verified_at, 'the finding above: the save that types it in');
+        $this->assertNotNull($role->fresh()->phone_verified_at, 'the save that types it in');
 
         $this->save($owner->fresh(), $role->fresh(), ['phone' => '+15551234567'])->assertSessionHasNoErrors();
-        $this->assertNotNull($role->fresh()->phone_verified_at, 'the save after it');
+        $this->assertNotNull($role->fresh()->phone_verified_at, 'and the save after it');
+
+        // Changed again to a number that is not the member's own, it is unverified again.
+        $this->save($owner->fresh(), $role->fresh(), ['phone' => '+15550001111'])->assertSessionHasNoErrors();
+        $this->assertNull($role->fresh()->phone_verified_at, 'another number is not');
 
         $other = $this->createRole($owner->fresh(), 'talent');
         $this->save($owner->fresh(), $other, ['phone' => '+15559876543'])->assertSessionHasNoErrors();

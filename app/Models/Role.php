@@ -894,7 +894,10 @@ class Role extends Model implements MustVerifyEmail
                 }
             }
 
-            if ($model->isDirty('phone')) {
+            // A new number is unverified on hosted, unless this same save verified it (the schedule
+            // form does, for the member's own verified number): until 2026-11-30 that mark was
+            // cleared here, so only the save after the one that typed the number in kept it.
+            if ($model->isDirty('phone') && ! ($model->phone && $model->isDirty('phone_verified_at') && $model->phone_verified_at)) {
                 if (config('app.hosted') || ! $model->phone) {
                     $model->phone_verified_at = null;
                 }
