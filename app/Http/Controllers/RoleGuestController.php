@@ -178,6 +178,69 @@ class RoleGuestController extends Controller
             app(AnalyticsService::class)->recordView($role, $event, $request);
         }
 
+        $page = $this->guestView($request, $role, $event, $user, $subdomain, $embedEventView, $requestedOccurrence, $date, $selectedGroup, $moreEvents);
+        if (! is_array($page)) {
+            return $page;
+        }
+        ['view' => $view, 'embed' => $embed, 'moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSale' => $userSale, 'userSales' => $userSales, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating] = $page;
+
+        ['fonts' => $fonts] = $this->guestSchedulePage->fonts($role, $event);
+
+        ['upcoming' => $upcoming] = $this->guestSchedulePage->scheduleUpcoming($role, $event, $selectedGroup, $view, $upcoming);
+
+        $embedEvent = $embedEventView && $event && $view === 'event/show-guest';
+
+        // compact() before the closure: an arrow function captures the variables it names, and a
+        // name inside compact() is a string, not a variable it can see.
+        $viewData = compact(
+            'subdomain',
+            'events',
+            'upcoming',
+            'moreEvents',
+            'carouselEvents',
+            'hasActivePolls',
+            'role',
+            'otherRole',
+            'month',
+            'year',
+            'startOfMonth',
+            'user',
+            'event',
+            'embed',
+            'date',
+            'requestedOccurrence',
+            'curatorRoles',
+            'fonts',
+            'selectedGroup',
+            'pastEvents',
+            'hasMorePastEvents',
+            'myPendingVideos',
+            'myPendingComments',
+            'myPendingPhotos',
+            'photoLimitReached',
+            'userSale',
+            'userSales',
+            'publicFeedbacks',
+            'feedbackCount',
+            'avgRating',
+            'embedEvent',
+        );
+
+        $render = fn () => response()->view($view, $viewData);
+
+        return $embedEvent ? $this->renderSignedOut($render) : $render();
+    }
+
+    /**
+     * Which page answers, once the address is resolved: the ticket or RSVP embed, an event framed
+     * in an embedded calendar (or the note that it has a password), the calendar embed, the event
+     * page (or its password prompt), or the schedule page. Returns the response that answers here
+     * (a 404 in a frame, the framed password note, the password prompt), or the view and what the
+     * event page adds to it, keyed. Moved verbatim out of viewGuest() (docs/REFACTOR_PLAN.md S2.6,
+     * lane 7's shaping note 1).
+     */
+    private function guestView($request, $role, $event, $user, $subdomain, $embedEventView, $requestedOccurrence, $date, $selectedGroup, $moreEvents)
+    {
         $myPendingVideos = collect();
         $myPendingComments = collect();
         $myPendingPhotos = collect();
@@ -275,51 +338,7 @@ class RoleGuestController extends Controller
             ['moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSales' => $userSales, 'userSale' => $userSale, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating] = $this->guestSchedulePage->eventPage($role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating, self::creatorPlanRelations(), request('category'), auth()->user(), is_demo_mode());
         }
 
-        ['fonts' => $fonts] = $this->guestSchedulePage->fonts($role, $event);
-
-        ['upcoming' => $upcoming] = $this->guestSchedulePage->scheduleUpcoming($role, $event, $selectedGroup, $view, $upcoming);
-
-        $embedEvent = $embedEventView && $event && $view === 'event/show-guest';
-
-        // compact() before the closure: an arrow function captures the variables it names, and a
-        // name inside compact() is a string, not a variable it can see.
-        $viewData = compact(
-            'subdomain',
-            'events',
-            'upcoming',
-            'moreEvents',
-            'carouselEvents',
-            'hasActivePolls',
-            'role',
-            'otherRole',
-            'month',
-            'year',
-            'startOfMonth',
-            'user',
-            'event',
-            'embed',
-            'date',
-            'requestedOccurrence',
-            'curatorRoles',
-            'fonts',
-            'selectedGroup',
-            'pastEvents',
-            'hasMorePastEvents',
-            'myPendingVideos',
-            'myPendingComments',
-            'myPendingPhotos',
-            'photoLimitReached',
-            'userSale',
-            'userSales',
-            'publicFeedbacks',
-            'feedbackCount',
-            'avgRating',
-            'embedEvent',
-        );
-
-        $render = fn () => response()->view($view, $viewData);
-
-        return $embedEvent ? $this->renderSignedOut($render) : $render();
+        return compact('view', 'embed', 'moreEvents', 'photoLimitReached', 'myPendingVideos', 'myPendingComments', 'myPendingPhotos', 'userSale', 'userSales', 'publicFeedbacks', 'feedbackCount', 'avgRating');
     }
 
     /**
