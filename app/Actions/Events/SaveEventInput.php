@@ -2,6 +2,7 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Events\Save\VenueChoice;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -22,5 +23,6 @@ final readonly class SaveEventInput
         public ?string $importBatch = null,
         public ?string $externalId = null,
         public ?UploadedFile $flyer = null,
+        public ?VenueChoice $venue = null,
     ) {}
 }
