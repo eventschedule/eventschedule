@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\WhatsAppService;
 use App\Utils\GeminiUtils;
 use Carbon\Carbon;
@@ -15,12 +16,7 @@ use Illuminate\Support\Str;
 
 class WhatsAppWebhookController extends Controller
 {
-    private EventRepo $eventRepo;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
+    public function __construct(private SaveEvent $saveEvent) {}
 
     public function handle(Request $request)
     {
@@ -121,7 +117,7 @@ class WhatsAppWebhookController extends Controller
                 return response($twiml, 200)->header('Content-Type', 'text/xml');
             }
 
-            // Set user for auth context (needed by GeminiUtils and EventRepo)
+            // Set user for auth context (needed by GeminiUtils and SaveEvent)
             Auth::setUser($user);
 
             $parsed = GeminiUtils::parseEvent($role, $body ?: '', $file);
@@ -142,7 +138,7 @@ class WhatsAppWebhookController extends Controller
             }
 
             $fakeRequest = $this->buildSaveRequest($eventData, $role, $user);
-            $event = $this->eventRepo->saveEvent($role, $fakeRequest, null, false);
+            $event = $this->saveEvent->handle(new SaveEventInput($role, $fakeRequest, null, false))->event;
 
             // Handle flyer image
             if (! empty($eventData['social_image'])) {
