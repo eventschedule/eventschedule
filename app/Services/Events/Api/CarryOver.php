@@ -2,6 +2,7 @@
 
 namespace App\Services\Events\Api;
 
+use App\Actions\Events\Save\StoredRows;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
@@ -18,71 +19,20 @@ use Illuminate\Http\Request;
  */
 final class CarryOver
 {
-    /**
-     * A stored ticket type as the row saveEvent() needs to leave it exactly as it is.
-     *
-     * Every field saveEvent() writes has to be here. It reads an absent one as empty: Max Per
-     * Order became unlimited and a pass became an ordinary ticket on any update that did not
-     * mention tickets, because this row used to stop at the fields the API documents.
-     */
+    /** Moved to App\Actions\Events\Save\StoredRows::ticket() (S2.7(b) decision 1); goes with S2.10. */
     public static function ticketRow(Ticket $ticket): array
     {
-        return [
-            'id' => $ticket->id,
-            'type' => $ticket->type,
-            'quantity' => $ticket->quantity,
-            // Omitted, EventRepo writes null - so a PATCH that only renames the event
-            // would silently turn every allocated ticket into general admission while its
-            // sold seats stayed bound to it.
-            'seating_band' => $ticket->seating_band,
-            'max_per_order' => $ticket->max_per_order,
-            'price' => $ticket->price,
-            'description' => $ticket->description,
-            // The JSON string the form posts: saveEvent() json_decode()s it, and an array there
-            // is a TypeError after the event row has already been written.
-            'custom_fields' => $ticket->custom_fields ? json_encode($ticket->custom_fields) : null,
-            'volume_discount' => $ticket->volume_discount,
-            'sales_start_at' => $ticket->sales_start_at ? $ticket->sales_start_at->format('Y-m-d H:i:s') : null,
-            'sales_end_at' => $ticket->sales_end_at ? $ticket->sales_end_at->format('Y-m-d H:i:s') : null,
-            'is_pass' => (bool) $ticket->is_pass,
-            'pass_usage_type' => $ticket->pass_usage_type,
-            'pass_max_uses' => $ticket->pass_max_uses,
-            'pass_valid_days' => $ticket->pass_valid_days,
-            'pass_scope' => $ticket->pass_scope,
-            // Encoded, both of them: saveEvent() decodes what the form sends.
-            'pass_scope_group_id' => $ticket->pass_scope_group_id ? UrlUtils::encodeId($ticket->pass_scope_group_id) : null,
-            'pass_event_ids' => array_map(fn ($id) => UrlUtils::encodeId($id), $ticket->pass_event_ids ?? []),
-            'pass_allow_booking' => (bool) $ticket->pass_allow_booking,
-            'pass_seats_per_occurrence' => $ticket->pass_seats_per_occurrence,
-            'pass_cancel_cutoff_hours' => $ticket->pass_cancel_cutoff_hours,
-            'pass_late_cancel_policy' => $ticket->pass_late_cancel_policy,
-            'pass_admits_per_event' => $ticket->pass_admits_per_event,
-        ];
+        return StoredRows::ticket($ticket);
     }
 
-    /** The same for an add-on. Its picture is not in the row, so saveEvent() leaves it alone. */
     public static function addonRow(Ticket $addon): array
     {
-        return [
-            'id' => $addon->id,
-            'type' => $addon->type,
-            'quantity' => $addon->quantity,
-            'max_per_order' => $addon->max_per_order,
-            'price' => $addon->price,
-            'description' => $addon->description,
-            'url' => $addon->url,
-        ];
+        return StoredRows::addon($addon);
     }
 
     public static function partRow(EventPart $part): array
     {
-        return [
-            'id' => $part->id,
-            'name' => $part->name,
-            'description' => $part->description,
-            'start_time' => $part->start_time,
-            'end_time' => $part->end_time,
-        ];
+        return StoredRows::part($part);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\RecurrenceChoice;
 use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
+use App\Actions\Events\Save\StoredRows;
 use App\Actions\Events\Save\SyncListings;
 use App\Actions\Events\Save\SyncTicketSetup;
 use App\Actions\Events\Save\TicketSetup;
@@ -1204,7 +1205,7 @@ final class SaveEvent
     private function syncParts($request, Event $event): void
     {
         // Save event parts
-        $partsData = $request->input('event_parts', []);
+        $partsData = StoredRows::layOver($request->input('event_parts', []), fn () => $event->parts()->get(), fn (EventPart $row) => StoredRows::part($row));
         $partIds = [];
         foreach ($partsData as $index => $partData) {
             if (empty($partData['name'])) {

@@ -37,7 +37,7 @@ final class SyncTicketSetup
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
         } elseif ($event->tickets_enabled) {
-            $ticketData = $setup->input('tickets', []);
+            $ticketData = StoredRows::layOver($setup->input('tickets', []), fn () => $event->tickets()->get(), fn (Ticket $row) => StoredRows::ticket($row));
             $ticketIds = [];
             $hasPassTicket = false;
             // Fetched at most once per save, not once per ticket.
@@ -379,7 +379,7 @@ final class SyncTicketSetup
         if (! $mayEditTickets) {
             // Not theirs to change: see $mayEditTickets at the top.
         } elseif ($event->tickets_enabled && $ticketExtrasAllowed) {
-            $addonData = $setup->input('addons', []);
+            $addonData = StoredRows::layOver($setup->input('addons', []), fn () => $event->addons()->get(), fn (Ticket $row) => StoredRows::addon($row));
             $addonImageData = $setup->input('addon_image_data', []);
             $addonIds = [];
 
