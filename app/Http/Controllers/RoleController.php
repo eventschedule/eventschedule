@@ -2386,38 +2386,9 @@ class RoleController extends Controller
             $curatorRoles = collect();
         }
 
-        $role = Role::subdomain($subdomain)->with('groups')->first();
-
-        // is_deleted too, not just isClaimed(). An admin releasing a squatted subdomain renames
-        // this row, but the API delete, unfollow and merge paths have all been soft-deleting
-        // WITHOUT renaming - so those schedules kept serving this page indefinitely while their
-        // owner had already lost access to them (User::roles() filters is_deleted). The web app
-        // manifest has always filtered here; this makes the page agree with it.
-        //
-        // A 404, not the redirect to the app it used to be: that sent a mistyped subdomain - and a
-        // crawler following a dead link - to the login page with a 302, which search engines file
-        // as a soft 404 on the app host. There is no schedule here to render a tenant 404 for, so
-        // this is the platform's, and in an embed an empty one.
-        if (! $role || $role->is_deleted) {
-            return $this->platformNotFound();
-        }
-
-        // Not published: nobody has verified a contact on it, and it is not a placeholder either.
-        // Its own people are sent into the app, where finishing that is one step away. Anybody else
-        // gets exactly what an address matching no schedule gets. Not the schedule's own 404,
-        // which printed its name for anybody who guessed the address, and not the redirect before
-        // that, which answered a crawler with a 302 to the login page: a soft 404, filed against
-        // the app host. Not recorded as a missing address - the address is fine, the schedule just
-        // is not public yet.
-        //
-        // Ahead of the language block, which answers ?lang= with a redirect: after it, adding
-        // ?lang=zz told an unpublished schedule (a 302) from a missing one (a 404).
-        if (! $role->isClaimed() && ! $role->isClaimable()) {
-            if ($user && ($user->isMember($role->subdomain) || $user->isAdmin())) {
-                return redirect(app_url());
-            }
-
-            return $this->platformNotFound();
+        $role = $this->resolveGuestSchedule($subdomain, $user);
+        if (! $role instanceof Role) {
+            return $role;
         }
 
         // Query params can arrive as arrays (?lang[]=en); is_valid_language_code() is typed
@@ -2478,6 +2449,219 @@ class RoleController extends Controller
             return RoleSubscriberController::renderEmbed($role);
         }
 
+        $resolved = $this->resolveGuestEvent($request, $role, $subdomain, $slug, $id, $date, $user);
+        if (! is_array($resolved)) {
+            return $resolved;
+        }
+        ['otherRole' => $otherRole, 'event' => $event, 'selectedGroup' => $selectedGroup, 'requestedOccurrence' => $requestedOccurrence, 'date' => $date, 'month' => $month, 'year' => $year, 'slug' => $slug] = $resolved;
+
+        ['otherRole' => $otherRole, 'date' => $date, 'month' => $month, 'year' => $year] = $this->resolveGuestDisplay($role, $event, $subdomain, $slug, $date, $month, $year, $otherRole);
+
+        ['startOfMonth' => $startOfMonth, 'isMemberOrAdmin' => $isMemberOrAdmin, 'unlockedEventIds' => $unlockedEventIds, 'upcoming' => $upcoming, 'moreEvents' => $moreEvents, 'hasActivePolls' => $hasActivePolls, 'events' => $events] = $this->loadGuestEvents($role, $event, $selectedGroup, $user, $subdomain, $month, $year);
+
+        ['pastEvents' => $pastEvents, 'hasMorePastEvents' => $hasMorePastEvents, 'events' => $events] = $this->loadGuestPastEvents($role, $isMemberOrAdmin, $unlockedEventIds, $events);
+
+        ['carouselEvents' => $carouselEvents] = $this->loadGuestCarousel($role, $event, $isMemberOrAdmin);
+
+        // Track view for analytics (non-member visits only, skip embeds). An event opened inside an
+        // embedded calendar IS counted, as a view of that event that came from the organizer's
+        // website: it used to be a click from the frame to the event's page in a new tab, which
+        // counted, and leaving it out would make their event views fall the day they switch to
+        // showing events on their site. The calendar's own loads stay uncounted. Behind the
+        // password gate nothing is shown, so nothing is counted.
+        if ($embedEventView) {
+            if ($event && ! $event->isPasswordProtected() && (! $viewer || (! $viewer->isMember($subdomain) && ! $viewer->isAdmin()))) {
+                app(AnalyticsService::class)->recordView($role, $event, $request, 'embed');
+            }
+        } elseif (! request()->embed && (! $user || (! $user->isMember($subdomain) && ! $user->isAdmin()))) {
+            app(AnalyticsService::class)->recordView($role, $event, $request);
+        }
+
+        $myPendingVideos = collect();
+        $myPendingComments = collect();
+        $myPendingPhotos = collect();
+        $publicFeedbacks = collect();
+        $feedbackCount = 0;
+        $avgRating = 0;
+        $photoLimitReached = false;
+        $userSale = null;
+        $userSales = collect();
+
+        $embed = request()->embed;
+        $view = 'role/show-guest';
+
+        if ($embed && $event && (request()->get('tickets') === 'true' || request()->get('rsvp') === 'true')) {
+            // Password check for embed mode. An empty 404: this runs inside an iframe on the
+            // organizer's own site, where abort(404) rendered the platform's full 404 page.
+            if ($event->isPasswordProtected() && ! $this->bypassesEventPassword($user, $subdomain, $event)) {
+                return $this->platformNotFound();
+            }
+
+            // The TICKET embed widget follows the same gate as the event's own page, NOT
+            // Event::isPro(). Keying it on the plan alone meant a grandfathered event, or one
+            // selling a $0 row, sold on its own page while the organizer's embedded widget 404'd.
+            // ?rsvp=true stays open on every plan: it has always worked that way and free
+            // schedules may already rely on it.
+            //
+            // Deliberately NOT abort(404): show-guest-ticket-embed already renders a
+            // "tickets not available" state with a link out to the event, and a 404 inside an
+            // iframe on someone's own website is a worse answer than that. It is also what
+            // PaymentGatewayDriver::handleCancel() returns an abandoned buyer to.
+            // The view decides what to render: it asks hasProTicketingPlan() as well as
+            // canSellTickets(), because the latter short-circuits true on any surviving $0 row and
+            // would let a free schedule publish a working ticket iframe on its own website.
+
+            $view = 'event/show-guest-ticket-embed';
+            $event->loadMissing(['tickets']);
+        } elseif ($embedEventView && $event) {
+            // A password event's form posts to us and would come back to a frame with no session,
+            // so the frame says the event has a password and links to its page, where it is asked.
+            if ($event->isPasswordProtected()) {
+                return $this->renderSignedOut(fn () => response()->view('event/embed-unavailable', [
+                    'role' => $role,
+                    'event' => $event,
+                    'reason' => 'password',
+                    'pageUrl' => EmbedEventView::pageUrl($event, $subdomain, $requestedOccurrence, null, $request),
+                    'backUrl' => EmbedEventView::calendarUrl($role, $request),
+                ]));
+            }
+
+            $view = 'event/show-guest';
+
+            // The guest funnel's first stage, as the event's own page counts it: a click in the
+            // frame used to open that page, so this keeps the funnel measuring the same thing.
+            GuestFunnel::count('event_view', $request, $role, embeddedEvent: true);
+
+            $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
+            $photoLimitReached = ! $role->canUploadPhoto();
+        } elseif ($embed) {
+            $view = 'role/show-guest-embed';
+        } elseif ($event) {
+            // Check if event requires a password and user hasn't provided it
+            if ($event->isPasswordProtected() && ! $this->bypassesEventPassword($user, $subdomain, $event)) {
+                $fonts = [];
+                if ($event->venue) {
+                    $fonts[] = $event->venue->font_family;
+                }
+                foreach ($event->roles as $each) {
+                    if ($each->isClaimed() && $each->isTalent()) {
+                        $fonts[] = $each->font_family;
+                    }
+                }
+                $fonts = array_unique($fonts);
+
+                $passwordGate = true;
+
+                // The occurrence the visitor asked for - a path date or ?date= that survived the
+                // guard above, so a real one - for the form to post back, and checkEventPassword()
+                // to return them to. Not the computed next occurrence of an undated URL: that
+                // visitor goes back to the undated URL.
+                $returnDate = $requestedOccurrence;
+
+                return response()->view('event/password-prompt', compact(
+                    'role', 'event', 'date', 'fonts', 'passwordGate', 'returnDate'
+                ));
+            }
+
+            $view = 'event/show-guest';
+
+            // The first stage of the guest funnel, counted across schedules. Here, and not beside
+            // the page-view analytics above: this is past the password prompt and the direct
+            // registration redirect, so it counts somebody who was shown the event. It leaves out
+            // a schedule's own team, embeds and demo schedules (GuestFunnel::counts()).
+            GuestFunnel::count('event_view', $request, $role);
+
+            ['moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSales' => $userSales, 'userSale' => $userSale, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating] = $this->loadEventPage($role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating);
+        }
+
+        ['fonts' => $fonts] = $this->guestFonts($role, $event);
+
+        ['upcoming' => $upcoming] = $this->loadScheduleUpcoming($role, $event, $selectedGroup, $view, $upcoming);
+
+        $embedEvent = $embedEventView && $event && $view === 'event/show-guest';
+
+        // compact() before the closure: an arrow function captures the variables it names, and a
+        // name inside compact() is a string, not a variable it can see.
+        $viewData = compact(
+            'subdomain',
+            'events',
+            'upcoming',
+            'moreEvents',
+            'carouselEvents',
+            'hasActivePolls',
+            'role',
+            'otherRole',
+            'month',
+            'year',
+            'startOfMonth',
+            'user',
+            'event',
+            'embed',
+            'date',
+            'requestedOccurrence',
+            'curatorRoles',
+            'fonts',
+            'selectedGroup',
+            'pastEvents',
+            'hasMorePastEvents',
+            'myPendingVideos',
+            'myPendingComments',
+            'myPendingPhotos',
+            'photoLimitReached',
+            'userSale',
+            'userSales',
+            'publicFeedbacks',
+            'feedbackCount',
+            'avgRating',
+            'embedEvent',
+        );
+
+        $render = fn () => response()->view($view, $viewData);
+
+        return $embedEvent ? $this->renderSignedOut($render) : $render();
+    }
+
+    private function resolveGuestSchedule($subdomain, $user)
+    {
+        $role = Role::subdomain($subdomain)->with('groups')->first();
+
+        // is_deleted too, not just isClaimed(). An admin releasing a squatted subdomain renames
+        // this row, but the API delete, unfollow and merge paths have all been soft-deleting
+        // WITHOUT renaming - so those schedules kept serving this page indefinitely while their
+        // owner had already lost access to them (User::roles() filters is_deleted). The web app
+        // manifest has always filtered here; this makes the page agree with it.
+        //
+        // A 404, not the redirect to the app it used to be: that sent a mistyped subdomain - and a
+        // crawler following a dead link - to the login page with a 302, which search engines file
+        // as a soft 404 on the app host. There is no schedule here to render a tenant 404 for, so
+        // this is the platform's, and in an embed an empty one.
+        if (! $role || $role->is_deleted) {
+            return $this->platformNotFound();
+        }
+
+        // Not published: nobody has verified a contact on it, and it is not a placeholder either.
+        // Its own people are sent into the app, where finishing that is one step away. Anybody else
+        // gets exactly what an address matching no schedule gets. Not the schedule's own 404,
+        // which printed its name for anybody who guessed the address, and not the redirect before
+        // that, which answered a crawler with a 302 to the login page: a soft 404, filed against
+        // the app host. Not recorded as a missing address - the address is fine, the schedule just
+        // is not public yet.
+        //
+        // Ahead of the language block, which answers ?lang= with a redirect: after it, adding
+        // ?lang=zz told an unpublished schedule (a 302) from a missing one (a 404).
+        if (! $role->isClaimed() && ! $role->isClaimable()) {
+            if ($user && ($user->isMember($role->subdomain) || $user->isAdmin())) {
+                return redirect(app_url());
+            }
+
+            return $this->platformNotFound();
+        }
+
+        return $role;
+    }
+
+    private function resolveGuestEvent(Request $request, Role $role, $subdomain, $slug, $id, $date, $user)
+    {
         $otherRole = null;
         $event = null;
         $selectedGroup = null;
@@ -2728,6 +2912,11 @@ class RoleController extends Controller
             }
         }
 
+        return ['otherRole' => $otherRole, 'event' => $event, 'selectedGroup' => $selectedGroup, 'requestedOccurrence' => $requestedOccurrence, 'date' => $date, 'month' => $month, 'year' => $year, 'slug' => $slug];
+    }
+
+    private function resolveGuestDisplay(Role $role, $event, $subdomain, $slug, $date, $month, $year, $otherRole): array
+    {
         if ($event) {
             if ($role->isCurator()) {
                 // When viewing from curator, prioritize first claimed talent, fallback to claimed venue
@@ -2778,6 +2967,11 @@ class RoleController extends Controller
             $year = now()->year;
         }
 
+        return ['otherRole' => $otherRole, 'date' => $date, 'month' => $month, 'year' => $year];
+    }
+
+    private function loadGuestEvents(Role $role, $event, $selectedGroup, $user, $subdomain, $month, $year): array
+    {
         // The schedule's, not the viewer's: buildEventsMap() places every event by its own
         // schedule's calendar date, so a window built around the viewer's day can clip an edge
         // event out of the query before it is ever bucketed.
@@ -2875,6 +3069,11 @@ class RoleController extends Controller
                 ->exists();
         }
 
+        return ['startOfMonth' => $startOfMonth, 'isMemberOrAdmin' => $isMemberOrAdmin, 'unlockedEventIds' => $unlockedEventIds, 'upcoming' => $upcoming, 'moreEvents' => $moreEvents, 'hasActivePolls' => $hasActivePolls, 'events' => $events];
+    }
+
+    private function loadGuestPastEvents(Role $role, $isMemberOrAdmin, $unlockedEventIds, $events): array
+    {
         // Fetch past non-recurring events only for graphic mode (otherwise loaded via Ajax)
         $pastEvents = collect();
         $hasMorePastEvents = false;
@@ -2923,6 +3122,11 @@ class RoleController extends Controller
             $pastEvents = $pastEvents->filter($keep);
         }
 
+        return ['pastEvents' => $pastEvents, 'hasMorePastEvents' => $hasMorePastEvents, 'events' => $events];
+    }
+
+    private function loadGuestCarousel(Role $role, $event, $isMemberOrAdmin): array
+    {
         // Dedicated bounded query for the homepage "upcoming events with videos" carousel. Kept
         // separate from the calendar's month-windowed $events so it can promote the next videos
         // across months without loading the entire event table (which OOMs large schedules). The
@@ -2945,206 +3149,107 @@ class RoleController extends Controller
                 ->get();
         }
 
-        // Track view for analytics (non-member visits only, skip embeds). An event opened inside an
-        // embedded calendar IS counted, as a view of that event that came from the organizer's
-        // website: it used to be a click from the frame to the event's page in a new tab, which
-        // counted, and leaving it out would make their event views fall the day they switch to
-        // showing events on their site. The calendar's own loads stay uncounted. Behind the
-        // password gate nothing is shown, so nothing is counted.
-        if ($embedEventView) {
-            if ($event && ! $event->isPasswordProtected() && (! $viewer || (! $viewer->isMember($subdomain) && ! $viewer->isAdmin()))) {
-                app(AnalyticsService::class)->recordView($role, $event, $request, 'embed');
-            }
-        } elseif (! request()->embed && (! $user || (! $user->isMember($subdomain) && ! $user->isAdmin()))) {
-            app(AnalyticsService::class)->recordView($role, $event, $request);
-        }
+        return ['carouselEvents' => $carouselEvents];
+    }
 
-        $myPendingVideos = collect();
-        $myPendingComments = collect();
-        $myPendingPhotos = collect();
-        $publicFeedbacks = collect();
-        $feedbackCount = 0;
-        $avgRating = 0;
-        $photoLimitReached = false;
-        $userSale = null;
-        $userSales = collect();
+    private function loadEventPage(Role $role, $event, $selectedGroup, $date, $myPendingVideos, $myPendingComments, $myPendingPhotos, $userSale, $userSales, $publicFeedbacks, $feedbackCount, $avgRating): array
+    {
+        // The schedule's other upcoming events, for the page's left column: up to twenty, as
+        // the list there always held, from the schedule's list of what is next (a handful
+        // of queries, not a cached answer). Never this event again on another date: a
+        // weekly night's page does not need next week's as "more". Inside the sub-schedule
+        // and the category the visitor is browsing: the page's links carry both.
+        // is_scalar: ?category[]=x arrives as an array, and casting one is an error page.
+        // A category is looked for further down the schedule's list than the plain
+        // twenty are, or one whose events come later in line would have none.
+        $moreCategory = is_scalar(request('category')) ? (string) request('category') : '';
+        $moreEvents = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, $moreCategory !== '' ? 80 : 21)
+            ->reject(fn (array $row) => $row['event']->id === $event->id)
+            ->when($moreCategory !== '', fn ($rows) => $rows->filter(fn (array $row) => (string) $row['event']->category_id === $moreCategory))
+            ->take(20)
+            ->values();
+        // Their tickets, in ONE query: a row says what it costs and whether any are left
+        // (partials/guest-ticket-chips), and read lazily that was a query a row. With them,
+        // what the plan check behind a paid ticket asks each creator schedule, which on a
+        // curator's page is a different schedule a row.
+        \Illuminate\Database\Eloquent\Collection::make($moreEvents->pluck('event')->all())
+            ->loadMissing(['tickets', ...self::creatorPlanRelations()]);
+        $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
+        $photoLimitReached = ! $role->canUploadPhoto();
 
-        $embed = request()->embed;
-        $view = 'role/show-guest';
+        if (auth()->check()) {
+            $myPendingVideos = EventVideo::where('event_id', $event->id)
+                ->where('user_id', auth()->id())
+                ->where('is_approved', false)
+                ->get();
+            $myPendingComments = EventComment::where('event_id', $event->id)
+                ->where('user_id', auth()->id())
+                ->where('is_approved', false)
+                ->with('user')
+                ->get();
+            $myPendingPhotos = EventPhoto::where('event_id', $event->id)
+                ->where('user_id', auth()->id())
+                ->where('is_approved', false)
+                ->get();
 
-        if ($embed && $event && (request()->get('tickets') === 'true' || request()->get('rsvp') === 'true')) {
-            // Password check for embed mode. An empty 404: this runs inside an iframe on the
-            // organizer's own site, where abort(404) rendered the platform's full 404 page.
-            if ($event->isPasswordProtected() && ! $this->bypassesEventPassword($user, $subdomain, $event)) {
-                return $this->platformNotFound();
-            }
+            // Every one of them, newest first: somebody who bought two tickets and then one
+            // more has two ticket pages, and the page used to know about one of them.
+            $userSales = Sale::with('saleTickets.ticket')
+                ->where('event_id', $event->id)
+                ->where('status', 'paid')
+                ->where('is_deleted', false)
+                ->where(function ($q) {
+                    $q->where('user_id', auth()->id());
 
-            // The TICKET embed widget follows the same gate as the event's own page, NOT
-            // Event::isPro(). Keying it on the plan alone meant a grandfathered event, or one
-            // selling a $0 row, sold on its own page while the organizer's embedded widget 404'd.
-            // ?rsvp=true stays open on every plan: it has always worked that way and free
-            // schedules may already rely on it.
-            //
-            // Deliberately NOT abort(404): show-guest-ticket-embed already renders a
-            // "tickets not available" state with a link out to the event, and a 404 inside an
-            // iframe on someone's own website is a worse answer than that. It is also what
-            // PaymentGatewayDriver::handleCancel() returns an abandoned buyer to.
-            // The view decides what to render: it asks hasProTicketingPlan() as well as
-            // canSellTickets(), because the latter short-circuits true on any surviving $0 row and
-            // would let a free schedule publish a working ticket iframe on its own website.
-
-            $view = 'event/show-guest-ticket-embed';
-            $event->loadMissing(['tickets']);
-        } elseif ($embedEventView && $event) {
-            // A password event's form posts to us and would come back to a frame with no session,
-            // so the frame says the event has a password and links to its page, where it is asked.
-            if ($event->isPasswordProtected()) {
-                return $this->renderSignedOut(fn () => response()->view('event/embed-unavailable', [
-                    'role' => $role,
-                    'event' => $event,
-                    'reason' => 'password',
-                    'pageUrl' => EmbedEventView::pageUrl($event, $subdomain, $requestedOccurrence, null, $request),
-                    'backUrl' => EmbedEventView::calendarUrl($role, $request),
-                ]));
-            }
-
-            $view = 'event/show-guest';
-
-            // The guest funnel's first stage, as the event's own page counts it: a click in the
-            // frame used to open that page, so this keeps the funnel measuring the same thing.
-            GuestFunnel::count('event_view', $request, $role, embeddedEvent: true);
-
-            $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
-            $photoLimitReached = ! $role->canUploadPhoto();
-        } elseif ($embed) {
-            $view = 'role/show-guest-embed';
-        } elseif ($event) {
-            // Check if event requires a password and user hasn't provided it
-            if ($event->isPasswordProtected() && ! $this->bypassesEventPassword($user, $subdomain, $event)) {
-                $fonts = [];
-                if ($event->venue) {
-                    $fonts[] = $event->venue->font_family;
-                }
-                foreach ($event->roles as $each) {
-                    if ($each->isClaimed() && $each->isTalent()) {
-                        $fonts[] = $each->font_family;
+                    // Not for the shared demo account. Every visitor signed into it has the
+                    // same address and the ticket forms prefill it, so the address would hand
+                    // one visitor's ticket (its name, email and QR code) to the next, on
+                    // every event they bought for. The demo's own purchases carry its
+                    // user_id, and DemoService's reset detaches the rest.
+                    //
+                    // Nor for an address the account has not proved. The link below carries
+                    // the sale's secret, so an email match is an authorisation decision: the
+                    // same bar as User::claimSalesByEmail(), and not one to leave to
+                    // EnsureEmailIsVerified, whose redirect happens to keep unverified
+                    // accounts off this page today.
+                    if (! is_demo_mode() && auth()->user()->hasVerifiedEmail()) {
+                        $q->orWhere('email', auth()->user()->email);
                     }
-                }
-                $fonts = array_unique($fonts);
+                })
+                ->when($date, fn ($q, $d) => $q->where('event_date', $d))
+                // A series with no day left has no "this date": nothing is claimed about
+                // tickets for days gone by.
+                ->when($event->days_of_week && ! $date, fn ($q) => $q->whereRaw('1 = 0'))
+                ->orderByDesc('id')
+                ->limit(60)
+                ->get();
 
-                $passwordGate = true;
-
-                // The occurrence the visitor asked for - a path date or ?date= that survived the
-                // guard above, so a real one - for the form to post back, and checkEventPassword()
-                // to return them to. Not the computed next occurrence of an undated URL: that
-                // visitor goes back to the undated URL.
-                $returnDate = $requestedOccurrence;
-
-                return response()->view('event/password-prompt', compact(
-                    'role', 'event', 'date', 'fonts', 'passwordGate', 'returnDate'
-                ));
-            }
-
-            $view = 'event/show-guest';
-
-            // The first stage of the guest funnel, counted across schedules. Here, and not beside
-            // the page-view analytics above: this is past the password prompt and the direct
-            // registration redirect, so it counts somebody who was shown the event. It leaves out
-            // a schedule's own team, embeds and demo schedules (GuestFunnel::counts()).
-            GuestFunnel::count('event_view', $request, $role);
-
-            // The schedule's other upcoming events, for the page's left column: up to twenty, as
-            // the list there always held, from the schedule's list of what is next (a handful
-            // of queries, not a cached answer). Never this event again on another date: a
-            // weekly night's page does not need next week's as "more". Inside the sub-schedule
-            // and the category the visitor is browsing: the page's links carry both.
-            // is_scalar: ?category[]=x arrives as an array, and casting one is an error page.
-            // A category is looked for further down the schedule's list than the plain
-            // twenty are, or one whose events come later in line would have none.
-            $moreCategory = is_scalar(request('category')) ? (string) request('category') : '';
-            $moreEvents = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, $moreCategory !== '' ? 80 : 21)
-                ->reject(fn (array $row) => $row['event']->id === $event->id)
-                ->when($moreCategory !== '', fn ($rows) => $rows->filter(fn (array $row) => (string) $row['event']->category_id === $moreCategory))
-                ->take(20)
-                ->values();
-            // Their tickets, in ONE query: a row says what it costs and whether any are left
-            // (partials/guest-ticket-chips), and read lazily that was a query a row. With them,
-            // what the plan check behind a paid ticket asks each creator schedule, which on a
-            // curator's page is a different schedule a row.
-            \Illuminate\Database\Eloquent\Collection::make($moreEvents->pluck('event')->all())
-                ->loadMissing(['tickets', ...self::creatorPlanRelations()]);
-            $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
-            $photoLimitReached = ! $role->canUploadPhoto();
-
-            if (auth()->check()) {
-                $myPendingVideos = EventVideo::where('event_id', $event->id)
-                    ->where('user_id', auth()->id())
-                    ->where('is_approved', false)
-                    ->get();
-                $myPendingComments = EventComment::where('event_id', $event->id)
-                    ->where('user_id', auth()->id())
-                    ->where('is_approved', false)
-                    ->with('user')
-                    ->get();
-                $myPendingPhotos = EventPhoto::where('event_id', $event->id)
-                    ->where('user_id', auth()->id())
-                    ->where('is_approved', false)
-                    ->get();
-
-                // Every one of them, newest first: somebody who bought two tickets and then one
-                // more has two ticket pages, and the page used to know about one of them.
-                $userSales = Sale::with('saleTickets.ticket')
-                    ->where('event_id', $event->id)
-                    ->where('status', 'paid')
-                    ->where('is_deleted', false)
-                    ->where(function ($q) {
-                        $q->where('user_id', auth()->id());
-
-                        // Not for the shared demo account. Every visitor signed into it has the
-                        // same address and the ticket forms prefill it, so the address would hand
-                        // one visitor's ticket (its name, email and QR code) to the next, on
-                        // every event they bought for. The demo's own purchases carry its
-                        // user_id, and DemoService's reset detaches the rest.
-                        //
-                        // Nor for an address the account has not proved. The link below carries
-                        // the sale's secret, so an email match is an authorisation decision: the
-                        // same bar as User::claimSalesByEmail(), and not one to leave to
-                        // EnsureEmailIsVerified, whose redirect happens to keep unverified
-                        // accounts off this page today.
-                        if (! is_demo_mode() && auth()->user()->hasVerifiedEmail()) {
-                            $q->orWhere('email', auth()->user()->email);
-                        }
-                    })
-                    ->when($date, fn ($q, $d) => $q->where('event_date', $d))
-                    // A series with no day left has no "this date": nothing is claimed about
-                    // tickets for days gone by.
-                    ->when($event->days_of_week && ! $date, fn ($q) => $q->whereRaw('1 = 0'))
-                    ->orderByDesc('id')
-                    ->limit(60)
-                    ->get();
-
-                // The ones the page links: a buyer's own sale, which shows its whole party, and
-                // a guest's row only where the party's buyer is somebody else. A buyer who typed
-                // their own address on every guest's row matched every row of the party, and a
-                // cap of six rows then cut the buyer's own, the oldest, first.
-                $userPartyIds = $userSales->filter(fn ($sale) => $sale->group_id && $sale->isPrimarySale())->pluck('group_id');
-                $userSales = $userSales->filter(fn ($sale) => ! $sale->group_id || $sale->isPrimarySale() || ! $userPartyIds->contains($sale->group_id))->values();
-                $userSale = $userSales->first();
-            }
-
-            if ($role->isPro() && $role->feedback_enabled && $role->feedback_public && $event->isFeedbackEnabled($role)) {
-                $query = $event->feedbacks()
-                    ->whereHas('sale', fn ($q) => $q->where('is_deleted', false)->where('status', 'paid'));
-                if ($date) {
-                    $query->where('event_date', $date);
-                }
-                $stats = (clone $query)->selectRaw('COUNT(*) as count, ROUND(AVG(rating), 1) as avg_rating')->first();
-                $feedbackCount = (int) $stats->count;
-                $avgRating = (float) ($stats->avg_rating ?? 0);
-                $publicFeedbacks = $query->with('sale')->latest()->limit(20)->get();
-            }
+            // The ones the page links: a buyer's own sale, which shows its whole party, and
+            // a guest's row only where the party's buyer is somebody else. A buyer who typed
+            // their own address on every guest's row matched every row of the party, and a
+            // cap of six rows then cut the buyer's own, the oldest, first.
+            $userPartyIds = $userSales->filter(fn ($sale) => $sale->group_id && $sale->isPrimarySale())->pluck('group_id');
+            $userSales = $userSales->filter(fn ($sale) => ! $sale->group_id || $sale->isPrimarySale() || ! $userPartyIds->contains($sale->group_id))->values();
+            $userSale = $userSales->first();
         }
 
+        if ($role->isPro() && $role->feedback_enabled && $role->feedback_public && $event->isFeedbackEnabled($role)) {
+            $query = $event->feedbacks()
+                ->whereHas('sale', fn ($q) => $q->where('is_deleted', false)->where('status', 'paid'));
+            if ($date) {
+                $query->where('event_date', $date);
+            }
+            $stats = (clone $query)->selectRaw('COUNT(*) as count, ROUND(AVG(rating), 1) as avg_rating')->first();
+            $feedbackCount = (int) $stats->count;
+            $avgRating = (float) ($stats->avg_rating ?? 0);
+            $publicFeedbacks = $query->with('sale')->latest()->limit(20)->get();
+        }
+
+        return ['moreEvents' => $moreEvents, 'photoLimitReached' => $photoLimitReached, 'myPendingVideos' => $myPendingVideos, 'myPendingComments' => $myPendingComments, 'myPendingPhotos' => $myPendingPhotos, 'userSales' => $userSales, 'userSale' => $userSale, 'publicFeedbacks' => $publicFeedbacks, 'feedbackCount' => $feedbackCount, 'avgRating' => $avgRating];
+    }
+
+    private function guestFonts(Role $role, $event): array
+    {
         $fonts = [];
         if ($event) {
             if ($event->venue) {
@@ -3161,6 +3266,11 @@ class RoleController extends Controller
 
         $fonts = array_unique($fonts);
 
+        return ['fonts' => $fonts];
+    }
+
+    private function loadScheduleUpcoming(Role $role, $event, $selectedGroup, $view, $upcoming): array
+    {
         // The schedule page's next public events, the same for every visitor: its <title> says
         // "Upcoming Events" while there are any, and its meta description names the first few.
         // See AppGuestLayout::$upcoming. Only the schedule page itself (home or sub-schedule) looks,
@@ -3169,47 +3279,7 @@ class RoleController extends Controller
             $upcoming = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, 50);
         }
 
-        $embedEvent = $embedEventView && $event && $view === 'event/show-guest';
-
-        // compact() before the closure: an arrow function captures the variables it names, and a
-        // name inside compact() is a string, not a variable it can see.
-        $viewData = compact(
-            'subdomain',
-            'events',
-            'upcoming',
-            'moreEvents',
-            'carouselEvents',
-            'hasActivePolls',
-            'role',
-            'otherRole',
-            'month',
-            'year',
-            'startOfMonth',
-            'user',
-            'event',
-            'embed',
-            'date',
-            'requestedOccurrence',
-            'curatorRoles',
-            'fonts',
-            'selectedGroup',
-            'pastEvents',
-            'hasMorePastEvents',
-            'myPendingVideos',
-            'myPendingComments',
-            'myPendingPhotos',
-            'photoLimitReached',
-            'userSale',
-            'userSales',
-            'publicFeedbacks',
-            'feedbackCount',
-            'avgRating',
-            'embedEvent',
-        );
-
-        $render = fn () => response()->view($view, $viewData);
-
-        return $embedEvent ? $this->renderSignedOut($render) : $render();
+        return ['upcoming' => $upcoming];
     }
 
     public function checkEventPassword(Request $request, $subdomain)

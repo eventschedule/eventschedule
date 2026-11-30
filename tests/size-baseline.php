@@ -63,7 +63,8 @@ return [
     'App\\Http\\Controllers\\RoleController::performMerge' => 323,
     'App\\Http\\Controllers\\RoleController::store' => 346,
     'App\\Http\\Controllers\\RoleController::storeMember' => 157,
-    'App\\Http\\Controllers\\RoleController::viewGuest' => 844,
+    'App\\Http\\Controllers\\RoleController::viewGuest' => 253,
+    'App\\Http\\Controllers\\RoleController::resolveGuestEvent' => 254, // S2.5(a): the address ladder of viewGuest() (844), lifted out whole and verbatim, not new code
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 202,
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
