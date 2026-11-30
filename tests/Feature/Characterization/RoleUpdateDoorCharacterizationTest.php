@@ -64,6 +64,9 @@ use Tests\TestCase;
  * And before the guest page's settings become a step of their own: a ready venue map is announced
  * only on the save that switches it on, and a custom domain's main address is stored only in Direct mode.
  *
+ * And before the glossary and the ticket presets become steps: the demo account cannot change the
+ * glossary, and a glossary that cannot be saved is reported while the rest of the save goes on.
+ *
  * Three findings are pinned as they are (R4); the third, the demo account's uploads, is pinned
  * where its test is. The first two: a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
@@ -256,6 +259,35 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    public function test_the_demo_account_cannot_change_the_glossary(): void
+    {
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
+        $role = $this->createRole($demo, 'talent');
+
+        $this->save($demo, $role, ['glossary_submitted' => '1', 'glossary' => [['term' => 'Sneaky', 'translation' => 'Term']]]);
+
+        $this->assertSame(0, DB::table('translation_glossary_entries')->where('role_id', $role->id)->count());
+    }
+
+    /** A glossary that cannot be saved does not stop the rest of the save: the member is told, and the schedule is saved. */
+    public function test_a_glossary_that_cannot_be_saved_is_reported_and_the_save_goes_on(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        DB::listen(function ($query) {
+            if (str_contains($query->sql, 'translation_glossary_entries')) {
+                throw new \RuntimeException('the glossary table is away');
+            }
+        });
+
+        $this->save($owner, $role, ['name' => 'Renamed Band', 'glossary_submitted' => '1', 'glossary' => [['term' => 'Band', 'translation' => 'Banda']]])
+            ->assertRedirect(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']))
+            ->assertSessionHas('error', __('messages.an_error_occurred'))
+            ->assertSessionHas('message', __('messages.updated_schedule'));
+
+        $this->assertSame('Renamed Band', $role->fresh()->name);
+    }
 
     /**
      * A refused save draws the page again from the post AS SENT, not as ScheduleSaveGuard left it:
