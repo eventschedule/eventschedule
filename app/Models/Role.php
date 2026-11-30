@@ -7,6 +7,7 @@ use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
+use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
@@ -671,36 +672,16 @@ class Role extends Model implements MustVerifyEmail
         });
     }
 
-    /**
-     * Get non-owner members who have Google Calendar sync enabled
-     */
+    /** See App\Services\Schedules\NotificationEmails::getMembersWithCalendarSync(). */
     public function getMembersWithCalendarSync()
     {
-        return $this->belongsToMany(User::class)
-            ->withPivot('level', 'google_calendar_id')
-            ->whereNotNull('role_user.google_calendar_id')
-            // Team members: a follower's row could carry a calendar until 2026-10.
-            ->whereNotIn('level', ['owner', 'follower'])
-            ->get();
+        return (new NotificationEmails($this))->getMembersWithCalendarSync();
     }
 
+    /** See App\Services\Schedules\NotificationEmails::getEditorsWantingNotification(). */
     public function getEditorsWantingNotification(string $type): Collection
     {
-        return $this->belongsToMany(User::class)
-            ->withPivot('level', 'notification_settings')
-            ->whereIn('level', ['owner', 'admin'])
-            ->get()
-            ->filter(function ($user) use ($type) {
-                $settings = json_decode($user->pivot->notification_settings ?? '{}', true);
-
-                // new_request, installment_due, weekly_digest and feed default to opt-in when the
-                // user has not explicitly set a preference (RoleController::edit() renders them on).
-                if (in_array($type, ['new_request', 'installment_due', 'weekly_digest', 'feed'], true) && ! array_key_exists($type, $settings)) {
-                    return true;
-                }
-
-                return ! empty($settings[$type]);
-            });
+        return (new NotificationEmails($this))->getEditorsWantingNotification($type);
     }
 
     /**
@@ -710,126 +691,40 @@ class Role extends Model implements MustVerifyEmail
      */
     public const NOTIFICATION_EMAIL_TYPES = ['new_request', 'new_sale', 'new_feedback', 'new_poll_option', 'installment_due', 'feed'];
 
-    private const NOTIFICATION_EMAIL_DEFAULTS = [
-        'new_request' => true,
-        'new_sale' => false,
-        'new_feedback' => false,
-        'new_poll_option' => false,
-        'installment_due' => false,
-        // What a feed needs somebody for (FeedNotifier): on, like requests, because nothing
-        // else tells a team that drafts are waiting or that a feed stopped being read.
-        'feed' => true,
-    ];
-
-    /**
-     * The shared notification address's per-type toggles: the defaults, overlaid with whatever
-     * was saved, known keys only.
-     *
-     * @return array<string, bool>
-     */
+    /** See App\Services\Schedules\NotificationEmails::notificationEmailSettings(). */
     public function notificationEmailSettings(): array
     {
-        $stored = is_array($this->notification_email_settings) ? $this->notification_email_settings : [];
-        $settings = self::NOTIFICATION_EMAIL_DEFAULTS;
-
-        foreach (self::NOTIFICATION_EMAIL_TYPES as $type) {
-            if (array_key_exists($type, $stored)) {
-                $settings[$type] = (bool) $stored[$type];
-            }
-        }
-
-        return $settings;
+        return (new NotificationEmails($this))->notificationEmailSettings();
     }
 
+    /** See App\Services\Schedules\NotificationEmails::hasVerifiedNotificationEmail(). */
     public function hasVerifiedNotificationEmail(): bool
     {
-        return filled($this->notification_email) && $this->notification_email_verified_at !== null;
+        return (new NotificationEmails($this))->hasVerifiedNotificationEmail();
     }
 
-    /**
-     * The token in the confirm and unsubscribe links. It is derived from the address, so a link
-     * sent to a previous address can neither confirm nor remove the current one.
-     */
+    /** See App\Services\Schedules\NotificationEmails::notificationEmailHash(). */
     public function notificationEmailHash(): ?string
     {
-        if (blank($this->notification_email)) {
-            return null;
-        }
-
-        return substr(hash_hmac('sha256', $this->id.'|'.mb_strtolower(trim($this->notification_email)), (string) config('app.key')), 0, 40);
+        return (new NotificationEmails($this))->notificationEmailHash();
     }
 
-    /**
-     * Set the shared notification address. A different address (ignoring case) starts
-     * unconfirmed; the same one keeps its confirmation. Returns whether it changed.
-     */
+    /** See App\Services\Schedules\NotificationEmails::setNotificationEmail(). */
     public function setNotificationEmail(?string $email): bool
     {
-        $email = trim((string) $email);
-        $email = $email === '' ? null : $email;
-
-        $current = $this->notification_email;
-        $changed = mb_strtolower((string) $current) !== mb_strtolower((string) $email);
-
-        if ($changed) {
-            $this->notification_email = $email;
-            $this->notification_email_verified_at = null;
-        } elseif ($email !== null && $current !== $email) {
-            // Same mailbox, different case: keep the confirmation, store what was typed.
-            $this->notification_email = $email;
-        }
-
-        return $changed;
+        return (new NotificationEmails($this))->setNotificationEmail($email);
     }
 
-    /**
-     * Stop sending to the shared notification address. The toggles are kept, so an address
-     * added later starts from the choices the owner already made.
-     */
+    /** See App\Services\Schedules\NotificationEmails::clearNotificationEmail(). */
     public function clearNotificationEmail(): void
     {
-        $this->notification_email = null;
-        $this->notification_email_verified_at = null;
+        (new NotificationEmails($this))->clearNotificationEmail();
     }
 
-    /**
-     * The shared notification address, if it should receive this notification: it is confirmed,
-     * one of $types is switched on for it, and it is not the account email of an editor who is
-     * already being sent this same notice (so a shared inbox that is also an editor's login does
-     * not get it twice). Pass the editors actually being notified, not every editor: one who
-     * opted out must not suppress the shared copy.
-     *
-     * @param  string|array<int, string>  $types  any of them switched on
-     * @param  iterable<User>  $notifiedEditors
-     */
+    /** See App\Services\Schedules\NotificationEmails::getNotificationEmailWanting(). */
     public function getNotificationEmailWanting(string|array $types, iterable $notifiedEditors = []): ?string
     {
-        if (is_demo_role($this) || ! $this->hasVerifiedNotificationEmail()) {
-            return null;
-        }
-
-        $settings = $this->notificationEmailSettings();
-        $wanted = false;
-        foreach ((array) $types as $type) {
-            if (! empty($settings[$type])) {
-                $wanted = true;
-                break;
-            }
-        }
-
-        if (! $wanted) {
-            return null;
-        }
-
-        $address = trim($this->notification_email);
-
-        foreach ($notifiedEditors as $editor) {
-            if ($editor->email && strcasecmp(trim($editor->email), $address) === 0) {
-                return null;
-            }
-        }
-
-        return $address;
+        return (new NotificationEmails($this))->getNotificationEmailWanting($types, $notifiedEditors);
     }
 
     public function venueEvents()
