@@ -378,7 +378,7 @@ class DiscoveryUtils
      * truthiness.
      *
      * The start time is here because the image alone does not catch the case that prompted this.
-     * EventRepo's clone path copies a flyer to a FRESH random filename, and so does a second
+     * SaveEvent's clone path copies a flyer to a FRESH random filename, and so does a second
      * upload of the same file, so "the same event published twice" (a translated duplicate, a
      * re-import) routinely carries two different image URLs and one identical starts_at. Exact
      * equality, not the calendar day: a venue running three different acts on one night keeps

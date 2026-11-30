@@ -13,7 +13,7 @@ use Tests\TestCase;
  * and the approval step.
  *
  * Gated on the STORED value in AppointmentTypeController::fill(), the same way
- * EventRepo::saveEvent() gates individual tickets and passes. A free schedule cannot turn one ON;
+ * SaveEvent gates individual tickets and passes. A free schedule cannot turn one ON;
  * one that already has it keeps it and it keeps working. That clamp-not-wipe contract is the half
  * most likely to regress, because the obvious "just force it to the default" implementation passes
  * the refusal tests and silently breaks every lapsed customer.

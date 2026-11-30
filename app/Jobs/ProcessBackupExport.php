@@ -71,7 +71,7 @@ class ProcessBackupExport implements ShouldQueue
             // bucket is private and downloads are served through a signed route, so this only
             // matters the day one of those is misconfigured; that is exactly when it matters.
             // strtolower(Str::random(32)) matches how the rest of the app names unguessable
-            // uploads (ImageUtils::saveImageData, the sponsor/flyer/addon paths in EventRepo).
+            // uploads (ImageUtils::saveImageData, the sponsor/flyer/addon paths in SaveEvent).
             $zipFilename = "backups/{$job->user_id}/backup-{$timestamp}-".strtolower(Str::random(32)).'.zip';
 
             $tempZip = tempnam(sys_get_temp_dir(), 'backup');

@@ -76,7 +76,7 @@ class SaleRefundTest extends TestCase
         [$sale, $event] = $this->paidStripeSale(100.0);
 
         // A second schedule, attached to the event but never accepted - the shape
-        // EventRepo::saveEvent() leaves behind when a creator names a performer or venue.
+        // SaveEvent leaves behind when a creator names a performer or venue.
         $invitedOwner = $this->createOwner();
         $invited = $this->createRole($invitedOwner, 'talent');
         $event->roles()->attach($invited->id, ['is_accepted' => null]);

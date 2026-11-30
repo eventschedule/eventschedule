@@ -1575,7 +1575,7 @@ class Role extends Model implements MustVerifyEmail
             // qualifies on an explicit true.
             //
             // The exception is a schedule with no user_id: those are placeholders this owner
-            // invented while entering an event (EventRepo::saveEvent() attaches them at null and
+            // invented while entering an event (SaveEvent attaches them at null and
             // nothing can ever promote them, because a role with no account has no member to
             // accept on its behalf). There is no third party there to consent, and excluding them
             // would empty the wall for the most common way it gets populated. An explicit false
@@ -1819,7 +1819,7 @@ class Role extends Model implements MustVerifyEmail
      *
      * Deliberately the SAME expression as Event::scheduleTimezone(), which is what every DISPLAY
      * path resolves: capture and display must agree, or an event is entered at one time and shown
-     * at another. In particular this does NOT consult the venue, which EventRepo::saveEvent()'s own
+     * at another. In particular this does NOT consult the venue, which SaveEvent's own
      * fallback chain does - passing this to saveEvent() as $timezoneOverride is what keeps that
      * chain out of the way. Without it, a schedule with no timezone of its own captures against the
      * venue's zone while the form that collected the time was labelled with the app's, so every
@@ -2268,7 +2268,7 @@ class Role extends Model implements MustVerifyEmail
      *
      * Shared with the search-subdomains autocomplete that feeds that page's filter box.
      * When the two drifted apart, the picker offered auto-created schedules (which have no
-     * user_id - see EventRepo::saveEvent) that the table could never return, so picking one
+     * user_id - see SaveEvent) that the table could never return, so picking one
      * and filtering produced an empty list.
      *
      * Kept owner-only rather than widened. AdminSchedulesUnverifiedCountTest exists to pin that
@@ -2459,7 +2459,7 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
-     * The ownerless rows: venues and talent EventRepo::saveEvent() auto-creates while importing an
+     * The ownerless rows: venues and talent SaveEvent auto-creates while importing an
      * event. They take a subdomain via generateSubdomain() like any other schedule, which makes
      * them the likeliest squatter of a good name - and adminListable() hides every one of them.
      *
@@ -4432,7 +4432,7 @@ class Role extends Model implements MustVerifyEmail
      * The visibility state new events start with on this schedule.
      * Internal and Unlisted are Enterprise-only, so for non-Enterprise schedules
      * clamp them to the closest allowed state (internal -> draft to stay hidden,
-     * unlisted -> public) - matching EventRepo::saveEvent's plan gate.
+     * unlisted -> public) - matching SaveEvent's plan gate.
      */
     public function defaultEventVisibility(): string
     {
@@ -4691,7 +4691,7 @@ class Role extends Model implements MustVerifyEmail
      * until the verify link was clicked. Same predicate logoWallRoles() already reads as
      * consent. acceptEventRequests() is rightly laxer: it answers "may I submit at all".
      *
-     * $actingUser must be the AUTHENTICATED submitter or null - never EventRepo::saveEvent()'s
+     * $actingUser must be the AUTHENTICATED submitter or null - never SaveEvent's
      * schedule-owner fallback, or every guest post auto-accepts onto its target schedule.
      */
     public function autoAcceptsEventFrom(?User $actingUser = null, ?Role $fromRole = null): bool
@@ -5970,7 +5970,7 @@ class Role extends Model implements MustVerifyEmail
      * Drop empty answers and any dropdown/multiselect value that is not an allowed option, and
      * collapse a multiselect to the comma-joined string the column stores.
      *
-     * Every write path shares this: EventRepo::saveEvent(), the booking-request form and the
+     * Every write path shares this: SaveEvent, the booking-request form and the
      * structured guest submission, which each reach the events table by a different route.
      */
     public function sanitizeCustomFieldValues($values, ?array $fields = null): array

@@ -93,7 +93,7 @@ class AnalyticsEventPickerTest extends TestCase
 
     public function test_the_curator_picker_still_lists_its_own_event_with_an_unaccepted_pivot(): void
     {
-        // EventRepo's sync() writes the creator's own pivot row and only autoAcceptsEventFrom()
+        // SaveEvent's sync() writes the creator's own pivot row and only autoAcceptsEventFrom()
         // promotes it, so a curator's own event can sit at is_accepted = null. Requiring
         // acceptance without this escape would hide the curator's own events.
         $owner = $this->createOwner();

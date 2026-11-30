@@ -415,7 +415,7 @@ class CuratorSourcesTest extends TestCase
         $event = $this->latestEvent();
 
         $this->assertSame([$event->id], $this->acceptedEventIds($curator),
-            'the EventRepo::saveEvent hook should link it immediately');
+            'the SaveEvent hook should link it immediately');
     }
 
     public function test_saving_an_event_does_not_drop_its_auto_sourced_rows(): void

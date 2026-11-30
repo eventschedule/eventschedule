@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
 use App\Utils\CalendarPrivacy;
@@ -40,8 +39,6 @@ class MicrosoftCalendarService
 
     const SUBSCRIPTION_HOURS = 60;
 
-    protected $eventRepo;
-
     /**
      * The user whose token the current Graph requests are made with. Set by
      * ensureValidToken(); read by graph(). Mirrors the implicit per-instance
@@ -63,11 +60,6 @@ class MicrosoftCalendarService
 
     /** Whether the read under way is the one full read, which re-judges entries and rewrites none. */
     protected bool $inboundRereading = false;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
 
     /**
      * A Graph HTTP client bound to the current user's access token.

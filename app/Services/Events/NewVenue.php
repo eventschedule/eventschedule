@@ -7,7 +7,7 @@ use App\Utils\ColorUtils;
 
 /**
  * Makes the venue schedule for a place no schedule stands for yet (docs/REFACTOR_PLAN.md S3.1, from
- * EventRepo). The event save's venue step and a feed's venue lookup call it.
+ * SaveEvent). The event save's venue step and a feed's venue lookup call it.
  */
 final class NewVenue
 {

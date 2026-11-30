@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\DemoService;
 use App\Services\Events\ClonePayload;
 use App\Utils\UrlUtils;
@@ -22,7 +21,7 @@ use Tests\TestCase;
  * An event's own sponsors are changed by the Sponsors tab of its own schedule's plan, and by
  * nothing else.
  *
- * EventRepo::saveEvent() used to gate the sponsor block on the schedule the form was OPENED from
+ * SaveEvent used to gate the sponsor block on the schedule the form was OPENED from
  * and to read sponsor_mode with a default. So the same owner saving a Pro schedule's event from
  * their Free venue schedule, a Free curator that listed it, and every update through the API (which
  * never sends sponsor_mode) each wiped the event's sponsors, the last one deleting the logo files

@@ -23,7 +23,7 @@ class Ticket extends Model
         'type',
         'quantity',
         'max_per_order',
-        // Without this, EventRepo's Ticket::create()/update() silently DROP the band - mass
+        // Without this, SaveEvent's Ticket::create()/update() silently DROP the band - mass
         // assignment ignores anything unlisted, so the column stayed null and every allocated
         // ticket quietly fell back to the quantity path.
         'seating_band',

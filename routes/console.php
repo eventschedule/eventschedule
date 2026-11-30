@@ -67,7 +67,7 @@ Schedule::call(function () {
 })->hourly()->name('app-expire-waitlist')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));
 
 // Every five minutes: this is what makes curator sources correct, rather than the single
-// hook in EventRepo::saveEvent() which only makes them immediate. Two set queries over
+// hook in SaveEvent which only makes them immediate. Two set queries over
 // schedules that actually have sources, so a quiet install does almost no work.
 Schedule::call(function () {
     Artisan::call('app:sync-curator-sources');

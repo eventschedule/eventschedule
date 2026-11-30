@@ -46,7 +46,8 @@ use App\Models\User;
 use App\Models\VendorMapOccupant;
 use App\Notifications\AddedMemberNotification;
 use App\Notifications\DeletedRoleNotification;
-use App\Repos\EventRepo;
+use App\Queries\Events\GuestEventLookup;
+use App\Queries\Events\UpcomingEvents;
 use App\Services\AnalyticsService;
 use App\Services\AppointmentHostService;
 use App\Services\AuditService;
@@ -136,12 +137,7 @@ class RoleController extends Controller
     // row was there, so the end of the list can say later events exist (capListEvents()).
     private const LIST_EVENT_CAP = 400;
 
-    protected $eventRepo;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
+    public function __construct(private GuestEventLookup $guestEvents, private UpcomingEvents $upcomingEvents) {}
 
     public function deleteImage(Request $request, $subdomain)
     {
@@ -2527,7 +2523,7 @@ class RoleController extends Controller
             // An event id identifies an event, so resolve it before treating the slug as a group
             // slug. Otherwise an event sharing its sub-schedule's slug is shadowed by the group.
             if ($eventIdParam) {
-                $event = $this->eventRepo->getEvent($subdomain, $slug, $date, $eventIdParam, $role);
+                $event = $this->guestEvents->getEvent($subdomain, $slug, $date, $eventIdParam, $role);
 
                 // Fallback: allow schedule members to view pending (not yet accepted) or draft events
                 if (! $event && $user && $user->isMember($subdomain)) {
@@ -2553,7 +2549,7 @@ class RoleController extends Controller
                     $slug = ''; // Clear slug since it's a group, not an event
                 } elseif (! $eventIdParam) {
                     // Try to find event by slug
-                    $event = $this->eventRepo->getEvent($subdomain, $slug, $date, $eventIdParam, $role);
+                    $event = $this->guestEvents->getEvent($subdomain, $slug, $date, $eventIdParam, $role);
                 }
             }
 
@@ -2864,7 +2860,7 @@ class RoleController extends Controller
             // series the schedule ever created (inMonth() admits any days_of_week row), each with
             // its parts, videos, photos, commented users and polls. A 3,000-event schedule spent
             // 6.65 s on it.
-            $upcoming = $this->eventRepo->upcomingForGuest($role, $selectedGroup, 50);
+            $upcoming = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, 50);
             $events = $upcoming->pluck('event');
 
             // The list's cards let a visitor vote in any active poll of the events it shows,
@@ -3066,7 +3062,7 @@ class RoleController extends Controller
             // A category is looked for further down the schedule's list than the plain
             // twenty are, or one whose events come later in line would have none.
             $moreCategory = is_scalar(request('category')) ? (string) request('category') : '';
-            $moreEvents = $this->eventRepo->upcomingForGuest($role, $selectedGroup, $moreCategory !== '' ? 80 : 21)
+            $moreEvents = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, $moreCategory !== '' ? 80 : 21)
                 ->reject(fn (array $row) => $row['event']->id === $event->id)
                 ->when($moreCategory !== '', fn ($rows) => $rows->filter(fn (array $row) => (string) $row['event']->category_id === $moreCategory))
                 ->take(20)
@@ -3170,7 +3166,7 @@ class RoleController extends Controller
         // See AppGuestLayout::$upcoming. Only the schedule page itself (home or sub-schedule) looks,
         // and outside ?graphic=1 the lookup above has already made it.
         if ($upcoming === null && $view === 'role/show-guest' && ! $event) {
-            $upcoming = $this->eventRepo->upcomingForGuest($role, $selectedGroup, 50);
+            $upcoming = $this->upcomingEvents->upcomingForGuest($role, $selectedGroup, 50);
         }
 
         $embedEvent = $embedEventView && $event && $view === 'event/show-guest';

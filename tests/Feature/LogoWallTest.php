@@ -138,7 +138,7 @@ class LogoWallTest extends TestCase
             'name' => 'Placeholder Venue',
             'profile_image_url' => 'demo_wall_placeholder.jpg',
         ]);
-        // What EventRepo::saveEvent() leaves behind for a venue typed into the form.
+        // What SaveEvent leaves behind for a venue typed into the form.
         $placeholder->user_id = null;
         $placeholder->save();
 

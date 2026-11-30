@@ -48,7 +48,7 @@ class AdminScheduleLifecycleTest extends TestCase
             ->actingAs($this->createOwner(true));
     }
 
-    /** An auto-created schedule, the way EventRepo::saveEvent makes one: no owner. */
+    /** An auto-created schedule, the way SaveEvent makes one: no owner. */
     private function createUnclaimedRole(string $name, string $subdomain): Role
     {
         $role = new Role;
@@ -330,7 +330,7 @@ class AdminScheduleLifecycleTest extends TestCase
     }
 
     /**
-     * The likeliest squatter: a venue EventRepo::saveEvent() auto-created while importing an
+     * The likeliest squatter: a venue SaveEvent auto-created while importing an
      * event. It has no user_id, so adminListable() hid it from this page entirely.
      */
     public function test_an_ownerless_schedule_is_reachable_and_can_be_marked_deleted(): void

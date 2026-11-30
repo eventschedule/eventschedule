@@ -13,7 +13,6 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -380,7 +379,7 @@ class SeatingE2EFixesTest extends TestCase
      * NOTE on what this actually pins.
      *
      * The reported bug was that the API update (now `App\Actions\Events\Save\StoredRows::ticket()`) rebuilds the ticket array without
-     * `seating_band`, so EventRepo wrote null. Adding the key to that map fixes it - but the B4
+     * `seating_band`, so SaveEvent wrote null. Adding the key to that map fixes it - but the B4
      * fix ("a band that was not posted is preserved, not cleared") closes the same hole from the
      * other side, and A/B'ing proves it: removing the key from the API map no longer changes the
      * outcome. So this test pins the OUTCOME, and the API-map entry is deliberate redundancy

@@ -400,7 +400,7 @@ class ScheduleTransferService
      *
      * Scoped to `user_id = previous owner` on purpose. An event created by an admin team
      * member carries THAT admin's user_id and settles into their gateway account today
-     * (EventRepo::saveEvent); the handover must not redirect their money either.
+     * (SaveEvent); the handover must not redirect their money either.
      *
      * The creator_role_id branch mirrors Event::ticketingRole(), including its
      * fallback for rows predating the column - except that the fallback additionally

@@ -161,7 +161,7 @@ class EventFormPlacementTest extends TestCase
 
         $html = $this->page($this->editUrl($event, $venue), $venueOwner);
 
-        // Upgrading HER schedule unlocks the row (EventRepo accepts either schedule's plan), so the
+        // Upgrading HER schedule unlocks the row (SaveEvent accepts either schedule's plan), so the
         // gate is about the venue, and she owns it, so it offers the upgrade.
         $sponsors = $this->slice($html, 'id="page-tab-sponsors"', 'data-section="section-listing"');
         $this->assertStringContainsString(route('role.subscribe', ['subdomain' => $venue->subdomain, 'tier' => 'pro']), $sponsors);
@@ -219,7 +219,7 @@ class EventFormPlacementTest extends TestCase
     }
 
     /**
-     * No save copies a Draft, Internal or cancelled event to a calendar (EventRepo::saveEvent()),
+     * No save copies a Draft, Internal or cancelled event to a calendar (SaveEvent),
      * so Sync Now, which would, is not offered on one, and the line under the calendar says why
      * instead of promising the next save. It used to say "It is copied the next time you save."
      * on a cancelled event, which has not been true since a save stopped pushing one.
@@ -252,7 +252,7 @@ class EventFormPlacementTest extends TestCase
     }
 
     /**
-     * Saving an event with a pass turns Individual tickets off (EventRepo::saveEvent()), so while a
+     * Saving an event with a pass turns Individual tickets off (SaveEvent), so while a
      * type is a pass the switch is drawn off and locked with the reason under it, and posts 0. A
      * pass is one per order whatever is typed, so it is not offered + Add Limit either.
      */
@@ -279,7 +279,7 @@ class EventFormPlacementTest extends TestCase
 
     /**
      * Individual tickets is free on free registration and Pro with tickets (docs/FEATURES.md,
-     * EventRepo::saveEvent()). Below Pro the switch is locked only while tickets are on, and under
+     * SaveEvent). Below Pro the switch is locked only while tickets are on, and under
      * that lock it shows (and posts) only what an event SAVED selling with it keeps.
      */
     public function test_individual_tickets_is_locked_below_pro_only_with_tickets(): void

@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Characterizes the members[] section of EventRepo::saveEvent()
+ * Characterizes the members[] section of SaveEvent
  * (REFACTOR_PLAN.md P11): new talent schedules, owner auto-match by email,
  * unclaimed-member updates, and the claimed-member no-touch rule.
  */

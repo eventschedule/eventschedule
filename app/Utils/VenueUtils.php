@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * be left with one they could neither choose nor clean up.
  *
  * Deliberately NOT the matcher used when resolving an incoming venue name onto an existing
- * record - EventRepo::saveEvent(), ConvertsLocationToVenue and GeminiUtils each do that in SQL,
+ * record - SaveEvent, ConvertsLocationToVenue and GeminiUtils each do that in SQL,
  * with their own ranking, and folding them in here would be an unrelated change.
  */
 class VenueUtils

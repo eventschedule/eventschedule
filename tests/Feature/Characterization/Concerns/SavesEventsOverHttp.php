@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Utils\UrlUtils;
 
 /**
- * Drives EventRepo::saveEvent() through the real event.store / event.update
+ * Drives SaveEvent through the real event.store / event.update
  * HTTP routes, the way the AP event form does.
  *
  * Characterization support for the refactor campaign (REFACTOR_PLAN.md P11):

@@ -13,7 +13,6 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
 use App\Services\BackupService;
 use App\Services\Events\ClonePayload;
 use App\Services\SeatingMapService;
@@ -444,7 +443,7 @@ class SeatingEventTest extends TestCase
         $date = $event->saleEventDateFromStartsAt();
         $this->assertNull($this->service()->mapFor($event, $date), 'fixture sanity: not snapshotted');
 
-        // Force a divergence, the way a band removed from the plan leaves one behind: EventRepo
+        // Force a divergence, the way a band removed from the plan leaves one behind: SaveEvent
         // skips its derivation when the plan yields zero, so a stale quantity can survive.
         Ticket::where('event_id', $event->id)->where('type', 'Stalls')->update(['quantity' => 999]);
 

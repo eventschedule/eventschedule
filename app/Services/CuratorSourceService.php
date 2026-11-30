@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  *
  * The whole thing is two set queries sharing one eligibility rule, so it is idempotent and
  * self-healing: the scheduled app:sync-curator-sources pass is what makes it correct, and the
- * single hook in EventRepo::saveEvent() only makes it immediate.
+ * single hook in SaveEvent only makes it immediate.
  */
 class CuratorSourceService
 {
@@ -227,7 +227,7 @@ class CuratorSourceService
     }
 
     /**
-     * Reconcile a single event. Called after EventRepo::saveEvent() has synced the event's
+     * Reconcile a single event. Called after SaveEvent has synced the event's
      * schedules, which both repairs the rows that sync() just detached and makes a brand
      * new event show up on its curators straight away.
      */

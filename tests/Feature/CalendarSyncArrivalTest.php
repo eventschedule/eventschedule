@@ -10,7 +10,6 @@ use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\CalDAVService;
 use App\Services\CalendarArrival;
 use App\Services\GoogleCalendarService;
@@ -342,7 +341,7 @@ class CalendarSyncArrivalTest extends TestCase
             'start' => $at->copy(), 'end' => $at->copy()->addHour(), 'duration' => 1, 'attendees' => [],
         ];
 
-        $service = Mockery::mock(CalDAVService::class, [app(EventRepo::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $service = Mockery::mock(CalDAVService::class, [])->makePartial()->shouldAllowMockingProtectedMethods();
         $service->shouldReceive('getEventsFromCalDAV')->andReturn([
             $entry('c-private', ['class' => 'PRIVATE']),
             $entry('c-declined', ['attendees' => ['ME@example.org' => 'DECLINED']]),
@@ -481,7 +480,7 @@ class CalendarSyncArrivalTest extends TestCase
         ])->save();
         $this->assertTrue(CalendarArrival::needsReread($role->fresh(), CalendarArrival::CALDAV));
 
-        $service = Mockery::mock(CalDAVService::class, [app(EventRepo::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $service = Mockery::mock(CalDAVService::class, [])->makePartial()->shouldAllowMockingProtectedMethods();
         $service->shouldReceive('makeRequest')->andReturn(new \Illuminate\Http\Client\Response(new \GuzzleHttp\Psr7\Response(401)));
         $service->rereadAllowed = true;
 
@@ -499,7 +498,7 @@ class CalendarSyncArrivalTest extends TestCase
         CalendarArrival::setPublishing($role->fresh(), CalendarArrival::CALDAV, true);
 
         $at = now()->addDays(5)->setTime(18, 0);
-        $service = Mockery::mock(CalDAVService::class, [app(EventRepo::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $service = Mockery::mock(CalDAVService::class, [])->makePartial()->shouldAllowMockingProtectedMethods();
         // An invitation to one occurrence: the resource holds the override and nothing else.
         $service->shouldReceive('getEventsFromCalDAV')->andReturn([[
             'uid' => 'c-1', 'etag' => null, 'summary' => 'Therapy', 'description' => '', 'location' => null,
@@ -518,7 +517,7 @@ class CalendarSyncArrivalTest extends TestCase
         $role->forceFill(['caldav_settings' => ['server_url' => 'https://dav.example.org', 'username' => 'me@example.org', 'password' => 'p', 'calendar_url' => 'https://dav.example.org/cal']])->save();
 
         $at = now()->addDays(5)->setTime(18, 0);
-        $service = Mockery::mock(CalDAVService::class, [app(EventRepo::class)])->makePartial()->shouldAllowMockingProtectedMethods();
+        $service = Mockery::mock(CalDAVService::class, [])->makePartial()->shouldAllowMockingProtectedMethods();
         $service->shouldReceive('getEventsFromCalDAV')->andReturn([[
             'uid' => 'c-1', 'etag' => null, 'summary' => 'Choir practice', 'description' => '', 'location' => null,
             'start' => $at->copy(), 'end' => $at->copy()->addHour(), 'duration' => 1,

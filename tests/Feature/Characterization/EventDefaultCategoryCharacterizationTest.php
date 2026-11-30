@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * The category a new event is filed under when nothing names one (docs/REFACTOR_PLAN.md S3.1,
- * EventRepo::resolveDefaultCategoryId(), which the event save, the importers and the calendar syncs
+ * DefaultCategory::idFor(), which the event save, the importers and the calendar syncs
  * ask): the schedule's default, only while it is still one of the schedule's own categories.
  */
 class EventDefaultCategoryCharacterizationTest extends TestCase

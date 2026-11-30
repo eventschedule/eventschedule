@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Characterizes the tickets / add-ons / promo-codes / event-parts sections of
- * EventRepo::saveEvent() (REFACTOR_PLAN.md P11), including the soft-delete vs
+ * SaveEvent (REFACTOR_PLAN.md P11), including the soft-delete vs
  * hard-delete split (tickets/addons flip is_deleted; promo codes and parts are
  * deleted outright) that a decomposition could easily blur.
  */

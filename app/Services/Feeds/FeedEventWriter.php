@@ -31,7 +31,7 @@ use Illuminate\Support\Str;
  * What a feed writes: the event it makes from a row, and the changes it makes to that event
  * afterwards.
  *
- * MAKING an event goes through EventRepo::saveEvent(), as every other way of making one does,
+ * MAKING an event goes through SaveEvent, as every other way of making one does,
  * as the schedule's owner: the slug, the pivots, the usage count, the calendars and the webhook
  * are all the save's.
  *

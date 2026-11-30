@@ -21,7 +21,7 @@ use Tests\TestCase;
 /**
  * An update through the API changes what the request names, and nothing else.
  *
- * Api\ApiEventController::update() hands EventRepo::saveEvent() a request built from an allow-list,
+ * Api\ApiEventController::update() hands SaveEvent a request built from an allow-list,
  * and saveEvent() was written for the event form, which posts every section on every save: a
  * section that is absent means "the person emptied it". So everything the API did not carry over
  * was removed by a request that never mentioned it. Until 2026-10 a PUT holding nothing but a new

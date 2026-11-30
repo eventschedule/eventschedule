@@ -32,7 +32,7 @@ class EventSaveLifecycleCharacterizationTest extends TestCase
      * '2026-08-16 00:00:00' UTC are the same instant in America/New_York (EDT),
      * which is exactly what test_immaterial_update pins. Freeze the clock before
      * that instant so saveEvent()'s $isPast guard (beside the notification
-     * dispatch in EventRepo) stays on the upcoming side forever. Without this the
+     * dispatch in SaveEvent) stays on the upcoming side forever. Without this the
      * notify test silently stops notifying once the wall clock passes the
      * literals, and its without-notify sibling passes for the wrong reason.
      *

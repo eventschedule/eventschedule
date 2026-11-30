@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
@@ -31,8 +30,6 @@ class GoogleCalendarService
     protected $client;
 
     protected $calendarService;
-
-    protected $eventRepo;
 
     /** Whether the inbound read under way is this calendar's very first (CalendarArrival). */
     protected bool $inboundFirstPull = false;
@@ -70,7 +67,7 @@ class GoogleCalendarService
         'profile',
     ];
 
-    public function __construct(EventRepo $eventRepo)
+    public function __construct()
     {
         $this->client = new Client;
         $this->client->setClientId(config('services.google.client_id'));
@@ -82,7 +79,6 @@ class GoogleCalendarService
         $this->client->setPrompt('consent'); // This is the newer way to force consent
         $this->client->setIncludeGrantedScopes(true);
 
-        $this->eventRepo = $eventRepo;
     }
 
     /**

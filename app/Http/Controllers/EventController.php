@@ -26,7 +26,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\DeletedEventNotification;
 use App\Queries\Events\PendingRequests;
-use App\Repos\EventRepo;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
 use App\Services\EmailService;
@@ -62,13 +61,6 @@ use Illuminate\Support\Str;
 
 class EventController extends Controller
 {
-    protected $eventRepo;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
-
     public function deleteImage(Request $request, $subdomain)
     {
         $event_id = UrlUtils::decodeId($request->hash);
@@ -444,7 +436,7 @@ class EventController extends Controller
             && ! is_demo_mode()
             && $user->createdEvents()->doesntExist()
             // A team member the owner's preset switch binds adds events on the owner's account
-            // (EventRepo::saveEvent()), so they would never stop counting as having made none.
+            // (SaveEvent), so they would never stop counting as having made none.
             && ! TicketPresets::lockedFor($user, $role);
 
         $event = new Event;
@@ -503,7 +495,7 @@ class EventController extends Controller
 
             // Resolve the cloned flyer for preview. The new event keeps a null
             // flyer_image_url; the raw filename rides along in clone_flyer_image and
-            // is copied to a fresh file in EventRepo::saveEvent() on submit.
+            // is copied to a fresh file in SaveEvent on submit.
             $clonedFlyerImage = $clonedData['flyer_image_filename'] ?? null;
             $clonedFlyerImageUrl = $clonedFlyerImage ? $event->getFlyerImageUrlAttribute($clonedFlyerImage) : null;
 
@@ -1379,7 +1371,7 @@ class EventController extends Controller
      * anything. One rule for both verbs deliberately: the question "did this person request a
      * listing here" has the same answer either way, and two copies would drift.
      *
-     * events.user_id is the event's CREATOR, stamped once at creation (EventRepo::saveEvent, behind
+     * events.user_id is the event's CREATOR, stamped once at creation (SaveEvent, behind
      * an $isNewEvent guard) and never updated. It is NOT a record of who requested this schedule, so
      * "your event request at X has been accepted" (or declined) is only true for some of the rows
      * that reach here. Three shapes put a user in user_id who never made a request; each gets its
@@ -1398,9 +1390,9 @@ class EventController extends Controller
         // though, so it stays reachable outside those two buttons.
         //
         // Known trade-off of keying on the flag: a GENUINE request can be adopted as auto-sourced.
-        // EventRepo's roles()->sync() detaches curators absent from the posted list, and the next
+        // SaveEvent's roles()->sync() detaches curators absent from the posted list, and the next
         // CuratorSourceService::linkMissing() pass re-inserts them with is_accepted, is_auto_sourced
-        // = 1, 1 (EventRepo notes the same adoption path where it repairs those rows). Such a row
+        // = 1, 1 (SaveEvent notes the same adoption path where it repairs those rows). Such a row
         // would be suppressed here. Exposure is small - it comes back accepted, so it leaves the
         // Requests queue - but it is a real edge, not an impossible one.
         $isAutoSourced = $event->roles()
@@ -2034,7 +2026,7 @@ class EventController extends Controller
 
                 $filename = ImageUtils::saveImageData($imageData, 'generated_flyer.png', 'flyer_');
 
-                // Keyed to the schedule in the URL, which is the one EventRepo::saveEvent() checks
+                // Keyed to the schedule in the URL, which is the one SaveEvent checks
                 // the posted ai_flyer_image against; the event may not exist yet.
                 AiImageIssuance::record($filename, $roleId, $userId);
 
@@ -2290,7 +2282,7 @@ class EventController extends Controller
         // it had declined or not yet answered included, to answer a locked one with a 403 that
         // said it was there, and to refuse an unlisted one to the very people its page shows it
         // to, so the page's own Apple Calendar link 404'd for them. The page's rules:
-        // - accepted on this schedule, as EventRepo::getEvent() asks; its own people also reach
+        // - accepted on this schedule, as GuestEventLookup::getEvent() asks; its own people also reach
         //   what is pending here, as they do on the page;
         // - not members-only (Event::isMembersOnly()): not a draft, and not an appointment
         //   booking, whose .ics goes out behind the booking's own secret instead
@@ -2358,7 +2350,7 @@ class EventController extends Controller
 
         // Stable UID shared with the subscription feed (FeedController) so calendar clients update the
         // existing entry rather than creating a duplicate; SEQUENCE bumps whenever a material detail
-        // changes (EventRepo), and STATUS:CANCELLED marks a cancelled occurrence.
+        // changes (SaveEvent), and STATUS:CANCELLED marks a cancelled occurrence.
         $domain = parse_url(config('app.url'), PHP_URL_HOST) ?: 'eventschedule.com';
         $uid = $date ? "event-{$event->id}-{$date}@{$domain}" : "event-{$event->id}@{$domain}";
 

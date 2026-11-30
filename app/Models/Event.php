@@ -191,7 +191,7 @@ class Event extends Model
         // Set only by the platform-admin discovery toggle (intentionally NOT in $fillable).
         'is_hidden_from_discovery' => 'boolean',
         // True when user_id is the receiving schedule's owner standing in for an anonymous
-        // submitter (EventRepo::saveEvent). Written once at creation, so deliberately NOT in
+        // submitter (SaveEvent). Written once at creation, so deliberately NOT in
         // $fillable - the edit form must never flip it.
         'is_guest_submission' => 'boolean',
         'rsvp_enabled' => 'boolean',
@@ -273,7 +273,7 @@ class Event extends Model
     ];
 
     /**
-     * varchar columns that EventRepo::saveEvent()'s blanket fill($request->all()) funnels
+     * varchar columns that SaveEvent's blanket fill($request->all()) funnels
      * straight from the POST body into the database, with no FormRequest rule in between for
      * most write paths. Under a strict connection an over-long value is a QueryException
      * (MySQL 1406), not a truncation, so the save fails and the user loses the whole edit.
@@ -301,7 +301,7 @@ class Event extends Model
      * What events.import_source can hold: how an event that was not typed into the event form
      * got here. Null means made by hand, or created before this was recorded.
      *
-     * import_source and import_batch are deliberately NOT fillable. EventRepo::saveEvent() fills
+     * import_source and import_batch are deliberately NOT fillable. SaveEvent fills
      * an Event from the whole request, so a fillable column would be writable from every event
      * form; the code that creates the event stamps them instead. external_id (the id another
      * system knows the event by) is kept out of $fillable for the same reason: the API controller
@@ -482,7 +482,7 @@ class Event extends Model
             // curator sources hide an event only for being unlisted - and the API could list one
             // like any other event. Unlisted as setVisibilityState() has it, so never a draft or
             // internal either, which would stop its calendar sync and its accept flow (see
-            // EventRepo::saveEvent()). First, so everything below sees the state that is written:
+            // SaveEvent). First, so everything below sees the state that is written:
             // a listing reverted here is no change for the federation check to act on.
             // BackupService::importEvent() saves quietly, so it repeats this.
             if ($model->appointment_type_id) {
@@ -567,7 +567,7 @@ class Event extends Model
             }
 
             // Re-queue for federation when something a federated listing actually shows
-            // changes. Hooked here rather than in EventRepo::saveEvent() because that is
+            // changes. Hooked here rather than in SaveEvent because that is
             // not the only write path - inbound Google and Microsoft calendar sync call
             // $event->save() directly, and those edits must re-publish too.
             //
@@ -617,7 +617,7 @@ class Event extends Model
                 $newDate = $model->saleEventDateFromStartsAt();
 
                 // The seat map is keyed on that same date, so it has to move too. This lives HERE
-                // rather than only in EventRepo because inbound Google, Microsoft and CalDAV sync
+                // rather than only in SaveEvent because inbound Google, Microsoft and CalDAV sync
                 // all write starts_at straight onto the model - so the sales below followed the
                 // event to the new night while the map stayed on the old one, materialize() built
                 // a fresh all-available map, and the buyer's ticket still named a seat that was
@@ -1108,7 +1108,7 @@ class Event extends Model
         $map = $this->seatingMapFor($date);
 
         // Not snapshotted yet, so nobody can have bought a seat and the template's own count is
-        // exact. Read it from the PLAN rather than from tickets.quantity: EventRepo skips the
+        // exact. Read it from the PLAN rather than from tickets.quantity: SaveEvent skips the
         // derivation when it computes to zero, so a band removed from the plan keeps whatever
         // quantity was posted and this would report seats that do not exist.
         if (! $map) {
@@ -1789,7 +1789,7 @@ class Event extends Model
 
     /**
      * Why "Sync Now" will not copy this event to a calendar, or null when it may. A save pushes
-     * only a published event that is not cancelled (EventRepo::saveEvent()), and the button
+     * only a published event that is not cancelled (SaveEvent), and the button
      * follows the same rule: a draft or internal event is not for guests, and cancelling took it
      * off the calendar until it is restored.
      */
@@ -1829,7 +1829,7 @@ class Event extends Model
 
     /**
      * Apply a four-state visibility label to the underlying boolean columns.
-     * Mirrors the Vue setter. The Enterprise gate + invariant in EventRepo::saveEvent
+     * Mirrors the Vue setter. The Enterprise gate + invariant in SaveEvent
      * still run on save, so this never leaves an incoherent stored state.
      */
     public function setVisibilityState(string $state): void
@@ -2017,7 +2017,7 @@ class Event extends Model
      *
      * 1. A pivot row is REQUIRED. canViewEventData() walks $event->roles, so granting on the
      *    events.creator_role_id column alone would list rows whose every action button 403s.
-     *    roles()->sync() in EventRepo detaches pivot rows while creator_role_id is write-once,
+     *    roles()->sync() in SaveEvent detaches pivot rows while creator_role_id is write-once,
      *    so that state is real - CheckData::checkEventCreatorRoles() exists to find it.
      *
      * 2. Someone ELSE's event needs an ACCEPTED pivot. A decline does not detach: both
@@ -2769,7 +2769,7 @@ class Event extends Model
      * The next calendar day this event actually occurs on, at or after $from, or null if none.
      *
      * Scans forward with matchesDate() rather than reading days_of_week directly, and that is the
-     * whole point. EventRepo::saveEvent() writes days_of_week = '1111111' for daily, monthly_date,
+     * whole point. SaveEvent writes days_of_week = '1111111' for daily, monthly_date,
      * monthly_weekday and yearly "for query compatibility" (:1066), so a weekday-only scan answers
      * TODAY for a monthly event - a day it does not occur on. matchesDate() consults the frequency,
      * the exclude and include lists and the end conditions, so it answers the real question.
@@ -4323,7 +4323,7 @@ class Event extends Model
     /**
      * Corrections written in a language the event no longer translates into (it moved to a venue,
      * or onto a schedule, with another target) are forgotten and their fields given back to
-     * app:translate. Called by EventRepo::saveEvent() once the event's schedules are settled. A
+     * app:translate. Called by SaveEvent once the event's schedules are settled. A
      * query-builder write, so no saving hook re-derives anything from a half-loaded model.
      */
     public function dropCorrectionsInAnotherLanguage(): void
@@ -5230,7 +5230,7 @@ class Event extends Model
         // The coupon points at an OUTSIDE ticket platform and nothing here redeems it -
         // internal discounts are the separate promo_codes table. The field is hidden but
         // never cleared when an owner switches to internal tickets or RSVP (the form uses
-        // v-show, which still submits, and neither the watcher nor EventRepo scrubs it), so
+        // v-show, which still submits, and neither the watcher nor SaveEvent scrubs it), so
         // a stale value survives the switch. Quoting a discounted PRICE off that would put a
         // number on a flyer that our own checkout will not charge. Same condition the guest
         // page gates its coupon block on (event/show-guest.blade.php), so a graphic and the

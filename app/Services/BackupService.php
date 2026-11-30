@@ -2331,7 +2331,7 @@ class BackupService
         $ticket->sales_end_at = $data['sales_end_at'] ?? null;
         $ticket->custom_fields = $data['custom_fields'] ?? null;
         $ticket->seating_band = $data['seating_band'] ?? null;
-        // Deliberately NOT plan-gated, unlike the equivalent scrub in EventRepo::saveEvent(). A
+        // Deliberately NOT plan-gated, unlike the equivalent scrub in SaveEvent. A
         // restore always lands on a schedule importRole() has just created, and ROLE_EXPORT_FIELDS
         // carries no plan columns, so roles.plan_type falls back to its 'free' default - meaning a
         // gate here fires on every hosted restore, including a paying customer reloading their own

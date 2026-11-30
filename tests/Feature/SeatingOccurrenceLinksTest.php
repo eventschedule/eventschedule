@@ -10,7 +10,6 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,7 +61,7 @@ class SeatingOccurrenceLinksTest extends TestCase
         $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($role, $request))->event->fresh();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
 
-        // Set on the model rather than in the payload: EventRepo reads recurrence off the GLOBAL
+        // Set on the model rather than in the payload: SaveEvent reads recurrence off the GLOBAL
         // request() helper, not the Request it is handed, so a direct saveEvent() call cannot post
         // schedule_type. Nightly, so every date of the run is a real occurrence.
         $event->days_of_week = '1111111';

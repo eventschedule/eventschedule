@@ -313,7 +313,7 @@ class EventInterestTest extends TestCase
     {
         // Every fixture in this file was non-recurring, which is why the monthly case shipped
         // broken. The guest page backfills $date for a recurring event; that backfill used to read
-        // days_of_week alone, and EventRepo writes '1111111' for monthly_date, so it handed back
+        // days_of_week alone, and SaveEvent writes '1111111' for monthly_date, so it handed back
         // TODAY - which resolveDate()'s matchesDate() check then rejected. The visitor got
         // "invalid request", the same string a honeypot trip produces, every single time.
         $anchorDay = now()->day === 15 ? 20 : 15;

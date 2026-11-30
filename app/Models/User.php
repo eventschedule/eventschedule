@@ -713,7 +713,7 @@ class User extends Authenticatable implements MustVerifyEmail
             }
 
             // syncWithoutDetaching, not attach: the claimant may already follow this schedule
-            // (EventRepo attaches the creating user as a follower, and the follow-to-edit path put
+            // (SaveEvent attaches the creating user as a follower, and the follow-to-edit path put
             // strangers there before it was closed) and role_user is unique on (user_id, role_id).
             $this->roles()->syncWithoutDetaching([$fresh->id => ['level' => 'owner', 'created_at' => now()]]);
 

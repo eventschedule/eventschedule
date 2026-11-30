@@ -11,7 +11,6 @@ use App\Mail\ClaimVenue;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -22,7 +21,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Characterizes the hosted claim-invite block of EventRepo::saveEvent() (REFACTOR_PLAN.md S2.7):
+ * Characterizes the hosted claim-invite block of SaveEvent (REFACTOR_PLAN.md S2.7):
  * on a hosted install, a published event mails or texts each UNCLAIMED, subscribed schedule on it
  * that the form ticked (`send_email_to_venue`, `send_email_to_members[<email>]`,
  * `send_sms_to_venue`, `send_sms_to_members[<phone>]`). No test reached this block before S2.7.

@@ -209,7 +209,7 @@
                                     <span class="event-chip">@lang('messages.deleted')</span>
                                     @endif
                                     @if (! $role->user_id)
-                                    {{-- No owner: a venue or talent EventRepo auto-created while importing an
+                                    {{-- No owner: a venue or talent SaveEvent auto-created while importing an
                                          event. It has no public page, but it does hold a subdomain. --}}
                                     <span class="event-chip">@lang('messages.unclaimed')</span>
                                     @endif

@@ -103,7 +103,7 @@ class DemoResetTest extends TestCase
         $svc->resetDemoData(Role::where('subdomain', DemoService::DEMO_ROLE_SUBDOMAIN)->firstOrFail());
     }
 
-    /** An ownerless schedule, the way EventRepo::saveEvent() auto-creates an event's venue or act. */
+    /** An ownerless schedule, the way SaveEvent auto-creates an event's venue or act. */
     private function placeholder(string $subdomain, array $attrs = []): Role
     {
         $role = new Role;
@@ -215,7 +215,7 @@ class DemoResetTest extends TestCase
         $this->assertTrue($venue->events()->whereKey($event->id)->exists(), 'its own schedule lost it');
     }
 
-    /** EventRepo::saveEvent() attaches any encoded schedule id in members[], the demo's acts included. */
+    /** SaveEvent attaches any encoded schedule id in members[], the demo's acts included. */
     public function test_a_real_event_naming_a_demo_act_keeps_its_sales(): void
     {
         [$svc] = $this->seedDemo();

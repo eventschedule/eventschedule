@@ -104,7 +104,7 @@ class CustomFieldNormalizeTest extends TestCase
 
     public function test_no_subset_keeps_the_historic_pass_through(): void
     {
-        // The admin save path (EventRepo) passes null and must keep behaving as before.
+        // The admin save path (SaveEvent) passes null and must keep behaving as before.
         $values = $this->role()->sanitizeCustomFieldValues(['unknown' => 'kept']);
 
         $this->assertSame(['unknown' => 'kept'], $values);

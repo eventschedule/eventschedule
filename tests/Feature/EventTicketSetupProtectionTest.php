@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Actions\Events\SaveEvent;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -20,7 +20,7 @@ use Tests\TestCase;
  * without the Tickets panel. Two things followed from that, both found by running a curator's
  * save rather than by reading it:
  *
- *   - The form posted no ticket fields, EventRepo::saveEvent() read their absence as "remove
+ *   - The form posted no ticket fields, SaveEvent read their absence as "remove
  *     every ticket", and one plain save by the curator deleted the creator's ticket types and
  *     promo codes while leaving ticketing switched on.
  *   - The page's Vue data still carried every ticket type, promo code and add-on, plus the coupon
@@ -87,7 +87,7 @@ class EventTicketSetupProtectionTest extends TestCase
     {
         $fresh = Event::find($event->id);
         $columns = array_values(array_intersect(
-            array_merge(EventRepo::TICKET_PANEL_FIELDS, ['payment_instructions_html', 'ticket_notes_html']),
+            array_merge(SaveEvent::TICKET_PANEL_FIELDS, ['payment_instructions_html', 'ticket_notes_html']),
             Schema::getColumnListing('events')
         ));
 
@@ -234,7 +234,7 @@ class EventTicketSetupProtectionTest extends TestCase
         $displayOnly = ['promo_ticket_mode_'];
 
         $this->assertGreaterThan(25, count($names), 'the panel was parsed, not skipped');
-        $this->assertSame([], array_values(array_diff($names, EventRepo::TICKET_PANEL_FIELDS, $displayOnly)));
+        $this->assertSame([], array_values(array_diff($names, SaveEvent::TICKET_PANEL_FIELDS, $displayOnly)));
     }
 
     public function test_someone_refused_the_tickets_panel_is_not_sent_the_ticket_setup(): void

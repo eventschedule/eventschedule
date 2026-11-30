@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * Issue #130: a schedule's owner can have the rest of the team pick from ticket presets, and the
- * server holds them to it (EventRepo::saveEvent() through App\Services\TicketPresets).
+ * server holds them to it (SaveEvent through App\Services\TicketPresets).
  *
  * Every test of a bound member has a control beside it: the owner, a guest, an import with no one
  * signed in or another schedule's editor doing the same thing, unbound. A lock that bound everybody

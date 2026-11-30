@@ -9,7 +9,6 @@ use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\CalendarArrival;
 use App\Services\GoogleCalendarService;
 use App\Services\MicrosoftCalendarService;
@@ -93,7 +92,7 @@ class CalendarReReadTest extends TestCase
             return $page;
         });
 
-        $service = Mockery::mock(GoogleCalendarService::class, [app(EventRepo::class)])->makePartial();
+        $service = Mockery::mock(GoogleCalendarService::class, [])->makePartial();
         $service->shouldReceive('refreshTokenIfNeeded')->andReturn(true);
         (new \ReflectionProperty(GoogleCalendarService::class, 'calendarService'))->setValue($service, (object) ['events' => $events]);
 
@@ -179,7 +178,7 @@ class CalendarReReadTest extends TestCase
             ]);
         });
 
-        $service = Mockery::mock(MicrosoftCalendarService::class, [app(EventRepo::class)])->makePartial();
+        $service = Mockery::mock(MicrosoftCalendarService::class, [])->makePartial();
         $service->shouldReceive('ensureValidToken')->andReturn(true);
         $service->rereadAllowed = true;
         $service->syncFromMicrosoftCalendar($owner, $role->fresh(), null);
@@ -199,7 +198,7 @@ class CalendarReReadTest extends TestCase
             ->map(fn () => $this->createRole($owner, 'talent', ['sync_direction' => 'from', 'google_sync_token' => 'old-token']));
 
         $allowed = [];
-        $service = Mockery::mock(GoogleCalendarService::class, [app(EventRepo::class)])->makePartial();
+        $service = Mockery::mock(GoogleCalendarService::class, [])->makePartial();
         $service->shouldReceive('ensureValidToken')->andReturn(true);
         $service->shouldReceive('syncFromGoogleCalendar')->andReturnUsing(function ($user, $role) use ($service, &$allowed) {
             $allowed[$role->id] = $service->rereadAllowed;

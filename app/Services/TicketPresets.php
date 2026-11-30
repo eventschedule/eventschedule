@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  * Ticket presets (issue #130): named ticket setups a schedule's events start from, and the owner's
  * switch that has everyone else on the team pick one instead of typing prices.
  *
- * Who the switch binds is lockedFor(), and EventRepo::saveEvent() is where it is enforced, so the
+ * Who the switch binds is lockedFor(), and SaveEvent is where it is enforced, so the
  * event form, the API and every import obey it alike. A bound person's save never reaches the
  * ticket blocks with prices of their own: a preset's fields are laid over the request
  * (applyTo()), or the stored tickets are kept as they are.

@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The AP event form collects a wall-clock and EventRepo::saveEvent() converts it to UTC, so the
+ * The AP event form collects a wall-clock and SaveEvent converts it to UTC, so the
  * two must resolve the SAME zone or the event lands at a time nobody typed.
  *
  * The form prefills and labels itself with Role::captureTimezone() (roles.timezone, else the app

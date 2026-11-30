@@ -26,7 +26,7 @@ class RecurrenceMapperTest extends TestCase
     }
 
     /**
-     * An Event carrying the mapped fields, set the way EventRepo::saveEvent() sets them from a
+     * An Event carrying the mapped fields, set the way SaveEvent sets them from a
      * request (the block that reads schedule_type, recurring_frequency and days_of_week_N).
      */
     private function eventFor(array $mapped, Carbon $start): Event

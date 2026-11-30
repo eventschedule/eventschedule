@@ -21,7 +21,7 @@ class ClaimRole extends Mailable
     /**
      * Create a new message instance.
      *
-     * $role is WHO this invitation is for, and it has to be passed in. EventRepo dispatches one of
+     * $role is WHO this invitation is for, and it has to be passed in. SaveEvent dispatches one of
      * these per invited performer, but every one of them used to recompute its own recipient as
      * $event->role(), which is `roles->first(fn ($r) => $r->isTalent())` - the first act on the
      * bill. On a three-act night that put act A's name in all three subjects, act A's email

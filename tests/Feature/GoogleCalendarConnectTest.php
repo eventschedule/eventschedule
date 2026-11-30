@@ -149,7 +149,7 @@ class GoogleCalendarConnectTest extends TestCase
     /** The real service, with "Google" answering from a list of pages. Returns what was asked. */
     private function serviceReadingPages(array $pages, array &$asked): GoogleCalendarService
     {
-        $service = new GoogleCalendarService(app(\App\Repos\EventRepo::class));
+        $service = new GoogleCalendarService;
         $handler = function (\Psr\Http\Message\RequestInterface $request) use (&$pages, &$asked) {
             parse_str($request->getUri()->getQuery(), $query);
             $asked[] = $query;

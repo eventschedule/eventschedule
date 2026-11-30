@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * A person's corrections to an event's automatic translation, from the event form's Translation
- * row (and the API's `translations`). Called by EventRepo::saveEvent() after the fill and before
+ * row (and the API's `translations`). Called by SaveEvent after the fill and before
  * the save, so the saving hook sees the correction and the original together.
  *
  * Three things a request can say, each only for the fields it names, so a request that says

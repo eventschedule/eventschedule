@@ -16,7 +16,7 @@ use Tests\TestCase;
  *
  * They were not: the autocomplete called role.search-subdomains unscoped while the table
  * starts from whereNotNull('user_id') plus the demo exclusions. Auto-created talent and
- * venue schedules have no user_id (EventRepo::saveEvent builds them without one), so they
+ * venue schedules have no user_id (SaveEvent builds them without one), so they
  * showed up in the dropdown and then filtered to an empty table. It read as a
  * non-English-names bug because those auto-created schedules are exactly the ones that
  * carry the source's own language.
@@ -43,7 +43,7 @@ class AdminSchedulesFilterPickerTest extends TestCase
             ->actingAs($this->createOwner(true));
     }
 
-    /** An auto-created schedule, the way EventRepo::saveEvent makes one: no owner. */
+    /** An auto-created schedule, the way SaveEvent makes one: no owner. */
     private function createUnclaimedRole(string $name, string $type = 'venue'): Role
     {
         $role = new Role;

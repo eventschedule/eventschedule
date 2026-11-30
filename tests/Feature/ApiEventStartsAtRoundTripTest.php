@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * events.starts_at is stored in UTC, and the API reads and writes it in UTC. Between the two,
  * ApiEventController rewrites the value as a wall-clock in the schedule's zone, because
- * EventRepo::saveEvent() interprets whatever it is handed that way and converts it back.
+ * SaveEvent interprets whatever it is handed that way and converts it back.
  *
  * That round trip is only an identity when both halves resolve the SAME zone. The controller
  * used to pick its zone through a fallback chain that differed from saveEvent()'s own (which

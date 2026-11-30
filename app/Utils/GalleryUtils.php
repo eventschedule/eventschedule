@@ -162,7 +162,7 @@ class GalleryUtils
         $filename = strtolower('gallery_'.Str::random(32).'.'.($extension === 'jpeg' ? 'jpg' : $extension));
 
         // Storage::put() rather than Storage::copy(): the S3 ACL on a copied object is unreliable
-        // (see EventRepo's clone path), and every other image write in the app goes through put.
+        // (see SaveEvent's clone path), and every other image write in the app goes through put.
         Storage::put(ImageUtils::storagePathFor($filename), file_get_contents($path));
 
         return [

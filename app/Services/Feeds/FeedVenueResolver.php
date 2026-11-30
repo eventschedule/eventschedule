@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Which venue an event from a feed is at.
  *
- * EventRepo::saveEvent() looks a venue up across the whole install by name, and attaches
+ * SaveEvent looks a venue up across the whole install by name, and attaches
  * whatever it finds. For a person at a form that is a convenience. For a feed it is a way to
  * file a request on somebody else's venue for every one of a hundred events, with nobody there
  * to have meant it. So a feed's venue is decided here, and handed to the save as an id:

@@ -19,7 +19,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The short varchar columns on events, which EventRepo::saveEvent()'s blanket
+ * The short varchar columns on events, which SaveEvent's blanket
  * fill($request->all()) funnels straight from the POST body. Under a strict connection an
  * over-long value is a QueryException (MySQL 1406), not a truncation, so the save fails and the
  * user loses the whole edit.
@@ -137,7 +137,7 @@ class EventFieldLengthGuardTest extends TestCase
 
         $value = $this->fill($field, $width);
 
-        // is_private because EventRepo::saveEvent() strips event_password from anything that is not
+        // is_private because SaveEvent strips event_password from anything that is not
         // Unlisted - a stale password would keep a published event password-locked. Harmless for
         // the other columns, which persist regardless of visibility.
         $this->putUpdateEvent($owner, $role, $event, [$field => $value, 'is_private' => 1])

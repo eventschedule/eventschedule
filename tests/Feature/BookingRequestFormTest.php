@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
-use App\Repos\EventRepo;
 use App\Services\Events\ClonePayload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -791,7 +790,7 @@ class BookingRequestFormTest extends TestCase
     }
 
     /**
-     * Not in $fillable, deliberately: EventRepo::saveEvent() does a blanket fill($request->all())
+     * Not in $fillable, deliberately: SaveEvent does a blanket fill($request->all())
      * that an anonymous guest reaches through guestImport(), so a fillable contact block could be
      * forged, and buildClonePayload() walks getFillable() and would copy a stranger's address onto
      * every clone.

@@ -373,7 +373,7 @@ class ApiEventController extends Controller
         ]));
 
         // A ticket preset the caller names is applied, as pressing it on the Tickets tab does
-        // (EventRepo::saveEvent()). An empty one names nothing: a client that writes back what it
+        // (SaveEvent). An empty one names nothing: a client that writes back what it
         // read must not unlink the event from its preset.
         if ($request->filled('ticket_preset_id')) {
             $request->merge(['ticket_preset_apply' => 1]);
@@ -717,7 +717,7 @@ class ApiEventController extends Controller
         ]));
 
         // A ticket preset the caller names is applied, as pressing it on the Tickets tab does
-        // (EventRepo::saveEvent()), when it is not the one the event already has, or when the caller
+        // (SaveEvent), when it is not the one the event already has, or when the caller
         // asks for it again with ticket_preset_apply (after the preset's prices changed). The one
         // the event has, sent back as it was read, applies nothing: a read-modify-write would
         // otherwise replace the tickets it sent with the preset's, or be refused on a sold event.
@@ -734,7 +734,7 @@ class ApiEventController extends Controller
         }
 
         // What the caller named, read before the blocks below start carrying over what it did
-        // not. EventRepo::saveEvent() was written for the event form, which posts every section
+        // not. SaveEvent was written for the event form, which posts every section
         // on every save, so a section that is absent there means "emptied". Everything this
         // method does not carry over is therefore REMOVED by a request that never mentioned it.
         // ApiEventUpdateProtectionTest.

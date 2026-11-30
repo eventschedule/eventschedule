@@ -288,7 +288,7 @@ class ImageUtils
      *
      * GD allocates 4 bytes per pixel for a truecolor canvas, so 12MP is ~48MB for the source
      * alone before the destination canvas, and the hosted PHP workers are capped at 128MB.
-     * Only the web upload path resizes originals (EventRepo caps them at 2000px); the API,
+     * Only the web upload path resizes originals (SaveEvent caps them at 2000px); the API,
      * guest submit, WhatsApp and import paths all store whatever arrived, so something has to
      * stand between a 10MB camera JPEG and an OOM in the queue worker.
      *
@@ -1492,7 +1492,7 @@ class ImageUtils
             // The old 16MP stays as the unmeasured floor so this is purely additive: everything
             // that resized before still resizes, and 16MP up to whatever the ceiling affords now
             // resizes too. Tightening here would be the wrong direction - a refusal means the
-            // ORIGINAL is stored at full size (EventRepo ignores the return value), which is
+            // ORIGINAL is stored at full size (SaveEvent ignores the return value), which is
             // exactly the oversized flyer the thumbnail pipeline then has to cope with.
             if (! self::canDecodePixels($srcWidth * $srcHeight, $ceilingBytes, floorPixels: 16_000_000)) {
                 return false;

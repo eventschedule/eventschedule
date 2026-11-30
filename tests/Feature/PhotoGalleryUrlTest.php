@@ -19,7 +19,7 @@ use Tests\TestCase;
  *  - Every well-formed date returned 200 with a self-canonical, so a series had an unbounded
  *    number of gallery URLs, and 2026-13-45 reached Carbon::parse() and 500'd.
  *  - The undated gallery picked its date with a `while (true)` over days_of_week, which never
- *    ends on '0000000' and answers "today" for a monthly event (EventRepo::saveEvent() stores
+ *    ends on '0000000' and answers "today" for a monthly event (SaveEvent stores
  *    '1111111' for every non-weekly frequency).
  *  - It printed the event's full Event JSON-LD, so the gallery competed with the event page for
  *    the same rich result.

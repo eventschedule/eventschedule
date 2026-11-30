@@ -12,7 +12,7 @@ use Tests\TestCase;
  * Per-order questions (an event's own custom_fields) are Pro.
  *
  * The event form shows their editor only on Pro and does not post them below it, but
- * EventRepo::saveEvent() stored whatever was posted, so a hand-made post set them on a Free
+ * SaveEvent stored whatever was posted, so a hand-made post set them on a Free
  * schedule (the API itself is refused below Pro on hosted). The plan that counts is the current
  * schedule's OR the event's own (as for its sponsors), and a request that does not carry the
  * field leaves the stored questions alone.

@@ -144,7 +144,7 @@ class EventManagementTest extends DuskTestCase
     /**
      * Create an event by typing a brand-new venue name (no #selected_venue dropdown).
      *
-     * This exercises the venue-matching branch in EventRepo::saveEvent() which runs a
+     * This exercises the venue-matching branch in SaveEvent which runs a
      * `Role::where('type', 'venue')->withCount('events')` query. A previous regression
      * added an `events.is_deleted` clause to that withCount, which does not exist as a
      * column on the events table and 500'd in production. The standard event-creation

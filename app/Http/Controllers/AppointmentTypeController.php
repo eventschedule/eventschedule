@@ -608,14 +608,14 @@ class AppointmentTypeController extends Controller
      *
      * Advanced scheduling - buffers, minimum notice, the booking window, date overrides and the
      * approval workflow - is a Pro feature. It is gated on the STORED value, the same way
-     * EventRepo::saveEvent() gates individual tickets and passes: a free schedule cannot turn one
+     * SaveEvent gates individual tickets and passes: a free schedule cannot turn one
      * ON, but one that already has it keeps it, it keeps working, and it may always be turned down
      * or off (clampAdvanced()). So a lapsed Pro plan is clamped rather than wiped, and nothing a
      * guest already relies on - a 48-hour notice period, an approval step - silently changes
      * underneath them.
      *
      * The consequence, stated plainly: a free schedule that configured buffers before this shipped
-     * keeps them indefinitely. That is the same trade EventRepo makes, and it is the reason no
+     * keeps them indefinitely. That is the same trade SaveEvent makes, and it is the reason no
      * migration or grandfather column is needed here. Every one of these fields ships with an inert
      * default (0 buffers, 0 notice, a 60-day window, no overrides, approval off), so only owners
      * who deliberately set one are affected at all.

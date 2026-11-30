@@ -226,7 +226,7 @@
   // The Translation row under About: the automatic translation of the name and the descriptions,
   // each correctable by hand (App\Services\EventTranslationEdits). Only where the event IS
   // translated: a saved event in a language pair that differs, or a copy that carries
-  // corrections of its own (EventRepo::buildClonePayload()). Most events never show it.
+  // corrections of its own (ClonePayload::of()). Most events never show it.
   // A new event's pair comes from what will govern it, as Event::getTranslationLanguageCode()
   // resolves it: the venue (a copy's, or this schedule when it is one), else this schedule when it
   // is a talent; a curator decides no event's language.
@@ -351,7 +351,7 @@
   // controls, and nobody gets a section they cannot save.
   $galleryShown = (! $event->exists || $user->can('update', $event))
       && ! (($isFirstEventRun || (! $event->exists && session('pending_request'))) && $galleryMode === 'locked');
-  // Page content's Sponsors row. Unlocked where a save acts on it (EventRepo::saveEvent(),
+  // Page content's Sponsors row. Unlocked where a save acts on it (SaveEvent,
   // $sponsorsOnPlan): this schedule's plan has sponsors, or the event's own schedule's does. Locked,
   // it is a plan gate about THIS schedule, because upgrading it is what unlocks the row; and like
   // the gallery it is left off a first event and a request.
@@ -385,7 +385,7 @@
   $canSeeTicketData = ! $event->exists || $viewsEventData;
   $eventForPage = $canSeeTicketData ? $event : (clone $event)
       ->unsetRelation('tickets')->unsetRelation('promoCodes')->unsetRelation('addons')
-      ->makeHidden(array_merge(\App\Repos\EventRepo::TICKET_PANEL_FIELDS, ['payment_instructions_html', 'ticket_notes_html']));
+      ->makeHidden(array_merge(\App\Actions\Events\SaveEvent::TICKET_PANEL_FIELDS, ['payment_instructions_html', 'ticket_notes_html']));
 
   // Whether anything has been sold, which is all the Sales link in the Tickets tab's title line asks.
   // Whether anything has been sold, which is all the Sales link beside the Tickets row asks.
@@ -737,7 +737,7 @@
 
   $use24hr = get_use_24_hour_time($role ?? null);
   // Prefill the time in the SCHEDULE's timezone so the form round-trips with the schedule-anchored
-  // capture in EventRepo::saveEvent(). Role::captureTimezone() rather than the expression spelled
+  // capture in SaveEvent. Role::captureTimezone() rather than the expression spelled
   // out here, because EventController hands the SAME call to saveEvent() as its $timezoneOverride -
   // one source of truth is what makes the round trip an identity, rather than two chains that have
   // to be kept in step. An existing event stored under a different timezone will visibly show its
@@ -3405,7 +3405,7 @@
 
                                     <div v-if="showAddressFields()">
                                         {{-- Signals that the venue fields were submitted from the editable form, so a blank is an
-                                             intentional clear (EventRepo honors blanks via has() only when this is set). Absent from
+                                             intentional clear (SaveEvent honors blanks via has() only when this is set). Absent from
                                              programmatic callers/imports, which keep filled() so a blank never wipes shared venue data. --}}
                                         <input type="hidden" name="venue_details_editable" value="1">
 
@@ -4311,7 +4311,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        {{-- Not on a pass: EventRepo::saveEvent() stores 1 per order for a pass whatever
+                                        {{-- Not on a pass: SaveEvent stores 1 per order for a pass whatever
                                              is typed (one redeemable unit per sale), and checkout enforces that 1. --}}
                                         <div v-if="!ticket.is_pass && ticket.max_per_order !== null && ticket.max_per_order !== undefined" class="mt-4">
                                             <x-input-label :value="__('messages.max_per_order')" />
@@ -4387,7 +4387,7 @@
                                         <!-- Pass / subscription configuration -->
                                         {{-- Pro, and locked rather than hidden for the same reason as
                                              the individual-tickets toggle above: turning it on below
-                                             Pro only to have EventRepo::saveEvent() reset it to the
+                                             Pro only to have SaveEvent reset it to the
                                              stored value reads as the form losing the setting. An
                                              already-sold pass keeps its switch usable so a lapsed Pro
                                              schedule can still turn one OFF. --}}
@@ -5127,7 +5127,7 @@
                                         </svg>
                                     </x-slot:icon>
                                     {{-- A saved event that already has questions keeps asking them below Pro (they
-                                         are not posted, so EventRepo keeps them): say so, or the line above,
+                                         are not posted, so SaveEvent keeps them): say so, or the line above,
                                          which names them, and this would disagree. --}}
                                     <span v-if="eventExists && Object.keys(eventCustomFields || {}).length">{{ __('messages.order_fields_kept_below_pro') }}</span>
                                     <span v-else>{{ __('messages.order_fields_pro_only') }}</span>
@@ -5137,12 +5137,12 @@
 
                                 <!-- Individual Tickets -->
                                 {{-- Free on free registration (no money is taken), Pro with tickets, which is the
-                                     rule EventRepo::saveEvent() applies. Below Pro with tickets the control carries
+                                     rule SaveEvent applies. Below Pro with tickets the control carries
                                      its own lock: disabled rather than hidden, so a free organizer can see the
                                      feature exists instead of turning it on and watching saveEvent() silently scrub
                                      it back off. One a lapsed Pro event already sells with is kept, as the server
                                      keeps it (individualTicketsOn). --}}
-                                {{-- A pass is one redeemable unit per order, so EventRepo::saveEvent() turns this
+                                {{-- A pass is one redeemable unit per order, so SaveEvent turns this
                                      off whenever a ticket type is a pass. While one is, the switch is drawn off and
                                      locked with the reason under it, and posts 0; the stored choice is left alone
                                      (not v-model), so taking the pass off again shows it as it was. --}}
@@ -5295,7 +5295,7 @@
                                     <svg class="event-row-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                 </button>
                                 {{-- Disabled while tickets are off, so a row left behind is neither validated nor posted.
-                                     The server does not read these unless tickets are on (EventRepo::saveEvent). --}}
+                                     The server does not read these unless tickets are on (SaveEvent). --}}
                                 <fieldset class="event-fieldset" :disabled="! event.tickets_enabled">
                                 <!-- Promo Codes Tab -->
                                 <div v-show="activeTicketTab === 'promo_codes'" data-ticket-pane="promo_codes" class="event-subrow-body">
@@ -5451,7 +5451,7 @@
                                     <svg class="event-row-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                 </button>
                                 {{-- Disabled while tickets are off, so a row left behind is neither validated nor posted.
-                                     The server does not read these unless tickets are on (EventRepo::saveEvent). --}}
+                                     The server does not read these unless tickets are on (SaveEvent). --}}
                                 <fieldset class="event-fieldset" :disabled="! event.tickets_enabled">
                                 <!-- Add-ons Tab -->
                                 <div v-show="activeTicketTab === 'add_ons'" data-ticket-pane="add_ons" class="event-subrow-body">
@@ -6252,7 +6252,7 @@
                         </div>
                         @else
                             {{-- Neither this schedule nor the event's own is on a plan with sponsors
-                                 (EventRepo::saveEvent()'s $sponsorsOnPlan). Nothing here is posted, and a
+                                 (SaveEvent's $sponsorsOnPlan). Nothing here is posted, and a
                                  save clears whatever the event stored, which the save bar says. The gate
                                  is about THIS schedule: upgrading it is what unlocks the row. --}}
                             <x-plan-gate
@@ -6446,7 +6446,7 @@
 
                         @php
                             // The event's own venue and participants are on it because of the Event and
-                            // Participants tabs, and those decide it (EventRepo::saveEvent() exempts what
+                            // Participants tabs, and those decide it (SaveEvent exempts what
                             // they post from this list's detach). They were offered here too, as ticked
                             // boxes: unticking the venue took it off the event while the Event tab still
                             // showed it picked. So they are named in a line, and not offered.
@@ -6464,7 +6464,7 @@
                         {{-- v-pre: schedule names, some of them other people's, inside the Vue mount. --}}
                         <p class="event-hint">{{ __('messages.also_list_on_help') }}@if ($ownPlaceNames) <span v-pre>{{ __('messages.already_listed_through', ['names' => implode(', ', $ownPlaceNames)]) }}</span>@endif</p>
                         <div>
-                            {{-- Marks this section as rendered, so EventRepo can tell an unticked box
+                            {{-- Marks this section as rendered, so SaveEvent can tell an unticked box
                                  from a save that never showed the section (API, importers, calendar
                                  sync). Without it an auto-sourced curator could not be removed here. --}}
                             <input type="hidden" name="curators_submitted" value="1">
@@ -6566,7 +6566,7 @@
                              has a field label's look, not event-group-label, which is "Schedules you follow"
                              just above: this would read as a third group of its checkboxes. --}}
                         {{-- Members only (Draft and Internal both set is_draft) or cancelled: no save copies it
-                             (EventRepo::saveEvent() pushes neither), so the line says so and Sync Now, which
+                             (SaveEvent pushes neither), so the line says so and Sync Now, which
                              would copy it, is not offered. --}}
                         @php
                             $calendarNotSyncedLine = $event->is_cancelled
@@ -7726,7 +7726,7 @@
         currentDuration: @json((string) ($oldDuration ?? '')),
         @php
         // Encoded coverage (group / event ids) per existing ticket, so the
-        // subscription selectors round-trip encoded ids (decoded in EventRepo).
+        // subscription selectors round-trip encoded ids (decoded in SaveEvent).
         $ticketPassCoverage = collect($canSeeTicketData ? ($event->tickets ?? []) : [])->mapWithKeys(fn ($t) => [$t->id => [
             'group' => $t->pass_scope_group_id ? \App\Utils\UrlUtils::encodeId($t->pass_scope_group_id) : '',
             'events' => collect($t->pass_event_ids ?? [])->map(fn ($id) => \App\Utils\UrlUtils::encodeId($id))->values()->all(),

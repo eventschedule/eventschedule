@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The invitation EventRepo::saveEvent() already mails to an unclaimed performer or venue.
+ * The invitation SaveEvent already mails to an unclaimed performer or venue.
  */
 class ClaimInvitationMailTest extends TestCase
 {
@@ -33,7 +33,7 @@ class ClaimInvitationMailTest extends TestCase
 
     public function test_each_invited_performer_is_mailed_about_themselves(): void
     {
-        // EventRepo dispatches one ClaimRole per invited act, but the mailable used to resolve its
+        // SaveEvent dispatches one ClaimRole per invited act, but the mailable used to resolve its
         // own recipient as $event->role() - roles->first(isTalent) - so on a two-act bill the
         // second act was mailed about the first, handed the first's email address in the sign-up
         // link and the first's schedule behind the unsubscribe.

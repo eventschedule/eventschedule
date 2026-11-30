@@ -65,7 +65,7 @@ use Illuminate\Validation\ValidationException;
  * answers every question the request answered and takes the changes the request took, and who
  * saves from the input's actor, never from a Request.
  *
- * The four public properties are what the last handle() call reported; EventRepo copies them back
+ * The four public properties are what the last handle() call reported; SaveEvent copies them back
  * for the doors that read them there.
  */
 final class SaveEvent

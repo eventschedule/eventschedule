@@ -8,7 +8,6 @@ use App\Jobs\SendQueuedEmail;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -19,7 +18,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The participants section of EventRepo::saveEvent() beyond EventSaveMembersCharacterizationTest
+ * The participants section of SaveEvent beyond EventSaveMembersCharacterizationTest
  * (REFACTOR_PLAN.md S2.7): what a "Someone new" row is made with, which schedule each posted row
  * became (memberKeyMap(), read by EventController to link a booking), a row typed again as new on
  * an edit, and one schedule named by two rows of one save.

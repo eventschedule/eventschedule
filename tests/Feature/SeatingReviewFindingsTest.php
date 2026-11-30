@@ -13,7 +13,6 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\TicketWaitlist;
-use App\Repos\EventRepo;
 use App\Services\BoxOfficeSeatingService;
 use App\Services\PassBookingService;
 use App\Services\PassRedemptionService;
@@ -286,7 +285,7 @@ class SeatingReviewFindingsTest extends TestCase
 
         // Inbound calendar sync moves the event. GoogleCalendarService, MicrosoftCalendarService,
         // CalDAVService, the booking-request flow and the Eventbrite importer all write starts_at
-        // straight on the model - they never go through EventRepo::saveEvent(), which is the only
+        // straight on the model - they never go through SaveEvent, which is the only
         // caller of SeatingMapService::rekeyOccurrence(). Event::saving DOES re-key tickets.sold
         // and sales.event_date, so everything else follows the move.
         $event->starts_at = now()->addMonths(7)->setTime(19, 30)->format('Y-m-d H:i:s');

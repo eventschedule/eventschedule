@@ -13,7 +13,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What a published save tells the outside (EventRepo::announceSave(), docs/REFACTOR_PLAN.md
+ * What a published save tells the outside (EventAnnouncer::announceSave(), docs/REFACTOR_PLAN.md
  * S3.1): a team member's own calendar is sent the event as new, then as changed, and the webhook
  * names which, beyond what the calendar tests see of the schedule's own sync.
  */

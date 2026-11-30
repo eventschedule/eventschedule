@@ -7,7 +7,6 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -17,7 +16,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The venue section of EventRepo::saveEvent() beyond EventSaveVenueCharacterizationTest
+ * The venue section of SaveEvent beyond EventSaveVenueCharacterizationTest
  * (REFACTOR_PLAN.md S2.7): which existing venue the normalized lookup lands on when several share
  * a name, a venue that went away while the form was open, what a new venue is made with, the
  * owner found by a verified phone, and the edits an unclaimed venue picked by id takes.

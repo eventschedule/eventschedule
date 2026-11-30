@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Actions\Events\SaveEvent;
 use App\Services\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,7 +162,7 @@ class TicketPresetEventFormTest extends TestCase
     public function test_a_preset_is_applied_with_every_field_the_tab_posts(): void
     {
         $own = ['ticket_preset_id', 'ticket_preset_apply', 'ticket_panel', 'save_ticket_preset', 'ticket_preset_name', 'ticket_preset_default'];
-        $missing = array_diff(array_diff(EventRepo::TICKET_PANEL_FIELDS, $own), array_keys($this->regular->toEventInput()));
+        $missing = array_diff(array_diff(SaveEvent::TICKET_PANEL_FIELDS, $own), array_keys($this->regular->toEventInput()));
 
         $this->assertSame([], array_values($missing), 'fill() keeps the stored value of any field left out, so a preset would leave it behind');
     }

@@ -1024,7 +1024,7 @@ class ImageVariantsTest extends TestCase
         $this->assertStringEndsWith('flyer_new.png', $event->fresh()->getImageUrl(480));
 
         // Every width of the outgoing flyer, and nothing else. The original itself belongs to the
-        // caller (EventRepo deletes it), and the incoming flyer must not be touched.
+        // caller (SaveEvent deletes it), and the incoming flyer must not be touched.
         Storage::assertMissing('public/flyer_old_w480.webp');
         Storage::assertMissing('public/flyer_old_w960.webp');
         Storage::assertExists('public/flyer_new.png');

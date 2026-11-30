@@ -13,7 +13,6 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -22,7 +21,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The rows the Tickets tab saves through EventRepo::saveEvent() beyond
+ * The rows the Tickets tab saves through SaveEvent beyond
  * EventSaveTicketsCharacterizationTest (REFACTOR_PLAN.md S2.7): a ticket type's pass settings,
  * sales dates and volume discount, the add-ons and promo codes and their plan gate, a row that
  * names another event's id, and the agenda's parts.

@@ -263,7 +263,7 @@ class EventDeclineNotificationTest extends TestCase
     }
 
     /**
-     * bookingRequest() hand-builds the Event instead of going through EventRepo::saveEvent(), so it
+     * bookingRequest() hand-builds the Event instead of going through SaveEvent, so it
      * has to stamp the flag itself - and it then fans the row onto the schedule's default curators.
      */
     public function test_an_anonymous_booking_request_is_flagged_and_survives_a_curator_decline(): void

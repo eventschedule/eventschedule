@@ -100,7 +100,7 @@ class ParticipantBookings
      * schedules their rows became. A key names a booking of THIS schedule with no participant, or
      * it is ignored: the post is the browser's, and the id in it anyone's.
      *
-     * @param  array<string, int>  $keyMap  EventRepo::memberKeyMap()
+     * @param  array<string, int>  $keyMap  SaveEventOutcome::$memberKeyMap
      * @return string[] the names of picked bookings that stayed unlinked, because the schedule
      *                  their row became already has booking details here
      */

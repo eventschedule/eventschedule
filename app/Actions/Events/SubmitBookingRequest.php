@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 
 /**
  * File a booking request with the schedule it was sent to: the place it names, the event itself
- * (built here, never through EventRepo::saveEvent()), its count toward the schedule's daily cap,
+ * (built here, never through SaveEvent), its count toward the schedule's daily cap,
  * its place on the schedule and the venue, the owners told, and the schedule's default curators.
  *
  * The door (EventSubmissionController::bookingRequest()) keeps what only it knows: the honeypot,
@@ -92,7 +92,7 @@ final class SubmitBookingRequest
 
         // Create the event
         $event = new Event;
-        // Every other persisted creation site sets this (EventRepo::saveEvent, AppointmentService,
+        // Every other persisted creation site sets this (SaveEvent, AppointmentService,
         // the calendar syncs, BackupService); this one did not, so every booking-request event
         // carried a NULL creator_role_id. That kills arm 1 of Event::scopeManagedThrough(), and
         // with require_approval on the pivot below is attached at is_accepted = null, which kills
@@ -114,7 +114,7 @@ final class SubmitBookingRequest
         }
         $event->event_url = $isOnline ? ($input->eventUrl ?: 'online') : null;
 
-        // Same stand-in as EventRepo::saveEvent(): user_id is NOT NULL, so an anonymous request has
+        // Same stand-in as SaveEvent: user_id is NOT NULL, so an anonymous request has
         // to borrow the schedule owner. This path hand-builds the Event and never reaches
         // saveEvent(), so it sets the flag itself - autoCurateEvent() below fans the row onto the
         // schedule's default curators, and a decline there would otherwise mail the owner about a
@@ -139,7 +139,7 @@ final class SubmitBookingRequest
         $event->user_id = $user->id;
         $event->is_guest_submission = $isGuestSubmission;
 
-        // This path builds the Event by hand instead of going through EventRepo::saveEvent(), so it
+        // This path builds the Event by hand instead of going through SaveEvent, so it
         // has to run the same option whitelist itself.
         if ($input->requestFields) {
             $customFieldValues = $role->sanitizeCustomFieldValues(

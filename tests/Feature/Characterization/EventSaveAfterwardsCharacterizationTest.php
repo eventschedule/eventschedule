@@ -14,7 +14,6 @@ use App\Models\CalendarImportHold;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\AuditService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -26,7 +25,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What EventRepo::saveEvent() does after the event's row is written, beyond
+ * What SaveEvent does after the event's row is written, beyond
  * EventSaveLifecycleCharacterizationTest (REFACTOR_PLAN.md S2.7): the calendars told about a
  * publish and an unpublish, a calendar sync's held draft given the owner's decision, the operator's
  * exposure list read again, the audit row's name, and the change notice (the new venue it names,

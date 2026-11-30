@@ -44,7 +44,7 @@ class EventUpdateRequest extends FormRequest
 
             'flyer_image_url' => ['image', 'max:2500'],
             // The flyer, under the name its input has. The rule above never ran for it, so the only
-            // check was EventRepo::saveEvent()'s own, made after the event had been written: a new
+            // check was SaveEvent's own, made after the event had been written: a new
             // event was created and then reported as refused, and Save pressed again made a second.
             // The same two questions it asks, and no size limit: a large photo is resized, not refused.
             'flyer_image' => ['nullable', 'file', 'extensions:jpg,jpeg,png,gif,webp', 'mimetypes:image/jpeg,image/png,image/gif,image/webp'],
@@ -61,7 +61,7 @@ class EventUpdateRequest extends FormRequest
             'donations_enabled' => ['sometimes', 'boolean'],
             'donation_custom' => ['sometimes', 'boolean'],
             'donation_amounts' => ['nullable', 'array', 'max:3'],
-            // Text, not numeric: an owner who writes "5,50" is understood (EventRepo::saveEvent()).
+            // Text, not numeric: an owner who writes "5,50" is understood (SaveEvent).
             'donation_amounts.*' => ['nullable', 'string', 'max:20'],
             'donation_line' => ['nullable', 'string', 'max:120'],
             'coupon_code' => ['nullable', 'string', 'max:255'],
@@ -139,7 +139,7 @@ class EventUpdateRequest extends FormRequest
                 return;
             }
 
-            // The slug as EventRepo::saveEvent() will store it, which is what could clash.
+            // The slug as SaveEvent will store it, which is what could clash.
             $typed = Event::storableSlug($typed);
 
             if ($typed === $event->slug) {

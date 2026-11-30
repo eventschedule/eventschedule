@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Repos\EventRepo;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
 use App\Utils\CalendarPrivacy;
@@ -24,8 +23,6 @@ class CalDAVService
 {
     use ConvertsLocationToVenue;
 
-    protected $eventRepo;
-
     /** Whether the inbound read under way is this calendar's very first (CalendarArrival). */
     protected bool $inboundFirstPull = false;
 
@@ -40,11 +37,6 @@ class CalDAVService
      * (CalendarArrival::needsReread()): every entry is reconciled, unchanged etag or not.
      */
     public bool $rereadAllowed = false;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
 
     /**
      * Test connection to CalDAV server

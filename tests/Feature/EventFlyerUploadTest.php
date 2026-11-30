@@ -16,7 +16,7 @@ use Tests\TestCase;
  * A flyer the app will not take is refused before anything is saved.
  *
  * The rule in the two form requests was keyed 'flyer_image_url', and the form's file input is
- * 'flyer_image', so it never ran. The only check was inside EventRepo::saveEvent(), after the event
+ * 'flyer_image', so it never ran. The only check was inside SaveEvent, after the event
  * had been written: a new event was created, then the save was reported as refused, and pressing
  * Save again on the form that came back created a second one.
  */

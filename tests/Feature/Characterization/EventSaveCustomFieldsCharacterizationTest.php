@@ -12,7 +12,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Characterizes the custom-fields sections of EventRepo::saveEvent()
+ * Characterizes the custom-fields sections of SaveEvent
  * (REFACTOR_PLAN.md P11, P12 seams 3-4). Both sections communicate via
  * $request->merge() - later code reads the merged values, which the
  * decomposition must preserve (the merge is load-bearing).

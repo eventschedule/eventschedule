@@ -59,7 +59,7 @@ class VendorMapController extends Controller
         $event = ! empty($data['event_id']) ? $this->ownEvent($role, $data['event_id']) : null;
         $makesEvent = ! $event && (! empty($data['days']) || ! empty($data['first_date']));
 
-        // The market's event is made here and not through EventRepo::saveEvent(), so the daily
+        // The market's event is made here and not through SaveEvent, so the daily
         // cap that one asks is asked here too.
         if ($makesEvent && ! $role->canCreateEvent($request->user())) {
             throw new EventCreationLimitException;
@@ -640,7 +640,7 @@ class VendorMapController extends Controller
             $event->save();
             $event->roles()->attach($role->id, ['is_accepted' => true]);
 
-            // Counted toward the daily cap setup() asked, as EventRepo::saveEvent() counts its own.
+            // Counted toward the daily cap setup() asked, as SaveEvent counts its own.
             UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $role->id);
 
             return $event;

@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
  * One sitting on a schedule's import page, so the events it adds can be counted and undone
  * together (events.import_batch).
  *
- * The batch id lives in the session and is handed to EventRepo::saveEvent() by the controller. It
+ * The batch id lives in the session and is handed to SaveEvent by the controller. It
  * is never read from the request: the import page saves one event per fetch, and an id the
  * browser supplied would let one account tag its events into another's batch.
  */

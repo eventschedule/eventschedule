@@ -12,7 +12,7 @@ use Tests\TestCase;
  * Unlisted and Internal are Enterprise states, and an event keeps them whichever schedule's form
  * saves it.
  *
- * EventRepo::saveEvent() strips them when the plan does not allow them, and used to ask only the
+ * SaveEvent strips them when the plan does not allow them, and used to ask only the
  * schedule the form was OPENED from. That schedule's form has no Unlisted choice to show, so an
  * Enterprise schedule's Unlisted event saved from it - by the same owner's other schedule, or by a
  * curator that lists it - became a Draft and lost its password with nothing on screen to say so.

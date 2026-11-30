@@ -6,7 +6,6 @@ use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Models\Role;
 use App\Notifications\VerifyEmail;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -17,7 +16,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Characterizes the venue-resolution section of EventRepo::saveEvent()
+ * Characterizes the venue-resolution section of SaveEvent
  * (REFACTOR_PLAN.md P11) against the UNMODIFIED code. These tests pin
  * CURRENT behavior - bug-for-bug - before the P12 decomposition.
  */

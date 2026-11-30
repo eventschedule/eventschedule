@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * Handing an auto-created placeholder schedule to the person it was created for.
  *
- * EventRepo::saveEvent() mints an ownerless Role every time an organizer lists a performer or a
+ * SaveEvent mints an ownerless Role every time an organizer lists a performer or a
  * venue by name, and the app has always offered to email that act an invitation to claim it. The
  * claim itself lived in VerifyEmailController and was unreachable: the sign-up (now Actions\Accounts\RegisterUser) marks
  * a new account verified inline, so the verification link that block hangs off is never sent.
@@ -22,7 +22,7 @@ class ScheduleClaimByEmailTest extends TestCase
     use CreatesScheduleData, RefreshDatabase;
 
     /**
-     * A placeholder exactly as EventRepo::saveEvent() writes one: a name, a subdomain, a contact
+     * A placeholder exactly as SaveEvent writes one: a name, a subdomain, a contact
      * the organizer typed, and no owner of any kind.
      */
     private function placeholder(array $attrs = []): Role

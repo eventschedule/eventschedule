@@ -8,7 +8,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The venue schedule made for a place no schedule stands for yet (EventRepo::makeVenue(),
+ * The venue schedule made for a place no schedule stands for yet (NewVenue::make(),
  * docs/REFACTOR_PLAN.md S3.1), beyond ScheduleAlwaysNamedTest: what it keeps of the details it is
  * handed.
  */

@@ -107,7 +107,7 @@ class AdminScheduleController extends Controller
         // Widening it by default would put the count on the Unverified card (owner-only, and
         // pinned by AdminSchedulesUnverifiedCountTest) at odds with the list it links to, and
         // ownerless auto-created rows are the long tail - they would bury the paying customers
-        // the page exists to manage. But they ARE reachable now, because a venue EventRepo
+        // the page exists to manage. But they ARE reachable now, because a venue SaveEvent
         // auto-created while importing an event takes a subdomain like any other schedule and is
         // the likeliest squatter of a good name.
         $owner = $request->input('owner');

@@ -8,7 +8,6 @@ use App\Exceptions\EventCreationLimitException;
 use App\Models\Event;
 use App\Models\UsageDaily;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\UsageTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +20,7 @@ use Tests\TestCase;
 /**
  * Anti-abuse: daily event-creation caps. Covers the per-schedule cap, the
  * per-user aggregate backstop, the selfhost "unlimited" escape hatch, the
- * exception response shaping, and the EventRepo::saveEvent() chokepoint wiring
+ * exception response shaping, and the SaveEvent chokepoint wiring
  * (enforcement + usage tracking).
  *
  * The caps are hosted-only, so tests that exercise them force app.hosted=true

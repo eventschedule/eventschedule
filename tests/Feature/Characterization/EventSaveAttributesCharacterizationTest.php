@@ -7,7 +7,6 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -18,7 +17,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The event's own columns as EventRepo::saveEvent() settles them after fill() (REFACTOR_PLAN.md
+ * The event's own columns as SaveEvent settles them after fill() (REFACTOR_PLAN.md
  * S2.7): the Pro extras scrubbed and clamped (installments, donations, individual tickets), the
  * visibility rules, the zone a start is anchored to, the slug, the recurrence's cleanups, the
  * feedback and fan switches, and the event's own sponsors.

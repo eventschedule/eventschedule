@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Utils\GeminiUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -17,7 +16,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The questions an event asks, in EventRepo::saveEvent() (REFACTOR_PLAN.md S2.7): the per-order
+ * The questions an event asks, in SaveEvent (REFACTOR_PLAN.md S2.7): the per-order
  * questions (events.custom_fields) and their plan gate, the English names the save keeps or asks
  * the model for, the same for a ticket type's own questions, and the schedule-level answers
  * (custom_field_values) a form that had nothing to say about leaves alone.

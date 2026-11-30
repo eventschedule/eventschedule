@@ -415,7 +415,7 @@ class EventSubmissionController extends Controller
         }
 
         // An anonymous submission is filed under the schedule's owner (events.user_id is NOT NULL,
-        // see EventRepo::saveEvent()), and a placeholder nobody has claimed has none to stand in:
+        // see SaveEvent), and a placeholder nobody has claimed has none to stand in:
         // there the submitter needs the account this form offers. It used to be a server error.
         if (! $request->user() && ! $request->boolean('create_account') && ! $role->user) {
             throw ValidationException::withMessages(['create_account' => __('messages.request_needs_account')]);
@@ -555,7 +555,7 @@ class EventSubmissionController extends Controller
 
     /**
      * The input SubmitEventRequest files from, built here for both of guestImport()'s paths: the
-     * request itself as the event's fields (EventRepo::saveEvent() fills from it), and the page's
+     * request itself as the event's fields (SaveEvent fills from it), and the page's
      * own values, each only when it was filled, as the code that moved read them.
      */
     private function eventRequestInput(Request $request, Role $role, ?User $submitter): SubmitEventRequestInput
@@ -804,7 +804,7 @@ class EventSubmissionController extends Controller
             abort(403, __('messages.not_authorized'));
         }
 
-        // Anti-abuse: this guest vector writes an event directly (bypassing EventRepo::saveEvent),
+        // Anti-abuse: this guest vector writes an event directly (bypassing SaveEvent),
         // so it enforces the daily creation cap itself. Guests key on the target schedule's cap.
         if (! $role->canCreateEvent(auth()->user())) {
             throw new EventCreationLimitException;

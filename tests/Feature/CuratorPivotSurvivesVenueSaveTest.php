@@ -14,7 +14,7 @@ use Tests\TestCase;
  *
  * "A venue editing its event re-pends the curator's event_role row" is the obvious explanation for
  * an event that drops out of a curator's /analytics picker and comes back later, and it is wrong.
- * EventRepo::save() ends with $event->roles()->sync($roleIds), and BelongsToMany::sync() called
+ * SaveEvent ends with $event->roles()->sync($roleIds), and BelongsToMany::sync() called
  * with a plain id list only DETACHES ids absent from the list - it never rewrites pivot data on a
  * row that stays, because no pivot attributes were supplied. On top of that, saveEvent() copies
  * every attachment the saving user cannot see into $roleIds first ("Preserve attachments the user

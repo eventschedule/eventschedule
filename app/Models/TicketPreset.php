@@ -208,7 +208,7 @@ class TicketPreset extends Model
     }
 
     /**
-     * Everything the Tickets tab posts, the way the form posts it, so that EventRepo::saveEvent()
+     * Everything the Tickets tab posts, the way the form posts it, so that SaveEvent
      * can apply a preset by running its usual blocks on it. Every TICKET_PANEL_FIELDS field is
      * named: fill() keeps the stored value of any field that is absent, so a field left out would
      * keep the event's old value behind the preset (a link under "Tickets elsewhere", a coupon).

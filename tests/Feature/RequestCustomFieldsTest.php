@@ -215,7 +215,7 @@ class RequestCustomFieldsTest extends TestCase
     public function test_the_structured_submission_stores_the_curators_field_values(): void
     {
         // The event saves onto the submitter's own talent schedule, so the curator's answers have
-        // to be reapplied afterwards or EventRepo whitelists them against the wrong definitions.
+        // to be reapplied afterwards or SaveEvent whitelists them against the wrong definitions.
         $curator = $this->createCurator($this->createOwner(), [
             'accept_requests' => true,
             'require_account' => true,

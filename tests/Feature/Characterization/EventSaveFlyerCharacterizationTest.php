@@ -7,7 +7,6 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +15,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The flyer section of EventRepo::saveEvent() beyond EventSaveLifecycleCharacterizationTest
+ * The flyer section of SaveEvent beyond EventSaveLifecycleCharacterizationTest
  * (REFACTOR_PLAN.md S2.7): a file the caller hands over (the API's fetched picture) stands where an
  * upload would, an upload outranks a cloned flyer, and only a name shaped like a flyer is copied.
  */

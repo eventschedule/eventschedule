@@ -16,7 +16,7 @@ use Tests\TestCase;
  * and the bulk-import path), so a wrong backfill books a sale against a day the event does not
  * happen - and the buyer's ticket URL, the door scanner's QR and the calendar entry all inherit it.
  *
- * The old backfill scanned days_of_week alone, and EventRepo::saveEvent() writes '1111111' for
+ * The old backfill scanned days_of_week alone, and SaveEvent writes '1111111' for
  * daily, monthly_date, monthly_weekday and yearly, so it answered TODAY for all of them.
  */
 class RecurringOccurrenceBackfillTest extends TestCase

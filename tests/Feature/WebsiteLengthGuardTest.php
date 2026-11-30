@@ -141,7 +141,7 @@ class WebsiteLengthGuardTest extends TestCase
     public function test_omitting_venue_website_entirely_does_not_clear_a_stored_one(): void
     {
         // The normalizing merge has to be has()-guarded: making an absent key present would read
-        // to EventRepo::saveEvent() as "the form cleared this field" whenever
+        // to SaveEvent as "the form cleared this field" whenever
         // venue_details_editable is set, wiping a website the request never mentioned.
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'talent');

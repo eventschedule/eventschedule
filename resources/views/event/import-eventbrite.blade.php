@@ -6,7 +6,7 @@
         :back="route('event.show_import', ['subdomain' => $role->subdomain])" :back-label="__('messages.import_events')" />
 
     {{-- A team member the owner's ticket preset switch binds: what they import takes its tickets
-         from the default preset (EventRepo::saveEvent()), whatever the source sold. --}}
+         from the default preset (SaveEvent), whatever the source sold. --}}
     @if (\App\Services\TicketPresets::lockedFor(auth()->user(), $role))
     <x-page-notice tone="info" class="mb-4"><span v-pre>{{ __('messages.ticket_preset_import_note', ['schedule' => $role->name]) }}</span></x-page-notice>
     @endif

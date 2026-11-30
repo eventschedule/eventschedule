@@ -4,7 +4,6 @@ namespace Tests\Feature\Characterization;
 
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
-use App\Repos\EventRepo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
@@ -13,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * Characterizes the timezone-conversion and recurrence sections of
- * EventRepo::saveEvent() (REFACTOR_PLAN.md P11). The recurrence block read
+ * SaveEvent (REFACTOR_PLAN.md P11). The recurrence block read
  * the GLOBAL request() helper until 2026-11-30 (landmine L1, now
  * Save\ApplyRecurrence on the handed request); over HTTP the two are one.
  */

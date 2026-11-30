@@ -10,7 +10,7 @@ use Sabre\VObject\Recur\RRuleIterator;
  *
  * A feed's "every Monday at 6" should arrive as ONE repeating event, not as a dozen dated copies
  * that quietly run out. But only when the two mean the same thing: fromRule() answers with the
- * fields EventRepo::saveEvent() reads, or with null when this app cannot express the rule
+ * fields SaveEvent reads, or with null when this app cannot express the rule
  * EXACTLY, and the caller then falls back to importing the next few dates one by one.
  *
  * What the app can express (Event::matchesFrequency()): daily; weekly on chosen days; every N

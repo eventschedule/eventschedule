@@ -77,7 +77,7 @@ class TicketInvite
             'METHOD:'.($cancel ? 'CANCEL' : 'REQUEST'),
             'BEGIN:VEVENT',
             'UID:'.self::uid($event, (string) $sale->email, $date, $domain),
-            // EventRepo and EventLifecycleService bump this on a material change, a cancellation
+            // SaveEvent and EventLifecycleService bump this on a material change, a cancellation
             // and a restore, which is what lets the update replace the entry it was sent before.
             'SEQUENCE:'.((int) $event->ical_sequence),
             'DTSTAMP:'.now()->utc()->format('Ymd\THis\Z'),

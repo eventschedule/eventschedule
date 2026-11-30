@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Characterizes the post-save roles()->sync() section of
- * EventRepo::saveEvent() (REFACTOR_PLAN.md P11): curators[] attach/detach
+ * SaveEvent (REFACTOR_PLAN.md P11): curators[] attach/detach
  * semantics, the authoritative-schedules-tab rule, the venue_submitted /
  * members_submitted preservation flags, and venue switching on update.
  */

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
-use App\Repos\EventRepo;
+use App\Actions\Events\SaveEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * The columns of an event that only the server writes.
  *
- * EventRepo::saveEvent() fills the event from the whole request, and these columns are fillable
+ * SaveEvent fills the event from the whole request, and these columns are fillable
  * for the code that sets them by hand. So anybody who could save the event could post them: a
  * schedule that merely LISTED an event posted its own id as creator_role_id and became the event's
  * owner, which is the schedule that sells its tickets and sees its sales (Event::ticketingRole()).
@@ -77,7 +77,7 @@ class EventOwnershipTest extends TestCase
         $talent = $this->createRole($owner, 'talent');
         $event = $this->createEvent($talent, ['creator_role_id' => $talent->id, 'rsvp_enabled' => true, 'rsvp_limit' => 40]);
         $event->forceFill(['rsvp_sold' => json_encode(['2026-08-15' => 12]), 'translation_attempts' => 3, 'last_notified_fan_content_count' => 7])->save();
-        $before = Event::find($event->id)->only(EventRepo::SERVER_OWNED_FIELDS);
+        $before = Event::find($event->id)->only(SaveEvent::SERVER_OWNED_FIELDS);
 
         $this->putUpdateEvent($owner, $talent, $event, [
             'rsvp_sold' => json_encode(['2026-08-15' => 0]),
@@ -86,7 +86,7 @@ class EventOwnershipTest extends TestCase
             'last_notified_fan_content_count' => 0,
         ])->assertRedirect();
 
-        $after = Event::find($event->id)->only(EventRepo::SERVER_OWNED_FIELDS);
+        $after = Event::find($event->id)->only(SaveEvent::SERVER_OWNED_FIELDS);
         // The save itself may reset a translation counter when the text changed; this save changed
         // only the name the helper posts, so compare the columns a form has no business near.
         foreach (['creator_role_id', 'rsvp_sold', 'last_notified_fan_content_count'] as $column) {
@@ -120,9 +120,9 @@ class EventOwnershipTest extends TestCase
     {
         $fillable = (new Event)->getFillable();
 
-        foreach (EventRepo::SERVER_OWNED_FIELDS as $field) {
+        foreach (SaveEvent::SERVER_OWNED_FIELDS as $field) {
             $this->assertContains($field, $fillable, "{$field} is not fillable, so it does not belong in the list");
         }
-        $this->assertContains('creator_role_id', EventRepo::SERVER_OWNED_FIELDS);
+        $this->assertContains('creator_role_id', SaveEvent::SERVER_OWNED_FIELDS);
     }
 }

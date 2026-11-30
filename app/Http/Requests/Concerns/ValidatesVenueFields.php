@@ -8,7 +8,7 @@ use App\Utils\UrlUtils;
  * Bounds the venue fields the AP event form posts, and cleans the pasted website before the
  * length rule measures it.
  *
- * Every field here is copied onto a venue Role by EventRepo::saveEvent() and lands in a
+ * Every field here is copied onto a venue Role by SaveEvent and lands in a
  * varchar(255). Under a strict connection an over-long value is a QueryException (MySQL 1406),
  * not a truncation, so it 500s the form and costs the user the event they were entering -
  * which is exactly what a 390-character Facebook link shim in venue_website did.
@@ -51,7 +51,7 @@ trait ValidatesVenueFields
     protected function prepareForValidation(): void
     {
         // has(), never unconditional. Merging a value for an ABSENT key makes the key present,
-        // and EventRepo::saveEvent() reads has('venue_website') as "the interactive form cleared
+        // and SaveEvent reads has('venue_website') as "the interactive form cleared
         // this field" whenever venue_details_editable is set - so an unguarded merge would wipe
         // the stored website of a venue the request never mentioned.
         if ($this->has('venue_website')) {

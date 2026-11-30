@@ -244,7 +244,7 @@ class TranslationLanguageTargetTest extends TestCase
 
     public function test_offers_translation_gates_custom_field_and_category_translation(): void
     {
-        // The save-time custom-field / label / category translation gates in EventRepo and
+        // The save-time custom-field / label / category translation gates in SaveEvent and
         // RoleController now use offersTranslation(). An English-authored schedule with a foreign
         // target must translate (the gate previously hardcoded language_code !== 'en' and skipped it).
         $user = $this->createOwner();

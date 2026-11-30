@@ -199,7 +199,7 @@ class FederationShareTest extends TestCase
 
     /**
      * An inbound calendar sync writes through $event->save() rather than
-     * EventRepo::saveEvent(), which is why invalidation lives in a model hook.
+     * SaveEvent, which is why invalidation lives in a model hook.
      */
     public function test_a_direct_save_outside_the_repo_still_requeues(): void
     {

@@ -6,7 +6,6 @@ use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\TicketPreset;
-use App\Repos\EventRepo;
 use App\Services\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +16,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The accept loop of EventRepo::saveEvent() and the AI flyer's no-op case, beyond
+ * The accept loop of SaveEvent and the AI flyer's no-op case, beyond
  * TicketPresetLockTest and AiImageOwnershipTest (REFACTOR_PLAN.md S2.7): an event a bound team
  * member makes elsewhere waits on the binding schedule when it takes sign-ups or links out to
  * them, not only when it sells tickets; a curator's sub-schedule must be its own; and a flyer name
