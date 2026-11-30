@@ -74,8 +74,11 @@ use Tests\TestCase;
  * And before the notification settings become a step: the shared address is confirmed only when
  * a new one is saved, and keeps a toggle the save did not post.
  *
- * Three findings are pinned as they are (R4); the third, the demo account's uploads, is pinned
- * where its test is. The first two: a change of Google direction deletes the old webhook
+ * And before custom fields and labels become steps: a custom field name that cannot be translated
+ * warns (an English schedule's unchanged label losing its translation is pinned where its test is).
+ *
+ * Four findings are pinned as they are (R4); the third (the demo account's uploads) and the fourth
+ * (an English schedule's custom labels losing their translations) are pinned where their tests are. The first two: a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
  * by the save after the one that typed it in.
  */
@@ -266,6 +269,40 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    /** A new custom field whose name cannot be translated is saved, and the member is warned. */
+    public function test_a_custom_field_name_that_cannot_be_translated_warns(): void
+    {
+        Http::preventStrayRequests();
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['language_code' => 'he', 'translation_language_code' => 'en']);
+
+        $this->save($owner, $role, [
+            'event_custom_fields_submitted' => '1',
+            'event_custom_fields' => ['new_0' => ['name' => 'Room', 'type' => 'string']],
+        ])->assertSessionHasNoErrors()->assertSessionHas('warning', __('messages.translation_failed_warning'));
+
+        $this->assertSame('Room', $role->fresh()->event_custom_fields['new_0']['name'] ?? null);
+    }
+
+    /**
+     * Pinned as it is (R4, for the owner): an unchanged custom label is meant to keep its
+     * translation, but the labels are compared with $role->custom_labels after fill(), which by
+     * then holds the post, so the stored translation is never found. The form posts value_en only
+     * for a schedule not written in English, so an English schedule translated into another
+     * language loses its labels' translations on every save, until they are translated again.
+     */
+    public function test_an_english_schedules_unchanged_custom_label_loses_its_translation(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['language_code' => 'en', 'translation_language_code' => 'es']);
+        $role->forceFill(['custom_labels' => ['about' => ['value' => 'Shows', 'value_en' => 'Espectaculos']]])->save();
+
+        $this->save($owner, $role->fresh(), ['custom_labels_submitted' => '1', 'custom_labels' => ['about' => ['value' => 'Shows']]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['about' => ['value' => 'Shows']], $role->fresh()->custom_labels);
+    }
 
     /**
      * The shared notification address: a save that leaves a confirmed address as it was sends no
