@@ -24,11 +24,11 @@ use App\Actions\Schedules\UpdateSchedule\SaveSponsors;
 use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
 use App\Actions\Schedules\UpdateSchedule\SaveUploadedImages;
+use App\Actions\Schedules\UpdateSchedule\VerifyPhone;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
-use App\Models\User;
 use App\Services\AuditService;
 use App\Services\NotificationEmailService;
 use App\Services\Schedules\ScheduleFormFields;
@@ -78,6 +78,7 @@ final class UpdateSchedule
         private readonly ApplyCustomBackground $customBackground,
         private readonly SaveImportLists $importLists,
         private readonly SaveCuratorChoices $curatorChoices,
+        private readonly VerifyPhone $phone,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -154,14 +155,7 @@ final class UpdateSchedule
 
         $this->curatorChoices->handle($input, $role, $storedCuratorIds);
 
-        // Auto-verify phone for selfhost, or if it matches the user's verified phone
-        if (! config('app.hosted') && $role->phone && $role->isDirty('phone')) {
-            $role->phone_verified_at = now();
-        }
-        $user = $input->user;
-        if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
-            $role->phone_verified_at = now();
-        }
+        $this->phone->handle($input, $role);
 
         // Handle email settings
         if ($input->emailSettings !== null) {
