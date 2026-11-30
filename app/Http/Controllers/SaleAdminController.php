@@ -113,7 +113,9 @@ class SaleAdminController extends Controller
             ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
             ->excludeTestEmails()
             ->whereHas('event', fn ($q) => $q->managedBy($user))
-            ->with(['event'])
+            // event.creatorRole: the end-time check reads the schedule's timezone through it, once
+            // per sale, and without it each sale loaded its event's schedule on its own.
+            ->with(['event.creatorRole'])
             ->get();
 
         foreach ($pendingSales as $sale) {
@@ -202,7 +204,9 @@ class SaleAdminController extends Controller
             ->where(fn ($q) => $q->whereNull('group_id')->orWhereColumn('group_id', 'id'))
             ->excludeTestEmails()
             ->whereHas('event', fn ($q) => $q->managedBy($user))
-            ->with(['event'])
+            // event.creatorRole: the end-time check reads the schedule's timezone through it, once
+            // per sale, and without it each sale loaded its event's schedule on its own.
+            ->with(['event.creatorRole'])
             ->get();
 
         // Use a sentinel date to distinguish cancelled from actually sent

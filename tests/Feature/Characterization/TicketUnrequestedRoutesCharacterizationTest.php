@@ -71,22 +71,22 @@ class TicketUnrequestedRoutesCharacterizationTest extends TestCase
         Queue::fake();
         [$owner, $role, $event] = $this->endedEvent();
         $ended = $this->createSale($event, $role, ['email' => 'ended@gmail.com']);
+        $alsoEnded = $this->createSale($event, $role, ['email' => 'also-ended@gmail.com']);
 
-        // An event with feedback switched off is passed over. (It stops before the end-time check
-        // on purpose: two sales that reach that check lazy load Event::creatorRole once each,
-        // which QueryGuard fails, and the move must not change the query.)
-        $off = $this->createEvent($role, ['creator_role_id' => $role->id, 'feedback_enabled' => false,
-            'starts_at' => $event->starts_at]);
-        $notYet = $this->createSale($off, $role, ['email' => 'off@gmail.com']);
+        // An event that has not ended yet is left for the scheduler. Three sales reach the end-time
+        // check, which reads each event's schedule: QueryGuard holds that it is one query.
+        $future = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $notYet = $this->createSale($future, $role, ['email' => 'future@gmail.com']);
 
         $this->actingAs($owner)->post(route('sales.send_feedback_now'))
             ->assertRedirect(route('sales', ['tab' => 'feedback']))
-            ->assertSessionHas('message', __('messages.feedback_sent_count', ['count' => 1]));
+            ->assertSessionHas('message', __('messages.feedback_sent_count', ['count' => 2]));
 
         $this->assertNotNull($ended->fresh()->feedback_sent_at);
+        $this->assertNotNull($alsoEnded->fresh()->feedback_sent_at);
         $this->assertNull($notYet->fresh()->feedback_sent_at);
 
-        Queue::assertPushed(SendFeedbackEmail::class, 1);
+        Queue::assertPushed(SendFeedbackEmail::class, 2);
         Queue::assertPushed(SendFeedbackEmail::class, fn ($job) => $this->prop($job, 'saleId') === $ended->id
             && $this->prop($job, 'eventId') === $event->id
             && $this->prop($job, 'roleId') === $role->id
@@ -98,15 +98,16 @@ class TicketUnrequestedRoutesCharacterizationTest extends TestCase
         Queue::fake();
         [$owner, $role, $event] = $this->endedEvent();
         $ended = $this->createSale($event, $role, ['email' => 'ended@gmail.com']);
-        $off = $this->createEvent($role, ['creator_role_id' => $role->id, 'feedback_enabled' => false,
-            'starts_at' => $event->starts_at]);
-        $notYet = $this->createSale($off, $role, ['email' => 'off@gmail.com']);
+        $alsoEnded = $this->createSale($event, $role, ['email' => 'also-ended@gmail.com']);
+        $future = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $notYet = $this->createSale($future, $role, ['email' => 'future@gmail.com']);
 
         $this->actingAs($owner)->post(route('sales.cancel_feedback'))
             ->assertRedirect(route('sales', ['tab' => 'feedback']))
-            ->assertSessionHas('message', __('messages.feedback_cancelled_count', ['count' => 1]));
+            ->assertSessionHas('message', __('messages.feedback_cancelled_count', ['count' => 2]));
 
         $this->assertSame('2000-01-01 00:00:00', Carbon::parse($ended->fresh()->feedback_sent_at)->format('Y-m-d H:i:s'));
+        $this->assertSame('2000-01-01 00:00:00', Carbon::parse($alsoEnded->fresh()->feedback_sent_at)->format('Y-m-d H:i:s'));
         $this->assertNull($notYet->fresh()->feedback_sent_at);
         Queue::assertNothingPushed();
     }
