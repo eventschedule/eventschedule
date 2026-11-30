@@ -4,13 +4,10 @@ namespace App\Models;
 
 use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateEventImageVariants;
-use App\Jobs\SyncEventToCalDAV;
-use App\Jobs\SyncEventToGoogleCalendar;
-use App\Jobs\SyncEventToMicrosoftCalendar;
 use App\Observers\EventObserver;
 use App\Queries\Events\EventStock;
-use App\Services\EventLifecycleService;
 use App\Services\Events\Api\EventApiData;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
@@ -469,60 +466,10 @@ class Event extends Model
         'starts_at',
     ];
 
-    /**
-     * Apply a remote calendar deletion to this event, honoring the schedule's calendar_delete_action.
-     * Returns the outcome ('ignored', 'deleted', 'cancelled', or 'guarded_cancelled') so the caller
-     * can audit-log it. Loop-safe: never dispatches an outbound calendar sync.
-     *
-     *  - 'ignore'  -> leaves the event untouched (caller drops the stale sync mapping).
-     *  - 'delete'  -> hard delete, EXCEPT events with ticket sales or live ad spend, which are
-     *                 hidden instead to protect revenue/refund data.
-     *  - 'cancel'  -> hides the event via is_cancelled (reversible).
-     */
+    /** See App\Services\Events\EventCalendarSync::applyInboundDeletion(). */
     public function applyInboundDeletion(string $action, ?Role $triggeringRole = null): string
     {
-        if ($action === 'ignore') {
-            return 'ignored';
-        }
-
-        // A shared event (attached to several schedules) must not be destroyed or hidden for everyone
-        // just because ONE schedule's calendar copy was removed. When the deletion is triggered by a
-        // role that does not own the event, detach that role instead - the event stays intact for its
-        // owner and the other schedules. Only the owner/creator role may delete or cancel it outright.
-        if ($triggeringRole && ! $this->isOwnedByRole($triggeringRole) && $this->roles()->count() > 1) {
-            $this->roles()->detach($triggeringRole->id);
-
-            return 'detached';
-        }
-
-        // Guard events carrying revenue/spend history from a hard-delete cascade - hide them instead so
-        // the sale/refund and ad-spend records survive. Covers refunded (soft-deleted) sales too, and
-        // any boost that ever incurred spend (including completed/charged), not just cancelable ones.
-        $guarded = Sale::where('event_id', $this->id)->exists()
-            || $this->boostCampaigns()->whereIn('status', ['active', 'paused', 'pending_payment', 'completed'])->exists();
-
-        if ($action === 'delete' && ! $guarded) {
-            $this->skipOutboundCalendarSync = true;
-            $this->delete();
-
-            return 'deleted';
-        }
-
-        // 'cancel', or a guarded 'delete': hide the event without pushing the change back out.
-        // The flag and nothing else: no sequence bump, no webhook, no boost or installment
-        // unwinding, and the calendar services write the audit row once they have the outcome.
-        app(EventLifecycleService::class)->cancel(
-            $this,
-            cancelBoosts: false,
-            stopInstallments: false,
-            pushToCalendars: false,
-            webhook: false,
-            bumpSequence: false,
-            asBooking: false,
-            audit: false,
-        );
-
-        return $action === 'delete' ? 'guarded_cancelled' : 'cancelled';
+        return (new EventCalendarSync($this))->applyInboundDeletion($action, $triggeringRole);
     }
 
     /**
@@ -535,41 +482,10 @@ class Event extends Model
             || (int) $this->user_id === (int) $role->user_id;
     }
 
-    /**
-     * Dispatch the given calendar-sync action ('create' / 'update' / 'delete' / 'cancel') to Google
-     * Calendar and CalDAV for every role (and synced member) that has sync enabled. Shared by the delete
-     * hook and by the soft-cancel / restore flows (cancel removes the entry this app pushed out, restore
-     * re-creates it; 'cancel' leaves the owner's own entry a sync read the event in from).
-     */
+    /** See App\Services\Events\EventCalendarSync::dispatchCalendarSync(). */
     public function dispatchCalendarSync(string $action): void
     {
-        foreach ($this->roles as $role) {
-            if ($role->syncsToGoogle()) {
-                $user = $role->user;
-                if ($user && $user->google_token) {
-                    SyncEventToGoogleCalendar::dispatchSync($this, $role, $action);
-                }
-            }
-
-            foreach ($role->getMembersWithCalendarSync() as $member) {
-                if ($member->google_token) {
-                    SyncEventToGoogleCalendar::dispatchSync(
-                        $this, $role, $action, $member, $member->pivot->google_calendar_id
-                    );
-                }
-            }
-
-            if ($role->syncsToMicrosoft()) {
-                $user = $role->user;
-                if ($user && $user->microsoft_token) {
-                    SyncEventToMicrosoftCalendar::dispatchSync($this, $role, $action);
-                }
-            }
-
-            if ($role->syncsToCalDAV()) {
-                SyncEventToCalDAV::dispatchSync($this, $role, $action);
-            }
-        }
+        (new EventCalendarSync($this))->dispatchCalendarSync($action);
     }
 
     public function tickets()
@@ -1279,23 +1195,10 @@ class Event extends Model
         return (bool) $this->is_internal;
     }
 
-    /**
-     * Why "Sync Now" will not copy this event to a calendar, or null when it may. A save pushes
-     * only a published event that is not cancelled (SaveEvent), and the button
-     * follows the same rule: a draft or internal event is not for guests, and cancelling took it
-     * off the calendar until it is restored.
-     */
+    /** See App\Services\Events\EventCalendarSync::calendarSyncRefusal(). */
     public function calendarSyncRefusal(): ?string
     {
-        if ($this->is_draft || $this->is_internal) {
-            return __('messages.calendar_not_synced_draft');
-        }
-
-        if ($this->is_cancelled) {
-            return __('messages.calendar_not_synced_cancelled');
-        }
-
-        return null;
+        return (new EventCalendarSync($this))->calendarSyncRefusal();
     }
 
     /**
@@ -3381,246 +3284,100 @@ class Event extends Model
         return (new EventStock($this))->passReservedSeats($date);
     }
 
-    /**
-     * Get Google event ID for a specific role (uses owner's sync record)
-     */
+    /** See App\Services\Events\EventCalendarSync::getGoogleEventIdForRole(). */
     public function getGoogleEventIdForRole($roleId)
     {
-        $role = $this->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        if (! $role) {
-            return null;
-        }
-
-        return CalendarSync::where('user_id', $role->user_id)
-            ->where('event_id', $this->id)
-            ->where('role_id', $roleId)
-            ->first()?->google_event_id;
+        return (new EventCalendarSync($this))->getGoogleEventIdForRole($roleId);
     }
 
-    /**
-     * Set Google event ID for a specific role (uses owner's sync record)
-     */
+    /** See App\Services\Events\EventCalendarSync::setGoogleEventIdForRole(). */
     public function setGoogleEventIdForRole($roleId, $googleEventId)
     {
-        $role = $this->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        if (! $role) {
-            return;
-        }
-
-        if ($googleEventId) {
-            CalendarSync::updateOrCreate(
-                ['user_id' => $role->user_id, 'event_id' => $this->id, 'role_id' => $roleId],
-                ['google_event_id' => $googleEventId]
-            );
-        } else {
-            CalendarSync::where('user_id', $role->user_id)
-                ->where('event_id', $this->id)
-                ->where('role_id', $roleId)
-                ->delete();
-        }
+        return (new EventCalendarSync($this))->setGoogleEventIdForRole($roleId, $googleEventId);
     }
 
-    /**
-     * Get Google event ID for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::getGoogleEventIdForSubdomain(). */
     public function getGoogleEventIdForSubdomain($subdomain)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role ? $this->getGoogleEventIdForRole($role->id) : null;
+        return (new EventCalendarSync($this))->getGoogleEventIdForSubdomain($subdomain);
     }
 
-    /**
-     * Set Google event ID for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::setGoogleEventIdForSubdomain(). */
     public function setGoogleEventIdForSubdomain($subdomain, $googleEventId)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        if ($role) {
-            $this->setGoogleEventIdForRole($role->id, $googleEventId);
-        }
+        return (new EventCalendarSync($this))->setGoogleEventIdForSubdomain($subdomain, $googleEventId);
     }
 
-    /**
-     * Sync this event to Google Calendar for all connected users
-     */
+    /** See App\Services\Events\EventCalendarSync::syncToGoogleCalendar(). */
     public function syncToGoogleCalendar($action = 'create')
     {
-        // Owner sync
-        foreach ($this->roles as $role) {
-            if ($role->syncsToGoogle()) {
-                $user = $role->user;
-                if ($user && $user->google_token) {
-                    SyncEventToGoogleCalendar::dispatchSync($this, $role, $action);
-                }
-            }
-        }
-
-        // Member sync (admins/followers with personal calendar sync enabled)
-        foreach ($this->roles as $role) {
-            foreach ($role->getMembersWithCalendarSync() as $member) {
-                if ($member->google_token) {
-                    SyncEventToGoogleCalendar::dispatchSync(
-                        $this, $role, $action, $member, $member->pivot->google_calendar_id
-                    );
-                }
-            }
-        }
+        return (new EventCalendarSync($this))->syncToGoogleCalendar($action);
     }
 
-    /**
-     * Check if this event is synced to Google Calendar for a specific role
-     */
+    /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForRole(). */
     public function isSyncedToGoogleCalendarForRole($roleId)
     {
-        return ! is_null($this->getGoogleEventIdForRole($roleId));
+        return (new EventCalendarSync($this))->isSyncedToGoogleCalendarForRole($roleId);
     }
 
-    /**
-     * Check if this event is synced to Google Calendar for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForSubdomain(). */
     public function isSyncedToGoogleCalendarForSubdomain($subdomain)
     {
-        return ! is_null($this->getGoogleEventIdForSubdomain($subdomain));
+        return (new EventCalendarSync($this))->isSyncedToGoogleCalendarForSubdomain($subdomain);
     }
 
-    /**
-     * Check if this event is synced to Google Calendar for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::canBeSyncedToGoogleCalendarForSubdomain(). */
     public function canBeSyncedToGoogleCalendarForSubdomain($subdomain)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role && $role->hasGoogleCalendarIntegration() && $role->syncsToGoogle();
+        return (new EventCalendarSync($this))->canBeSyncedToGoogleCalendarForSubdomain($subdomain);
     }
 
-    /**
-     * Get Google Calendar sync status for a specific user and role
-     */
+    /** See App\Services\Events\EventCalendarSync::getGoogleCalendarSyncStatus(). */
     public function getGoogleCalendarSyncStatus(User $user, $roleId = null)
     {
-        if (! $user->google_token) {
-            return 'not_connected';
-        }
-
-        if ($roleId && $this->isSyncedToGoogleCalendarForRole($roleId)) {
-            return 'synced';
-        }
-
-        return 'not_synced';
+        return (new EventCalendarSync($this))->getGoogleCalendarSyncStatus($user, $roleId);
     }
 
-    /**
-     * Get Outlook / Microsoft event ID for a specific role (uses owner's sync record)
-     */
+    /** See App\Services\Events\EventCalendarSync::getMicrosoftEventIdForRole(). */
     public function getMicrosoftEventIdForRole($roleId)
     {
-        $role = $this->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        if (! $role) {
-            return null;
-        }
-
-        return MicrosoftCalendarSync::where('user_id', $role->user_id)
-            ->where('event_id', $this->id)
-            ->where('role_id', $roleId)
-            ->first()?->microsoft_event_id;
+        return (new EventCalendarSync($this))->getMicrosoftEventIdForRole($roleId);
     }
 
-    /**
-     * Set Outlook / Microsoft event ID for a specific role (uses owner's sync record)
-     */
+    /** See App\Services\Events\EventCalendarSync::setMicrosoftEventIdForRole(). */
     public function setMicrosoftEventIdForRole($roleId, $microsoftEventId)
     {
-        $role = $this->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        if (! $role) {
-            return;
-        }
-
-        if ($microsoftEventId) {
-            MicrosoftCalendarSync::updateOrCreate(
-                ['user_id' => $role->user_id, 'event_id' => $this->id, 'role_id' => $roleId],
-                ['microsoft_event_id' => $microsoftEventId]
-            );
-        } else {
-            MicrosoftCalendarSync::where('user_id', $role->user_id)
-                ->where('event_id', $this->id)
-                ->where('role_id', $roleId)
-                ->delete();
-        }
+        return (new EventCalendarSync($this))->setMicrosoftEventIdForRole($roleId, $microsoftEventId);
     }
 
-    /**
-     * Get Outlook / Microsoft event ID for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::getMicrosoftEventIdForSubdomain(). */
     public function getMicrosoftEventIdForSubdomain($subdomain)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role ? $this->getMicrosoftEventIdForRole($role->id) : null;
+        return (new EventCalendarSync($this))->getMicrosoftEventIdForSubdomain($subdomain);
     }
 
-    /**
-     * Sync this event to Outlook / Microsoft calendar for the schedule owner
-     */
+    /** See App\Services\Events\EventCalendarSync::syncToMicrosoftCalendar(). */
     public function syncToMicrosoftCalendar($action = 'create')
     {
-        foreach ($this->roles as $role) {
-            if ($role->syncsToMicrosoft()) {
-                $user = $role->user;
-                if ($user && $user->microsoft_token) {
-                    SyncEventToMicrosoftCalendar::dispatchSync($this, $role, $action);
-                }
-            }
-        }
+        return (new EventCalendarSync($this))->syncToMicrosoftCalendar($action);
     }
 
-    /**
-     * Check if this event is synced to Outlook / Microsoft calendar for a specific role
-     */
+    /** See App\Services\Events\EventCalendarSync::isSyncedToMicrosoftCalendarForRole(). */
     public function isSyncedToMicrosoftCalendarForRole($roleId)
     {
-        return ! is_null($this->getMicrosoftEventIdForRole($roleId));
+        return (new EventCalendarSync($this))->isSyncedToMicrosoftCalendarForRole($roleId);
     }
 
-    /**
-     * Check if this event is synced to Outlook / Microsoft calendar for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::isSyncedToMicrosoftCalendarForSubdomain(). */
     public function isSyncedToMicrosoftCalendarForSubdomain($subdomain)
     {
-        return ! is_null($this->getMicrosoftEventIdForSubdomain($subdomain));
+        return (new EventCalendarSync($this))->isSyncedToMicrosoftCalendarForSubdomain($subdomain);
     }
 
-    /**
-     * Check if this event can be synced to Outlook / Microsoft calendar for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::canBeSyncedToMicrosoftCalendarForSubdomain(). */
     public function canBeSyncedToMicrosoftCalendarForSubdomain($subdomain)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role && $role->hasMicrosoftCalendarIntegration() && $role->syncsToMicrosoft();
+        return (new EventCalendarSync($this))->canBeSyncedToMicrosoftCalendarForSubdomain($subdomain);
     }
 
     /** See App\Services\Events\Occurrences::getEndDateTime(). */
@@ -3698,111 +3455,52 @@ class Event extends Model
         return (new EventSchema($this))->getSchemaEndDate($date);
     }
 
-    /**
-     * Get CalDAV event UID for a specific role
-     */
+    /** See App\Services\Events\EventCalendarSync::getCalDAVEventUidForRole(). */
     public function getCalDAVEventUidForRole($roleId)
     {
-        $eventRole = $this->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        return $eventRole ? $eventRole->pivot->caldav_event_uid : null;
+        return (new EventCalendarSync($this))->getCalDAVEventUidForRole($roleId);
     }
 
-    /**
-     * Set CalDAV event UID for a specific role
-     *
-     * @return bool True if the pivot was updated, false if not found
-     */
+    /** See App\Services\Events\EventCalendarSync::setCalDAVEventUidForRole(). */
     public function setCalDAVEventUidForRole($roleId, $uid, $etag = null)
     {
-        $pivotData = ['caldav_event_uid' => $uid];
-        if ($etag !== null) {
-            $pivotData['caldav_event_etag'] = $etag;
-        }
-
-        // Check if the pivot exists before updating
-        $exists = $this->roles()->where('roles.id', $roleId)->exists();
-        if (! $exists) {
-            \Log::warning('Cannot set CalDAV UID: pivot record does not exist', [
-                'event_id' => $this->id,
-                'role_id' => $roleId,
-                'uid' => $uid,
-            ]);
-
-            return false;
-        }
-
-        $this->roles()->updateExistingPivot($roleId, $pivotData);
-
-        return true;
+        return (new EventCalendarSync($this))->setCalDAVEventUidForRole($roleId, $uid, $etag);
     }
 
-    /**
-     * Get CalDAV event UID for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::getCalDAVEventUidForSubdomain(). */
     public function getCalDAVEventUidForSubdomain($subdomain)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role ? $this->getCalDAVEventUidForRole($role->id) : null;
+        return (new EventCalendarSync($this))->getCalDAVEventUidForSubdomain($subdomain);
     }
 
-    /**
-     * Set CalDAV event UID for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::setCalDAVEventUidForSubdomain(). */
     public function setCalDAVEventUidForSubdomain($subdomain, $uid, $etag = null)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        if ($role) {
-            $this->setCalDAVEventUidForRole($role->id, $uid, $etag);
-        }
+        return (new EventCalendarSync($this))->setCalDAVEventUidForSubdomain($subdomain, $uid, $etag);
     }
 
-    /**
-     * Sync this event to CalDAV for all connected roles
-     */
+    /** See App\Services\Events\EventCalendarSync::syncToCalDAV(). */
     public function syncToCalDAV($action = 'create')
     {
-        foreach ($this->roles as $role) {
-            if ($role->syncsToCalDAV()) {
-                SyncEventToCalDAV::dispatchSync($this, $role, $action);
-            }
-        }
+        return (new EventCalendarSync($this))->syncToCalDAV($action);
     }
 
-    /**
-     * Check if this event is synced to CalDAV for a specific role
-     */
+    /** See App\Services\Events\EventCalendarSync::isSyncedToCalDAVForRole(). */
     public function isSyncedToCalDAVForRole($roleId)
     {
-        return ! is_null($this->getCalDAVEventUidForRole($roleId));
+        return (new EventCalendarSync($this))->isSyncedToCalDAVForRole($roleId);
     }
 
-    /**
-     * Check if this event is synced to CalDAV for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::isSyncedToCalDAVForSubdomain(). */
     public function isSyncedToCalDAVForSubdomain($subdomain)
     {
-        return ! is_null($this->getCalDAVEventUidForSubdomain($subdomain));
+        return (new EventCalendarSync($this))->isSyncedToCalDAVForSubdomain($subdomain);
     }
 
-    /**
-     * Check if this event can be synced to CalDAV for the role defined by subdomain
-     */
+    /** See App\Services\Events\EventCalendarSync::canBeSyncedToCalDAVForSubdomain(). */
     public function canBeSyncedToCalDAVForSubdomain($subdomain)
     {
-        $role = $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role && $role->hasCalDAVSettings() && $role->syncsToCalDAV();
+        return (new EventCalendarSync($this))->canBeSyncedToCalDAVForSubdomain($subdomain);
     }
 
     /**
