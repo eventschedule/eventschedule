@@ -4,6 +4,7 @@ namespace App\Actions\Schedules;
 
 use App\Actions\Schedules\UpdateSchedule\ApplyAiImages;
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
+use App\Actions\Schedules\UpdateSchedule\FillSchedule;
 use App\Actions\Schedules\UpdateSchedule\NormaliseEventCategories;
 use App\Actions\Schedules\UpdateSchedule\ProvisionCustomDomain;
 use App\Actions\Schedules\UpdateSchedule\RecordEventCategoryChanges;
@@ -65,6 +66,7 @@ final class UpdateSchedule
         private readonly ApplyAiImages $aiImages,
         private readonly SaveSponsors $sponsors,
         private readonly SaveCalendarSync $calendarSync,
+        private readonly FillSchedule $fill,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -110,30 +112,8 @@ final class UpdateSchedule
         // them there either, because a calendar-sync change saves the model on the way.
         $storedCustomFields = (array) $role->event_custom_fields;
 
-        // Not the columns only the server writes (SERVER_OWNED_FIELDS), and not the type: what kind
-        // of schedule this is was decided when it was made.
-        $role->fill($request->except([...ScheduleSaveGuard::SERVER_OWNED_FIELDS, 'type']));
-        ScheduleFormFields::applyListWording($role, $request);
-
-        // sync_direction is fillable, so undo it when the Google controls were not submitted,
-        // and hold it to what the connection may do when they were.
-        $role->sync_direction = $calendar->googleSubmitted ? $calendar->newSyncDirection : $calendar->oldSyncDirection;
-        if (! $calendar->microsoftSubmitted) {
-            $role->microsoft_sync_direction = $calendar->oldMicrosoftSyncDirection;
-        }
-
-        // The "offer a second language" toggle maps onto the target column: when it is off (or the
-        // submitted target is blank), the target equals the authored language = "no translation".
-        // Skipped in demo mode, where the controls are disabled and frozen to current values above,
-        // and on a save that did not carry the toggle at all: absent is not "off", and reading it
-        // as off discarded the translations the schedule already had.
-        // Fall back to 'en' so a request that also omits language_code can't null this NOT NULL column.
-        if (! $input->demoMode && $input->translationEnabled === false) {
-            $role->translation_language_code = $role->language_code ?: 'en';
-        }
-        if (! $role->translation_language_code) {
-            $role->translation_language_code = $role->language_code ?: 'en';
-        }
+        // The schedule filled from the form (FillSchedule).
+        $this->fill->handle($input, $role, $calendar);
 
         if ($input->youtubeLinksSent) {
             $role->youtube_links = ScheduleFormFields::sanitizeLinksJson($input->youtubeLinks);
