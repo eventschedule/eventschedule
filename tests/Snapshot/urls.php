@@ -130,6 +130,18 @@ return [
         $pages[] = ['unclaimed-schedule-as-owner', '/snapunclaimed/schedule', 'owner'];
         $pages[] = ['talent-schedule-as-stranger', "/{$talent}/schedule", 'follower'];
 
+        // The guest page before S2.5 moves it (docs/REFACTOR_PLAN.md): the trailing slash, the
+        // ticket and RSVP embeds, ?graphic= for a visitor, an unclaimed, an empty and a second
+        // talent schedule, and the event pages a team member and a follower see.
+        $pages[] = ['event-gala-embed-tickets', "/{$talent}/{$f['events']['gala']->slug}?embed=true&tickets=true", 'guest'];
+        $pages[] = ['event-concert-embed-rsvp', "/{$talent}/{$f['events']['concert']->slug}?embed=true&rsvp=true", 'guest'];
+        $pages[] = ['guest-talent-graphic-as-guest', "/{$talent}?graphic=true", 'guest'];
+        $pages[] = ['guest-unclaimed', '/snapunclaimed', 'guest'];
+        $pages[] = ['guest-empty', '/snapempty', 'guest'];
+        $pages[] = ['guest-band', '/snapband', 'guest'];
+        $pages[] = ['event-past-as-follower', "/{$talent}/{$f['events']['past']->slug}", 'follower'];
+        $pages[] = ['guest-venue-embed', "/{$venue}?embed=true", 'guest'];
+
         return $pages;
     },
 
@@ -153,6 +165,12 @@ return [
         foreach (['concert', 'weekly', 'gala', 'secret', 'past'] as $key) {
             $pages[] = ["hosted-event-{$key}", "{$talent}/{$events[$key]->slug}", 'guest'];
         }
+
+        // S2.5's variants on the subdomain host.
+        $pages[] = ['hosted-event-gala-embed-tickets', "{$talent}/{$events['gala']->slug}?embed=true&tickets=true", 'guest'];
+        $pages[] = ['hosted-guest-talent-graphic', "{$talent}/?graphic=true", 'owner'];
+        $pages[] = ['hosted-guest-unclaimed', "http://snapunclaimed.{$base}/", 'guest'];
+        $pages[] = ['hosted-guest-talent-past', "{$talent}/?past=true", 'guest'];
 
         return $pages;
     },
