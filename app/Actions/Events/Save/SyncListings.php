@@ -201,30 +201,7 @@ final class SyncListings
             }
         }
 
-        // sync() below detaches any curator that is visible to the saving user but absent from
-        // curators[], which for a co-owned curator happens on every programmatic save. The rows
-        // it drops are rebuilt by CuratorSourceService further down, so snapshot their
-        // is_accepted first: a false there is a removal the curator made on purpose (Uncurate,
-        // or unticking this box on an earlier save) and re-linking must not undo it.
-        $autoSourcedBefore = $event->exists
-            ? DB::table('event_role')
-                ->where('event_id', $event->id)
-                ->where('is_auto_sourced', true)
-                ->pluck('is_accepted', 'role_id')
-            : collect();
-
-        // is_accepted is not the only thing worth keeping. linkMissing() rebuilds a dropped row
-        // from five columns, so everything else on the pivot is silently reset: the curator's
-        // hand-filed sub-schedule reverts to the source's default, the paid-for translations are
-        // discarded and re-bought, and the CalDAV dedup keys are lost. Snapshot them and put them
-        // back after the relink.
-        $pivotBefore = $event->exists
-            ? DB::table('event_role')
-                ->where('event_id', $event->id)
-                ->where('is_auto_sourced', true)
-                ->get()
-                ->keyBy('role_id')
-            : collect();
+        [$autoSourcedBefore, $pivotBefore, $declinedBefore] = $this->pivotsBefore($event);
 
         $event->roles()->sync($roleIds);
 
@@ -248,7 +225,11 @@ final class SyncListings
         $sellsOrSignsUp = $event->tickets_enabled || $event->rsvp_enabled || filled($event->registration_url);
 
         foreach ($roles as $role) {
-            if (! in_array((int) $role->id, $acceptanceKeptFor, true) && $role->autoAcceptsEventFrom($actingUser, $currentRole)
+            // Only the schedule's own people may take back its no, by saving the event themselves.
+            $keepsItsNo = in_array((int) $role->id, $declinedBefore, true)
+                && ! ($actingUser && $actingUser->isMember($role->subdomain));
+
+            if (! $keepsItsNo && ! in_array((int) $role->id, $acceptanceKeptFor, true) && $role->autoAcceptsEventFrom($actingUser, $currentRole)
                 && ! ($actingUser && $sellsOrSignsUp && (int) $role->id !== (int) $event->creator_role_id
                     && TicketPresets::lockedFor($actingUser, $role))) {
                 $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
@@ -289,6 +270,56 @@ final class SyncListings
         $this->restoreAutoSourcedPivots($event, $pivotBefore);
 
         return $roles;
+    }
+
+    /**
+     * What the event's pivot rows say before sync() rewrites them: the auto-sourced rows'
+     * is_accepted and whole rows (put back after the relink), and the schedules that turned
+     * the event down.
+     *
+     * @return array{0: Collection, 1: Collection, 2: array<int, int>}
+     */
+    private function pivotsBefore(Event $event): array
+    {
+        // sync() in handle() detaches any curator that is visible to the saving user but absent from
+        // curators[], which for a co-owned curator happens on every programmatic save. The rows
+        // it drops are rebuilt by CuratorSourceService further down, so snapshot their
+        // is_accepted first: a false there is a removal the curator made on purpose (Uncurate,
+        // or unticking this box on an earlier save) and re-linking must not undo it.
+        $autoSourcedBefore = $event->exists
+            ? DB::table('event_role')
+                ->where('event_id', $event->id)
+                ->where('is_auto_sourced', true)
+                ->pluck('is_accepted', 'role_id')
+            : collect();
+
+        // is_accepted is not the only thing worth keeping. linkMissing() rebuilds a dropped row
+        // from five columns, so everything else on the pivot is silently reset: the curator's
+        // hand-filed sub-schedule reverts to the source's default, the paid-for translations are
+        // discarded and re-bought, and the CalDAV dedup keys are lost. Snapshot them and put them
+        // back after the relink.
+        $pivotBefore = $event->exists
+            ? DB::table('event_role')
+                ->where('event_id', $event->id)
+                ->where('is_auto_sourced', true)
+                ->get()
+                ->keyBy('role_id')
+            : collect();
+
+        // A schedule that turned the event down (is_accepted = 0; a request still waiting is NULL)
+        // keeps its answer. handle()'s accept loop answers again for every schedule the save is handed,
+        // and the form and an API read-modify-write both hand back the venue the event is still
+        // on: a venue that takes requests without approval was accepted again by a rename.
+        $declinedBefore = $event->exists
+            ? DB::table('event_role')
+                ->where('event_id', $event->id)
+                ->where('is_accepted', false)
+                ->pluck('role_id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+            : [];
+
+        return [$autoSourcedBefore, $pivotBefore, $declinedBefore];
     }
 
     /**
