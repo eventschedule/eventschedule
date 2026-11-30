@@ -2,9 +2,10 @@
 
 namespace App\Actions\Schedules;
 
+use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
+use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
 use App\Http\Requests\RoleUpdateRequest;
-use App\Jobs\RetranslateGlossaryTerms;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
@@ -17,7 +18,6 @@ use App\Services\NotificationEmailService;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
-use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
 use App\Services\VenueMap;
 use App\Utils\AiImageIssuance;
@@ -51,7 +51,11 @@ final class UpdateSchedule
     /** The save being made, for the steps that name the member or ask about demo mode. */
     private UpdateScheduleInput $input;
 
-    public function __construct(private readonly SaveGuestPageSettings $guestPageSettings) {}
+    public function __construct(
+        private readonly SaveGlossary $glossary,
+        private readonly SaveTicketPresets $ticketPresets,
+        private readonly SaveGuestPageSettings $guestPageSettings,
+    ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
     {
@@ -384,28 +388,10 @@ final class UpdateSchedule
 
         $role->save();
 
-        // Details > Translation glossary, a table of its own (roles is at its row limit). Only on a
-        // save whose form drew the list: absent is not empty. After the schedule's own save, so a
-        // save refused above (a taken subdomain) changes no glossary either, and ahead of the
-        // sub-schedule names translated below, which then use it. What a change touches is handed
-        // back to the translator (TranslationGlossary::requeue()), on the queue.
-        // Only the rows the page showed are its to remove (glossary_seen[]), as with ticket presets:
-        // a term added from another tab since stays. A failure here must not stop the rest of
-        // this save, which has already begun (the schedule is saved above).
-        if (! $input->demoMode && $input->glossary !== null) {
-            try {
-                $glossaryChanges = TranslationGlossary::save(
-                    $role,
-                    $input->glossary,
-                    $input->glossarySeen
-                );
-                if ($glossaryChanges) {
-                    RetranslateGlossaryTerms::dispatch($role, $glossaryChanges);
-                }
-            } catch (\Throwable $e) {
-                report($e);
-                $this->notices[] = ['error', __('messages.an_error_occurred')];
-            }
+        // The translation glossary (SaveGlossary). A failure there must not stop the rest of this
+        // save, which has already begun.
+        if (! $this->glossary->handle($input, $role)) {
+            $this->notices[] = ['error', __('messages.an_error_occurred')];
         }
 
         // ResolveCustomDomain keeps a custom host's row for ten minutes, subdomain included, and
@@ -419,28 +405,8 @@ final class UpdateSchedule
             }
         }
 
-        // Tickets > Ticket presets, right after the schedule's own save and before the image
-        // checks below can return early. Only from a page that showed the list, and only by whoever
-        // may change it (the owner, or an editor while the team does not pick from presets); the
-        // switch is the owner's alone and is offered where a schedule can have a team.
-        if ($input->ticketPresets !== null && TicketPresets::mayEdit($input->user, $role)) {
-            TicketPresets::saveFromSchedule(
-                $role,
-                $input->ticketPresets,
-                // What the page showed. None posted (a page opened with no presets, or one from before
-                // the list was sent) removes nothing.
-                $input->ticketPresetsSeen,
-                $input->ticketPresetsDefaultSeen,
-            );
-
-            if ($isOwner && TicketPresets::teamSwitchOffered($role)) {
-                TicketPresets::setTeamUsesPresets($role, $input->ticketPresetsTeam && TicketPresets::for($role)->isNotEmpty());
-            } elseif ($isOwner && ! $input->ticketPresetsTeam && TicketPresets::teamUsesPresets($role)) {
-                // A plan that no longer offers the switch (a hosted downgrade) still lets the owner
-                // turn it off; never on.
-                TicketPresets::setTeamUsesPresets($role, false);
-            }
-        }
+        // The ticket presets (SaveTicketPresets), before the image checks below can return early.
+        $this->ticketPresets->handle($input, $role);
 
         // A new shared notification address gets its confirmation straight after the save that
         // stored it, before the image checks below can return early: an address saved with no
