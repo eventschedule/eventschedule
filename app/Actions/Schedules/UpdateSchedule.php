@@ -15,6 +15,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveCalendarSync;
 use App\Actions\Schedules\UpdateSchedule\SaveCuratorChoices;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomFields;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
+use App\Actions\Schedules\UpdateSchedule\SaveGallery;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveImportLists;
@@ -83,6 +84,7 @@ final class UpdateSchedule
         private readonly VerifyPhone $phone,
         private readonly SaveMailSettings $mailSettings,
         private readonly ForgetRenamedDomain $forgetRenamedDomain,
+        private readonly SaveGallery $gallery,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -208,11 +210,7 @@ final class UpdateSchedule
 
         $this->sponsors->handle($input, $request, $role);
 
-        // The schedule's own gallery (GalleryUtils::sync()): the photos this form uploaded as
-        // drafts are committed in the order it posted, and the ones it no longer lists removed.
-        $gallery = $input->galleryImagesSent
-            ? GalleryUtils::sync($role, null, $input->galleryImages, $input->galleryDraftToken, $input->user, $input->galleryKnownIds)
-            : null;
+        $gallery = $this->gallery->handle($input, $role);
 
         AuditService::log(AuditService::SCHEDULE_UPDATE, $input->user->id, 'Role', $role->id, null, null, $role->name);
 
