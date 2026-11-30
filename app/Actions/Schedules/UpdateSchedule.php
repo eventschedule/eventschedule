@@ -10,6 +10,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
+use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
@@ -23,11 +24,9 @@ use App\Services\NotificationEmailService;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
-use App\Services\TranslationGlossary;
 use App\Services\VenueMap;
 use App\Utils\AiImageIssuance;
 use App\Utils\GalleryUtils;
-use App\Utils\GeminiUtils;
 use App\Utils\SponsorUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\Cache;
@@ -64,6 +63,7 @@ final class UpdateSchedule
         private readonly SaveCustomLabels $customLabels,
         private readonly NormaliseEventCategories $normaliseCategories,
         private readonly RecordEventCategoryChanges $recordCategoryChanges,
+        private readonly SaveSubSchedules $subSchedules,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -372,7 +372,7 @@ final class UpdateSchedule
 
         $this->provisionCustomDomain($role, $oldCustomDomainHost, $oldCustomDomainMode, $oldCustomDomainStatus);
 
-        $this->syncGroups($input, $role);
+        $this->subSchedules->handle($input, $role);
 
         // After the group sync on purpose: a source can be filed under a sub-schedule created
         // in this same save, and role_sources.group_id is ON DELETE SET NULL, so running before
@@ -541,96 +541,6 @@ final class UpdateSchedule
                     Cache::forget("custom_domain:{$newCustomDomainHost}");
                 }
             }
-        }
-    }
-
-    private function syncGroups(UpdateScheduleInput $input, Role $role): void
-    {
-        // Sync groups
-        $existingGroupIds = $role->groups()->pluck('id')->toArray();
-        $submittedGroups = $input->groups;
-        $submittedIds = [];
-
-        // Collect new group names for translation
-        $newGroupNames = [];
-        foreach ($submittedGroups as $key => $groupData) {
-            if (isset($groupData['name']) && $groupData['name'] && ! is_numeric($key) && empty($groupData['name_en'])) {
-                $newGroupNames[] = $groupData['name'];
-            }
-        }
-
-        // Translate new group names if role is not in English
-        $translations = [];
-        if (! empty($newGroupNames) && $role->language_code !== $role->translation_language_code) {
-            try {
-                $translations = GeminiUtils::translateGroupNames($newGroupNames, $role->language_code, $role->translation_language_code, TranslationGlossary::relevant(TranslationGlossary::forRole($role), $newGroupNames));
-            } catch (\Exception $e) {
-                \Log::error('Failed to translate group names: '.$e->getMessage());
-                // Continue without translations if API fails
-            }
-        }
-
-        foreach ($submittedGroups as $key => $groupData) {
-            if (isset($groupData['name']) && $groupData['name']) {
-                if (is_numeric($key) && in_array($key, $existingGroupIds)) {
-                    // Update existing
-                    $updateData = [
-                        'name' => $groupData['name'],
-                        'color' => $groupData['color'] ?? null,
-                    ];
-
-                    // Preserve manually entered English name or add automatic translation
-                    if (isset($groupData['name_en'])) {
-                        $updateData['name_en'] = $groupData['name_en'];
-                    } elseif (isset($translations[$groupData['name']])) {
-                        $updateData['name_en'] = $translations[$groupData['name']];
-                    }
-
-                    // A slug the user typed is honoured but still cleaned - it was stored raw
-                    // before, so a non-Latin one persisted unusable.
-                    $updateData['slug'] = Group::cleanSlug(
-                        $role->id,
-                        $groupData['name'],
-                        $updateData['name_en'] ?? null,
-                        $groupData['slug'] ?? null,
-                        (int) $key
-                    );
-
-                    $role->groups()->where('id', $key)->update($updateData);
-                    $submittedIds[] = $key;
-                } else {
-                    // New group
-                    $createData = [
-                        'name' => $groupData['name'],
-                        'color' => $groupData['color'] ?? null,
-                    ];
-
-                    // Preserve manually entered English name or add automatic translation
-                    if (isset($groupData['name_en'])) {
-                        $createData['name_en'] = $groupData['name_en'];
-                    } elseif (isset($translations[$groupData['name']])) {
-                        $createData['name_en'] = $translations[$groupData['name']];
-                    }
-
-                    $createData['slug'] = Group::cleanSlug(
-                        $role->id,
-                        $groupData['name'],
-                        $createData['name_en'] ?? null,
-                        $groupData['slug'] ?? null
-                    );
-
-                    $newGroup = $role->groups()->create($createData);
-                    $submittedIds[] = $newGroup->id;
-                }
-            }
-        }
-
-        // Delete removed groups, when the list was on the page (it posts groups_submitted beside
-        // itself). Absent is not empty: a save that never showed the list used to delete every
-        // sub-schedule the schedule had.
-        $toDelete = array_diff($existingGroupIds, $submittedIds);
-        if (! empty($toDelete) && $input->groupsSubmitted) {
-            $role->groups()->whereIn('id', $toDelete)->delete();
         }
     }
 
