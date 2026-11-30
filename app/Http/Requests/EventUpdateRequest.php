@@ -112,7 +112,7 @@ class EventUpdateRequest extends FormRequest
     /**
      * An owner-typed slug must not silently collide with one of their own events.
      *
-     * EventRepo::uniqueSlugFor() suffixes a GENERATED slug, but doing that to a typed one would
+     * SaveEvent::uniqueSlugFor() suffixes a GENERATED slug, but doing that to a typed one would
      * hand back an address the owner did not ask for - SocialShortLinkTest records the same
      * position for short links ("a suffixed address is not one an owner would print"). So this
      * rejects instead.

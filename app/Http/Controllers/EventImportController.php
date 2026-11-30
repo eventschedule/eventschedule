@@ -127,7 +127,7 @@ class EventImportController extends Controller
                     'is_member' => $item->pivot && in_array($item->pivot->level, ['owner', 'admin', 'viewer'], true),
                     'is_connected' => $item->pivot === null,
                     // Whether the page may offer "I manage this venue, make me the owner".
-                    // user_id, not isClaimed(), so it matches EventRepo::claimVenueOwnership()'s
+                    // user_id, not isClaimed(), so it matches SaveEvent::claimVenueOwnership()'s
                     // guard exactly - anything laxer offers a checkbox the server would refuse.
                     'is_claimable' => $item->user_id === null,
                 ];

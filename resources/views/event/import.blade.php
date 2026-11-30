@@ -880,7 +880,7 @@
                             {{-- Rendered once for the whole venue section so it covers a brand-new
                                  venue AND an existing venue nobody has claimed yet. canClaimVenue()
                                  is the only place that rule lives on the client; the payload
-                                 re-checks it, and EventRepo::claimVenueOwnership() enforces it. --}}
+                                 re-checks it, and SaveEvent::claimVenueOwnership() enforces it. --}}
                             <div v-if="canClaimVenue(idx)" class="mt-4 flex items-center">
                                 <input :id="'claim_venue_' + idx" type="checkbox"
                                     v-model="eventClaimVenue[idx]"
