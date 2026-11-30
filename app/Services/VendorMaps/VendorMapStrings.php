@@ -43,7 +43,7 @@ class VendorMapStrings
         'couldnt_save', 'settings', 'kind', 'event', 'turn_off', 'turn_off_confirm', 'shoppers_see_map', 'event_over', 'new_event_title', 'new_event_lead',
         'keep_vendors', 'clear_vendors', 'layouts', 'layouts_lead', 'no_layouts', 'save_layout', 'layout_name', 'layout_placeholder',
         'layout_replaces', 'use_layout', 'use_layout_title', 'use_layout_lead', 'use_layout_vendors', 'use_layout_confirm', 'delete_layout',
-        'delete_layout_confirm', 'too_many_layouts', 'layout_saved', 'save', 'remove', 'empty_spots', 'search',
+        'delete_layout_confirm', 'too_many_layouts', 'layout_saved', 'save', 'new_event_lead_unnamed', 'empty_spots', 'search',
         'no_results', 'next_market', 'event_gone', 'choose_event', 'spot_taken', 'zoom_in', 'zoom_out', 'fit', 'you_are_here',
     ];
 

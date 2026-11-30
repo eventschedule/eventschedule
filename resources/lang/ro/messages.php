@@ -8947,6 +8947,7 @@ return [
     'vm_event_over' => ':event s-a încheiat, așa că pagina programului tău nu mai arată harta. Când următorul tău eveniment e în calendar, alege-l aici.',
     'vm_new_event_title' => 'Începi noul eveniment fără vânzători?',
     'vm_new_event_lead' => 'Vânzătorii de pe hartă au venit pentru :event. Scoate-i pentru noul eveniment sau păstrează-i dacă revin toți.',
+    'vm_new_event_lead_unnamed' => 'Vânzătorii de pe hartă au venit pentru un eveniment anterior. Scoate-i pentru noul eveniment sau păstrează-i dacă revin toți.',
     'vm_keep_vendors' => 'Păstrează vânzătorii',
     'vm_clear_vendors' => 'Începe fără vânzători',
     'vm_layouts' => 'Aranjamente salvate',

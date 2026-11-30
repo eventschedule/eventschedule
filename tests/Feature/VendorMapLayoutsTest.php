@@ -13,6 +13,7 @@ use App\Models\VendorMapSpot;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Services\VendorMaps\VendorMapLayouts;
 use App\Services\VendorMaps\VendorMapStructure;
+use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -195,13 +196,99 @@ class VendorMapLayoutsTest extends TestCase
     {
         $this->draw(['1']);
         VendorMapLayouts::save($this->map->fresh(), 'Hall with courtyard');
+        // Events to choose from, each read for its next date: one query for their schedules, not
+        // one each (the QueryGuard fails the request otherwise).
+        foreach (['Spring craft fair' => '2027-02-13', 'Summer craft fair' => '2027-06-12'] as $name => $date) {
+            $this->createEvent($this->venue, ['name' => $name, 'creator_role_id' => $this->venue->id, 'starts_at' => $date.' 09:00:00', 'duration' => 8]);
+        }
 
         $this->actingAs($this->owner)->get(route('role.view_admin', ['subdomain' => $this->venue->subdomain, 'tab' => 'vendor-map']))
             ->assertOk()
             ->assertSee('Hall with courtyard');
     }
 
+    public function test_a_layout_saved_with_its_picture_shown_shows_it_again_and_a_deleted_schedule_takes_the_copies(): void
+    {
+        $this->draw(['1']);
+        $png = $this->png();
+        $this->map->forceFill(['background_path' => VendorMapImages::storePrivate($png, 'png'), 'background_public' => true])->save();
+        $layout = VendorMapLayouts::save($this->map->fresh(), 'Hall only');
+
+        // Another picture, not shown: then the layout brings its own back, shown.
+        $this->map->forceFill(['background_path' => VendorMapImages::storePrivate($png, 'png'), 'background_public' => false])->save();
+        $before = $this->map->fresh()->background_path;
+        VendorMapLayouts::apply($this->map->fresh(), $layout, true);
+
+        $map = $this->map->fresh();
+        $this->assertTrue($map->background_public);
+        Storage::disk($this->disk)->assertExists(ImageUtils::storagePathFor(VendorMapImages::pictureName($map->background_path)));
+        Storage::disk($this->disk)->assertMissing($before);
+
+        // The schedule goes: so do the layout's private copy and the map's.
+        $this->venue->delete();
+        Storage::disk($this->disk)->assertMissing($layout->background_path);
+        Storage::disk($this->disk)->assertMissing($map->background_path);
+    }
+
+    public function test_moving_to_another_event_forgets_the_last_ones_called_off_days_and_the_day_says_who_is_on(): void
+    {
+        $this->draw(['1']);
+        $this->map->forceFill(['cancelled_days' => ['2026-11-28' => 'weather']])->save();
+        $spring = $this->createEvent($this->venue, ['name' => 'Spring craft fair', 'creator_role_id' => $this->venue->id, 'starts_at' => '2027-02-13 09:00:00', 'duration' => 8]);
+
+        $day = route('vendor_map.day', ['subdomain' => $this->venue->subdomain, 'date' => '2026-11-28']);
+        $this->actingAs($this->owner)->getJson($day)->assertOk()->assertJsonPath('hasVendors', false);
+        $this->season($this->spot('1'), ['placeholder_name' => 'Corner Pottery']);
+        $this->actingAs($this->owner)->getJson($day)->assertOk()->assertJsonPath('hasVendors', true);
+
+        // "-" and back to the same event: its called-off day stays; nothing else is touched.
+        $settings = $this->url('vendor_map.settings');
+        $this->actingAs($this->owner)->postJson($settings, ['event_id' => null])->assertOk();
+        $this->actingAs($this->owner)->postJson($settings, ['enabled' => false])->assertOk();
+        $this->assertNull($this->map->fresh()->event_id, 'a save of the switch leaves the event as it is');
+        $this->actingAs($this->owner)->postJson($settings, ['event_id' => UrlUtils::encodeId($this->fair->id)])->assertOk();
+        $this->assertSame(['2026-11-28' => 'weather'], $this->map->fresh()->cancelled_days);
+
+        // "-" and then another event: the last event's day is not the new one's.
+        $this->actingAs($this->owner)->postJson($settings, ['event_id' => null])->assertOk();
+        $this->actingAs($this->owner)->postJson($settings, ['event_id' => UrlUtils::encodeId($spring->id), 'clear_vendors' => false])->assertOk();
+        $this->assertNull($this->map->fresh()->cancelled_days);
+        $this->assertSame(1, VendorMapOccupant::where('vendor_map_id', $this->map->id)->count(), 'kept, as asked');
+    }
+
+    public function test_clearing_the_vendors_keeps_a_photo_another_map_still_shows(): void
+    {
+        $this->draw(['1', '2']);
+        $shared = VendorMapImages::storePrivate('vendor-face', 'jpg');
+        $own = VendorMapImages::storePrivate('other-face', 'jpg');
+        $this->season($this->spot('1'), ['placeholder_name' => 'Corner Pottery', 'photo_path' => $shared]);
+        $this->season($this->spot('2'), ['placeholder_name' => 'Wool and Wax', 'photo_path' => $own]);
+
+        $other = VendorMap::create(['role_id' => $this->createRole($this->createOwner(), 'venue', ['name' => 'Elsewhere Barn'])->id, 'kind' => 'craft_fair']);
+        $spot = VendorMapSpot::create(['vendor_map_id' => $other->id, 'label' => '9', 'x' => 10, 'y' => 10, 'w' => 40, 'h' => 30]);
+        $row = new VendorMapOccupant(['vendor_map_id' => $other->id, 'spot_id' => $spot->id, 'event_date' => '*', 'kind' => 'present', 'placeholder_name' => 'Corner Pottery', 'photo_path' => $shared]);
+        $row->status = 'approved';
+        $row->save();
+
+        VendorMapLayouts::clearVendors($this->map->fresh());
+
+        $this->assertSame(0, VendorMapOccupant::where('vendor_map_id', $this->map->id)->count());
+        Storage::disk($this->disk)->assertExists($shared);
+        Storage::disk($this->disk)->assertMissing($own);
+    }
+
     // ---- helpers ----
+
+    private function png(): string
+    {
+        $image = imagecreatetruecolor(40, 30);
+        imagefill($image, 0, 0, imagecolorallocate($image, 200, 220, 240));
+        ob_start();
+        imagepng($image);
+        imagedestroy($image);
+
+        return (string) ob_get_clean();
+    }
 
     private function url(string $name): string
     {

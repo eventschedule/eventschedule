@@ -104,20 +104,36 @@ class VendorMapController extends Controller
             'clear_vendors' => ['sometimes', 'boolean'],
         ]);
 
-        if (array_key_exists('event_id', $data)) {
-            $eventId = $data['event_id'] ? $this->ownEvent($role, $data['event_id'])->id : null;
-            if ($eventId && (int) $eventId !== (int) $map->event_id && ! empty($data['clear_vendors'])) {
-                VendorMapLayouts::clearVendors($map);
+        // The ownership check outside the lock; everything read for the write, inside it.
+        $sendsEvent = array_key_exists('event_id', $data);
+        $event = $sendsEvent && $data['event_id'] ? $this->ownEvent($role, $data['event_id']) : null;
+
+        DB::transaction(function () use ($map, $data, $sendsEvent, $event) {
+            $map = VendorMap::whereKey($map->id)->lockForUpdate()->first();
+
+            if ($sendsEvent) {
+                $moves = $event && (int) $event->id !== (int) $map->event_id;
+
+                if ($moves && ! empty($data['clear_vendors'])) {
+                    VendorMapLayouts::clearVendors($map);
+                }
+                // A day called off stays only where the new event is on that day: the last
+                // event's would open the shoppers' map on a closed day that is not this one's.
+                if ($moves && $map->cancelled_days) {
+                    $tz = $event->scheduleTimezone();
+                    $kept = array_filter((array) $map->cancelled_days, fn ($date) => $event->matchesDate($date, $tz), ARRAY_FILTER_USE_KEY);
+                    $map->cancelled_days = $kept ?: null;
+                }
+                $map->event_id = $event?->id;
             }
-            $map->event_id = $eventId;
-        }
-        if (isset($data['kind'])) {
-            $map->kind = $data['kind'];
-        }
-        if (isset($data['enabled'])) {
-            $map->enabled = (bool) $data['enabled'];
-        }
-        $map->save();
+            if (isset($data['kind'])) {
+                $map->kind = $data['kind'];
+            }
+            if (isset($data['enabled'])) {
+                $map->enabled = (bool) $data['enabled'];
+            }
+            $map->save();
+        });
 
         return response()->json(['ok' => true, 'props' => VendorMapPresenter::adminProps($role->fresh())]);
     }

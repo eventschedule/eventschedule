@@ -8928,6 +8928,7 @@ return [
     'vm_event_over' => ':event já terminou, então a página da sua agenda não mostra mais o mapa. Quando o seu próximo evento estiver na agenda, escolha-o aqui.',
     'vm_new_event_title' => 'Começar o novo evento sem expositores?',
     'vm_new_event_lead' => 'Os expositores do mapa vieram para :event. Tire-os para o novo evento, ou mantenha-os se todos vão voltar.',
+    'vm_new_event_lead_unnamed' => 'Os expositores do mapa vieram para um evento anterior. Tire-os para o novo evento, ou mantenha-os se todos vão voltar.',
     'vm_keep_vendors' => 'Manter os expositores',
     'vm_clear_vendors' => 'Começar sem expositores',
     'vm_layouts' => 'Layouts salvos',

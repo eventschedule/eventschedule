@@ -8927,6 +8927,7 @@ return [
     'vm_event_over' => ':event ist vorbei, deshalb zeigt die Seite Ihres Zeitplans den Plan nicht mehr. Sobald Ihre nächste Veranstaltung im Kalender steht, wählen Sie sie hier.',
     'vm_new_event_title' => 'Die neue Veranstaltung ohne Händler beginnen?',
     'vm_new_event_lead' => 'Die Händler auf dem Plan kamen für :event. Nehmen Sie sie für die neue Veranstaltung heraus, oder behalten Sie sie, wenn alle wiederkommen.',
+    'vm_new_event_lead_unnamed' => 'Die Händler auf dem Plan kamen für eine frühere Veranstaltung. Nehmen Sie sie für die neue Veranstaltung heraus, oder behalten Sie sie, wenn alle wiederkommen.',
     'vm_keep_vendors' => 'Händler behalten',
     'vm_clear_vendors' => 'Ohne Händler beginnen',
     'vm_layouts' => 'Gespeicherte Aufteilungen',

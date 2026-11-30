@@ -60,15 +60,6 @@
 
         <!-- ============ 2. No spots yet: photos or draw ============ -->
         <section v-else-if="!state.hasSpots || photosAgain" class="vma-card">
-            <div v-if="!state.hasSpots && state.layouts.length" class="vma-layouts is-start">
-                <h3>{{ t.layouts }}</h3>
-                <ul class="vma-layout-list">
-                    <li v-for="l in state.layouts" :key="l.id">
-                        <bdi class="vma-layout-name">{{ l.name }}</bdi>
-                        <button type="button" class="vma-ghost" :disabled="busy" @click="layoutUseAsk = l">{{ t.use_layout }}</button>
-                    </li>
-                </ul>
-            </div>
             <VendorMapPhotos v-if="state.aiAvailable" :t="t" :kicker="(state.scheduleName ? state.scheduleName + ' · ' : '') + (t.tab || '')" :urls="state.urls" :csrf-token="csrfToken" :resume="resume" />
             <div v-else class="vma-noai">
                 <h2>{{ t.photos_title }}</h2>
@@ -77,6 +68,15 @@
                     <a v-if="!state.isPro" :href="state.urls.pricing" class="vma-ghost">{{ t.upgrade_link }}</a>
                     <a :href="state.urls.design" class="vma-primary">{{ t.draw_myself }}</a>
                 </div>
+            </div>
+            <div v-if="!state.hasSpots && state.layouts.length" class="vma-layouts is-after">
+                <h3>{{ t.layouts }}</h3>
+                <ul class="vma-layout-list">
+                    <li v-for="l in state.layouts" :key="l.id">
+                        <bdi :id="'vma-layout-a-' + l.id" class="vma-layout-name">{{ l.name }}</bdi>
+                        <button type="button" class="vma-ghost" :disabled="busy" :aria-describedby="'vma-layout-a-' + l.id" @click="layoutUseAsk = l">{{ t.use_layout }}</button>
+                    </li>
+                </ul>
             </div>
         </section>
 
@@ -89,7 +89,7 @@
             <div v-if="!state.event" class="vma-warn" role="note">
                 <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
                 <span>{{ t.event_gone }}</span>
-                <select class="vma-select" @change="chooseEvent($event.target.value)">
+                <select data-event-pick :key="'gone-' + eventPickKey" class="vma-select" :aria-label="t.choose_event" @change="$event.target.value && pickEvent($event.target.value)">
                     <option value="">{{ t.choose_event }}</option>
                     <option v-for="e in state.events" :key="e.id" :value="e.id">{{ e.name }}</option>
                 </select>
@@ -99,8 +99,8 @@
                 <!-- The map's event is over (a one-day fair, a season that ended): the band is off
                      the schedule's page until the map is for an event that is still to come. -->
                 <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-                <span>{{ t.event_over.replace(':event', state.eventName || '') }}</span>
-                <select v-if="state.events.length" :key="'over-' + eventPickKey" class="vma-select" @change="$event.target.value && pickEvent($event.target.value)">
+                <span><template v-for="(p, i) in around(t.event_over, ':event')" :key="i"><bdi v-if="p.fill">{{ state.eventName }}</bdi><template v-else>{{ p.text }}</template></template></span>
+                <select data-event-pick v-if="state.events.length" :key="'over-' + eventPickKey" class="vma-select" :aria-label="t.choose_event" @change="$event.target.value && pickEvent($event.target.value)">
                     <option value="">{{ t.choose_event }}</option>
                     <option v-for="e in state.events" :key="e.id" :value="e.id">{{ e.name }}</option>
                 </select>
@@ -161,7 +161,7 @@
                     </div>
                     <div class="vma-link-row">
                         <label class="vma-toggle">
-                            <input type="checkbox" :checked="state.enabled" class="sr-only" :disabled="busy" @change="saveSettings({ enabled: !state.enabled })" />
+                            <input type="checkbox" role="switch" :checked="state.enabled" class="sr-only" :disabled="busy" @change="toggleEnabled($event)" />
                             <span class="vma-switch" :class="{ 'is-on': state.enabled }" aria-hidden="true"><i></i></span>
                             <span>{{ t.shoppers_see_map }}</span>
                         </label>
@@ -304,10 +304,10 @@
                 <p class="vma-muted">{{ t.layouts_lead }}</p>
                 <ul v-if="state.layouts.length" class="vma-layout-list">
                     <li v-for="l in state.layouts" :key="l.id">
-                        <bdi class="vma-layout-name">{{ l.name }}</bdi>
+                        <bdi :id="'vma-layout-' + l.id" class="vma-layout-name">{{ l.name }}</bdi>
                         <span class="vma-layout-acts">
-                            <button type="button" class="vma-link" :disabled="busy" @click="layoutDeleteAsk = l">{{ t.remove }}</button>
-                            <button type="button" class="vma-ghost" :disabled="busy" @click="layoutUseAsk = l">{{ t.use_layout }}</button>
+                            <button type="button" class="vma-link" :disabled="busy" :aria-describedby="'vma-layout-' + l.id" @click="layoutDeleteAsk = l">{{ t.remove }}</button>
+                            <button type="button" class="vma-ghost" :disabled="busy" :aria-describedby="'vma-layout-' + l.id" @click="layoutUseAsk = l">{{ t.use_layout }}</button>
                         </span>
                     </li>
                 </ul>
@@ -317,14 +317,14 @@
                         <input ref="layoutNameInput" v-model="layoutName" type="text" maxlength="80" dir="auto" :placeholder="t.layout_placeholder" required />
                     </label>
                     <p v-if="layoutReplaces" class="vma-muted">{{ t.layout_replaces }}</p>
+                    <p v-else-if="layoutsFull" class="vma-muted">{{ fillIn(t.too_many_layouts, ':count', state.maxLayouts) }}</p>
                     <div class="vma-actions is-start">
                         <button type="button" class="vma-ghost" @click="layoutNaming = false">{{ t.cancel }}</button>
-                        <button type="submit" class="vma-primary" :disabled="busy || !layoutName.trim()">{{ t.save }}</button>
+                        <button type="submit" class="vma-primary" :disabled="busy || !layoutName.trim() || (layoutsFull && !layoutReplaces)">{{ t.save }}</button>
                     </div>
                 </form>
                 <div v-else class="vma-actions is-start">
-                    <button v-if="state.layouts.length < state.maxLayouts" type="button" class="vma-ghost" @click="startLayout">{{ t.save_layout }}</button>
-                    <p v-else class="vma-muted">{{ t.too_many_layouts.replace(':count', state.maxLayouts) }}</p>
+                    <button type="button" class="vma-ghost" @click="startLayout">{{ t.save_layout }}</button>
                 </div>
             </section>
 
@@ -337,8 +337,9 @@
                         </select>
                     </label>
                     <label class="vma-field"><span>{{ t.event }}</span>
-                        <select :key="'settings-' + eventPickKey" :value="state.event || ''" @change="pickEvent($event.target.value || null)">
+                        <select data-event-pick :key="'settings-' + eventPickKey" :value="state.event || ''" @change="pickEvent($event.target.value || null)">
                             <option value="">-</option>
+                            <option v-if="state.event && !state.events.some((e) => e.id === state.event)" :value="state.event">{{ state.eventName }}</option>
                             <option v-for="e in state.events" :key="e.id" :value="e.id">{{ e.name }}</option>
                         </select>
                     </label>
@@ -365,22 +366,23 @@
         </div>
 
         <!-- Another event: start it with no vendors, or keep them. -->
-        <div v-if="eventAsk" class="vma-dialog" role="dialog" aria-modal="true" :aria-label="t.new_event_title" @keydown.esc="closeEventAsk">
+        <div v-if="eventAsk" v-dialog="closeEventAsk" class="vma-dialog" role="dialog" aria-modal="true" aria-labelledby="vma-event-ask-title">
             <div class="vma-dialog-card">
-                <h2>{{ t.new_event_title }}</h2>
-                <p class="vma-muted">{{ t.new_event_lead.replace(':event', state.eventName || '') }}</p>
+                <h2 id="vma-event-ask-title">{{ t.new_event_title }}</h2>
+                <p v-if="eventAsk.fromName" class="vma-muted"><template v-for="(p, i) in around(t.new_event_lead, ':event')" :key="i"><bdi v-if="p.fill">{{ eventAsk.fromName }}</bdi><template v-else>{{ p.text }}</template></template></p>
+                <p v-else class="vma-muted">{{ t.new_event_lead_unnamed }}</p>
                 <div class="vma-actions">
                     <button type="button" class="vma-ghost" :disabled="busy" @click="moveToEvent(false)">{{ t.keep_vendors }}</button>
-                    <button type="button" class="vma-primary" :disabled="busy" @click="moveToEvent(true)">{{ t.clear_vendors }}</button>
+                    <button type="button" class="vma-danger is-solid" :disabled="busy" @click="moveToEvent(true)">{{ t.clear_vendors }}</button>
                 </div>
                 <button type="button" class="vma-link" @click="closeEventAsk">{{ t.cancel }}</button>
             </div>
         </div>
 
         <!-- Use a saved layout. -->
-        <div v-if="layoutUseAsk" class="vma-dialog" role="dialog" aria-modal="true" :aria-label="t.use_layout_title.replace(':name', layoutUseAsk.name)" @keydown.esc="layoutUseAsk = null">
+        <div v-if="layoutUseAsk" v-dialog="() => (layoutUseAsk = null)" class="vma-dialog" role="dialog" aria-modal="true" aria-labelledby="vma-use-title">
             <div class="vma-dialog-card">
-                <h2>{{ t.use_layout_title.replace(':name', layoutUseAsk.name) }}</h2>
+                <h2 id="vma-use-title"><template v-for="(p, i) in around(t.use_layout_title, ':name')" :key="i"><bdi v-if="p.fill">{{ layoutUseAsk.name }}</bdi><template v-else>{{ p.text }}</template></template></h2>
                 <p class="vma-muted">{{ t.use_layout_lead }}</p>
                 <p v-if="state.hasVendors" class="vma-warn" role="note">
                     <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
@@ -388,16 +390,16 @@
                 </p>
                 <div class="vma-actions">
                     <button type="button" class="vma-ghost" @click="layoutUseAsk = null">{{ t.cancel }}</button>
-                    <button type="button" class="vma-primary" :disabled="busy" @click="useLayout">{{ t.use_layout_confirm }}</button>
+                    <button type="button" :class="state.hasVendors ? 'vma-danger is-solid' : 'vma-primary'" :disabled="busy || leaving" @click="useLayout">{{ t.use_layout_confirm }}</button>
                 </div>
             </div>
         </div>
 
         <!-- Delete a saved layout. -->
-        <div v-if="layoutDeleteAsk" class="vma-dialog" role="dialog" aria-modal="true" :aria-label="t.delete_layout" @keydown.esc="layoutDeleteAsk = null">
+        <div v-if="layoutDeleteAsk" v-dialog="() => (layoutDeleteAsk = null)" class="vma-dialog" role="dialog" aria-modal="true" aria-labelledby="vma-delete-title">
             <div class="vma-dialog-card">
-                <h2>{{ t.delete_layout }}</h2>
-                <p class="vma-muted">{{ t.delete_layout_confirm.replace(':name', layoutDeleteAsk.name) }}</p>
+                <h2 id="vma-delete-title">{{ t.delete_layout }}</h2>
+                <p class="vma-muted"><template v-for="(p, i) in around(t.delete_layout_confirm, ':name')" :key="i"><bdi v-if="p.fill">{{ layoutDeleteAsk.name }}</bdi><template v-else>{{ p.text }}</template></template></p>
                 <div class="vma-actions">
                     <button type="button" class="vma-ghost" @click="layoutDeleteAsk = null">{{ t.cancel }}</button>
                     <button type="button" class="vma-danger is-solid" :disabled="busy" @click="deleteLayout">{{ t.delete_layout }}</button>
@@ -425,7 +427,7 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h, onMounted, reactive, ref, watch } from 'vue';
+import { computed, defineComponent, h, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import MapCanvas from './MapCanvas.vue';
 import VendorMapPhotos from './VendorMapPhotos.vue';
 
@@ -461,6 +463,38 @@ const vFlat = {
         if (el._fp) el._fp.destroy();
     },
 };
+/**
+ * A dialog takes focus when it opens, hears Esc wherever focus is, and gives focus back to what
+ * had it when it closes. The value is what closing does.
+ */
+const vDialog = {
+    mounted(el, binding) {
+        el._back = document.activeElement;
+        el._esc = (e) => { if (e.key === 'Escape') binding.value(); };
+        document.addEventListener('keydown', el._esc);
+        setTimeout(() => el.querySelector('button')?.focus(), 0);
+    },
+    updated(el, binding) {
+        document.removeEventListener('keydown', el._esc);
+        el._esc = (e) => { if (e.key === 'Escape') binding.value(); };
+        document.addEventListener('keydown', el._esc);
+    },
+    unmounted(el) {
+        document.removeEventListener('keydown', el._esc);
+        if (el._back && document.contains(el._back)) el._back.focus();
+    },
+};
+
+/** A sentence split around its placeholder, so the name in it is printed as text in its own <bdi>. */
+function around(sentence, key) {
+    const at = (sentence || '').indexOf(key);
+    if (at < 0) return [{ text: sentence || '' }];
+    return [{ text: sentence.slice(0, at) }, { fill: true }, { text: sentence.slice(at + key.length) }];
+}
+
+/** replace() with a function: a $ in the value is not a replacement pattern. */
+const fillIn = (sentence, key, value) => (sentence || '').replace(key, () => String(value));
+
 const dateOpts = { dateFormat: 'Y-m-d', altInput: true, altFormat: 'M j, Y' };
 const timeOpts = { enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true };
 const structure = reactive(props.structure || { width: 1000, height: 700, areas: [], spots: [], landmarks: [], here: null });
@@ -536,9 +570,13 @@ async function createMap() {
 
 // ---- requests ----
 
+// The field names the last refused request named (a 422's errors), for a caller that answers one.
+const lastErrors = ref({});
+
 async function post(url, body, { method = 'POST' } = {}) {
     busy.value = true;
     error.value = '';
+    lastErrors.value = {};
     try {
         const res = await fetch(url, {
             method,
@@ -547,6 +585,7 @@ async function post(url, body, { method = 'POST' } = {}) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+            lastErrors.value = data.errors || {};
             const msg = Object.values(data.errors || {})[0]?.[0] || data.message || t.couldnt_save;
             error.value = msg;
             showToast(msg);
@@ -563,6 +602,7 @@ async function post(url, body, { method = 'POST' } = {}) {
 
 function applyDay(data) {
     if (!data || !data.spots) return;
+    if (typeof data.hasVendors === 'boolean') state.hasVendors = data.hasVendors;
     Object.assign(day, {
         date: data.date, dates: data.dates, open: data.open, cancelled: data.cancelled,
         spots: data.spots, pending: data.pending, counts: data.counts,
@@ -688,12 +728,17 @@ async function saveSettings(body) {
     const data = await post(state.urls.settings, body);
     if (data?.props) {
         Object.assign(state, data.props);
-        if (state.date) loadDay(state.date);
+        // Another event is another set of days; the switch and the kind leave the day as it is.
+        if ('event_id' in body && state.date) loadDay(state.date);
     }
+    return data;
 }
 
-function chooseEvent(id) {
-    if (id) saveSettings({ event_id: id });
+/** The switch shows what was saved: on a failed save the box goes back to the state. */
+async function toggleEnabled(e) {
+    e.target.checked = state.enabled;
+    await saveSettings({ enabled: !state.enabled });
+    e.target.checked = state.enabled;
 }
 
 // ---- another event, saved layouts ----
@@ -701,21 +746,32 @@ function chooseEvent(id) {
 const eventAsk = ref(null);
 // Bumped to redraw an event select the owner backed out of, so it shows the event again.
 const eventPickKey = ref(0);
+// The event the map was for before "-" cleared it: choosing it again is not a new event.
+const lastEvent = ref(state.event ? { id: state.event, name: state.eventName } : null);
 
 /** Moving the map to another event asks first when vendors are on it: they came for the last one. */
-function pickEvent(id) {
+async function pickEvent(id) {
     if (id === state.event) return;
-    // "-": the map is for no event for now; nothing to ask.
-    if (!id || !state.hasVendors) {
-        saveSettings({ event_id: id || null });
+    const back = !state.event && lastEvent.value && lastEvent.value.id === id;
+    // "-": the map is for no event for now; nothing to ask, and nothing is taken off.
+    if (!id || !state.hasVendors || back) {
+        if (state.event) lastEvent.value = { id: state.event, name: state.eventName };
+        await saveSettings({ event_id: id || null });
+        eventPickKey.value++;
         return;
     }
-    eventAsk.value = { id };
+    eventAsk.value = { id, fromName: state.eventName || (lastEvent.value && lastEvent.value.name) || '' };
+}
+
+/** The selects are drawn again (eventPickKey), so focus goes to the new one, not the old. */
+function refocusEventPick() {
+    nextTick(() => document.querySelector('#vendor-map-admin select[data-event-pick]')?.focus());
 }
 
 function closeEventAsk() {
     eventAsk.value = null;
     eventPickKey.value++;
+    refocusEventPick();
 }
 
 async function moveToEvent(clear) {
@@ -724,6 +780,7 @@ async function moveToEvent(clear) {
     if (!id) return;
     await saveSettings({ event_id: id, clear_vendors: clear });
     eventPickKey.value++;
+    refocusEventPick();
 }
 
 const layoutNaming = ref(false);
@@ -731,6 +788,9 @@ const layoutName = ref('');
 const layoutNameInput = ref(null);
 const layoutUseAsk = ref(null);
 const layoutDeleteAsk = ref(null);
+// Set once a layout is used and the page is being read again: no second press meanwhile.
+const leaving = ref(false);
+const layoutsFull = computed(() => state.layouts.length >= state.maxLayouts);
 const layoutReplaces = computed(() => {
     const name = layoutName.value.trim().toLowerCase();
     return name !== '' && state.layouts.some((l) => l.name.toLowerCase() === name);
@@ -756,10 +816,17 @@ async function useLayout() {
     const l = layoutUseAsk.value;
     const data = await post(state.urls.layoutUse.replace('__ID__', l.id), { clear_vendors: state.hasVendors });
     if (data?.ok) {
+        leaving.value = true;
         window.location.reload();
         return;
     }
-    layoutUseAsk.value = null;
+    // Refused because vendors arrived since the page last looked: the dialog stays, now saying
+    // they come off, and the next press says the owner was told. Any other refusal closes it.
+    if (lastErrors.value.clear_vendors) {
+        state.hasVendors = true;
+    } else {
+        layoutUseAsk.value = null;
+    }
 }
 
 async function deleteLayout() {
@@ -1032,7 +1099,8 @@ const ClaimCard = defineComponent({
 .vma-num { min-width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.55rem; background: rgb(var(--ap-bg)); font-weight: 700; font-size: 0.85rem; color: rgb(var(--ap-ink)); }
 .vma-list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--ap-ink)); }
 .vma-dayform { display: flex; flex-direction: column; gap: 0.6rem; }
-.vma-layouts h3 { font-weight: 600; color: rgb(var(--ap-ink)); margin-bottom: 0.25rem; }
+.vma-layouts h3 { font-size: 1.05rem; font-weight: 700; color: rgb(var(--ap-ink)); margin-bottom: 0.25rem; }
+.vma-select { max-width: 100%; }
 .vma-layouts > .vma-muted { margin-bottom: 0.85rem; }
 .vma-layout-list { display: flex; flex-direction: column; margin-bottom: 0.85rem; }
 .vma-layout-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--ap-hairline, rgb(var(--ap-border))); }
@@ -1040,7 +1108,7 @@ const ClaimCard = defineComponent({
 .vma-layout-name { font-weight: 500; color: rgb(var(--ap-ink)); min-width: 0; overflow-wrap: anywhere; }
 .vma-layout-acts { display: inline-flex; align-items: center; gap: 0.85rem; flex-shrink: 0; }
 .vma-layout-acts .vma-link { align-self: center; }
-.vma-layouts.is-start { margin-bottom: 1.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--ap-hairline, rgb(var(--ap-border))); }
+.vma-layouts.is-after { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--ap-hairline, rgb(var(--ap-border))); }
 .vma-layout-form { display: flex; flex-direction: column; gap: 0.6rem; max-width: 28rem; }
 .vma-settings summary { cursor: pointer; font-weight: 600; color: rgb(var(--ap-ink)); }
 .vma-settings[open] summary { margin-bottom: 0.85rem; }

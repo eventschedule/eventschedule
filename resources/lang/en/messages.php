@@ -9000,6 +9000,7 @@ return [
     'vm_event_over' => ':event is over, so your schedule\'s page no longer shows the map. When your next event is on the calendar, choose it here.',
     'vm_new_event_title' => 'Start the new event with no vendors?',
     'vm_new_event_lead' => 'The vendors on the map now came for :event. Take them off for the new event, or keep them if they are all coming again.',
+    'vm_new_event_lead_unnamed' => 'The vendors on the map now came for an earlier event. Take them off for the new event, or keep them if they are all coming again.',
     'vm_keep_vendors' => 'Keep the vendors',
     'vm_clear_vendors' => 'Start with no vendors',
     'vm_layouts' => 'Saved layouts',

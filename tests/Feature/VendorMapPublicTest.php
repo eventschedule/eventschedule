@@ -335,6 +335,10 @@ class VendorMapPublicTest extends TestCase
         // The next fair is set: the band is back.
         $fair->forceFill(['starts_at' => '2026-06-27 09:00:00'])->save();
         $this->assertStringContainsString('gk-vm-band', $this->get('/'.$this->market->subdomain)->getContent());
+
+        // Called off: nothing to go to either.
+        $fair->forceFill(['is_cancelled' => true])->save();
+        $this->assertStringNotContainsString('gk-vm-band', $this->get('/'.$this->market->subdomain)->getContent());
     }
 
     public function test_no_band_for_a_map_with_no_spots_or_switched_off(): void

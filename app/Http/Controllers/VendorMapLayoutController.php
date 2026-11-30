@@ -9,7 +9,6 @@ use App\Services\VendorMaps\VendorMapLayouts;
 use App\Services\VendorMaps\VendorMapPresenter;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Saved layouts of a vendor map (VendorMapLayouts), from the Vendor map tab: keep the drawing
@@ -37,11 +36,9 @@ class VendorMapLayoutController extends Controller
         [$role, $map] = $this->mapFor($subdomain);
         $row = $this->layoutFor($map, $layout);
 
-        if (VendorMapLayouts::hasVendors($map) && ! $request->boolean('clear_vendors')) {
-            throw ValidationException::withMessages(['clear_vendors' => __('messages.vm_use_layout_vendors')]);
-        }
-
-        VendorMapLayouts::apply($map, $row);
+        // Refused with clear_vendors when vendors are on the map and the request does not say the
+        // owner was told; asked under the map's lock (VendorMapLayouts::apply()).
+        VendorMapLayouts::apply($map, $row, $request->boolean('clear_vendors'));
 
         return response()->json(['ok' => true, 'props' => VendorMapPresenter::adminProps($role->fresh())]);
     }

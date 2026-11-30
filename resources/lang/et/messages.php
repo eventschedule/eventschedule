@@ -8928,6 +8928,7 @@ return [
     'vm_event_over' => ':event on läbi, seega teie ajakava leht kaarti enam ei näita. Kui teie järgmine sündmus on kalendris, valige see siin.',
     'vm_new_event_title' => 'Kas alustada uut sündmust ilma müüjateta?',
     'vm_new_event_lead' => 'Kaardil olevad müüjad tulid sündmusele :event. Eemaldage nad uue sündmuse jaoks või jätke alles, kui kõik tulevad uuesti.',
+    'vm_new_event_lead_unnamed' => 'Kaardil olevad müüjad tulid varasemale sündmusele. Eemaldage nad uue sündmuse jaoks või jätke alles, kui kõik tulevad uuesti.',
     'vm_keep_vendors' => 'Jäta müüjad alles',
     'vm_clear_vendors' => 'Alusta ilma müüjateta',
     'vm_layouts' => 'Salvestatud paigutused',

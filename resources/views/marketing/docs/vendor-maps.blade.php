@@ -338,7 +338,7 @@
         <div class="doc-fields">
             <div class="doc-field">
                 <h4>Free <x-doc-badge plan="free" /></h4>
-                <p>Drawing the map, adding vendors by hand, moves, Not coming, cancelling a day, the shoppers' map page, the entrance sign and its QR code, the map on your website, and who is at the market this week on your schedule and event pages.</p>
+                <p>Drawing the map, saved layouts, adding vendors by hand, moves, Not coming, cancelling a day, the shoppers' map page, the entrance sign and its QR code, the map on your website, and who is at the market this week on your schedule and event pages.</p>
             </div>
             <div class="doc-field">
                 <h4>Pro <x-doc-badge plan="pro" /></h4>

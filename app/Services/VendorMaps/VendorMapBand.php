@@ -27,7 +27,7 @@ class VendorMapBand
     /**
      * The schedule's own guest page: its map, if it has one that is on, has spots and has a
      * market day still to come. Between seasons (a one-day fair that is over, a series that
-     * ended) the band offers nothing to go to, so it waits until the map's event has a date
+     * ended, an event called off) the band offers nothing to go to, so it waits until the map's event has a date
      * again; the map's own address still answers, for a sign or a link already shared.
      */
     public static function forSchedule(Role $role): ?array
@@ -39,6 +39,10 @@ class VendorMapBand
         }
 
         $map->setRelation('role', $role);
+
+        if ($map->event?->is_cancelled) {
+            return null;
+        }
 
         $band = self::build($role, $map, null);
 

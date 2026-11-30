@@ -79,25 +79,57 @@ class VendorMapLayouts
 
     /**
      * Redraw the map as $layout. Every vendor on the map comes off it first (see the class),
-     * so nothing stops the old stalls from going.
+     * so nothing stops the old stalls from going. $told: the owner was shown that they would;
+     * asked under the map's lock, so a claim that arrived after the tab last looked is not
+     * deleted unannounced.
+     *
+     * @throws ValidationException
      */
-    public static function apply(VendorMap $map, VendorMapLayout $layout): void
+    public static function apply(VendorMap $map, VendorMapLayout $layout, bool $told): void
     {
-        DB::transaction(function () use ($map, $layout) {
-            $locked = VendorMap::whereKey($map->id)->lockForUpdate()->first();
+        $made = null;
 
-            self::clearVendors($locked);
+        try {
+            DB::transaction(function () use ($map, $layout, $told, &$made) {
+                // First of this transaction's after-commit work: once committed, the picture made
+                // here is the map's, and a failure in a later callback must not delete it.
+                DB::afterCommit(function () use (&$made) {
+                    $made = null;
+                });
 
-            // Nothing points at a spot, an area or a landmark once the vendors are gone, retired
-            // spots included, so the old drawing goes whole and the layout is drawn fresh.
-            VendorMapSpot::where('vendor_map_id', $locked->id)->delete();
-            VendorMapArea::where('vendor_map_id', $locked->id)->delete();
-            VendorMapLandmark::where('vendor_map_id', $locked->id)->delete();
+                $locked = VendorMap::whereKey($map->id)->lockForUpdate()->first();
 
-            VendorMapStructure::save($locked, self::payload((array) $layout->structure, (int) $locked->revision));
-        });
+                // A locking read: a vendor's request cannot slip in between this and the delete.
+                if (! $told && VendorMapOccupant::where('vendor_map_id', $locked->id)->whereIn('status', ['approved', 'pending'])->lockForUpdate()->exists()) {
+                    throw ValidationException::withMessages(['clear_vendors' => __('messages.vm_use_layout_vendors')]);
+                }
 
-        self::usePicture($map->fresh(), $layout);
+                // Read again under the lock: saved again or removed since the page asked.
+                $layout = VendorMapLayout::where('vendor_map_id', $locked->id)->lockForUpdate()->findOrFail($layout->id);
+
+                self::clearVendors($locked);
+
+                // Nothing points at a spot, an area or a landmark once the vendors are gone,
+                // retired spots included, so the old drawing goes whole and the layout is drawn
+                // fresh.
+                VendorMapSpot::where('vendor_map_id', $locked->id)->delete();
+                VendorMapArea::where('vendor_map_id', $locked->id)->delete();
+                VendorMapLandmark::where('vendor_map_id', $locked->id)->delete();
+
+                VendorMapStructure::save($locked, self::payload((array) $layout->structure, (int) $locked->revision));
+
+                self::usePicture($locked->fresh(), $layout, $made);
+            });
+        } catch (\Throwable $e) {
+            // A picture made for a change that did not happen: its public copy would never be
+            // found to take down again.
+            if ($made) {
+                VendorMapImages::deletePublic(VendorMapImages::pictureName($made));
+                VendorMapImages::deletePrivate($made);
+            }
+
+            throw $e;
+        }
 
         VendorMapPng::refreshShareImage($map->fresh());
     }
@@ -111,13 +143,39 @@ class VendorMapLayouts
     }
 
     /**
-     * Every vendor row of the map (approved, waiting, not coming, declined), one model at a time
-     * so each row's photos go with it (VendorMapOccupant::booted).
+     * Every vendor row of the map (approved, waiting, not coming, declined) in one statement, and
+     * their photos once that is committed, unless a row elsewhere still shows one (a vendor's
+     * photo on another market's map). A season of 300 vendors was 900 queries under the map's
+     * lock one model at a time.
      */
     public static function clearVendors(VendorMap $map): void
     {
-        VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->chunkById(200, fn ($rows) => $rows->each->delete());
+        // Locked, so the delete below removes exactly these rows (and their photos are known).
+        $rows = VendorMapOccupant::where('vendor_map_id', $map->id)->lockForUpdate()->get(['id', 'photo_path', 'photo_thumb_path']);
+
+        if ($rows->isEmpty()) {
+            return;
+        }
+
+        VendorMapOccupant::where('vendor_map_id', $map->id)->delete();
+
+        $private = $rows->pluck('photo_path')->filter()->unique()->values()->all();
+        $public = $rows->pluck('photo_thumb_path')->filter()->unique()->values()->all();
+
+        DB::afterCommit(function () use ($private, $public) {
+            if ($private !== []) {
+                $kept = VendorMapOccupant::whereIn('photo_path', $private)->pluck('photo_path')->all();
+                foreach (array_diff($private, $kept) as $path) {
+                    VendorMapImages::deletePrivate($path);
+                }
+            }
+            if ($public !== []) {
+                $kept = VendorMapOccupant::whereIn('photo_thumb_path', $public)->pluck('photo_thumb_path')->all();
+                foreach (array_diff($public, $kept) as $path) {
+                    VendorMapImages::deletePublic($path);
+                }
+            }
+        });
     }
 
     /** The drawing as it is now: no ids (a layout is drawn as new spots), no names. */
@@ -162,23 +220,27 @@ class VendorMapLayouts
 
     /**
      * The layout's tracing picture becomes the map's, as a copy of its own (the layout keeps
-     * its file); shown to shoppers only where the layout was when it was saved.
+     * its file); shown to shoppers only where the layout was when it was saved. Inside apply()'s
+     * transaction: the old picture's files go once it is committed. $made is the new private
+     * path from the moment it exists, so apply() can take it away again if anything after fails.
      */
-    private static function usePicture(VendorMap $map, VendorMapLayout $layout): void
+    private static function usePicture(VendorMap $map, VendorMapLayout $layout, ?string &$made): void
     {
         $bytes = $layout->background_path ? VendorMapImages::readPrivate($layout->background_path) : null;
         $new = $bytes !== null
             ? VendorMapImages::storePrivate($bytes, pathinfo((string) $layout->background_path, PATHINFO_EXTENSION))
             : null;
+        $made = $new;
 
         $old = $map->background_path;
-        if ($old) {
-            VendorMapImages::deletePublic(VendorMapImages::pictureName($old));
-        }
-
         $public = $new !== null && $layout->background_public && VendorMapImages::publishPicture($new) !== null;
         $map->forceFill(['background_path' => $new, 'background_public' => $public])->save();
 
-        VendorMapImages::deletePrivate($old);
+        if ($old) {
+            DB::afterCommit(function () use ($old) {
+                VendorMapImages::deletePublic(VendorMapImages::pictureName($old));
+                VendorMapImages::deletePrivate($old);
+            });
+        }
     }
 }

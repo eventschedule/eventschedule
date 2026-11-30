@@ -104,7 +104,9 @@ class VendorMapPresenter
             'draft' => $draft,
             'categories' => VendorMapKinds::categoryLabels($map->kind),
             'strings' => VendorMapKinds::stringsFor($map->kind),
-            'background' => $map->background_path ? route('vendor_map.private_image', ['subdomain' => $sub, 'kind' => 'background', 'id' => UrlUtils::encodeId($map->id)], false) : null,
+            // ?v= names the picture: the address is per map and the browser keeps it an hour, so
+            // a map switched to another layout showed the last layout's picture to trace over.
+            'background' => $map->background_path ? route('vendor_map.private_image', ['subdomain' => $sub, 'kind' => 'background', 'id' => UrlUtils::encodeId($map->id), 'v' => substr(sha1($map->background_path), 0, 10)], false) : null,
             'backgroundPublic' => (bool) $map->background_public,
             'rtl' => $role->isRtl(),
             'urls' => [
@@ -140,6 +142,9 @@ class VendorMapPresenter
         return [
             'date' => $date,
             'open' => $open,
+            // The tab asks before a layout or another event takes vendors off; a day read after
+            // an approval or a vendor added by hand is how it learns there are some now.
+            'hasVendors' => VendorMapLayouts::hasVendors($map),
             'cancelled' => $map->cancelled_days[$date] ?? null,
             'dates' => self::dates($map, $date),
             'spots' => $spots,

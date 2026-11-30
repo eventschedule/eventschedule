@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\VendorMaps\VendorMapImages;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Who is on a spot: for the whole season (event_date '*') or one date. `kind` absent means the
@@ -35,15 +36,19 @@ class VendorMapOccupant extends Model
     protected static function booted(): void
     {
         static::deleted(function (VendorMapOccupant $row) {
-            foreach (['photo_path', 'photo_thumb_path'] as $column) {
-                $path = $row->getAttribute($column);
-                if (! $path || static::where($column, $path)->exists()) {
-                    continue;
+            // After the commit (at once when no transaction is open): a delete that is rolled
+            // back must not leave its row pointing at a photo that is gone.
+            DB::afterCommit(function () use ($row) {
+                foreach (['photo_path', 'photo_thumb_path'] as $column) {
+                    $path = $row->getAttribute($column);
+                    if (! $path || static::where($column, $path)->exists()) {
+                        continue;
+                    }
+                    $column === 'photo_path'
+                        ? VendorMapImages::deletePrivate($path)
+                        : VendorMapImages::deletePublic($path);
                 }
-                $column === 'photo_path'
-                    ? VendorMapImages::deletePrivate($path)
-                    : VendorMapImages::deletePublic($path);
-            }
+            });
         });
     }
 

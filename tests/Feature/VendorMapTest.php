@@ -391,6 +391,11 @@ class VendorMapTest extends TestCase
 
         $this->actingAs($this->createOwner())->postJson($url, ['enabled' => false])->assertForbidden();
         $this->assertTrue((bool) $this->map->fresh()->enabled);
+
+        // The switch is on the tab, worded for shoppers.
+        VendorMapStructure::save($this->map->fresh(), $this->payload(['1']));
+        $this->actingAs($this->owner)->get(route('role.view_admin', ['subdomain' => $this->market->subdomain, 'tab' => 'vendor-map']))
+            ->assertOk()->assertSee(__('messages.vm_shoppers_see_map'));
     }
 
     public function test_the_tab_renders_for_an_editor_and_not_for_a_stranger(): void
