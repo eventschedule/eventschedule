@@ -97,11 +97,10 @@ class RoleObserver
         } elseif ($model->exists && $model->type === 'venue' && ! $model->isDirty('name') && $model->isDirty(['address1', 'city'])
             && self::columnsLoaded($model, ['type', 'name', 'name_en', 'address1', 'address1_en', 'city'])
             && ! (clone $model)->setRawAttributes($model->getRawOriginal())->hasOwnName()) {
-            // A venue that is only an address keeps saying its address when the address is
-            // corrected, or it would be named after a street it is no longer on.
-            if (trim((string) $model->name_en) !== '' && trim((string) $model->name_en) === trim((string) $model->getOriginal('address1_en'))) {
-                $model->name_en = null;
-            }
+            // A venue that is only an address keeps saying its address when the address is corrected.
+            // Its name_en translates the OLD address (and is taken as the name by fillNameFromAddress()),
+            // so it goes, and is made again from address1_en when that is not stale.
+            $model->name_en = null;
             $model->name = null;
             $model->fillNameFromAddress();
         }
