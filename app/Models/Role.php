@@ -3370,7 +3370,6 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleSchema($this))->schemaCanonicalUrl();
     }
 
-    /** "{canonical}#schedule", or null when the schedule has no canonical to hang it on. */
     /** See App\View\Schedules\ScheduleSchema::schemaNode(). */
     public function schemaNode(string $lang, bool $isUnverified, Collection $upcoming): array
     {
@@ -3395,8 +3394,6 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleSchema($this))->schemaPlace($lang);
     }
 
-    /** GeoCoordinates from geo_lat and geo_lon, when both are real coordinates. */
-    /** @return array<int, string> the social links' URLs */
     /** See App\Services\Schedules\Api\ScheduleApiData::toData(). */
     public function toData()
     {
@@ -3465,8 +3462,6 @@ class Role extends Model implements MustVerifyEmail
         return (new SchedulePlan($this))->onTicketTrial();
     }
 
-    /** The raw window, plan aside. canSellPaidTickets() ORs isPro() itself. */
-    /** Whole days left on the selling trial, or null when none is running. */
     /** See App\Services\Schedules\SchedulePlan::ticketTrialDaysRemaining(). */
     public function ticketTrialDaysRemaining(): ?int
     {
@@ -3629,17 +3624,17 @@ class Role extends Model implements MustVerifyEmail
         return in_array($this->language_code, ['ar', 'he']);
     }
 
-    /**
-     * Whether the schedule's authored content language is English.
-     * Used to gate the "generate graphics text in English" option, which
-     * is a no-op (and hidden) for English schedules.
-     */
     /** See App\Services\Schedules\ScheduleUrls::isReservedCustomDomainHost(). */
     public static function isReservedCustomDomainHost(?string $host): bool
     {
         return ScheduleUrls::isReservedCustomDomainHost($host);
     }
 
+    /**
+     * Whether the schedule's authored content language is English.
+     * Used to gate the "generate graphics text in English" option, which
+     * is a no-op (and hidden) for English schedules.
+     */
     public function isEnglish(): bool
     {
         return strtolower($this->language_code ?? 'en') === 'en';
@@ -4208,7 +4203,6 @@ class Role extends Model implements MustVerifyEmail
         return (new SchedulePlan($this))->onSubscriptionTrial();
     }
 
-    /** A trial that can be ended early and paid for now: running and not cancelled. */
     /** See App\Services\Schedules\SchedulePlan::canEndTrial(). */
     public function canEndTrial(): bool
     {

@@ -31,6 +31,7 @@ final class ScheduleSchema
         return $this->role->getCanonicalUrl() ?: null;
     }
 
+    /** "{canonical}#schedule", or null when the schedule has no canonical to hang it on. */
     public function schemaId(): ?string
     {
         $url = $this->schemaCanonicalUrl();
@@ -287,6 +288,7 @@ final class ScheduleSchema
         return ['@type' => 'PostalAddress'] + $fields;
     }
 
+    /** GeoCoordinates from geo_lat and geo_lon, when both are real coordinates. */
     private function schemaGeo(): ?array
     {
         if (! is_numeric($this->role->geo_lat) || ! is_numeric($this->role->geo_lon)) {
@@ -315,6 +317,7 @@ final class ScheduleSchema
         return $text === '' ? null : SeoUtils::excerpt($text, Event::SCHEMA_DESCRIPTION_MAX);
     }
 
+    /** @return array<int, string> the social links' URLs */
     private function schemaSameAs(): array
     {
         return collect($this->role->decodeLinks('social_links'))

@@ -34,6 +34,7 @@ final class SchedulePlan
         return $this->ticketTrialRunning() && ! $this->role->isPro();
     }
 
+    /** The raw window, plan aside. canSellPaidTickets() ORs isPro() itself. */
     private function ticketTrialRunning(): bool
     {
         return config('app.hosted')
@@ -41,6 +42,7 @@ final class SchedulePlan
             && $this->role->ticket_trial_ends_at->isFuture();
     }
 
+    /** Whole days left on the selling trial, or null when none is running. */
     public function ticketTrialDaysRemaining(): ?int
     {
         if (! $this->onTicketTrial()) {
@@ -320,6 +322,7 @@ final class SchedulePlan
         return $subscription && $subscription->onTrial();
     }
 
+    /** A trial that can be ended early and paid for now: running and not cancelled. */
     public function canEndTrial(): bool
     {
         if (! config('app.hosted')) {
