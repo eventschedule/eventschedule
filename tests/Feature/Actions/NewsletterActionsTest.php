@@ -68,16 +68,15 @@ class NewsletterActionsTest extends TestCase
         return $newsletter->fresh();
     }
 
-    public function test_a_copy_keeps_its_author_or_takes_the_one_given(): void
+    public function test_a_copy_is_by_whoever_made_it(): void
     {
         $newsletter = $this->newsletter();
         $other = $this->createOwner();
 
-        $kept = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: null));
         $given = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: $other->id));
 
-        $this->assertSame([$this->owner->id, 'draft', 0], [$kept->user_id, $kept->status, $kept->sent_count]);
-        $this->assertSame($other->id, $given->user_id);
+        $this->assertSame([$other->id, 'draft', 0], [$given->user_id, $given->status, $given->sent_count]);
+        $this->assertSame($this->owner->id, $newsletter->fresh()->user_id);
     }
 
     public function test_copying_asks_the_same_queries_however_many_people_it_went_to(): void
@@ -91,7 +90,7 @@ class NewsletterActionsTest extends TestCase
                     NewsletterRecipient::create(['newsletter_id' => $newsletter->id, 'email' => 'r'.$made.'@gmail.com', 'name' => 'R', 'token' => Str::random(64), 'status' => 'sent']);
                 }
             },
-            fn () => app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter->fresh(), authorUserId: null)),
+            fn () => app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter->fresh(), authorUserId: $this->owner->id)),
             label: 'CloneNewsletter',
         );
     }

@@ -150,7 +150,7 @@ class AdminNewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        // The copy is by whoever cloned it on this door (CloneNewsletterInput says why).
+        // The copy is by whoever cloned it (CloneNewsletterInput says why).
         $copy = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: auth()->id()));
 
         return redirect()->route('admin.newsletters.edit', [

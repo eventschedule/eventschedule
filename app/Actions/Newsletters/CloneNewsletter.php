@@ -17,9 +17,7 @@ final class CloneNewsletter
 
         // A clone is a new draft: it does not repeat, and is not a copy a repeat sent.
         $copy = $newsletter->replicate(['repeat', 'repeat_parent_id', 'events_as_of']);
-        if ($input->authorUserId !== null) {
-            $copy->user_id = $input->authorUserId;
-        }
+        $copy->user_id = $input->authorUserId;
         $copy->status = 'draft';
         $copy->scheduled_at = null;
         $copy->sent_at = null;

@@ -295,8 +295,8 @@ class NewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        // The copy keeps its original author on this door (CloneNewsletterInput says why).
-        $copy = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: null));
+        // The copy is by whoever cloned it (CloneNewsletterInput says why).
+        $copy = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: auth()->id()));
 
         return redirect()->route('newsletter.edit', [
             'hash' => UrlUtils::encodeId($copy->id),

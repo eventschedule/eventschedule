@@ -10,6 +10,7 @@ use App\Models\NewsletterTemplate;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AudienceMailGuard;
+use App\Services\NewsletterService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -25,7 +26,6 @@ use Tests\TestCase;
  * (docs/REFACTOR_PLAN.md, the newsletter domain), and the places where it does not do what the
  * platform admin's door does, pinned as they are until the owner decides (the lane 4 map):
  *
- *  - a clone keeps the ORIGINAL author, whose account the send's mail pause and verification read;
  *  - a pasted manual segment stores its addresses with no account;
  *  - Schedule asks the mail pause before it asks whether the newsletter has already gone.
  *
@@ -104,7 +104,8 @@ class NewsletterOwnerRoutesCharacterizationTest extends TestCase
         $this->assertSame('Schedule news', $newsletter->fresh()->subject);
     }
 
-    public function test_a_clone_keeps_its_original_author(): void
+    /** Decided 2026-11-30: the person who will send the copy answers for it (it kept the original author before). */
+    public function test_a_clone_is_by_whoever_cloned_it(): void
     {
         $author = $this->createOwner();
         $this->role->users()->attach($author->id, ['level' => 'admin']);
@@ -115,7 +116,17 @@ class NewsletterOwnerRoutesCharacterizationTest extends TestCase
         $copy = Newsletter::where('id', '!=', $sent->id)->sole();
         $this->assertSame('draft', $copy->status);
         $this->assertSame(0, $copy->sent_count);
-        $this->assertSame($author->id, $copy->user_id);
+        $this->assertSame($this->owner->id, $copy->user_id);
+        $this->assertSame($author->id, $sent->fresh()->user_id);
+
+        // So a paused member's copy of the owner's newsletter is held by the member's pause.
+        $member = $this->createOwner();
+        $this->role->users()->attach($member->id, ['level' => 'admin']);
+        $this->actingAs($member)->post(route('newsletter.clone', $this->h($copy)))->assertRedirect();
+        $membersCopy = Newsletter::where('user_id', $member->id)->sole();
+        config(['app.hosted' => true, 'app.is_testing' => false]);
+        AudienceMailGuard::pause($member, AudienceMailGuard::REASON_ADMIN, $this->createOwner(true));
+        $this->assertSame('mail_paused', app(NewsletterService::class)->send($membersCopy->fresh())[0] ?? null);
     }
 
     public function test_schedule_asks_the_mail_pause_before_whether_it_has_gone(): void
