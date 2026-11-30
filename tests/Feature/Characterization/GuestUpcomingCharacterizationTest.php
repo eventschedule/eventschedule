@@ -154,11 +154,27 @@ class GuestUpcomingCharacterizationTest extends TestCase
         $this->assertSame(Carbon::now('UTC')->addDay()->format('Y-m-d'), $rows[2]['date']);
     }
 
-    public function test_the_lead_is_the_first_row_not_begun_even_when_a_later_row_starts_sooner(): void
+    public function test_an_event_already_on_leads_only_when_nothing_else_is_to_come(): void
     {
-        // As it behaves: rows are in order of their own local date and time, and the walk stops at
-        // the first one that has not begun, so on a page listing two time zones a later row whose
-        // absolute start is sooner does not lead.
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue', ['timezone' => 'UTC']);
+        // A three-day festival that began yesterday, and a show the day after tomorrow.
+        $this->oneOff($role, 'Festival', -1, ['duration' => 72]);
+
+        $this->assertSame('Festival', $this->repo()->leadOf($this->repo()->upcomingForGuest($role->fresh(), null, 12))['event']->name);
+
+        $this->oneOff($role, 'Show', 2);
+        $upcoming = $this->repo()->upcomingForGuest($role->fresh(), null, 12);
+
+        $this->assertSame(['Festival', 'Show'], $this->names($upcoming));
+        $this->assertSame('Show', $this->repo()->leadOf($upcoming)['event']->name);
+    }
+
+    public function test_the_lead_is_the_soonest_by_absolute_start_even_when_the_list_puts_it_later(): void
+    {
+        // Rows are in order of their own local date and time, so on a page listing two time zones
+        // the list puts New York's 20:00 first; the lead is the one that starts soonest, Tokyo's.
+        // Until 2026-11-30 the lead was the first row not begun (the owner's decision changed it).
         $owner = $this->createOwner();
         $curator = $this->createCurator($owner);
         $york = $this->createRole($owner, 'venue', ['timezone' => 'America/New_York']);
@@ -175,6 +191,8 @@ class GuestUpcomingCharacterizationTest extends TestCase
         $upcoming = $this->repo()->upcomingForGuest($curator->fresh(), null, 12);
 
         $this->assertSame(['York 20h', 'Tokyo 21h'], $this->names($upcoming));
-        $this->assertSame('York 20h', $this->repo()->leadOf($upcoming)['event']->name);
+        $this->assertSame('Tokyo 21h', $this->repo()->leadOf($upcoming)['event']->name);
+        // The next cards follow from it, soonest first.
+        $this->assertSame(['Tokyo 21h', 'York 20h'], array_map(fn ($row) => $row['event']->name, $this->repo()->leadRowsOf($upcoming)));
     }
 }

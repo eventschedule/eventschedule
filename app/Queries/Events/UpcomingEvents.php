@@ -34,8 +34,11 @@ class UpcomingEvents
      * for the occurrence after it and takes its place by that. A one-off that has begun and is
      * still on (a festival in its second day) leads only when nothing else is to come.
      *
-     * The rows are in order, so the walk ends at the first one that has not begun: nothing
-     * after it can be sooner, except a series met on the way.
+     * The rows are in order of each event's own local date and time, which on a page that lists
+     * two time zones is not the order they happen in (20:00 in New York is after 21:00 in Tokyo
+     * the same day). So every row of the 40 that has not begun is a candidate, and the soonest by
+     * absolute start leads. Until 2026-11-30 the walk ended at the first row that had not begun,
+     * and a later row that started sooner never led (the owner's decision).
      *
      * @param  Collection<int, array{event: Event, date: string}>  $upcoming
      * @return array{event: Event, date: string}|null
@@ -65,8 +68,6 @@ class UpcomingEvents
 
             if (! $begun) {
                 $ahead[] = ['event' => $event, 'date' => $row['date'], 'at' => $starts->getTimestamp()];
-
-                break;
             }
         }
 
