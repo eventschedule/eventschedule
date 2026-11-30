@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
-use App\Repos\EventRepo;
 use App\Services\EventbriteService;
 use App\Utils\ImportRun;
 use App\Utils\MarkdownUtils;
@@ -15,12 +16,7 @@ use Illuminate\Support\Str;
 
 class EventbriteController extends Controller
 {
-    protected EventRepo $eventRepo;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
+    public function __construct(private SaveEvent $saveEvent) {}
 
     public function show(Request $request, $subdomain)
     {
@@ -285,11 +281,11 @@ class EventbriteController extends Controller
                 return auth()->user();
             });
 
-            $event = $this->eventRepo->saveEvent(
+            $event = $this->saveEvent->handle(new SaveEventInput(
                 $role, $eventRequest, null, false,
                 importSource: Event::IMPORT_EVENTBRITE,
                 importBatch: ImportRun::batch($role),
-            );
+            ))->event;
 
             // Store downloaded image
             if ($imageFilename) {
