@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Actions\Schedules\UpdateSchedule\ApplyAiImages;
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
 use App\Actions\Schedules\UpdateSchedule\NormaliseEventCategories;
 use App\Actions\Schedules\UpdateSchedule\ProvisionCustomDomain;
@@ -13,6 +14,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
 use App\Actions\Schedules\UpdateSchedule\SaveTicketPresets;
+use App\Actions\Schedules\UpdateSchedule\SaveUploadedImages;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
 use App\Models\Group;
@@ -25,7 +27,6 @@ use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\VenueMap;
-use App\Utils\AiImageIssuance;
 use App\Utils\GalleryUtils;
 use App\Utils\SponsorUtils;
 use App\Utils\UrlUtils;
@@ -65,6 +66,8 @@ final class UpdateSchedule
         private readonly RecordEventCategoryChanges $recordCategoryChanges,
         private readonly SaveSubSchedules $subSchedules,
         private readonly ProvisionCustomDomain $customDomain,
+        private readonly SaveUploadedImages $uploadedImages,
+        private readonly ApplyAiImages $aiImages,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -380,11 +383,11 @@ final class UpdateSchedule
         // the delete above would hand back a group id that is about to disappear.
         ScheduleFormFields::saveEventSources($role, $request);
 
-        if ($errors = $this->saveUploadedImages($request, $role)) {
+        if ($errors = $this->uploadedImages->handle($request, $role)) {
             return $this->refused($errors, withInput: false, afterSave: true);
         }
 
-        $aiImageRejected = $this->applyAiImages($request, $role);
+        $aiImageRejected = $this->aiImages->handle($request, $role);
 
         $this->saveSponsors($request, $role);
 
@@ -462,167 +465,6 @@ final class UpdateSchedule
     private function saved(Role $role, array $with, string $flashKey, mixed $flashMessage): UpdateScheduleOutcome
     {
         return new UpdateScheduleOutcome($role, $with, $flashKey, $flashMessage, $this->notices);
-    }
-
-    private function saveUploadedImages(ScheduleForm $request, Role $role): ?array
-    {
-        if ($request->hasFile('profile_image')) {
-            $file = $request->file('profile_image');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return ['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
-            }
-
-            if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-
-            $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
-
-            $role->profile_image_url = $filename;
-
-            $role->save();
-        }
-
-        if ($request->hasFile('header_image_url')) {
-            $file = $request->file('header_image_url');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return ['header_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
-            }
-
-            if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-
-            $filename = strtolower('header_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
-
-            $role->header_image_url = $filename;
-
-            $role->save();
-        }
-
-        if ($role->background == 'image' && $request->background_image) {
-            $role->background_image = $request->background_image;
-            $role->save();
-        } elseif ($role->background == 'image' && $request->hasFile('background_image_url')) {
-            $file = $request->file('background_image_url');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return ['background_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
-            }
-
-            if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-
-            $filename = strtolower('background_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
-
-            $role->background_image_url = $filename;
-
-            $role->save();
-        }
-
-        return null;
-    }
-
-    private function applyAiImages(ScheduleForm $request, Role $role): bool
-    {
-        // AI-generated images. generateStyle() and generateStyleImage() already wrote the file, and
-        // the form posts back its bare name, which is stored and the image it replaces deleted. So
-        // it has to be a name this app issued to THIS schedule (AiImageIssuance); any other value
-        // is ignored - never stored, and never a reason to delete the current image. The name the
-        // column already holds is the same form posted again, and needs nothing.
-        $aiImages = [];
-        $aiImageRejected = false;
-        foreach ([
-            'profile' => ['ai_profile_image', 'profile_image', 'profile_image_url'],
-            'header' => ['ai_header_image', 'header_image_url', 'header_image_url'],
-            'background' => ['ai_background_image', 'background_image_url', 'background_image_url'],
-        ] as $slot => [$input, $upload, $column]) {
-            $value = $request->input($input);
-
-            if (! $value || $request->hasFile($upload) || $value === ($role->getAttributes()[$column] ?? null)) {
-                continue;
-            }
-
-            $aiImages[$slot] = AiImageIssuance::accept($slot, $value, $role);
-            $aiImageRejected = $aiImageRejected || $aiImages[$slot] === null;
-        }
-
-        if (! empty($aiImages['profile'])) {
-            if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-            $role->profile_image_url = $aiImages['profile'];
-
-            $role->save();
-        }
-
-        if (! empty($aiImages['header'])) {
-            if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-            $role->header_image_url = $aiImages['header'];
-
-            $role->save();
-        }
-
-        if (! empty($aiImages['background'])) {
-            if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-            $role->background_image_url = $aiImages['background'];
-            $role->background = 'image';
-            $role->background_image = null;
-
-            $role->save();
-        }
-
-        // Used up only now that the schedule holds them, so a save that failed before this point
-        // can be posted again (AiImageIssuance::consume()).
-        AiImageIssuance::consume(...array_values(array_filter($aiImages)));
-
-        return $aiImageRejected;
     }
 
     private function saveSponsors(ScheduleForm $request, Role $role): void
