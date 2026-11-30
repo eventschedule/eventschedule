@@ -646,7 +646,11 @@
                       <p v-if="msg('account_password')" id="err_account_password" class="gs-err">@{{ msg('account_password') }}</p>
                     </div>
                     <div class="flex items-center justify-between mb-2">
-                      <a href="{{ route('password.request') }}" target="_blank" class="text-sm text-[var(--brand-blue)] underline hover:no-underline">{{ __('messages.forgot_your_password') }}</a>
+                      {{-- On the app host, never route(): this page is served on the schedule's subdomain or its
+                           custom domain, where /reset-password does not exist and answered a 404.
+                           The address typed above rides along so the reset page opens filled in. --}}
+                      @php($resetPasswordUrl = app_url(route('password.request', [], false)))
+                      <a href="{{ $resetPasswordUrl }}" :href="{{ \Illuminate\Support\Js::from($resetPasswordUrl) }} + (userEmail ? '?email=' + encodeURIComponent(userEmail) : '')" target="_blank" class="text-sm text-[var(--brand-blue)] underline hover:no-underline">{{ __('messages.forgot_your_password') }}</a>
                       <button type="button" @click="useAnotherEmail" class="text-sm gs-mute underline hover:no-underline">{{ __('messages.use_another_email') }}</button>
                     </div>
                   </template>
