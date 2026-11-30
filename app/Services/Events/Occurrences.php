@@ -871,17 +871,6 @@ final class Occurrences
         return $this->use24HourTime() ? 'H:i' : 'g:i A';
     }
 
-    public function getDateTimeFormat($includeYear = false)
-    {
-        $format = $this->getTimeFormat();
-
-        if ($includeYear) {
-            return 'F jS, Y '.$format;
-        } else {
-            return 'F jS '.$format;
-        }
-    }
-
     /**
      * The occurrence's clock time at the venue. An event's time is a property of where it happens,
      * not of who is looking - and these strings go out in emails, which render inside whichever

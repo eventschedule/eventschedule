@@ -157,32 +157,6 @@ final class EventCalendarSync
     }
 
     /**
-     * Set Google event ID for a specific role (uses owner's sync record)
-     */
-    public function setGoogleEventIdForRole($roleId, $googleEventId)
-    {
-        $role = $this->event->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        if (! $role) {
-            return;
-        }
-
-        if ($googleEventId) {
-            CalendarSync::updateOrCreate(
-                ['user_id' => $role->user_id, 'event_id' => $this->event->id, 'role_id' => $roleId],
-                ['google_event_id' => $googleEventId]
-            );
-        } else {
-            CalendarSync::where('user_id', $role->user_id)
-                ->where('event_id', $this->event->id)
-                ->where('role_id', $roleId)
-                ->delete();
-        }
-    }
-
-    /**
      * Get Google event ID for the role defined by subdomain
      */
     public function getGoogleEventIdForSubdomain($subdomain)
@@ -192,20 +166,6 @@ final class EventCalendarSync
         });
 
         return $role ? $this->getGoogleEventIdForRole($role->id) : null;
-    }
-
-    /**
-     * Set Google event ID for the role defined by subdomain
-     */
-    public function setGoogleEventIdForSubdomain($subdomain, $googleEventId)
-    {
-        $role = $this->event->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        if ($role) {
-            $this->setGoogleEventIdForRole($role->id, $googleEventId);
-        }
     }
 
     /**
@@ -299,32 +259,6 @@ final class EventCalendarSync
     }
 
     /**
-     * Set Outlook / Microsoft event ID for a specific role (uses owner's sync record)
-     */
-    public function setMicrosoftEventIdForRole($roleId, $microsoftEventId)
-    {
-        $role = $this->event->roles->first(function ($role) use ($roleId) {
-            return $role->id == $roleId;
-        });
-
-        if (! $role) {
-            return;
-        }
-
-        if ($microsoftEventId) {
-            MicrosoftCalendarSync::updateOrCreate(
-                ['user_id' => $role->user_id, 'event_id' => $this->event->id, 'role_id' => $roleId],
-                ['microsoft_event_id' => $microsoftEventId]
-            );
-        } else {
-            MicrosoftCalendarSync::where('user_id', $role->user_id)
-                ->where('event_id', $this->event->id)
-                ->where('role_id', $roleId)
-                ->delete();
-        }
-    }
-
-    /**
      * Get Outlook / Microsoft event ID for the role defined by subdomain
      */
     public function getMicrosoftEventIdForSubdomain($subdomain)
@@ -349,14 +283,6 @@ final class EventCalendarSync
                 }
             }
         }
-    }
-
-    /**
-     * Check if this event is synced to Outlook / Microsoft calendar for a specific role
-     */
-    public function isSyncedToMicrosoftCalendarForRole($roleId)
-    {
-        return ! is_null($this->getMicrosoftEventIdForRole($roleId));
     }
 
     /**
@@ -421,32 +347,6 @@ final class EventCalendarSync
     }
 
     /**
-     * Get CalDAV event UID for the role defined by subdomain
-     */
-    public function getCalDAVEventUidForSubdomain($subdomain)
-    {
-        $role = $this->event->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role ? $this->getCalDAVEventUidForRole($role->id) : null;
-    }
-
-    /**
-     * Set CalDAV event UID for the role defined by subdomain
-     */
-    public function setCalDAVEventUidForSubdomain($subdomain, $uid, $etag = null)
-    {
-        $role = $this->event->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        if ($role) {
-            $this->setCalDAVEventUidForRole($role->id, $uid, $etag);
-        }
-    }
-
-    /**
      * Sync this event to CalDAV for all connected roles
      */
     public function syncToCalDAV($action = 'create')
@@ -456,33 +356,5 @@ final class EventCalendarSync
                 SyncEventToCalDAV::dispatchSync($this->event, $role, $action);
             }
         }
-    }
-
-    /**
-     * Check if this event is synced to CalDAV for a specific role
-     */
-    public function isSyncedToCalDAVForRole($roleId)
-    {
-        return ! is_null($this->getCalDAVEventUidForRole($roleId));
-    }
-
-    /**
-     * Check if this event is synced to CalDAV for the role defined by subdomain
-     */
-    public function isSyncedToCalDAVForSubdomain($subdomain)
-    {
-        return ! is_null($this->getCalDAVEventUidForSubdomain($subdomain));
-    }
-
-    /**
-     * Check if this event can be synced to CalDAV for the role defined by subdomain
-     */
-    public function canBeSyncedToCalDAVForSubdomain($subdomain)
-    {
-        $role = $this->event->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain;
-        });
-
-        return $role && $role->hasCalDAVSettings() && $role->syncsToCalDAV();
     }
 }

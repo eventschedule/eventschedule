@@ -985,13 +985,6 @@ class Event extends Model
         return $query;
     }
 
-    public function curatorBySubdomain($subdomain)
-    {
-        return $this->roles->first(function ($role) use ($subdomain) {
-            return $role->subdomain == $subdomain && $role->isCurator();
-        });
-    }
-
     public function sales()
     {
         return $this->hasMany(Sale::class)->where('is_deleted', false);
@@ -1061,26 +1054,6 @@ class Event extends Model
     public function isFanContentEnabled()
     {
         return $this->isFanCommentsEnabled() || $this->isFanPhotosEnabled() || $this->isFanVideosEnabled();
-    }
-
-    public function getAverageRating($eventDate = null)
-    {
-        $query = $this->feedbacks();
-        if ($eventDate) {
-            $query->where('event_date', $eventDate);
-        }
-
-        return round($query->avg('rating'), 1);
-    }
-
-    public function getFeedbackCount($eventDate = null)
-    {
-        $query = $this->feedbacks();
-        if ($eventDate) {
-            $query->where('event_date', $eventDate);
-        }
-
-        return $query->count();
     }
 
     public function members()
@@ -1273,18 +1246,6 @@ class Event extends Model
 
         return $query->where(fn ($q) => $q->whereNull($column)
             ->orWhereRaw('CHAR_LENGTH('.$q->getGrammar()->wrap($column).') = 0'));
-    }
-
-    public function isAtVenue($subdomain)
-    {
-        return $this->venue && $this->venue->subdomain == $subdomain;
-    }
-
-    public function isRoleAMember($subdomain, $includeCurators = false)
-    {
-        return $this->roles->contains(function ($role) use ($subdomain, $includeCurators) {
-            return $role->subdomain == $subdomain && ($role->isTalent() || ($includeCurators && $role->isCurator()));
-        });
     }
 
     /**
@@ -2846,12 +2807,6 @@ class Event extends Model
         return (new Occurrences($this))->use24HourTime();
     }
 
-    /** See App\Services\Events\Occurrences::getDateTimeFormat(). */
-    public function getDateTimeFormat($includeYear = false)
-    {
-        return (new Occurrences($this))->getDateTimeFormat($includeYear);
-    }
-
     public function isMultiDay()
     {
         return ! $this->getStartDateTime(null, true)->isSameDay($this->getStartDateTime(null, true)->addMinutes($this->durationInMinutes()));
@@ -3290,22 +3245,10 @@ class Event extends Model
         return (new EventCalendarSync($this))->getGoogleEventIdForRole($roleId);
     }
 
-    /** See App\Services\Events\EventCalendarSync::setGoogleEventIdForRole(). */
-    public function setGoogleEventIdForRole($roleId, $googleEventId)
-    {
-        return (new EventCalendarSync($this))->setGoogleEventIdForRole($roleId, $googleEventId);
-    }
-
     /** See App\Services\Events\EventCalendarSync::getGoogleEventIdForSubdomain(). */
     public function getGoogleEventIdForSubdomain($subdomain)
     {
         return (new EventCalendarSync($this))->getGoogleEventIdForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::setGoogleEventIdForSubdomain(). */
-    public function setGoogleEventIdForSubdomain($subdomain, $googleEventId)
-    {
-        return (new EventCalendarSync($this))->setGoogleEventIdForSubdomain($subdomain, $googleEventId);
     }
 
     /** See App\Services\Events\EventCalendarSync::syncToGoogleCalendar(). */
@@ -3344,12 +3287,6 @@ class Event extends Model
         return (new EventCalendarSync($this))->getMicrosoftEventIdForRole($roleId);
     }
 
-    /** See App\Services\Events\EventCalendarSync::setMicrosoftEventIdForRole(). */
-    public function setMicrosoftEventIdForRole($roleId, $microsoftEventId)
-    {
-        return (new EventCalendarSync($this))->setMicrosoftEventIdForRole($roleId, $microsoftEventId);
-    }
-
     /** See App\Services\Events\EventCalendarSync::getMicrosoftEventIdForSubdomain(). */
     public function getMicrosoftEventIdForSubdomain($subdomain)
     {
@@ -3360,12 +3297,6 @@ class Event extends Model
     public function syncToMicrosoftCalendar($action = 'create')
     {
         return (new EventCalendarSync($this))->syncToMicrosoftCalendar($action);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::isSyncedToMicrosoftCalendarForRole(). */
-    public function isSyncedToMicrosoftCalendarForRole($roleId)
-    {
-        return (new EventCalendarSync($this))->isSyncedToMicrosoftCalendarForRole($roleId);
     }
 
     /** See App\Services\Events\EventCalendarSync::isSyncedToMicrosoftCalendarForSubdomain(). */
@@ -3467,40 +3398,10 @@ class Event extends Model
         return (new EventCalendarSync($this))->setCalDAVEventUidForRole($roleId, $uid, $etag);
     }
 
-    /** See App\Services\Events\EventCalendarSync::getCalDAVEventUidForSubdomain(). */
-    public function getCalDAVEventUidForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->getCalDAVEventUidForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::setCalDAVEventUidForSubdomain(). */
-    public function setCalDAVEventUidForSubdomain($subdomain, $uid, $etag = null)
-    {
-        return (new EventCalendarSync($this))->setCalDAVEventUidForSubdomain($subdomain, $uid, $etag);
-    }
-
     /** See App\Services\Events\EventCalendarSync::syncToCalDAV(). */
     public function syncToCalDAV($action = 'create')
     {
         return (new EventCalendarSync($this))->syncToCalDAV($action);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::isSyncedToCalDAVForRole(). */
-    public function isSyncedToCalDAVForRole($roleId)
-    {
-        return (new EventCalendarSync($this))->isSyncedToCalDAVForRole($roleId);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::isSyncedToCalDAVForSubdomain(). */
-    public function isSyncedToCalDAVForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->isSyncedToCalDAVForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::canBeSyncedToCalDAVForSubdomain(). */
-    public function canBeSyncedToCalDAVForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->canBeSyncedToCalDAVForSubdomain($subdomain);
     }
 
     /**
