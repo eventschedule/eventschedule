@@ -17,7 +17,8 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * DeleteEvent on its own, without a door: what each flag of its input does, and that the refusal
+ * DeleteEvent on its own, without a door: what it does with a booking and with an event nobody
+ * bought, and that the refusal
  * asks the same one question however many sales an event has. The doors' words and codes are held
  * by EventDeleteDoorsCharacterizationTest.
  */
@@ -44,7 +45,6 @@ class DeleteEventTest extends TestCase
         return new DeleteEventInput(
             event: $event,
             actorUserId: $this->owner->id,
-            dismissFeedItem: true,
         );
     }
 

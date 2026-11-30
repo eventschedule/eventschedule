@@ -124,7 +124,6 @@ class EventController extends Controller
         $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
             event: $event,
             actorUserId: $user->id,
-            dismissFeedItem: true,
         ));
 
         if ($result instanceof DeleteEventOutcome && $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {

@@ -19,19 +19,20 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The three doors that delete an event, rule by rule, before they become one Action
- * (docs/REFACTOR_PLAN.md, Stage 4 for events: `App\Actions\Events\DeleteEvent`): deleting by hand
- * (EventController::delete()), taking back an import (EventImportController::importUndo()) and the
- * API (ApiEventController::destroy()). They share four rules (a booking is not deleted, an event
- * with sales is refused, a feed's item is dismissed, then EventLifecycleService::delete()) and do
- * not apply them the same way, which is what this file pins as it is (not as it should be):
+ * The three doors that delete an event, rule by rule (docs/REFACTOR_PLAN.md, Stage 4 for events:
+ * `App\Actions\Events\DeleteEvent`): deleting by hand (EventController::delete()), taking back an
+ * import (EventImportController::importUndo()) and the API (ApiEventController::destroy()). They
+ * share four rules (a booking is not deleted, an event with sales is refused, a feed's item is
+ * dismissed, then EventLifecycleService::delete()). They applied them differently until the
+ * owner chose one rule for each on 2026-11-30, which this file now pins on every door:
  *
  *  - A booking: every door cancels it through its sale; the import undo counts it kept (the
  *    owner's decision of 2026-11-30: until then the undo left it as it was).
  *  - The cancel's audit row: every door writes it once the cancel has gone through, so a cancel
  *    that throws leaves no row (the owner's decision of 2026-11-30: until then the form wrote it
  *    first and left one).
- *  - A feed's item: the form and the API dismiss it, the import undo leaves it as it was.
+ *  - A feed's item: every door dismisses it (the owner's decision of 2026-11-30: until then the
+ *    import undo left it imported).
  *
  * Each door's words and codes are pinned too, because the Action must leave them exactly so.
  */
@@ -180,7 +181,7 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
         $this->assertSame(1, $this->audited(AuditService::EVENT_DELETE, $plain));
     }
 
-    public function test_the_form_and_the_api_dismiss_a_feeds_item_and_the_import_undo_does_not(): void
+    public function test_every_door_dismisses_a_feeds_item(): void
     {
         $key = $this->apiKey();
 
@@ -207,7 +208,7 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
         $undone->forceFill(['import_source' => Event::IMPORT_FEED])->save();
         $this->undo([$undone])->assertSessionHas('import_undone', ['removed' => 1, 'kept' => 0]);
         $this->assertNull(Event::find($undone->id));
-        $this->assertSame(EventFeedItem::STATE_IMPORTED, $undoneItem->fresh()->state);
+        $this->assertSame(EventFeedItem::STATE_DISMISSED, $undoneItem->fresh()->state);
     }
 
     public function test_the_api_delete_answers_in_its_own_words(): void

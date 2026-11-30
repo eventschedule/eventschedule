@@ -23,12 +23,13 @@ use App\Services\EventLifecycleService;
  *     order_id and leaves the buyer able to pay for a row that is gone), and refunded and
  *     cancelled rows ARE the trail. One the organizer removed from the Sales list does not count
  *     (Event::sales() leaves those out), as on the form. Cancelling keeps the records.
- *  3. Deleted on purpose: the feed that made it must not bring it back (as the door asks).
+ *  3. Deleted on purpose: the feed that made it must not bring it back, on every door (until
+ *     2026-11-30 undoing an import left the feed's item imported).
  *  4. EventLifecycleService::delete(): the audit row, its boosts stopped, the webhook with what
  *     the event was, then the row.
  *
- * docs/REFACTOR_PLAN.md, Stage 4 for events. Where the doors differed, DeleteEventInput carries
- * the difference as a flag rather than choosing one.
+ * docs/REFACTOR_PLAN.md, Stage 4 for events. Where the doors differed, the owner chose the rule
+ * (2026-11-30): the form's, except that the audit row follows the cancel, as in the API.
  */
 final class DeleteEvent
 {
@@ -52,9 +53,7 @@ final class DeleteEvent
             return new DeleteEventRefused(DeleteEventRefused::HAS_SALES);
         }
 
-        if ($input->dismissFeedItem) {
-            EventFeedItem::dismissFor($event);
-        }
+        EventFeedItem::dismissFor($event);
 
         $this->lifecycle->delete($event, $input->actorUserId);
 

@@ -1387,7 +1387,6 @@ class ApiEventController extends Controller
         $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
             event: $event,
             actorUserId: auth()->id(),
-            dismissFeedItem: true,
         ));
 
         if ($result instanceof DeleteEventOutcome && $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {

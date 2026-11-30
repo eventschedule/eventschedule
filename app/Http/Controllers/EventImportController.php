@@ -226,12 +226,11 @@ class EventImportController extends Controller
                 continue;
             }
 
-            // The same rules as deleting one by hand, except that a feed's item is left as it was.
-            // A booking is cancelled, not deleted, and so is kept: "someone has a booking for it".
+            // The same rules as deleting one by hand. A booking is cancelled, not deleted, and so is
+            // kept: "someone has a booking for it".
             $result = $deleteEvent->handle(new DeleteEventInput(
                 event: $event,
                 actorUserId: $request->user()->id,
-                dismissFeedItem: false,
             ));
 
             if ($result instanceof DeleteEventRefused || $result->kind === DeleteEventOutcome::BOOKING_CANCELLED) {
