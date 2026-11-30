@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Role;
 use App\Services\GoogleCalendarService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -112,10 +113,12 @@ class RefreshGoogleCalendarWebhooks extends Command
                 $webhook = $this->googleCalendarService->createWebhook($calendarId, $webhookUrl);
 
                 // Update the role with new webhook data
-                $role->update([
+                // Not update(): the google_webhook_* columns are not fillable, so it dropped them and
+                // the schedule kept naming the webhook just deleted above.
+                $role->writeOperationalColumns([
                     'google_webhook_id' => $webhook['id'],
                     'google_webhook_resource_id' => $webhook['resourceId'],
-                    'google_webhook_expires_at' => \Carbon\Carbon::createFromTimestamp($webhook['expiration'] / 1000),
+                    'google_webhook_expires_at' => Carbon::createFromTimestamp($webhook['expiration'] / 1000),
                 ]);
 
                 $this->info("  - ✅ Webhook refreshed successfully. New expiration: {$role->fresh()->google_webhook_expires_at}");

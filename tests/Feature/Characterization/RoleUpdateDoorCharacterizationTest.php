@@ -79,10 +79,11 @@ use Tests\TestCase;
  *
  * And before the categories become steps: a category switched back on is audited as added.
  *
- * Four findings are pinned as they are (R4); the third (the demo account's uploads) and the fourth
- * (an English schedule's custom labels losing their translations) are pinned where their tests are. The first two: a change of Google direction deletes the old webhook
- * but the schedule keeps its id, and on hosted the member's own verified number is verified only
- * by the save after the one that typed it in.
+ * Findings pinned as they are (R4), each where its test is: on hosted the member's own verified
+ * number is verified only by the save after the one that typed it in; the demo account's uploads
+ * are stored; and an English schedule's custom labels lose their translations. The owner approved
+ * fixing them on 2026-11-30, and each test is turned to the fixed behaviour by the commit that
+ * fixes it (the Google webhook's id, the first of them, already is).
  */
 class RoleUpdateDoorCharacterizationTest extends TestCase
 {
@@ -284,7 +285,6 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
 
         $this->assertSame(1, AuditLog::where('action', 'category.added')->where('model_id', $role->id)->count());
     }
-
 
     /** A new custom field whose name cannot be translated is saved, and the member is warned. */
     public function test_a_custom_field_name_that_cannot_be_translated_warns(): void
@@ -730,10 +730,9 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     /**
-     * Found, pinned and not fixed (R4): the old webhook is deleted at Google, but the schedule keeps
-     * its id, because ScheduleCalendarSync::handleSyncAndCalendarChanges() clears the three
-     * google_webhook_* columns with update(), and none of them is fillable. hasActiveWebhook() then
-     * goes on answering yes for a webhook that no longer exists, until it expires.
+     * The old webhook is deleted at Google and the schedule forgets it. Until the owner approved the
+     * fix (2026-11-30) the schedule kept its id: the three google_webhook_* columns were cleared with
+     * update(), and none of them is fillable (GoogleWebhookColumnsTest holds the other writers).
      */
     public function test_a_change_of_googles_direction_takes_the_old_webhook_down(): void
     {
@@ -754,7 +753,10 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
             'google_calendar_id' => 'cal-owner',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('hook-1', $role->fresh()->google_webhook_id, 'the finding above: the id is kept');
+        $role = $role->fresh();
+        $this->assertNull($role->google_webhook_id);
+        $this->assertNull($role->google_webhook_resource_id);
+        $this->assertNull($role->google_webhook_expires_at);
     }
 
     public function test_a_google_sync_already_reading_is_not_told_it_has_started(): void

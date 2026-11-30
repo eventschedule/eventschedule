@@ -111,7 +111,9 @@ final class ScheduleCalendarSync
                     $googleCalendarService->deleteWebhook($role->google_webhook_id, $role->google_webhook_resource_id);
                 }
 
-                $role->update([
+                // Not update(): the google_webhook_* columns are not fillable, so update() dropped
+                // them without a word, and the schedule went on naming a webhook Google had deleted.
+                $role->writeOperationalColumns([
                     'google_webhook_id' => null,
                     'google_webhook_resource_id' => null,
                     'google_webhook_expires_at' => null,
@@ -143,7 +145,10 @@ final class ScheduleCalendarSync
 
                     $webhook = $googleCalendarService->createWebhook($calendarId, $webhookUrl);
 
-                    $role->update([
+                    // Not update(), for the reason above: the new webhook was never recorded, so
+                    // Google's pings found no schedule (GoogleCalendarWebhookController looks the
+                    // schedule up by this id) and every save made another one.
+                    $role->writeOperationalColumns([
                         'google_webhook_id' => $webhook['id'],
                         'google_webhook_resource_id' => $webhook['resourceId'],
                         'google_webhook_expires_at' => Carbon::createFromTimestamp($webhook['expiration'] / 1000),

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\LinkImportException;
+use App\Jobs\ForceResyncGoogleCalendar;
+use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\GoogleCalendarService;
@@ -12,6 +15,7 @@ use App\Services\LinkImportService;
 use App\Utils\GoogleImportUtils;
 use App\Utils\IcsImportUtils;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Database\QueryException;
@@ -40,7 +44,7 @@ class GoogleCalendarController extends Controller
         }
 
         if (is_string($expiresAt)) {
-            $expiresAt = \Carbon\Carbon::parse($expiresAt);
+            $expiresAt = Carbon::parse($expiresAt);
         }
 
         return now()->diffInSeconds($expiresAt);
@@ -486,7 +490,7 @@ class GoogleCalendarController extends Controller
         }
 
         try {
-            $event = \App\Models\Event::findOrFail(UrlUtils::decodeId($eventId));
+            $event = Event::findOrFail(UrlUtils::decodeId($eventId));
 
             // Check if user has permission to sync this event
             // The schedule's own people, never a follower: Role::users() counts followers, so
@@ -511,13 +515,13 @@ class GoogleCalendarController extends Controller
 
             // Get the role from the subdomain in the request
             $subdomain = request()->subdomain;
-            $role = \App\Models\Role::subdomain($subdomain)->first();
+            $role = Role::subdomain($subdomain)->first();
 
             if (! $role) {
                 return response()->json(['error' => 'Role not found'], 404);
             }
 
-            $sync = \App\Models\CalendarSync::where('user_id', $user->id)
+            $sync = CalendarSync::where('user_id', $user->id)
                 ->where('event_id', $event->id)
                 ->where('role_id', $role->id)
                 ->first();
@@ -529,7 +533,7 @@ class GoogleCalendarController extends Controller
                 $calendarId = $role->getGoogleCalendarId();
                 $googleEvent = $this->googleCalendarService->createEvent($event, $role, $calendarId);
                 if ($googleEvent) {
-                    \App\Models\CalendarSync::updateOrCreate(
+                    CalendarSync::updateOrCreate(
                         ['user_id' => $user->id, 'event_id' => $event->id, 'role_id' => $role->id],
                         ['google_event_id' => $googleEvent->getId(), 'google_calendar_id' => $calendarId]
                     );
@@ -568,7 +572,7 @@ class GoogleCalendarController extends Controller
         }
 
         try {
-            $event = \App\Models\Event::findOrFail(UrlUtils::decodeId($eventId));
+            $event = Event::findOrFail(UrlUtils::decodeId($eventId));
 
             // Check if user has permission to unsync this event
             // The schedule's own people, never a follower: Role::users() counts followers, so
@@ -582,13 +586,13 @@ class GoogleCalendarController extends Controller
 
             // Get the role from the subdomain in the request
             $subdomain = request()->subdomain;
-            $role = \App\Models\Role::subdomain($subdomain)->first();
+            $role = Role::subdomain($subdomain)->first();
 
             if (! $role) {
                 return response()->json(['error' => 'Role not found'], 404);
             }
 
-            $sync = \App\Models\CalendarSync::where('user_id', $user->id)
+            $sync = CalendarSync::where('user_id', $user->id)
                 ->where('event_id', $event->id)
                 ->where('role_id', $role->id)
                 ->first();
@@ -629,7 +633,7 @@ class GoogleCalendarController extends Controller
         }
 
         try {
-            $role = \App\Models\Role::subdomain($subdomain)->firstOrFail();
+            $role = Role::subdomain($subdomain)->firstOrFail();
 
             // Owner only. This endpoint changes the schedule's sync direction and pulls with the
             // CALLER's token, and the calendar id it pulls ('primary' by default) resolves against
@@ -730,7 +734,7 @@ class GoogleCalendarController extends Controller
         $user = Auth::user();
 
         try {
-            $role = \App\Models\Role::subdomain($subdomain)->firstOrFail();
+            $role = Role::subdomain($subdomain)->firstOrFail();
 
             if (! $role->users->contains($user)) {
                 return response()->json(['error' => __('messages.not_authorized')], 403);
@@ -756,7 +760,7 @@ class GoogleCalendarController extends Controller
             // Run the actual sync on the queue — pushing every event to Google
             // can take minutes for large schedules and would otherwise time out
             // at the gateway.
-            \App\Jobs\ForceResyncGoogleCalendar::dispatch($owner, $role);
+            ForceResyncGoogleCalendar::dispatch($owner, $role);
 
             AuditService::log(AuditService::GOOGLE_CALENDAR_SYNC, $user->id, 'Role', $role->id, null, null, 'force_to');
 
@@ -799,7 +803,7 @@ class GoogleCalendarController extends Controller
         }
 
         try {
-            $role = \App\Models\Role::subdomain($subdomain)->firstOrFail();
+            $role = Role::subdomain($subdomain)->firstOrFail();
 
             // Must be a member but not the owner
             if ($role->user_id == $user->id) {
@@ -808,7 +812,7 @@ class GoogleCalendarController extends Controller
 
             // A team member. A follower's row is a link too, and with a calendar on it every
             // event saved here was pushed to them, unlisted and password events included.
-            $roleUser = \App\Models\RoleUser::where('user_id', $user->id)
+            $roleUser = RoleUser::where('user_id', $user->id)
                 ->where('role_id', $role->id)
                 ->where('level', '!=', 'follower')
                 ->first();
@@ -848,7 +852,7 @@ class GoogleCalendarController extends Controller
                         ]);
 
                         // Delete synced events from member's Google Calendar
-                        $syncs = \App\Models\CalendarSync::where('user_id', $user->id)
+                        $syncs = CalendarSync::where('user_id', $user->id)
                             ->where('role_id', $role->id)
                             ->whereNotNull('google_event_id')
                             ->get();
@@ -867,7 +871,7 @@ class GoogleCalendarController extends Controller
                     }
 
                     // Clean up sync records
-                    \App\Models\CalendarSync::where('user_id', $user->id)
+                    CalendarSync::where('user_id', $user->id)
                         ->where('role_id', $role->id)
                         ->delete();
                 }
@@ -931,10 +935,11 @@ class GoogleCalendarController extends Controller
                     // Create webhook
                     $webhook = $this->googleCalendarService->createWebhook($calendarId, $webhookUrl);
 
-                    $role->update([
+                    // Not update(): the google_webhook_* columns are not fillable, so it dropped them.
+                    $role->writeOperationalColumns([
                         'google_webhook_id' => $webhook['id'],
                         'google_webhook_resource_id' => $webhook['resourceId'],
-                        'google_webhook_expires_at' => \Carbon\Carbon::createFromTimestamp($webhook['expiration'] / 1000),
+                        'google_webhook_expires_at' => Carbon::createFromTimestamp($webhook['expiration'] / 1000),
                     ]);
                 }
             } else {
@@ -946,7 +951,7 @@ class GoogleCalendarController extends Controller
                     }
                 }
 
-                $role->update([
+                $role->writeOperationalColumns([
                     'google_webhook_id' => null,
                     'google_webhook_resource_id' => null,
                     'google_webhook_expires_at' => null,
