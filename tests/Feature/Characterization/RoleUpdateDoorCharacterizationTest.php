@@ -60,7 +60,8 @@ use Tests\TestCase;
  * saved on their own row, the demo account cannot change the sponsors, and a new category is
  * audited under the member who added it.
  *
- * Two findings are pinned as they are (R4): a change of Google direction deletes the old webhook
+ * Three findings are pinned as they are (R4); the third, the demo account's uploads, is pinned
+ * where its test is. The first two: a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
  * by the save after the one that typed it in.
  */
@@ -207,6 +208,44 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
     }
 
     // ---- the parts of update() that no section owns ---------------------------------------------
+
+    /**
+     * A refused save draws the page again from the post AS SENT, not as ScheduleSaveGuard left it:
+     * withInput() reads the app's own request, and the guard's put-backs were made on the form
+     * request, whose bags createFrom() copied. So the demo account's typed timezone comes back.
+     */
+    public function test_a_refused_save_draws_the_page_from_the_post_as_sent(): void
+    {
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
+        $role = $this->createRole($demo, 'talent');
+        $stored = $role->timezone;
+        $this->assertNotSame('Asia/Tokyo', $stored);
+
+        $this->save($demo, $role, ['timezone' => 'Asia/Tokyo', 'import_lists_submitted' => '1', 'import_urls' => ['http://127.0.0.1/feed']])
+            ->assertSessionHasErrors('import_urls');
+
+        $this->assertSame('Asia/Tokyo', session()->getOldInput('timezone'));
+        $this->assertSame($stored, $role->fresh()->timezone);
+    }
+
+
+    /**
+     * Pinned as it is (R4, for the owner): ScheduleSaveGuard takes the demo account's uploads off
+     * the request with `$request->files->remove()`, but validation has already read every file
+     * through allFiles(), which Laravel keeps (convertedFiles), so the removal changes nothing and
+     * the picture is stored. The same holds for a sponsor logo on a schedule without Pro.
+     */
+    public function test_the_demo_accounts_picture_upload_still_goes_through(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
+        $role = $this->createRole($demo, 'talent');
+
+        $this->save($demo, $role, [], ['profile_image' => UploadedFile::fake()->image('me.png', 400, 400)]);
+
+        $this->assertNotNull($role->fresh()->getAttributes()['profile_image_url']);
+    }
+
 
     public function test_a_members_own_notifications_are_saved_on_their_own_row(): void
     {
