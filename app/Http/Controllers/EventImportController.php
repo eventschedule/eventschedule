@@ -6,6 +6,8 @@ use App\Actions\Events\DeleteEvent;
 use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Exceptions\LinkImportException;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\EventParseRequest;
@@ -13,7 +15,6 @@ use App\Http\Requests\EventPartsSaveRequest;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
-use App\Repos\EventRepo;
 use App\Services\LinkImportService;
 use App\Utils\AiImageIssuance;
 use App\Utils\GeminiUtils;
@@ -37,13 +38,6 @@ use Illuminate\Support\Str;
 class EventImportController extends Controller
 {
     use ValidatesCouponDiscount;
-
-    protected $eventRepo;
-
-    public function __construct(EventRepo $eventRepo)
-    {
-        $this->eventRepo = $eventRepo;
-    }
 
     public function showImportHub(Request $request, $subdomain)
     {
@@ -437,7 +431,7 @@ class EventImportController extends Controller
         }
     }
 
-    public function import(Request $request, $subdomain)
+    public function import(Request $request, SaveEvent $saveEvent, $subdomain)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
@@ -458,7 +452,7 @@ class EventImportController extends Controller
         //
         // This is the only endpoint whose UI offers "I manage this venue" for a venue that
         // already exists, and the isEditor() check above is what earns it that capability.
-        $event = $this->eventRepo->saveEvent(
+        $event = $saveEvent->handle(new SaveEventInput(
             $role, $request, null, true, $role->captureTimezone(),
             allowExistingVenueClaim: true,
             // Which import the row came from: the token a link preview handed the page, and
@@ -468,7 +462,7 @@ class EventImportController extends Controller
             // run was closed. What it saves then starts a run of its own instead of belonging
             // to none, which left it uncounted and beyond Undo.
             importBatch: ImportRun::batch($role) ?? ImportRun::begin($role),
-        );
+        ))->event;
 
         if ($request->social_image) {
             $tempDir = storage_path('app/temp');
