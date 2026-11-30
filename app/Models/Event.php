@@ -15,6 +15,7 @@ use App\Services\Events\Occurrences;
 use App\Services\Ticketing\EventSelling;
 use App\Traits\HasImageVariants;
 use App\Utils\UrlUtils;
+use App\View\Events\EventCategory;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSchema;
@@ -792,53 +793,16 @@ class Event extends Model
         return $pivot && is_null($pivot->is_accepted);
     }
 
-    /**
-     * Resolve the display name for this event's category.
-     * Prefers the creator schedule's effective list (so renames are retroactive),
-     * falls back to the cached snapshot, then to system defaults.
-     */
+    /** See App\View\Events\EventCategory::resolveCategoryName(). */
     public function resolveCategoryName(?string $locale = null): ?string
     {
-        if (! $this->category_id) {
-            return null;
-        }
-
-        $creator = $this->relationLoaded('creatorRole') ? $this->creatorRole : null;
-        if (! $creator && $this->creator_role_id) {
-            $creator = Role::find($this->creator_role_id);
-        }
-        if ($creator) {
-            $name = $creator->getCategoryName((int) $this->category_id, $locale);
-            if ($name) {
-                return $name;
-            }
-        }
-
-        if ($this->category_name) {
-            return $this->category_name;
-        }
-
-        $systemDefaults = config('app.event_categories', []);
-
-        return $systemDefaults[$this->category_id] ?? null;
+        return (new EventCategory($this))->resolveCategoryName($locale);
     }
 
-    /**
-     * Resolve the assigned color for this event's category, via the creator schedule.
-     * Returns null when no color is set or no creator schedule is known.
-     */
+    /** See App\View\Events\EventCategory::resolveCategoryColor(). */
     public function resolveCategoryColor(): ?string
     {
-        if (! $this->category_id) {
-            return null;
-        }
-
-        $creator = $this->relationLoaded('creatorRole') ? $this->creatorRole : null;
-        if (! $creator && $this->creator_role_id) {
-            $creator = Role::find($this->creator_role_id);
-        }
-
-        return $creator ? $creator->getCategoryColor((int) $this->category_id) : null;
+        return (new EventCategory($this))->resolveCategoryColor();
     }
 
     public function curator()
