@@ -3,7 +3,6 @@
 namespace App\Actions\Events;
 
 use App\Actions\Events\Save\ApplyRecurrence;
-use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\Save\KeepUnsent;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
@@ -59,9 +58,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Save an event: what every door that writes one calls (docs/REFACTOR_PLAN.md S2.7(b)). Moved
- * verbatim from EventRepo::saveEvent(). It reads what the door sent from Save\EventFields, which
- * answers every question the request answered and takes the changes the request took, and who
- * saves from the input's actor, never from a Request.
+ * verbatim from EventRepo::saveEvent(), which stays as the delegate the doors call until each
+ * builds a SaveEventInput itself. The input still carries the request while the sections are
+ * turned into the typed parts of ~/.claude/plans/refactor/proposals/save_event_input.md.
  *
  * The four public properties are what the last handle() call reported; EventRepo copies them back
  * for the doors that read them there.
@@ -140,19 +139,19 @@ final class SaveEvent
      *
      * @return array{0: bool, 1: ?TicketPreset, 2: ?Role, 3: bool}
      */
-    private function settleTicketPreset($currentRole, EventFields $fields, ?Event $event, bool $mayEditTickets, ?User $actor): array
+    private function settleTicketPreset($currentRole, $request, ?Event $event, bool $mayEditTickets): array
     {
         $owning = ($event?->exists ? $event->ticketingRole() : null) ?? $currentRole;
-        $postedId = $fields->input('ticket_preset_id');
-        $wantsApply = $fields->boolean('ticket_preset_apply');
-        $panel = $fields->input('ticket_panel');
-        $fields->removeFromBody('ticket_preset_apply');
+        $postedId = $request->input('ticket_preset_id');
+        $wantsApply = $request->boolean('ticket_preset_apply');
+        $panel = $request->input('ticket_panel');
+        $request->request->remove('ticket_preset_apply');
 
         if (! $owning || ($event && $event->isAppointment())) {
             return [false, null, $owning, false];
         }
 
-        $locked = TicketPresets::lockedFor($actor, $owning);
+        $locked = TicketPresets::lockedFor($request->user(), $owning);
 
         if ($locked && $panel === 'full') {
             // The full Tickets tab was posted by someone the switch now binds: it was turned on
@@ -172,7 +171,7 @@ final class SaveEvent
 
         if (! $apply) {
             if ($locked || $presetsTab) {
-                $this->dropTicketPanelInput($fields);
+                $this->dropTicketPanelInput($request);
             }
 
             return [$locked, null, $owning, $locked || $presetsTab];
@@ -198,7 +197,7 @@ final class SaveEvent
         if (! $preset) {
             if ($presetsTab && ! $locked) {
                 // Nothing left to apply (the presets were removed): keep what is stored.
-                $this->dropTicketPanelInput($fields);
+                $this->dropTicketPanelInput($request);
 
                 return [false, null, $owning, true];
             }
@@ -210,12 +209,12 @@ final class SaveEvent
 
         // Whose account is paid: a bound member's new event is the owner's (saveEvent() stamps it),
         // an existing one keeps the account it has. One currency for the check and the fields.
-        $payee = $event?->exists ? $event->user : ($locked ? $owning->user : $actor);
+        $payee = $event?->exists ? $event->user : ($locked ? $owning->user : $request->user());
         $fallbackCurrency = $event?->ticket_currency_code ?: MoneyUtils::getCurrencyForCountry($owning->country_code);
         TicketPresets::assertPayable($preset, $payee, $fallbackCurrency);
 
-        $this->dropTicketPanelInput($fields);
-        TicketPresets::applyTo($fields, $preset, $fallbackCurrency);
+        $this->dropTicketPanelInput($request);
+        TicketPresets::applyTo($request, $preset, $fallbackCurrency);
 
         return [$locked, $preset, $owning, false];
     }
@@ -226,15 +225,15 @@ final class SaveEvent
      * input() reads the body (form or JSON) merged with the query string, and all() adds uploads,
      * so each of those bags is cleared: a field left in any one of them would still reach fill().
      */
-    private function dropTicketPanelInput(EventFields $fields): void
+    private function dropTicketPanelInput($request): void
     {
         foreach (self::TICKET_PANEL_FIELDS as $field) {
-            $fields->removeFromBody($field);
-            $fields->removeFromQuery($field);
-            $fields->removeFile($field);
+            $request->request->remove($field);
+            $request->query->remove($field);
+            $request->files->remove($field);
 
-            if ($fields->isJson()) {
-                $fields->removeFromJson($field);
+            if ($request->isJson()) {
+                $request->json()->remove($field);
             }
         }
     }
@@ -245,12 +244,12 @@ final class SaveEvent
      * pass" with no limit behaves as unlimited; a sub-schedule / specific-events
      * pass with nothing selected covers no events and never redeems).
      */
-    private function validatePassConfiguration(EventFields $fields): void
+    private function validatePassConfiguration($request): void
     {
         $usageTypes = ['per_occurrence', 'total', 'per_event', 'unlimited'];
         $scopes = ['this_event', 'all_events', 'sub_schedule', 'specific_events'];
 
-        foreach ((array) $fields->input('tickets', []) as $index => $data) {
+        foreach ((array) $request->input('tickets', []) as $index => $data) {
             if (empty($data['is_pass'])) {
                 continue;
             }
@@ -306,8 +305,8 @@ final class SaveEvent
      */
     public function handle(SaveEventInput $input): SaveEventOutcome
     {
-        [$currentRole, $fields, $actor, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer]
-            = [$input->schedule, $input->fields, $input->actor, $input->event, $input->followNewRoles, $input->timezoneOverride, $input->allowExistingVenueClaim, $input->importSource, $input->importBatch, $input->externalId, $input->flyer];
+        [$currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer]
+            = [$input->schedule, $input->request, $input->event, $input->followNewRoles, $input->timezoneOverride, $input->allowExistingVenueClaim, $input->importSource, $input->importBatch, $input->externalId, $input->flyer];
 
         $this->begin($input);
 
@@ -320,21 +319,21 @@ final class SaveEvent
         //
         // A new event, and a caller with no signed-in user (imports, calendar sync, the console),
         // are not affected: there is nothing stored to protect, or nobody to refuse.
-        $mayEditTickets = ! $event || ! $actor || $actor->canViewEventData($event);
+        $mayEditTickets = ! $event || ! $request->user() || $request->user()->canViewEventData($event);
         if (! $mayEditTickets) {
-            $this->dropTicketPanelInput($fields);
+            $this->dropTicketPanelInput($request);
         }
 
         // Ticket presets (issue #130). Read before anything can drop the two fields, and settled
         // before any write: a refusal here must leave nothing behind.
-        [$presetLocked, $appliedPreset, $presetOwningRole, $presetKeepsTickets] = $this->settleTicketPreset($currentRole, $fields, $event, $mayEditTickets, $actor);
+        [$presetLocked, $appliedPreset, $presetOwningRole, $presetKeepsTickets] = $this->settleTicketPreset($currentRole, $request, $event, $mayEditTickets);
         if ($presetKeepsTickets) {
             $mayEditTickets = false;
         }
 
-        $this->validatePassConfiguration($fields);
+        $this->validatePassConfiguration($request);
 
-        $user = $actor;
+        $user = $request->user();
         $venue = null;
 
         // Anti-abuse: reject a brand-new event when the target schedule or the acting user has hit
@@ -371,7 +370,7 @@ final class SaveEvent
         // posted venue_* fields may still resolve onto a live venue (that is what happens after a
         // merge), but they must never be allowed to RE-CREATE the venue that was just deleted.
         // The venue fields, as the request has them (the venue step reads these, never the request).
-        $venueChoice = $input->venue ?? VenueChoice::fromFields($fields);
+        $venueChoice = $input->venue ?? VenueChoice::fromRequest($request);
 
         [$venue, $postedVenueIsGone] = $this->resolveVenue->picked($venueChoice);
 
@@ -395,12 +394,12 @@ final class SaveEvent
         // Demo mode is excluded outright: DemoAutoLogin signs any anonymous visitor into the
         // shared demo account, and a claim writes a globally shared roles row that
         // DemoService::resetDemoData() would never undo.
-        $wantsClaim = $venueChoice->boolean('claim_venue_ownership') && $actor && ! is_demo_mode();
+        $wantsClaim = $venueChoice->boolean('claim_venue_ownership') && $request->user() && ! is_demo_mode();
         $mayClaimExisting = $wantsClaim && $allowExistingVenueClaim;
 
-        $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor);
+        $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $request->user());
 
-        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($input->participants ?? ParticipantsChoice::fromFields($fields), $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
+        [$roles, $roleIds, $reusedMemberIds] = $this->resolveParticipants->handle($input->participants ?? ParticipantsChoice::fromRequest($request), $currentRole, $user, $isGuestSubmission, $followNewRoles, $captureTimezone);
 
         // Ensure current role is included if it's not already in the list
         if ($currentRole && ! in_array($currentRole->id, $roleIds)) {
@@ -439,18 +438,18 @@ final class SaveEvent
             }
         }
 
-        $this->applyOrderCustomFields($fields, $currentRole, $event);
+        $this->applyOrderCustomFields($request, $currentRole, $event);
 
-        $keepOtherScheduleCustomFieldValues = $this->applyCustomFieldValues($fields, $currentRole, $event);
+        $keepOtherScheduleCustomFieldValues = $this->applyCustomFieldValues($request, $currentRole, $event);
 
         // Not the columns only the server writes: see SERVER_OWNED_FIELDS.
-        $event->fill($fields->except(self::SERVER_OWNED_FIELDS));
+        $event->fill($request->except(self::SERVER_OWNED_FIELDS));
 
         // A person's corrections to the automatic translation (the Translation row under About).
         // Only a signed-in person's: the guest forms and the imports correct nothing. Absent says
         // nothing, so an API update or a form without the row keeps every correction.
         if (auth()->check()) {
-            EventTranslationEdits::apply($event, $fields);
+            EventTranslationEdits::apply($event, $request);
         }
 
         // Which preset the event's tickets came from. Not fillable: a preset applied above names
@@ -458,8 +457,8 @@ final class SaveEvent
         // hand edit) and the API's carry-over never mentions it, so absent keeps what is stored.
         if ($appliedPreset) {
             $event->ticket_preset_id = $appliedPreset->id;
-        } elseif (! $presetLocked && $mayEditTickets && $fields->has('ticket_preset_id')) {
-            $presetNamed = TicketPresets::find($presetOwningRole, $fields->input('ticket_preset_id'));
+        } elseif (! $presetLocked && $mayEditTickets && $request->has('ticket_preset_id')) {
+            $presetNamed = TicketPresets::find($presetOwningRole, $request->input('ticket_preset_id'));
             // The link the event already has is kept as it is, even when the preset changed since:
             // that is what tells the team "older prices". Only a NEW link is checked against what
             // was saved.
@@ -472,15 +471,15 @@ final class SaveEvent
         // here rather than merged. See Event::customFieldValuesBelongTo().
         if ($keepOtherScheduleCustomFieldValues) {
             $event->custom_field_values = $event->getOriginal('custom_field_values');
-        } elseif ($fields->has('custom_field_values')) {
+        } elseif ($request->has('custom_field_values')) {
             $event->custom_field_values_role_id = $event->custom_field_values ? $currentRole->id : null;
         }
 
-        $this->coerceBooleanFlags($fields, $event);
+        $this->coerceBooleanFlags($request, $event);
 
         $this->guardSeatingPlan($event, $currentRole, $seatingAllowed);
 
-        $this->scrubTicketExtras($fields, $event, $ticketExtrasAllowed);
+        $this->scrubTicketExtras($request, $event, $ticketExtrasAllowed);
 
         if ($isNewEvent && ! $event->category_id && $currentRole) {
             $defaultId = EventRepo::resolveDefaultCategoryId($currentRole);
@@ -493,9 +492,9 @@ final class SaveEvent
 
         $this->anchorStartsAt($event, $captureTimezone, $venue, $user);
 
-        $this->applySlug($fields, $event, $isNewEvent, $currentRole, $venue);
+        $this->applySlug($request, $event, $isNewEvent, $currentRole, $venue);
 
-        $this->applyRecurrence->handle($input->recurrence ?? RecurrenceChoice::fromFields($fields), $event);
+        $this->applyRecurrence->handle($input->recurrence ?? RecurrenceChoice::fromRequest($request), $event);
 
         /*
         if (auth()->user()->isMember($venue->subdomain) || !$venue->user_id) {
@@ -510,9 +509,9 @@ final class SaveEvent
         }
         */
 
-        $this->applyFanSettings($fields, $event, $currentRole);
+        $this->applyFanSettings($request, $event, $currentRole);
 
-        $this->applySponsors($fields, $event, $currentRole);
+        $this->applySponsors($request, $event, $currentRole);
 
         // Capture draft transition before save() resets dirty tracking
         $wasDraftBeforeSave = $event->isDirty('is_draft') && $event->getOriginal('is_draft');
@@ -523,7 +522,7 @@ final class SaveEvent
         // iCal SEQUENCE even when the organizer chooses not to notify; the notification itself is
         // dispatched below only when notify_attendees was set. The venue is read here, before
         // roles()->sync() runs below, so $event->venue is still the OLD venue.
-        $notifyRequested = $fields->boolean('notify_attendees');
+        $notifyRequested = $request->boolean('notify_attendees');
         $notifyOld = null;
         if (! $isNewEvent && ! $event->is_cancelled) {
             $oldVenue = $event->venue;
@@ -558,13 +557,13 @@ final class SaveEvent
             UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
         }
 
-        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds);
+        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromRequest($request), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds);
 
-        $this->saveFlyerImage($fields, $event, $currentRole, $flyer);
+        $this->saveFlyerImage($request, $event, $currentRole, $flyer);
 
-        $this->inviteUnclaimedSchedules($fields, $event, $roles);
+        $this->inviteUnclaimedSchedules($request, $event, $roles);
 
-        $this->syncTicketSetup->handle($input->tickets ?? TicketSetup::fromFields($fields), $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
+        $this->syncTicketSetup->handle($input->tickets ?? TicketSetup::fromRequest($request), $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
 
         // The preset the form named is kept only if the tickets just saved still are that preset: a
         // chip left lit over a payment method this person's account could not take, or a change
@@ -578,37 +577,37 @@ final class SaveEvent
             }
         }
 
-        $this->syncParts($fields, $event);
+        $this->syncParts($request, $event);
 
-        $this->afterSave($fields, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
+        $this->afterSave($request, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
 
         return new SaveEventOutcome($event, $this->lastNotifiedCount, $this->lastNotifiedInterestCount, $this->aiImageRejected, $this->memberKeyMap());
     }
 
-    private function applyOrderCustomFields(EventFields $fields, $currentRole, Event $event): void
+    private function applyOrderCustomFields($request, $currentRole, Event $event): void
     {
         // Per-order questions (the event's own custom_fields) are Pro. The form shows their editor
         // only on Pro and does not post them below it, but this method stored whatever was posted,
         // so the API or a hand-made post set them on a Free schedule. The plan that counts is the
         // current schedule's OR the event's own (as for sponsors below), and a request that does not
         // carry the field changes nothing: a Free save leaves stored questions as they are.
-        if ($fields->has('custom_fields')) {
+        if ($request->has('custom_fields')) {
             $orderFieldsOwnRole = $event?->exists ? $event->ticketingRole() : null;
             $orderFieldsOnPlan = ($currentRole && $currentRole->isPro())
                 || ($orderFieldsOwnRole && $orderFieldsOwnRole->isPro());
 
             if (! $orderFieldsOnPlan) {
-                $fields->removeFromBody('custom_fields');
-                $fields->removeFromQuery('custom_fields');
-                if ($fields->isJson()) {
-                    $fields->removeFromJson('custom_fields');
+                $request->request->remove('custom_fields');
+                $request->query->remove('custom_fields');
+                if ($request->isJson()) {
+                    $request->json()->remove('custom_fields');
                 }
             }
         }
 
         // Decode event-level custom_fields from JSON string
-        if ($fields->has('custom_fields')) {
-            $customFields = json_decode($fields->input('custom_fields'), true);
+        if ($request->has('custom_fields')) {
+            $customFields = json_decode($request->input('custom_fields'), true);
 
             if (! empty($customFields)) {
                 foreach ($customFields as $fieldKey => $fieldData) {
@@ -687,13 +686,13 @@ final class SaveEvent
                 }
             }
 
-            $fields->merge([
+            $request->merge([
                 'custom_fields' => $customFields,
             ]);
         }
     }
 
-    private function applyCustomFieldValues(EventFields $fields, $currentRole, Event $event): bool
+    private function applyCustomFieldValues($request, $currentRole, Event $event): bool
     {
         // Handle custom_field_values (event metadata fields defined at schedule level).
         // Note input() returns null - not the default - when the key is present but null, which
@@ -703,15 +702,15 @@ final class SaveEvent
         // venue editing a talent's event is shown blank inputs for its own fields (see
         // customFieldValuesBelongTo()), and saving those blanks must not wipe the talent's values.
         $keepOtherScheduleCustomFieldValues = false;
-        if ($fields->has('custom_field_values')) {
-            $customFieldValues = $currentRole->sanitizeCustomFieldValues($fields->input('custom_field_values', []));
+        if ($request->has('custom_field_values')) {
+            $customFieldValues = $currentRole->sanitizeCustomFieldValues($request->input('custom_field_values', []));
 
             $keepOtherScheduleCustomFieldValues = empty($customFieldValues)
                 && $event->exists
                 && ! empty($event->custom_field_values)
                 && ! $event->customFieldValuesBelongTo($currentRole, unknownCounts: true);
 
-            $fields->merge([
+            $request->merge([
                 'custom_field_values' => ! empty($customFieldValues) ? $customFieldValues : null,
             ]);
         }
@@ -719,7 +718,7 @@ final class SaveEvent
         return $keepOtherScheduleCustomFieldValues;
     }
 
-    private function coerceBooleanFlags(EventFields $fields, Event $event): void
+    private function coerceBooleanFlags($request, Event $event): void
     {
         // NOT NULL boolean flags are submitted as Vue-bound hidden inputs (`:value="..."`),
         // so a client that doesn't run the Vue bundle (old browser, JS disabled, bot) submits
@@ -736,8 +735,8 @@ final class SaveEvent
             'installments_enabled',
             'donations_enabled', 'donation_custom',
         ] as $boolField) {
-            if ($fields->has($boolField)) {
-                $event->$boolField = $fields->boolean($boolField);
+            if ($request->has($boolField)) {
+                $event->$boolField = $request->boolean($boolField);
             }
         }
     }
@@ -773,7 +772,7 @@ final class SaveEvent
         }
     }
 
-    private function scrubTicketExtras(EventFields $fields, Event $event, bool $ticketExtrasAllowed): void
+    private function scrubTicketExtras($request, Event $event, bool $ticketExtrasAllowed): void
     {
         // Installments are Pro, and scrubbed on the same terms as individual tickets and passes:
         // clear it only when the flag is being turned ON by a non-Pro schedule. A lapsed Pro
@@ -792,17 +791,17 @@ final class SaveEvent
 
         // Up to three suggested amounts, positive, in what the currency can charge; anything else
         // dropped rather than refusing the save. None at all reads as the currency's defaults.
-        if ($fields->has('donation_amounts')) {
+        if ($request->has('donation_amounts')) {
             $decimals = MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD');
             $amounts = array_values(array_unique(array_filter(array_map(
                 fn ($amount) => Event::parseMoneyText(is_scalar($amount) ? $amount : '', $decimals) ?? 0,
-                (array) $fields->input('donation_amounts', [])
+                (array) $request->input('donation_amounts', [])
             ), fn ($amount) => $amount > 0 && $amount <= 100000000), SORT_REGULAR));
             $event->donation_amounts = $amounts ? array_slice($amounts, 0, 3) : null;
         }
 
-        if ($fields->has('donation_line')) {
-            $line = trim(strip_tags((string) $fields->input('donation_line')));
+        if ($request->has('donation_line')) {
+            $line = trim(strip_tags((string) $request->input('donation_line')));
             $event->donation_line = $line !== '' ? mb_substr($line, 0, 120) : null;
         }
 
@@ -910,16 +909,16 @@ final class SaveEvent
         }
     }
 
-    private function applySlug(EventFields $fields, Event $event, bool $isNewEvent, $currentRole, ?Role $venue): void
+    private function applySlug($request, Event $event, bool $isNewEvent, $currentRole, ?Role $venue): void
     {
         // Handle slug update for existing events
         if (! $isNewEvent) {
-            if ($fields->filled('slug')) {
+            if ($request->filled('slug')) {
                 // Romanize before falling back, otherwise typing a Hebrew custom slug reports
                 // success and silently changes nothing. A new slug a schedule route owns is stored
                 // with "-event" after it (Event::storableSlug()); the slug the event already has is
                 // left as it is, since the form posts it back whenever the field is open.
-                $typed = SlugUtils::slugOrRomanize($fields->slug);
+                $typed = SlugUtils::slugOrRomanize($request->slug);
                 $event->slug = match (true) {
                     $typed === '' => $event->getOriginal('slug'),
                     $typed === $event->getOriginal('slug') => $typed,
@@ -929,8 +928,8 @@ final class SaveEvent
                 && self::slugPatternFieldsChanged($currentRole->slug_pattern, $event)) {
                 $event->slug = $this->uniqueSlugFor($event, SlugPatternUtils::generateSlug(
                     $currentRole->slug_pattern,
-                    $fields->short_name ?: $fields->name,
-                    $fields->short_name_en ?: $fields->name_en,
+                    $request->short_name ?: $request->name,
+                    $request->short_name_en ?: $request->name_en,
                     $event,
                     $currentRole,
                     $venue
@@ -944,8 +943,8 @@ final class SaveEvent
         if ($isNewEvent) {
             $event->slug = $this->uniqueSlugFor($event, SlugPatternUtils::generateSlug(
                 $currentRole?->slug_pattern,
-                $fields->short_name ?: $fields->name,
-                $fields->short_name_en ?: $fields->name_en,
+                $request->short_name ?: $request->name,
+                $request->short_name_en ?: $request->name_en,
                 $event,
                 $currentRole,
                 $venue  // Pass venue directly since relationship isn't loaded yet
@@ -953,24 +952,24 @@ final class SaveEvent
         }
     }
 
-    private function applyFanSettings(EventFields $fields, Event $event, $currentRole): void
+    private function applyFanSettings($request, Event $event, $currentRole): void
     {
         // Handle nullable feedback_enabled (empty string = null = use schedule default)
-        if ($currentRole && $currentRole->isPro() && $fields->has('feedback_enabled')) {
-            $val = $fields->input('feedback_enabled');
+        if ($currentRole && $currentRole->isPro() && $request->has('feedback_enabled')) {
+            $val = $request->input('feedback_enabled');
             $event->feedback_enabled = $val === '' || $val === null ? null : (bool) $val;
         }
 
         // Handle nullable fan content fields (empty string = null = use schedule default)
         foreach (['fan_comments_enabled', 'fan_photos_enabled', 'fan_videos_enabled'] as $fanField) {
-            if ($fields->has($fanField)) {
-                $val = $fields->input($fanField);
+            if ($request->has($fanField)) {
+                $val = $request->input($fanField);
                 $event->$fanField = $val === '' || $val === null ? null : (bool) $val;
             }
         }
     }
 
-    private function applySponsors(EventFields $fields, Event $event, $currentRole): void
+    private function applySponsors($request, Event $event, $currentRole): void
     {
         // An event's own sponsors (a Pro feature), changed by the Sponsors tab and by nothing else.
         //
@@ -983,13 +982,13 @@ final class SaveEvent
         $ownRole = $event->exists ? $event->ticketingRole() : null;
         $sponsorsOnPlan = ($currentRole && $currentRole->isPro()) || ($ownRole && $ownRole->isPro());
 
-        if (is_demo_mode() || ($sponsorsOnPlan && ! $fields->has('sponsor_mode'))) {
+        if (is_demo_mode() || ($sponsorsOnPlan && ! $request->has('sponsor_mode'))) {
             // Nothing here was asked to change. Put back what is stored: both columns are fillable,
             // so the fill() above has already taken whatever the request posted for them.
             $event->sponsor_mode = $event->getOriginal('sponsor_mode');
             $event->sponsor_logos = $event->getOriginal('sponsor_logos');
         } elseif ($sponsorsOnPlan) {
-            $sponsorMode = $fields->input('sponsor_mode', 'default');
+            $sponsorMode = $request->input('sponsor_mode', 'default');
             $event->sponsor_mode = in_array($sponsorMode, ['default', 'none', 'custom']) ? $sponsorMode : 'default';
 
             if ($sponsorMode === 'custom') {
@@ -998,14 +997,14 @@ final class SaveEvent
 
                 // Process existing sponsors (reordered via drag-and-drop). The browser builds this
                 // list, so a logo in it is kept only when this event already holds it.
-                $existingSponsorsJson = $fields->input('existing_event_sponsors', '[]');
+                $existingSponsorsJson = $request->input('existing_event_sponsors', '[]');
                 $sponsors = SponsorUtils::keepStoredLogos(json_decode($existingSponsorsJson, true), $oldLogoFiles);
 
                 // Process new sponsor uploads
-                $newFiles = $fields->file('event_sponsor_logos', []);
-                $newNames = $fields->input('event_sponsor_names', []);
-                $newUrls = $fields->input('event_sponsor_urls', []);
-                $newTiers = $fields->input('event_sponsor_tiers', []);
+                $newFiles = $request->file('event_sponsor_logos', []);
+                $newNames = $request->input('event_sponsor_names', []);
+                $newUrls = $request->input('event_sponsor_urls', []);
+                $newTiers = $request->input('event_sponsor_tiers', []);
 
                 $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
                 $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -1071,12 +1070,12 @@ final class SaveEvent
         }
     }
 
-    private function saveFlyerImage(EventFields $fields, Event $event, $currentRole, ?UploadedFile $flyer): void
+    private function saveFlyerImage($request, Event $event, $currentRole, ?UploadedFile $flyer): void
     {
         // A flyer the caller hands over as a file of its own (the API, for a picture it fetched
         // from an address) stands where an uploaded one would, and outranks the two below
         // exactly as an upload does.
-        $flyerFile = $flyer ?? ($fields->hasFile('flyer_image') ? $fields->file('flyer_image') : null);
+        $flyerFile = $flyer ?? ($request->hasFile('flyer_image') ? $request->file('flyer_image') : null);
 
         if ($flyerFile) {
             $this->events->storeFlyer($event, $flyerFile);
@@ -1087,8 +1086,8 @@ final class SaveEvent
         // is saved under (AiImageIssuance). The shape check alone accepted any PNG flyer, which an
         // uploaded one is too, and refused every AI flyer saved as a JPEG or WebP. Anything else is
         // ignored and deletes nothing; the name already stored is the same form posted again.
-        if (! $flyerFile && $fields->input('ai_flyer_image')) {
-            $aiFilename = $fields->input('ai_flyer_image');
+        if (! $flyerFile && $request->input('ai_flyer_image')) {
+            $aiFilename = $request->input('ai_flyer_image');
 
             if ($aiFilename !== ($event->getAttributes()['flyer_image_url'] ?? null)) {
                 $aiFilename = $currentRole ? AiImageIssuance::accept('flyer', $aiFilename, $currentRole) : null;
@@ -1121,8 +1120,8 @@ final class SaveEvent
         // Read + re-write (not Storage::copy) so the destination inherits the disk's default
         // public visibility - the same write path as a normal upload. Storage::copy() would
         // instead retain the source ACL, which is unreliable on S3/Spaces and could 403.
-        if (! $flyerFile && ! $fields->input('ai_flyer_image') && $fields->input('clone_flyer_image')) {
-            $cloneFilename = $fields->input('clone_flyer_image');
+        if (! $flyerFile && ! $request->input('ai_flyer_image') && $request->input('clone_flyer_image')) {
+            $cloneFilename = $request->input('clone_flyer_image');
             if (is_string($cloneFilename) && preg_match('/^flyer_[a-z0-9]+\.(jpg|jpeg|png|gif|webp)$/', $cloneFilename)) {
                 $sourcePath = config('filesystems.default') == 'local' ? 'public/'.$cloneFilename : $cloneFilename;
                 if (Storage::exists($sourcePath)) {
@@ -1139,11 +1138,11 @@ final class SaveEvent
         }
     }
 
-    private function inviteUnclaimedSchedules(EventFields $fields, Event $event, array $roles): void
+    private function inviteUnclaimedSchedules($request, Event $event, array $roles): void
     {
         if (config('app.hosted') && ! $event->is_draft) {
-            $sendEmailToMembers = $fields->input('send_email_to_members', []);
-            $sendSmsToMembers = $fields->input('send_sms_to_members', []);
+            $sendEmailToMembers = $request->input('send_email_to_members', []);
+            $sendSmsToMembers = $request->input('send_sms_to_members', []);
 
             foreach ($roles as $role) {
                 if (! $role->isClaimed() && $role->is_subscribed) {
@@ -1152,13 +1151,13 @@ final class SaveEvent
 
                     if ($role->email) {
                         if ($role->isVenue()) {
-                            $shouldSendEmail = ! empty($fields->input('send_email_to_venue', false));
+                            $shouldSendEmail = ! empty($request->input('send_email_to_venue', false));
                         } elseif ($role->isTalent()) {
                             $shouldSendEmail = ! empty($sendEmailToMembers[$role->email]);
                         }
                     } elseif ($role->phone && SmsService::isConfigured()) {
                         if ($role->isVenue()) {
-                            $shouldSendSms = ! empty($fields->input('send_sms_to_venue', false));
+                            $shouldSendSms = ! empty($request->input('send_sms_to_venue', false));
                         } elseif ($role->isTalent()) {
                             $shouldSendSms = ! empty($sendSmsToMembers[$role->phone]);
                         }
@@ -1204,10 +1203,10 @@ final class SaveEvent
         }
     }
 
-    private function syncParts(EventFields $fields, Event $event): void
+    private function syncParts($request, Event $event): void
     {
         // Save event parts
-        $partsData = StoredRows::layOver($fields->input('event_parts', []), fn () => $event->parts()->get(), fn (EventPart $row) => StoredRows::part($row));
+        $partsData = StoredRows::layOver($request->input('event_parts', []), fn () => $event->parts()->get(), fn (EventPart $row) => StoredRows::part($row));
         $partIds = [];
         foreach ($partsData as $index => $partData) {
             if (empty($partData['name'])) {
@@ -1245,7 +1244,7 @@ final class SaveEvent
         $event->parts()->whereNotIn('id', $partIds)->delete();
     }
 
-    private function afterSave(EventFields $fields, Event $event, $currentRole, $user, bool $wasDraftBeforeSave, bool $wasJustUnpublished, ?array $notifyOld, bool $notifyRequested): void
+    private function afterSave($request, Event $event, $currentRole, $user, bool $wasDraftBeforeSave, bool $wasJustUnpublished, ?array $notifyOld, bool $notifyRequested): void
     {
         $event->load(['tickets', 'addons', 'roles']);
 
@@ -1327,7 +1326,7 @@ final class SaveEvent
                 // interest half of notifyChange() was unreachable - while event_interest_help
                 // promised a note "if the date or venue changes and the organizer sends one".
                 if ($notifyRequested && ! $isPast && EventChangeNotifier::hasAnyoneToTell($event)) {
-                    $note = $fields->input('notify_message');
+                    $note = $request->input('notify_message');
                     NotifyEventChange::dispatch($event->id, $changes, $note ? Str::limit($note, 280, '') : null);
                     // notifiableCount(), not recipientCount(): the latter counts buyers who
                     // EXIST, and this number is used to tell the organizer who was told. A
@@ -1450,7 +1449,7 @@ final class SaveEvent
         $this->aiImageRejected = false;
 
         if ($input->keep !== null && $input->event) {
-            KeepUnsent::apply($input->fields, $input->event, $input->schedule, $input->keep);
+            KeepUnsent::apply($input->request, $input->event, $input->schedule, $input->keep);
         }
     }
 

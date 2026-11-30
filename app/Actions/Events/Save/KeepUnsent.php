@@ -30,26 +30,26 @@ final class KeepUnsent
     public const SECTIONS = ['tickets', 'addons', 'event_parts', 'promo_codes', 'venue', 'members', 'listing'];
 
     /** @param  list<string>  $keep */
-    public static function apply(EventFields $fields, Event $event, ?Role $currentRole, array $keep): void
+    public static function apply($request, Event $event, ?Role $currentRole, array $keep): void
     {
         foreach ([
             'tickets' => [fn () => $event->tickets, fn (Ticket $ticket) => StoredRows::ticket($ticket)],
             'addons' => [fn () => $event->addons, fn (Ticket $addon) => StoredRows::addon($addon)],
             'event_parts' => [fn () => $event->parts, fn (EventPart $part) => StoredRows::part($part)],
         ] as $list => [$stored, $asRow]) {
-            if (is_array($fields->input($list))) {
-                $fields->merge([$list => StoredRows::layOver($fields->input($list), $stored, $asRow)]);
+            if (is_array($request->input($list))) {
+                $request->merge([$list => StoredRows::layOver($request->input($list), $stored, $asRow)]);
             } elseif (in_array($list, $keep, true) && ($list === 'event_parts' || $event->tickets_enabled)) {
-                $fields->merge([$list => $stored()->map($asRow)->all()]);
+                $request->merge([$list => $stored()->map($asRow)->all()]);
             }
         }
 
         if (in_array('promo_codes', $keep, true)) {
-            $fields->merge(['promo_codes' => PromoCode::where('event_id', $event->id)->get()->map(fn (PromoCode $promo) => StoredRows::promo($promo))->all()]);
+            $request->merge(['promo_codes' => PromoCode::where('event_id', $event->id)->get()->map(fn (PromoCode $promo) => StoredRows::promo($promo))->all()]);
         }
 
         if ($currentRole && in_array('listing', $keep, true)) {
-            self::keepAttachments($fields, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true));
+            self::keepAttachments($request, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true));
         }
     }
 
@@ -79,25 +79,25 @@ final class KeepUnsent
      * that one is not a schedule the caller can see (a venue typed into a form, which nobody
      * owns, is the usual kind): without it the event ended up at both.
      */
-    private static function keepAttachments(EventFields $fields, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): void
+    private static function keepAttachments($request, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): void
     {
-        $listed = array_values((array) $fields->input('curators', []));
+        $listed = array_values((array) $request->input('curators', []));
         $kept = [];
 
         if (! $currentRole->isVenue()) {
             if ($sentVenue) {
-                $fields->merge(['venue_submitted' => 1]);
+                $request->merge(['venue_submitted' => 1]);
             } elseif ($venue = $event->roles->first(fn (Role $role) => $role->isVenue() && ! $role->is_deleted)) {
-                $fields->merge(['venue_id' => UrlUtils::encodeId($venue->id)]);
+                $request->merge(['venue_id' => UrlUtils::encodeId($venue->id)]);
                 $kept[] = $venue->id;
             }
         }
 
-        if ($fields->input('venue_id')) {
-            $listed[] = $fields->input('venue_id');
+        if ($request->input('venue_id')) {
+            $listed[] = $request->input('venue_id');
         }
 
-        $members = (array) $fields->input('members', []);
+        $members = (array) $request->input('members', []);
 
         if (! $sentMembers) {
             foreach ($event->members() as $member) {
@@ -111,7 +111,7 @@ final class KeepUnsent
                 $kept[] = $member->id;
             }
 
-            $fields->merge(['members' => $members]);
+            $request->merge(['members' => $members]);
         }
 
         foreach (array_keys($members) as $memberId) {
@@ -131,7 +131,7 @@ final class KeepUnsent
             $kept[] = $role->id;
         }
 
-        $fields->merge([
+        $request->merge([
             'curators' => array_values(array_unique($listed)),
             'acceptance_kept_for' => array_values(array_unique($kept)),
         ]);

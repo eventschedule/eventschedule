@@ -713,7 +713,7 @@ class ImportCuratorEvents extends Command
                 return User::find($curator->user_id);
             });
 
-            $event = app(SaveEvent::class)->handle(SaveEventInput::fromRequest($curator, $request))->event;
+            $event = app(SaveEvent::class)->handle(new SaveEventInput($curator, $request))->event;
 
             if ($imageData && $imageUrl) {
                 // Use the already-downloaded image data

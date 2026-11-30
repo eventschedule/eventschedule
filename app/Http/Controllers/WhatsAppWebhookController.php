@@ -138,7 +138,7 @@ class WhatsAppWebhookController extends Controller
             }
 
             $fakeRequest = $this->buildSaveRequest($eventData, $role, $user);
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($role, $fakeRequest, null, false))->event;
+            $event = $this->saveEvent->handle(new SaveEventInput($role, $fakeRequest, null, false))->event;
 
             // Handle flyer image
             if (! empty($eventData['social_image'])) {

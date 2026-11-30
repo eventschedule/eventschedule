@@ -181,6 +181,6 @@ class EventUpdateRequest extends FormRequest
      */
     public function toInput(Role $role, Event $event): SaveEventInput
     {
-        return SaveEventInput::fromRequest($role, $this, $event, true, $role->captureTimezone());
+        return new SaveEventInput($role, $this, $event, true, $role->captureTimezone());
     }
 }

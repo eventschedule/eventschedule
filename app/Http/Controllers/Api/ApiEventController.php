@@ -481,7 +481,7 @@ class ApiEventController extends Controller
         // Two requests carrying the same new id must not both pass the check above and both
         // create: the second waits for the first, then finds its event. The unique index is the
         // backstop, and it reads as the same conflict.
-        $save = fn () => $this->saveEvent->handle(SaveEventInput::fromRequest($role, $request, null, true, $scheduleTz, externalId: $externalId, flyer: $flyer))->event;
+        $save = fn () => $this->saveEvent->handle(new SaveEventInput($role, $request, null, true, $scheduleTz, externalId: $externalId, flyer: $flyer))->event;
 
         $holder = null;
 
@@ -967,7 +967,7 @@ class ApiEventController extends Controller
         }
 
         try {
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep))->event;
+            $event = $this->saveEvent->handle(new SaveEventInput($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep))->event;
         } catch (QueryException $e) {
             if (! ExternalIds::isDuplicateExternalId($e)) {
                 throw $e;

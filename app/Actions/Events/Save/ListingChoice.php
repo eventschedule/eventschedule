@@ -9,8 +9,8 @@ namespace App\Actions\Events\Save;
  * Read by SyncListings.
  *
  * It answers what the request answered for its keys, the way the request did: the magic read
- * (`$choice->members`), input() with its default, has() and boolean(). fromFields() takes each
- * answer from the fields (Save\EventFields, which answer as the request did).
+ * (`$choice->members`), input() with its default, has() and boolean(). fromRequest() takes each
+ * answer from the request itself.
  */
 final readonly class ListingChoice
 {
@@ -32,18 +32,18 @@ final readonly class ListingChoice
         private array $flags,
     ) {}
 
-    public static function fromFields(EventFields $fields): self
+    public static function fromRequest($request): self
     {
         $absent = new \stdClass;
         $reads = $sent = $present = $flags = [];
         foreach (self::KEYS as $key) {
-            $reads[$key] = $fields->{$key};
-            $value = $fields->input($key, $absent);
+            $reads[$key] = $request->{$key};
+            $value = $request->input($key, $absent);
             if ($value !== $absent) {
                 $sent[$key] = $value;
             }
-            $present[$key] = $fields->has($key);
-            $flags[$key] = $fields->boolean($key);
+            $present[$key] = $request->has($key);
+            $flags[$key] = $request->boolean($key);
         }
 
         return new self($reads, $sent, $present, $flags);
