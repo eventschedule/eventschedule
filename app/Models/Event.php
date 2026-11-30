@@ -14,12 +14,12 @@ use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\Ticketing\EventSelling;
 use App\Traits\HasImageVariants;
-use App\Utils\EventTextGenerator;
 use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSchema;
 use App\View\Events\EventSponsors;
+use App\View\Events\TicketNotes;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -1026,54 +1026,16 @@ class Event extends Model
         });
     }
 
-    /**
-     * Ticket notes rendered for display: the markdown HTML with template
-     * variables ({event_name}, {venue}, {date}, ...) substituted for the given
-     * occurrence date. Used in confirmation emails and on the guest ticket page.
-     * Returns null when there are no notes. The role is resolved robustly
-     * (NOT via role(), which is talent-only and can be null).
-     */
+    /** See App\View\Events\TicketNotes::parsedTicketNotesHtml(). */
     public function parsedTicketNotesHtml(?string $date = null, ?Role $role = null): ?string
     {
-        if (empty($this->ticket_notes_html)) {
-            return null;
-        }
-
-        $role = $role ?? $this->getRoleWithEmailSettings() ?? $this->roles->first();
-        if (! $role) {
-            return $this->ticket_notes_html;
-        }
-
-        return EventTextGenerator::parseInlineVariables($this->ticket_notes_html, $this, $role, [
-            'date' => $date,
-            'escapeHtml' => true,
-        ]);
+        return (new TicketNotes($this))->parsedTicketNotesHtml($date, $role);
     }
 
-    /**
-     * Plain-text counterpart of parsedTicketNotesHtml() for text emails.
-     */
+    /** See App\View\Events\TicketNotes::parsedTicketNotesText(). */
     public function parsedTicketNotesText(?string $date = null, ?Role $role = null): ?string
     {
-        if (empty($this->ticket_notes_html)) {
-            return null;
-        }
-
-        // A paragraph, a line break or a list item is a new line in the text part too: stripped bare,
-        // "Doors open at 7:30 PM.<br>Bring a photo ID." read as one run-on line.
-        $html = preg_replace('#(<br\s*/?>|</p>|</li>|</h[1-6]>|</div>)#i', "$1\n", $this->ticket_notes_html) ?? $this->ticket_notes_html;
-        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
-
-        $role = $role ?? $this->getRoleWithEmailSettings() ?? $this->roles->first();
-        if (! $role) {
-            return $text;
-        }
-
-        return EventTextGenerator::parseInlineVariables($text, $this, $role, [
-            'date' => $date,
-            'escapeHtml' => false,
-        ]);
+        return (new TicketNotes($this))->parsedTicketNotesText($date, $role);
     }
 
     /**
