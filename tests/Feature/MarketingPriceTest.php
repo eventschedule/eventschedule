@@ -660,6 +660,8 @@ class MarketingPriceTest extends TestCase
 
         $paths = [
             'app/Models/Event.php' => app_path('Models/Event.php'),
+            // The Event node's offers, since they moved out of the model (REFACTOR_PLAN.md P-B).
+            'app/View/Events/EventSchema.php' => app_path('View/Events/EventSchema.php'),
             ...MarketingSources::byRelativePath(),
             'app/Http/Controllers/RoleController.php' => app_path('Http/Controllers/RoleController.php'),
             // Every marketing page's plan offers, since the per-page product nodes were folded
