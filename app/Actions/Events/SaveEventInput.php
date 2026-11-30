@@ -32,5 +32,7 @@ final readonly class SaveEventInput
         public ?TicketSetup $tickets = null,
         public ?ListingChoice $listing = null,
         public ?RecurrenceChoice $recurrence = null,
+        /** @var list<string>|null The sections the door did not send (Save\KeepUnsent::SECTIONS); null for a door that sends them all. */
+        public ?array $keep = null,
     ) {}
 }

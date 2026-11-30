@@ -377,7 +377,7 @@ class SeatingE2EFixesTest extends TestCase
     /**
      * NOTE on what this actually pins.
      *
-     * The reported bug was that the API update (now `App\Services\Events\Api\CarryOver::ticketRow()`) rebuilds the ticket array without
+     * The reported bug was that the API update (now `App\Actions\Events\Save\StoredRows::ticket()`) rebuilds the ticket array without
      * `seating_band`, so EventRepo wrote null. Adding the key to that map fixes it - but the B4
      * fix ("a band that was not posted is preserved, not cleared") closes the same hole from the
      * other side, and A/B'ing proves it: removing the key from the API map no longer changes the

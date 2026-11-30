@@ -3,6 +3,7 @@
 namespace App\Actions\Events\Save;
 
 use App\Models\EventPart;
+use App\Models\PromoCode;
 use App\Models\Ticket;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Collection;
@@ -12,7 +13,7 @@ use Illuminate\Support\Collection;
  * is, and layOver(), which lays each row a save was sent over the stored row its id names, so a
  * row keeps every field it did not send (the owner's decision 1 on the SaveEvent input, 2026-11-30).
  *
- * The row shapes were CarryOver's (the API's carry-over, which did this at its own door). The form
+ * The row shapes were the API's carry-over's, which did this at its own door until S2.10. The form
  * posts every field of every row, so for the form the merge changes nothing; a row with no id, or an
  * id that is not one of this event's live rows, is left as it was sent.
  */
@@ -82,6 +83,21 @@ final class StoredRows
             'description' => $part->description,
             'start_time' => $part->start_time,
             'end_time' => $part->end_time,
+        ];
+    }
+
+    /** A stored promo code as the row the save needs to leave it as it is. */
+    public static function promo(PromoCode $promo): array
+    {
+        return [
+            'id' => $promo->id,
+            'code' => $promo->code,
+            'type' => $promo->type,
+            'value' => $promo->value,
+            'max_uses' => $promo->max_uses,
+            'expires_at' => $promo->expires_at?->format('Y-m-d H:i:s'),
+            'is_active' => $promo->is_active,
+            'ticket_ids' => $promo->ticket_ids,
         ];
     }
 

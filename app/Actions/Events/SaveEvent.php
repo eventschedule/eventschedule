@@ -3,6 +3,7 @@
 namespace App\Actions\Events;
 
 use App\Actions\Events\Save\ApplyRecurrence;
+use App\Actions\Events\Save\KeepUnsent;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\RecurrenceChoice;
@@ -307,7 +308,7 @@ final class SaveEvent
         [$currentRole, $request, $event, $followNewRoles, $timezoneOverride, $allowExistingVenueClaim, $importSource, $importBatch, $externalId, $flyer]
             = [$input->schedule, $input->request, $input->event, $input->followNewRoles, $input->timezoneOverride, $input->allowExistingVenueClaim, $input->importSource, $input->importBatch, $input->externalId, $input->flyer];
 
-        $this->aiImageRejected = false;
+        $this->begin($input);
 
         // Someone who may not see an event's ticket setup is not shown the Tickets panel, so their
         // save carries none of its fields. Reading that absence as "remove every ticket" is how a
@@ -1437,6 +1438,19 @@ final class SaveEvent
         }
 
         return false;
+    }
+
+    /**
+     * Before anything reads the request: a door that names the sections it did not send has
+     * what is stored laid in for each (Save\KeepUnsent), so the save reads it as sent.
+     */
+    private function begin(SaveEventInput $input): void
+    {
+        $this->aiImageRejected = false;
+
+        if ($input->keep !== null && $input->event) {
+            KeepUnsent::apply($input->request, $input->event, $input->schedule, $input->keep);
+        }
     }
 
     /** @return array<string, int> */

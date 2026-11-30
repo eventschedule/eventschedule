@@ -6,16 +6,16 @@ use App\Actions\Events\DeleteEvent;
 use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
+use App\Actions\Events\Save\StoredRows;
+use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventInput;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Models\EventPart;
-use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\Ticket;
 use App\Repos\EventRepo;
 use App\Services\EventLifecycleService;
-use App\Services\Events\Api\CarryOver;
 use App\Services\Events\Api\ExternalIds;
 use App\Services\EventTranslationEdits;
 use App\Utils\ApiCustomFieldValues;
@@ -42,7 +42,7 @@ class ApiEventController extends Controller
 
     protected $eventRepo;
 
-    public function __construct(EventRepo $eventRepo)
+    public function __construct(EventRepo $eventRepo, private SaveEvent $saveEvent)
     {
         $this->eventRepo = $eventRepo;
     }
@@ -481,7 +481,7 @@ class ApiEventController extends Controller
         // Two requests carrying the same new id must not both pass the check above and both
         // create: the second waits for the first, then finds its event. The unique index is the
         // backstop, and it reads as the same conflict.
-        $save = fn () => $this->eventRepo->saveEvent($role, $request, null, true, $scheduleTz, externalId: $externalId, flyer: $flyer);
+        $save = fn () => $this->saveEvent->handle(new SaveEventInput($role, $request, null, true, $scheduleTz, externalId: $externalId, flyer: $flyer))->event;
 
         $holder = null;
 
@@ -845,19 +845,15 @@ class ApiEventController extends Controller
         }
 
         // Rows the caller sent back. Each one that carries an id is laid over the stored row that
-        // id names, so a row keeps what it did not send; a row with no id is a new one; a stored
-        // row the list leaves out is retired by saveEvent(), as on the form.
+        // id names by the save (Save\StoredRows), so a row keeps what it did not send; a row with no
+        // id is a new one; a stored row the list leaves out is retired by the save, as on the form.
         //
         // The ids are the ones this API returned, which are ENCODED, and saveEvent() looks a row
         // up by its raw id: a row sent back as it was read matched nothing, was neither updated
         // nor created, and every stored row was then retired for not being in the list.
         $passEventsSent = [];
 
-        foreach ([
-            'tickets' => [$event->tickets, fn (Ticket $ticket) => CarryOver::ticketRow($ticket)],
-            'addons' => [$event->addons, fn (Ticket $addon) => CarryOver::addonRow($addon)],
-            'event_parts' => [$event->parts, fn (EventPart $part) => CarryOver::partRow($part)],
-        ] as $list => [$stored, $asRow]) {
+        foreach (['tickets' => $event->tickets, 'addons' => $event->addons, 'event_parts' => $event->parts] as $list => $stored) {
             if (! is_array($request->input($list))) {
                 continue;
             }
@@ -890,7 +886,7 @@ class ApiEventController extends Controller
                 }
 
                 unset($row['id']);
-                $rows[] = array_merge($asRow($match), $row);
+                $rows[] = array_merge(['id' => $match->id], $row);
             }
 
             // saveEvent() reads a ticket type's custom fields as the JSON string the form posts.
@@ -905,33 +901,16 @@ class ApiEventController extends Controller
             $request->merge([$list => $rows]);
         }
 
-        // Preserve existing tickets if not being changed
-        if (! $request->has('tickets') && $event->tickets_enabled) {
-            $request->merge(['tickets' => $event->tickets->map(fn (Ticket $ticket) => CarryOver::ticketRow($ticket))->all()]);
-        }
-
-        // Preserve existing add-ons if not being changed
-        if (! $request->has('addons') && $event->tickets_enabled) {
-            $request->merge(['addons' => $event->addons->map(fn (Ticket $addon) => CarryOver::addonRow($addon))->all()]);
-        }
-
-        // Preserve existing event parts if not being changed
-        if (! $request->has('event_parts')) {
-            $request->merge(['event_parts' => $event->parts->map(fn (EventPart $part) => CarryOver::partRow($part))->all()]);
-        }
-
-        // Promo codes have no field in the API at all, and saveEvent() deletes every code the
-        // request does not list: each update, a rename included, deleted them all.
-        $request->merge(['promo_codes' => PromoCode::where('event_id', $event->id)->get()->map(fn (PromoCode $promo) => [
-            'id' => $promo->id,
-            'code' => $promo->code,
-            'type' => $promo->type,
-            'value' => $promo->value,
-            'max_uses' => $promo->max_uses,
-            'expires_at' => $promo->expires_at?->format('Y-m-d H:i:s'),
-            'is_active' => $promo->is_active,
-            'ticket_ids' => $promo->ticket_ids,
-        ])->all()]);
+        // What this request did not send is kept as stored, by the save (Save\KeepUnsent): the
+        // lists it left out, the promo codes (the API has no field for them), and the venue,
+        // performers and curator schedules it did not name.
+        $keep = array_values(array_filter([
+            $request->has('tickets') ? null : 'tickets',
+            $request->has('addons') ? null : 'addons',
+            $request->has('event_parts') ? null : 'event_parts',
+            'promo_codes',
+            'listing',
+        ]));
 
         // A pass counted per date only exists on a recurring event. saveEvent() turns one on any
         // other event into a pass with a number of visits and NO number, which its own
@@ -939,7 +918,13 @@ class ApiEventController extends Controller
         // (or adding such a pass to a single event) locked the event out of this endpoint, for
         // a field the next caller never sent. Refused here, where the caller can still act on it.
         if ($request->input('schedule_type') !== 'recurring') {
-            foreach ((array) $request->input('tickets', []) as $index => $row) {
+            // The rows as the save will read them: each sent one over its stored row, or the stored
+            // ones when the request sent none.
+            $ticketRows = is_array($request->input('tickets'))
+                ? StoredRows::layOver($request->input('tickets'), fn () => $event->tickets, fn (Ticket $ticket) => StoredRows::ticket($ticket))
+                : (! $request->has('tickets') && $event->tickets_enabled ? $event->tickets->map(fn (Ticket $ticket) => StoredRows::ticket($ticket))->all() : (array) $request->input('tickets', []));
+
+            foreach ($ticketRows as $index => $row) {
                 if (is_array($row) && ! empty($row['is_pass']) && ($row['pass_usage_type'] ?? 'per_occurrence') === 'per_occurrence') {
                     return response()->json([
                         'error' => 'Validation failed',
@@ -973,7 +958,7 @@ class ApiEventController extends Controller
             return $errorResponse;
         }
 
-        CarryOver::keepAttachments($request, $event, $currentRole, $sentVenue, $sentMembers);
+        $keep = array_merge($keep, $sentVenue ? [] : ['venue'], $sentMembers ? [] : ['members']);
 
         // Last, when nothing above can still refuse the request, and before anything is saved.
         [$flyer, $refusal] = $this->fetchFlyer($flyerUrl);
@@ -982,7 +967,7 @@ class ApiEventController extends Controller
         }
 
         try {
-            $event = $this->eventRepo->saveEvent($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer);
+            $event = $this->saveEvent->handle(new SaveEventInput($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep))->event;
         } catch (QueryException $e) {
             if (! ExternalIds::isDuplicateExternalId($e)) {
                 throw $e;

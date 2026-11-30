@@ -1,38 +1,56 @@
 <?php
 
-namespace App\Services\Events\Api;
+namespace App\Actions\Events\Save;
 
-use App\Actions\Events\Save\StoredRows;
 use App\Models\Event;
 use App\Models\EventPart;
+use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Utils\UrlUtils;
-use Illuminate\Http\Request;
 
 /**
- * What an API update carries over from the stored event so that saveEvent(), which was written
- * for a form that posts every section, does not read an absent section as emptied: the rows of
- * the ticket types, add-ons and agenda parts, and the venue, performers and curator schedules
- * the event is on. Moved verbatim out of Api\ApiEventController (docs/REFACTOR_PLAN.md, S1.4);
- * keepAttachments() reads auth()->user() as it did there.
+ * What a save keeps of the stored event when the door says which sections it did not send
+ * (SaveEventInput::$keep, the API's update, S2.10). The save was written for a form that posts
+ * every section, so a section that is absent there means "emptied"; this step runs first and lays
+ * in what is stored for each section the door names, so the rest of the save reads it as sent:
+ *
+ * - `tickets`, `addons`, `event_parts`: each live stored row (tickets and add-ons only while the
+ *   stored event sells tickets, as the API always did). A list that WAS sent has each row laid
+ *   over the stored row its id names, before anything reads it (the pass checks included).
+ * - `promo_codes`: every stored code as it is (the API has no field for them).
+ * - `listing`, with `venue` and `members`: the event stays on its venue, its performers and the
+ *   caller's curator schedules, each in the state it was in (keepAttachments()).
+ *
+ * Moved from App\Services\Events\Api\CarryOver, which did this at the API's door; keepAttachments()
+ * is verbatim and reads auth()->user() as it did there.
  */
-final class CarryOver
+final class KeepUnsent
 {
-    /** Moved to App\Actions\Events\Save\StoredRows::ticket() (S2.7(b) decision 1); goes with S2.10. */
-    public static function ticketRow(Ticket $ticket): array
-    {
-        return StoredRows::ticket($ticket);
-    }
+    public const SECTIONS = ['tickets', 'addons', 'event_parts', 'promo_codes', 'venue', 'members', 'listing'];
 
-    public static function addonRow(Ticket $addon): array
+    /** @param  list<string>  $keep */
+    public static function apply($request, Event $event, ?Role $currentRole, array $keep): void
     {
-        return StoredRows::addon($addon);
-    }
+        foreach ([
+            'tickets' => [fn () => $event->tickets, fn (Ticket $ticket) => StoredRows::ticket($ticket)],
+            'addons' => [fn () => $event->addons, fn (Ticket $addon) => StoredRows::addon($addon)],
+            'event_parts' => [fn () => $event->parts, fn (EventPart $part) => StoredRows::part($part)],
+        ] as $list => [$stored, $asRow]) {
+            if (is_array($request->input($list))) {
+                $request->merge([$list => StoredRows::layOver($request->input($list), $stored, $asRow)]);
+            } elseif (in_array($list, $keep, true) && ($list === 'event_parts' || $event->tickets_enabled)) {
+                $request->merge([$list => $stored()->map($asRow)->all()]);
+            }
+        }
 
-    public static function partRow(EventPart $part): array
-    {
-        return StoredRows::part($part);
+        if (in_array('promo_codes', $keep, true)) {
+            $request->merge(['promo_codes' => PromoCode::where('event_id', $event->id)->get()->map(fn (PromoCode $promo) => StoredRows::promo($promo))->all()]);
+        }
+
+        if ($currentRole && in_array('listing', $keep, true)) {
+            self::keepAttachments($request, $event, $currentRole, ! in_array('venue', $keep, true), ! in_array('members', $keep, true));
+        }
     }
 
     /**
@@ -61,7 +79,7 @@ final class CarryOver
      * that one is not a schedule the caller can see (a venue typed into a form, which nobody
      * owns, is the usual kind): without it the event ended up at both.
      */
-    public static function keepAttachments(Request $request, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): void
+    private static function keepAttachments($request, Event $event, Role $currentRole, bool $sentVenue, bool $sentMembers): void
     {
         $listed = array_values((array) $request->input('curators', []));
         $kept = [];
