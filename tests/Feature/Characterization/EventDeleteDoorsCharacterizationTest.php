@@ -28,8 +28,9 @@ use Tests\TestCase;
  *
  *  - A booking: every door cancels it through its sale; the import undo counts it kept (the
  *    owner's decision of 2026-11-30: until then the undo left it as it was).
- *  - The cancel's audit row: the form writes it BEFORE cancelling, the API AFTER, so a cancel that
- *    throws leaves the form's row behind and no API row.
+ *  - The cancel's audit row: every door writes it once the cancel has gone through, so a cancel
+ *    that throws leaves no row (the owner's decision of 2026-11-30: until then the form wrote it
+ *    first and left one).
  *  - A feed's item: the form and the API dismiss it, the import undo leaves it as it was.
  *
  * Each door's words and codes are pinned too, because the Action must leave them exactly so.
@@ -141,7 +142,7 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
         $this->assertSame(0, $this->audited(AuditService::EVENT_DELETE, $event));
     }
 
-    public function test_the_form_writes_the_cancels_audit_row_before_cancelling_and_the_api_after(): void
+    public function test_a_cancel_that_fails_leaves_no_audit_row_on_either_door(): void
     {
         $key = $this->apiKey();
         [$webBooking] = $this->booking();
@@ -149,7 +150,7 @@ class EventDeleteDoorsCharacterizationTest extends TestCase
         $this->mock(EventLifecycleService::class, fn ($mock) => $mock->shouldReceive('cancelBooking')->andThrow(new \RuntimeException('cancel failed')));
 
         $this->webDelete($webBooking)->assertStatus(500);
-        $this->assertSame(1, $this->audited(AuditService::EVENT_CANCEL, $webBooking));
+        $this->assertSame(0, $this->audited(AuditService::EVENT_CANCEL, $webBooking));
 
         $this->deleteJson('/api/events/'.UrlUtils::encodeId($apiBooking->id), [], $key)->assertStatus(500);
         $this->assertSame(0, $this->audited(AuditService::EVENT_CANCEL, $apiBooking));

@@ -124,7 +124,6 @@ class EventController extends Controller
         $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
             event: $event,
             actorUserId: $user->id,
-            auditBeforeCancellingBooking: true,
             dismissFeedItem: true,
         ));
 

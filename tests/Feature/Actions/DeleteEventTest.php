@@ -44,7 +44,6 @@ class DeleteEventTest extends TestCase
         return new DeleteEventInput(
             event: $event,
             actorUserId: $this->owner->id,
-            auditBeforeCancellingBooking: true,
             dismissFeedItem: true,
         );
     }

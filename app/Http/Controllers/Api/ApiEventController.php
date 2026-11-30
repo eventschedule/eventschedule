@@ -1382,13 +1382,11 @@ class ApiEventController extends Controller
             return response()->json(['error' => 'API usage is limited to Pro accounts'], 403);
         }
 
-        // A booking is cancelled rather than deleted (its audit row written after the cancel, as
-        // this endpoint always has), an event with sales is refused, a feed's item is dismissed:
-        // DeleteEvent holds the rules, and this door the strings it promises.
+        // A booking is cancelled rather than deleted, an event with sales is refused, a feed's item
+        // is dismissed: DeleteEvent holds the rules, and this door the strings it promises.
         $result = app(DeleteEvent::class)->handle(new DeleteEventInput(
             event: $event,
             actorUserId: auth()->id(),
-            auditBeforeCancellingBooking: false,
             dismissFeedItem: true,
         ));
 

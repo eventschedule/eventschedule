@@ -39,13 +39,11 @@ final class DeleteEvent
         $event = $input->event;
 
         if ($event->appointment_type_id) {
-            if ($input->auditBeforeCancellingBooking) {
-                $this->auditCancel($input);
-                $this->lifecycle->cancelBooking($event);
-            } else {
-                $this->lifecycle->cancelBooking($event);
-                $this->auditCancel($input);
-            }
+            // The audit row records a cancel that happened, so it is written once the cancel has
+            // gone through: until 2026-11-30 the form wrote it first, and a cancel that failed
+            // left a row for something that never happened (the owner's decision).
+            $this->lifecycle->cancelBooking($event);
+            $this->auditCancel($input);
 
             return new DeleteEventOutcome(DeleteEventOutcome::BOOKING_CANCELLED);
         }

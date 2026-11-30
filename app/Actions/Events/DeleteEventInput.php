@@ -19,11 +19,6 @@ final readonly class DeleteEventInput
         /** Who the audit rows name. */
         public ?int $actorUserId,
         /**
-         * When a booking is cancelled, whether its audit row is written before the cancel (the
-         * form) or after it (the API). A cancel that throws leaves the form's row and no API row.
-         */
-        public bool $auditBeforeCancellingBooking,
-        /**
          * Whether the feed item an event came from is dismissed, so the feed does not bring it
          * back (the form and the API), or left as it is (undoing an import).
          */

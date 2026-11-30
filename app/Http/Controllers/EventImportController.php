@@ -231,7 +231,6 @@ class EventImportController extends Controller
             $result = $deleteEvent->handle(new DeleteEventInput(
                 event: $event,
                 actorUserId: $request->user()->id,
-                auditBeforeCancellingBooking: true,
                 dismissFeedItem: false,
             ));
 
