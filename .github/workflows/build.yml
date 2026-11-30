@@ -20,6 +20,16 @@ jobs:
           extensions: mbstring, intl, pdo, sqlite
           tools: composer, npm
 
+      # Composer's download cache, so a package host that is down (codedge/laravel-selfupdater lives
+      # on codeberg.org, which answered 504 twice on 2026-11-30) fails a run only when composer.lock
+      # changed. The key is the lock file: a new lock downloads again and saves a new cache.
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-ansi --no-interaction --no-scripts --no-progress --no-dev --optimize-autoloader
 
