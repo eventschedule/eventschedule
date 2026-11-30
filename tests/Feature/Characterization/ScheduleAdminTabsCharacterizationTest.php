@@ -109,12 +109,12 @@ class ScheduleAdminTabsCharacterizationTest extends TestCase
     }
 
     /**
-     * Found, pinned and not fixed (R4): the Team tab's sort only ever orders members who share a
-     * name. Role::members() already orders by name, and viewAdmin() adds the asked-for column
-     * after it, so "Name, descending" and "Email" leave the list in name order; the heading's
-     * arrow says otherwise.
+     * The Team tab lists by the sort its headings ask for, and by name when none is asked. Until the
+     * owner approved the fix (2026-11-30) it listed by name whatever was asked: Role::members()
+     * already orders by name, and the asked-for column was added after it, so it only ever ordered
+     * members who share a name.
      */
-    public function test_the_team_tab_lists_by_name_whatever_sort_is_asked(): void
+    public function test_the_team_tab_lists_by_the_sort_it_is_asked_for(): void
     {
         $owner = User::factory()->create(['name' => 'Mia Owner', 'email' => 'zz.owner@gmail.com', 'email_verified_at' => now()]);
         $role = $this->createRole($owner, 'talent');
@@ -122,12 +122,20 @@ class ScheduleAdminTabsCharacterizationTest extends TestCase
             $role->users()->attach(User::factory()->create(['name' => $name, 'email' => $email])->id, ['level' => 'admin']);
         }
 
-        foreach (['sort_by=name&sort_dir=desc', 'sort_by=email&sort_dir=asc', ''] as $query) {
+        $orders = [
+            'sort_by=name&sort_dir=desc' => ['Zed Admin', 'Mia Owner', 'Ann Admin'],
+            'sort_by=email&sort_dir=asc' => ['Zed Admin', 'Ann Admin', 'Mia Owner'],
+            'sort_by=email&sort_dir=desc' => ['Mia Owner', 'Ann Admin', 'Zed Admin'],
+            'sort_by=name&sort_dir=asc' => ['Ann Admin', 'Mia Owner', 'Zed Admin'],
+            'sort_by=phone&sort_dir=desc' => ['Ann Admin', 'Mia Owner', 'Zed Admin'],
+            '' => ['Ann Admin', 'Mia Owner', 'Zed Admin'],
+        ];
+        foreach ($orders as $query => $names) {
             $html = $this->actingAs($owner)->get($this->tab($role->subdomain, 'team').($query ? '?'.$query : ''))->assertOk()->getContent();
-            $ann = strpos($html, 'Ann Admin');
-            $mia = strpos($html, 'Mia Owner', strpos($html, '<tbody'));
-            $zed = strpos($html, 'Zed Admin');
-            $this->assertTrue($ann < $mia && $mia < $zed, "name order for '{$query}'");
+            $body = substr($html, strpos($html, '<tbody'));
+            $at = array_map(fn ($name) => strpos($body, $name), $names);
+            $this->assertNotContains(false, $at, "every member listed for '{$query}'");
+            $this->assertTrue($at[0] < $at[1] && $at[1] < $at[2], "the order for '{$query}'");
         }
     }
 

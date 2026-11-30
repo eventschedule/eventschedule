@@ -26,8 +26,10 @@ final class TeamTab
             if (! in_array($teamSortBy, $allowedTeamSortColumns)) {
                 $teamSortBy = '';
             }
+            // reorder(), not orderBy(): Role::members() already orders by name, so an added column
+            // only ever ordered members who share a name, whatever the heading's arrow said.
             if ($teamSortBy) {
-                $membersQuery->orderBy($teamSortBy, $teamSortDir);
+                $membersQuery->reorder($teamSortBy, $teamSortDir);
             }
         }
         $members = $membersQuery->get();
