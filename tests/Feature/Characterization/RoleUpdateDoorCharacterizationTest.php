@@ -67,6 +67,10 @@ use Tests\TestCase;
  * And before the glossary and the ticket presets become steps: the demo account cannot change the
  * glossary, and a glossary that cannot be saved is reported while the rest of the save goes on.
  *
+ * And before the calendar values are read into one value: the Schedule tab is told a calendar
+ * started reading in for Outlook and for CalDAV (only with a connection), and not for a Google
+ * sync that was already reading.
+ *
  * Three findings are pinned as they are (R4); the third, the demo account's uploads, is pinned
  * where its test is. The first two: a change of Google direction deletes the old webhook
  * but the schedule keeps its id, and on hosted the member's own verified number is verified only
@@ -665,6 +669,21 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         $this->assertSame('hook-1', $role->fresh()->google_webhook_id, 'the finding above: the id is kept');
     }
 
+    public function test_a_google_sync_already_reading_is_not_told_it_has_started(): void
+    {
+        $owner = $this->connectGoogle($this->createOwner());
+        $role = $this->createRole($owner, 'talent');
+        $role->forceFill(['sync_direction' => 'from'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['google_calendar_id' => 'cal-owner']);
+        $this->mock(GoogleCalendarService::class, fn ($mock) => $mock->shouldIgnoreMissing());
+
+        $this->save($owner, $role->fresh(), [
+            'google_integration_submitted' => '1',
+            'sync_direction' => 'both',
+            'google_calendar_id' => 'cal-owner',
+        ])->assertSessionHasNoErrors()->assertSessionMissing('calendar_reading_started');
+    }
+
     private function connectOutlook(User $user): User
     {
         config()->set('services.microsoft', [
@@ -781,6 +800,39 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         CalendarArrival::setPublishing($role->fresh(), CalendarArrival::MICROSOFT, false);
         $this->save($owner, $role->fresh(), $outlook + ['microsoft_publish_on_arrival' => '1', 'microsoft_publish_rendered' => '1'])->assertSessionHasNoErrors();
         $this->assertFalse(CalendarArrival::publishes($role->fresh(), CalendarArrival::MICROSOFT), 'left as drawn: no word given');
+    }
+
+    public function test_outlook_starting_to_read_says_so_on_the_schedule_tab(): void
+    {
+        $owner = $this->connectOutlook($this->createOwner());
+        $role = $this->createRole($owner, 'venue');
+        $role->forceFill(['microsoft_sync_direction' => 'to'])->save();
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)->update(['microsoft_calendar_id' => 'cal-owner']);
+        Http::fake();
+
+        $this->save($owner, $role->fresh(), [
+            'microsoft_integration_submitted' => '1',
+            'microsoft_sync_direction' => 'from',
+            'microsoft_calendar_id' => 'cal-owner',
+        ])->assertSessionHasNoErrors()->assertSessionHas('calendar_reading_started', CalendarArrival::MICROSOFT);
+    }
+
+    /** CalDAV starting to read says so only for a schedule that has a CalDAV connection to read from. */
+    public function test_caldav_starting_to_read_says_so_only_with_a_connection(): void
+    {
+        $owner = $this->createOwner();
+        $connected = $this->createRole($owner, 'talent');
+        $connected->forceFill([
+            'caldav_settings' => ['server_url' => 'https://dav.example.org', 'username' => 'me', 'password' => 'p', 'calendar_url' => 'https://dav.example.org/cal'],
+        ])->save();
+        $unconnected = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $connected->fresh(), ['caldav_sync_direction' => 'from'])
+            ->assertSessionHasNoErrors()->assertSessionHas('calendar_reading_started', CalendarArrival::CALDAV);
+
+        $this->flushSession();
+        $this->save($owner, $unconnected->fresh(), ['caldav_sync_direction' => 'from'])
+            ->assertSessionHasNoErrors()->assertSessionMissing('calendar_reading_started');
     }
 
     public function test_caldavs_publish_switch_counts_only_beside_its_row(): void
