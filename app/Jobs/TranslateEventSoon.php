@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
  * a booking, a cancelled or past event, a schedule that does not translate. When the lock is held
  * the job waits a minute and asks again, and after that the cron picks the event up as before.
  *
- * Dispatched by Event's saved hook (Event::queueTranslationSoon()) only where a provider key is
+ * Dispatched by Event's saved hook (EventObserver::queueTranslationSoon()) only where a provider key is
  * set and the queue is a real one: on the sync driver this would run the model calls inside the
  * request that saved the event.
  */

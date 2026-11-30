@@ -259,7 +259,7 @@ class EventAnnouncementTest extends TestCase
     {
         // Hazard (d). newEventsFor() keyed on created_at, so the ordinary "write it up now,
         // publish on the day" workflow was invisible: the row was created before the watermark, so
-        // it never qualified, however long after it went public. Event::boot() now stamps
+        // it never qualified, however long after it went public. EventObserver::saving() now stamps
         // published_at on the draft-to-public transition and the query reads
         // COALESCE(published_at, created_at).
         $this->subscribe();

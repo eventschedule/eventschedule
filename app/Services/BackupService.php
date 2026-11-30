@@ -2197,7 +2197,7 @@ class BackupService
         // Same reason: the hook is also where the short varchar columns are normalized and clamped
         // to their widths. A backup carrying a value longer than its column - hand-edited, or taken
         // from an install whose schema differs - would be a 1406 on restore, failing the whole
-        // import. Mirrors Event::boot()'s saving hook, including which field gets newline handling.
+        // import. Mirrors EventObserver::saving(), including which field gets newline handling.
         $event->agenda_ai_prompt = TextUtils::normalizeNewlines($event->agenda_ai_prompt);
         foreach (Event::CLAMPED_COLUMNS as $column => $width) {
             $event->{$column} = TextUtils::clamp($event->{$column}, $width);

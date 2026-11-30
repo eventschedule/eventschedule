@@ -54,7 +54,7 @@ use Illuminate\Support\Facades\Log;
  *      runner transitions it and the loser skips - the column-shaped version of the
  *      insertOrIgnore claim in SendActivationNudges.
  *   d. CLOSED. newEventsFor() keyed on created_at, so a draft written before the watermark and
- *      published after it was never announced - the ordinary draft-ahead workflow. Event::boot()
+ *      published after it was never announced - the ordinary draft-ahead workflow. EventObserver::saving()
  *      stamps published_at on the draft-to-public transition and the query reads
  *      COALESCE(published_at, created_at), so older rows keep today's behaviour exactly.
  *   e. CLOSED. A canSendAudienceMail() refusal continued without stamping and so re-resolved and
@@ -361,7 +361,7 @@ class SendEventAnnouncements extends Command
             // published_at, falling back to created_at. Keying on created_at alone meant a draft
             // written before the watermark and made public after it was never announced - which is
             // the ordinary "write it up now, publish on the day" workflow, i.e. exactly the events
-            // an audience most wants to hear about. Event::boot() stamps published_at on the
+            // an audience most wants to hear about. EventObserver::saving() stamps published_at on the
             // draft-to-public transition; the COALESCE covers rows that predate that stamp, for
             // which created_at is what this used to compare and so changes nothing.
             ->whereRaw('COALESCE(events.published_at, events.created_at) > ?', [$role->last_announced_at])
