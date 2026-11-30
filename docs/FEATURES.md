@@ -261,6 +261,7 @@ runs). Vendors are NOT event participants: they live on the map's own rows
 | Visitors' map page and QR sign | `VendorMapPublicController`, `VendorMapController::sign()` | Free on all tiers. `/{schedule}/map`, printable A4 sign and a 300 dpi PNG |
 | Vendors on the schedule and event page | `role/partials/vendor-map-band` | Free on all tiers |
 | Adding vendors by hand, moves, "not coming", cancelling a day | `VendorMapController` | Free on all tiers |
+| Saved layouts (keep a drawing under a name, switch the map to it) | `VendorMapLayouts`, `VendorMapLayoutController` | Free on all tiers. Up to 12 a map; the drawing only, never vendors |
 | Vendor link (vendors find their spot, owner reviews on the map) | `VendorMap::takesClaims()` -> `$role->isPro()` | Pro. Gated on the MAP's schedule, never the vendor. When Pro lapses, approved vendors stay and "Not coming" keeps working; the link stops taking new requests |
 | Map drafted by AI from photos | `VendorMapAi::available()` -> `isPro()` + `GeminiUtils::canReadSeveralImages()` | Pro. Gemini only (several images in one request); counted against the daily AI allowance once per photo |
 

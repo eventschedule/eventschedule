@@ -106,6 +106,7 @@ use App\Http\Controllers\TicketHolderController;
 use App\Http\Controllers\TicketPassController;
 use App\Http\Controllers\TicketScanController;
 use App\Http\Controllers\VendorMapController;
+use App\Http\Controllers\VendorMapLayoutController;
 use App\Http\Controllers\VendorMapPublicController;
 use App\Http\Controllers\VendorSpotController;
 use App\Http\Controllers\VenueMapController;
@@ -1030,6 +1031,10 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/vendor-map/link', [VendorMapController::class, 'link'])->name('vendor_map.link');
     Route::get('/{subdomain}/vendor-map/sign', [VendorMapController::class, 'sign'])->name('vendor_map.sign');
     Route::get('/{subdomain}/vendor-map/sign.png', [VendorMapController::class, 'signImage'])->name('vendor_map.sign_image');
+    // Saved layouts of the map (VendorMapLayouts): keep the drawing under a name, use one, delete one.
+    Route::post('/{subdomain}/vendor-map/layouts', [VendorMapLayoutController::class, 'store'])->name('vendor_map.layouts.store')->middleware('throttle:30,1,vendor_map_save');
+    Route::post('/{subdomain}/vendor-map/layouts/{layout}/use', [VendorMapLayoutController::class, 'apply'])->name('vendor_map.layouts.apply')->middleware('throttle:30,1,vendor_map_save');
+    Route::delete('/{subdomain}/vendor-map/layouts/{layout}', [VendorMapLayoutController::class, 'destroy'])->name('vendor_map.layouts.destroy');
 
     // Booking details (the Participants tab, role.view_admin tab "participants"): what a
     // schedule's team keeps about one of the people on its events. Addressed by the participant

@@ -67,6 +67,11 @@ class VendorMap extends Model
         return $this->hasMany(VendorMapDraft::class);
     }
 
+    public function layouts()
+    {
+        return $this->hasMany(VendorMapLayout::class);
+    }
+
     public function kind(): string
     {
         return VendorMapKinds::normalize($this->kind);

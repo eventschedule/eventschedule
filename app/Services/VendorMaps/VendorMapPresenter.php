@@ -28,6 +28,8 @@ class VendorMapPresenter
             ->where('events.is_draft', false)
             ->orderByDesc('events.starts_at')
             ->limit(40)
+            // nextOccurrenceFrom() reads each event's schedule for its timezone.
+            ->with('creatorRole')
             ->get(['events.id', 'events.name', 'events.starts_at', 'events.days_of_week', 'events.creator_role_id', 'events.recurring_end_type', 'events.recurring_end_value', 'events.recurring_frequency', 'events.recurring_exclude_dates', 'events.recurring_include_dates', 'events.duration', 'events.is_cancelled'])
             ->filter(fn ($e) => $e->nextOccurrenceFrom() !== null)
             ->map(fn ($e) => ['id' => UrlUtils::encodeId($e->id), 'name' => $e->translatedName(), 'recurring' => (bool) $e->days_of_week])
@@ -52,6 +54,14 @@ class VendorMapPresenter
             'claimUrl' => $map?->claim_token ? self::claimUrl($role, $map) : null,
             'publicUrl' => $map ? self::publicUrl($role) : null,
             'waiting' => $map ? VendorMapOccupant::where('vendor_map_id', $map->id)->where('status', 'pending')->count() : 0,
+            // Saved layouts, and whether using one (or moving to another event) takes vendors off.
+            'layouts' => $map ? VendorMapLayouts::forMap($map)->map(fn ($l) => [
+                'id' => UrlUtils::encodeId($l->id),
+                'name' => $l->name,
+                'spots' => $l->spotCount(),
+            ])->values()->all() : [],
+            'maxLayouts' => VendorMapLayouts::MAX,
+            'hasVendors' => $map ? VendorMapLayouts::hasVendors($map) : false,
             'categories' => VendorMapKinds::categoryLabels($kind),
             'strings' => VendorMapKinds::stringsFor($kind),
             'scheduleName' => $role->translatedName(),
@@ -75,6 +85,9 @@ class VendorMapPresenter
                 'link' => route('vendor_map.link', ['subdomain' => $sub], false),
                 'sign' => route('vendor_map.sign', ['subdomain' => $sub], false),
                 'signImage' => route('vendor_map.sign_image', ['subdomain' => $sub], false),
+                'layoutSave' => route('vendor_map.layouts.store', ['subdomain' => $sub], false),
+                'layoutUse' => route('vendor_map.layouts.apply', ['subdomain' => $sub, 'layout' => '__ID__'], false),
+                'layoutDelete' => route('vendor_map.layouts.destroy', ['subdomain' => $sub, 'layout' => '__ID__'], false),
                 'pricing' => route('role.view_admin', ['subdomain' => $sub, 'tab' => 'plan'], false),
             ],
         ];

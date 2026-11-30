@@ -4,6 +4,7 @@ namespace App\Services\VendorMaps;
 
 use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
+use App\Models\VendorMapLayout;
 use App\Models\VendorMapOccupant;
 use App\Utils\ImageUtils;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -216,6 +217,10 @@ class VendorMapImages
         if ($mapIds !== []) {
             foreach (VendorMapDraft::whereIn('vendor_map_id', $mapIds)->pluck('images') as $images) {
                 self::deletePaths(array_filter((array) $images, 'is_string'));
+            }
+            // Saved layouts keep their own copy of a tracing picture.
+            foreach (VendorMapLayout::whereIn('vendor_map_id', $mapIds)->whereNotNull('background_path')->pluck('background_path') as $path) {
+                self::deletePrivate($path);
             }
         }
 

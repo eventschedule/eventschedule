@@ -12,6 +12,7 @@
         <x-doc-nav-link href="#the-tab">The Vendor map tab</x-doc-nav-link>
         <x-doc-nav-link href="#vendor-link">Sending the vendor link</x-doc-nav-link>
         <x-doc-nav-link href="#shoppers">What shoppers see</x-doc-nav-link>
+        <x-doc-nav-link href="#layouts">Saved layouts and the next event</x-doc-nav-link>
         <x-doc-nav-link href="#kinds-and-plans">Kinds and plans</x-doc-nav-link>
         <x-doc-nav-link href="#see-also">See also</x-doc-nav-link>
     </x-slot:toc>
@@ -207,7 +208,7 @@
             </div>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Under <strong class="text-gray-900 dark:text-white">Settings</strong> at the foot of the tab you can change the map's kind, choose which event it is for, and draft the map again from photos.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Below the market day, <strong class="text-gray-900 dark:text-white">Saved layouts</strong> keeps each way you set up the space (see <a href="#layouts" class="doc-link">Saved layouts and the next event</a>). Under <strong class="text-gray-900 dark:text-white">Settings</strong> at the foot of the tab you can change the map's kind, choose which event it is for, and draft the map again from photos.</p>
     </section>
 
     <!-- The vendor link -->
@@ -269,6 +270,37 @@
         <h3 class="doc-subheading">Turning the map off</h3>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">Switch off <strong class="text-gray-900 dark:text-white">Shoppers can see the map</strong> on the For shoppers card to take the map down: its page is no longer found and your schedule's page stops linking to it. Your spots, areas and vendors are kept, and switching it back on brings the map back as it was.</p>
+    </section>
+
+    <!-- Saved layouts and the next event -->
+    <section id="layouts" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3" />
+            </svg>
+            Saved layouts and the next event
+        </h2>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">A venue with flexible space often sets it up a few ways: the hall alone, the hall with the courtyard, the garden. Instead of redrawing one map each time, keep each one as a layout and switch the map to it when an event needs it.</p>
+
+        <div class="doc-fields">
+            <div class="doc-field">
+                <h4>Save this layout</h4>
+                <p>Keeps the map as it is drawn now under a name you choose: its areas, spots, landmarks, "You are here" and the photo you traced over. Vendors and the names on spots are not part of a layout, because they belong to an event. Saving again under the same name replaces that layout. A map keeps up to 12.</p>
+            </div>
+            <div class="doc-field">
+                <h4>Use a layout</h4>
+                <p>Redraws the map as that layout. The vendors on the map come off it, because their spots are not part of the layout, and the tab says so before anything changes. Adjust the result with <strong>Edit the map</strong> as usual; the saved layout stays as it was.</p>
+            </div>
+            <div class="doc-field">
+                <h4>Remove</h4>
+                <p>Takes a layout off the list. The map itself does not change.</p>
+            </div>
+        </div>
+
+        <h3 class="doc-subheading">Moving the map to your next event</h3>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">A map is for one event at a time. Once that event is over, the tab says so and your schedule's page stops showing the map. When the next one is on your calendar, choose it on the tab or under <strong class="text-gray-900 dark:text-white">Settings</strong>. If vendors are on the map, you are asked whether to <strong class="text-gray-900 dark:text-white">Start with no vendors</strong> or <strong class="text-gray-900 dark:text-white">Keep the vendors</strong>, for when they are all coming again. Then use the layout the new event needs and send the vendor link.</p>
     </section>
 
     <!-- Kinds and plans -->

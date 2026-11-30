@@ -14,6 +14,7 @@ use App\Services\VendorMaps\VendorMapAi;
 use App\Services\VendorMaps\VendorMapClaims;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Services\VendorMaps\VendorMapKinds;
+use App\Services\VendorMaps\VendorMapLayouts;
 use App\Services\VendorMaps\VendorMapOccupancy;
 use App\Services\VendorMaps\VendorMapPng;
 use App\Services\VendorMaps\VendorMapPresenter;
@@ -98,10 +99,17 @@ class VendorMapController extends Controller
             'kind' => ['sometimes', Rule::in(VendorMapKinds::KINDS)],
             'event_id' => ['sometimes', 'nullable', 'string'],
             'enabled' => ['sometimes', 'boolean'],
+            // Moving the map to another event: the vendors of the last one come off it, when the
+            // tab asked and the owner chose to start fresh (VendorMapLayouts).
+            'clear_vendors' => ['sometimes', 'boolean'],
         ]);
 
         if (array_key_exists('event_id', $data)) {
-            $map->event_id = $data['event_id'] ? $this->ownEvent($role, $data['event_id'])->id : null;
+            $eventId = $data['event_id'] ? $this->ownEvent($role, $data['event_id'])->id : null;
+            if ($eventId && (int) $eventId !== (int) $map->event_id && ! empty($data['clear_vendors'])) {
+                VendorMapLayouts::clearVendors($map);
+            }
+            $map->event_id = $eventId;
         }
         if (isset($data['kind'])) {
             $map->kind = $data['kind'];

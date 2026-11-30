@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
+use App\Models\VendorMapLayout;
 use App\Models\VendorMapOccupant;
 use App\Services\VendorMaps\VendorMapImages;
 use Illuminate\Console\Command;
@@ -36,6 +37,7 @@ class PruneVendorMapDrafts extends Command
             ->merge(VendorMapDraft::pluck('images')->flatten())
             ->merge(VendorMapOccupant::whereNotNull('photo_path')->pluck('photo_path'))
             ->merge(VendorMap::whereNotNull('background_path')->pluck('background_path'))
+            ->merge(VendorMapLayout::whereNotNull('background_path')->pluck('background_path'))
             ->filter()->flip();
         $cutoff = now()->subHours(self::DRAFT_HOURS)->getTimestamp();
         $deleted = 0;
