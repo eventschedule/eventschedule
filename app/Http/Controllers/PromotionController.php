@@ -368,7 +368,7 @@ class PromotionController extends Controller
                 'headline' => mb_substr($request->headline ?: $event->translatedName(), 0, 255),
                 'primary_text' => $request->primary_text,
                 'image_url' => $event->flyer_image_url,
-                // NOT the custom-domain variant: buildGuestUrl() emits an unverified custom
+                // NOT the custom-domain variant: EventUrls::buildGuestUrl() emits an unverified custom
                 // domain for any non-'direct' mode, and this value becomes a redirect target.
                 'destination_url' => $event->getGuestUrl(false, null, false),
                 'variant' => 'A',
@@ -595,7 +595,7 @@ class PromotionController extends Controller
         }
 
         // Fall back to the event's page on OUR domain. Passing true for $useCustomDomain here
-        // would reintroduce the very host this method is trying to validate: buildGuestUrl()
+        // would reintroduce the very host this method is trying to validate: EventUrls::buildGuestUrl()
         // emits the custom domain for any non-'direct' mode without checking it was ever verified.
         return $campaign->event?->getGuestUrl(false, null, false) ?: null;
     }
