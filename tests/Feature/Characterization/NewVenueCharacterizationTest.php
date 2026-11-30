@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Characterization;
 
-use App\Repos\EventRepo;
+use App\Services\Events\NewVenue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -21,7 +21,7 @@ class NewVenueCharacterizationTest extends TestCase
     {
         $talent = $this->createRole($this->createOwner(), 'talent', ['country_code' => 'us', 'language_code' => 'en']);
 
-        $venue = app(EventRepo::class)->makeVenue([
+        $venue = app(NewVenue::class)->make([
             'name' => 'Harbour Hall', 'email' => 'hall@example.test', 'phone' => '', 'address1' => '12 Harbour Road',
             'city' => 'Springfield', 'country_code' => 'GB', 'language_code' => 'he', 'website' => 'https://hall.example.test',
         ], $talent, 'Europe/London');

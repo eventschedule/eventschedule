@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Services\Events\ClonePayload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
@@ -166,7 +166,7 @@ class FirstRunImportBandTest extends TestCase
         $source = $this->createEvent($elsewhere);
 
         $html = $this->actingAs($owner)
-            ->withSession(['cloned_event' => EventRepo::buildClonePayload($source)])
+            ->withSession(['cloned_event' => ClonePayload::of($source)])
             ->get(route('event.create', ['subdomain' => $empty->subdomain]))
             ->assertOk()
             ->getContent();

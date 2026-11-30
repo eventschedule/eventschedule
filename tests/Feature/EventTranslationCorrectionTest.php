@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Services\Events\ClonePayload;
 use App\Services\TranslationQueue;
 use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
@@ -266,7 +266,7 @@ class EventTranslationCorrectionTest extends TestCase
         $this->update($event, ['translations' => ['name' => 'Noite de Jazz']]);
         $event->refresh();
 
-        $payload = EventRepo::buildClonePayload($event);
+        $payload = ClonePayload::of($event);
         $this->assertTrue(isset($payload['event']['translation_overrides']['name']));
         $basis = $payload['event']['translation_overrides']['name']['source'];
 

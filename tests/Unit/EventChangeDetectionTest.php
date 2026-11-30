@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Repos\EventRepo;
+use App\Services\EventChangeNotifier;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,12 +26,12 @@ class EventChangeDetectionTest extends TestCase
 
     public function test_no_change_returns_empty(): void
     {
-        $this->assertSame([], EventRepo::detectMaterialChanges($this->base(), $this->base()));
+        $this->assertSame([], EventChangeNotifier::detectMaterialChanges($this->base(), $this->base()));
     }
 
     public function test_date_change_on_non_recurring_event(): void
     {
-        $changes = EventRepo::detectMaterialChanges(
+        $changes = EventChangeNotifier::detectMaterialChanges(
             $this->base(),
             $this->base(['starts_at' => '2026-08-08 19:00:00'])
         );
@@ -42,20 +42,20 @@ class EventChangeDetectionTest extends TestCase
 
     public function test_duration_only_change_is_detected(): void
     {
-        $changes = EventRepo::detectMaterialChanges($this->base(), $this->base(['duration' => 4.0]));
+        $changes = EventChangeNotifier::detectMaterialChanges($this->base(), $this->base(['duration' => 4.0]));
         $this->assertArrayHasKey('date', $changes);
     }
 
     public function test_date_change_on_recurring_event_is_suppressed(): void
     {
         $rec = $this->base(['days_of_week' => '1010100']);
-        $changes = EventRepo::detectMaterialChanges($rec, array_merge($rec, ['starts_at' => '2026-08-08 19:00:00']));
+        $changes = EventChangeNotifier::detectMaterialChanges($rec, array_merge($rec, ['starts_at' => '2026-08-08 19:00:00']));
         $this->assertArrayNotHasKey('date', $changes);
     }
 
     public function test_venue_change_variant(): void
     {
-        $changes = EventRepo::detectMaterialChanges(
+        $changes = EventChangeNotifier::detectMaterialChanges(
             $this->base(),
             $this->base(['venue_id' => 20, 'venue_name' => 'The Chapel'])
         );
@@ -67,7 +67,7 @@ class EventChangeDetectionTest extends TestCase
 
     public function test_moved_online_variant(): void
     {
-        $changes = EventRepo::detectMaterialChanges(
+        $changes = EventChangeNotifier::detectMaterialChanges(
             $this->base(),
             $this->base(['venue_id' => null, 'venue_name' => null, 'event_url' => 'https://zoom.us/x'])
         );
@@ -78,7 +78,7 @@ class EventChangeDetectionTest extends TestCase
     public function test_moved_in_person_variant(): void
     {
         $online = $this->base(['venue_id' => null, 'venue_name' => null, 'event_url' => 'https://zoom.us/a']);
-        $changes = EventRepo::detectMaterialChanges(
+        $changes = EventChangeNotifier::detectMaterialChanges(
             $online,
             array_merge($online, ['event_url' => null, 'venue_id' => 30, 'venue_name' => 'Town Hall'])
         );
@@ -89,7 +89,7 @@ class EventChangeDetectionTest extends TestCase
     public function test_online_link_update_variant(): void
     {
         $online = $this->base(['venue_id' => null, 'venue_name' => null, 'event_url' => 'https://zoom.us/a']);
-        $changes = EventRepo::detectMaterialChanges($online, array_merge($online, ['event_url' => 'https://zoom.us/b']));
+        $changes = EventChangeNotifier::detectMaterialChanges($online, array_merge($online, ['event_url' => 'https://zoom.us/b']));
 
         $this->assertSame('online_updated', $changes['location']['variant']);
     }
@@ -97,7 +97,7 @@ class EventChangeDetectionTest extends TestCase
     public function test_online_link_unchanged_apart_from_trailing_slash(): void
     {
         $online = $this->base(['venue_id' => null, 'venue_name' => null, 'event_url' => 'https://zoom.us/a']);
-        $changes = EventRepo::detectMaterialChanges($online, array_merge($online, ['event_url' => 'https://zoom.us/a/']));
+        $changes = EventChangeNotifier::detectMaterialChanges($online, array_merge($online, ['event_url' => 'https://zoom.us/a/']));
 
         $this->assertSame([], $changes);
     }

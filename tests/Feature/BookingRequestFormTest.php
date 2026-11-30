@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
 use App\Repos\EventRepo;
+use App\Services\Events\ClonePayload;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -809,7 +810,7 @@ class BookingRequestFormTest extends TestCase
         $role = $this->bookingSchedule('venue');
         $this->postJson($this->storeUrl($role), $this->complete())->assertOk();
 
-        $payload = EventRepo::buildClonePayload(Event::latest('id')->first());
+        $payload = ClonePayload::of(Event::latest('id')->first());
 
         $this->assertArrayNotHasKey('contact_name', $payload);
         $this->assertArrayNotHasKey('contact_email', $payload);

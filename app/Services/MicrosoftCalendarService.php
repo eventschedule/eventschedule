@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Repos\EventRepo;
 use App\Services\Concerns\ConvertsLocationToVenue;
+use App\Services\Events\DefaultCategory;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -15,6 +16,7 @@ use App\Utils\SlugPatternUtils;
 use Carbon\Carbon;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -315,7 +317,7 @@ class MicrosoftCalendarService
         if (! $keepEventLinks) {
             MicrosoftCalendarSync::where('user_id', $user->id)->delete();
 
-            \Illuminate\Support\Facades\DB::table('role_user')
+            DB::table('role_user')
                 ->where('user_id', $user->id)
                 ->whereNotNull('microsoft_calendar_id')
                 ->update(['microsoft_calendar_id' => null]);
@@ -1066,7 +1068,7 @@ class MicrosoftCalendarService
             $role
         );
 
-        if ($defaultCategoryId = EventRepo::resolveDefaultCategoryId($role)) {
+        if ($defaultCategoryId = DefaultCategory::idFor($role)) {
             $event->category_id = $defaultCategoryId;
         }
 

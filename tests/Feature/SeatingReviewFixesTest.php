@@ -25,7 +25,7 @@ use Tests\TestCase;
  * the twelve tests Phase 1 shipped with, which is exactly how they survived it.
  *
  * The two that mattered most were both consequences of one decision: events.seating_plan_id is
- * fillable, so that EventRepo::buildClonePayload() carries it on clone. Everything else that
+ * fillable, so that ClonePayload::of() carries it on clone. Everything else that
  * walks getFillable() picked it up too - BackupService on both sides, and the event form's
  * fill($request->all()).
  */
@@ -218,7 +218,7 @@ class SeatingReviewFixesTest extends TestCase
         $svc->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Event::where('id', '!=', $event->id)->latest('id')->firstOrFail();
-        $newPlan = \App\Models\SeatingPlan::where('id', '!=', $plan->id)->latest('id')->firstOrFail();
+        $newPlan = SeatingPlan::where('id', '!=', $plan->id)->latest('id')->firstOrFail();
 
         $this->assertSame($newPlan->id, (int) $restored->seating_plan_id);
         $this->assertNotSame($plan->id, (int) $restored->seating_plan_id);

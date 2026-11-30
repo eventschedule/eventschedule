@@ -32,6 +32,8 @@ use App\Services\AuditService;
 use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
+use App\Services\Events\ClonePayload;
+use App\Services\Events\DefaultCategory;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
@@ -260,7 +262,7 @@ class EventController extends Controller
             ? ($request->filled('venue_id') ? UrlUtils::decodeId($request->input('venue_id')) : 'new:'.$newVenueName)
             : null;
 
-        $changes = EventRepo::detectMaterialChanges([
+        $changes = EventChangeNotifier::detectMaterialChanges([
             'starts_at' => $event->starts_at,
             'duration' => $event->duration,
             'timezone' => $event->timezone,
@@ -545,7 +547,7 @@ class EventController extends Controller
 
             // Set default category: prefer role's default (only if still enabled),
             // fall back to last event's category.
-            if ($defaultCategoryId = EventRepo::resolveDefaultCategoryId($role)) {
+            if ($defaultCategoryId = DefaultCategory::idFor($role)) {
                 $event->category_id = $defaultCategoryId;
             } else {
                 $lastEvent = Event::where('user_id', $user->id)
@@ -645,7 +647,7 @@ class EventController extends Controller
         // the performers through the Participants tab, and those decide them: ticked here as
         // well, a copy given another venue was saved at both, and showed whichever of the two the
         // database returned first, and a performer removed from the copy stayed on it. Done here
-        // and not in EventRepo::buildClonePayload(), because a stored template holds the old
+        // and not in ClonePayload::of(), because a stored template holds the old
         // payload and comes through this loop too.
         $clonedCurators = collect([]);
         $clonedCuratorGroups = [];
@@ -786,7 +788,7 @@ class EventController extends Controller
         // A copy is listed where a new event is: on the schedule's default curators, which store()
         // adds through autoCurateEvent(), and not on every curator the source happened to be on.
         // A template keeps its curators, because somebody saved that listing on purpose.
-        $payload = EventRepo::buildClonePayload($event);
+        $payload = ClonePayload::of($event);
         $payload['curators'] = [];
         $payload['curator_groups'] = [];
         session(['cloned_event' => $payload]);

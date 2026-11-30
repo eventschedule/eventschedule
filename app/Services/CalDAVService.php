@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Repos\EventRepo;
 use App\Services\Concerns\ConvertsLocationToVenue;
+use App\Services\Events\DefaultCategory;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -855,7 +856,7 @@ class CalDAVService
                 $role
             );
 
-            if ($defaultCategoryId = \App\Repos\EventRepo::resolveDefaultCategoryId($role)) {
+            if ($defaultCategoryId = DefaultCategory::idFor($role)) {
                 $event->category_id = $defaultCategoryId;
             }
 

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Models\Role;
-use App\Repos\EventRepo;
+use App\Services\Events\ClonePayload;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
@@ -32,7 +32,7 @@ class EventTemplateController extends Controller
             'name' => 'required|string|max:255',
         ]);
 
-        $payload = $this->templateAdjustments(EventRepo::buildClonePayload($event));
+        $payload = $this->templateAdjustments(ClonePayload::of($event));
 
         EventTemplate::create([
             'role_id' => $role->id,
@@ -59,7 +59,7 @@ class EventTemplateController extends Controller
         $template = $this->findTemplate($role, $hash);
 
         // A template is a stored copy, and one saved before a copy stopped carrying "this event's
-        // own sponsors" (EventRepo::buildClonePayload) still says so with no logos to show for it:
+        // own sponsors" (ClonePayload::of) still says so with no logos to show for it:
         // the new event opened on an empty list of its own instead of the schedule's sponsors.
         $payload = $template->template_data;
         if (($payload['event']['sponsor_mode'] ?? null) === 'custom' && empty($payload['event']['sponsor_logos'])) {

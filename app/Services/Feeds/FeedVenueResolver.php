@@ -5,7 +5,7 @@ namespace App\Services\Feeds;
 use App\Models\EventFeed;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Services\Events\NewVenue;
 use App\Utils\GeminiUtils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +37,7 @@ class FeedVenueResolver
     /** @var array<int, Collection<int, Role>> */
     private array $candidates = [];
 
-    public function __construct(private EventRepo $events) {}
+    public function __construct(private NewVenue $newVenue) {}
 
     /**
      * @param  array  $row  A reader's row.
@@ -173,7 +173,7 @@ class FeedVenueResolver
 
     private function make(EventFeed $feed, Role $role, array $row, string $name, string $address, string $city): Role
     {
-        $venue = $this->events->makeVenue([
+        $venue = $this->newVenue->make([
             'name' => $name !== '' ? mb_substr($name, 0, 255) : null,
             'address1' => $address !== '' ? mb_substr($address, 0, 255) : null,
             'city' => $city !== '' ? mb_substr($city, 0, 255) : null,

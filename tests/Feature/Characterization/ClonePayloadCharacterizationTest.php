@@ -4,14 +4,14 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\EventPart;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
+use App\Services\Events\ClonePayload;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What a copy of an event starts from (EventRepo::buildClonePayload(), docs/REFACTOR_PLAN.md S3.1):
+ * What a copy of an event starts from (ClonePayload::of(), docs/REFACTOR_PLAN.md S3.1):
  * the `cloned_event` payload EventController::create() reads, read here key by key, beyond what
  * EventDuplicateTest and EventTemplateTest see through the form.
  */
@@ -39,7 +39,7 @@ class ClonePayloadCharacterizationTest extends TestCase
         Ticket::create(['event_id' => $event->id, 'type' => 'Drink', 'price' => 3, 'quantity' => 10, 'description' => 'One drink', 'is_addon' => true]);
         EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'description' => 'Open', 'start_time' => '19:00', 'end_time' => '20:00', 'sort_order' => 0]);
 
-        $payload = EventRepo::buildClonePayload($event->fresh());
+        $payload = ClonePayload::of($event->fresh());
 
         $this->assertSame('0101000', $payload['event']['days_of_week']);
         $this->assertSame(['2026-12-24'], $payload['event']['recurring_include_dates']);
@@ -72,6 +72,6 @@ class ClonePayloadCharacterizationTest extends TestCase
         $owner = $this->createOwner();
         $event = $this->createEvent($this->createRole($owner, 'talent'), ['flyer_image_url' => 'demo_flyer.png']);
 
-        $this->assertNull(EventRepo::buildClonePayload($event)['flyer_image_filename']);
+        $this->assertNull(ClonePayload::of($event)['flyer_image_filename']);
     }
 }

@@ -30,11 +30,13 @@ use App\Models\SeatingPlan;
 use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\AuditService;
 use App\Services\CalendarArrival;
 use App\Services\CalendarExposureWatch;
 use App\Services\EventChangeNotifier;
+use App\Services\Events\DefaultCategory;
+use App\Services\Events\EventAnnouncer;
+use App\Services\Events\EventFlyer;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\SeatingMapService;
@@ -77,7 +79,7 @@ final class SaveEvent
     /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
     public bool $aiImageRejected = false;
 
-    public function __construct(private EventRepo $events, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence) {}
+    public function __construct(private EventFlyer $flyers, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -483,7 +485,7 @@ final class SaveEvent
         $this->scrubTicketExtras($fields, $event, $ticketExtrasAllowed);
 
         if ($isNewEvent && ! $event->category_id && $currentRole) {
-            $defaultId = EventRepo::resolveDefaultCategoryId($currentRole);
+            $defaultId = DefaultCategory::idFor($currentRole);
             if ($defaultId) {
                 $event->category_id = $defaultId;
             }
@@ -744,7 +746,7 @@ final class SaveEvent
 
     private function guardSeatingPlan(Event $event, $currentRole, bool $seatingAllowed): void
     {
-        // events.seating_plan_id is fillable (so buildClonePayload() carries it on clone), which
+        // events.seating_plan_id is fillable (so ClonePayload::of() carries it on clone), which
         // means the fill() above takes whatever integer a client posts - and nothing validates it.
         // Unguarded, an organizer could attach ANOTHER schedule's seat map to their own event, and
         // a non-Enterprise schedule could switch seating on.
@@ -1079,7 +1081,7 @@ final class SaveEvent
         $flyerFile = $flyer ?? ($fields->hasFile('flyer_image') ? $fields->file('flyer_image') : null);
 
         if ($flyerFile) {
-            $this->events->storeFlyer($event, $flyerFile);
+            $this->flyers->store($event, $flyerFile);
         }
 
         // The name EventController::generateFlyer() wrote, posted back by the form. It is stored and
@@ -1266,7 +1268,7 @@ final class SaveEvent
         if (! $event->is_draft) {
             $isNewOrJustPublished = $event->wasRecentlyCreated || $wasDraftBeforeSave;
 
-            $this->events->announceSave($event, $currentRole, $isNewOrJustPublished);
+            $this->announcer->announceSave($event, $currentRole, $isNewOrJustPublished);
         } elseif ($wasJustUnpublished) {
             // Remove from external calendars when un-publishing
             if ($currentRole && $currentRole->syncsToGoogle()) {
@@ -1305,7 +1307,7 @@ final class SaveEvent
         // $event->venue reflects the NEW venue. Date changes only fire for non-recurring events; venue /
         // online-link changes fire for all (recurring scoped to upcoming occurrences in the notifier).
         if ($notifyOld && ! $event->is_draft && ! $wasDraftBeforeSave) {
-            $changes = EventRepo::detectMaterialChanges($notifyOld, [
+            $changes = EventChangeNotifier::detectMaterialChanges($notifyOld, [
                 'starts_at' => $event->starts_at,
                 'duration' => $event->duration,
                 'days_of_week' => $event->days_of_week,

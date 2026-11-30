@@ -14,9 +14,9 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\Ticket;
-use App\Repos\EventRepo;
 use App\Services\EventLifecycleService;
 use App\Services\Events\Api\ExternalIds;
+use App\Services\Events\EventFlyer;
 use App\Services\EventTranslationEdits;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\GeminiUtils;
@@ -40,12 +40,7 @@ class ApiEventController extends Controller
 
     protected const DEFAULT_PER_PAGE = 100;
 
-    protected $eventRepo;
-
-    public function __construct(EventRepo $eventRepo, private SaveEvent $saveEvent)
-    {
-        $this->eventRepo = $eventRepo;
-    }
+    public function __construct(private EventFlyer $flyers, private SaveEvent $saveEvent) {}
 
     public function index(Request $request)
     {
@@ -984,7 +979,7 @@ class ApiEventController extends Controller
         }
 
         if ($removeFlyer) {
-            $this->eventRepo->removeFlyer($event);
+            $this->flyers->remove($event);
         }
         if ($flyer) {
             $this->rememberFlyerSource($event->fresh() ?? $event, $flyerUrl);
@@ -1447,7 +1442,7 @@ class ApiEventController extends Controller
         // The same code the event form and a flyer given by address go through: the new file is
         // checked before the old one is deleted, and a poster larger than 2000px is resized.
         try {
-            $this->eventRepo->storeFlyer($event, $request->file('flyer_image'));
+            $this->flyers->store($event, $request->file('flyer_image'));
         } catch (ValidationException $e) {
             return response()->json([
                 'error' => 'Validation failed',

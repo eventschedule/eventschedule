@@ -1261,7 +1261,7 @@ class GoogleCalendarService
             $role
         );
 
-        if ($defaultCategoryId = \App\Repos\EventRepo::resolveDefaultCategoryId($role)) {
+        if ($defaultCategoryId = \App\Services\Events\DefaultCategory::idFor($role)) {
             $event->category_id = $defaultCategoryId;
         }
 

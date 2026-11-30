@@ -4,7 +4,7 @@ namespace App\Actions\Events\Save;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
+use App\Services\Events\NewVenue;
 use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 
@@ -17,7 +17,7 @@ use App\Utils\UrlUtils;
  */
 final class ResolveVenue
 {
-    public function __construct(private EventRepo $events) {}
+    public function __construct(private NewVenue $newVenue) {}
 
     /**
      * The venue the form picked by id, and whether it went away since the form was drawn.
@@ -89,7 +89,7 @@ final class ResolveVenue
                 // its details. Save the event without a venue rather than resurrecting the row
                 // the user just got rid of - the venue_* fields here are a stale echo of it.
             } elseif (! $venue) {
-                $venue = $this->events->makeVenue([
+                $venue = $this->newVenue->make([
                     'name' => $choice->venue_name,
                     'name_en' => $choice->venue_name_en,
                     'email' => $choice->venue_email,

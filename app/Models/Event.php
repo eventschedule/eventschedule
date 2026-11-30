@@ -162,7 +162,7 @@ class Event extends Model
 
     // contact_* are the booking-request submitter's own details and are owner-facing only. Defence
     // in depth, not the guard: $hidden only reaches toArray()/toJson(), so it does NOT cover
-    // BackupService::exportEvent() or EventRepo::buildClonePayload(), which read attributes
+    // BackupService::exportEvent() or ClonePayload::of(), which read attributes
     // directly. Keeping the three columns out of $fillable is what actually protects them.
     protected $hidden = ['event_password', 'contact_name', 'contact_email', 'contact_phone'];
 

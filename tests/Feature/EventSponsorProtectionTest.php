@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\EventTemplate;
 use App\Models\Role;
 use App\Models\User;
 use App\Repos\EventRepo;
 use App\Services\DemoService;
+use App\Services\Events\ClonePayload;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -141,10 +143,10 @@ class EventSponsorProtectionTest extends TestCase
     public function test_a_template_saved_with_the_events_own_sponsors_starts_on_the_schedules(): void
     {
         [$owner, $talent, $event] = $this->sponsoredEvent();
-        $payload = EventRepo::buildClonePayload($event);
+        $payload = ClonePayload::of($event);
         $payload['event']['sponsor_mode'] = 'custom';
         $payload['event']['sponsor_logos'] = null;
-        $template = \App\Models\EventTemplate::create(['role_id' => $talent->id, 'user_id' => $owner->id, 'name' => 'Old template', 'template_data' => $payload]);
+        $template = EventTemplate::create(['role_id' => $talent->id, 'user_id' => $owner->id, 'name' => 'Old template', 'template_data' => $payload]);
 
         $this->actingAs($owner)->get(route('event_template.apply', ['subdomain' => $talent->subdomain, 'hash' => $template->encodeId()]))->assertRedirect();
 
@@ -232,12 +234,12 @@ class EventSponsorProtectionTest extends TestCase
     {
         [, , $event] = $this->sponsoredEvent();
 
-        $payload = EventRepo::buildClonePayload($event);
+        $payload = ClonePayload::of($event);
 
         $this->assertNull($payload['event']['sponsor_logos'] ?? null);
         $this->assertSame('default', $payload['event']['sponsor_mode']);
 
         $event->forceFill(['sponsor_mode' => 'none', 'sponsor_logos' => null])->save();
-        $this->assertSame('none', EventRepo::buildClonePayload($event->fresh())['event']['sponsor_mode'], '"none" needs no logos, and is kept');
+        $this->assertSame('none', ClonePayload::of($event->fresh())['event']['sponsor_mode'], '"none" needs no logos, and is kept');
     }
 }

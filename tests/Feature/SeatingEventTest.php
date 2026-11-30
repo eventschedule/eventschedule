@@ -13,6 +13,7 @@ use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Repos\EventRepo;
 use App\Services\BackupService;
+use App\Services\Events\ClonePayload;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -487,7 +488,7 @@ class SeatingEventTest extends TestCase
             'tickets' => $this->bandedTickets($plan),
         ], null, $role)->fresh();
 
-        $payload = EventRepo::buildClonePayload($event);
+        $payload = ClonePayload::of($event);
 
         $this->assertSame($plan->id, $payload['event']['seating_plan_id'] ?? $payload['seating_plan_id'] ?? null,
             'a clone references the same template');

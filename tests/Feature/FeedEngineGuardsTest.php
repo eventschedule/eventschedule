@@ -459,7 +459,7 @@ class FeedEngineGuardsTest extends TestCase
         $feed = $this->feed();
         // The real writer, with one entry it cannot save: text the database refuses, say.
         $real = app(\App\Services\Feeds\FeedEventWriter::class);
-        $writer = \Mockery::mock(\App\Services\Feeds\FeedEventWriter::class.'[create]', [app(\App\Repos\EventRepo::class), app(\App\Actions\Events\SaveEvent::class)]);
+        $writer = \Mockery::mock(\App\Services\Feeds\FeedEventWriter::class.'[create]', [app(\App\Services\Events\EventAnnouncer::class), app(\App\Services\Events\EventFlyer::class), app(\App\Actions\Events\SaveEvent::class)]);
         $writer->shouldReceive('create')->andReturnUsing(function (...$args) use ($real) {
             if ($args[4]['name'] === 'Cannot be saved') {
                 throw new \RuntimeException('SQLSTATE[HY000]: 1366 Incorrect string value');

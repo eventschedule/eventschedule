@@ -367,4 +367,62 @@ class EventChangeNotifier
 
         return $recipients;
     }
+
+    /**
+     * Compute which attendee-relevant details changed between the pre-save snapshot and the saved event.
+     * Pure helper (no side effects) so it is unit-testable. Date/time fires only for non-recurring events
+     * (mirrors the boot-hook cascade boundary, Event.php). Venue + online link collapse into a single
+     * "location" change with a variant so an in-person<->online move reads as one coherent message.
+     */
+    public static function detectMaterialChanges(array $old, array $new): array
+    {
+        $changes = [];
+
+        if (! $new['days_of_week']) {
+            if ((string) $old['starts_at'] !== (string) $new['starts_at']
+                || (float) $old['duration'] !== (float) $new['duration']) {
+                $changes['date'] = [
+                    'old_starts_at' => $old['starts_at'],
+                    'old_duration' => $old['duration'],
+                    'old_timezone' => $old['timezone'],
+                ];
+            }
+        }
+
+        $oldVenueId = $old['venue_id'] ?? null;
+        $newVenueId = $new['venue_id'] ?? null;
+        $oldUrl = self::normalizeUrl($old['event_url'] ?? null);
+        $newUrl = self::normalizeUrl($new['event_url'] ?? null);
+
+        $wasInPerson = (bool) $oldVenueId;
+        $isInPerson = (bool) $newVenueId;
+        $wasOnline = $oldUrl !== '';
+        $isOnline = $newUrl !== '';
+
+        $variant = null;
+        if ($wasInPerson && $isOnline && ! $isInPerson) {
+            $variant = 'moved_online';
+        } elseif ($wasOnline && $isInPerson && ! $isOnline) {
+            $variant = 'moved_in_person';
+        } elseif ($isInPerson && $oldVenueId !== $newVenueId) {
+            $variant = 'venue';
+        } elseif ($isOnline && $oldUrl !== $newUrl) {
+            $variant = 'online_updated';
+        }
+
+        if ($variant) {
+            $changes['location'] = [
+                'variant' => $variant,
+                'old_venue' => $old['venue_name'] ?? null,
+                'new_venue' => $new['venue_name'] ?? null,
+            ];
+        }
+
+        return $changes;
+    }
+
+    private static function normalizeUrl(?string $url): string
+    {
+        return rtrim(strtolower(trim((string) $url)), '/');
+    }
 }

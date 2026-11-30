@@ -11,9 +11,11 @@ use App\Models\EventFeedItem;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\User;
-use App\Repos\EventRepo;
 use App\Services\AuditService;
+use App\Services\CalendarExposureWatch;
 use App\Services\EventChangeNotifier;
+use App\Services\Events\EventAnnouncer;
+use App\Services\Events\EventFlyer;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
 use App\Utils\RemoteImage;
@@ -59,7 +61,7 @@ class FeedEventWriter
 
     private const FLYER_MAX_BYTES = 8 * 1024 * 1024;
 
-    public function __construct(private EventRepo $events, private SaveEvent $saveEvent) {}
+    public function __construct(private EventAnnouncer $announcer, private EventFlyer $flyers, private SaveEvent $saveEvent) {}
 
     /**
      * What the source says about an event, as the values a feed would write.
@@ -141,7 +143,7 @@ class FeedEventWriter
         }
 
         // What the operator's page looks for, read once as the event is made (CalendarExposureWatch).
-        \App\Services\CalendarExposureWatch::record($event);
+        CalendarExposureWatch::record($event);
 
         // The picture is not there yet: what the source says about it is recorded when it is.
         $this->remember($item, $event, ['flyer' => null] + $wanted, null);
@@ -217,7 +219,7 @@ class FeedEventWriter
             $event->unsetRelation('roles');
 
             if (! $event->is_draft) {
-                $this->events->announceSave($event, $role, false);
+                $this->announcer->announceSave($event, $role, false);
             }
 
             AuditService::log(AuditService::EVENT_UPDATE, null, 'Event', $event->id, null, null, 'feed:'.$feed->id.' '.implode(',', $written));
@@ -308,7 +310,7 @@ class FeedEventWriter
         $event->unsetRelation('roles');
 
         if (! $event->is_draft) {
-            $this->events->announceSave($event, $role, false);
+            $this->announcer->announceSave($event, $role, false);
         }
 
         $now = $this->held($event);
@@ -326,7 +328,7 @@ class FeedEventWriter
             'starts_at' => $event->starts_at,
         ])->save();
 
-        $changes = EventRepo::detectMaterialChanges($before, $this->forNotice($event->fresh()));
+        $changes = EventChangeNotifier::detectMaterialChanges($before, $this->forNotice($event->fresh()));
 
         if ($notify && $changes && ! $event->is_draft && EventChangeNotifier::hasAnyoneToTell($event)) {
             NotifyEventChange::dispatch($event->id, $changes, $note ? Str::limit($note, 280, '') : null);
@@ -371,7 +373,7 @@ class FeedEventWriter
         }
 
         if ($source === null) {
-            $this->events->removeFlyer($event);
+            $this->flyers->remove($event);
         } else {
             $image = RemoteImage::read($source, self::FLYER_SECONDS, self::FLYER_MAX_BYTES);
 
@@ -385,7 +387,7 @@ class FeedEventWriter
             }
 
             try {
-                $this->events->storeFlyer($event, new UploadedFile($path, 'flyer.'.$image['extension'], null, null, true));
+                $this->flyers->store($event, new UploadedFile($path, 'flyer.'.$image['extension'], null, null, true));
             } finally {
                 @unlink($path);
             }

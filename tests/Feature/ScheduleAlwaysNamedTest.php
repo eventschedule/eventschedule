@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Repos\EventRepo;
+use App\Services\Events\NewVenue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -24,16 +24,16 @@ class ScheduleAlwaysNamedTest extends TestCase
         $owner = $this->createOwner();
         $talent = $this->createRole($owner, 'talent');
 
-        $venue = app(EventRepo::class)->makeVenue(['address1' => '12 Harbour Road', 'city' => 'Springfield'], $talent, 'UTC');
+        $venue = app(NewVenue::class)->make(['address1' => '12 Harbour Road', 'city' => 'Springfield'], $talent, 'UTC');
 
         $this->assertSame('12 Harbour Road', $venue->name);
         $this->assertStringStartsWith('12-harbour-road', $venue->subdomain, 'and its address is made from that name');
         $this->assertTrue($venue->isOnlyAnAddress());
 
-        $townOnly = app(EventRepo::class)->makeVenue(['city' => 'Shelbyville'], $talent, 'UTC');
+        $townOnly = app(NewVenue::class)->make(['city' => 'Shelbyville'], $talent, 'UTC');
         $this->assertSame('Shelbyville', $townOnly->name);
 
-        $named = app(EventRepo::class)->makeVenue(['name' => 'Moe\'s Tavern', 'address1' => '12 Harbour Road'], $talent, 'UTC');
+        $named = app(NewVenue::class)->make(['name' => 'Moe\'s Tavern', 'address1' => '12 Harbour Road'], $talent, 'UTC');
         $this->assertSame('Moe\'s Tavern', $named->name, 'a name that was given is kept');
         $this->assertFalse($named->isOnlyAnAddress());
     }
@@ -117,7 +117,7 @@ class ScheduleAlwaysNamedTest extends TestCase
     {
         $owner = $this->createOwner();
         $talent = $this->createRole($owner, 'talent');
-        $venue = app(EventRepo::class)->makeVenue(['address1' => '742 Evergreen Terrace', 'city' => 'Springfield'], $talent, 'UTC');
+        $venue = app(NewVenue::class)->make(['address1' => '742 Evergreen Terrace', 'city' => 'Springfield'], $talent, 'UTC');
         $event = $this->createEvent($talent, ['creator_role_id' => $talent->id, 'name' => 'Street Party']);
         $event->roles()->attach($venue->id, ['is_accepted' => true]);
         // Enough for the page to draw the venue's card rather than leave it out as bare.
@@ -144,7 +144,7 @@ class ScheduleAlwaysNamedTest extends TestCase
     {
         $talent = $this->createRole($this->createOwner(), 'talent');
 
-        $venue = app(EventRepo::class)->makeVenue(['address1' => 'https://zoom.us/j/123456789?pwd=SeCrEt', 'city' => 'Springfield'], $talent, 'UTC');
+        $venue = app(NewVenue::class)->make(['address1' => 'https://zoom.us/j/123456789?pwd=SeCrEt', 'city' => 'Springfield'], $talent, 'UTC');
 
         $this->assertSame('Springfield', $venue->name);
         $this->assertStringNotContainsStringIgnoringCase('secret', $venue->subdomain);
@@ -175,7 +175,7 @@ class ScheduleAlwaysNamedTest extends TestCase
     {
         $talent = $this->createRole($this->createOwner(), 'talent');
 
-        $venue = app(EventRepo::class)->makeVenue(['address1' => 'https://zoom.us/j/1?pwd=x'], $talent, 'UTC');
+        $venue = app(NewVenue::class)->make(['address1' => 'https://zoom.us/j/1?pwd=x'], $talent, 'UTC');
 
         $this->assertNotSame('', trim((string) $venue->name));
         $this->assertFalse($venue->hasOwnName(), 'the type word is no name of its own');
@@ -186,7 +186,7 @@ class ScheduleAlwaysNamedTest extends TestCase
     {
         $talent = $this->createRole($this->createOwner(), 'talent');
 
-        $venue = app(EventRepo::class)->makeVenue(['name_en' => 'Harbour Hall', 'address1' => '12 Harbour Road'], $talent, 'UTC');
+        $venue = app(NewVenue::class)->make(['name_en' => 'Harbour Hall', 'address1' => '12 Harbour Road'], $talent, 'UTC');
 
         $this->assertSame('Harbour Hall', $venue->name);
         $this->assertTrue($venue->hasOwnName());
@@ -196,10 +196,10 @@ class ScheduleAlwaysNamedTest extends TestCase
     {
         $owner = $this->createOwner();
         $talent = $this->createRole($owner, 'talent');
-        $venue = app(EventRepo::class)->makeVenue(['city' => 'Shelbyville'], $talent, 'UTC');
+        $venue = app(NewVenue::class)->make(['city' => 'Shelbyville'], $talent, 'UTC');
         $this->assertSame('', $venue->placeBesideName());
 
-        $street = app(EventRepo::class)->makeVenue(['address1' => '12 Harbour Road', 'city' => 'Springfield'], $talent, 'UTC');
+        $street = app(NewVenue::class)->make(['address1' => '12 Harbour Road', 'city' => 'Springfield'], $talent, 'UTC');
         $this->assertSame('Springfield', $street->placeBesideName(), 'beside a street, the town');
     }
 
