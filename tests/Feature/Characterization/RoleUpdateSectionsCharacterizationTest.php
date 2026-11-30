@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\DigitalOceanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -208,10 +209,10 @@ class RoleUpdateSectionsCharacterizationTest extends TestCase
         $this->assertSame($filesBefore, count(Storage::allFiles()), 'a logo past the limit is not written to disk either');
     }
 
-    private function fakeDigitalOcean(): void
+    private function fakeDigitalOcean(array $alsoRegistered = []): void
     {
         config(['services.digitalocean.api_token' => 'test-token', 'services.digitalocean.app_id' => 'app-123']);
-        $domains = [['domain' => 'eventschedule.com', 'type' => 'PRIMARY', 'zone' => '']];
+        $domains = [['domain' => 'eventschedule.com', 'type' => 'PRIMARY', 'zone' => ''], ...array_map(fn ($host) => ['domain' => $host, 'type' => 'ALIAS'], $alsoRegistered)];
         Http::fake(['api.digitalocean.com/v2/apps/*' => function ($request) use (&$domains) {
             if ($request->method() === 'PUT') {
                 $domains = $request->data()['spec']['domains'] ?? [];
@@ -248,5 +249,72 @@ class RoleUpdateSectionsCharacterizationTest extends TestCase
         $role->refresh();
         $this->assertNull($role->custom_domain_status);
         $this->assertNull($role->custom_domain_error);
+    }
+
+    public function test_a_new_direct_domain_replaces_the_old_one_in_one_write(): void
+    {
+        $this->fakeDigitalOcean(['tickets.myvenue.org']);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['custom_domain' => 'https://tickets.myvenue.org', 'custom_domain_mode' => 'direct']);
+        $role->forceFill(['custom_domain_status' => 'active'])->saveQuietly();
+        $this->assertSame('tickets.myvenue.org', $role->fresh()->custom_domain_host);
+
+        $this->save($owner, $role->fresh(), ['custom_domain' => 'https://shows.myvenue.org', 'custom_domain_mode' => 'direct'])->assertSessionHasNoErrors();
+
+        $this->assertCount(1, Http::recorded(fn ($request) => $request->method() === 'PUT'), 'one spec write for both sides');
+
+        $domains = array_column(Http::recorded(fn ($request) => $request->method() === 'PUT')->last()[0]->data()['spec']['domains'], 'domain');
+        $this->assertContains('shows.myvenue.org', $domains);
+        $this->assertNotContains('tickets.myvenue.org', $domains);
+        $this->assertSame('pending', $role->fresh()->custom_domain_status);
+    }
+
+    public function test_a_direct_domain_that_failed_is_tried_again_by_the_next_save(): void
+    {
+        $this->fakeDigitalOcean();
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['custom_domain' => 'https://tickets.myvenue.org', 'custom_domain_mode' => 'direct']);
+        $role->forceFill(['custom_domain_status' => 'failed', 'custom_domain_error' => 'earlier'])->saveQuietly();
+
+        $this->save($owner, $role->fresh(), ['custom_domain' => 'https://tickets.myvenue.org', 'custom_domain_mode' => 'direct'])->assertSessionHasNoErrors();
+
+        $this->assertSame('pending', $role->fresh()->custom_domain_status);
+        $this->assertNull($role->fresh()->custom_domain_error);
+    }
+
+    public function test_a_direct_domain_the_platform_refuses_is_marked_failed(): void
+    {
+        config(['services.digitalocean.api_token' => 'test-token', 'services.digitalocean.app_id' => 'app-123']);
+        Http::fake(['api.digitalocean.com/v2/apps/*' => function ($request) {
+            if ($request->method() === 'PUT') {
+                return Http::response(['message' => 'domain is not valid'], 422);
+            }
+
+            return Http::response(['app' => ['spec' => ['name' => 'eventschedule', 'domains' => [['domain' => 'eventschedule.com', 'type' => 'PRIMARY', 'zone' => '']]], 'domains' => []]], 200);
+        }]);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['custom_domain' => 'https://tickets.myvenue.org', 'custom_domain_mode' => 'direct'])->assertSessionHasNoErrors();
+
+        $this->assertSame('failed', $role->fresh()->custom_domain_status);
+        $this->assertNotNull($role->fresh()->custom_domain_error);
+    }
+
+    public function test_a_direct_domain_whose_provisioning_throws_is_marked_failed(): void
+    {
+        config(['services.digitalocean.api_token' => 'test-token', 'services.digitalocean.app_id' => 'app-123']);
+        $this->mock(DigitalOceanService::class, function ($mock) {
+            $mock->shouldReceive('isConfigured')->andReturn(true);
+            $mock->shouldReceive('syncDomains')->andThrow(new \RuntimeException('the platform is away'));
+            $mock->shouldIgnoreMissing();
+        });
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+
+        $this->save($owner, $role, ['custom_domain' => 'https://tickets.myvenue.org', 'custom_domain_mode' => 'direct'])->assertSessionHasNoErrors();
+
+        $this->assertSame('failed', $role->fresh()->custom_domain_status);
+        $this->assertSame('the platform is away', $role->fresh()->custom_domain_error);
     }
 }
