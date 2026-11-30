@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Newsletters\CloneNewsletter;
+use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterClick;
 use App\Models\NewsletterRecipient;
@@ -372,18 +374,8 @@ class NewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        // A clone is a new draft: it does not repeat, and is not a copy a repeat sent.
-        $copy = $newsletter->replicate(['repeat', 'repeat_parent_id', 'events_as_of']);
-        $copy->status = 'draft';
-        $copy->scheduled_at = null;
-        $copy->sent_at = null;
-        $copy->sent_count = 0;
-        $copy->open_count = 0;
-        $copy->click_count = 0;
-        $copy->ab_test_id = null;
-        $copy->ab_variant = null;
-        $copy->send_token = null;
-        $copy->save();
+        // The copy keeps its original author on this door (CloneNewsletterInput says why).
+        $copy = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: null));
 
         return redirect()->route('newsletter.edit', [
             'hash' => UrlUtils::encodeId($copy->id),

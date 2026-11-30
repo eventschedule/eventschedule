@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Newsletters\CancelNewsletterSchedule;
+use App\Actions\Newsletters\CancelNewsletterScheduleInput;
+use App\Actions\Newsletters\NewsletterRefused;
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSegment;
@@ -233,20 +236,13 @@ class NewsletterSendController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        if ($newsletter->status !== 'scheduled') {
+        $result = app(CancelNewsletterSchedule::class)->handle(new CancelNewsletterScheduleInput($newsletter, clearRepeat: true));
+
+        if ($result instanceof NewsletterRefused) {
             return back()->with('error', __('messages.newsletter_not_scheduled'));
         }
 
-        $wasRepeating = $newsletter->isRepeating();
-
-        // forceFill: repeat is not fillable, and update() would leave it set without a word.
-        $newsletter->forceFill([
-            'status' => 'draft',
-            'scheduled_at' => null,
-            'repeat' => null,
-        ])->save();
-
-        return back()->with('status', __($wasRepeating ? 'messages.newsletter_repeat_stopped' : 'messages.newsletter_cancelled'));
+        return back()->with('status', __($result->wasRepeating ? 'messages.newsletter_repeat_stopped' : 'messages.newsletter_cancelled'));
     }
 
     public function testSend(Request $request, string $hash, NewsletterService $service)

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Newsletters\SaveNewsletterAsTemplate;
+use App\Actions\Newsletters\SaveNewsletterAsTemplateInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
 use App\Services\NewsletterService;
@@ -141,14 +143,12 @@ class AdminNewsletterTemplateController extends Controller
             'template_name' => 'required|string|max:255',
         ]);
 
-        NewsletterTemplate::create([
-            'role_id' => null,
-            'user_id' => auth()->id(),
-            'name' => $validated['template_name'],
-            'blocks' => $newsletter->blocks,
-            'template' => $newsletter->template,
-            'style_settings' => Newsletter::designSettings($newsletter->style_settings),
-        ]);
+        app(SaveNewsletterAsTemplate::class)->handle(new SaveNewsletterAsTemplateInput(
+            newsletter: $newsletter,
+            roleId: null,
+            userId: auth()->id(),
+            name: $validated['template_name'],
+        ));
 
         return back()->with('status', __('messages.template_saved'));
     }

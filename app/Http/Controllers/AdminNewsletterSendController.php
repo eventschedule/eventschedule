@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Newsletters\CancelNewsletterSchedule;
+use App\Actions\Newsletters\CancelNewsletterScheduleInput;
+use App\Actions\Newsletters\NewsletterRefused;
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSegment;
@@ -88,14 +91,11 @@ class AdminNewsletterSendController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        if ($newsletter->status !== 'scheduled') {
+        $result = app(CancelNewsletterSchedule::class)->handle(new CancelNewsletterScheduleInput($newsletter, clearRepeat: false));
+
+        if ($result instanceof NewsletterRefused) {
             return back()->with('error', __('messages.newsletter_not_scheduled'));
         }
-
-        $newsletter->update([
-            'status' => 'draft',
-            'scheduled_at' => null,
-        ]);
 
         return back()->with('status', __('messages.newsletter_cancelled'));
     }

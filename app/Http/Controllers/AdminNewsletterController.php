@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Newsletters\CloneNewsletter;
+use App\Actions\Newsletters\CloneNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
 use App\Models\NewsletterTemplate;
@@ -200,18 +202,8 @@ class AdminNewsletterController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        $copy = $newsletter->replicate(['repeat', 'repeat_parent_id', 'events_as_of']);
-        $copy->user_id = auth()->id();
-        $copy->status = 'draft';
-        $copy->scheduled_at = null;
-        $copy->sent_at = null;
-        $copy->sent_count = 0;
-        $copy->open_count = 0;
-        $copy->click_count = 0;
-        $copy->ab_test_id = null;
-        $copy->ab_variant = null;
-        $copy->send_token = null;
-        $copy->save();
+        // The copy is by whoever cloned it on this door (CloneNewsletterInput says why).
+        $copy = app(CloneNewsletter::class)->handle(new CloneNewsletterInput($newsletter, authorUserId: auth()->id()));
 
         return redirect()->route('admin.newsletters.edit', [
             'hash' => UrlUtils::encodeId($copy->id),
