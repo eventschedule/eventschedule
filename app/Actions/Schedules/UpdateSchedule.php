@@ -13,6 +13,7 @@ use App\Actions\Schedules\UpdateSchedule\SaveCustomFields;
 use App\Actions\Schedules\UpdateSchedule\SaveCustomLabels;
 use App\Actions\Schedules\UpdateSchedule\SaveGlossary;
 use App\Actions\Schedules\UpdateSchedule\SaveGuestPageSettings;
+use App\Actions\Schedules\UpdateSchedule\SaveLinks;
 use App\Actions\Schedules\UpdateSchedule\SaveNotificationSettings;
 use App\Actions\Schedules\UpdateSchedule\SaveSponsors;
 use App\Actions\Schedules\UpdateSchedule\SaveSubSchedules;
@@ -67,6 +68,7 @@ final class UpdateSchedule
         private readonly SaveSponsors $sponsors,
         private readonly SaveCalendarSync $calendarSync,
         private readonly FillSchedule $fill,
+        private readonly SaveLinks $links,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -115,15 +117,7 @@ final class UpdateSchedule
         // The schedule filled from the form (FillSchedule).
         $this->fill->handle($input, $role, $calendar);
 
-        if ($input->youtubeLinksSent) {
-            $role->youtube_links = ScheduleFormFields::sanitizeLinksJson($input->youtubeLinks);
-        }
-        if ($input->socialLinksSent) {
-            $role->social_links = ScheduleFormFields::sanitizeLinksJson($input->socialLinks, true);
-        }
-        if ($input->paymentLinksSent) {
-            $role->payment_links = ScheduleFormFields::sanitizeLinksJson($input->paymentLinks);
-        }
+        $this->links->handle($input, $role);
 
         // Logo wall order: hidden input holds encoded role IDs in drag order; it is
         // only populated when the owner actually dragged, so an untouched save
