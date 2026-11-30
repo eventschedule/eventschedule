@@ -361,6 +361,24 @@ class AiImportVenueClaimTest extends TestCase
         $this->assertTrue($response->json('venue.is_member'));
     }
 
+    public function test_a_new_venue_the_import_makes_is_followed_by_the_importer(): void
+    {
+        $owner = $this->createOwner();
+        $curator = $this->createCurator($owner);
+
+        $this->import($owner, $curator, [
+            'venue_name' => 'Followed Hall',
+            'venue_city' => 'Shelbyville',
+        ])->assertOk();
+
+        $venue = Role::where('type', 'venue')->where('name', 'Followed Hall')->firstOrFail();
+        $this->assertDatabaseHas('role_user', [
+            'role_id' => $venue->id,
+            'user_id' => $owner->id,
+            'level' => 'follower',
+        ]);
+    }
+
     public function test_brand_new_venue_claim_still_works(): void
     {
         $owner = $this->createOwner();
