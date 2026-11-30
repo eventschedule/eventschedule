@@ -114,8 +114,8 @@ class NewsletterSendController extends Controller
             ->where('id', UrlUtils::decodeId($hash))
             ->firstOrFail();
 
-        // The audience gates come first here, before the newsletter's status (SCHEDULE_ORDER).
-        // They are scaled the same way as send(): the deferred send runs through
+        // The newsletter's status first, then the audience gates, as Send now asks them. The
+        // gates are scaled the same way as send(): the deferred send runs through
         // NewsletterService::send(), which applies the same gates, so refusing a small send here
         // would be inconsistent.
         $outcome = app(ScheduleNewsletter::class)->handle(new ScheduleNewsletterInput(
@@ -124,7 +124,7 @@ class NewsletterSendController extends Controller
             user: auth()->user(),
             typed: $request->only(['scheduled_at', 'repeat']),
             singleSendZone: $this->scheduleTimezone($role),
-            checks: NewsletterSendGates::SCHEDULE_ORDER,
+            checks: NewsletterSendGates::SEND_ORDER,
             offersRepeat: true,
         ));
 

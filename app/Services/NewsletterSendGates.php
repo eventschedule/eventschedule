@@ -9,10 +9,10 @@ use App\Models\User;
 
 /**
  * The checks a newsletter is put to before it is sent or scheduled, asked in the order a door
- * names (docs/REFACTOR_PLAN.md, newsletters). The owner's Schedule asks the audience gates
- * before the newsletter's status and Send now asks them after (SCHEDULE_ORDER, SEND_ORDER),
- * which decides only which message shows when two apply; the platform admin's doors ask the
- * status alone. Each gate is the shared one (AudienceMailGuard, Role::canSendAudienceMail(),
+ * names (docs/REFACTOR_PLAN.md, newsletters). The owner's Schedule and Send now ask the
+ * newsletter's status first and the audience gates after it (SEND_ORDER: the owner's decision of
+ * 2026-11-30, before which Schedule asked the gates first), which decides only which message
+ * shows when two apply; the platform admin's doors ask the status alone. Each gate is the shared one (AudienceMailGuard, Role::canSendAudienceMail(),
  * NewsletterService::onlyUnsolicited()), so this and NewsletterService::send() cannot drift.
  */
 final class NewsletterSendGates
@@ -29,10 +29,7 @@ final class NewsletterSendGates
 
     public const VERIFICATION = 'verification';
 
-    /** The owner's Schedule (NewsletterSendController::schedule()). */
-    public const SCHEDULE_ORDER = [self::MAIL_PAUSED, self::ONLY_UNSOLICITED, self::VERIFICATION, self::STATUS, self::AB_VARIANT, self::PLAN_LIMIT];
-
-    /** The owner's Send now (NewsletterSendController::send()). */
+    /** The owner's Send now and Schedule (NewsletterSendController::send() and schedule()). */
     public const SEND_ORDER = [self::STATUS, self::AB_VARIANT, self::MAIL_PAUSED, self::PLAN_LIMIT, self::ONLY_UNSOLICITED, self::VERIFICATION];
 
     /** The platform admin's doors: a platform newsletter has no schedule to ask the rest of. */

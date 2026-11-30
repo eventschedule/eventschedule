@@ -182,7 +182,7 @@ class NewsletterActionsTest extends TestCase
         $sent = $this->newsletter(['status' => 'sent']);
         $gates = app(NewsletterSendGates::class);
 
-        $this->assertSame(NewsletterRefused::MAIL_PAUSED, $gates->refusal(NewsletterSendGates::SCHEDULE_ORDER, $sent, $this->role, $this->owner->fresh())->code);
+        $this->assertSame(NewsletterRefused::MAIL_PAUSED, $gates->refusal([NewsletterSendGates::MAIL_PAUSED, NewsletterSendGates::STATUS], $sent, $this->role, $this->owner->fresh())->code);
         $this->assertSame(NewsletterRefused::ALREADY_SENT, $gates->refusal(NewsletterSendGates::SEND_ORDER, $sent, $this->role, $this->owner->fresh())->code);
         $this->assertSame(NewsletterRefused::ALREADY_SENT, $gates->refusal(NewsletterSendGates::PLATFORM_ORDER, $sent, null, $this->owner->fresh())->code);
 
@@ -191,7 +191,8 @@ class NewsletterActionsTest extends TestCase
         $this->assertNull($gates->refusal(NewsletterSendGates::PLATFORM_ORDER, $draft, $this->role, $this->owner->fresh()));
 
         // Both Actions ask the order they are given.
-        $this->assertSame(NewsletterRefused::MAIL_PAUSED, app(ScheduleNewsletter::class)->handle($this->scheduleInput($sent, $this->role, [], NewsletterSendGates::SCHEDULE_ORDER, true))->code);
+        $this->assertSame(NewsletterRefused::ALREADY_SENT, app(ScheduleNewsletter::class)->handle($this->scheduleInput($sent, $this->role, [], NewsletterSendGates::SEND_ORDER, true))->code);
+        $this->assertSame(NewsletterRefused::MAIL_PAUSED, app(ScheduleNewsletter::class)->handle($this->scheduleInput($sent, $this->role, [], [NewsletterSendGates::MAIL_PAUSED], true))->code);
         $this->assertSame(NewsletterRefused::ALREADY_SENT, app(SendNewsletter::class)->handle(new SendNewsletterInput($sent, $this->role, $this->owner->fresh(), NewsletterSendGates::SEND_ORDER))->code);
     }
 
@@ -201,7 +202,7 @@ class NewsletterActionsTest extends TestCase
         $owners = $this->newsletter(['status' => 'draft']);
         $platform = $this->newsletter(['status' => 'draft', 'role_id' => null, 'type' => 'admin']);
 
-        $weekly = app(ScheduleNewsletter::class)->handle($this->scheduleInput($owners, $this->role, ['scheduled_at' => $at, 'repeat' => 'week'], NewsletterSendGates::SCHEDULE_ORDER, true));
+        $weekly = app(ScheduleNewsletter::class)->handle($this->scheduleInput($owners, $this->role, ['scheduled_at' => $at, 'repeat' => 'week'], NewsletterSendGates::SEND_ORDER, true));
         $once = app(ScheduleNewsletter::class)->handle($this->scheduleInput($platform, null, ['scheduled_at' => $at, 'repeat' => 'week'], NewsletterSendGates::PLATFORM_ORDER, false));
 
         $this->assertInstanceOf(NewsletterScheduled::class, $weekly);
@@ -211,10 +212,10 @@ class NewsletterActionsTest extends TestCase
         $this->assertSame(['scheduled', null], [$platform->fresh()->status, $platform->fresh()->repeat]);
 
         // Turning a repeat off writes it away; a time gone by is refused, and nothing is written.
-        app(ScheduleNewsletter::class)->handle($this->scheduleInput($owners->fresh(), $this->role, ['scheduled_at' => $at], NewsletterSendGates::SCHEDULE_ORDER, true));
+        app(ScheduleNewsletter::class)->handle($this->scheduleInput($owners->fresh(), $this->role, ['scheduled_at' => $at], NewsletterSendGates::SEND_ORDER, true));
         $this->assertNull($owners->fresh()->repeat);
         $past = $this->newsletter(['status' => 'draft']);
-        $refused = app(ScheduleNewsletter::class)->handle($this->scheduleInput($past, $this->role, ['scheduled_at' => now()->subHour()->format('Y-m-d H:i')], NewsletterSendGates::SCHEDULE_ORDER, true));
+        $refused = app(ScheduleNewsletter::class)->handle($this->scheduleInput($past, $this->role, ['scheduled_at' => now()->subHour()->format('Y-m-d H:i')], NewsletterSendGates::SEND_ORDER, true));
         $this->assertSame(NewsletterRefused::IN_PAST, $refused->code);
         $this->assertSame('draft', $past->fresh()->status);
     }
@@ -232,7 +233,7 @@ class NewsletterActionsTest extends TestCase
             fn () => app(ScheduleNewsletter::class)->handle($this->scheduleInput(
                 $this->newsletter(['status' => 'draft']), $this->role->fresh(),
                 ['scheduled_at' => now()->addDays(2)->format('Y-m-d H:i'), 'repeat' => 'month'],
-                NewsletterSendGates::SCHEDULE_ORDER, true,
+                NewsletterSendGates::SEND_ORDER, true,
             )),
             label: 'ScheduleNewsletter',
         );
@@ -266,7 +267,7 @@ class NewsletterActionsTest extends TestCase
         $draft = $this->newsletter(['status' => 'draft']);
         $gates = app(NewsletterSendGates::class);
 
-        foreach ([NewsletterSendGates::SEND_ORDER, NewsletterSendGates::SCHEDULE_ORDER] as $order) {
+        foreach ([NewsletterSendGates::SEND_ORDER, array_reverse(NewsletterSendGates::SEND_ORDER)] as $order) {
             $refused = $gates->refusal($order, $draft, $this->role->fresh(), $this->owner->fresh());
             $this->assertSame(NewsletterRefused::PLAN_LIMIT, $refused?->code);
             $this->assertSame(['used' => 1000000, 'limit' => $this->role->fresh()->newsletterLimit()], $refused->params);

@@ -27,7 +27,6 @@ use Tests\TestCase;
  * platform admin's door does, pinned as they are until the owner decides (the lane 4 map):
  *
  *  - a pasted manual segment stores its addresses with no account;
- *  - Schedule asks the mail pause before it asks whether the newsletter has already gone.
  *
  * Of 30 breaks planted in both doors and in the rules they lean on (NewsletterTheme, the events a
  * newsletter lists, AudienceMailGuard's pause and review, the optional-mail default), one is not
@@ -129,7 +128,8 @@ class NewsletterOwnerRoutesCharacterizationTest extends TestCase
         $this->assertSame('mail_paused', app(NewsletterService::class)->send($membersCopy->fresh())[0] ?? null);
     }
 
-    public function test_schedule_asks_the_mail_pause_before_whether_it_has_gone(): void
+    /** Decided 2026-11-30: Schedule asks as Send now does (it asked the mail pause first before). */
+    public function test_schedule_asks_whether_it_has_gone_before_the_mail_pause_as_send_now_does(): void
     {
         // The guard runs on hosted outside the test switch (as NewsletterAntiAbuseTest sets it),
         // where the app answers on its own host, so the requests go there.
@@ -140,9 +140,9 @@ class NewsletterOwnerRoutesCharacterizationTest extends TestCase
 
         $this->actingAs($this->owner->fresh())->from($from)
             ->post(app_url(route('newsletter.schedule', $this->h($sent), false)), ['scheduled_at' => now()->addDay()->format('Y-m-d H:i')])
-            ->assertSessionHas('error', __('messages.mail_paused_send'));
+            ->assertSessionHas('error', __('messages.newsletter_already_sent'));
 
-        // Send now asks whether it has gone first.
+        // Send now, the same.
         $this->actingAs($this->owner->fresh())->from($from)
             ->post(app_url(route('newsletter.send', $this->h($sent), false)))
             ->assertSessionHas('error', __('messages.newsletter_already_sent'));
