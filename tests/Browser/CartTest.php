@@ -82,9 +82,20 @@ class CartTest extends DuskTestCase
             // ticket form at :1309. Unscoped, the address landed in the interest box, the ticket
             // app's email stayed empty, addToCart() sent a buyer with no address, and the panel
             // asked again: the exact regression below, arriving from a page this test never names.
-            $browser->within('#ticket-selector', function (Browser $form) {
-                $form->type('name', 'Guest Buyer')->type('email', 'guest@example.com');
-            });
+            //
+            // Typed through withRealInput(): on 2026-11-30 Chrome dropped these keystrokes once
+            // more on CI (the cursor in Email, nothing typed, the page never activated), and only a
+            // new page brings input back.
+            $this->withRealInput(
+                $browser,
+                fn (Browser $browser) => $browser->within('#ticket-selector', function (Browser $form) {
+                    $form->type('name', 'Guest Buyer')->type('email', 'guest@example.com');
+                }),
+                '(function (form) { return form.querySelector("input[name=name]").value === "Guest Buyer"'
+                    .' && form.querySelector("input[name=email]").value === "guest@example.com"; })'
+                    .'(document.querySelector("#ticket-selector"))',
+                fn (Browser $browser) => $this->showTicketForm($browser),
+            );
 
             // Two probes, one per hop the typed buyer makes, because this step failed on CI with
             // only "Saw unexpected element [#es-cart-name]" while passing every local run - which

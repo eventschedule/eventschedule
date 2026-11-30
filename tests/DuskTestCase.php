@@ -6,6 +6,7 @@ use Closure;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Exception\NoAlertOpenException;
 use Facebook\WebDriver\Exception\NoSuchAlertException;
+use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\Exception\UnexpectedAlertOpenException;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;
@@ -283,6 +284,46 @@ abstract class DuskTestCase extends BaseTestCase
         '--disable-hang-monitor',
         '--disable-dev-shm-usage',
     ];
+
+    /**
+     * Do a step that needs real input, and wait for the step's own answer. When the answer never
+     * comes AND the page says no real input ever reached it, load the page afresh and do the step
+     * once more.
+     *
+     * The Chrome switches above made a lost input rare, not impossible: on 2026-11-30 CartTest's
+     * typed buyer was lost once more, on a page loaded ten seconds earlier, with the input probe
+     * of createBrowsersFor() passed and every earlier step of the same test typed. Its
+     * `-input.json` said `hasBeenActive: false` with the cursor in the field, which is the browser
+     * dropping the keystrokes and not the app ignoring them, since a keydown is what activates a
+     * page. Nothing a test does on that page brings its input back, and a new page is the smallest
+     * thing that does, so `$again` loads it (and sets up whatever the step needs on it).
+     *
+     * Only on that evidence: an answer that did not come on a page that DID take input is the
+     * app's failure, and is left for the test's own check to report. Each retry is written to
+     * STDERR, so the CI log says how often Chrome still loses input.
+     */
+    protected function withRealInput(Browser $browser, Closure $step, string $answer, Closure $again, int $seconds = 5): void
+    {
+        $step($browser);
+
+        try {
+            $browser->waitUntil($answer, $seconds);
+
+            return;
+        } catch (TimeoutException) {
+        }
+
+        [$activated, $url] = $browser->script('return [navigator.userActivation ? navigator.userActivation.hasBeenActive : null, location.href];')[0];
+
+        if ($activated !== false) {
+            return;
+        }
+
+        fwrite(STDERR, "\n".static::class.': real input never reached '.$url.'; loading it again and repeating the step.'."\n");
+
+        $again($browser);
+        $step($browser);
+    }
 
     /**
      * Beside the screenshot of a failure, what the page knew about input: whether any real input
