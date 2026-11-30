@@ -1795,7 +1795,7 @@
                     @if (auth()->user() && auth()->user()->canEditEvent($event) && ! $each->isClaimed() && $each->youtube_links && count($each->decodeLinks('youtube_links')) > 1)
                       <button type="button"
                         class="clear-videos-btn inline-flex items-center rounded-md px-3 py-1.5 text-xs font-semibold text-red-600 bg-white dark:bg-gray-800 border border-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 shadow-sm"
-                        data-clear-url="{{ route('event.clear_videos', ['subdomain' => $role->subdomain, 'event_hash' => App\Utils\UrlUtils::encodeId($event->id), 'role_hash' => App\Utils\UrlUtils::encodeId($each->id)]) }}">
+                        data-clear-url="{{ app_url(route('event.clear_videos', ['subdomain' => $role->subdomain, 'event_hash' => App\Utils\UrlUtils::encodeId($event->id), 'role_hash' => App\Utils\UrlUtils::encodeId($each->id)], false)) }}">
                         {{ __('messages.clear_videos') }}
                       </button>
                     @endif

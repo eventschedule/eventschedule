@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Models\Role;
+use App\Models\User;
 use App\Utils\SeoUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -417,5 +418,25 @@ class PhotoGalleryUrlTest extends TestCase
 
         $html = $this->get($this->galleryUrl($role, $event, $night))->assertOk()->getContent();
         $this->assertStringContainsString('href="'.$this->guestEventUrl($role, $event, $night).'"', $html);
+    }
+
+    /**
+     * "Download all" was shown to every visitor of a Pro schedule's gallery, while
+     * downloadPhotos() serves only the people who run the event: a signed-out visitor was sent to
+     * log in on the schedule's own host, where /login is a 404, and anybody else signed in was
+     * turned away. It is offered to the event's people alone, on the app host.
+     */
+    public function test_download_all_is_offered_only_to_whoever_runs_the_event(): void
+    {
+        [$role, $event] = $this->sundayEvent();
+        $this->photo($event, null, 'photos/one.jpg');
+        $gallery = $event->getUndatedGuestUrl($role->subdomain).'/photos';
+        $download = app_url(route('event.download_photos', ['subdomain' => $role->subdomain, 'event_hash' => $event->hashedId()], false));
+
+        $this->get($gallery)->assertOk()->assertDontSee('download-photos', false);
+        $this->actingAs($this->createOwner())->get($gallery)->assertOk()->assertDontSee('download-photos', false);
+
+        $this->actingAs(User::find($role->user_id))->get($gallery)->assertOk()
+            ->assertSee('href="'.e($download).'"', false);
     }
 }

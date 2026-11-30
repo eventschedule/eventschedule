@@ -35,6 +35,20 @@ class HostedLoginRedirectTest extends TestCase
             ->assertRedirect('https://app.eventschedule.test/login?pa=tok123');
     }
 
+    /**
+     * Laravel sends a signed-out visitor to route('login'), which takes the host the request came
+     * in on. On a schedule's subdomain (or custom domain) /login is read as an event address and
+     * answers a 404, so a signed-out visitor who pressed an owner's button on a guest page landed
+     * on "page not found".
+     */
+    public function test_a_signed_out_visitor_on_a_schedules_host_is_sent_to_the_app_host_to_log_in(): void
+    {
+        $this->configure();
+
+        $this->get('https://someschedule.eventschedule.test/following')
+            ->assertRedirect('https://app.eventschedule.test/login');
+    }
+
     public function test_hosted_login_on_app_subdomain_is_served(): void
     {
         $this->configure();
