@@ -3,6 +3,7 @@
 namespace App\Actions\Schedules;
 
 use App\Actions\Schedules\UpdateSchedule\ApplyAiImages;
+use App\Actions\Schedules\UpdateSchedule\ApplyCustomBackground;
 use App\Actions\Schedules\UpdateSchedule\CalendarChanges;
 use App\Actions\Schedules\UpdateSchedule\FillSchedule;
 use App\Actions\Schedules\UpdateSchedule\NormaliseEventCategories;
@@ -73,6 +74,7 @@ final class UpdateSchedule
         private readonly SaveLinks $links,
         private readonly SaveLogoWallOrder $logoWall,
         private readonly RenameSchedule $rename,
+        private readonly ApplyCustomBackground $customBackground,
     ) {}
 
     public function handle(UpdateScheduleInput $input): UpdateScheduleOutcome|UpdateScheduleRefused
@@ -134,11 +136,7 @@ final class UpdateSchedule
             return $this->refused($errors);
         }
 
-        // "Custom" is an empty select with two colours beside it. A save that sent none of the
-        // three did not show the background at all, and used to store ", " in its place.
-        if (! $input->backgroundColors && $input->customBackgroundSent) {
-            $role->background_colors = $input->customColor1.', '.$input->customColor2;
-        }
+        $this->customBackground->handle($input, $role);
 
         // The marker says both lists were on the page: with every row removed nothing else is
         // posted, and the last address or city could not be taken off.
