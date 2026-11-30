@@ -438,6 +438,11 @@ class ScheduleRealtimeTest extends TestCase
      */
     public function test_both_realtime_pages_agree_on_now_and_on_the_minutes(): void
     {
+        // One instant for the hits and both payloads: they read the clock through
+        // RealtimeTracker::now(), and the hits at 150 and 151 seconds sit on the edge of "now",
+        // so a second passing between the two builds made them disagree (CI, 2026-11-30: 4 vs 3).
+        $this->freezeTime();
+
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
 
