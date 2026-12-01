@@ -125,7 +125,7 @@ class EventFormSectionsTest extends TestCase
                 $this->assertSame(2, substr_count($html, $summary), "{$tab} has a summary on the sidebar and on its phone header ({$name})");
                 $this->assertSame(2, substr_count($html, 'v-show="sectionDirty[\''.$tab.'\']"'), "{$tab} can show unsaved changes in both places ({$name})");
                 // What the page's data answers with, and the name the save bar calls the tab by.
-                $this->assertStringContainsString("'{$tab}': ", $this->slice($html, 'tabSummaries() {', 'barStatus() {'), "{$tab} has a summary to show ({$name})");
+                $this->assertStringContainsString("'{$tab}': ", $this->slice(file_get_contents(resource_path('js/pages/event-edit.js')), 'tabSummaries() {', 'barStatus() {'), "{$tab} has a summary to show ({$name})");
                 $this->assertMatchesRegularExpression('/"tabs":\{[^}]*"'.$tab.'":"/', $html, "{$tab} has a name ({$name})");
             }
         }
@@ -184,8 +184,9 @@ class EventFormSectionsTest extends TestCase
         $this->assertStringContainsString('activeTicketTab: "checkout",', $this->pageWithErrors($url, ['terms_url']));
         $this->assertStringContainsString('activeTicketTab: "sales_rules",', $this->pageWithErrors($url, ['expire_unpaid_tickets']));
         // And Page content opens its Sponsors row on a sponsor's error, and no row otherwise.
-        $this->assertStringContainsString('var onError = "sponsors";', $this->pageWithErrors($url, ['event_sponsor_logos.0']));
-        $this->assertStringContainsString('var onError = "";', $this->pageWithErrors($url, ['slug']));
+        $this->assertStringContainsString('var onError = EventEditConfig.pageTabOnError;', file_get_contents(resource_path('js/pages/event-edit.js')));
+        $this->assertStringContainsString('get pageTabOnError() { return "sponsors"; },', $this->pageWithErrors($url, ['event_sponsor_logos.0']));
+        $this->assertStringContainsString('get pageTabOnError() { return ""; },', $this->pageWithErrors($url, ['slug']));
         $this->assertStringContainsString('activeTicketTab: "payment",', $this->pageWithErrors($url, ['ticket_currency_code']));
         // The seating plan is a row of its own since the 2026-11 review (a venue with plans).
         $this->assertStringContainsString('activeTicketTab: "seating",', $this->pageWithErrors($url, ['seating_plan_id']));
@@ -322,7 +323,7 @@ class EventFormSectionsTest extends TestCase
         $this->assertMatchesRegularExpression('/id="fan_photos_enabled_label">Photos<span class="event-tab-aside block font-normal">Schedule: disabled<\/span>/', $html);
         $this->assertStringNotContainsString('Same as schedule (', $html, 'the first choice no longer reads as a second "Enabled"');
 
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         $this->assertStringContainsString("return list.length ? { text: list.join(', '), empty: false } : { text: this.tabLabels.none, empty: true };", $view);
         $this->assertStringContainsString('checkout: line(asked),', $view);
         $this->assertStringContainsString('sales_rules: line(rules),', $view);
@@ -450,7 +451,7 @@ class EventFormSectionsTest extends TestCase
         // PaymentMethodEventFormTest holds the other half: an owner whose gateway cannot take the
         // currency must never be sent these words.
         $this->assertStringContainsString('paymentWarning: '.json_encode(__('messages.connect_stripe_to_get_paid')).',', $html);
-        $this->assertStringContainsString('if (this.anyTicketPriced && this.paymentWarning) {', $html, 'and only once a price is typed');
+        $this->assertStringContainsString('if (this.anyTicketPriced && this.paymentWarning) {', file_get_contents(resource_path('js/pages/event-edit.js')), 'and only once a price is typed');
     }
 
     /**

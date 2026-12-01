@@ -49,7 +49,8 @@ class EventEditTicketPriceTest extends TestCase
     public function test_ticket_price_is_seeded_raw_not_locale_formatted(): void
     {
         foreach (['de', 'en'] as $locale) {
-            $html = $this->editFormHtml($locale);
+            // The page and the form's script (a Vite module since F1).
+            $html = $this->editFormHtml($locale).file_get_contents(resource_path('js/pages/event-edit.js'));
 
             $this->assertStringContainsString(
                 'parseFloat(ticket.price)',

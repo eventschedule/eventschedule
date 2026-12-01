@@ -168,11 +168,14 @@ class FirstEventFlowTest extends TestCase
 
         $html = $this->createHtml($owner, $role);
 
-        $this->assertStringContainsString('showDateTimeError(', $html);
+        $script = file_get_contents(resource_path('js/pages/event-edit.js'));
+        $this->assertStringContainsString('showDateTimeError(', $script);
         $this->assertStringContainsString('v-if="dateTimeError && dateTimeErrorField !== \'end_date\'"', $html);
         $this->assertStringNotContainsString("alert(@json(__('messages.date_and_time_required')))", $html);
         $this->assertStringNotContainsString('alert('.json_encode(__('messages.date_and_time_required')).')', $html);
         $this->assertStringNotContainsString('alert('.json_encode(__('messages.end_date_required')).')', $html);
+        $this->assertStringNotContainsString('alert(EventEditConfig.t.date_and_time_required)', $script);
+        $this->assertStringNotContainsString('alert(EventEditConfig.t.end_date_required)', $script);
     }
 
     public function test_the_first_event_gets_a_panel_with_its_link(): void

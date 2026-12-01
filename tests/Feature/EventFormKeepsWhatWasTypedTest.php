@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\EventPoll;
+use App\Models\PromoCode;
 use App\Models\Role;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -158,7 +161,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
     public function test_participants_come_back_as_they_were_being_edited(): void
     {
         $guest = $this->createRole($this->createOwner(), 'talent', ['name' => 'Stored Guest', 'email' => 'stored@example.org']);
-        \Illuminate\Support\Facades\DB::table('roles')->where('id', $guest->id)->update(['user_id' => null, 'email_verified_at' => null]);
+        DB::table('roles')->where('id', $guest->id)->update(['user_id' => null, 'email_verified_at' => null]);
         $event = $this->createEvent($this->role);
         $event->roles()->attach($guest->id, ['is_accepted' => true]);
         $own = UrlUtils::encodeId($this->role->id);
@@ -237,7 +240,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $this->assertMatchesRegularExpression('/<input type="radio" class="sr-only peer" name="fan_comments_enabled" value="0"[^>]*checked/', $html);
     }
 
-    /** The list a line of the page's data is seeded with, decoded. */
+    /** The list a line of the page's data island (window.EventEditConfig) holds, decoded. */
     private function seeded(string $html, string $pattern): array
     {
         $this->assertSame(1, preg_match($pattern, $html, $match), 'the seed was not found on the page: '.$pattern);
@@ -247,7 +250,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
 
     private function ticketSeed(string $html): array
     {
-        return $this->seeded($html, '/^\s*tickets: (\[.*\])\.map\(\(ticket, i\) => \(\{$/m');
+        return $this->seeded($html, '/^\s*tickets: (\[.*\]),$/m');
     }
 
     /**
@@ -281,11 +284,11 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $this->assertSame('2026-11-01 09:00', $tickets[0]['sales_start_at']);
         $this->assertSame(['min_quantity' => 4, 'percent' => 10], $tickets[1]['volume_discount']);
 
-        $promos = $this->seeded($html, '/^\s*var pcs = (\[.*\])\.map\(pc => \(\{$/m');
+        $promos = $this->seeded($html, '/^\s*get promoCodesNow\(\) \{ return (\[.*\]); \},$/m');
         $this->assertSame(['EARLY'], array_column($promos, 'code'));
         $this->assertFalse($promos[0]['is_active'], 'switched off before the refusal, still off');
 
-        $addons = $this->seeded($html, '/^\s*addons: (\[.*\])\.map\(\(addon, i\) => \(\{$/m');
+        $addons = $this->seeded($html, '/^\s*addons: (\[.*\]),$/m');
         $this->assertSame(['T-shirt'], array_column($addons, 'type'));
         $this->assertSame('Cotton', $addons[0]['description']);
     }
@@ -422,7 +425,9 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         if (preg_match('/^\s*'.preg_quote($key, '/').': (.+?),?\s*$/m', $html, $m)) {
             return json_decode(rtrim($m[1], ','), true);
         }
-        $this->assertSame(1, preg_match('/^\s*event: \{\s*\n\s*\.\.\.(\{.*\}),\s*$/m', $html, $m), 'the stored event is in the page data');
+        // The stored event and the typed fields are seeded from the page's data island
+        // (window.EventEditConfig), which the form's script spreads into `event`.
+        $this->assertSame(1, preg_match('/^\s*eventForPage: (\{.*\}),\s*$/m', $html, $m), 'the stored event is in the page data');
 
         return json_decode($m[1], true)[$key] ?? null;
     }
@@ -430,7 +435,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
     /** What the page lays over the stored event: the Tickets tab's fields as they were typed. */
     private function typedTicketFields(string $html, bool $must = false): array
     {
-        if (! preg_match('/^\s*\.\.\.(\{.*\}), \/\/ typed\s*$/m', $html, $m)) {
+        if (! preg_match('/^\s*ticketFieldsTyped: (\{.*\}),\s*$/m', $html, $m)) {
             $this->assertFalse($must, 'the typed fields are in the page data');
 
             return [];
@@ -595,7 +600,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $event = $this->createEvent($this->role, ['tickets_enabled' => true]);
         $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 20]);
         $addon = $this->createTicket($event, ['type' => 'T-shirt', 'price' => 15, 'is_addon' => true]);
-        $promo = \App\Models\PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);
+        $promo = PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);
 
         // "Not needed" pressed, then the save refused: the ticket row is still posted, the rest is not.
         $html = $this->refused($event, [
@@ -604,9 +609,9 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         ]);
 
         $this->assertSame(['General renamed'], array_column($this->ticketSeed($html), 'type'), 'the ticket row was posted, and comes back as typed');
-        $promos = $this->seeded($html, '/^\s*var pcs = (\[.*\])\.map\(pc => \(\{$/m');
+        $promos = $this->seeded($html, '/^\s*get promoCodesNow\(\) \{ return (\[.*\]); \},$/m');
         $this->assertSame([$promo->id], array_map('intval', array_column($promos, 'id')), 'the codes were not in the post, so they are what is stored');
-        $addons = $this->seeded($html, '/^\s*addons: (\[.*\])\.map\(\(addon, i\) => \(\{$/m');
+        $addons = $this->seeded($html, '/^\s*addons: (\[.*\]),$/m');
         $this->assertSame([$addon->id], array_map('intval', array_column($addons, 'id')), 'and so are the add-ons');
 
         // "Sell tickets" pressed again and saved, with what that page holds.
@@ -621,8 +626,8 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Saved this time', Event::find($event->id)->name, 'sanity check: this one saved');
-        $this->assertNotNull(\App\Models\PromoCode::find($promo->id), 'the stored promo code is still there');
-        $this->assertFalse((bool) \App\Models\Ticket::find($addon->id)->is_deleted, 'and so is the add-on');
+        $this->assertNotNull(PromoCode::find($promo->id), 'the stored promo code is still there');
+        $this->assertFalse((bool) Ticket::find($addon->id)->is_deleted, 'and so is the add-on');
     }
 
     /** An add-on's new picture is sent as text, not as a file, so it can come back. */
@@ -639,7 +644,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
             'addon_image_data' => [1 => $picture],
         ]);
 
-        $addons = $this->seeded($html, '/^\s*addons: (\[.*\])\.map\(\(addon, i\) => \(\{$/m');
+        $addons = $this->seeded($html, '/^\s*addons: (\[.*\]),$/m');
         $this->assertSame(['T-shirt', 'Poster'], array_column($addons, 'type'));
         $this->assertEmpty($addons[0]['image_url'] ?? null);
         $this->assertSame($picture, $addons[1]['image_url'], 'the picture chosen for the second add-on is on the second add-on');
@@ -651,7 +656,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         $event = $this->createEvent($this->role, ['tickets_enabled' => true]);
         $ticket = $this->createTicket($event, ['type' => 'General', 'price' => 20]);
         $addon = $this->createTicket($event, ['type' => 'T-shirt', 'price' => 15, 'is_addon' => true]);
-        \Illuminate\Support\Facades\DB::table('tickets')->where('id', $addon->id)->update(['image_url' => 'addon_stored.png']);
+        DB::table('tickets')->where('id', $addon->id)->update(['image_url' => 'addon_stored.png']);
 
         $html = $this->refused($event, [
             'tickets_enabled' => 1, 'rsvp_enabled' => 0,
@@ -659,7 +664,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
             'addons' => [['id' => (string) $addon->id, 'type' => 'T-shirt', 'price' => '15', 'remove_image' => '1']],
         ]);
 
-        $addons = $this->seeded($html, '/^\s*addons: (\[.*\])\.map\(\(addon, i\) => \(\{$/m');
+        $addons = $this->seeded($html, '/^\s*addons: (\[.*\]),$/m');
         $this->assertTrue($addons[0]['remove_image']);
         $this->assertEmpty($addons[0]['image_url'], 'the page does not show a picture it is about to remove');
     }
@@ -699,7 +704,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         // A change is still measured against what is stored, so the question about telling the
         // people who signed up is still asked when the save goes through.
         $this->assertStringContainsString('savedVenueId: "'.UrlUtils::encodeId($venueA->id).'",', $html);
-        $this->assertStringContainsString('this.origVenueId = this.eventIsSaved ? this.savedVenueId', $html);
+        $this->assertStringContainsString('this.origVenueId = this.eventIsSaved ? this.savedVenueId', file_get_contents(resource_path('js/pages/event-edit.js')));
         $this->assertSame([$venueA->id], $event->roles()->where('roles.type', 'venue')->pluck('roles.id')->all(), 'sanity check: the save really was refused');
     }
 

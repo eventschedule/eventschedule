@@ -181,7 +181,7 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringContainsString('savedSponsorCount: 1,', $html);
         $this->assertStringContainsString('"sponsorsUnlocked":false', $html);
 
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         // The row's own line.
         $this->assertStringContainsString('sponsors = this.savedSponsorCount > 0 ? { text: L.saving_removes_sponsors, warn: true } : { text: L.none, empty: true };', $view);
 
@@ -267,7 +267,7 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringContainsString('v-if="hasPassTicket" data-individual-tickets-pass-note>'.e(__('messages.individual_tickets_off_for_passes')).'</p>', $checkout);
         $this->assertStringContainsString('name="individual_tickets" :value="individualTicketsOn ? 1 : 0"', $checkout);
 
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         $this->assertStringContainsString('return !! this.event.tickets_enabled && this.tickets.some(function (ticket) { return !! ticket.is_pass; });', $view);
         $this->assertStringContainsString("return !! this.event.individual_tickets && ! this.hasPassTicket\n          && (! this.individualTicketsPlanLocked || this.savedIndividualTicketsSold);", $view);
         $this->assertStringContainsString('if (this.individualTicketsOn) { asked.push(C.individual_tickets); }', $view, 'the Checkout line does not name it either');
@@ -294,7 +294,7 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringNotContainsString('!isPro', $this->slice($checkout, 'id="individual_tickets_checkbox"', 'name="individual_tickets"'));
         $this->assertStringContainsString('savedIndividualTicketsSold: false,', $html, 'stored under free registration is not stored selling tickets');
 
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         $this->assertStringContainsString("individualTicketsPlanLocked() {\n        return ! this.isPro && !! this.event.tickets_enabled;", $view);
 
         $lapsed = $this->createEvent($free, ['creator_role_id' => $free->id, 'tickets_enabled' => true, 'individual_tickets' => true]);
@@ -312,7 +312,7 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringNotContainsString(e(__('messages.custom_fields_pro_only')), $checkout);
         $this->assertStringNotContainsString('v-show="event.rsvp_enabled"', $checkout, 'shown for tickets too, not only for free registration');
 
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         // Below Pro the editor is not shown, but a saved event's questions are still asked at
         // checkout: the line names them, and the upsell says they are kept. A new event below Pro
         // (a copy, a template) cannot post them, so for it they are not named.
@@ -322,7 +322,7 @@ class EventFormPlacementTest extends TestCase
 
     public function test_the_sales_rules_line_starts_with_the_dates(): void
     {
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         $source = $this->slice($view, 'var S = this.tabLabels.sales_rules;', 'var line = function');
 
         $dates = strpos($source, 'rules.push(S.sales_dates)');

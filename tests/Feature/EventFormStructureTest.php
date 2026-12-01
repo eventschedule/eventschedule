@@ -124,7 +124,9 @@ class EventFormStructureTest extends TestCase
     {
         [$owner, $venue, $event] = $this->eventWithCarpool();
 
-        $html = $this->actingAs($owner)->get($this->editUrl($venue, $event))->assertOk()->getContent();
+        $this->actingAs($owner)->get($this->editUrl($venue, $event))->assertOk();
+        // The listener is in the form's script, a Vite module since F1.
+        $html = file_get_contents(resource_path('js/pages/event-edit.js'));
 
         $this->assertSame(1, preg_match("/dirtyForm\.addEventListener\('input', \(e\) => \{(.*?)\}\);/s", $html, $listener), 'the form hears every input in one place');
         $guard = strpos($listener[1], 'if (this.saysItWithChange(e.target))');
@@ -203,10 +205,11 @@ class EventFormStructureTest extends TestCase
     /** The aliases are JavaScript, so they are run, not read. */
     public function test_the_fragments_that_name_an_engagement_tab_resolve_to_it(): void
     {
-        [$owner, $venue, $event] = $this->eventWithCarpool();
-        $html = $this->actingAs($owner)->get($this->editUrl($venue, $event))->assertOk()->getContent();
+        // The form's script is a Vite module (resources/js/pages/event-edit.js), so the block is read
+        // from there; the page's data island stands in as an empty object.
+        $module = file_get_contents(resource_path('js/pages/event-edit.js'));
 
-        $this->assertSame(1, preg_match('#// event-section-aliases:start(.*?)// event-section-aliases:end#s', $html, $block));
+        $this->assertSame(1, preg_match('#// event-section-aliases:start(.*?)// event-section-aliases:end#s', $module, $block));
 
         // [hash, query, tab, Engagement row, Page content row, element brought into view]
         $cases = [
@@ -235,7 +238,7 @@ class EventFormStructureTest extends TestCase
             ['#section-microsoft-calendar', '?engagement=polls', 'section-listing', 'polls', '', 'listing-calendar-sync'],
         ];
 
-        $script = 'const window = {};'.$block[1]
+        $script = 'const window = {}; const EventEditConfig = {};'.$block[1]
             .'const cases = '.json_encode($cases).';'
             .'console.log(JSON.stringify(cases.map(c => { const r = window.resolveEventSectionHash(c[0], c[1]); return [c[0], c[1], r.section, r.engagementTab, r.pageTab, r.focus]; })));';
 
@@ -272,7 +275,7 @@ class EventFormStructureTest extends TestCase
     /** @return string[] */
     private function aliases(): array
     {
-        $view = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $view = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
         $this->assertSame(1, preg_match('/window\.eventSectionAliases = \{(.*?)\};/s', $view, $block));
         preg_match_all("/'(section-[a-z-]+)':/", $block[1], $keys);
         $this->assertNotEmpty($keys[1]);
