@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Media\RemovePicture;
 use App\Actions\Schedules\DeleteSchedule;
 use App\Actions\Schedules\DeleteScheduleInput;
 use App\Actions\Schedules\UpdateSchedule;
@@ -37,7 +38,14 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 class RoleController extends Controller
 {
-    public function deleteImage(Request $request, $subdomain)
+    /** The pictures deleteImage() removes, by the name the edit page gives them, in the order it asks. */
+    private const PICTURES = [
+        'profile' => 'profile_image_url',
+        'background' => 'background_image_url',
+        'header' => 'header_image_url',
+    ];
+
+    public function deleteImage(Request $request, $subdomain, RemovePicture $removePicture)
     {
         if (is_demo_mode()) {
             return response()->json(['error' => __('messages.demo_mode_restriction')], 403);
@@ -47,23 +55,13 @@ class RoleController extends Controller
 
         $this->authorize('update', $role);
 
-        if ($request->image_type == 'profile') {
-            if ($role->profile_image_url) {
-                StoredFiles::forget($role, 'profile_image_url');
+        // The first picture whose name the request gives, compared loosely as the elseif ladder
+        // this replaces did; nothing is removed for any other.
+        foreach (self::PICTURES as $type => $column) {
+            if ($request->image_type == $type) {
+                $removePicture->handle($role, $column);
 
-                $role->save();
-            }
-        } elseif ($request->image_type == 'background') {
-            if ($role->background_image_url) {
-                StoredFiles::forget($role, 'background_image_url');
-
-                $role->save();
-            }
-        } elseif ($request->image_type == 'header') {
-            if ($role->header_image_url) {
-                StoredFiles::forget($role, 'header_image_url');
-
-                $role->save();
+                break;
             }
         }
 
