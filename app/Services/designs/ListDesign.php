@@ -4,6 +4,7 @@ namespace App\Services\designs;
 
 use App\Models\Event;
 use App\Services\AbstractEventDesign;
+use App\Services\Schedules\ScheduleAddress;
 use App\Utils\QrCodeUtils;
 use Carbon\Carbon;
 
@@ -557,7 +558,7 @@ class ListDesign extends AbstractEventDesign
 
         // Venue
         if ($event->venue) {
-            $venue = $event->venue->shortVenue(true, $this->forceEnglish);
+            $venue = (new ScheduleAddress($event->venue))->shortVenue(true, $this->forceEnglish);
             $this->addText($venue, $textStartX, $textStartY, self::VENUE_FONT_SIZE, $this->c['black'], 'regular', $isRtl);
             $textStartY += self::LINE_HEIGHT;
         }

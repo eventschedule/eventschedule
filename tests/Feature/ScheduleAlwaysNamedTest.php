@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Services\Events\NewVenue;
+use App\Services\Schedules\ScheduleAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -98,7 +99,7 @@ class ScheduleAlwaysNamedTest extends TestCase
 
         $this->assertEqualsCanonicalizing([$hall->id, $hallInTown->id, $act->id], Role::whereIn('id', $ids)->withOwnName()->pluck('id')->all(), 'the SQL says what hasOwnName() says');
 
-        $this->assertSame('12  harbour road', $street->shortVenue(false), 'said by its address once, not "address | address"');
+        $this->assertSame('12  harbour road', (new ScheduleAddress($street))->shortVenue(false), 'said by its address once, not "address | address"');
     }
 
     public function test_correcting_the_address_of_a_venue_that_is_only_an_address_renames_it(): void

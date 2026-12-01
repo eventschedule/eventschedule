@@ -12,6 +12,7 @@ use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\Events\ScheduleForEvent;
+use App\Services\Schedules\ScheduleAddress;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
 use App\Traits\HasImageVariants;
@@ -1277,7 +1278,7 @@ class Event extends Model
     public function getVenueDisplayName($translate = true, ?string $want = null)
     {
         if ($this->venue) {
-            return $this->venue->shortVenue($translate, false, $want);
+            return (new ScheduleAddress($this->venue))->shortVenue($translate, false, $want);
         }
 
         return $this->getEventUrlDomain() ?: ($this->event_url ? __('messages.online', [], $want) : '');

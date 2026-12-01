@@ -568,12 +568,6 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleAddress($this))->bestAddress();
     }
 
-    /** See App\Services\Schedules\ScheduleAddress::shortVenue(). */
-    public function shortVenue($translate = true, $forceEnglish = false, ?string $want = null)
-    {
-        return (new ScheduleAddress($this))->shortVenue($translate, $forceEnglish, $want);
-    }
-
     /** The cached static-map images for this schedule, which are drawn from its coordinates. */
     public function isVenue()
     {

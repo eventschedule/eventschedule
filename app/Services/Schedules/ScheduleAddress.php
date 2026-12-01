@@ -10,7 +10,7 @@ use App\Models\Role;
  * full address with the country as it is written on a letter, and the raw one the geocoder is asked.
  * ADDRESS_PARTS stays on the model, which the saving hook reads. Moved verbatim from App\Models\Role
  * (REFACTOR_PLAN.md P-B); callers build it with the schedule, except for bestAddress(), which some
- * twenty files ask, and shortVenue(), which Event::shortVenue() calls; both keep their delegates.
+ * twenty files ask and keeps its delegate.
  */
 final class ScheduleAddress
 {
