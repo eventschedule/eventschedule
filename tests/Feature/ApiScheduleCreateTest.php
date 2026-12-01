@@ -6,8 +6,12 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -96,5 +100,37 @@ class ApiScheduleCreateTest extends TestCase
         $this->assertNull($role->email);
         $this->assertNotNull($role->email_verified_at);
         $response->assertJsonPath('data.subdomain', $role->subdomain);
+    }
+
+    /**
+     * The verification mail is sent while the request waits (App\Notifications\VerifyEmail is not
+     * queued), so a mail server that refuses it throws. The API sent it before attaching the
+     * owner: the 500 left a schedule nobody owned, holding its address, and a retry made a second.
+     * The form sends it last, once the schedule is whole.
+     */
+    public function test_a_mail_server_that_refuses_the_verification_mail_leaves_an_owned_schedule(): void
+    {
+        config(['app.hosted' => true]);
+        Mail::extend('refusing', fn () => new class extends AbstractTransport
+        {
+            protected function doSend(SentMessage $message): void
+            {
+                throw new TransportException('refused');
+            }
+
+            public function __toString(): string
+            {
+                return 'refusing';
+            }
+        });
+        config(['mail.mailers.refusing' => ['transport' => 'refusing'], 'mail.default' => 'refusing']);
+        $owner = $this->createOwner();
+
+        $this->postJson('/api/schedules', ['name' => 'Probe Hall', 'type' => 'venue', 'email' => 'hall@gmail.com'], $this->keyFor($owner))
+            ->assertStatus(500);
+
+        $role = Role::where('name', 'Probe Hall')->firstOrFail();
+        $this->assertTrue($owner->roles()->where('roles.id', $role->id)->wherePivot('level', 'owner')->exists(), 'the schedule was left with no owner');
+        $this->assertSame($role->id, (int) $owner->fresh()->default_role_id);
     }
 }

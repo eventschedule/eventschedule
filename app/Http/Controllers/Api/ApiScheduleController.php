@@ -175,16 +175,6 @@ class ApiScheduleController extends Controller
 
         Aurora::saveSettings($role, $auroraStart['palette'], null, $auroraStart['seed'], true);
 
-        // Mirrors the email half of RoleController::store(). RoleObserver's created hook
-        // sends no mail, so without this an API-created schedule sits unverified with no email ever
-        // sent, and a schedule with neither a verified email nor a verified phone is not
-        // claimed, so its public page answers visitors as an unknown address does
-        // (RoleGuestController::viewGuest()). The guard skips the rows the block above already
-        // verified: selfhost, or the owner's own address when the owner has verified it.
-        if (! $role->email_verified_at) {
-            $role->sendEmailVerificationNotification();
-        }
-
         $user->roles()->attach($role->id, ['created_at' => now(), 'level' => 'owner']);
 
         if (! $user->default_role_id) {
@@ -193,6 +183,18 @@ class ApiScheduleController extends Controller
         }
 
         AuditService::log(AuditService::SCHEDULE_CREATE, $user->id, 'Role', $role->id, null, null, $role->name);
+
+        // Mirrors the email half of RoleController::store(). RoleObserver's created hook
+        // sends no mail, so without this an API-created schedule sits unverified with no email ever
+        // sent, and a schedule with neither a verified email nor a verified phone is not
+        // claimed, so its public page answers visitors as an unknown address does
+        // (RoleGuestController::viewGuest()). The guard skips the rows the block above already
+        // verified: selfhost, or the owner's own address when the owner has verified it. Last, as
+        // the form sends it: the mail is sent while the request waits, and a mail server that
+        // refused it used to leave a schedule nobody owned.
+        if (! $role->email_verified_at) {
+            $role->sendEmailVerificationNotification();
+        }
 
         $role->load('groups');
 
