@@ -19,6 +19,7 @@ use App\Services\Events\Api\ExternalIds;
 use App\Services\Events\EventFlyer;
 use App\Services\EventTranslationEdits;
 use App\Utils\ApiCustomFieldValues;
+use App\Utils\CustomFieldDisplay;
 use App\Utils\GeminiUtils;
 use App\Utils\ImportedTime;
 use App\Utils\RemoteImage;
@@ -1582,7 +1583,7 @@ class ApiEventController extends Controller
             return null;
         }
 
-        $stored = $event && $event->customFieldValuesBelongTo($role, unknownCounts: true) ? (array) $event->custom_field_values : [];
+        $stored = $event && CustomFieldDisplay::customFieldValuesBelongTo($event, $role, unknownCounts: true) ? (array) $event->custom_field_values : [];
         [$values, $errors] = ApiCustomFieldValues::resolve($role, $request->input('custom_field_values'), $stored);
 
         if ($errors) {

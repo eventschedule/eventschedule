@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Utils\CustomFieldDisplay;
 use App\Utils\DateUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ListWording;
@@ -179,7 +180,7 @@ trait CalendarDataTrait
             'poll_count' => (isset($role) && $role->isPro()) ? ($event->polls_count ?? 0) : 0,
             'vote_poll_url' => (isset($role) && $role->isPro()) ? route('event.vote_poll', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id), 'poll_hash' => 'POLL_HASH']) : null,
             // Read only against the schedule being viewed - see publicCustomFieldValuesFor().
-            'custom_field_values' => $event->publicCustomFieldValuesFor($role),
+            'custom_field_values' => CustomFieldDisplay::publicCustomFieldValuesFor($event, $role),
             // The card in the owner's own words, where the schedule has chosen that (Settings,
             // Advanced, "Event list wording"; ListWording); null is the standard card.
             'wording' => $guestView && $role ? ListWording::card($event, $role, $displayLang) : null,

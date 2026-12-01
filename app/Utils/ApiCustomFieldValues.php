@@ -107,7 +107,7 @@ class ApiCustomFieldValues
         $owner = $event->creatorRole;
         $values = (array) $event->custom_field_values;
 
-        if (! $owner || ! $values || ! $event->customFieldValuesBelongTo($owner)) {
+        if (! $owner || ! $values || ! CustomFieldDisplay::customFieldValuesBelongTo($event, $owner)) {
             return [];
         }
 

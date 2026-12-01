@@ -227,7 +227,7 @@
                 'poll_count' => (isset($role) && $role->isPro()) ? ($event->polls_count ?? 0) : 0,
                 'vote_poll_url' => (isset($role) && $role->isPro()) ? route('event.vote_poll', ['subdomain' => $role->subdomain, 'event_hash' => \App\Utils\UrlUtils::encodeId($event->id), 'poll_hash' => 'POLL_HASH']) : null,
                 // Read only against the schedule being viewed - see publicCustomFieldValuesFor().
-                'custom_field_values' => $event->publicCustomFieldValuesFor($role ?? null),
+                'custom_field_values' => \App\Utils\CustomFieldDisplay::publicCustomFieldValuesFor($event, $role ?? null),
                 'fan_comments_enabled' => $event->isFanCommentsEnabled(),
                 'fan_photos_enabled' => $event->isFanPhotosEnabled(),
                 'fan_videos_enabled' => $event->isFanVideosEnabled(),
@@ -308,7 +308,7 @@
 
     // Custom fields for the Vue filters and search. Pro only: custom fields are a Pro feature,
     // and the payload's custom_field_values are empty for a schedule that is not
-    // (Event::publicCustomFieldValuesFor()), so a filter here would only ever offer nothing.
+    // (CustomFieldDisplay::publicCustomFieldValuesFor()), so a filter here would only ever offer nothing.
     //
     // $filterCustomFields are the "Show as filter" fields (Role::isEventCustomFieldFilter()).
     // `index` is the stable {custom_N} number and names the ?custom_N= URL param; a field saved

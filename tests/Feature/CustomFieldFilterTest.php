@@ -6,6 +6,7 @@ use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\BackupService;
+use App\Utils\CustomFieldDisplay;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
@@ -139,8 +140,8 @@ class CustomFieldFilterTest extends TestCase
 
         $event->refresh();
         $this->assertSame($venue->id, $event->custom_field_values_role_id);
-        $this->assertSame(['new_0' => 'Room A'], $event->publicCustomFieldValuesFor($venue));
-        $this->assertSame([], $event->publicCustomFieldValuesFor($talent), "the venue's room is not the talent's genre");
+        $this->assertSame(['new_0' => 'Room A'], CustomFieldDisplay::publicCustomFieldValuesFor($event, $venue));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $talent), "the venue's room is not the talent's genre");
 
         $this->assertSame(['new_0' => 'Room A'], $this->calendarRow($venue, $event)['custom_field_values']);
         $this->assertSame([], $this->calendarRow($talent, $event)['custom_field_values']);
@@ -160,8 +161,8 @@ class CustomFieldFilterTest extends TestCase
         $event->custom_field_values_role_id = $curator->id;
         $event->save();
 
-        $this->assertSame([], $event->publicCustomFieldValuesFor($talent));
-        $this->assertSame([], $event->publicCustomFieldValuesFor($curator), 'private to the curator too');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $talent));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $curator), 'private to the curator too');
     }
 
     public function test_rows_written_before_the_column_read_against_the_creator(): void
@@ -177,9 +178,9 @@ class CustomFieldFilterTest extends TestCase
         ]);
         $this->assertNull($event->custom_field_values_role_id);
 
-        $this->assertSame(['new_0' => 'Room B'], $event->publicCustomFieldValuesFor($venue), 'private stripped');
-        $this->assertSame([], $event->publicCustomFieldValuesFor($other));
-        $this->assertSame([], $event->publicCustomFieldValuesFor(null));
+        $this->assertSame(['new_0' => 'Room B'], CustomFieldDisplay::publicCustomFieldValuesFor($event, $venue), 'private stripped');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $other));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, null));
     }
 
     public function test_a_schedule_that_is_not_pro_gets_no_custom_values(): void
@@ -192,7 +193,7 @@ class CustomFieldFilterTest extends TestCase
             'custom_field_values' => ['new_0' => 'Room A'],
         ]);
 
-        $this->assertSame([], $event->publicCustomFieldValuesFor($venue->fresh()));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $venue->fresh()));
     }
 
     public function test_the_curator_request_flow_keys_the_answers_to_the_curator(): void
@@ -221,14 +222,14 @@ class CustomFieldFilterTest extends TestCase
         $event = Event::where('name', 'Submitted With Account')->firstOrFail();
         $this->assertNotSame($curator->id, $event->creator_role_id, 'the event belongs to the submitter');
         $this->assertSame($curator->id, $event->custom_field_values_role_id);
-        $this->assertSame(['new_0' => 'Room C'], $event->publicCustomFieldValuesFor($curator));
+        $this->assertSame(['new_0' => 'Room C'], CustomFieldDisplay::publicCustomFieldValuesFor($event, $curator));
 
         // The submitter's schedule starts with no fields, which would make the next assertion pass
         // however the values were read. Give it a public field on the same key first.
         $talent = $event->creatorRole;
         $talent->event_custom_fields = ['new_0' => ['name' => 'Genre', 'type' => 'string', 'filter' => true]];
         $talent->save();
-        $this->assertSame([], $event->fresh()->publicCustomFieldValuesFor($talent->fresh()));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event->fresh(), $talent->fresh()));
     }
 
     public function test_a_booking_request_keys_the_answers_to_the_venue(): void
@@ -263,7 +264,7 @@ class CustomFieldFilterTest extends TestCase
         $event = $this->createEvent($venue, ['custom_field_values' => ['new_0' => 'Room A']]);
         $this->assertNull($event->creator_role_id);
 
-        $this->assertSame([], $event->publicCustomFieldValuesFor($venue));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $venue));
     }
 
     public function test_answers_keyed_by_a_deleted_schedule_stay_hidden(): void
@@ -286,7 +287,7 @@ class CustomFieldFilterTest extends TestCase
 
         $event->refresh();
         $this->assertSame($curator->id, $event->custom_field_values_role_id, 'the id is kept, not nulled');
-        $this->assertSame([], $event->publicCustomFieldValuesFor($talent->fresh()));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $talent->fresh()));
     }
 
     // -- Editing an event another schedule saved ---------------------------------------------
@@ -338,7 +339,7 @@ class CustomFieldFilterTest extends TestCase
         $event->refresh();
         $this->assertSame(['new_0' => 'Jazz', 'new_1' => 'Fee 500'], $event->custom_field_values);
         $this->assertNull($event->custom_field_values_role_id);
-        $this->assertTrue($event->customFieldValuesBelongTo($talent));
+        $this->assertTrue(CustomFieldDisplay::customFieldValuesBelongTo($event, $talent));
     }
 
     public function test_a_venue_setting_its_room_does_not_publish_the_talents_private_answer(): void
@@ -355,7 +356,7 @@ class CustomFieldFilterTest extends TestCase
         $event->refresh();
         $this->assertSame($venue->id, $event->custom_field_values_role_id);
         $this->assertSame(['new_0' => 'Room A'], $this->calendarRow($venue, $event)['custom_field_values']);
-        $this->assertSame([], $event->publicCustomFieldValuesFor($talent));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $talent));
     }
 
     public function test_a_clone_does_not_prefill_another_schedules_answers(): void

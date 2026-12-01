@@ -8,6 +8,7 @@ use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
+use App\Utils\CustomFieldDisplay;
 use App\View\Events\EventCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -301,19 +302,19 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $event = new Event;
         $event->creator_role_id = 8;
 
-        $this->assertTrue($event->customFieldValuesBelongTo($owner), 'nobody recorded as writer: the owner');
-        $this->assertFalse($event->customFieldValuesBelongTo($writer));
+        $this->assertTrue(CustomFieldDisplay::customFieldValuesBelongTo($event, $owner), 'nobody recorded as writer: the owner');
+        $this->assertFalse(CustomFieldDisplay::customFieldValuesBelongTo($event, $writer));
 
         $event->custom_field_values_role_id = 7;
-        $this->assertTrue($event->customFieldValuesBelongTo($writer));
-        $this->assertFalse($event->customFieldValuesBelongTo($owner), 'the writer wins over the owner');
+        $this->assertTrue(CustomFieldDisplay::customFieldValuesBelongTo($event, $writer));
+        $this->assertFalse(CustomFieldDisplay::customFieldValuesBelongTo($event, $owner), 'the writer wins over the owner');
 
-        $this->assertFalse($event->customFieldValuesBelongTo(null));
+        $this->assertFalse(CustomFieldDisplay::customFieldValuesBelongTo($event, null));
 
         $unknown = new Event;
-        $this->assertFalse($unknown->customFieldValuesBelongTo($owner), 'nobody recorded: fails closed');
-        $this->assertTrue($unknown->customFieldValuesBelongTo($owner, unknownCounts: true), 'unless asked to count it');
-        $this->assertFalse($unknown->customFieldValuesBelongTo(null, unknownCounts: true));
+        $this->assertFalse(CustomFieldDisplay::customFieldValuesBelongTo($unknown, $owner), 'nobody recorded: fails closed');
+        $this->assertTrue(CustomFieldDisplay::customFieldValuesBelongTo($unknown, $owner, unknownCounts: true), 'unless asked to count it');
+        $this->assertFalse(CustomFieldDisplay::customFieldValuesBelongTo($unknown, null, unknownCounts: true));
     }
 
     public function test_a_visitor_reads_only_the_writers_public_answers_on_pro(): void
@@ -339,29 +340,29 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $event->custom_field_values_role_id = null;
         $event->custom_field_values = ['room' => 'A', 'secret' => 'B'];
 
-        $this->assertSame(['room' => 'A'], $event->publicCustomFieldValuesFor($role), 'private answers left out');
-        $this->assertSame([], $event->publicCustomFieldValuesFor(null));
+        $this->assertSame(['room' => 'A'], CustomFieldDisplay::publicCustomFieldValuesFor($event, $role), 'private answers left out');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, null));
 
         $role->pro = false;
-        $this->assertSame([], $event->publicCustomFieldValuesFor($role), 'custom fields are Pro');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $role), 'custom fields are Pro');
         $role->pro = true;
 
         $event->custom_field_values_role_id = 4;
-        $this->assertSame([], $event->publicCustomFieldValuesFor($role), 'another schedule wrote them');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($event, $role), 'another schedule wrote them');
         $event->custom_field_values_role_id = null;
 
         $narrowed = new Event;
         $narrowed->setRawAttributes(['creator_role_id' => 3, 'custom_field_values' => json_encode(['room' => 'A'])]);
-        $this->assertSame([], $narrowed->publicCustomFieldValuesFor($role), 'a select without the writer column');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($narrowed, $role), 'a select without the writer column');
         $narrowed->setRawAttributes(['custom_field_values_role_id' => 3, 'custom_field_values' => json_encode(['room' => 'A'])]);
-        $this->assertSame([], $narrowed->publicCustomFieldValuesFor($role), 'a select without the owner column');
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($narrowed, $role), 'a select without the owner column');
         $narrowed->setRawAttributes(['creator_role_id' => 3, 'custom_field_values_role_id' => null, 'custom_field_values' => json_encode(['room' => 'A'])]);
-        $this->assertSame(['room' => 'A'], $narrowed->publicCustomFieldValuesFor($role), 'both columns there');
+        $this->assertSame(['room' => 'A'], CustomFieldDisplay::publicCustomFieldValuesFor($narrowed, $role), 'both columns there');
 
         $empty = new Event;
         $empty->creator_role_id = 3;
         $empty->custom_field_values_role_id = null;
         $empty->custom_field_values = [];
-        $this->assertSame([], $empty->publicCustomFieldValuesFor($role));
+        $this->assertSame([], CustomFieldDisplay::publicCustomFieldValuesFor($empty, $role));
     }
 }

@@ -34,7 +34,7 @@ final class ClonePayload
         // be silently dropped (the form keys recurrence off $event->days_of_week).
         $clonedEventData['days_of_week'] = $event->days_of_week;
         // Not fillable either. Carried so the clone's form prefills custom_field_values only when
-        // they are keyed by the cloning schedule's fields (Event::customFieldValuesBelongTo()):
+        // they are keyed by the cloning schedule's fields (CustomFieldDisplay::customFieldValuesBelongTo()):
         // create() stamps the clone's creator as the cloning schedule, which would otherwise make
         // another schedule's answers look like its own. Older templates without it fall back to
         // that creator, as before.

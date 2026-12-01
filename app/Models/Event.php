@@ -16,7 +16,6 @@ use App\Services\Events\ScheduleForEvent;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
 use App\Traits\HasImageVariants;
-use App\Utils\CustomFieldDisplay;
 use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
@@ -2376,18 +2375,6 @@ class Event extends Model
     public function getCustomFieldValues(): array
     {
         return $this->custom_field_values ?? [];
-    }
-
-    /** See App\Utils\CustomFieldDisplay::customFieldValuesBelongTo(). */
-    public function customFieldValuesBelongTo(?Role $role, bool $unknownCounts = false): bool
-    {
-        return CustomFieldDisplay::customFieldValuesBelongTo($this, $role, $unknownCounts);
-    }
-
-    /** See App\Utils\CustomFieldDisplay::publicCustomFieldValuesFor(). */
-    public function publicCustomFieldValuesFor(?Role $role): array
-    {
-        return CustomFieldDisplay::publicCustomFieldValuesFor($this, $role);
     }
 
     /**

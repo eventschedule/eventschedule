@@ -1639,7 +1639,7 @@ class NewsletterService
 
         if ($detail === 'short_description') {
             $text = (string) $event->short_description;
-        } elseif (str_starts_with($detail, 'field:') && $event->customFieldValuesBelongTo($role)) {
+        } elseif (str_starts_with($detail, 'field:') && CustomFieldDisplay::customFieldValuesBelongTo($event, $role)) {
             $row = collect(CustomFieldDisplay::forEventPage($event, $role))->firstWhere('key', substr($detail, 6));
             $text = match (true) {
                 ! $row => '',

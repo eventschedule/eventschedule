@@ -46,6 +46,7 @@ use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
+use App\Utils\CustomFieldDisplay;
 use App\Utils\GeminiUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugPatternUtils;
@@ -472,7 +473,7 @@ final class SaveEvent
 
         // Record whose field definitions key those values: this form showed $currentRole's fields,
         // and it need not be the creator (a venue editing a talent's event). Not fillable, so set
-        // here rather than merged. See Event::customFieldValuesBelongTo().
+        // here rather than merged. See CustomFieldDisplay::customFieldValuesBelongTo().
         if ($keepOtherScheduleCustomFieldValues) {
             $event->custom_field_values = $event->getOriginal('custom_field_values');
         } elseif ($fields->has('custom_field_values')) {
@@ -712,7 +713,7 @@ final class SaveEvent
             $keepOtherScheduleCustomFieldValues = empty($customFieldValues)
                 && $event->exists
                 && ! empty($event->custom_field_values)
-                && ! $event->customFieldValuesBelongTo($currentRole, unknownCounts: true);
+                && ! CustomFieldDisplay::customFieldValuesBelongTo($event, $currentRole, unknownCounts: true);
 
             $fields->merge([
                 'custom_field_values' => ! empty($customFieldValues) ? $customFieldValues : null,

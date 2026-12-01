@@ -95,7 +95,7 @@ class CustomFieldDisplay
             return null;
         }
 
-        $owner = $event->roles->first(fn (Role $role) => $event->customFieldValuesBelongTo($role));
+        $owner = $event->roles->first(fn (Role $role) => self::customFieldValuesBelongTo($event, $role));
 
         return $owner && $owner->pivot?->is_accepted && ! $owner->is_deleted && $owner->isPro() ? $owner : null;
     }

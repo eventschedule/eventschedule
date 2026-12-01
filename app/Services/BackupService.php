@@ -51,6 +51,7 @@ use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
+use App\Utils\CustomFieldDisplay;
 use App\Utils\GalleryUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\JsonUtils;
@@ -748,7 +749,7 @@ class BackupService
         // re-keyed into whichever of its fields happens to share the key. Unknown ownership (a
         // legacy row with no creator) is kept: a backup that silently drops data is worse, and
         // such rows are this schedule's own booking requests.
-        if (! $event->customFieldValuesBelongTo($role, unknownCounts: true)) {
+        if (! CustomFieldDisplay::customFieldValuesBelongTo($event, $role, unknownCounts: true)) {
             $eventData['custom_field_values'] = null;
         }
 

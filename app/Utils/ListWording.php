@@ -501,7 +501,7 @@ class ListWording
     private static function customValues(Event $event, Role $role): array
     {
         $values = [];
-        if (! $event->customFieldValuesBelongTo($role)) {
+        if (! CustomFieldDisplay::customFieldValuesBelongTo($event, $role)) {
             return $values;
         }
 
