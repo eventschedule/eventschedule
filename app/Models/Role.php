@@ -15,6 +15,7 @@ use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
+use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\Schedules\ScheduleUrls;
@@ -3175,14 +3176,10 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /**
-     * Check if role has email settings configured
-     */
+    /** See App\Services\Schedules\ScheduleMailServer::hasEmailSettings(). */
     public function hasEmailSettings(): bool
     {
-        $settings = $this->getEmailSettings();
-
-        return ! empty($settings) && ! empty($settings['host']) && ! empty($settings['username']);
+        return (new ScheduleMailServer($this))->hasEmailSettings();
     }
 
     /**
@@ -3206,76 +3203,34 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /**
-     * Set encrypted email settings from array
-     */
+    /** See App\Services\Schedules\ScheduleMailServer::setEmailSettings(). */
     public function setEmailSettings(array $settings): void
     {
-        $this->email_settings = $settings;
+        (new ScheduleMailServer($this))->setEmailSettings($settings);
     }
 
-    /**
-     * Mark the role's custom SMTP credentials as having failed. Uses a
-     * targeted UPDATE so callers that have unsaved attribute changes on the
-     * model (e.g. RoleMailTestController::testEmail temporarily applying form data
-     * via setEmailSettings) don't accidentally persist them.
-     */
+    /** See App\Services\Schedules\ScheduleMailServer::markEmailSettingsFailed(). */
     public function markEmailSettingsFailed(?string $message): void
     {
-        $now = now();
-        $truncated = $message ? mb_substr($message, 0, 1000) : null;
-
-        $this->writeOperationalColumns([
-            'email_settings_failed_at' => $now,
-            'email_settings_failed_message' => $truncated,
-        ]);
+        (new ScheduleMailServer($this))->markEmailSettingsFailed($message);
     }
 
-    /**
-     * Record that schedule editors have been notified of the failure. Same
-     * targeted-update pattern as markEmailSettingsFailed.
-     */
+    /** See App\Services\Schedules\ScheduleMailServer::markEmailSettingsFailureNotified(). */
     public function markEmailSettingsFailureNotified(): void
     {
-        $now = now();
-
-        $this->writeOperationalColumns([
-            'email_settings_failure_notified_at' => $now,
-        ]);
+        (new ScheduleMailServer($this))->markEmailSettingsFailureNotified();
     }
 
-    /**
-     * Clear any previously recorded email-settings failure. Called from the
-     * "Send Test Email" success path and after a successful retry through the
-     * role's custom mailer. Uses a targeted UPDATE so an in-progress
-     * pre-save test (which has unsaved email_settings on the model) does not
-     * accidentally commit those settings here.
-     */
+    /** See App\Services\Schedules\ScheduleMailServer::clearEmailSettingsFailure(). */
     public function clearEmailSettingsFailure(): void
     {
-        if ($this->email_settings_failed_at === null
-            && $this->email_settings_failed_message === null
-            && $this->email_settings_failure_notified_at === null) {
-            return;
-        }
-
-        $this->writeOperationalColumns([
-            'email_settings_failed_at' => null,
-            'email_settings_failed_message' => null,
-            'email_settings_failure_notified_at' => null,
-        ]);
+        (new ScheduleMailServer($this))->clearEmailSettingsFailure();
     }
 
-    /**
-     * True when a failure was recorded within the last 24 hours. While active,
-     * the role's custom SMTP is skipped and its outgoing emails are not sent
-     * (we do not fall back to the platform mailer); the custom SMTP is retried
-     * automatically once this window expires.
-     */
+    /** See App\Services\Schedules\ScheduleMailServer::isEmailSettingsFailureActive(). */
     public function isEmailSettingsFailureActive(): bool
     {
-        return $this->email_settings_failed_at !== null
-            && $this->email_settings_failed_at->gt(now()->subDay());
+        return (new ScheduleMailServer($this))->isEmailSettingsFailureActive();
     }
 
     /**
