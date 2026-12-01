@@ -2223,7 +2223,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#5",
@@ -2332,7 +2333,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#6",
@@ -2441,7 +2443,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#7",
@@ -2550,7 +2553,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     }
                 ]
             },
@@ -6147,7 +6151,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#5",
@@ -6256,7 +6261,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#6",
@@ -6365,7 +6371,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#7",
@@ -6474,7 +6481,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     }
                 ]
             },
@@ -10004,7 +10012,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#5",
@@ -10113,7 +10122,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#6",
@@ -10222,7 +10232,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     },
                     {
                         "id": "events#7",
@@ -10331,7 +10342,8 @@
                         "donation_amounts": null,
                         "donation_custom": 1,
                         "donation_line": null,
-                        "translation_overrides": null
+                        "translation_overrides": null,
+                        "faq_anchor_seq": 0
                     }
                 ]
             },
