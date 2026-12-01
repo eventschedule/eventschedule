@@ -378,24 +378,7 @@ class CalDAVService
                 return $results;
             }
 
-            // Batch fetch existing UIDs to avoid N+1 queries
-            $eventUids = collect($events)
-                ->pluck('uid')
-                ->filter()
-                ->unique()
-                ->values()
-                ->toArray();
-
-            // Map of caldav_event_uid => caldav_event_etag for O(1) lookup and
-            // change detection. A stored etag may legitimately be null.
-            $existingEtags = [];
-            if (! empty($eventUids)) {
-                $existingEtags = DB::table('event_role')
-                    ->where('role_id', $role->id)
-                    ->whereIn('caldav_event_uid', $eventUids)
-                    ->pluck('caldav_event_etag', 'caldav_event_uid')
-                    ->all();
-            }
+            $existingEtags = $this->storedEtags($role, $events);
 
             // UIDs already handled in this batch. A recurring resource yields one VEVENT per
             // instance sharing a single UID, but we store one event per UID, so once a UID is
@@ -406,132 +389,7 @@ class CalDAVService
 
             foreach ($events as $eventData) {
                 try {
-                    // Skip events without UID - they cannot be reliably tracked for updates/deduplication
-                    if (empty($eventData['uid'])) {
-                        Log::warning('Skipping CalDAV event without UID', [
-                            'summary' => $eventData['summary'] ?? 'unknown',
-                            'role_id' => $role->id,
-                        ]);
-
-                        continue;
-                    }
-
-                    if (isset($processedUids[$eventData['uid']])) {
-                        continue;
-                    }
-
-                    // One occurrence moved or cancelled (RECURRENCE-ID) is the first of its UID
-                    // when the resource holds only overrides, and stands for the whole entry. Its
-                    // CLASS is the entry's; its STATUS and the owner's answer are about that one
-                    // date, so they do not keep the other dates out.
-                    $sourceReason = CalendarArrival::calDavReason(
-                        empty($eventData['recurrence_id']) ? $eventData : ['status' => null, 'attendees' => []] + $eventData,
-                        $settings['username'] ?? null
-                    );
-
-                    // Check if event already exists by UID using the pre-fetched etag map.
-                    // Use array_key_exists (not isset) because a stored etag can be null.
-                    if (array_key_exists($eventData['uid'], $existingEtags)) {
-                        $storedEtag = $existingEtags[$eventData['uid']];
-                        $incomingEtag = $eventData['etag'] ?? null;
-
-                        // Fast path: etag present and unchanged means nothing changed, skip.
-                        // Not on the one full read, which is for entries read in before the filters.
-                        if (! $rereading && $incomingEtag !== null && $incomingEtag === $storedEtag) {
-                            continue;
-                        }
-
-                        $existing = $this->eventForUid($role, $eventData['uid']);
-
-                        // Cancelled on the server: what the schedule does with a deleted entry,
-                        // and under "keep it" still not on the page (reconsider() below).
-                        if ($existing && ! $existing->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && (new ScheduleCalendars($role))->calendarDeleteAction() !== 'ignore') {
-                            $eventId = $existing->id;
-                            $eventName = $existing->name;
-                            $outcome = (new EventCalendarSync($existing))->applyInboundDeletion((new ScheduleCalendars($role))->calendarDeleteAction(), $role);
-                            if ($outcome === 'deleted') {
-                                AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);
-                            } elseif (in_array($outcome, ['cancelled', 'guarded_cancelled', 'detached'], true)) {
-                                AuditService::log(AuditService::EVENT_CANCEL, $role->user_id, 'Event', $eventId, null, null, $eventName);
-                            }
-                            CalendarArrival::count($results, CalendarArrival::SOURCE_CANCELLED);
-                            $processedUids[$eventData['uid']] = true;
-
-                            continue;
-                        }
-
-                        // Etag changed, or the server provides no etag, so reconcile the
-                        // fields. updateEventFromCalDAV guards its write with isDirty(), so
-                        // etag-less servers don't churn when nothing actually changed.
-                        // The one full read reaches entries whose etag did not change: it re-judges
-                        // them and does not rewrite them, which would undo the owner's edits here.
-                        $unchanged = $incomingEtag !== null && $incomingEtag === $storedEtag;
-                        $changed = $rereading && $unchanged ? false : $this->updateEventFromCalDAV($eventData, $role);
-
-                        // The calendar may now say it is private, or its text now carry a passcode.
-                        if ($existing && CalendarArrival::reconsider($existing->fresh() ?? $existing, $role, CalendarArrival::CALDAV, $sourceReason, true)) {
-                            $changed = true;
-                        }
-                        if ($existing) {
-                            CalendarExposureWatch::record($existing->fresh() ?? $existing);
-                        }
-
-                        if ($changed) {
-                            $results['updated']++;
-                            UsageTrackingService::track(UsageTrackingService::CALDAV_SYNC, $role->id);
-                        }
-
-                        // Advance the in-memory etag and mark handled so later same-UID
-                        // instances in this batch don't reconcile the same event again.
-                        $existingEtags[$eventData['uid']] = $eventData['etag'] ?? null;
-                        $processedUids[$eventData['uid']] = true;
-
-                        continue;
-                    }
-
-                    // Secondary check: prevent importing if an event with same name and time already exists
-                    // This catches edge cases like manually created duplicates
-                    if (isset($eventData['start'])) {
-                        // Normalize to UTC for consistent comparison regardless of source timezone
-                        $eventStartUtc = $eventData['start']->copy()->setTimezone('UTC')->format('Y-m-d H:i:s');
-
-                        $existingByNameTime = Event::where('name', $eventData['summary'] ?: __('messages.untitled_event'))
-                            ->where('starts_at', $eventStartUtc)
-                            ->whereHas('roles', function ($query) use ($role) {
-                                $query->where('role_id', $role->id);
-                            })
-                            ->first();
-
-                        if ($existingByNameTime) {
-                            continue;
-                        }
-                    }
-
-                    if ($rereading) {
-                        continue;
-                    }
-
-                    // Marked private, declined or cancelled: not read in.
-                    if ($sourceReason !== null) {
-                        CalendarArrival::count($results, $sourceReason);
-                        $processedUids[$eventData['uid']] = true;
-
-                        continue;
-                    }
-
-                    // Create new event
-                    $this->inboundCounts = [];
-                    $created = $this->createEventFromCalDAV($eventData, $role);
-                    CalendarExposureWatch::record($created);
-                    $results['created']++;
-                    foreach ($this->inboundCounts as $key => $n) {
-                        $results[$key] = ($results[$key] ?? 0) + $n;
-                    }
-                    UsageTrackingService::track(UsageTrackingService::CALDAV_SYNC, $role->id);
-
-                    // Track within the same sync batch to prevent duplicate handling
-                    $existingEtags[$eventData['uid']] = $eventData['etag'] ?? null;
-                    $processedUids[$eventData['uid']] = true;
+                    $this->pullEntry($eventData, $role, $settings, $rereading, $results, $existingEtags, $processedUids);
                 } catch (\Exception $e) {
                     Log::error('Failed to sync individual CalDAV event', [
                         'uid' => $eventData['uid'] ?? 'unknown',
@@ -559,6 +417,176 @@ class CalDAVService
         }
 
         return $results;
+    }
+
+    /**
+     * The etag stored for each entry of this read that the schedule already has, by UID.
+     */
+    private function storedEtags(Role $role, array $events): array
+    {
+        // Batch fetch existing UIDs to avoid N+1 queries
+        $eventUids = collect($events)
+            ->pluck('uid')
+            ->filter()
+            ->unique()
+            ->values()
+            ->toArray();
+
+        // Map of caldav_event_uid => caldav_event_etag for O(1) lookup and
+        // change detection. A stored etag may legitimately be null.
+        $existingEtags = [];
+        if (! empty($eventUids)) {
+            $existingEtags = DB::table('event_role')
+                ->where('role_id', $role->id)
+                ->whereIn('caldav_event_uid', $eventUids)
+                ->pluck('caldav_event_etag', 'caldav_event_uid')
+                ->all();
+        }
+
+        return $existingEtags;
+    }
+
+    /**
+     * One entry of the calendar: skipped, applied to the event it already is, or read in as a new
+     * one. Counts what it did in $results, and marks its UID handled for the entries after it.
+     */
+    private function pullEntry($eventData, Role $role, $settings, bool $rereading, array &$results, array &$existingEtags, array &$processedUids): void
+    {
+        // Skip events without UID - they cannot be reliably tracked for updates/deduplication
+        if (empty($eventData['uid'])) {
+            Log::warning('Skipping CalDAV event without UID', [
+                'summary' => $eventData['summary'] ?? 'unknown',
+                'role_id' => $role->id,
+            ]);
+
+            return;
+        }
+
+        if (isset($processedUids[$eventData['uid']])) {
+            return;
+        }
+
+        // One occurrence moved or cancelled (RECURRENCE-ID) is the first of its UID
+        // when the resource holds only overrides, and stands for the whole entry. Its
+        // CLASS is the entry's; its STATUS and the owner's answer are about that one
+        // date, so they do not keep the other dates out.
+        $sourceReason = CalendarArrival::calDavReason(
+            empty($eventData['recurrence_id']) ? $eventData : ['status' => null, 'attendees' => []] + $eventData,
+            $settings['username'] ?? null
+        );
+
+        // Check if event already exists by UID using the pre-fetched etag map.
+        // Use array_key_exists (not isset) because a stored etag can be null.
+        if (array_key_exists($eventData['uid'], $existingEtags)) {
+            $this->updateKnownEntry($eventData, $role, $sourceReason, $rereading, $results, $existingEtags, $processedUids);
+
+            return;
+        }
+
+        // Secondary check: prevent importing if an event with same name and time already exists
+        // This catches edge cases like manually created duplicates
+        if (isset($eventData['start'])) {
+            // Normalize to UTC for consistent comparison regardless of source timezone
+            $eventStartUtc = $eventData['start']->copy()->setTimezone('UTC')->format('Y-m-d H:i:s');
+
+            $existingByNameTime = Event::where('name', $eventData['summary'] ?: __('messages.untitled_event'))
+                ->where('starts_at', $eventStartUtc)
+                ->whereHas('roles', function ($query) use ($role) {
+                    $query->where('role_id', $role->id);
+                })
+                ->first();
+
+            if ($existingByNameTime) {
+                return;
+            }
+        }
+
+        if ($rereading) {
+            return;
+        }
+
+        // Marked private, declined or cancelled: not read in.
+        if ($sourceReason !== null) {
+            CalendarArrival::count($results, $sourceReason);
+            $processedUids[$eventData['uid']] = true;
+
+            return;
+        }
+
+        // Create new event
+        $this->inboundCounts = [];
+        $created = $this->createEventFromCalDAV($eventData, $role);
+        CalendarExposureWatch::record($created);
+        $results['created']++;
+        foreach ($this->inboundCounts as $key => $n) {
+            $results[$key] = ($results[$key] ?? 0) + $n;
+        }
+        UsageTrackingService::track(UsageTrackingService::CALDAV_SYNC, $role->id);
+
+        // Track within the same sync batch to prevent duplicate handling
+        $existingEtags[$eventData['uid']] = $eventData['etag'] ?? null;
+        $processedUids[$eventData['uid']] = true;
+    }
+
+    /**
+     * An entry the schedule already has: unchanged (its etag), cancelled on the server, or
+     * reconciled field by field.
+     */
+    private function updateKnownEntry($eventData, Role $role, $sourceReason, bool $rereading, array &$results, array &$existingEtags, array &$processedUids): void
+    {
+        $storedEtag = $existingEtags[$eventData['uid']];
+        $incomingEtag = $eventData['etag'] ?? null;
+
+        // Fast path: etag present and unchanged means nothing changed, skip.
+        // Not on the one full read, which is for entries read in before the filters.
+        if (! $rereading && $incomingEtag !== null && $incomingEtag === $storedEtag) {
+            return;
+        }
+
+        $existing = $this->eventForUid($role, $eventData['uid']);
+
+        // Cancelled on the server: what the schedule does with a deleted entry,
+        // and under "keep it" still not on the page (reconsider() below).
+        if ($existing && ! $existing->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && (new ScheduleCalendars($role))->calendarDeleteAction() !== 'ignore') {
+            $eventId = $existing->id;
+            $eventName = $existing->name;
+            $outcome = (new EventCalendarSync($existing))->applyInboundDeletion((new ScheduleCalendars($role))->calendarDeleteAction(), $role);
+            if ($outcome === 'deleted') {
+                AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);
+            } elseif (in_array($outcome, ['cancelled', 'guarded_cancelled', 'detached'], true)) {
+                AuditService::log(AuditService::EVENT_CANCEL, $role->user_id, 'Event', $eventId, null, null, $eventName);
+            }
+            CalendarArrival::count($results, CalendarArrival::SOURCE_CANCELLED);
+            $processedUids[$eventData['uid']] = true;
+
+            return;
+        }
+
+        // Etag changed, or the server provides no etag, so reconcile the
+        // fields. updateEventFromCalDAV guards its write with isDirty(), so
+        // etag-less servers don't churn when nothing actually changed.
+        // The one full read reaches entries whose etag did not change: it re-judges
+        // them and does not rewrite them, which would undo the owner's edits here.
+        $unchanged = $incomingEtag !== null && $incomingEtag === $storedEtag;
+        $changed = $rereading && $unchanged ? false : $this->updateEventFromCalDAV($eventData, $role);
+
+        // The calendar may now say it is private, or its text now carry a passcode.
+        if ($existing && CalendarArrival::reconsider($existing->fresh() ?? $existing, $role, CalendarArrival::CALDAV, $sourceReason, true)) {
+            $changed = true;
+        }
+        if ($existing) {
+            CalendarExposureWatch::record($existing->fresh() ?? $existing);
+        }
+
+        if ($changed) {
+            $results['updated']++;
+            UsageTrackingService::track(UsageTrackingService::CALDAV_SYNC, $role->id);
+        }
+
+        // Advance the in-memory etag and mark handled so later same-UID
+        // instances in this batch don't reconcile the same event again.
+        $existingEtags[$eventData['uid']] = $eventData['etag'] ?? null;
+        $processedUids[$eventData['uid']] = true;
     }
 
     /**
