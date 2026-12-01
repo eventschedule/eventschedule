@@ -39,7 +39,7 @@ class AdminSettingsController extends Controller
         // docs) ask for the network card with a query string: intended() keeps it, where it
         // drops a #fragment. Browsers do keep a fragment from a Location header, so turn it
         // back into the anchor here.
-        if (in_array($request->query('card'), ['federation', 'home-schedule'], true)) {
+        if (in_array($request->query('card'), ['federation', 'home-schedule', 'site-address'], true)) {
             // From the dashboard's invitation to join the network: the card is marked and says
             // what happens next, once (admin/settings).
             $redirect = redirect()->to(route('admin.settings').'#'.$request->query('card'));
@@ -278,6 +278,18 @@ class AdminSettingsController extends Controller
 
         $old = ['home_schedule_id' => HomeSchedule::id()];
         $new = ['home_schedule_id' => $request->filled('home_schedule') ? $offered[$request->input('home_schedule')] : null];
+
+        // Whatever is saved here is somebody's choice, not the update's default any more.
+        if (Setting::get(HomeSchedule::ADOPTED) !== null) {
+            Setting::set(HomeSchedule::ADOPTED, null);
+        }
+
+        // A save is a choice even when it leaves things as they were: "None" saved over nothing used
+        // to leave no row, and an update's default (HomeSchedule::adoptIfAlone()) would have
+        // overridden it. Written directly when unchanged, so it re-sends nothing and logs nothing.
+        if ($old === $new && ! Setting::query()->where('key', HomeSchedule::SETTING)->exists()) {
+            Setting::set(HomeSchedule::SETTING, $new['home_schedule_id'] ? (string) $new['home_schedule_id'] : null);
+        }
 
         if ($old !== $new) {
             HomeSchedule::set($new['home_schedule_id']);

@@ -6,12 +6,16 @@ use App\Exceptions\MetaApiException;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Services\AuditService;
+use App\Services\BoostPartnerAdminNotifier;
 use App\Services\BoostPartnerNotifier;
 use App\Services\BoostPartnerService;
 use App\Services\MetaAdsService;
+use App\Support\SiteAddress;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Stripe\StripeClient;
 
 /**
  * The Boosts tab of a partner's settings: its Facebook Page and Meta ad account, how its
@@ -134,7 +138,7 @@ class BoostPartnerSettingsController extends Controller
 
         $query = http_build_query([
             'client_id' => config('services.meta.app_id'),
-            'redirect_uri' => route('boost.partner.settings.callback'),
+            'redirect_uri' => SiteAddress::registeredUrl(route('boost.partner.settings.callback'), request()),
             'config_id' => $configId,
             'response_type' => 'code',
             'override_default_response_type' => 'true',
@@ -156,7 +160,7 @@ class BoostPartnerSettingsController extends Controller
             $response = Http::timeout(30)->get('https://graph.facebook.com/'.config('services.meta.api_version', 'v21.0').'/oauth/access_token', [
                 'client_id' => config('services.meta.app_id'),
                 'client_secret' => config('services.meta.app_secret'),
-                'redirect_uri' => route('boost.partner.settings.callback'),
+                'redirect_uri' => SiteAddress::registeredUrl(route('boost.partner.settings.callback'), request()),
                 'code' => $request->code,
             ]);
             $token = $response->json('access_token');
@@ -310,7 +314,7 @@ class BoostPartnerSettingsController extends Controller
         }
 
         try {
-            $stripe = new \Stripe\StripeClient($secret);
+            $stripe = new StripeClient($secret);
             if (! $partner->stripe_customer_id) {
                 $customer = $stripe->customers->create([
                     'email' => auth()->user()->email,
@@ -340,7 +344,7 @@ class BoostPartnerSettingsController extends Controller
         $request->validate(['setup_intent' => 'required|string|max:255']);
 
         try {
-            $stripe = new \Stripe\StripeClient(config('services.stripe_platform.secret'));
+            $stripe = new StripeClient(config('services.stripe_platform.secret'));
             $intent = $stripe->setupIntents->retrieve($request->setup_intent);
             if ($intent->status !== 'succeeded' || $intent->customer !== $partner->stripe_customer_id || ! $intent->payment_method) {
                 return response()->json(['error' => __('messages.boost_partner_card_failed')], 422);
@@ -475,7 +479,7 @@ class BoostPartnerSettingsController extends Controller
                 'ad_account_timezone' => $account['timezone_name'] ?? null,
                 'ad_account_business_name' => $account['business']['name'] ?? null,
             ]);
-        } catch (MetaApiException|\Illuminate\Http\Client\ConnectionException $e) {
+        } catch (MetaApiException|ConnectionException $e) {
             report($e);
             $error = __('messages.boost_partner_check_failed');
             $checks['reachable'] = false;
@@ -503,7 +507,7 @@ class BoostPartnerSettingsController extends Controller
             app(BoostPartnerService::class)->launchReady($partner);
         }
         if ($ok && $partner->connection_method === BoostPartner::METHOD_PARTNER_SHARE && ! $partner->confirmed_at) {
-            app(\App\Services\BoostPartnerAdminNotifier::class)->awaitingConfirmation($partner);
+            app(BoostPartnerAdminNotifier::class)->awaitingConfirmation($partner);
         }
 
         return $this->back()

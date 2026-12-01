@@ -14,6 +14,7 @@ use App\Http\Middleware\MarkSignedIn;
 use App\Http\Middleware\NormalizeLanguageQuery;
 use App\Http\Middleware\RecordActiveDay;
 use App\Http\Middleware\RedirectIfAuthenticated;
+use App\Http\Middleware\RedirectPublicPath;
 use App\Http\Middleware\RedirectToAppSubdomain;
 use App\Http\Middleware\ResolveCustomDomain;
 use App\Http\Middleware\SanitizeUserAgent;
@@ -116,6 +117,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // A selfhost install's chosen schedule at its root: "/" is read as "/{subdomain}" before
         // routing (App\Support\HomeSchedule). Selfhost only, so it never meets a custom domain.
         $middleware->prepend(ServeHomeSchedule::class);
+
+        // An old "/public" link, on an install that has proved its address without it, is sent on
+        // (App\Support\SiteAddress). Prepended after the line above, so it runs before it.
+        $middleware->prepend(RedirectPublicPath::class);
 
         // Resolve custom domains before routing (must be first)
         $middleware->prepend(ResolveCustomDomain::class);

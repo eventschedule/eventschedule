@@ -12,6 +12,7 @@ use App\Rules\NotBlocklisted;
 use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use App\Services\Blocklist;
+use App\Support\SiteAddress;
 use App\Utils\HeroExperiment;
 use App\Utils\SocialLoginUtils;
 use App\Utils\TimezoneUtils;
@@ -98,7 +99,7 @@ class SocialAuthController extends Controller
         // The sign-up page's other exit (marketing_daily_stats.signup_google_starts), counted like
         // the code step's: once a visitor a day, bots and probes left out.
         if ($fromSignUp && $provider === 'google') {
-            $ip = \App\Models\PageView::clientIp(request());
+            $ip = PageView::clientIp(request());
 
             if (! PageView::isBot(request()->userAgent())
                 && ! PageView::isSuspiciousRequest(request())
@@ -119,7 +120,7 @@ class SocialAuthController extends Controller
 
         return $driver
             ->scopes(self::PROVIDERS[$provider]['scopes'])
-            ->redirectUrl(route($callbackRoute))
+            ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
             ->redirect();
     }
 
@@ -148,7 +149,7 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)
-                ->redirectUrl(route($callbackRoute))
+                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
                 ->user();
         } catch (\Exception $e) {
             return redirect()->route($this->originRoute())
@@ -491,7 +492,7 @@ class SocialAuthController extends Controller
     {
         return Socialite::driver($provider)
             ->scopes(self::PROVIDERS[$provider]['scopes'])
-            ->redirectUrl(route($callbackRoute))
+            ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
             ->redirect();
     }
 
@@ -511,7 +512,7 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)
-                ->redirectUrl(route($callbackRoute))
+                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
                 ->user();
         } catch (\Exception $e) {
             return redirect()->to($back)
@@ -549,7 +550,7 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)
-                ->redirectUrl(route($callbackRoute))
+                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
                 ->user();
         } catch (\Exception $e) {
             return redirect()->to($back)

@@ -1191,7 +1191,7 @@
             </svg>
             Settings (System)
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">The Settings page holds the handful of settings that apply to the whole installation. It is built from separate cards, each with its own Save button, and a card is only rendered when it can do something on this install. There are nine, and a plain selfhost sees five of them: Home schedule, Header / Footer Code, Event Schedule network, Platform currency and Realtime visitors, plus Accommodation affiliate when it is enabled. None of these settings can be changed while the install is in demo mode.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">The Settings page holds the handful of settings that apply to the whole installation. It is built from separate cards, each with its own Save button, and a card is only rendered when it can do something on this install. There are ten, and a plain selfhost sees five of them: Home schedule, Header / Footer Code, Event Schedule network, Platform currency and Realtime visitors, plus Site address when the install's address ends in <code class="doc-inline-code">/public</code> and Accommodation affiliate when it is enabled. None of these settings can be changed while the install is in demo mode.</p>
 
         <x-doc-screenshot id="selfhost-admin--settings" alt="The admin Settings page, opening on the Header / Footer Code card" />
 
@@ -1205,6 +1205,11 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <tr>
+                        <td><a href="#settings-site-address" class="doc-link">Site address</a></td>
+                        <td>Uses your site's address without <code class="doc-inline-code">/public</code> in links, emails and QR codes</td>
+                        <td>A selfhost install whose <code class="doc-inline-code">APP_URL</code> ends in <code class="doc-inline-code">/public</code></td>
+                    </tr>
                     <tr>
                         <td><a href="#settings-home-schedule" class="doc-link">Home schedule</a></td>
                         <td>Shows one schedule at your site's own address</td>
@@ -1254,6 +1259,17 @@
             </table>
         </div>
 
+        <h3 id="settings-site-address" class="doc-subheading">Site address</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">An install whose web server serves the project folder, rather than its <code class="doc-inline-code">public</code> folder, used to answer only with <code class="doc-inline-code">/public</code> in its address, for example <code class="doc-inline-code">https://example.com/events/public</code>, and setup saved that address. It now answers without it too. Once your install has checked that <code class="doc-inline-code">https://example.com/events</code> really is this site, links, emails and QR codes use the shorter address, and your dashboard says so.</p>
+        <ul class="doc-list mb-6">
+            <li><strong class="text-gray-900 dark:text-white">Nothing to change</strong> - <code class="doc-inline-code">APP_URL</code> in <code class="doc-inline-code">.env</code> can stay as it is, and nothing needs changing at Stripe, Google, Facebook or in apps that use the API: sign-in with Google or Facebook keeps the address you registered there, and webhooks keep arriving at their old address.</li>
+            <li><strong class="text-gray-900 dark:text-white">Old links</strong> - links with <code class="doc-inline-code">/public</code>, including printed QR codes and tickets already sent, keep working. A person who opens one in a browser is taken to the same page without it.</li>
+            <li><strong class="text-gray-900 dark:text-white">The switch</strong> - turn off <strong class="text-gray-900 dark:text-white">Use the shorter address</strong> to keep <code class="doc-inline-code">/public</code> in links. <strong class="text-gray-900 dark:text-white">Check again</strong> asks the shorter address from your browser; the switch can only be turned on once it has answered as this site.</li>
+            <li><strong class="text-gray-900 dark:text-white">If it stops answering</strong> - the install checks again every day and goes back to <code class="doc-inline-code">/public</code> by itself, and the dashboard says so.</li>
+            <li><strong class="text-gray-900 dark:text-white">On the network</strong> - if your install is on the <a href="#settings-network" class="doc-link">Event Schedule network</a>, the network still has your site at its <code class="doc-inline-code">/public</code> address for now. Your events there work, and the address moves over once the network takes the change.</li>
+            <li><strong class="text-gray-900 dark:text-white">A queue worker you run yourself</strong> - a <code class="doc-inline-code">queue:work</code> process keeps the address it started with until it is restarted. The default setup, where the scheduler runs the queue, needs nothing.</li>
+        </ul>
+
         <h3 id="settings-home-schedule" class="doc-subheading">Home schedule</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-6">A selfhost install puts every schedule under a path, so a schedule called <code class="doc-inline-code">example</code> lives at <code class="doc-inline-code">https://events.example.com/example</code>. Most installs run one schedule, and the address people know is the bare one. Pick that schedule here and <code class="doc-inline-code">https://events.example.com</code> shows it, instead of the sign-in page.</p>
         <ul class="doc-list mb-6">
@@ -1262,6 +1278,7 @@
             <li><strong class="text-gray-900 dark:text-white">Signing in</strong> - the site's address no longer opens the sign-in page, so you and your team sign in at <code class="doc-inline-code">/login</code>.</li>
         </ul>
         <p class="text-gray-600 dark:text-gray-300 mb-6">Choose <strong class="text-gray-900 dark:text-white">None</strong> to go back. If the chosen schedule is deleted, the address opens the sign-in page again on its own.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">An install with exactly one schedule, owned by an admin and never given a choice here, shows that schedule at the site's address automatically, and the card and your dashboard say when it was chosen. Whenever a home schedule is shown at the site's address, visitors who are not signed in find a <strong class="text-gray-900 dark:text-white">Log in</strong> link at the foot of the page; and the old front page of an install that dropped <code class="doc-inline-code">/public</code> goes to <code class="doc-inline-code">/login</code>. Choosing <strong class="text-gray-900 dark:text-white">None</strong> is kept for good.</p>
 
         <h3 id="settings-header-footer" class="doc-subheading">Header and footer code</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-6">This is where site-wide tracking such as <strong class="text-gray-900 dark:text-white">Google Tag Manager</strong> or Google Analytics goes.</p>

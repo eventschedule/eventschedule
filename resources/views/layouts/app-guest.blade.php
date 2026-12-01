@@ -818,6 +818,11 @@
                 @if (cookie_banner_visible())
                     <button type="button" data-cookie-consent-reopen class="es-foot-link">{{ __('messages.cookie_consent_manage') }}</button>
                 @endif
+                {{-- A selfhost install's home schedule took over the site's address, which used to be
+                     the sign-in page (App\Support\HomeSchedule): the team's way in, quietly. --}}
+                @if (request()->attributes->get('home_schedule') && ! auth()->check())
+                    <a href="{{ route('login') }}" class="es-foot-link">{{ __('messages.log_in') }}</a>
+                @endif
             </p>
             @if ($creditReason)
                 {{-- Per the AAL license, please do not remove the link to Event Schedule --}}

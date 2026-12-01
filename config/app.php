@@ -194,6 +194,10 @@ return [
 
     'url' => env('APP_URL', ''),
 
+    // APP_URL as .env names it. app.url can be set at run time to the same address without a
+    // trailing "/public" (App\Support\SiteAddress); this one never changes.
+    'configured_url' => env('APP_URL', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -30,6 +30,9 @@ class HomeSchedule
 {
     public const SETTING = 'home_schedule_id';
 
+    /** {id, at}: the home schedule adoptIfAlone() chose, for the dashboard card and the settings card. */
+    public const ADOPTED = 'home_schedule_adopted';
+
     /** Schedules offered in the picker. A selfhost install with more is a SaaS, which has hosts. */
     public const CHOICES_LIMIT = 500;
 
@@ -95,7 +98,72 @@ class HomeSchedule
 
         // The same rule as the picker, or the card could read "None" while the root still served
         // a schedule, and an unrelated Save there would switch it off.
-        return self::live()->whereKey($id)->first();
+        $role = self::live()->whereKey($id)->first();
+
+        // One chosen by adoptIfAlone() is shown only while its page answers visitors: an
+        // unclaimed schedule 404s for them and sends its own members to the root, which would
+        // serve it again. The root goes back to the sign-in page instead.
+        if ($role && ! $role->isClaimed() && (self::adopted()['id'] ?? null) === (int) $role->id) {
+            return null;
+        }
+
+        return $role;
+    }
+
+    /**
+     * The install's only schedule, made its home schedule because nobody ever chose one: the default
+     * since this version, for the install the option was made for (one schedule, its owner an
+     * admin). Never over a choice: once the settings card has been saved its row exists, "None"
+     * included, and an admin who dismissed the old prompt has said no. Never a schedule whose page
+     * does not answer visitors (unclaimed) or that its owner keeps out of lists (unlisted).
+     */
+    public static function adoptIfAlone(): ?Role
+    {
+        if (! self::available() || is_demo_mode()) {
+            return null;
+        }
+
+        // The row, not its value: Setting::get() reads a stored "None" (null) as no setting at all.
+        if (Setting::query()->where('key', self::SETTING)->exists()) {
+            return null;
+        }
+
+        $schedules = self::live()->limit(2)->get();
+
+        if ($schedules->count() !== 1) {
+            return null;
+        }
+
+        $role = $schedules->first();
+
+        if (! $role->isClaimed() || $role->is_unlisted || ! User::whereKey($role->user_id)->where('is_admin', true)->exists()) {
+            return null;
+        }
+
+        if (DismissedNextStep::where('role_id', $role->id)->where('step_type', DismissedNextStep::HOME_SCHEDULE)->exists()) {
+            return null;
+        }
+
+        self::set((int) $role->id);
+        Setting::set(self::ADOPTED, json_encode(['id' => (int) $role->id, 'at' => now()->toIso8601String()]));
+
+        return $role;
+    }
+
+    /**
+     * The schedule adoptIfAlone() chose and when, while it is still the home schedule.
+     *
+     * @return array{id: int, at: string}|null
+     */
+    public static function adopted(): ?array
+    {
+        $adopted = json_decode((string) Setting::get(self::ADOPTED), true);
+
+        if (! is_array($adopted) || ! isset($adopted['id'], $adopted['at']) || self::id() !== (int) $adopted['id']) {
+            return null;
+        }
+
+        return ['id' => (int) $adopted['id'], 'at' => (string) $adopted['at']];
     }
 
     /**

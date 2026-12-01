@@ -10,6 +10,7 @@ use App\Queries\Events\EventStock;
 use App\Services\AuditService;
 use App\Services\EmailService;
 use App\Services\SaleSettlementService;
+use App\Support\SiteAddress;
 use App\Utils\InvoiceNinja;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -29,7 +30,9 @@ class InvoiceNinjaController extends Controller
             $company = $invoiceNinja->getCompany();
 
             foreach ($company['webhooks'] ?? [] as $webhook) {
-                if ($webhook['target_url'] == route('invoiceninja.webhook', ['secret' => $user->invoiceninja_webhook_secret])) {
+                // By the path, not the whole address: one registered at "/events/public" is this
+                // user's too after the install moved to "/events" (App\Support\SiteAddress).
+                if (SiteAddress::samePath((string) ($webhook['target_url'] ?? ''), route('invoiceninja.webhook', ['secret' => $user->invoiceninja_webhook_secret], false))) {
                     $invoiceNinja->deleteWebhook($webhook['id']);
                 }
             }

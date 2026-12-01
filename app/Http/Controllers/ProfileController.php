@@ -15,6 +15,7 @@ use App\Services\AppUpdateService;
 use App\Services\AuditService;
 use App\Services\PersonalDataExportService;
 use App\Services\Storage\StoredFiles;
+use App\Support\SiteAddress;
 use App\Utils\InvoiceNinja;
 use App\Utils\SetupGuide;
 use Codedge\Updater\UpdaterManager;
@@ -386,14 +387,14 @@ class ProfileController extends Controller
         }
 
         try {
-            $previousUrl = route('invoiceninja.webhook', ['secret' => $previousSecret]);
+            $previousPath = route('invoiceninja.webhook', ['secret' => $previousSecret], false);
 
             foreach ($company['webhooks'] ?? [] as $webhook) {
                 if (! isset($webhook['id'], $webhook['target_url'])) {
                     continue;
                 }
 
-                if ($webhook['target_url'] === $previousUrl) {
+                if (SiteAddress::samePath((string) $webhook['target_url'], $previousPath)) {
                     $invoiceNinja->deleteWebhook($webhook['id']);
                 }
             }

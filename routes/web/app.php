@@ -89,6 +89,7 @@ use App\Http\Controllers\SaleAdminController;
 use App\Http\Controllers\SaleImportController;
 use App\Http\Controllers\SeatingPlanController;
 use App\Http\Controllers\SetupGuideController;
+use App\Http\Controllers\SiteAddressController;
 use App\Http\Controllers\StripeController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SupportChatController;
@@ -122,6 +123,11 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/dashboard/federation-prompt/dismiss', [HomeController::class, 'dismissFederationPrompt'])->name('home.federation_prompt_dismiss');
     Route::post('/dashboard/federation-prompt/later', [HomeController::class, 'laterFederationPrompt'])->name('home.federation_prompt_later');
     Route::post('/dashboard/home-schedule-prompt/dismiss', [HomeController::class, 'dismissHomeSchedulePrompt'])->name('home.home_schedule_prompt_dismiss');
+    // The address without "/public" (App\Support\SiteAddress): the admin's browser check and the
+    // dashboard card's Got it. Here and not under the admin group, whose password re-confirmation
+    // would answer the dashboard's background check with a redirect; both ask isAdmin() themselves.
+    Route::post('/dashboard/site-address/check', [SiteAddressController::class, 'browserCheck'])->name('site_address.browser_check')->middleware('throttle:20,1,site_address_check');
+    Route::post('/dashboard/site-address/dismiss', [SiteAddressController::class, 'dismiss'])->name('site_address.dismiss');
     Route::post('/dashboard/federation/list', [HomeController::class, 'listOnFederation'])->name('home.federation_list');
     Route::post('/dashboard/federation/list/dismiss', [HomeController::class, 'dismissFederationListing'])->name('home.federation_list_dismiss');
     Route::post('/dashboard/next-steps/dismiss', [HomeController::class, 'dismissNextStep'])->name('home.next_steps_dismiss');
@@ -741,6 +747,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/admin/settings/home-quotes', [AdminSettingsController::class, 'updateHomeQuotes'])->name('admin.settings.update_home_quotes');
         Route::post('/admin/settings/currency', [AdminSettingsController::class, 'updateCurrencySettings'])->name('admin.settings.update_currency');
         Route::post('/admin/settings/home-schedule', [AdminSettingsController::class, 'updateHomeSchedule'])->name('admin.settings.update_home_schedule');
+        Route::post('/admin/settings/site-address', [SiteAddressController::class, 'update'])->name('admin.settings.update_site_address');
         Route::post('/admin/settings/plan-pricing', [AdminSettingsController::class, 'updatePlanPricingSettings'])->name('admin.settings.update_plan_pricing');
 
         // Operator-authored privacy policy / terms / cookie policy. One endpoint per

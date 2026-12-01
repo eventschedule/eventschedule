@@ -87,7 +87,7 @@ return [
     'App\\Services\\GrowthExportService::funnelData' => 253,
     'App\\Services\\GrowthExportService::scheduleRows' => 319,
     'App\\Services\\Marketing\\ComparisonData::for' => 4749,
-    'App\\Services\\Marketing\\DocSearchIndex::entries' => 840, // moved from MarketingController::getDocSearchIndex (S1.1); +1 for the vendor map's Saved layouts section: CLAUDE.md lists every doc section here, and the list is data, one row a section
+    'App\\Services\\Marketing\\DocSearchIndex::entries' => 842, // moved from MarketingController::getDocSearchIndex (S1.1); +1 for the vendor map's Saved layouts section, +2 for the selfhost Site address section and its troubleshooting entry: CLAUDE.md lists every doc section here, and the list is data, one row a section
     'App\\Services\\Marketing\\ReplacementData::for' => 1234,
     'App\\Services\\MicrosoftCalendarService::syncFromMicrosoftCalendar' => 199,
     'App\\Services\\NewsletterService::send' => 178,

@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Events\ScheduleForEvent;
+use App\Support\SiteAddress;
 use App\Utils\SetupGuide;
 use App\Utils\TimezoneUtils;
 use App\Utils\UrlUtils;
@@ -31,6 +32,9 @@ use Illuminate\Support\Str;
 class FederationService
 {
     public const SIGNATURE_HEADER = 'X-Federation-Signature';
+
+    /** Set once the network answered that it adopts an address that only dropped "/public". */
+    public const ACCEPTS_PUBLIC_MOVE = 'federation_accepts_public_move';
 
     /** Events per HTTP request. */
     public const PUSH_CHUNK_SIZE = 100;
@@ -424,6 +428,13 @@ class FederationService
     /** This install's own address, in the form the network compares it in. */
     public function ownUrl(): string
     {
+        // An install now using its address without "/public" (App\Support\SiteAddress) keeps
+        // telling the network the address it knows until the network says it takes that move by
+        // itself: a path change is otherwise a claim a person reviews, and new events would wait.
+        if (! Setting::get(self::ACCEPTS_PUBLIC_MOVE) && SiteAddress::inUse() !== null) {
+            return SiteAddress::configured();
+        }
+
         return rtrim((string) config('app.url'), '/');
     }
 
@@ -1121,6 +1132,12 @@ class FederationService
 
         $this->recordSuccess($json['status'] ?? null, $json['listings_url'] ?? null, $json['visits_30d'] ?? null);
         $this->noteNetworkAddress($json['site_url'] ?? null);
+
+        // The network takes an address that only dropped "/public" without a review
+        // (FederationAddressService::droppedPublic()): this install can report its own from now on.
+        if (! empty($json['accepts_public_move']) && ! Setting::get(self::ACCEPTS_PUBLIC_MOVE)) {
+            Setting::set(self::ACCEPTS_PUBLIC_MOVE, '1');
+        }
 
         return ['ok' => true, 'body' => $json];
     }

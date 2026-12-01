@@ -9,6 +9,7 @@ use App\Services\AdsService;
 use App\Services\AppUpdateService;
 use App\Services\MetaAdsService;
 use App\Services\Schedules\ScheduleAccess;
+use App\Support\SiteDefaults;
 use App\Utils\ReleaseHistory;
 use App\Utils\UrlUtils;
 use App\View\Schedules\ScheduleLook;
@@ -209,6 +210,13 @@ class AppController extends Controller
             // Dates the release, as the scheduler rail's heartbeat does (growth meta.releases).
             try {
                 ReleaseHistory::touch();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            // A selfhost install's defaults, as the scheduler rail's start does (App\Support\SiteDefaults).
+            try {
+                SiteDefaults::tick();
             } catch (\Throwable $e) {
                 report($e);
             }

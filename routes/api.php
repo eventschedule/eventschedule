@@ -14,6 +14,7 @@ use App\Http\Controllers\GrowthDataController;
 use App\Http\Controllers\GuestFunnelBeaconController;
 use App\Http\Controllers\MarketingPageStatController;
 use App\Http\Controllers\RealtimeBeaconController;
+use App\Http\Controllers\SiteAddressController;
 use App\Http\Middleware\ApiAuthentication;
 use Illuminate\Support\Facades\Route;
 
@@ -131,3 +132,7 @@ Route::middleware([ApiAuthentication::class])->group(function () {
     Route::get('/boost-statements', [ApiBoostController::class, 'statements']);
     Route::get('/boost-statements/{period}', [ApiBoostController::class, 'statement']);
 });
+
+// A selfhost install asking itself, at the address without "/public", for a signature only it can
+// make (App\Support\SiteAddress). Read by the install's own scheduler and its admin's browser.
+Route::get('/site-address/whoami', [SiteAddressController::class, 'whoami'])->middleware('throttle:30,1,site_address_whoami');

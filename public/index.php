@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\FolderInstall;
 use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
@@ -111,6 +112,17 @@ if (! $isHosted && ! file_exists(__DIR__.'/../.env')) {
 
 // Register the Composer autoloader...
 require __DIR__.'/../vendor/autoload.php';
+
+// An install in a folder of its site (example.com/events) answers without "/public" when its
+// requests arrive through the root .htaccess (App\Support\FolderInstall). Guarded both ways: an
+// update copies files one by one, so this line can run before the class exists, and nothing in it
+// may ever stop the request from being handled as it was.
+if (class_exists(FolderInstall::class)) {
+    try {
+        $_SERVER = FolderInstall::fix($_SERVER, dirname(__DIR__));
+    } catch (Throwable) {
+    }
+}
 
 // Bootstrap Laravel and handle the request...
 (require_once __DIR__.'/../bootstrap/app.php')

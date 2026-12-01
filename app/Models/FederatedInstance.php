@@ -263,6 +263,9 @@ class FederatedInstance extends Model
             'listings_url' => $this->listingsUrl(),
             'site_url' => rtrim((string) $this->site_url, '/'),
             'address_review' => $this->flagged_at !== null && $this->reported_site_url !== null,
+            // This network adopts an address that only dropped "/public" by itself
+            // (FederationAddressService::droppedPublic()), so the install may report its own.
+            'accepts_public_move' => true,
             // The visits this site sent to the install's pages in the last 30 days, today included,
             // which its settings card shows beside "See your listings". One SUM over the daily rows.
             'visits_30d' => $this->visitsLast30Days(),

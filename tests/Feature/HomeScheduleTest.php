@@ -11,6 +11,7 @@ use App\Support\HomeSchedule;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -219,10 +220,11 @@ class HomeScheduleTest extends TestCase
 
     // ------------------------------------------------------------------ dashboard banner
 
-    public function test_an_admin_with_one_schedule_is_told_about_it_once(): void
+    public function test_an_admin_with_one_schedule_it_cannot_take_is_told_about_it_once(): void
     {
+        // Unlisted by its owner: never adopted on its own (adoptIfAlone()), so the old prompt asks.
         $admin = $this->createOwner(true);
-        $role = $this->createRole($admin, 'venue', ['name' => 'Example Hall']);
+        $role = $this->createRole($admin, 'venue', ['name' => 'Example Hall', 'is_unlisted' => true]);
         $this->actingAs($admin);
 
         $this->get(route('home'))
@@ -240,6 +242,108 @@ class HomeScheduleTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSee(e(__('messages.home_schedule_prompt_title', ['name' => 'Example Hall'])), false);
+    }
+
+    // ------------------------------------------------------------------ the default since this version
+
+    public function test_the_only_schedule_is_shown_at_the_site_address_and_the_admin_is_told(): void
+    {
+        $admin = $this->createOwner(true);
+        $role = $this->createRole($admin, 'venue', ['name' => 'Example Hall']);
+        $this->actingAs($admin);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee(e(__('messages.site_defaults_title_home')), false)
+            ->assertDontSee(e(__('messages.home_schedule_prompt_title', ['name' => 'Example Hall'])), false);
+
+        $this->assertTrue(HomeSchedule::is($role));
+        $this->assertSame($role->id, HomeSchedule::adopted()['id']);
+        $this->get('/')->assertOk()->assertSee('Example Hall');
+    }
+
+    public function test_nothing_is_adopted_over_a_choice_or_where_it_would_not_belong(): void
+    {
+        $admin = $this->createOwner(true);
+
+        // Two schedules: which one is not obvious.
+        $first = $this->createRole($admin, 'venue', ['name' => 'First']);
+        $second = $this->createRole($admin, 'venue', ['name' => 'Second']);
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        $second->forceFill(['is_deleted' => true])->save();
+
+        // "None" saved (its row exists, even holding nothing).
+        Setting::set(HomeSchedule::SETTING, null);
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        Setting::where('key', HomeSchedule::SETTING)->delete();
+        Cache::forget('site_settings');
+
+        // The old prompt dismissed by an admin.
+        $dismissal = DismissedNextStep::create(['user_id' => $admin->id, 'role_id' => $first->id, 'step_type' => DismissedNextStep::HOME_SCHEDULE]);
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        $dismissal->delete();
+
+        // Unclaimed (its page answers nobody), unlisted, or owned by someone who is not an admin.
+        $first->forceFill(['email_verified_at' => null, 'phone_verified_at' => null])->save();
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        $first->forceFill(['email_verified_at' => now(), 'is_unlisted' => true])->save();
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        $first->forceFill(['is_unlisted' => false, 'user_id' => $this->createOwner()->id])->save();
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+
+        // Hosted never.
+        $first->forceFill(['user_id' => $admin->id])->save();
+        config(['app.hosted' => true]);
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        config(['app.hosted' => false]);
+
+        $this->assertSame($first->id, HomeSchedule::adoptIfAlone()?->id);
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+    }
+
+    public function test_saving_none_over_nothing_is_kept_as_a_choice(): void
+    {
+        $admin = $this->createOwner(true);
+        $this->createRole($admin, 'venue', ['name' => 'Example Hall']);
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($admin);
+
+        $this->post(route('admin.settings.update_home_schedule'), ['home_schedule' => ''])->assertRedirect();
+
+        $this->assertTrue(Setting::where('key', HomeSchedule::SETTING)->exists());
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+    }
+
+    public function test_a_choice_saved_by_hand_is_no_longer_the_updates_default(): void
+    {
+        $admin = $this->createOwner(true);
+        $role = $this->createRole($admin, 'venue', ['name' => 'Example Hall']);
+        HomeSchedule::adoptIfAlone();
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($admin);
+
+        $this->post(route('admin.settings.update_home_schedule'), ['home_schedule' => ''])->assertRedirect();
+        $this->post(route('admin.settings.update_home_schedule'), ['home_schedule' => UrlUtils::encodeId($role->id)])->assertRedirect();
+
+        $this->assertTrue(HomeSchedule::is($role));
+        $this->assertNull(HomeSchedule::adopted());
+    }
+
+    public function test_an_adopted_schedule_that_stops_answering_gives_the_root_back(): void
+    {
+        $role = $this->createRole($this->createOwner(true), 'venue', ['name' => 'Example Hall']);
+        HomeSchedule::adoptIfAlone();
+
+        $role->forceFill(['email_verified_at' => null, 'phone_verified_at' => null])->save();
+
+        $this->assertNull(HomeSchedule::role());
+    }
+
+    public function test_a_visitor_at_the_home_schedule_finds_the_way_to_sign_in(): void
+    {
+        $role = $this->schedule();
+        HomeSchedule::set($role->id);
+
+        $this->get('/')->assertOk()->assertSee('href="'.route('login').'"', false);
+        $this->get('/'.$role->subdomain)->assertOk()->assertDontSee('class="es-foot-link">'.e(__('messages.log_in')), false);
     }
 
     public function test_no_banner_with_two_schedules_once_chosen_or_for_a_non_admin(): void

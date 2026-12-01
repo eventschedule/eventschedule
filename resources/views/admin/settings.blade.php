@@ -140,6 +140,10 @@
              flashes a toast instead, because its save lands on the card, not the top. --}}
         <x-page-flash :keys="['success' => 'success']" />
 
+        @if (! empty($siteAddressCard))
+            @include('admin.partials._site-address-card')
+        @endif
+
         {{-- Selfhost only: which schedule the site's own address shows (App\Support\HomeSchedule).
              Its own form and route, like the cards below. --}}
         @if ($homeScheduleAvailable && $homeScheduleChoices->isNotEmpty())
@@ -166,6 +170,10 @@
                         <p class="sys-help">{{ __('messages.home_schedule_help') }}</p>
                         {{-- What the option takes away, said where it is switched on. --}}
                         <p class="sys-help">{{ __('messages.home_schedule_login_note', ['url' => route('login')]) }}</p>
+                        @if (! empty($homeScheduleAdopted) && (int) $homeScheduleAdopted['id'] === (int) $homeScheduleId)
+                        {{-- Chosen by an update, not by anyone here (HomeSchedule::adoptIfAlone()). --}}
+                        <p class="sys-help">{{ __('messages.home_schedule_adopted_note', ['date' => \Carbon\Carbon::parse($homeScheduleAdopted['at'])->localDate()]) }}</p>
+                        @endif
                         <x-input-error class="mt-2" :messages="$errors->get('home_schedule')" />
                     </div>
 

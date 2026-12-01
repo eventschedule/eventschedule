@@ -101,6 +101,29 @@ class FederationAddressService
     }
 
     /**
+     * The same install, on the same scheme, host and port, now using its address without the
+     * "/public" its web server never needed (App\Support\SiteAddress on the install). Adopted like a
+     * scheme change: the host is the same, and the path is the one it had, shortened, never a new
+     * one the install could pick. Asked both ways round: an install that goes back to "/public"
+     * (its admin switched it off, or the short address stopped answering) is the same move undone.
+     */
+    public static function droppedPublic(?string $onRecord, ?string $reported): bool
+    {
+        $old = parse_url((string) $onRecord) ?: [];
+        $new = parse_url((string) $reported) ?: [];
+
+        if (($old['host'] ?? '') === '' || strtolower($old['host']) !== strtolower($new['host'] ?? '')
+            || strtolower($old['scheme'] ?? '') !== strtolower($new['scheme'] ?? '')
+            || ($old['port'] ?? null) !== ($new['port'] ?? null)) {
+            return false;
+        }
+
+        $oldPath = rtrim($old['path'] ?? '', '/');
+
+        return str_ends_with($oldPath, '/public') && substr($oldPath, 0, -strlen('/public')) === rtrim($new['path'] ?? '', '/');
+    }
+
+    /**
      * Two addresses on one site, as far as the backlink check is concerned: the same host, or one
      * is the other with "www." in front.
      */
@@ -157,7 +180,7 @@ class FederationAddressService
         // cannot let an install link anywhere it could not before. Not for a suspended install,
         // whose record is a human's to change.
         if ($instance->status !== FederatedInstance::STATUS_SUSPENDED
-            && self::sameAddress($onRecord, $reported)
+            && (self::sameAddress($onRecord, $reported) || self::droppedPublic($onRecord, $reported) || self::droppedPublic($reported, $onRecord))
             && FederatedInstance::isAdoptableUrl($reported)) {
             $instance->site_url = $reported;
             $instance->reported_site_url = null;
