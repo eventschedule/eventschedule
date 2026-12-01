@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * screens (components/step-indicator, which the guest-submit flow still uses).
  *
  * WHO HAS ONE. Only somebody whose first own schedule was saved through the wizard
- * (RoleController::store() calls start()). The guide is pinned to that schedule in
+ * (App\Actions\Schedules\CreateSchedule calls start()). The guide is pinned to that schedule in
  * users.setup_guide and lasts LIFETIME_DAYS. Nothing here derives eligibility from "owns a young
  * schedule": that reaches accounts the guest-submit flow minted, people matched to an
  * auto-created venue, claims, the API and restores, none of whom chose to set anything up.

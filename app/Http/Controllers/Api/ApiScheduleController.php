@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Schedules\CreateSchedule;
+use App\Actions\Schedules\CreateScheduleInput;
+use App\Actions\Schedules\CreateScheduleRefused;
 use App\Actions\Schedules\DeleteSchedule;
 use App\Actions\Schedules\DeleteScheduleInput;
 use App\Actions\Schedules\ScheduleForm;
@@ -10,10 +13,9 @@ use App\Actions\Schedules\UpdateScheduleInput;
 use App\Actions\Schedules\UpdateScheduleRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Models\User;
 use App\Rules\UsableTimezone;
-use App\Services\AuditService;
 use App\Services\Schedules\ScheduleSaveGuard;
-use App\Services\Schedules\Subdomains;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
 use App\Utils\TimezoneUtils;
@@ -101,7 +103,7 @@ class ApiScheduleController extends Controller
         ], 200, [], JSON_PRETTY_PRINT);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, CreateSchedule $createSchedule)
     {
         $this->canonicalizeTimezone($request);
 
@@ -130,71 +132,19 @@ class ApiScheduleController extends Controller
 
         $user = auth()->user();
 
-        if (config('app.hosted') && $user->owner()->count() >= 50) {
-            return response()->json(['error' => __('messages.schedule_limit')], 422);
-        }
-
-        $role = new Role;
-        $role->fill($request->only([
-            'name', 'type', 'email', 'description', 'short_description',
-            'timezone', 'language_code', 'website', 'address1', 'city',
-            'state', 'postal_code', 'country_code',
-        ]));
-
-        if (! $role->timezone) {
-            $role->timezone = $user->timezone;
-        }
-        if (! $role->language_code) {
-            $role->language_code = $user->language_code ?? 'en';
-        }
-
-        // A hosted schedule has to have an address to verify, or its public page never opens.
-        // The new-schedule form posts the account's own (a hidden field); a call that named none
-        // went on to mail a verification link to nobody, which threw after the row was saved:
-        // a 500, and a schedule left behind with no owner attached to it.
-        if (config('app.hosted') && ! $role->email) {
-            $role->email = $user->email;
-        }
-
-        $role->subdomain = Subdomains::generateSubdomain($request->name);
-        $role->user_id = $user->id;
-        $role->background_colors = ColorUtils::randomGradient();
-        // An Aurora on a random palette, its accent the palette's, as the new-schedule form makes
-        // (RoleController::create()). The row with the palette needs the id, below.
+        // The new-schedule form's own save (CreateSchedule), with the fields the API accepts and
+        // the defaults it fills in, the Aurora it picks among them.
         $auroraStart = Aurora::randomStart();
-        $role->background = 'aurora';
-        $role->accent_color = $auroraStart['accent'];
+        $role = $createSchedule->handle(new CreateScheduleInput(
+            user: $user,
+            form: new ScheduleForm($this->scheduleFields($request, $user, $auroraStart)),
+            auroraStart: $auroraStart,
+        ));
 
-        // Handle email verification
-        if (! config('app.hosted')) {
-            $role->email_verified_at = now();
-        } elseif ($role->email == $user->email) {
-            $role->email_verified_at = $user->email_verified_at;
-        }
-
-        $role->save();
-
-        Aurora::saveSettings($role, $auroraStart['palette'], null, $auroraStart['seed'], true);
-
-        $user->roles()->attach($role->id, ['created_at' => now(), 'level' => 'owner']);
-
-        if (! $user->default_role_id) {
-            $user->default_role_id = $role->id;
-            $user->save();
-        }
-
-        AuditService::log(AuditService::SCHEDULE_CREATE, $user->id, 'Role', $role->id, null, null, $role->name);
-
-        // Mirrors the email half of RoleController::store(). RoleObserver's created hook
-        // sends no mail, so without this an API-created schedule sits unverified with no email ever
-        // sent, and a schedule with neither a verified email nor a verified phone is not
-        // claimed, so its public page answers visitors as an unknown address does
-        // (RoleGuestController::viewGuest()). The guard skips the rows the block above already
-        // verified: selfhost, or the owner's own address when the owner has verified it. Last, as
-        // the form sends it: the mail is sent while the request waits, and a mail server that
-        // refused it used to leave a schedule nobody owned.
-        if (! $role->email_verified_at) {
-            $role->sendEmailVerificationNotification();
+        if ($role instanceof CreateScheduleRefused) {
+            return $role->code === CreateScheduleRefused::SCHEDULE_LIMIT
+                ? response()->json(['error' => __('messages.schedule_limit')], 422)
+                : response()->json(['error' => 'Validation failed', 'errors' => $role->errors], 422);
         }
 
         $role->load('groups');
@@ -204,6 +154,41 @@ class ApiScheduleController extends Controller
             // told what it made. Every other endpoint still needs Pro.
             'data' => $role->toApiData(whateverThePlan: true),
         ], 201, [], JSON_PRETTY_PRINT);
+    }
+
+    /**
+     * A new schedule's fields: the ones the API accepts, as sent, and what it fills in when they
+     * are missing. The account's timezone and language; on hosted the account's address, because a
+     * hosted schedule has to have an address to verify, or its public page never opens (the
+     * new-schedule form posts the account's own as a hidden field; a call that named none went on
+     * to mail a verification link to nobody, which threw after the row was saved: a 500, and a
+     * schedule left behind with no owner attached to it). And a random gradient and an Aurora on a
+     * random palette, its accent the palette's, as the new-schedule form makes
+     * (RoleController::create()).
+     */
+    private function scheduleFields(Request $request, User $user, array $auroraStart): array
+    {
+        $fields = $request->only([
+            'name', 'type', 'email', 'description', 'short_description',
+            'timezone', 'language_code', 'website', 'address1', 'city',
+            'state', 'postal_code', 'country_code',
+        ]);
+
+        if (! ($fields['timezone'] ?? null)) {
+            $fields['timezone'] = $user->timezone;
+        }
+        if (! ($fields['language_code'] ?? null)) {
+            $fields['language_code'] = $user->language_code ?? 'en';
+        }
+        if (config('app.hosted') && ! ($fields['email'] ?? null)) {
+            $fields['email'] = $user->email;
+        }
+
+        $fields['background_colors'] = ColorUtils::randomGradient();
+        $fields['background'] = 'aurora';
+        $fields['accent_color'] = $auroraStart['accent'];
+
+        return $fields;
     }
 
     public function update(Request $request, $subdomain, UpdateSchedule $updateSchedule)

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Media\RemovePicture;
+use App\Actions\Schedules\CreateSchedule;
+use App\Actions\Schedules\CreateScheduleRefused;
 use App\Actions\Schedules\DeleteSchedule;
 use App\Actions\Schedules\DeleteScheduleInput;
 use App\Actions\Schedules\UpdateSchedule;
@@ -12,11 +14,9 @@ use App\Http\Requests\RoleUpdateRequest;
 use App\Models\AnalyticsSocialClicksDaily;
 use App\Models\AuroraSetting;
 use App\Models\Event;
-use App\Models\Group;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
 use App\Queries\Schedules\ScheduleConnections;
-use App\Services\AuditService;
 use App\Services\GeocodingService;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
@@ -25,18 +25,13 @@ use App\Services\Outbound\LinkPreview;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAddress;
-use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleCategories;
-use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
-use App\Services\Schedules\Subdomains;
-use App\Services\Storage\StoredFiles;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
-use App\Utils\SetupGuide;
 use App\Utils\SlugPatternUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\JsonResponse;
@@ -284,7 +279,7 @@ class RoleController extends Controller
         return view('role/create', $data);
     }
 
-    public function store(RoleCreateRequest $request): RedirectResponse
+    public function store(RoleCreateRequest $request, CreateSchedule $createSchedule): RedirectResponse
     {
         if (is_demo_mode()) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -292,280 +287,22 @@ class RoleController extends Controller
 
         $user = $request->user();
 
-        if (config('app.hosted') && $user->owner()->count() >= 50) {
-            return redirect()->back()->with('error', __('messages.schedule_limit'));
+        $role = $createSchedule->handle($request->toInput());
+
+        if ($role instanceof CreateScheduleRefused) {
+            return match ($role->code) {
+                CreateScheduleRefused::SCHEDULE_LIMIT => redirect()->back()->with('error', __('messages.schedule_limit')),
+                CreateScheduleRefused::INVALID_IMPORT_URL => redirect()->back()->withInput()->withErrors($role->errors),
+                default => back()->withErrors($role->errors),
+            };
         }
 
-        $role = new Role;
-        // Not the columns only the server writes: see SERVER_OWNED_FIELDS. Nor two lists that are
-        // fillable and that update() rebuilds for itself. No form posts sponsor_logos: a file name
-        // stored from the request is deleted as an orphan the next time the schedule is saved or
-        // removed, and it can be the name of another schedule's logo. The default curators are
-        // held, below, to the ones the picker offered the person making the schedule.
-        // A custom domain is set on the schedule's own form, where the plan and the address are checked.
-        $role->fill($request->except([...ScheduleSaveGuard::SERVER_OWNED_FIELDS, 'sponsor_logos', 'default_curator_ids', 'custom_domain', 'custom_domain_mode']));
-        ScheduleFormFields::applyListWording($role, $request);
-        // sync_direction is fillable: hold it to what the person's Google connection may do.
-        $role->sync_direction = ScheduleCalendarSync::googleDirectionFor($request->user(), $request->input('sync_direction'));
+        return $this->nextPage($request, $role, $user);
+    }
 
-        // The "offer a second language" toggle maps onto the target column: when it is off (or the
-        // submitted target is blank), the target equals the authored language = "no translation".
-        // Mirrors update(); without it the create form's <select> submits a bogus first option.
-        // Fall back to 'en' so a request that also omits language_code can't null this NOT NULL column.
-        if (! $request->boolean('translation_enabled') || ! $role->translation_language_code) {
-            $role->translation_language_code = $role->language_code ?: 'en';
-        }
-
-        $role->subdomain = Subdomains::generateSubdomain($request->name);
-
-        // The address the homepage's claim box promised ("blue-room.eventschedule.com"), while the
-        // name still spells it. generateSubdomain() hands out the shortest free prefix, so "Blue
-        // Room" would get "blue" - not what the visitor typed. Compared as slugs, not as the exact
-        // prefill: create() can only guess the casing and punctuation ("Dj Mc", "Oreillys Bar"),
-        // and fixing that ("DJ MC", "O'Reilly's Bar") is the likeliest edit anyone makes - it must
-        // not cost them the address, while a real rename ("Green Hall") does drop the claim. A
-        // claim that is taken, reserved or too short keeps the generated one.
-        //
-        // The copy kept on the account (users.pending_schedule_name) stands in when the session one
-        // is gone, but only for a FIRST schedule, checked here before the owner pivot below exists.
-        // The session copy is safe without that check because create() drops it for an existing
-        // owner; the column is not dropped until a first schedule is saved, so without the guard a
-        // second schedule that happened to share the name would inherit the address.
-        $firstSchedule = ! $user->owner()->exists();
-        $claimed = session('signup_schedule_name') ?? ($firstSchedule ? $user->pending_schedule_name : null);
-        if (is_string($claimed)
-            && Str::slug((string) $request->name) === $claimed
-            && Subdomains::isCleanSubdomain($claimed)
-            && ! Role::where('subdomain', $claimed)->exists()) {
-            $role->subdomain = $claimed;
-        }
-
-        $role->user_id = $user->id;
-
-        if (! config('app.hosted')) {
-            $role->email_verified_at = now();
-            if ($role->phone) {
-                $role->phone_verified_at = now();
-            }
-        } elseif ($role->email == $user->email) {
-            $role->email_verified_at = $user->email_verified_at;
-        }
-
-        if (config('app.hosted') && $role->phone && $user->phone === $role->phone && $user->hasVerifiedPhone()) {
-            $role->phone_verified_at = now();
-        }
-
-        // As in update(): "Custom" is an empty select with two colours beside it, and the short
-        // form a first schedule is made on shows none of the three. It used to store ", ".
-        if (! $request->background_colors && ($request->has('background_colors') || $request->has('custom_color1'))) {
-            $role->background_colors = $request->custom_color1.', '.$request->custom_color2;
-        }
-
-        // The curators a new schedule sends its events to: only ones the picker offered this
-        // person, and none for a curator schedule, as update() holds them. A posted id was stored
-        // as it came, and every new event then went to that curator as a request.
-        if ($request->has('default_curator_ids') && ! $role->isCurator()) {
-            $offeredCuratorIds = (new ListingTargets($user))->allCurators()->pluck('id')->map(fn ($id) => (int) $id)->all();
-            $chosenCuratorIds = array_values(array_intersect(
-                array_unique(array_filter(array_map('intval', (array) $request->input('default_curator_ids', [])))),
-                $offeredCuratorIds
-            ));
-            $role->default_curator_ids = $chosenCuratorIds ?: null;
-        }
-
-        if ($request->has('import_urls') || $request->has('import_cities')) {
-            $importConfig = $role->import_config;
-            $importUrls = array_map('strtolower', array_filter(array_map('trim', $request->input('import_urls', []))));
-            foreach ($importUrls as $importUrl) {
-                if (! SafeFetch::isUrlSafe($importUrl)) {
-                    return redirect()->back()->withInput()->withErrors(['import_urls' => __('messages.invalid_url')]);
-                }
-            }
-            $importConfig['urls'] = $importUrls;
-            $importConfig['cities'] = array_map('strtolower', array_filter(array_map('trim', $request->input('import_cities', []))));
-            $role->import_config = $importConfig;
-        }
-
-        // The new-schedule page renders both of these sections too, so saving has to read them
-        // here as well as in update() - the import toggles used to be dropped on create.
-        ScheduleFormFields::applyImportFormFields($request, $role);
-        ScheduleFormFields::applyBookingFormConfig($request, $role);
-
-        if (config('app.is_testing')) {
-            $role->plan_type = 'enterprise';
-            $role->plan_expires = '2099-01-01';
-        }
-
-        $role->save();
-
-        // Attach owner with calendar ID before handling sync
-        $user->roles()->attach($role->id, [
-            'created_at' => now(),
-            'level' => 'owner',
-            'google_calendar_id' => $request->input('google_calendar_id'),
-            'microsoft_calendar_id' => $request->input('microsoft_calendar_id'),
-        ]);
-
-        AuditService::log(AuditService::SCHEDULE_CREATE, $user->id, 'Role', $role->id, null, null, $role->name);
-
-        // The schedule they were setting up now exists. Base query, so updated_at is untouched.
-        if ($firstSchedule && ($user->pending_schedule_type || $user->pending_schedule_name)) {
-            DB::table('users')->where('id', $user->id)->update([
-                'pending_schedule_type' => null,
-                'pending_schedule_name' => null,
-            ]);
-        }
-
-        // A first own schedule saved here is what starts the setup guide, and the only thing
-        // that does. Not in the guest-submit flow: that visitor came to send an event to
-        // somebody else's schedule, and keeps the step band that flow has always shown.
-        if ($firstSchedule && ! session('pending_request')) {
-            SetupGuide::start($user, $role);
-        }
-
-        // Handle sync direction and calendar setup for new role
-        $syncDirection = ScheduleCalendarSync::googleDirectionFor($request->user(), $request->input('sync_direction'));
-        $calendarId = $request->input('google_calendar_id');
-        if ($syncDirection || $calendarId) {
-            ScheduleCalendarSync::handleSyncAndCalendarChanges($role, $syncDirection, null, $calendarId, null);
-        }
-
-        // Handle Outlook / Microsoft sync direction and calendar setup for new role
-        $microsoftSyncDirection = $request->input('microsoft_sync_direction');
-        $microsoftCalendarId = $request->input('microsoft_calendar_id');
-        if ($microsoftSyncDirection || $microsoftCalendarId) {
-            ScheduleCalendarSync::handleMicrosoftSyncAndCalendarChanges($role, $microsoftSyncDirection, null, $microsoftCalendarId, null);
-        }
-
-        // Save groups
-        if ($request->has('groups')) {
-            $groupsData = $request->input('groups', []);
-            $groupNames = [];
-
-            // Collect all group names for translation if needed
-            foreach ($groupsData as $groupData) {
-                if (! empty($groupData['name'])) {
-                    $groupNames[] = $groupData['name'];
-                }
-            }
-
-            // Translate names if role is not in English
-            $translations = [];
-            if (! empty($groupNames) && $role->language_code !== $role->translation_language_code) {
-                try {
-                    $translations = GeminiUtils::translateGroupNames($groupNames, $role->language_code, $role->translation_language_code);
-                } catch (\Exception $e) {
-                    \Log::error('Failed to translate group names: '.$e->getMessage());
-                    // Continue without translations if API fails
-                }
-            }
-
-            // Create groups with translations
-            foreach ($groupsData as $groupData) {
-                if (! empty($groupData['name'])) {
-                    $groupCreateData = ['name' => $groupData['name']];
-
-                    // Preserve manually entered English name or add automatic translation
-                    if (isset($groupData['name_en'])) {
-                        $groupCreateData['name_en'] = $groupData['name_en'];
-                    } elseif (isset($translations[$groupData['name']])) {
-                        $groupCreateData['name_en'] = $translations[$groupData['name']];
-                    }
-
-                    // Prefers the English name, then the original, then romanizes - never "".
-                    $groupCreateData['slug'] = Group::cleanSlug(
-                        $role->id,
-                        $groupData['name'],
-                        $groupCreateData['name_en'] ?? null
-                    );
-
-                    $role->groups()->create($groupCreateData);
-                }
-            }
-        }
-
-        if (! $user->default_role_id) {
-            $user->default_role_id = $role->id;
-            $user->save();
-        }
-
-        if ($request->hasFile('profile_image')) {
-            $file = $request->file('profile_image');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return back()->withErrors(['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
-            }
-
-            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
-
-            $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $role->profile_image_url = $filename;
-
-            $role->save();
-        }
-
-        if ($request->hasFile('header_image')) {
-            $file = $request->file('header_image');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return back()->withErrors(['header_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
-            }
-
-            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
-
-            $filename = strtolower('header_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $role->header_image_url = $filename;
-
-            $role->save();
-        }
-
-        if ($role->background == 'image' && $request->background_image) {
-            $role->background_image = $request->background_image;
-            $role->save();
-        } elseif ($role->background == 'image' && $request->hasFile('background_image_url')) {
-            $file = $request->file('background_image_url');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return back()->withErrors(['background_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
-            }
-
-            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
-
-            $filename = strtolower('background_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $role->background_image_url = $filename;
-
-            $role->save();
-        }
-
-        // Aurora's own settings, which live beside the schedule (aurora_settings) and need its id.
-        // The first-schedule form posts a random palette and arrangement as hidden fields
-        // (role/partials/create-form); the full form posts what its Background row shows.
-        if ($request->boolean('aurora_submitted')) {
-            Aurora::saveFromRequest($role, $request);
-        }
-
-        if (! $role->email_verified_at) {
-            $role->sendEmailVerificationNotification();
-        }
-
+    /** Where the new-schedule page goes once the schedule is made: its Vendor map, the event form, or its Schedule tab. */
+    private function nextPage(RoleCreateRequest $request, Role $role, $user): RedirectResponse
+    {
         $message = __('messages.created_schedule');
 
         // "Running a market, fair or expo?": the map is made now and the schedule opens on its

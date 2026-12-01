@@ -10,8 +10,8 @@ use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 
 /**
- * Fields of the schedule form that a save writes by hand rather than by fill() (RoleController::store()
- * and update()): the list wording, the import form's fields, the booking form, the link lists and
+ * Fields of the schedule form that a save writes by hand rather than by fill() (CreateSchedule
+ * and UpdateSchedule): the list wording, the import form's fields, the booking form, the link lists and
  * the schedules events are imported from. Moved verbatim from RoleController (S2.3(b)), so
  * saveEventSources() still asks auth() for the member its audit rows name.
  */

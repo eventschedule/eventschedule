@@ -9,7 +9,7 @@ use App\Services\MicrosoftCalendarService;
 use Carbon\Carbon;
 
 /**
- * The calendar side of a schedule save (RoleController::store() and update()): which way a Google
+ * The calendar side of a schedule save (CreateSchedule and UpdateSchedule): which way a Google
  * or Outlook sync may run, the webhook or subscription a change of direction or calendar needs, and
  * the publish-on-arrival switch beside each. Moved verbatim from RoleController (S2.3(b)), so the
  * webhook steps still ask auth() for the member whose Google token they use.

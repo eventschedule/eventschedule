@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Schedules\CreateScheduleInput;
+use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
 use App\Rules\NoFakeEmail;
 use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
 use App\Services\Links\WebAddresses;
+use App\Utils\Aurora;
 use App\Utils\TimezoneUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,6 +32,24 @@ class RoleCreateRequest extends FormRequest
         if (is_string($this->input('timezone')) && ($timezone = TimezoneUtils::canonicalize($this->input('timezone')))) {
             $this->merge(['timezone' => $timezone]);
         }
+    }
+
+    /**
+     * CreateSchedule's input for the new-schedule page: the post as it came (its fields and its
+     * files, which fill() and the page's sections read), the second-language switch, and what the
+     * session carries through sign-up (the claimed address, a guest-submit visit under way).
+     */
+    public function toInput(): CreateScheduleInput
+    {
+        return new CreateScheduleInput(
+            user: $this->user(),
+            form: new ScheduleForm($this->input(), $this->allFiles()),
+            translationEnabled: $this->boolean('translation_enabled'),
+            signupScheduleName: session('signup_schedule_name'),
+            onboarding: true,
+            pendingRequest: (bool) session('pending_request'),
+            enterpriseWhileTesting: true,
+        );
     }
 
     /**
@@ -63,8 +84,8 @@ class RoleCreateRequest extends FormRequest
             'background_image_url' => ['image', 'max:2500'],
             // What `roles.background` can hold: anything else used to reach the ENUM and fail the
             // save there. Aurora's own fields go to aurora_settings (App\Utils\Aurora).
-            'background' => ['sometimes', 'string', Rule::in(\App\Models\Role::BACKGROUNDS)],
-            'aurora_palette' => ['nullable', 'string', Rule::in(array_merge(array_keys(\App\Utils\Aurora::PALETTES), \App\Utils\Aurora::SPECIAL_PALETTES))],
+            'background' => ['sometimes', 'string', Rule::in(Role::BACKGROUNDS)],
+            'aurora_palette' => ['nullable', 'string', Rule::in(array_merge(array_keys(Aurora::PALETTES), Aurora::SPECIAL_PALETTES))],
             'aurora_seed' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'aurora_color1' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'aurora_color2' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
