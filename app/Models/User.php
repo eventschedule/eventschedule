@@ -7,6 +7,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\UserObserver;
+use App\Queries\Schedules\ListingTargets;
 use App\Services\Accounts\AccountClaims;
 use App\Services\DemoService;
 use App\Services\Events\EventRights;
@@ -501,58 +502,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->editor()->type('curator');
     }
 
+    /** See App\Queries\Schedules\ListingTargets::allCurators(). */
     public function allCurators()
     {
-        return $this->roles()
-            ->where('type', 'curator')
-            ->where(function ($query) {
-                $query->whereIn('roles.id', function ($subquery) {
-                    $subquery->select('role_id')
-                        ->from('role_user')
-                        ->where('user_id', $this->id)
-                        ->whereIn('level', ['owner', 'admin']);
-                })
-                    ->orWhere(function ($q) {
-                        $q->whereIn('roles.id', function ($subquery) {
-                            $subquery->select('role_id')
-                                ->from('role_user')
-                                ->where('user_id', $this->id)
-                                ->where('level', 'follower');
-                        })
-                            ->where('accept_requests', true);
-                    });
-            })
-            ->orderBy('name')
-            ->get();
+        return (new ListingTargets($this))->allCurators();
     }
 
+    /** See App\Queries\Schedules\ListingTargets::availableEventSchedules(). */
     public function availableEventSchedules()
     {
-        return $this->roles()
-            ->whereNotNull('roles.user_id')
-            ->where(function ($q) {
-                $q->whereNotNull('roles.email_verified_at')
-                    ->orWhereNotNull('roles.phone_verified_at');
-            })
-            ->where(function ($query) {
-                $query->whereIn('roles.id', function ($subquery) {
-                    $subquery->select('role_id')
-                        ->from('role_user')
-                        ->where('user_id', $this->id)
-                        ->whereIn('level', ['owner', 'admin', 'viewer']);
-                })
-                    ->orWhere(function ($q) {
-                        $q->whereIn('roles.id', function ($subquery) {
-                            $subquery->select('role_id')
-                                ->from('role_user')
-                                ->where('user_id', $this->id)
-                                ->where('level', 'follower');
-                        })
-                            ->where('accept_requests', true);
-                    });
-            })
-            ->orderBy('name')
-            ->get();
+        return (new ListingTargets($this))->availableEventSchedules();
     }
 
     public function tickets()
