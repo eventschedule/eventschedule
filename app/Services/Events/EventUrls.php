@@ -11,8 +11,9 @@ use App\Utils\UrlUtils;
  * Where an event lives: its guest URL (dated or not, on which schedule's host), its canonical URL
  * and the schedule that serves it, the slug a URL carries (Event::SHADOWED_SLUGS), its short and
  * gallery URLs, its add-to-calendar links, and the title and meta description those carry. Moved
- * verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for
- * the methods other code calls.
+ * verbatim from App\Models\Event (REFACTOR_PLAN.md P-B). The model keeps one-line delegates for
+ * getGuestUrl() and getCanonicalUrl(), which pages read everywhere (Role has both too); the other
+ * methods' callers build this class with the event (`new EventUrls($event)`), or call its statics.
  */
 final class EventUrls
 {

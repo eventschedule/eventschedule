@@ -7,6 +7,7 @@ use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Utils\SeoUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -105,7 +106,7 @@ class PhotoGalleryUrlTest extends TestCase
     public function test_a_non_occurrence_date_bounces_to_the_undated_gallery_keeping_the_query(): void
     {
         [$role, $event] = $this->sundayEvent();
-        $undatedGallery = $event->getUndatedGuestUrl($role->subdomain).'/photos';
+        $undatedGallery = (new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'/photos';
 
         // A Monday: well-formed, and not an occurrence of a Sundays-only series.
         $monday = $this->nextSunday(2)->addDay()->format('Y-m-d');
@@ -155,10 +156,10 @@ class PhotoGalleryUrlTest extends TestCase
         // null instead of false, getGuestUrl() would fall back to the first date, which a series
         // with no weekdays never occurs on.
         $this->assertSame(
-            $event->getUndatedGuestUrl($role->subdomain).'/photos',
+            (new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'/photos',
             $this->linkHref($html, '#<link rel="canonical" href="([^"]*)"#')
         );
-        $this->assertStringContainsString('href="'.$event->getUndatedGuestUrl($role->subdomain).'"', $html,
+        $this->assertStringContainsString('href="'.(new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'"', $html,
             'the back link returns to the undated event page');
     }
 
@@ -176,7 +177,7 @@ class PhotoGalleryUrlTest extends TestCase
             'recurring_exclude_dates' => [$first],
             'event_password' => 'letmein',
         ]);
-        $undated = $event->getUndatedGuestUrl($role->subdomain);
+        $undated = (new EventUrls($event))->getUndatedGuestUrl($role->subdomain);
 
         $this->get($this->galleryUrl($role, $event))->assertRedirect($undated);
         // A real occurrence keeps its date; one that is not goes straight to the undated page
@@ -190,7 +191,7 @@ class PhotoGalleryUrlTest extends TestCase
             'fan_photos_enabled' => false,
         ]);
 
-        $this->get($this->galleryUrl($role, $event))->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+        $this->get($this->galleryUrl($role, $event))->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
     }
 
     /**
@@ -287,7 +288,7 @@ class PhotoGalleryUrlTest extends TestCase
             'translation_language_code' => 'es',
         ]);
         $event = $this->createEvent($role, ['name' => 'Gallery Night', 'fan_photos_enabled' => true]);
-        $gallery = $event->getCanonicalPhotoGalleryUrl();
+        $gallery = (new EventUrls($event))->getCanonicalPhotoGalleryUrl();
 
         $this->assertStringEndsWith('/photos', $gallery, 'fixture: a one-off event has one gallery URL');
 
@@ -430,7 +431,7 @@ class PhotoGalleryUrlTest extends TestCase
     {
         [$role, $event] = $this->sundayEvent();
         $this->photo($event, null, 'photos/one.jpg');
-        $gallery = $event->getUndatedGuestUrl($role->subdomain).'/photos';
+        $gallery = (new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'/photos';
         $download = app_url(route('event.download_photos', ['subdomain' => $role->subdomain, 'event_hash' => $event->hashedId()], false));
 
         $this->get($gallery)->assertOk()->assertDontSee('download-photos', false);

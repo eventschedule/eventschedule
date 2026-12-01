@@ -8,6 +8,7 @@ use App\Mail\SubscriptionConfirmation;
 use App\Models\CarpoolOffer;
 use App\Models\CarpoolRequest;
 use App\Models\RoleSubscriber;
+use App\Services\Events\EventUrls;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -48,7 +49,7 @@ class EmailGuestEventRenderTest extends TestCase
             'location' => ['variant' => 'venue', 'old_venue' => 'Old Town Hall', 'new_venue' => 'The Blue Note'],
         ];
 
-        return new EventChanged($event, $role, $changes, $event->getGuestUrl($role->subdomain, null, true), 'Moved to the main stage.', $event->getAppleCalendarUrl(), 'Sam');
+        return new EventChanged($event, $role, $changes, $event->getGuestUrl($role->subdomain, null, true), 'Moved to the main stage.', (new EventUrls($event))->getAppleCalendarUrl(), 'Sam');
     }
 
     public function test_the_change_notice_renders(): void

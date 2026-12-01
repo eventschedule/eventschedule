@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -24,8 +25,8 @@ class SlugPatternUtils
     {
         // Every generated event slug, the saved form's, a pattern's and a calendar sync's alike: a
         // word a schedule route owns gets "-event" after it, or the event's short link reaches
-        // that route. See Event::storableSlug().
-        return Event::storableSlug(self::slugFor($pattern, $eventName, $eventNameEn, $event, $role, $venue));
+        // that route. See EventUrls::storableSlug().
+        return EventUrls::storableSlug(self::slugFor($pattern, $eventName, $eventNameEn, $event, $role, $venue));
     }
 
     private static function slugFor(?string $pattern, string $eventName, ?string $eventNameEn, ?Event $event, ?Role $role, ?Role $venue): string

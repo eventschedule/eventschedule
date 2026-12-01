@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Js;
@@ -191,7 +192,7 @@ class FirstEventFlowTest extends TestCase
         $this->assertIsArray($flash);
         $this->assertSame('Opening Night', $flash['name']);
         $this->assertFalse($flash['is_draft']);
-        $this->assertSame($event->getUndatedGuestUrl($role->subdomain), $flash['url']);
+        $this->assertSame((new EventUrls($event))->getUndatedGuestUrl($role->subdomain), $flash['url']);
         $this->assertSame(
             route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]),
             $flash['edit_url']

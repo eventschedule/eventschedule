@@ -5455,7 +5455,7 @@ calendarAppInstance.$watch('activeFilterCount', updateHeroFiltersButton);
         {{-- Undated: a series is one page (its canonical), and getGuestUrl() would link it at its
              first date, which may no longer be an occurrence and then only redirects here. --}}
         <li style="margin-bottom: 1rem;">
-            <a href="{{ $noscriptEvent->getUndatedGuestUrl($role?->subdomain ?? $noscriptEvent->roles->first()?->subdomain) }}{{ isset($role) ? $role->langQuerySuffix($noscriptLang) : '' }}">
+            <a href="{{ (new \App\Services\Events\EventUrls($noscriptEvent))->getUndatedGuestUrl($role?->subdomain ?? $noscriptEvent->roles->first()?->subdomain) }}{{ isset($role) ? $role->langQuerySuffix($noscriptLang) : '' }}">
                 <strong dir="{{ content_dir_for_language($noscriptName, $noscriptDirLang) }}">{{ $noscriptName }}</strong>
             </a>
             <br>

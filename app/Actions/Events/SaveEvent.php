@@ -39,6 +39,7 @@ use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventFlyer;
 use App\Services\Events\EventTranslations;
+use App\Services\Events\EventUrls;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\SeatingMapService;
@@ -924,13 +925,13 @@ final class SaveEvent
             if ($fields->filled('slug')) {
                 // Romanize before falling back, otherwise typing a Hebrew custom slug reports
                 // success and silently changes nothing. A new slug a schedule route owns is stored
-                // with "-event" after it (Event::storableSlug()); the slug the event already has is
+                // with "-event" after it (EventUrls::storableSlug()); the slug the event already has is
                 // left as it is, since the form posts it back whenever the field is open.
                 $typed = SlugUtils::slugOrRomanize($fields->slug);
                 $event->slug = match (true) {
                     $typed === '' => $event->getOriginal('slug'),
                     $typed === $event->getOriginal('slug') => $typed,
-                    default => Event::storableSlug($typed),
+                    default => EventUrls::storableSlug($typed),
                 };
             } elseif ($currentRole?->slug_pattern
                 && self::slugPatternFieldsChanged($currentRole->slug_pattern, $event)) {

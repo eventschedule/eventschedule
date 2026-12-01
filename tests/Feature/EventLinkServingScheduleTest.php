@@ -8,6 +8,7 @@ use App\Mail\EventChanged;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\EventChangeNotifier;
+use App\Services\Events\EventUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -21,7 +22,7 @@ use Tests\TestCase;
  * venue's event listing a claimed act that had not answered yet therefore linked the act's page,
  * which refuses the event until the act accepts: the buyers' "this event changed" mail, its
  * calendar file and every other such link were dead. The canonical URL already went around it
- * (Event::canonicalTarget()); the links now use the same serving schedule.
+ * (EventUrls::canonicalTarget()); the links now use the same serving schedule.
  */
 class EventLinkServingScheduleTest extends TestCase
 {
@@ -57,15 +58,15 @@ class EventLinkServingScheduleTest extends TestCase
 
         foreach ([
             'the event page' => $event->getGuestUrl(),
-            'the calendar file' => $event->getAppleCalendarUrl(),
-            'the photo gallery' => $event->getPhotoGalleryUrl(),
+            'the calendar file' => (new EventUrls($event))->getAppleCalendarUrl(),
+            'the photo gallery' => (new EventUrls($event))->getPhotoGalleryUrl(),
         ] as $what => $url) {
             $this->assertTrue($this->onSchedule($venue, $url), "{$what} links {$url}, not the venue");
             $this->get($url)->assertOk();
         }
 
         // And it now agrees with the canonical, which already went around the act.
-        $this->assertSame($event->getCanonicalUrl(), $event->getUndatedGuestUrl());
+        $this->assertSame($event->getCanonicalUrl(), (new EventUrls($event))->getUndatedGuestUrl());
     }
 
     public function test_the_change_and_cancellation_mails_link_the_venue(): void

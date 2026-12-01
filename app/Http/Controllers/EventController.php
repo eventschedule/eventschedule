@@ -31,6 +31,7 @@ use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
+use App\Services\Events\EventUrls;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Ticketing\EventSelling;
@@ -268,7 +269,7 @@ class EventController extends Controller
         ]);
 
         $eventUrl = $event->getGuestUrl(false, null, true);
-        $icalUrl = $event->getAppleCalendarUrl();
+        $icalUrl = (new EventUrls($event))->getAppleCalendarUrl();
 
         $mailable = new EventChanged($new, $role, $changes, $eventUrl, $note, $icalUrl, $user->name);
 
@@ -760,7 +761,7 @@ class EventController extends Controller
             'count' => $gallery['after'],
             'is_hidden' => $hidden,
             'thumbs' => $event->galleryImages->take(4)->map(fn ($image) => $image->thumbUrl())->all(),
-            'url' => $hidden ? null : $event->getUndatedGuestUrl($subdomain).'#gp-gallery',
+            'url' => $hidden ? null : (new EventUrls($event))->getUndatedGuestUrl($subdomain).'#gp-gallery',
             'edit_url' => route('event.edit', ['subdomain' => $subdomain, 'hash' => UrlUtils::encodeId($event->id)]).'#section-gallery',
         ]);
     }
@@ -1311,7 +1312,7 @@ class EventController extends Controller
             $redirect->with('event_created', [
                 'name' => $event->name,
                 'is_draft' => (bool) $event->is_draft,
-                'url' => $event->is_draft ? null : $event->getUndatedGuestUrl($subdomain),
+                'url' => $event->is_draft ? null : (new EventUrls($event))->getUndatedGuestUrl($subdomain),
                 'edit_url' => route('event.edit', ['subdomain' => $subdomain, 'hash' => UrlUtils::encodeId($event->id)]),
                 'has_location' => $hasLocation,
                 'has_tickets' => $hasTickets,
@@ -1323,7 +1324,7 @@ class EventController extends Controller
                 'name' => $event->name,
                 'has_location' => $hasLocation,
                 'is_draft' => (bool) $event->is_draft,
-                'url' => $event->is_draft ? null : $event->getUndatedGuestUrl($subdomain),
+                'url' => $event->is_draft ? null : (new EventUrls($event))->getUndatedGuestUrl($subdomain),
                 'edit_url' => route('event.edit', ['subdomain' => $subdomain, 'hash' => UrlUtils::encodeId($event->id)]),
                 // A draft's panel can publish it in place rather than only say "when you are ready".
                 'publish_url' => $event->is_draft
@@ -1877,7 +1878,7 @@ class EventController extends Controller
                 $page .= $role->langQuerySuffix($pageLang);
             }
             $entryEvent = (is_string($pageLang) && $role->offersTranslation() && $pageLang === $role->translation_language_code) ? $event->readIn($pageLang) : $event;
-            $entry = $to === 'google' ? $entryEvent->getGoogleCalendarUrl($night, $page) : $entryEvent->getMicrosoftCalendarUrl($night, $page);
+            $entry = $to === 'google' ? (new EventUrls($entryEvent))->getGoogleCalendarUrl($night, $page) : (new EventUrls($entryEvent))->getMicrosoftCalendarUrl($night, $page);
 
             return redirect()->away($entry)->withHeaders([
                 'Cache-Control' => 'no-store, private',
@@ -1891,7 +1892,7 @@ class EventController extends Controller
         $read = (is_string($fileLang) && $role->offersTranslation() && $fileLang === $role->translation_language_code)
             ? $event->readIn($fileLang)
             : $event;
-        $title = $read->getTitle();
+        $title = (new EventUrls($read))->getTitle();
         $description = $read->description_html ? strip_tags($read->description_html) : ($event->role() ? strip_tags($event->role()->description_html) : '');
         $location = $event->venue ? $event->venue->bestAddress() : '';
         $duration = $event->duration > 0 ? $event->duration : 2;

@@ -79,7 +79,7 @@ class Group extends Model
         // owns some of those words: a sub-schedule called "Book", "Request" or "Follow" was never
         // reached at its page, the route answered instead. Such a word gets "-schedule" after it,
         // the name guests know a sub-schedule by (the calendar filters one with ?schedule=), as an
-        // event's gets "-event" (Event::storableSlug()). reservedPathSlugs() reads only the route
+        // event's gets "-event" (EventUrls::storableSlug()). reservedPathSlugs() reads only the route
         // table, so no sub-schedule's own slug is among its words.
         if (in_array($slug, UrlUtils::reservedPathSlugs(), true)) {
             $slug .= '-schedule';
@@ -105,7 +105,7 @@ class Group extends Model
 
     public function role()
     {
-        return $this->belongsTo(\App\Models\Role::class);
+        return $this->belongsTo(Role::class);
     }
 
     public function encodeId()

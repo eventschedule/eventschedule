@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
+use App\Services\Events\EventUrls;
 use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
@@ -223,7 +224,7 @@ class EventFanContentController extends Controller
             ? __('messages.video_submitted_approved')
             : __('messages.video_submitted');
 
-        $redirect = redirect()->to($event->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
+        $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
 
         // The pending list on the guest page is keyed on the signed-in user, so a guest has
         // nothing to scroll to - the flash message is their confirmation.
@@ -318,7 +319,7 @@ class EventFanContentController extends Controller
             ? __('messages.comment_submitted_approved')
             : __('messages.comment_submitted');
 
-        $redirect = redirect()->to($event->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
+        $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
 
         // The pending list on the guest page is keyed on the signed-in user, so a guest has
         // nothing to scroll to - the flash message is their confirmation.
@@ -498,9 +499,9 @@ class EventFanContentController extends Controller
             : __('messages.photo_submitted');
 
         if ($request->input('return_to') === 'gallery') {
-            $redirect = redirect()->to($event->fanContentReturnUrl($subdomain, $eventDate, gallery: true))->with('message', $message);
+            $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate, gallery: true))->with('message', $message);
         } else {
-            $redirect = redirect()->to($event->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
+            $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
 
             // The pending list on the guest page is keyed on the signed-in user, so a guest has
             // nothing to scroll to - the flash message is their confirmation.
@@ -720,7 +721,7 @@ class EventFanContentController extends Controller
         if ($routeDate && ! $date) {
             session()->reflash();
 
-            $target = $event->getUndatedGuestUrl($subdomain).'/photos';
+            $target = (new EventUrls($event))->getUndatedGuestUrl($subdomain).'/photos';
 
             if ($query = $request->getQueryString()) {
                 $target .= '?'.$query;

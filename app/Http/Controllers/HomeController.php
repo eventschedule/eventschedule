@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\AnalyticsService;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
+use App\Services\Events\EventUrls;
 use App\Services\FederationService;
 use App\Services\HomeDashboard;
 use App\Services\ScheduleRealtime;
@@ -636,7 +637,7 @@ class HomeController extends Controller
                     'youtube_url' => $youtubeUrl,
                     'is_approved' => false,
                 ]);
-                $returnUrl = $event->fanContentReturnUrl($pending['subdomain'], $eventDate);
+                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
                 session()->flash('scroll_to', 'pending-video-'.$video->id);
             }
 
@@ -655,7 +656,7 @@ class HomeController extends Controller
                 'comment' => $commentText,
                 'is_approved' => false,
             ]);
-            $returnUrl = $event->fanContentReturnUrl($pending['subdomain'], $eventDate);
+            $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
             session()->flash('scroll_to', 'pending-comment-'.$comment->id);
 
             session()->flash('message', __('messages.comment_submitted'));
@@ -697,9 +698,9 @@ class HomeController extends Controller
             ]);
 
             if (($pending['return_to'] ?? null) === 'gallery') {
-                $returnUrl = $event->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
+                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
             } else {
-                $returnUrl = $event->fanContentReturnUrl($pending['subdomain'], $eventDate);
+                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
                 session()->flash('scroll_to', 'pending-photo-'.$photo->id);
             }
 

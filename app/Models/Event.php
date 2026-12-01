@@ -1458,100 +1458,10 @@ class Event extends Model
         return (new EventUrls($this))->getGuestUrl($subdomain, $date, $useCustomDomain, $includeId);
     }
 
-    /** See App\Services\Events\EventUrls::getUndatedGuestUrl(). */
-    public function getUndatedGuestUrl($subdomain = false, $useCustomDomain = false): string
-    {
-        return (new EventUrls($this))->getUndatedGuestUrl($subdomain, $useCustomDomain);
-    }
-
-    /** See App\Services\Events\EventUrls::getPhotoGalleryUrl(). */
-    public function getPhotoGalleryUrl($subdomain = false, $date = null)
-    {
-        return (new EventUrls($this))->getPhotoGalleryUrl($subdomain, $date);
-    }
-
-    /** See App\Services\Events\EventUrls::fanContentReturnUrl(). */
-    public function fanContentReturnUrl($subdomain, $date, bool $gallery = false): string
-    {
-        return (new EventUrls($this))->fanContentReturnUrl($subdomain, $date, $gallery);
-    }
-
     /** See App\Services\Events\EventUrls::getCanonicalUrl(). */
     public function getCanonicalUrl()
     {
         return (new EventUrls($this))->getCanonicalUrl();
-    }
-
-    /** See App\Services\Events\EventUrls::getCanonicalUrlOrNull(). */
-    public function getCanonicalUrlOrNull()
-    {
-        return (new EventUrls($this))->getCanonicalUrlOrNull();
-    }
-
-    /** See App\Services\Events\EventUrls::getCanonicalPhotoGalleryUrl(). */
-    public function getCanonicalPhotoGalleryUrl(?string $date = null): string
-    {
-        return (new EventUrls($this))->getCanonicalPhotoGalleryUrl($date);
-    }
-
-    /** See App\Services\Events\EventUrls::canonicalTarget(). */
-    public function canonicalTarget($date = null): array
-    {
-        return (new EventUrls($this))->canonicalTarget($date);
-    }
-
-    /** See App\Services\Events\EventUrls::getGuestUrlData(). */
-    public function getGuestUrlData($subdomain = false, $date = null, $includeId = true)
-    {
-        return (new EventUrls($this))->getGuestUrlData($subdomain, $date, $includeId);
-    }
-
-    /** See App\Services\Events\EventUrls::guestUrlSlug(). */
-    public static function guestUrlSlug(?string $slug): ?string
-    {
-        return EventUrls::guestUrlSlug($slug);
-    }
-
-    /** See App\Services\Events\EventUrls::storableSlug(). */
-    public static function storableSlug(string $slug): string
-    {
-        return EventUrls::storableSlug($slug);
-    }
-
-    /** See App\Services\Events\EventUrls::getShortGuestUrl(). */
-    public function getShortGuestUrl($subdomain = false, $useCustomDomain = false): string
-    {
-        return (new EventUrls($this))->getShortGuestUrl($subdomain, $useCustomDomain);
-    }
-
-    /** See App\Services\Events\EventUrls::getTitle(). */
-    public function getTitle()
-    {
-        return (new EventUrls($this))->getTitle();
-    }
-
-    /** See App\Services\Events\EventUrls::getMetaDescription(). */
-    public function getMetaDescription($date = null, ?string $want = null, ?Role $viewingRole = null)
-    {
-        return (new EventUrls($this))->getMetaDescription($date, $want, $viewingRole);
-    }
-
-    /** See App\Services\Events\EventUrls::getGoogleCalendarUrl(). */
-    public function getGoogleCalendarUrl($date = null, ?string $details = null)
-    {
-        return (new EventUrls($this))->getGoogleCalendarUrl($date, $details);
-    }
-
-    /** See App\Services\Events\EventUrls::getAppleCalendarUrl(). */
-    public function getAppleCalendarUrl($date = null, $subdomain = false, bool $useCustomDomain = false)
-    {
-        return (new EventUrls($this))->getAppleCalendarUrl($date, $subdomain, $useCustomDomain);
-    }
-
-    /** See App\Services\Events\EventUrls::getMicrosoftCalendarUrl(). */
-    public function getMicrosoftCalendarUrl($date = null, ?string $details = null)
-    {
-        return (new EventUrls($this))->getMicrosoftCalendarUrl($date, $details);
     }
 
     /** See App\Services\Events\Occurrences::getStartDateTime(). */

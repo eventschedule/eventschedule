@@ -15,6 +15,7 @@ use App\Http\Requests\EventPartsSaveRequest;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use App\Services\LinkImportService;
 use App\Services\Storage\StoredFiles;
 use App\Utils\AiImageIssuance;
@@ -553,7 +554,7 @@ class EventImportController extends Controller
                 'name' => $e->name,
                 'starts_at' => $e->starts_at ? $e->getShortDateRangeDisplay('D, M j, Y') : null,
                 'image_url' => $e->getImageUrl(),
-                'view_url' => route('event.view_guest_with_id', ['subdomain' => $subdomain, 'slug' => Event::guestUrlSlug($e->slug), 'id' => UrlUtils::encodeId($e->id)]),
+                'view_url' => route('event.view_guest_with_id', ['subdomain' => $subdomain, 'slug' => EventUrls::guestUrlSlug($e->slug), 'id' => UrlUtils::encodeId($e->id)]),
             ];
         });
 
@@ -604,7 +605,7 @@ class EventImportController extends Controller
             'success' => true,
             'message' => __('messages.agenda_saved'),
             'edit_url' => route('event.edit', ['subdomain' => $subdomain, 'hash' => UrlUtils::encodeId($event->id)]),
-            'view_url' => route('event.view_guest_with_id', ['subdomain' => $subdomain, 'slug' => Event::guestUrlSlug($event->slug), 'id' => UrlUtils::encodeId($event->id)]),
+            'view_url' => route('event.view_guest_with_id', ['subdomain' => $subdomain, 'slug' => EventUrls::guestUrlSlug($event->slug), 'id' => UrlUtils::encodeId($event->id)]),
         ]);
     }
 }

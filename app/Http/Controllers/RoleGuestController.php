@@ -13,6 +13,7 @@ use App\Models\PageView;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AnalyticsService;
+use App\Services\Events\EventUrls;
 use App\Services\PromoterLinks;
 use App\Support\EmbedEventView;
 use App\Utils\GuestFunnel;
@@ -458,7 +459,7 @@ class RoleGuestController extends Controller
         $date = $request->input('date');
         $redirectUrl = Event::isOccurrenceDate($date) && $event->matchesDate($date, $event->scheduleTimezone())
             ? $event->getGuestUrl($subdomain, $date)
-            : $event->getUndatedGuestUrl($subdomain);
+            : (new EventUrls($event))->getUndatedGuestUrl($subdomain);
 
         if ($event->event_password && hash_equals($event->event_password, $request->password)) {
             session()->put('event_password_'.$event->id, true);

@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
+use App\Services\Events\EventUrls;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Services\VendorMaps\VendorMapPng;
 use App\Services\VendorMaps\VendorMapPresenter;
@@ -109,7 +110,7 @@ class VendorMapClaimApproved extends Mailable
         }
 
         try {
-            return $event->getAppleCalendarUrl($this->nextDate, $this->map->role->subdomain, true) ?: null;
+            return (new EventUrls($event))->getAppleCalendarUrl($this->nextDate, $this->map->role->subdomain, true) ?: null;
         } catch (\Throwable $e) {
             report($e);
 

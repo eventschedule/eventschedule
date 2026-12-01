@@ -75,7 +75,7 @@ class ApiEventController extends Controller
             self::MAX_PER_PAGE
         );
 
-        // Each row's URL picks a home schedule and asks its plan (Event::getGuestUrlData(),
+        // Each row's URL picks a home schedule and asks its plan (EventUrls::getGuestUrlData(),
         // Role::isPro()), so the schedules' subscriptions and the owning schedule come with the page.
         $events = Event::with(['roles.subscriptions', 'creatorRole.subscriptions', 'tickets', 'addons', 'parts'])
             ->whereNull('appointment_type_id') // appointment bookings are not real events

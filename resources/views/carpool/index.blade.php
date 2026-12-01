@@ -10,9 +10,9 @@
     $accentColor = $role->accent_color ?? '#4E81FA';
     $subdomain = $role->subdomain;
     $eventHash = \App\Utils\UrlUtils::encodeId($event->id);
-    // Event::guestUrlSlug(): the back link carries the id, and a slug such as "carpool" would lead
+    // EventUrls::guestUrlSlug(): the back link carries the id, and a slug such as "carpool" would lead
     // straight back to this page.
-    $eventSlug = \App\Models\Event::guestUrlSlug($event->slug ?? 'event');
+    $eventSlug = \App\Services\Events\EventUrls::guestUrlSlug($event->slug ?? 'event');
 @endphp
 
 {{-- The ride board on the stage (partials/guest-stage-styles): the event's name large at the

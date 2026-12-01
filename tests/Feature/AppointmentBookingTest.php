@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AppointmentConfirmed;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\Ticket;
+use App\Services\Events\EventUrls;
+use App\Utils\IcsUtils;
+use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -168,7 +172,7 @@ class AppointmentBookingTest extends TestCase
         $sale = Sale::where('event_id', $event->id)->firstOrFail();
 
         $this->post(route('appointments.manage_cancel', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'secret' => $sale->secret,
         ]));
 
@@ -242,7 +246,7 @@ class AppointmentBookingTest extends TestCase
         $scheduleLocal = $startUtc->copy()->setTimezone('America/New_York');
 
         $html = $this->get(route('appointments.manage', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'secret' => $sale->secret,
         ]))->assertOk()->getContent();
 
@@ -263,7 +267,7 @@ class AppointmentBookingTest extends TestCase
         [$event, $sale, $startUtc] = $this->bookAcrossDateBoundary('Europe/Paris');
         $guestLocal = $startUtc->copy()->setTimezone('Europe/Paris');
 
-        $body = (new \App\Mail\AppointmentConfirmed($sale, $event, $event->creatorRole, $event->appointmentType))
+        $body = (new AppointmentConfirmed($sale, $event, $event->creatorRole, $event->appointmentType))
             ->render();
 
         $this->assertStringContainsString($guestLocal->translatedFormat('l, F j, Y'), $body);
@@ -285,7 +289,7 @@ class AppointmentBookingTest extends TestCase
 
         $event = Event::where('appointment_type_id', $type->id)->firstOrFail();
         $sale = Sale::where('event_id', $event->id)->firstOrFail();
-        $encoded = \App\Utils\UrlUtils::encodeId($event->id);
+        $encoded = UrlUtils::encodeId($event->id);
 
         $response = $this->get(route('appointments.ical', ['event_id' => $encoded, 'secret' => $sale->secret]))->assertOk();
         $this->assertStringContainsString('text/calendar', $response->headers->get('content-type'));
@@ -298,11 +302,11 @@ class AppointmentBookingTest extends TestCase
 
         // Documents WHY this route exists: a booking is members-only (Event::isMembersOnly()), so the
         // normal event iCal download 404s for the very guest who made the booking.
-        $this->get($event->getAppleCalendarUrl())->assertNotFound();
+        $this->get((new EventUrls($event))->getAppleCalendarUrl())->assertNotFound();
 
         // The Google/Outlook links carry the type name, not the "Type - Guest" event name.
-        $this->assertStringContainsString(urlencode('Intro Chat'), \App\Utils\IcsUtils::googleUrl($event, $sale));
-        $this->assertStringContainsString(urlencode('Intro Chat'), \App\Utils\IcsUtils::outlookUrl($event, $sale));
+        $this->assertStringContainsString(urlencode('Intro Chat'), IcsUtils::googleUrl($event, $sale));
+        $this->assertStringContainsString(urlencode('Intro Chat'), IcsUtils::outlookUrl($event, $sale));
     }
 
     /**
@@ -333,7 +337,7 @@ class AppointmentBookingTest extends TestCase
 
         // And it renders in the guest's own zone, not silently in the schedule's.
         $this->get(route('appointments.manage', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($sale->event_id),
+            'event_id' => UrlUtils::encodeId($sale->event_id),
             'secret' => $sale->secret,
         ]))->assertOk()->assertSee('Asia/Kolkata');
     }
@@ -355,7 +359,7 @@ class AppointmentBookingTest extends TestCase
         // ...and reading it falls back to the schedule's zone instead of throwing.
         $this->assertNull($sale->guestTimezone());
         $this->get(route('appointments.manage', [
-            'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
+            'event_id' => UrlUtils::encodeId($event->id),
             'secret' => $sale->secret,
         ]))->assertOk()->assertSee('America/New_York');
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -87,7 +88,7 @@ class EventIcalDownloadTest extends TestCase
         // Unlisted is no bar on the page - anybody holding the link may open it - so it is none
         // here, and the page's own Apple Calendar link downloads.
         $page = $this->get($this->guestEventUrl($venue, $events['unlisted']))->assertOk();
-        $link = $events['unlisted']->getAppleCalendarUrl(null, $venue->subdomain);
+        $link = (new EventUrls($events['unlisted']))->getAppleCalendarUrl(null, $venue->subdomain);
         $page->assertSee('href="'.e($link).'"', false);
         $this->get($link)->assertOk()->assertSee('SUMMARY:Link Only Night', false);
     }
@@ -130,8 +131,8 @@ class EventIcalDownloadTest extends TestCase
         $event->roles()->attach($act->id, ['is_accepted' => true]);
         $event = $event->fresh();
 
-        $link = $event->getAppleCalendarUrl(null, $venue->subdomain);
-        $this->assertNotSame($event->getAppleCalendarUrl(), $link, 'fixture: the plain link names the act');
+        $link = (new EventUrls($event))->getAppleCalendarUrl(null, $venue->subdomain);
+        $this->assertNotSame((new EventUrls($event))->getAppleCalendarUrl(), $link, 'fixture: the plain link names the act');
 
         $this->get($this->guestEventUrl($venue, $event))
             ->assertOk()

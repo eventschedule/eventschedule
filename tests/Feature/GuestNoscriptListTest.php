@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\EventPoll;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,7 @@ class GuestNoscriptListTest extends TestCase
 
         $noscript = $this->noscript($this->schedulePage($role));
 
-        $this->assertStringContainsString('href="'.$weekly->getUndatedGuestUrl($role->subdomain).'"', $noscript);
+        $this->assertStringContainsString('href="'.(new EventUrls($weekly))->getUndatedGuestUrl($role->subdomain).'"', $noscript);
         $this->assertStringNotContainsString('href="'.$weekly->getGuestUrl($role->subdomain).'"', $noscript,
             'Never the series at its first date');
         // The next Sunday, not the first one back in June.

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Services\Events\ScheduleForEvent;
 use App\Utils\CountryUtils;
 use App\Utils\ImageUtils;
@@ -642,7 +643,7 @@ class AdminDashboard
      * time until the list filled, the day of an import loaded three hundred events and every
      * schedule on them to show one row.
      *
-     * The link is where the event is really shown (PublicPageUrl::event()). Event::canonicalTarget()
+     * The link is where the event is really shown (PublicPageUrl::event()). EventUrls::canonicalTarget()
      * picks a schedule that serves it - accepted, claimed, not deleted - where naming the first
      * claimed schedule sent the admin to a 404 for a submission still waiting to be accepted. With
      * no schedule serving it yet, the link is the admin's own edit page, as it is for a draft.
@@ -704,7 +705,7 @@ class AdminDashboard
                 continue;
             }
 
-            [, $home] = $event->canonicalTarget();
+            [, $home] = (new EventUrls($event))->canonicalTarget();
             $shownOn = $home ?? (new ScheduleForEvent($event))->getViewableRole();
             $publicUrl = PublicPageUrl::event($event);
             $series = $event->days_of_week !== null;

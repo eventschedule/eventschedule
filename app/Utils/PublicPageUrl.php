@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 
 /**
  * The address of a schedule's or an event's guest page, for the operator's overview pages
@@ -22,7 +23,7 @@ class PublicPageUrl
     }
 
     /**
-     * An event's guest page on a schedule that serves it (Event::canonicalTarget()): not for a
+     * An event's guest page on a schedule that serves it (EventUrls::canonicalTarget()): not for a
      * draft, nor for an event no schedule has accepted yet, where the address would 404. Needs
      * the event's roles loaded, or each call queries them.
      */
@@ -32,7 +33,7 @@ class PublicPageUrl
             return null;
         }
 
-        [$url, $home] = $event->canonicalTarget();
+        [$url, $home] = (new EventUrls($event))->canonicalTarget();
 
         return $home && $url ? $url : null;
     }

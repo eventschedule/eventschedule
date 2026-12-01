@@ -6,6 +6,7 @@ use App\Models\EventComment;
 use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Queries\Events\GuestEventLookup;
+use App\Services\Events\EventUrls;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,7 +69,7 @@ class RecurringOccurrenceUrlTest extends TestCase
     {
         $this->get($this->guestEventUrl($role, $event, $date))
             ->assertStatus(302)
-            ->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+            ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
     }
 
     /**
@@ -86,9 +87,9 @@ class RecurringOccurrenceUrlTest extends TestCase
         $response = $this->get($anchorUrl)->assertStatus(302);
 
         $this->assertNotSame($anchorUrl, $response->headers->get('Location'), 'the first-date URL redirects to itself');
-        $response->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+        $response->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
 
-        $this->get($event->getUndatedGuestUrl($role->subdomain))->assertOk();
+        $this->get((new EventUrls($event))->getUndatedGuestUrl($role->subdomain))->assertOk();
     }
 
     /**
@@ -204,7 +205,7 @@ class RecurringOccurrenceUrlTest extends TestCase
 
         $this->get($sale->getEventUrl())
             ->assertStatus(302)
-            ->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+            ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
     }
 
     public function test_the_bounce_preserves_the_query_string(): void
@@ -214,7 +215,7 @@ class RecurringOccurrenceUrlTest extends TestCase
         // TicketCheckoutController's Stripe cancel URL appends ?tickets=true to a dated event URL. Losing
         // it would drop an abandoning buyer on the event with the tickets panel closed.
         $this->get($this->guestEventUrl($role, $event, '2099-12-25').'?tickets=true')
-            ->assertRedirect($event->getUndatedGuestUrl($role->subdomain).'?tickets=true');
+            ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'?tickets=true');
     }
 
     /** The loop production had, reached by cancelling a series' very first occurrence. */
@@ -251,7 +252,7 @@ class RecurringOccurrenceUrlTest extends TestCase
         foreach (['2026-13-45', '2026-02-30', '2026-00-10'] as $impossible) {
             $this->get($this->guestEventUrl($role, $event, $impossible).'?tickets=true')
                 ->assertStatus(302)
-                ->assertRedirect($event->getUndatedGuestUrl($role->subdomain).'?tickets=true');
+                ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'?tickets=true');
         }
     }
 
@@ -324,7 +325,7 @@ class RecurringOccurrenceUrlTest extends TestCase
 
         foreach (['2099-12-25', '2026-13-45', 'nonsense'] as $notAnOccurrence) {
             $this->post($checkUrl, ['event_id' => $eventId, 'password' => 'wrong', 'date' => $notAnOccurrence])
-                ->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+                ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
         }
 
         $this->post($checkUrl, ['event_id' => $eventId, 'password' => 'letmein', 'date' => $occurrence])
@@ -353,9 +354,9 @@ class RecurringOccurrenceUrlTest extends TestCase
                 'event_hash' => UrlUtils::encodeId($event->id),
             ]), ['comment' => 'Lovely class']);
 
-        $response->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+        $response->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
 
-        $this->get($event->getUndatedGuestUrl($role->subdomain))
+        $this->get((new EventUrls($event))->getUndatedGuestUrl($role->subdomain))
             ->assertOk()
             ->assertSee(__('messages.comment_submitted'));
     }
@@ -373,9 +374,9 @@ class RecurringOccurrenceUrlTest extends TestCase
         // Flashed by the request before this one, so this is already its last request.
         $this->withSession(['message' => 'Saved for later', '_flash' => ['old' => ['message'], 'new' => []]])
             ->get($this->guestEventUrl($role, $event, $first))
-            ->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+            ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
 
-        $this->get($event->getUndatedGuestUrl($role->subdomain))
+        $this->get((new EventUrls($event))->getUndatedGuestUrl($role->subdomain))
             ->assertOk()
             ->assertSee('Saved for later');
     }
@@ -437,7 +438,7 @@ class RecurringOccurrenceUrlTest extends TestCase
         // Excluded, and a Monday of a Sundays-only series.
         foreach ([$skipped, $this->nextSunday(2)->addDay()->format('Y-m-d')] as $date) {
             $this->post($url, ['comment' => 'Lovely class', 'event_date' => $date])
-                ->assertRedirect($event->getUndatedGuestUrl($role->subdomain));
+                ->assertRedirect((new EventUrls($event))->getUndatedGuestUrl($role->subdomain));
         }
     }
 
@@ -448,7 +449,7 @@ class RecurringOccurrenceUrlTest extends TestCase
 
         [$role, $event] = $this->sundayEvent(['fan_photos_enabled' => true]);
         $occurrence = $this->nextSunday(2)->format('Y-m-d');
-        $gallery = $event->getPhotoGalleryUrl($role->subdomain, $occurrence);
+        $gallery = (new EventUrls($event))->getPhotoGalleryUrl($role->subdomain, $occurrence);
 
         $this->actingAs($this->createOwner())
             ->post(route('event.submit_photo', ['subdomain' => $role->subdomain, 'event_hash' => UrlUtils::encodeId($event->id)]), [
@@ -492,7 +493,7 @@ class RecurringOccurrenceUrlTest extends TestCase
             $this->assertNotNull(session('pending_fan_content'), "fixture: the {$type} waits for an account");
 
             $expected = $type === 'gallery'
-                ? $event->getPhotoGalleryUrl($role->subdomain, $occurrence)
+                ? (new EventUrls($event))->getPhotoGalleryUrl($role->subdomain, $occurrence)
                 : $this->guestEventUrl($role, $event, $occurrence);
 
             $this->actingAs($poster)->get(route('home'))->assertRedirect($expected);
@@ -516,7 +517,7 @@ class RecurringOccurrenceUrlTest extends TestCase
         $noscript = $m[1];
 
         $this->assertStringContainsString('Sunday Yin Yoga', $noscript, 'fixture: the series is listed');
-        $this->assertStringContainsString('href="'.$event->getUndatedGuestUrl($role->subdomain).'"', $noscript);
+        $this->assertStringContainsString('href="'.(new EventUrls($event))->getUndatedGuestUrl($role->subdomain).'"', $noscript);
         $this->assertStringNotContainsString('href="'.$event->getGuestUrl($role->subdomain).'"', $noscript);
     }
 

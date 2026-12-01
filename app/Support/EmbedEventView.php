@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use App\Utils\CustomFieldUtils;
 use Illuminate\Http\Request;
 
@@ -131,7 +132,7 @@ class EmbedEventView
 
         // Undated is the series, not its first night: getGuestUrl() handed no date names the
         // series' first date, which need not be an occurrence at all.
-        $url = $date ? $event->getGuestUrl($subdomain, $date) : $event->getUndatedGuestUrl($subdomain);
+        $url = $date ? $event->getGuestUrl($subdomain, $date) : (new EventUrls($event))->getUndatedGuestUrl($subdomain);
 
         return self::withQuery($url, $params);
     }

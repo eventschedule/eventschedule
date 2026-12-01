@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Services\Schedules\Subdomains;
 use App\Utils\SlugPatternUtils;
 use App\Utils\UrlUtils;
@@ -25,7 +26,7 @@ use Tests\TestCase;
  * it, takes /{slug}/{id} for itself when the slug is that word: an event slugged "carpool" opened
  * its carpool board, one slugged "curate-event" a GET that curates it into the schedule in the
  * address, and a venue's event whose act is called "book" - the other schedule's subdomain is the
- * slug there - the booking form. Event::getGuestUrlData() writes such a slug as "{slug}-event",
+ * slug there - the booking form. EventUrls::getGuestUrlData() writes such a slug as "{slug}-event",
  * which the id makes harmless: every guest route resolves the event by its id.
  */
 class ShadowedEventSlugTest extends TestCase
@@ -126,8 +127,8 @@ class ShadowedEventSlugTest extends TestCase
             foreach ($this->idUrlShapes() as $shape) {
                 $this->assertSame(
                     $this->routeFor($hosted, sprintf($shape, 'an-ordinary-event')),
-                    $this->routeFor($hosted, sprintf($shape, Event::guestUrlSlug($word))),
-                    "{$mode}: ".sprintf($shape, Event::guestUrlSlug($word))
+                    $this->routeFor($hosted, sprintf($shape, EventUrls::guestUrlSlug($word))),
+                    "{$mode}: ".sprintf($shape, EventUrls::guestUrlSlug($word))
                 );
             }
         }
@@ -204,11 +205,11 @@ class ShadowedEventSlugTest extends TestCase
                     ->assertViewIs('event.show-guest')
                     ->assertSee('Night of '.$word);
 
-                $this->get($event->getPhotoGalleryUrl($venue->subdomain, $date))
+                $this->get((new EventUrls($event))->getPhotoGalleryUrl($venue->subdomain, $date))
                     ->assertOk()
                     ->assertViewIs('event.photo-gallery');
 
-                $ical = $this->get($event->getAppleCalendarUrl($date ?: null, $venue->subdomain))->assertOk();
+                $ical = $this->get((new EventUrls($event))->getAppleCalendarUrl($date ?: null, $venue->subdomain))->assertOk();
                 $this->assertStringStartsWith('text/calendar', (string) $ical->headers->get('Content-Type'), $word);
             }
         }
@@ -227,7 +228,7 @@ class ShadowedEventSlugTest extends TestCase
         $event->roles()->attach($act->id, ['is_accepted' => true]);
         $event = $event->fresh();
 
-        $this->assertSame('book-event', $event->getGuestUrlData($venue->subdomain)['slug']);
+        $this->assertSame('book-event', (new EventUrls($event))->getGuestUrlData($venue->subdomain)['slug']);
 
         $this->get($event->getGuestUrl($venue->subdomain))
             ->assertOk()

@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Events\EventUrls;
 use App\Services\Ticketing\EventSelling;
 
 /**
@@ -57,7 +58,7 @@ class EventChangeNotifier
             // In the language the attendee bought in, when one was recorded (Sale::guestLanguage()).
             $lang = $sale->linkLanguage($role, $event);
             $eventUrl = Sale::withLanguage((string) $event->getGuestUrl(false, $sale->event_date, true), $lang);
-            $icalUrl = Sale::withLanguage((string) $event->getAppleCalendarUrl($sale->event_date, false, true), $lang);
+            $icalUrl = Sale::withLanguage((string) (new EventUrls($event))->getAppleCalendarUrl($sale->event_date, false, true), $lang);
             $saleLocale = $sale->mailLocale($locale);
 
             SendQueuedEmail::dispatch(

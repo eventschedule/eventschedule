@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Events\EventUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -120,7 +121,7 @@ class GuestFanContentRenderTest extends TestCase
         $role = $this->createRole($owner);
         $event = $this->createEvent($role);
 
-        $html = $this->get($event->getPhotoGalleryUrl($role->subdomain))->assertOk()->getContent();
+        $html = $this->get((new EventUrls($event))->getPhotoGalleryUrl($role->subdomain))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="fan-content-turnstile"', $html, 'gallery must render the shared widget');
         $this->assertStringContainsString('id="gallery-upload" v-show="store.showUpload"', $html);

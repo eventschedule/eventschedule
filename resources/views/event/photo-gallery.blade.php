@@ -1,6 +1,6 @@
 @php
     // A recurring event's dated gallery names its night in the title, as the layout's description
-    // does: each is a page of its own (Event::getCanonicalPhotoGalleryUrl()). A gallery showing no
+    // does: each is a page of its own (EventUrls::getCanonicalPhotoGalleryUrl()). A gallery showing no
     // approved photo is noindex - pending ones are the poster's alone - and its og:image is the
     // first photo it does show, never another night's.
     $galleryDate = \App\Utils\GuestSeo::galleryDate($event, $occurrenceDate);

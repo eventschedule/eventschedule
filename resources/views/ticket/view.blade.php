@@ -282,13 +282,13 @@
                 </label>
               @endif
               <div class="gk-tk-menu gk-tk-noprint" id="ticket-calendar" hidden>
-                <a href="{{ $event->getGoogleCalendarUrl($eventDate) }}" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+                <a href="{{ (new \App\Services\Events\EventUrls($event))->getGoogleCalendarUrl($eventDate) }}" target="_blank" rel="noopener noreferrer">Google Calendar</a>
                 {{-- The calendar file is the event page's, and a locked event gives it only to a
                      session that has entered the password: opened from the email, this was a 404. --}}
                 @if (! $event->isPasswordProtected() || session()->has('event_password_'.$event->id))
-                  <a href="{{ $event->getAppleCalendarUrl($eventDate, $sale->subdomain) }}"{!! $outOfFrame !!}>Apple Calendar</a>
+                  <a href="{{ (new \App\Services\Events\EventUrls($event))->getAppleCalendarUrl($eventDate, $sale->subdomain) }}"{!! $outOfFrame !!}>Apple Calendar</a>
                 @endif
-                <a href="{{ $event->getMicrosoftCalendarUrl($eventDate) }}" target="_blank" rel="noopener noreferrer">{{ __('messages.microsoft_calendar') }}</a>
+                <a href="{{ (new \App\Services\Events\EventUrls($event))->getMicrosoftCalendarUrl($eventDate) }}" target="_blank" rel="noopener noreferrer">{{ __('messages.microsoft_calendar') }}</a>
               </div>
             @endif
 

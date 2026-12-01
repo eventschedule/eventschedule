@@ -108,7 +108,7 @@ class GuestSeo
      * ("{event} - Photo gallery - {date}"), in the page's language, or null.
      *
      * Each occurrence's gallery is a page of its own, the canonical of that night's photos
-     * (Event::getCanonicalPhotoGalleryUrl()), and without the date every one of them had the same
+     * (EventUrls::getCanonicalPhotoGalleryUrl()), and without the date every one of them had the same
      * title and description. Null for the undated series gallery, which is about every date, and
      * for a one-off event, whose one gallery is the canonical whatever date its URL carries.
      */

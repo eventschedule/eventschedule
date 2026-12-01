@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
 use App\Services\DemoService;
+use App\Services\Events\EventUrls;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -570,7 +571,7 @@ class SitemapController extends Controller
     /**
      * The URL an event is listed at, or null when it must not be listed.
      *
-     * The URL is the canonical the page prints (Event::canonicalTarget()), so the sitemap never
+     * The URL is the canonical the page prints (EventUrls::canonicalTarget()), so the sitemap never
      * submits a URL that names another as the page to index. It is listed only when the schedule it
      * is canonical on answers "index, follow" (Role::isIndexableHost(), the page's own robots rule)
      * and passes $homeAllowed: eventQuery() only proves that SOME indexable schedule accepted the
@@ -582,7 +583,7 @@ class SitemapController extends Controller
      */
     private function eventLoc(Event $event, callable $homeAllowed): ?string
     {
-        [$url, $home] = $event->canonicalTarget();
+        [$url, $home] = (new EventUrls($event))->canonicalTarget();
 
         if (! $url || ! $home || ! $home->isIndexableHost($this->demoOwnerId()) || ! $homeAllowed($home)) {
             return null;

@@ -231,7 +231,7 @@ class RobotsTxtTest extends TestCase
 
     /**
      * One event slugged with each word in EVENT_SLUGS, as its page's path on selfhost: the slug an
-     * event made before such words gained "-event" (Event::storableSlug()) keeps, and the one
+     * event made before such words gained "-event" (EventUrls::storableSlug()) keeps, and the one
      * every event slugged "ticket" or "sub" still gets.
      *
      * @return array<string, string> slug => /{subdomain}/{slug}/{id}

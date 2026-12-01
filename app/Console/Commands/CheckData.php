@@ -5,9 +5,10 @@ namespace App\Console\Commands;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
-use App\Models\Sale;
 use App\Models\Ticket;
+use App\Services\Events\EventUrls;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -114,7 +115,7 @@ class CheckData extends Command
                 }
 
                 if ((! $check || $check === 'event-subdomains')) {
-                    $data = $event->getGuestUrlData();
+                    $data = (new EventUrls($event))->getGuestUrlData();
 
                     if (! $data['subdomain']) {
                         $error = 'No subdomain for event '.$event->id.': '.$event->name.' ('.$event->user->id.': '.$event->user->name.') - ';
@@ -287,7 +288,7 @@ class CheckData extends Command
 
                 try {
                     Crypt::decryptString($user->$field);
-                } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+                } catch (DecryptException $e) {
                     $errors[] = "Invalid encrypted {$field} for user {$user->id}: {$user->name} ({$user->email})";
                 }
             }
@@ -306,7 +307,7 @@ class CheckData extends Command
 
                 try {
                     Crypt::decryptString($role->$field);
-                } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+                } catch (DecryptException $e) {
                     $owner = DB::table('role_user')
                         ->join('users', 'users.id', '=', 'role_user.user_id')
                         ->where('role_user.role_id', $role->id)

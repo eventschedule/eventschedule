@@ -31,11 +31,11 @@ final class EventShareLink
 
         // The slug the schedule's own short link carries; on a venue with a claimed act that is
         // the act's subdomain, which names a pair of schedules and not this event.
-        if (($event->getGuestUrlData($role->subdomain, false, false)['slug'] ?? null) !== $slug) {
+        if (((new EventUrls($event))->getGuestUrlData($role->subdomain, false, false)['slug'] ?? null) !== $slug) {
             return null;
         }
 
-        if (Event::storableSlug($slug) !== $slug || Event::guestUrlSlug($slug) !== $slug || UrlUtils::decodeId($slug) !== null) {
+        if (EventUrls::storableSlug($slug) !== $slug || EventUrls::guestUrlSlug($slug) !== $slug || UrlUtils::decodeId($slug) !== null) {
             return null;
         }
 

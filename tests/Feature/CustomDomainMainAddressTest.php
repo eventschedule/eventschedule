@@ -6,6 +6,8 @@ use App\Models\CustomDomainSetting;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\ForcesEnvironment;
@@ -80,8 +82,8 @@ class CustomDomainMainAddressTest extends TestCase
         $this->app['db']->connection()->beginTransaction();
 
         try {
-            $this->assertNotNull(app('router')->getRoutes()->match(\Illuminate\Http\Request::create('https://x.'._base_domain().'/'))->getDomain(), 'fixture: the hosted subdomain routes answer');
-            \App\Models\CustomDomainSetting::flush();
+            $this->assertNotNull(app('router')->getRoutes()->match(Request::create('https://x.'._base_domain().'/'))->getDomain(), 'fixture: the hosted subdomain routes answer');
+            CustomDomainSetting::flush();
             $this->fixture();
             $body();
         } finally {
@@ -188,7 +190,7 @@ class CustomDomainMainAddressTest extends TestCase
 
     /**
      * The global sitemap lists the schedule and its events once the subdomain is main.
-     * Mutation: keep servesOnCustomDomain() in Event::canonicalTarget().
+     * Mutation: keep servesOnCustomDomain() in EventUrls::canonicalTarget().
      */
     public function test_the_global_sitemap_lists_it_at_subdomain_urls(): void
     {
@@ -198,7 +200,7 @@ class CustomDomainMainAddressTest extends TestCase
         $this->assertStringNotContainsString($event->slug, $before);
 
         $this->subdomainFirst();
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
 
         $events = $this->get('/sitemap-events-1.xml')->assertOk()->streamedContent();
         $this->assertStringContainsString($event->slug, $events);
@@ -275,14 +277,14 @@ class CustomDomainMainAddressTest extends TestCase
     {
         $this->role->forceFill(['plan_type' => 'enterprise'])->save();
         $key = 'custom_domain:'.self::HOST;
-        $prime = fn () => \Illuminate\Support\Facades\Cache::put($key, Role::where('custom_domain_host', self::HOST)->first(['id', 'subdomain', 'custom_domain_host']), 600);
+        $prime = fn () => Cache::put($key, Role::where('custom_domain_host', self::HOST)->first(['id', 'subdomain', 'custom_domain_host']), 600);
 
         $prime();
         $this->save([])->assertSessionHasNoErrors()->assertRedirect();
-        $this->assertTrue(\Illuminate\Support\Facades\Cache::has($key), 'a save that renames nothing keeps the row');
+        $this->assertTrue(Cache::has($key), 'a save that renames nothing keeps the row');
 
         $this->save(['new_subdomain' => 'main-address-renamed'])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('main-address-renamed', $this->role->fresh()->subdomain, 'fixture: the save renamed the schedule');
-        $this->assertFalse(\Illuminate\Support\Facades\Cache::has($key), 'the rename forgot the row holding the old subdomain');
+        $this->assertFalse(Cache::has($key), 'the rename forgot the row holding the old subdomain');
     }
 }

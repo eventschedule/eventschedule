@@ -204,7 +204,7 @@ class IcsUtils
     /**
      * "Add to Google Calendar" link for a booking.
      *
-     * Event::getGoogleCalendarUrl() is not usable here: it builds its title from getTitle(), which
+     * EventUrls::getGoogleCalendarUrl() is not usable here: it builds its title from getTitle(), which
      * appends the venue and the date, and takes its location from the venue - always empty for a
      * booking. Building it next to buildInvite() keeps the link and the mailed .ics in step.
      */

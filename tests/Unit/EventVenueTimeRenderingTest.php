@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Services\Ticketing\EventSelling;
 use App\View\Events\EventSchema;
 use Carbon\Carbon;
@@ -149,10 +150,10 @@ class EventVenueTimeRenderingTest extends TestCase
 
         $this->assertTrue($event->occurrenceStartUtc('2026-07-17')->eq($expected));
 
-        preg_match('/dates=([^&\/]+)/', $event->getGoogleCalendarUrl('2026-07-17'), $google);
+        preg_match('/dates=([^&\/]+)/', (new EventUrls($event))->getGoogleCalendarUrl('2026-07-17'), $google);
         $this->assertSame($expected->format('Ymd\THis\Z'), $google[1]);
 
-        preg_match('/startdt=([^&]+)/', $event->getMicrosoftCalendarUrl('2026-07-17'), $outlook);
+        preg_match('/startdt=([^&]+)/', (new EventUrls($event))->getMicrosoftCalendarUrl('2026-07-17'), $outlook);
         $this->assertSame($expected->format('Y-m-d\TH:i:s\Z'), urldecode($outlook[1]));
     }
 

@@ -5,6 +5,7 @@ namespace App\Actions\Schedules\Guest;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\GuestEventLookup;
+use App\Services\Events\EventUrls;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -242,9 +243,9 @@ final class ResolveGuestPage
                     // flash - a stored link followed after its date was excluded, say - and without
                     // it the flash would expire here, one request before the page that shows it.
                     // The fan-content confirmations used to come this way, landing on the
-                    // first-date URL; Event::fanContentReturnUrl() now names a real occurrence or
+                    // first-date URL; EventUrls::fanContentReturnUrl() now names a real occurrence or
                     // none.
-                    $target = $event->getUndatedGuestUrl($subdomain);
+                    $target = (new EventUrls($event))->getUndatedGuestUrl($subdomain);
 
                     if ($query = $asked->queryString) {
                         $target .= (str_contains($target, '?') ? '&' : '?').$query;

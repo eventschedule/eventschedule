@@ -61,7 +61,7 @@
         // data names exactly the URL the canonical tag does.
         $guestLangSuffix = $role->langQuerySuffix($guestShownLang);
 
-        // The event's canonical: its undated URL on its home schedule (Event::canonicalTarget()).
+        // The event's canonical: its undated URL on its home schedule (EventUrls::canonicalTarget()).
         // For a recurring event that is the SERIES URL, the same on the undated page and on every
         // dated occurrence. The canonical tag, the hreflang alternates, the JSON-LD url and
         // offers, the breadcrumb and the password page's og:url all name it. $date stays what the
@@ -73,15 +73,15 @@
         // the share target, and Google ignores it for canonicalization. See
         // AppGuestLayout::$occurrenceDate, which is null on the undated page.
         $eventShareUrl = ($occurrenceDate && $event && $event->exists)
-            ? ($event->canonicalTarget($occurrenceDate)[0] ?? $eventCanonicalUrl)
+            ? ((new \App\Services\Events\EventUrls($event))->canonicalTarget($occurrenceDate)[0] ?? $eventCanonicalUrl)
             : $eventCanonicalUrl;
 
         // The photo gallery's own canonical, shared by the canonical tag, og:url and the hreflang
         // alternates, which used to point the gallery's language variants at the EVENT page.
         // Unlike the event page, a dated gallery is its own: it shows that night's photos
-        // (Event::getCanonicalPhotoGalleryUrl()). The undated one is the series gallery.
+        // (EventUrls::getCanonicalPhotoGalleryUrl()). The undated one is the series gallery.
         $galleryCanonicalUrl = ($galleryMode && $event && $event->exists)
-            ? $event->getCanonicalPhotoGalleryUrl($occurrenceDate)
+            ? (new \App\Services\Events\EventUrls($event))->getCanonicalPhotoGalleryUrl($occurrenceDate)
             : null;
 
         // The page's description, built ONCE for the description, og: and twitter: tags, which
@@ -272,7 +272,7 @@
                     $galleryOgImage = $galleryImage ?: $event->getImageUrl();
                     // $occurrenceDate, not $date: the undated gallery fills $date in with the next
                     // occurrence, and the series gallery names no date (GuestSeo::eventWhen()).
-                    $galleryDescription = $event->getMetaDescription($occurrenceDate, $guestLang, $role);
+                    $galleryDescription = (new \App\Services\Events\EventUrls($event))->getMetaDescription($occurrenceDate, $guestLang, $role);
                 @endphp
                 <link rel="canonical" href="{{ $galleryCanonicalUrl }}{{ $guestLangSuffix }}">
                 <meta name="description" content="{{ $galleryTitle }}">

@@ -30,7 +30,7 @@
     $calendarLinks = [];
     if ($calendar && $start) {
         // The entry's notes link back to the event page rather than carry the description, which
-        // has no length cap and would ride in both URLs (see Event::getGoogleCalendarUrl()). A
+        // has no length cap and would ride in both URLs (see EventUrls::getGoogleCalendarUrl()). A
         // link that cannot be built drops out and is reported: it must never stop the mail.
         $guestUrl = null;
         $appleUrl = $ics;
@@ -38,7 +38,7 @@
             try {
                 $subdomain = $role?->subdomain ?? false;
                 $guestUrl = $event->getGuestUrl($subdomain, $date, true) ?: null;
-                $appleUrl = $event->getAppleCalendarUrl($date, $subdomain, true) ?: null;
+                $appleUrl = (new \App\Services\Events\EventUrls($event))->getAppleCalendarUrl($date, $subdomain, true) ?: null;
                 $guestUrl = $guestUrl ? \App\Models\Sale::withLanguage($guestUrl, $lang) : null;
                 $appleUrl = $appleUrl ? \App\Models\Sale::withLanguage($appleUrl, $lang) : null;
             } catch (\Illuminate\Routing\Exceptions\UrlGenerationException $e) {
@@ -46,11 +46,11 @@
             }
         }
         $notes = $details ?? $guestUrl ?? '';
-        $calendarLinks['Google'] = $event->getGoogleCalendarUrl($date, $notes);
+        $calendarLinks['Google'] = (new \App\Services\Events\EventUrls($event))->getGoogleCalendarUrl($date, $notes);
         if ($appleUrl) {
             $calendarLinks['Apple'] = $appleUrl;
         }
-        $calendarLinks['Outlook'] = $event->getMicrosoftCalendarUrl($date, $notes);
+        $calendarLinks['Outlook'] = (new \App\Services\Events\EventUrls($event))->getMicrosoftCalendarUrl($date, $notes);
     }
 
     $link = 'color: '.$theme->accentInk.'; text-decoration: underline;';

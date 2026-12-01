@@ -837,7 +837,7 @@ class AppController extends Controller
      * serves them under /{subdomain}/, which robots() writes as a /* wildcard.
      *
      * The return prefix each time, never /checkout/ or /payment/ alone. Those words are an event's
-     * slug too: one slugged before such words gained "-event" (Event::storableSlug()) keeps it,
+     * slug too: one slugged before such words gained "-event" (EventUrls::storableSlug()) keeps it,
      * and its page is /checkout/{id} on its schedule's host, or /{subdomain}/checkout/{id} on
      * selfhost.
      */

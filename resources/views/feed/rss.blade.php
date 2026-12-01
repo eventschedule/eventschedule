@@ -26,7 +26,7 @@
             $description = $event->short_description ?: (strip_tags($event->description_html ?: '') ? \Illuminate\Support\Str::limit(strip_tags($event->description_html), 300) : '');
         @endphp
         <item>
-            <title>{{ htmlspecialchars($event->getTitle(), ENT_XML1, 'UTF-8') }}</title>
+            <title>{{ htmlspecialchars((new \App\Services\Events\EventUrls($event))->getTitle(), ENT_XML1, 'UTF-8') }}</title>
             <link>{{ $guestUrl }}</link>
             <guid isPermaLink="true">{{ $guestUrl }}{{ $date ? '?d=' . $date : '' }}</guid>
             @if($description)

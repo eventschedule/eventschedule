@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Utils\GuestSeo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -39,9 +40,9 @@ class EventUrlsCharacterizationTest extends TestCase
         $this->assertSame('', $event->getCanonicalUrl());
         Log::shouldHaveReceived('error')->with('No subdomain found for event '.$event->id)->twice();
 
-        $this->assertNull($event->getCanonicalUrlOrNull());
-        $this->assertSame('', $event->getPhotoGalleryUrl());
-        $this->assertSame('', $event->getAppleCalendarUrl());
+        $this->assertNull((new EventUrls($event))->getCanonicalUrlOrNull());
+        $this->assertSame('', (new EventUrls($event))->getPhotoGalleryUrl());
+        $this->assertSame('', (new EventUrls($event))->getAppleCalendarUrl());
     }
 
     public function test_an_event_whose_own_schedule_serves_no_page_lives_on_one_that_does(): void
@@ -52,10 +53,10 @@ class EventUrlsCharacterizationTest extends TestCase
         $event = $this->createEvent($placeholder, ['creator_role_id' => $placeholder->id, 'user_id' => $owner->id]);
         $event->roles()->attach($curator->id, ['is_accepted' => true]);
 
-        $data = $event->fresh()->getGuestUrlData();
+        $data = (new EventUrls($event->fresh()))->getGuestUrlData();
         $this->assertSame($curator->subdomain, $data['subdomain']);
         $this->assertSame($event->slug, $data['slug']);
-        $this->assertTrue($event->fresh()->canonicalTarget()[1]?->is($curator));
+        $this->assertTrue((new EventUrls($event->fresh()))->canonicalTarget()[1]?->is($curator));
     }
 
     public function test_an_unclaimed_venue_or_act_does_not_name_the_url(): void
@@ -66,7 +67,7 @@ class EventUrlsCharacterizationTest extends TestCase
         $event = $this->createEvent($talent, ['creator_role_id' => $talent->id]);
         $event->roles()->attach($venue->id, ['is_accepted' => true]);
 
-        $data = $event->fresh()->getGuestUrlData();
+        $data = (new EventUrls($event->fresh()))->getGuestUrlData();
         $this->assertSame($talent->subdomain, $data['subdomain']);
         $this->assertSame($event->slug, $data['slug'], 'an unclaimed venue is not the slug of an act\'s page');
 
@@ -75,7 +76,7 @@ class EventUrlsCharacterizationTest extends TestCase
         $other = $this->createEvent($claimedVenue, ['creator_role_id' => $claimedVenue->id]);
         $other->roles()->attach($act->id, ['is_accepted' => true]);
 
-        $data = $other->fresh()->getGuestUrlData();
+        $data = (new EventUrls($other->fresh()))->getGuestUrlData();
         $this->assertSame($claimedVenue->subdomain, $data['subdomain']);
         $this->assertSame($other->slug, $data['slug'], 'an unclaimed act is not the slug of a venue\'s page');
     }
@@ -92,7 +93,7 @@ class EventUrlsCharacterizationTest extends TestCase
 
         $fresh = $event->fresh();
         $fresh->setRelation('roles', $fresh->roles->sortByDesc('id')->values());
-        $this->assertSame($first->subdomain, $fresh->getGuestUrlData()['subdomain'], 'lowest id, whatever order the roles came in');
+        $this->assertSame($first->subdomain, (new EventUrls($fresh))->getGuestUrlData()['subdomain'], 'lowest id, whatever order the roles came in');
 
         $placeholderAct = $this->unclaimed($owner, 'talent');
         $act = $this->createRole($owner, 'talent');
@@ -101,7 +102,7 @@ class EventUrlsCharacterizationTest extends TestCase
 
         $fresh = $event->fresh();
         $fresh->setRelation('roles', $fresh->roles->sortBy(fn ($role) => $role->id === $placeholderAct->id ? 0 : $role->id)->values());
-        $this->assertSame($act->subdomain, $fresh->getGuestUrlData()['subdomain'], 'an act before any curator');
+        $this->assertSame($act->subdomain, (new EventUrls($fresh))->getGuestUrlData()['subdomain'], 'an act before any curator');
     }
 
     public function test_a_creator_the_event_is_not_on_gives_way_to_a_claimed_schedule_it_is_on(): void
@@ -111,7 +112,7 @@ class EventUrlsCharacterizationTest extends TestCase
         $curator = $this->createCurator($owner);
         $event = $this->createEvent($curator, ['creator_role_id' => $elsewhere->id, 'is_accepted' => false]);
 
-        $this->assertSame($curator->subdomain, $event->fresh()->getGuestUrlData()['subdomain']);
+        $this->assertSame($curator->subdomain, (new EventUrls($event->fresh()))->getGuestUrlData()['subdomain']);
     }
 
     public function test_the_meta_description_is_in_the_viewing_schedules_language(): void
@@ -126,7 +127,7 @@ class EventUrlsCharacterizationTest extends TestCase
 
         $spanish = GuestSeo::eventDescription($event, null, $curator->displayLanguageCode(), $curator);
         $this->assertNotSame(GuestSeo::eventDescription($event, null, 'en', $curator), $spanish, 'fixture: the two languages differ');
-        $this->assertSame($spanish, $event->getMetaDescription(null, null, $curator));
+        $this->assertSame($spanish, (new EventUrls($event))->getMetaDescription(null, null, $curator));
     }
 
     public function test_without_a_viewing_schedule_the_meta_description_follows_the_translation_switch(): void
@@ -137,12 +138,12 @@ class EventUrlsCharacterizationTest extends TestCase
         Event::whereKey($event->id)->update(['description_en' => 'Jazz en vivo toda la noche.', 'description_html_en' => '<p>Jazz en vivo toda la noche.</p>']);
         $event = $event->fresh();
 
-        $this->assertSame(GuestSeo::eventDescription($event, null, $event->getLanguageCode(), null), $event->getMetaDescription());
+        $this->assertSame(GuestSeo::eventDescription($event, null, $event->getLanguageCode(), null), (new EventUrls($event))->getMetaDescription());
 
         session(['translate' => true]);
         $translated = GuestSeo::eventDescription($event, null, $event->getTranslationLanguageCode(), null);
         $this->assertNotSame(GuestSeo::eventDescription($event, null, 'en', null), $translated, 'fixture: the two languages differ');
-        $this->assertSame($translated, $event->getMetaDescription());
+        $this->assertSame($translated, (new EventUrls($event))->getMetaDescription());
     }
 
     public function test_the_add_to_calendar_links_span_the_event_at_its_venue(): void
@@ -158,12 +159,12 @@ class EventUrlsCharacterizationTest extends TestCase
         ])->fresh();
         $address = urlencode($venue->fresh()->bestAddress());
 
-        $google = $event->getGoogleCalendarUrl();
+        $google = (new EventUrls($event))->getGoogleCalendarUrl();
         $this->assertStringContainsString('&dates=20261212T200000Z/20261212T230000Z', $google);
         $this->assertStringContainsString('&location='.$address, $google);
         $this->assertStringContainsString('&details='.urlencode('Doors at eight.'), $google);
 
-        $outlook = $event->getMicrosoftCalendarUrl();
+        $outlook = (new EventUrls($event))->getMicrosoftCalendarUrl();
         $this->assertStringContainsString('&startdt=2026-12-12T20:00:00Z&enddt=2026-12-12T23:00:00Z', $outlook);
         $this->assertStringContainsString('&body='.urlencode('Doors at eight.'), $outlook);
         $this->assertStringContainsString('&location='.$address, $outlook);
@@ -173,11 +174,11 @@ class EventUrlsCharacterizationTest extends TestCase
         $act = $this->createRole($owner, 'talent', ['description' => 'A trio from Lisbon.']);
         $event->roles()->attach($act->id, ['is_accepted' => true]);
         Event::whereKey($event->id)->update(['description' => null, 'description_html' => null]);
-        $this->assertStringContainsString('&details='.urlencode(strip_tags($act->fresh()->description_html)), $event->fresh()->getGoogleCalendarUrl());
+        $this->assertStringContainsString('&details='.urlencode(strip_tags($act->fresh()->description_html)), (new EventUrls($event->fresh()))->getGoogleCalendarUrl());
 
         // A length-less event is given two hours.
         Event::whereKey($event->id)->update(['duration' => 0]);
-        $this->assertStringContainsString('&dates=20261212T200000Z/20261212T220000Z', $event->fresh()->getGoogleCalendarUrl());
+        $this->assertStringContainsString('&dates=20261212T200000Z/20261212T220000Z', (new EventUrls($event->fresh()))->getGoogleCalendarUrl());
     }
 
     public function test_an_event_named_by_no_schedule_is_canonical_on_its_homes_custom_domain(): void
@@ -195,7 +196,7 @@ class EventUrlsCharacterizationTest extends TestCase
         $event = $this->createEvent($act, ['user_id' => $owner->id]);
         $event->roles()->attach($curator->id, ['is_accepted' => true]);
 
-        [$url, $home] = $event->fresh()->canonicalTarget();
+        [$url, $home] = (new EventUrls($event->fresh()))->canonicalTarget();
         $this->assertTrue($home?->is($curator));
         $this->assertStringStartsWith('https://home-direct.test/', $url);
     }
@@ -211,7 +212,7 @@ class EventUrlsCharacterizationTest extends TestCase
         // Created by the curator and still waiting on it: nothing serves the event yet.
         $event = $this->createEvent($curator, ['creator_role_id' => $curator->id, 'is_accepted' => false]);
 
-        [$url, $home] = $event->fresh()->canonicalTarget();
+        [$url, $home] = (new EventUrls($event->fresh()))->canonicalTarget();
         $this->assertNull($home);
         $this->assertStringStartsWith('https://waiting-direct.test/', $url);
     }

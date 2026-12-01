@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventUrls;
 use App\Services\NewsletterService;
 use App\Utils\GuestTheme;
 use App\Utils\MoneyUtils;
@@ -414,7 +415,7 @@ class MonthGridTest extends TestCase
 
         $google = $this->get($ical.'?to=google')->assertRedirect();
         $to = $google->headers->get('Location');
-        $this->assertStringStartsWith('https://calendar.google.com/calendar/r/eventedit?text='.urlencode($event->getTitle()).'&dates=', $to);
+        $this->assertStringStartsWith('https://calendar.google.com/calendar/r/eventedit?text='.urlencode((new EventUrls($event))->getTitle()).'&dates=', $to);
         $this->assertStringNotContainsString('long+evening', $to, 'the description is not in the address');
         $this->assertStringContainsString(urlencode($event->getGuestUrl($this->role->subdomain)), $to, 'the event page is, as in the mails');
         $this->assertLessThan(1200, strlen($to));
@@ -422,7 +423,7 @@ class MonthGridTest extends TestCase
         $this->assertStringContainsString('noindex', $google->headers->get('X-Robots-Tag'));
 
         $outlook = $this->get($ical.'?to=outlook')->assertRedirect()->headers->get('Location');
-        $this->assertStringStartsWith('https://outlook.live.com/calendar/0/deeplink/compose?subject='.urlencode($event->getTitle()), $outlook);
+        $this->assertStringStartsWith('https://outlook.live.com/calendar/0/deeplink/compose?subject='.urlencode((new EventUrls($event))->getTitle()), $outlook);
 
         // A series: the night in the address is the night of the entry, at the venue's hour.
         $first = Carbon::now('America/New_York')->subWeeks(3)->setTime(19, 30, 0);
@@ -446,7 +447,7 @@ class MonthGridTest extends TestCase
         $this->assertStringContainsString('&dates='.$stamp($first).'/', $entry);
         $this->get($this->guestEventUrl($this->role, $series, '2026-13-45').'/ical')->assertOk();
         // And with no night, the page the entry names is the series' own, with no date in it.
-        $this->assertStringContainsString(urlencode($series->getUndatedGuestUrl($this->role->subdomain, true)), $entry);
+        $this->assertStringContainsString(urlencode((new EventUrls($series))->getUndatedGuestUrl($this->role->subdomain, true)), $entry);
         $this->assertStringNotContainsString(urlencode('/'.$first->format('Y-m-d')), $entry);
 
         // A cancelled event is left to the file, which can say it is cancelled.

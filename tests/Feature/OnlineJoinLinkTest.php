@@ -7,6 +7,7 @@ use App\Mail\AppointmentReminder;
 use App\Mail\AppointmentRescheduled;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -160,7 +161,7 @@ class OnlineJoinLinkTest extends TestCase
         $free = $this->onlineEvent(self::FREE_TEXT);
         $this->onlineEvent('https://zoom.us/j/5550001234?pwd=TopSecretJoinCode', ['name' => 'Webinar']);
 
-        $this->assertSame('Jazz Night', $free->getTitle());
+        $this->assertSame('Jazz Night', (new EventUrls($free))->getTitle());
 
         $ical = $this->get(route('feed.ical', ['subdomain' => $this->talent->subdomain]))->assertOk()->getContent();
         $this->assertStringContainsString("SUMMARY:Jazz Night\r\n", $ical);
@@ -173,10 +174,10 @@ class OnlineJoinLinkTest extends TestCase
         $this->assertStringContainsString('<title>Webinar at zoom.us</title>', $rss);
         $this->assertNoFreeText($rss, 'the RSS feed');
 
-        $single = $this->get($free->getAppleCalendarUrl())->assertOk()->getContent();
+        $single = $this->get((new EventUrls($free))->getAppleCalendarUrl())->assertOk()->getContent();
         $this->assertStringContainsString("SUMMARY:Jazz Night\r\n", $single);
         $this->assertNoFreeText($single, 'the single .ics');
-        $this->assertNoFreeText(urldecode($free->getGoogleCalendarUrl()), 'the Google Calendar link');
+        $this->assertNoFreeText(urldecode((new EventUrls($free))->getGoogleCalendarUrl()), 'the Google Calendar link');
     }
 
     /**

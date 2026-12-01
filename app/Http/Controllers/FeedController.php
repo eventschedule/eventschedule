@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use App\Utils\IcsUtils;
 use Carbon\Carbon;
 
@@ -160,7 +161,7 @@ class FeedController extends Controller
             ? "event-{$event->id}-{$date}@{$domain}"
             : "event-{$event->id}@{$domain}";
 
-        $title = $event->getTitle();
+        $title = (new EventUrls($event))->getTitle();
         $description = $event->description_html ? strip_tags($event->description_html) : '';
         $location = $event->venue ? $event->venue->bestAddress() : '';
         $duration = $event->duration > 0 ? $event->duration : 2;

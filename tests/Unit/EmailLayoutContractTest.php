@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -119,8 +120,8 @@ class EmailLayoutContractTest extends TestCase
         $this->assertLessThan(20 * 1024, strlen($html));
 
         // The helpers themselves still describe the event when no override is given.
-        $this->assertStringContainsString('a+long+description', $event->getGoogleCalendarUrl());
-        $this->assertStringContainsString('details=https%3A%2F%2Fx.test', $event->getGoogleCalendarUrl(null, 'https://x.test'));
+        $this->assertStringContainsString('a+long+description', (new EventUrls($event))->getGoogleCalendarUrl());
+        $this->assertStringContainsString('details=https%3A%2F%2Fx.test', (new EventUrls($event))->getGoogleCalendarUrl(null, 'https://x.test'));
     }
 
     public function test_no_email_component_is_handed_an_echoed_attribute(): void

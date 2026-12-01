@@ -8,7 +8,10 @@ use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
+use App\Services\EventTranslationEdits;
 use App\Utils\MoneyUtils;
+use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -96,7 +99,7 @@ class EventUpdateRequest extends FormRequest
         ], $this->couponDiscountRules($this->input('coupon_discount_type'), $this->storedCouponDiscountType()),
             $this->venueFieldRules(), $this->eventCustomFieldRules(),
             // A correction to the automatic translation (the Translation row under About).
-            \App\Services\EventTranslationEdits::rules());
+            EventTranslationEdits::rules());
     }
 
     /**
@@ -126,7 +129,7 @@ class EventUpdateRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            $typed = \App\Utils\SlugUtils::slugOrRomanize((string) $this->input('slug'));
+            $typed = SlugUtils::slugOrRomanize((string) $this->input('slug'));
 
             if (! $this->filled('slug') || $typed === '') {
                 return;
@@ -140,7 +143,7 @@ class EventUpdateRequest extends FormRequest
             }
 
             // The slug as SaveEvent will store it, which is what could clash.
-            $typed = Event::storableSlug($typed);
+            $typed = EventUrls::storableSlug($typed);
 
             if ($typed === $event->slug) {
                 return;

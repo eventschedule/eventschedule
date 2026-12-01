@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventUrls;
 use App\Utils\UrlUtils;
 use App\View\Events\EventSchema;
 use Carbon\Carbon;
@@ -255,13 +256,13 @@ class RecurringSeriesCanonicalTest extends TestCase
 
             // Now the venue's, with the slug the venue's own calendar links to.
             $venueUrl = $this->eventPath($venue, $talent->subdomain, $event);
-            [$url, $home] = $event->canonicalTarget();
+            [$url, $home] = (new EventUrls($event))->canonicalTarget();
             $this->assertSame($venueUrl, $url, $label);
             $this->assertSame($venue->id, $home?->id, $label);
 
             // A link that names no schedule used to be the performer's as well; it now goes where
             // the canonical does (EventLinkServingScheduleTest).
-            $this->assertSame($venueUrl, $event->getUndatedGuestUrl(), "$label: the plain link");
+            $this->assertSame($venueUrl, (new EventUrls($event))->getUndatedGuestUrl(), "$label: the plain link");
 
             $html = $this->get($venueUrl)->assertOk()->getContent();
             $this->assertSame($venueUrl, $this->canonical($html), "$label: the canonical is itself a 200");
@@ -327,7 +328,7 @@ class RecurringSeriesCanonicalTest extends TestCase
         DB::table('event_role')->where('event_id', $event->id)->update(['is_accepted' => null]);
         $event = $event->fresh();
 
-        [$url, $home] = $event->canonicalTarget();
+        [$url, $home] = (new EventUrls($event))->canonicalTarget();
 
         $this->assertSame($this->guestEventUrl($role, $event), $url);
         $this->assertNull($home);
