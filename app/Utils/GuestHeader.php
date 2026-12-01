@@ -2,8 +2,10 @@
 
 namespace App\Utils;
 
+use App\Models\Group;
 use App\Models\Role;
 use App\Models\User;
+use App\Queries\Events\UpcomingEvents;
 use App\Services\Schedules\ScheduleSelling;
 
 /**
@@ -18,6 +20,18 @@ final class GuestHeader
 {
     /** UpcomingEvents::upcomingForGuest() is asked for this many, so a full list means "at least". */
     public const UPCOMING_CAP = 50;
+
+    /**
+     * How many upcoming events the header counts: the page's list where it is not full, and the
+     * real number where it is (UpcomingEvents::countForGuest(), one query a busy schedule pays).
+     * It said "50+" until a customer asked for the number, 2026-12.
+     */
+    public static function upcomingCount(Role $role, ?Group $group, iterable $upcoming): int
+    {
+        $listed = is_countable($upcoming) ? count($upcoming) : iterator_count($upcoming);
+
+        return $listed < self::UPCOMING_CAP ? $listed : app(UpcomingEvents::class)->countForGuest($role, $group);
+    }
 
     /**
      * Which buttons the header offers this visitor, and which one leads.
@@ -69,9 +83,9 @@ final class GuestHeader
     /**
      * "12 upcoming events", or null where there are none to count.
      *
-     * The count is of the events the page already has, so a list at its cap reads "50+". Where
-     * the owner renamed "Events" (classes, shows, screenings) the fact is the number and their
-     * word: a sentence built around another word cannot be trusted in twelve languages.
+     * $count is upcomingCount()'s. Where the owner renamed "Events" (classes, shows,
+     * screenings) the fact is the number and their word: a sentence built around another word
+     * cannot be trusted in twelve languages.
      */
     public static function upcomingFact(Role $role, int $count): ?string
     {
@@ -79,7 +93,7 @@ final class GuestHeader
             return null;
         }
 
-        $shown = $count >= self::UPCOMING_CAP ? self::UPCOMING_CAP.'+' : (string) $count;
+        $shown = (string) $count;
         $renamed = trim((string) (($role->custom_labels ?? [])['events']['value'] ?? ''));
 
         if ($renamed !== '') {

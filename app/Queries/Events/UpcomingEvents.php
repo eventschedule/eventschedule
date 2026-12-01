@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Role;
 use App\Services\Events\Occurrences;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -209,21 +210,7 @@ class UpcomingEvents
      */
     public function upcomingForGuest(Role $role, ?Group $group = null, int $limit = 50, int $seriesHorizonDays = 60, ?\Closure $narrow = null, ?Carbon $oneOffFrom = null, ?\Closure $narrowOneOff = null): Collection
     {
-        $base = fn () => Event::query()
-            ->where('events.is_draft', false)
-            ->where('events.is_cancelled', false)
-            ->where('events.is_private', false)
-            // A password gate hides the event's details on the calendar; this list feeds the
-            // schedule's JSON-LD (venue address, flyer), its meta description and the noscript
-            // list, so a gated event must not appear here at all. is_private normally travels with
-            // a password, but rows that predate that rule do not. The scope, not an `= ''` test:
-            // the column pads with spaces, so that also let a password of only spaces through.
-            ->notPasswordProtected()
-            ->whereIn('events.id', fn ($pivot) => $pivot->select('event_id')
-                ->from('event_role')
-                ->where('role_id', $role->id)
-                ->where('is_accepted', true)
-                ->when($group, fn ($q) => $q->where('group_id', $group->id)))
+        $base = fn () => $this->guestVisible(Event::query(), $role, $group)
             ->with(['roles', 'creatorRole'])
             ->withCount('polls')
             ->when($narrow, fn ($query) => $narrow($query));
@@ -238,18 +225,72 @@ class UpcomingEvents
             ->map(fn (Event $event) => ['event' => $event, 'date' => $event->saleEventDateFromStartsAt()])
             ->filter(fn (array $row) => $row['date'] !== null);
 
-        // Only series that can still be running reach the budget below. Filtering just the ended
-        // 'on_date' ones let long-finished 'after_events' series and '0000000' rows fill all
-        // UPCOMING_SERIES_LIMIT slots by age, so a newer series that IS running never got looked at.
-        // The sitemap's window answers "still running" in SQL for every end type, with a grace
-        // period that only lets a just-ended series through to nextOccurrenceFrom(), which then
-        // drops it.
-        //
-        // A failure here costs the series, not the page, as it does in the sitemap: this runs on
-        // every visit to the schedule page, and the window's SQL has overflowed before (a count of
-        // 9223372036854775807 raised ERROR 1690 and 500'd the page for every visitor).
+        $series = $this->datedSeries($role, $group, $base(), $seriesHorizonDays);
+
+        // Same day: by the time it starts, in its own schedule's clock.
+        return $oneOff->concat($series)
+            ->sortBy(fn (array $row) => $row['date'].' '.$row['event']->localTimeOfDay())
+            ->take($limit)
+            ->values();
+    }
+
+    /**
+     * How many events upcomingForGuest() would list with no limit: the number in the schedule
+     * page's header ("63 upcoming events"), which read "50+" whenever the page's list of fifty
+     * came back full. One COUNT for the one-off events, under the list's own rules
+     * (guestVisible()), and the series the list would date, each counted once; so a schedule
+     * with more running series than UPCOMING_SERIES_LIMIT counts that many, as its list does.
+     */
+    public function countForGuest(Role $role, ?Group $group = null): int
+    {
+        $oneOff = $this->guestVisible(Event::query(), $role, $group)
+            ->whereNull('events.days_of_week')
+            ->upcomingOrOngoing(Carbon::now('UTC'))
+            ->count();
+
+        return $oneOff + $this->datedSeries($role, $group, $this->guestVisible(Event::query(), $role, $group))->count();
+    }
+
+    /**
+     * The events a visitor may see listed on $role (and $group's sub-schedule): public, not
+     * drafts, not cancelled, accepted there. A password gate hides the event's details on the
+     * calendar; this list feeds the schedule's JSON-LD (venue address, flyer), its meta
+     * description and the noscript list, so a gated event must not appear here at all.
+     * is_private normally travels with a password, but rows that predate that rule do not. The
+     * scope, not an `= ''` test: the column pads with spaces, so that also let a password of
+     * only spaces through.
+     */
+    private function guestVisible(Builder $query, Role $role, ?Group $group): Builder
+    {
+        return $query
+            ->where('events.is_draft', false)
+            ->where('events.is_cancelled', false)
+            ->where('events.is_private', false)
+            ->notPasswordProtected()
+            ->whereIn('events.id', fn ($pivot) => $pivot->select('event_id')
+                ->from('event_role')
+                ->where('role_id', $role->id)
+                ->where('is_accepted', true)
+                ->when($group, fn ($q) => $q->where('group_id', $group->id)));
+    }
+
+    /**
+     * The running series of $query, each with its next date: [['event' => ..., 'date' => ...]].
+     *
+     * Only series that can still be running reach the budget. Filtering just the ended 'on_date'
+     * ones let long-finished 'after_events' series and '0000000' rows fill all
+     * UPCOMING_SERIES_LIMIT slots by age, so a newer series that IS running never got looked at.
+     * The sitemap's window answers "still running" in SQL for every end type, with a grace period
+     * that only lets a just-ended series through to nextOccurrenceFrom(), which then drops it.
+     *
+     * A failure here costs the series, not the page, as it does in the sitemap: this runs on
+     * every visit to the schedule page, and the window's SQL has overflowed before (a count of
+     * 9223372036854775807 raised ERROR 1690 and 500'd the page for every visitor).
+     */
+    private function datedSeries(Role $role, ?Group $group, Builder $query, int $horizonDays = 60): Collection
+    {
         try {
-            $series = $base()
+            $series = $query
                 ->whereNotNull('events.days_of_week')
                 ->where(fn ($q) => EventConstraints::constrainSitemapWindow($q, Carbon::now('UTC')))
                 ->orderBy('events.starts_at')
@@ -262,16 +303,11 @@ class UpcomingEvents
             $series = collect();
         }
 
-        $seriesDates = $this->upcomingSeriesDates($role, $group, $series, $seriesHorizonDays);
+        $seriesDates = $this->upcomingSeriesDates($role, $group, $series, $horizonDays);
 
-        $series = $series
+        return $series
             ->map(fn (Event $event) => ['event' => $event, 'date' => $seriesDates[$event->id] ?? null])
-            ->filter(fn (array $row) => $row['date'] !== null);
-
-        // Same day: by the time it starts, in its own schedule's clock.
-        return $oneOff->concat($series)
-            ->sortBy(fn (array $row) => $row['date'].' '.$row['event']->localTimeOfDay())
-            ->take($limit)
+            ->filter(fn (array $row) => $row['date'] !== null)
             ->values();
     }
 

@@ -62,18 +62,38 @@ class GuestHeaderTest extends TestCase
         $this->assertStringNotContainsString('upcoming event', $actFacts, 'nothing coming up is not a fact worth a line');
     }
 
-    public function test_the_count_stops_at_the_lists_cap_and_takes_the_owners_word(): void
+    public function test_the_count_is_the_real_number_and_takes_the_owners_word(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');
 
         $this->assertNull(GuestHeader::upcomingFact($role, 0));
         $this->assertSame('1 upcoming event', GuestHeader::upcomingFact($role, 1));
-        $this->assertSame('49 upcoming events', GuestHeader::upcomingFact($role, 49));
-        // The page loads fifty; "50" would be a claim about a list that may be longer.
-        $this->assertSame('50+ upcoming events', GuestHeader::upcomingFact($role, GuestHeader::UPCOMING_CAP));
+        $this->assertSame('50 upcoming events', GuestHeader::upcomingFact($role, GuestHeader::UPCOMING_CAP));
 
         $role->custom_labels = ['events' => ['value' => 'Classes']];
         $this->assertSame('12 Classes', GuestHeader::upcomingFact($role, 12));
+    }
+
+    /**
+     * The page lists fifty events, and the header said "50+" whenever that list came back full
+     * (a customer asked for the number, 2026-12). Past the list it is counted under the list's
+     * own rules: one-offs that are coming, a running series once, never a draft or a past one.
+     */
+    public function test_a_schedule_with_more_than_the_list_holds_says_how_many(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue');
+        foreach (range(1, GuestHeader::UPCOMING_CAP + 2) as $i) {
+            $this->createEvent($role, ['name' => 'Night '.$i, 'starts_at' => now()->addDays($i)->setTime(12, 0)->format('Y-m-d H:i:s')]);
+        }
+        $this->createRecurringEvent($role, ['name' => 'Every Day', 'starts_at' => now()->subDays(3)->setTime(12, 0)->format('Y-m-d H:i:s')]);
+        $this->createEvent($role, ['name' => 'Not Yet', 'is_draft' => true]);
+        $this->createEvent($role, ['name' => 'Gone', 'starts_at' => now()->subDays(5)->format('Y-m-d H:i:s')]);
+
+        $facts = $this->part($this->header($this->page($role)), 'gk-head-facts');
+        $this->assertStringContainsString('53 upcoming events', preg_replace('/\s+/', ' ', strip_tags($facts)));
+        $this->assertStringNotContainsString('50+', $facts);
+        $this->assertSame(GuestHeader::UPCOMING_CAP + 3, GuestHeader::upcomingCount($role, null, range(1, GuestHeader::UPCOMING_CAP)));
+        $this->assertSame(7, GuestHeader::upcomingCount($role, null, range(1, 7)), 'a list that is not full is its own count');
     }
 
     public function test_no_follower_figure_is_on_the_page(): void
