@@ -290,7 +290,7 @@ class EventFormStructureTest extends TestCase
      */
     public function test_the_time_lists_step_every_quarter_hour(): void
     {
-        $form = file_get_contents(resource_path('views/event/edit.blade.php'));
+        $form = file_get_contents(resource_path('views/event/edit.blade.php')).file_get_contents(resource_path('js/pages/event-edit.js'));
 
         $this->assertStringContainsString('var TIME_STEP_MINUTES = 15;', $form);
         $this->assertSame(2, substr_count($form, 'm += TIME_STEP_MINUTES'), 'the event and the agenda pickers both read the step');

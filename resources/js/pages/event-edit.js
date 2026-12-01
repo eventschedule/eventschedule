@@ -18,6 +18,855 @@
 
 const EventEditConfig = window.EventEditConfig;
 
+// The shared helpers: the time pickers, the date pickers' setup, the address check and the
+// flyer and link helpers the main script calls. They ran in the page's head, ahead of the form.
+    // --- Global time helper functions (used by main event and parts) ---
+    var use24hr = EventEditConfig.use24hr;
+
+    function parseTimeToMinutes(timeStr) {
+        if (!timeStr) return null;
+        timeStr = timeStr.trim();
+
+        // Try 24hr format: HH:mm or H:mm
+        var match24 = timeStr.match(/^(\d{1,2}):(\d{2})$/);
+        if (match24 && use24hr) {
+            var h = parseInt(match24[1], 10);
+            var m = parseInt(match24[2], 10);
+            if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
+        }
+
+        // Try 12hr format: h:mm AM/PM or h:mmAM/PM
+        var match12 = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)$/i);
+        if (match12) {
+            var h = parseInt(match12[1], 10);
+            var m = parseInt(match12[2], 10);
+            var period = match12[3].toUpperCase();
+            if (h >= 1 && h <= 12 && m >= 0 && m <= 59) {
+                if (period === 'AM' && h === 12) h = 0;
+                else if (period === 'PM' && h !== 12) h += 12;
+                return h * 60 + m;
+            }
+        }
+
+        // Try shorthand: 2pm, 11am
+        var matchShort = timeStr.match(/^(\d{1,2})\s*(AM|PM|am|pm)$/i);
+        if (matchShort) {
+            var h = parseInt(matchShort[1], 10);
+            var period = matchShort[2].toUpperCase();
+            if (h >= 1 && h <= 12) {
+                if (period === 'AM' && h === 12) h = 0;
+                else if (period === 'PM' && h !== 12) h += 12;
+                return h * 60;
+            }
+        }
+
+        // Try bare HH:mm in 12hr mode (assume as-is if valid)
+        if (!use24hr && match24) {
+            var h = parseInt(match24[1], 10);
+            var m = parseInt(match24[2], 10);
+            if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
+        }
+
+        return null;
+    }
+
+    // The time pickers' step: a quarter of an hour, so an agenda or an event can start at 9:45
+    // or end at 10:15 from the list. A time typed by hand may be any minute.
+    var TIME_STEP_MINUTES = 15;
+
+    function formatMinutesToTime(minutes) {
+        var h = Math.floor(minutes / 60) % 24;
+        var m = minutes % 60;
+        if (use24hr) {
+            return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+        } else {
+            var period = h < 12 ? 'AM' : 'PM';
+            var h12 = h % 12 || 12;
+            return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + period;
+        }
+    }
+
+    // Simplified time picker for event parts (lazy initialization)
+    function initPartTimePicker(inputEl, dropdownEl) {
+        if (inputEl._timepickerInit) return; // Already initialized
+        inputEl._timepickerInit = true;
+
+        var timeOptions = [];
+        for (var m = 0; m < 1440; m += TIME_STEP_MINUTES) {
+            timeOptions.push(formatMinutesToTime(m));
+        }
+
+        // Build dropdown items
+        timeOptions.forEach(function(label) {
+            var div = document.createElement('div');
+            div.className = 'time-dropdown-item';
+            div.textContent = label;
+            div.setAttribute('data-value', label);
+            div.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                inputEl.value = label;
+                closeDropdown();
+                inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            dropdownEl.appendChild(div);
+        });
+
+        var highlightedIndex = -1;
+
+        function getVisibleItems() {
+            return Array.from(dropdownEl.querySelectorAll('.time-dropdown-item:not(.hidden)'));
+        }
+
+        function setHighlight(idx) {
+            var items = getVisibleItems();
+            items.forEach(function(el, i) {
+                el.classList.toggle('highlighted', i === idx);
+            });
+            highlightedIndex = idx;
+            if (idx >= 0 && idx < items.length) {
+                items[idx].scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function showAllItems() {
+            var items = dropdownEl.querySelectorAll('.time-dropdown-item');
+            items.forEach(function(el) {
+                el.classList.remove('hidden');
+            });
+            highlightedIndex = -1;
+        }
+
+        function openDropdown() {
+            showAllItems();
+            dropdownEl.classList.add('open');
+            scrollToNearest();
+        }
+
+        function closeDropdown() {
+            dropdownEl.classList.remove('open');
+            highlightedIndex = -1;
+        }
+
+        function filterItems() {
+            var query = inputEl.value.trim().toLowerCase();
+            var items = dropdownEl.querySelectorAll('.time-dropdown-item');
+            items.forEach(function(el) {
+                var val = el.getAttribute('data-value').toLowerCase();
+                if (!query || val.indexOf(query) !== -1) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            highlightedIndex = -1;
+        }
+
+        function scrollToNearest() {
+            var minutes = parseTimeToMinutes(inputEl.value);
+            if (minutes === null) minutes = 540; // Default to 9am
+            var closest = Math.round(minutes / TIME_STEP_MINUTES) * TIME_STEP_MINUTES;
+            if (closest >= 1440) closest = 0;
+            var target = formatMinutesToTime(closest);
+            var items = getVisibleItems();
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].getAttribute('data-value') === target) {
+                    items[i].scrollIntoView({ block: 'center' });
+                    setHighlight(i);
+                    return;
+                }
+            }
+        }
+
+        inputEl.addEventListener('focus', function() {
+            openDropdown();
+        });
+
+        inputEl.addEventListener('click', function() {
+            if (!dropdownEl.classList.contains('open')) {
+                openDropdown();
+            }
+        });
+
+        inputEl.addEventListener('input', function() {
+            filterItems();
+            if (dropdownEl.classList.contains('open')) {
+                var visible = getVisibleItems();
+                if (visible.length > 0) {
+                    setHighlight(0);
+                }
+            }
+        });
+
+        inputEl.addEventListener('blur', function() {
+            closeDropdown();
+        });
+
+        inputEl.addEventListener('keydown', function(e) {
+            if (!dropdownEl.classList.contains('open')) return;
+            var items = getVisibleItems();
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                var next = highlightedIndex + 1;
+                if (next >= items.length) next = 0;
+                setHighlight(next);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                var prev = highlightedIndex - 1;
+                if (prev < 0) prev = items.length - 1;
+                setHighlight(prev);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (highlightedIndex >= 0 && highlightedIndex < items.length) {
+                    inputEl.value = items[highlightedIndex].getAttribute('data-value');
+                    closeDropdown();
+                    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            } else if (e.key === 'Escape' || e.key === 'Tab') {
+                closeDropdown();
+            }
+        });
+
+        // Close on click outside
+        document.addEventListener('mousedown', function(e) {
+            if (!inputEl.contains(e.target) && !dropdownEl.contains(e.target)) {
+                closeDropdown();
+            }
+        });
+
+        // Open immediately since this is called on focus
+        openDropdown();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var fpLocale = window.flatpickrLocales ? window.flatpickrLocales[window.appLocale] : null;
+        var localeConfig = fpLocale ? { locale: fpLocale } : {};
+
+        var f = flatpickr('.datepicker-date', Object.assign({
+            allowInput: true,
+            enableTime: false,
+            altInput: true,
+            altFormat: "M j, Y",
+            dateFormat: "Y-m-d",
+            onChange: function(selectedDates) {
+                updateHiddenFields();
+                if (EventEditConfig.eventIsNew) {
+                // A new event's next step after the date is its time, so go there: focusing the
+                // time input opens its list. After the calendar has closed and taken its focus
+                // back, hence the timeout.
+                var startEl = document.getElementById('start_time');
+                if (selectedDates.length && startEl && ! startEl.value) {
+                    setTimeout(function () { startEl.focus(); }, 0);
+                }
+                }
+            },
+        }, localeConfig));
+        // https://github.com/flatpickr/flatpickr/issues/892#issuecomment-604387030
+        if (f._input) f._input.onkeydown = () => false;
+
+        // Initialize recurring end date picker if it exists on page load
+        var endDateInput = document.querySelector('.datepicker-end-date');
+        if (endDateInput && endDateInput.value) {
+            var endDatePicker = flatpickr(endDateInput, Object.assign({
+                allowInput: true,
+                enableTime: false,
+                altInput: true,
+                altFormat: "M j, Y",
+                dateFormat: "Y-m-d",
+            }, localeConfig));
+            if (endDatePicker._input) {
+                endDatePicker._input.onkeydown = () => false;
+            }
+        }
+
+        // Initialize multi-day end date picker
+        var multiDayEndDateEl = document.getElementById('event_end_date');
+        if (multiDayEndDateEl) {
+            var startDateVal = document.getElementById('event_date')._flatpickr
+                ? document.getElementById('event_date')._flatpickr.selectedDates[0]
+                : null;
+            var minEndDate = startDateVal ? new Date(startDateVal.getTime() + 86400000) : null;
+            var multiDayEndPicker = flatpickr(multiDayEndDateEl, Object.assign({
+                allowInput: true,
+                enableTime: false,
+                altInput: true,
+                altFormat: "M j, Y",
+                dateFormat: "Y-m-d",
+                minDate: minEndDate,
+                onChange: function() {
+                    updateHiddenFields();
+                },
+            }, localeConfig));
+            if (multiDayEndPicker._input) multiDayEndPicker._input.onkeydown = () => false;
+
+            // Update minDate when start date changes
+            var startDateFp = document.getElementById('event_date')._flatpickr;
+            if (startDateFp) {
+                var origOnChange = startDateFp.config.onChange;
+                startDateFp.config.onChange.push(function(selectedDates) {
+                    if (selectedDates[0]) {
+                        var newMin = new Date(selectedDates[0].getTime() + 86400000);
+                        multiDayEndPicker.set('minDate', newMin);
+                        if (multiDayEndPicker.selectedDates[0] && multiDayEndPicker.selectedDates[0] <= selectedDates[0]) {
+                            multiDayEndPicker.clear();
+                        }
+                    }
+                });
+            }
+
+            // Toggle behavior
+            var multiDayToggle = document.getElementById('is_multi_day');
+            if (multiDayToggle) {
+                multiDayToggle.addEventListener('change', function() {
+                    var row = document.getElementById('multi_day_end_date_row');
+                    var endTimeMultiEl = document.getElementById('end_time_multi');
+                    if (this.checked) {
+                        row.style.display = '';
+                        if (endTimeMultiEl) endTimeMultiEl.value = endTimeEl.value;
+                        if (window.vueApp) window.vueApp.isMultiDay = true;
+                    } else {
+                        row.style.display = 'none';
+                        if (endTimeMultiEl) endTimeEl.value = endTimeMultiEl.value;
+                        if (window.vueApp) window.vueApp.isMultiDay = false;
+                        multiDayEndPicker.clear();
+                    }
+                    updateHiddenFields();
+                });
+            }
+        }
+
+        // --- Time combobox logic for main event ---
+
+        function normalizeTimeInput(inputEl) {
+            var val = inputEl.value;
+            var minutes = parseTimeToMinutes(val);
+            if (minutes !== null) {
+                inputEl.value = formatMinutesToTime(minutes);
+            } else if (val.trim() !== '') {
+                inputEl.value = '';
+            }
+        }
+
+        function updateHiddenFields() {
+            var dateEl = document.getElementById('event_date');
+            var startEl = document.getElementById('start_time');
+            var endEl = document.getElementById('end_time');
+            var hiddenStartsAt = document.getElementById('starts_at');
+            var hiddenDuration = document.getElementById('duration');
+            var multiDayToggle = document.getElementById('is_multi_day');
+
+            var dateVal = dateEl._flatpickr ? dateEl._flatpickr.selectedDates[0] : null;
+            var dateStr = dateVal ? dateEl._flatpickr.formatDate(dateVal, 'Y-m-d') : dateEl.value;
+            var startMinutes = parseTimeToMinutes(startEl.value);
+            var endMinutes = parseTimeToMinutes(endEl.value);
+
+            if (dateStr && startMinutes !== null) {
+                var hh = (Math.floor(startMinutes / 60) < 10 ? '0' : '') + Math.floor(startMinutes / 60);
+                var mm = (startMinutes % 60 < 10 ? '0' : '') + (startMinutes % 60);
+                hiddenStartsAt.value = dateStr + ' ' + hh + ':' + mm + ':00';
+                if (window.vueApp) { window.vueApp.startsAt = hiddenStartsAt.value; }
+            } else if (dateStr && multiDayToggle && multiDayToggle.checked) {
+                hiddenStartsAt.value = dateStr + ' 00:00:00';
+                if (window.vueApp) { window.vueApp.startsAt = hiddenStartsAt.value; }
+            } else {
+                hiddenStartsAt.value = '';
+                if (window.vueApp) { window.vueApp.startsAt = ''; }
+            }
+
+            // Multi-day duration calculation
+            if (multiDayToggle && multiDayToggle.checked) {
+                var endDateEl = document.getElementById('event_end_date');
+                var endDateVal = endDateEl && endDateEl._flatpickr ? endDateEl._flatpickr.selectedDates[0] : null;
+                if (endDateVal && dateVal) {
+                    var daysDiffMs = endDateVal.getTime() - dateVal.getTime();
+                    var daysDiff = Math.round(daysDiffMs / 86400000);
+                    if (startMinutes !== null && endMinutes !== null) {
+                        var totalMinutes = (daysDiff * 1440) + endMinutes - startMinutes;
+                        hiddenDuration.value = (totalMinutes / 60).toFixed(2).replace(/\.?0+$/, '');
+                    } else {
+                        hiddenDuration.value = (daysDiff * 24).toString();
+                    }
+                } else {
+                    hiddenDuration.value = '';
+                }
+            } else {
+                // Single-day duration calculation
+                if (endMinutes !== null && startMinutes !== null) {
+                    var diff = endMinutes - startMinutes;
+                    if (diff < 0) diff += 1440; // crosses midnight
+                    hiddenDuration.value = (diff / 60).toFixed(2).replace(/\.?0+$/, '');
+                } else {
+                    hiddenDuration.value = '';
+                }
+            }
+
+            if (window.vueApp) { window.vueApp.currentDuration = hiddenDuration.value; }
+
+            updateScheduleTimePreview(hiddenStartsAt.value, multiDayToggle);
+
+            // Every date and time change comes through here, so this is where a shown
+            // "date and time required" message learns it has been answered.
+            if (window.vueApp && window.vueApp.refreshDateTimeError) { window.vueApp.refreshDateTimeError(); }
+        }
+
+        // Display-only preview of the entered time in the schedule's timezone. The entered wall-clock
+        // already IS the schedule-local time (capture is schedule-anchored), so we format its
+        // components directly (no timezone conversion) and append the schedule's timezone name.
+        function updateScheduleTimePreview(startsAtVal, multiDayToggle) {
+            var el = document.getElementById('starts_at_preview');
+            if (! el) return;
+            var tz = el.getAttribute('data-tz');
+            var m = (startsAtVal || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+            var isMidnightMultiDay = multiDayToggle && multiDayToggle.checked && m && m[4] === '00' && m[5] === '00';
+            if (window.vueApp && ! m) {
+                window.vueApp.whenLabel = '';
+            }
+            if (! tz || ! m || isMidnightMultiDay) {
+                el.textContent = '';
+                return;
+            }
+            try {
+                var previewDate = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+                var locale = document.documentElement.lang || undefined;
+                var formatted = new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(previewDate);
+                el.textContent = (el.getAttribute('data-prefix') || '') + ' ' + formatted;
+                if (window.vueApp) {
+                    window.vueApp.whenLabel = formatted;
+                }
+            } catch (e) {
+                el.textContent = '';
+            }
+        }
+
+        // Track duration for auto-adjust
+        var lastDurationMinutes = 60;
+        var initStart = parseTimeToMinutes(document.getElementById('start_time').value);
+        var initEnd = parseTimeToMinutes(document.getElementById('end_time').value);
+        if (initStart !== null && initEnd !== null) {
+            var diff = initEnd - initStart;
+            if (diff < 0) diff += 1440;
+            lastDurationMinutes = diff;
+        }
+
+        var startTimeEl = document.getElementById('start_time');
+        var endTimeEl = document.getElementById('end_time');
+
+        startTimeEl.addEventListener('blur', function() {
+            normalizeTimeInput(startTimeEl);
+            updateHiddenFields();
+        });
+
+        endTimeEl.addEventListener('blur', function() {
+            normalizeTimeInput(endTimeEl);
+            var startMin = parseTimeToMinutes(startTimeEl.value);
+            var endMin = parseTimeToMinutes(endTimeEl.value);
+            if (startMin !== null && endMin !== null) {
+                var diff = endMin - startMin;
+                if (diff < 0) diff += 1440;
+                lastDurationMinutes = diff;
+            }
+            updateHiddenFields();
+        });
+
+        startTimeEl.addEventListener('input', function() { updateHiddenFields(); });
+        endTimeEl.addEventListener('input', function() { updateHiddenFields(); });
+
+        // Initialize hidden fields on page load
+        updateHiddenFields();
+
+        // Custom time picker dropdown
+        function initTimePicker(inputEl, dropdownEl, getDefaultMinutes) {
+            var timeOptions = [];
+            for (var m = 0; m < 1440; m += TIME_STEP_MINUTES) {
+                timeOptions.push(formatMinutesToTime(m));
+            }
+
+            // Build dropdown items
+            timeOptions.forEach(function(label) {
+                var div = document.createElement('div');
+                div.className = 'time-dropdown-item';
+                div.textContent = label;
+                div.setAttribute('data-value', label);
+                div.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                    inputEl.value = label;
+                    closeDropdown();
+                    normalizeTimeInput(inputEl);
+                    updateHiddenFields();
+                });
+                dropdownEl.appendChild(div);
+            });
+
+            var highlightedIndex = -1;
+
+            function getVisibleItems() {
+                return Array.from(dropdownEl.querySelectorAll('.time-dropdown-item:not(.hidden)'));
+            }
+
+            function setHighlight(idx) {
+                var items = getVisibleItems();
+                items.forEach(function(el, i) {
+                    el.classList.toggle('highlighted', i === idx);
+                });
+                highlightedIndex = idx;
+                if (idx >= 0 && idx < items.length) {
+                    items[idx].scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            function showAllItems() {
+                var items = dropdownEl.querySelectorAll('.time-dropdown-item');
+                items.forEach(function(el) {
+                    el.classList.remove('hidden');
+                });
+                highlightedIndex = -1;
+            }
+
+            function openDropdown() {
+                showAllItems();
+                dropdownEl.classList.add('open');
+                scrollToNearest();
+            }
+
+            function closeDropdown() {
+                dropdownEl.classList.remove('open');
+                highlightedIndex = -1;
+            }
+
+            function filterItems() {
+                var query = inputEl.value.trim().toLowerCase();
+                var items = dropdownEl.querySelectorAll('.time-dropdown-item');
+                items.forEach(function(el) {
+                    var val = el.getAttribute('data-value').toLowerCase();
+                    if (!query || val.indexOf(query) !== -1) {
+                        el.classList.remove('hidden');
+                    } else {
+                        el.classList.add('hidden');
+                    }
+                });
+                highlightedIndex = -1;
+            }
+
+            function scrollToNearest() {
+                var minutes = parseTimeToMinutes(inputEl.value);
+                if (minutes === null) minutes = getDefaultMinutes();
+                // Find closest 30-min slot
+                var closest = Math.round(minutes / TIME_STEP_MINUTES) * TIME_STEP_MINUTES;
+                if (closest >= 1440) closest = 0;
+                var target = formatMinutesToTime(closest);
+                var items = getVisibleItems();
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].getAttribute('data-value') === target) {
+                        items[i].scrollIntoView({ block: 'center' });
+                        setHighlight(i);
+                        return;
+                    }
+                }
+            }
+
+            inputEl.addEventListener('focus', function() {
+                openDropdown();
+            });
+
+            inputEl.addEventListener('click', function() {
+                if (!dropdownEl.classList.contains('open')) {
+                    openDropdown();
+                }
+            });
+
+            inputEl.addEventListener('input', function() {
+                filterItems();
+                if (dropdownEl.classList.contains('open')) {
+                    var visible = getVisibleItems();
+                    if (visible.length > 0) {
+                        setHighlight(0);
+                    }
+                }
+                updateHiddenFields();
+            });
+
+            inputEl.addEventListener('blur', function() {
+                closeDropdown();
+                normalizeTimeInput(inputEl);
+                updateHiddenFields();
+            });
+
+            inputEl.addEventListener('keydown', function(e) {
+                if (!dropdownEl.classList.contains('open')) return;
+                var items = getVisibleItems();
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    var next = highlightedIndex + 1;
+                    if (next >= items.length) next = 0;
+                    setHighlight(next);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    var prev = highlightedIndex - 1;
+                    if (prev < 0) prev = items.length - 1;
+                    setHighlight(prev);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (highlightedIndex >= 0 && highlightedIndex < items.length) {
+                        inputEl.value = items[highlightedIndex].getAttribute('data-value');
+                        closeDropdown();
+                        normalizeTimeInput(inputEl);
+                        updateHiddenFields();
+                    }
+                } else if (e.key === 'Escape' || e.key === 'Tab') {
+                    closeDropdown();
+                }
+            });
+
+            // Close on click outside
+            document.addEventListener('mousedown', function(e) {
+                if (!inputEl.contains(e.target) && !dropdownEl.contains(e.target)) {
+                    closeDropdown();
+                }
+            });
+        }
+
+        // Where the start-time list opens when nothing is picked yet: 8 PM for a new event, which
+        // is also the time EventController::create() gives a day clicked on the calendar. It only
+        // scrolls the list; no value is filled in.
+        initTimePicker(startTimeEl, document.getElementById('start_time_dropdown'), function() { return EventEditConfig.startTimeDefaultMinutes; });
+        initTimePicker(endTimeEl, document.getElementById('end_time_dropdown'), function() {
+            var startMinutes = parseTimeToMinutes(startTimeEl.value);
+            if (startMinutes === null) return 600;
+            return (startMinutes + 60) % 1440;
+        });
+
+        var endTimeMultiEl = document.getElementById('end_time_multi');
+        if (endTimeMultiEl) {
+            initTimePicker(endTimeMultiEl, document.getElementById('end_time_multi_dropdown'), function() {
+                var startMinutes = parseTimeToMinutes(startTimeEl.value);
+                if (startMinutes === null) return 600;
+                return (startMinutes + 60) % 1440;
+            });
+
+            endTimeMultiEl.addEventListener('blur', function() {
+                normalizeTimeInput(endTimeMultiEl);
+                endTimeEl.value = endTimeMultiEl.value;
+                updateHiddenFields();
+            });
+            endTimeMultiEl.addEventListener('input', function() {
+                endTimeEl.value = endTimeMultiEl.value;
+                updateHiddenFields();
+            });
+        }
+    });
+
+    function onChangeDateType() {
+        if (typeof window.vueApp === 'undefined' || !window.vueApp.event) {
+            return;
+        }
+        var value = esVal(document.querySelector('input[name="schedule_type"]:checked'));
+        if (value == 'one_time') {
+            window.vueApp.isRecurring = false;
+        } else {
+            window.vueApp.isRecurring = true;
+            if (!window.vueApp.event.recurring_frequency) {
+                window.vueApp.event.recurring_frequency = 'weekly';
+            }
+            // Hide and uncheck multi-day when switching to recurring
+            var multiDayToggle = document.getElementById('is_multi_day');
+            if (multiDayToggle && multiDayToggle.checked) {
+                multiDayToggle.checked = false;
+                multiDayToggle.dispatchEvent(new Event('change'));
+            }
+        }
+        updateRecurringFieldVisibility();
+    }
+
+    function updateRecurringFieldVisibility() {
+        if (typeof window.vueApp === 'undefined' || !window.vueApp.event) {
+            return;
+        }
+        var freq = window.vueApp.event.recurring_frequency || 'weekly';
+        var showDays = window.vueApp.isRecurring && (freq === 'weekly' || freq === 'every_n_weeks');
+        if (showDays) {
+            esShow(document.getElementById('days_of_week_div'));
+        } else {
+            esHide(document.getElementById('days_of_week_div'));
+        }
+    }
+
+    /* The answer line keeps what Validate found on the element itself (esValidatedAddress), where
+         Accept reads it. A text of undefined is left unwritten, as .text(undefined) was a read. */
+    function onValidateClick() {
+        var answer = document.getElementById('address_response');
+        if (answer) {
+            answer.textContent = EventEditConfig.t.searching + '...';
+        }
+        esShow(answer);
+        esHide(document.getElementById('accept_button'));
+        var ci = window.getCountryInput('venue_country_code');
+        var country = ci ? ci.getSelectedCountryData() : null;
+        esPost(EventEditConfig.validateAddressUrl, {
+            _token: EventEditConfig.csrfToken,
+            address1: esVal(document.getElementById('venue_address1')),
+            city: esVal(document.getElementById('venue_city')),
+            state: esVal(document.getElementById('venue_state')),
+            postal_code: esVal(document.getElementById('venue_postal_code')),
+            country_code: country ? country.iso2 : '',
+        }, function(response) {
+            var answer = document.getElementById('address_response');
+            if (response) {
+                var address = response['data']['formatted_address'];
+                if (answer && address !== undefined) {
+                    answer.textContent = address;
+                }
+                esShow(document.getElementById('accept_button'));
+                if (answer) {
+                    answer.esValidatedAddress = response['data'];
+                }
+            } else if (answer) {
+                answer.textContent = EventEditConfig.t.address_not_found;
+            }
+        }, function(xhr, status, error) {
+            var answer = document.getElementById('address_response');
+            if (answer) {
+                answer.textContent = EventEditConfig.t.an_error_occurred + ': ' + error;
+            }
+        });
+    }
+
+    function viewMap() {
+        var address = [
+            esVal(document.getElementById('venue_address1')),
+            esVal(document.getElementById('venue_city')),
+            esVal(document.getElementById('venue_state')),
+            esVal(document.getElementById('venue_postal_code')),
+            (window.getCountryInput('venue_country_code') ? window.getCountryInput('venue_country_code').getSelectedCountryData().name : '')
+        ].filter(Boolean).join(', ');
+
+        if (address) {
+            var url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
+            window.open(url, '_blank');
+        } else {
+            alert(EventEditConfig.t.please_enter_address);
+        }
+    }
+
+    function acceptAddress(event) {
+        event.preventDefault();
+        var answer = document.getElementById('address_response');
+        var validatedAddress = answer ? answer.esValidatedAddress : undefined;
+        if (validatedAddress) {
+            // Into Vue, not into the inputs: they are v-model fields, so a value written to the
+            // DOM alone is not what the hidden venue_* inputs post, and the next re-render puts
+            // the old text back.
+            if (window.vueApp) {
+                window.vueApp.venueAddress1 = validatedAddress['address1'];
+                window.vueApp.venueCity = validatedAddress['city'];
+                window.vueApp.venueState = validatedAddress['state'];
+                window.vueApp.venuePostalCode = validatedAddress['postal_code'];
+            }
+
+            // Hide the address response and accept button after accepting
+            esHide(answer);
+            esHide(document.getElementById('accept_button'));
+        }
+    }
+
+    function clearFileInput(inputId) {
+        var input = document.getElementById(inputId);
+        input.value = '';
+        // Directly hide preview instead of relying on change event
+        var previewDiv = document.getElementById('image_preview');
+        var filenameSpan = document.getElementById('flyer_image_filename');
+        var warningElement = document.getElementById('image_size_warning');
+        if (previewDiv) previewDiv.style.display = 'none';
+        if (filenameSpan) filenameSpan.textContent = '';
+        if (warningElement) warningElement.style.display = 'none';
+        var tile = document.getElementById('flyer-choose-btn');
+        if (tile && inputId === 'flyer_image') tile.style.display = '';
+    }
+
+    function previewImage(input) {
+        var preview = document.getElementById('preview_img');
+        var previewDiv = document.getElementById('image_preview');
+        var warningElement = document.getElementById('image_size_warning');
+        var filenameSpan = document.getElementById('flyer_image_filename');
+
+        if (input.files && input.files[0]) {
+            if (filenameSpan) {
+                filenameSpan.textContent = input.files[0].name;
+            }
+            var reader = new FileReader();
+
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                previewDiv.style.display = 'inline-block';
+                // The picked image stands where the tile was.
+                var tile = document.getElementById('flyer-choose-btn');
+                if (tile) tile.style.display = 'none';
+            }
+
+            reader.readAsDataURL(input.files[0]);
+
+            // Check file size
+            var fileSize = input.files[0].size / 1024 / 1024; // in MB
+            if (fileSize > 2.5) {
+                warningElement.textContent = EventEditConfig.t.image_size_warning;
+                warningElement.style.display = 'block';
+            } else {
+                warningElement.textContent = '';
+                warningElement.style.display = 'none';
+            }
+        } else {
+            if (filenameSpan) {
+                filenameSpan.textContent = '';
+            }
+            preview.src = '#';
+            previewDiv.style.display = 'none';
+            warningElement.textContent = '';
+            warningElement.style.display = 'none';
+        }
+    }
+
+    function toggleEventSlugEdit() {
+        const urlDisplay = document.getElementById('event-url-display');
+        const slugEdit = document.getElementById('event-slug-edit');
+        const editButton = document.getElementById('edit-slug-btn');
+        const cancelButton = document.getElementById('cancel-slug-btn');
+        const slugInput = document.getElementById('event_slug');
+
+        if (urlDisplay.classList.contains('hidden')) {
+            urlDisplay.classList.remove('hidden');
+            slugEdit.classList.add('hidden');
+            editButton.classList.remove('hidden');
+            cancelButton.classList.add('hidden');
+            slugInput.disabled = true;
+        } else {
+            urlDisplay.classList.add('hidden');
+            slugEdit.classList.remove('hidden');
+            editButton.classList.add('hidden');
+            cancelButton.classList.remove('hidden');
+            slugInput.disabled = false;
+            slugInput.focus();
+        }
+    }
+
+
+    function copyEventUrl(button) {
+        const url = EventEditConfig.eventEditUrl;
+        navigator.clipboard.writeText(url).then(() => {
+            const originalHTML = button.innerHTML;
+            button.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+            `;
+            setTimeout(() => {
+                button.innerHTML = originalHTML;
+            }, 2000);
+        }).catch(() => {});
+    }
+
+
+// A function declared in the inline script was a global; in a module it is not. The one another
+// script reads (tests/Browser/SharedScriptsJourneyTest calls it from the page) stays on window.
+window.onValidateClick = onValidateClick;
+
 // Save as template: the name modal (the page prints it on a saved event of a Pro schedule).
 if (EventEditConfig.saveAsTemplate) {
       // Capture-phase delegation: the trigger buttons live inside .pop-up-menu (whose bubble-phase
