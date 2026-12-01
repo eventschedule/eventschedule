@@ -319,19 +319,19 @@
                     promoCodeMessage: '',
                     discountAmount: 0,
                     isValidatingPromo: false,
-                    {{-- Donations (Event::offersDonations()). No amount is chosen until the buyer
+                    {{-- Donations (EventSelling::offersDonations()). No amount is chosen until the buyer
                          picks one, and pressing the chosen one again clears it: a pre-filled tip is
                          the complaint everyone has about the checkouts that do it. --}}
-                    donationOffered: @json($event->offersDonations()),
-                    donationAmounts: @json(array_map('floatval', $event->donationAmounts())),
+                    donationOffered: @json((new \App\Services\Ticketing\EventSelling($event))->offersDonations()),
+                    donationAmounts: @json(array_map('floatval', (new \App\Services\Ticketing\EventSelling($event))->donationAmounts())),
                     donationCustom: @json($event->donation_custom === null || (bool) $event->donation_custom),
-                    donationLimits: @json($event->donationLimits()),
+                    donationLimits: @json((new \App\Services\Ticketing\EventSelling($event))->donationLimits()),
                     {{-- Beside a priced ticket the gateway's minimum is met by the ticket, as on the server. --}}
-                    donationMinWithTickets: @json($event->donationLimits(1.0)[0]),
+                    donationMinWithTickets: @json((new \App\Services\Ticketing\EventSelling($event))->donationLimits(1.0)[0]),
                     {{-- After a refused checkout the donation comes back as it was chosen, or the
                          total would quietly drop: a suggested amount as itself, anything else as "Other". --}}
-                    donationChoice: @json(is_numeric(old('donation_amount')) && (float) old('donation_amount') > 0 ? (in_array((float) old('donation_amount'), array_map('floatval', $event->donationAmounts()), true) ? (float) old('donation_amount') : 'other') : null),
-                    donationOther: @json(is_numeric(old('donation_amount')) && ! in_array((float) old('donation_amount'), array_map('floatval', $event->donationAmounts()), true) ? (string) old('donation_amount') : ''),
+                    donationChoice: @json(is_numeric(old('donation_amount')) && (float) old('donation_amount') > 0 ? (in_array((float) old('donation_amount'), array_map('floatval', (new \App\Services\Ticketing\EventSelling($event))->donationAmounts()), true) ? (float) old('donation_amount') : 'other') : null),
+                    donationOther: @json(is_numeric(old('donation_amount')) && ! in_array((float) old('donation_amount'), array_map('floatval', (new \App\Services\Ticketing\EventSelling($event))->donationAmounts()), true) ? (string) old('donation_amount') : ''),
                     giftCardCode: '',
                     giftCardValid: false,
                     giftCardMessage: '',
@@ -364,12 +364,12 @@
                     supportEmail: @json($installmentSupportEmail),
                     allSoldOut: @json((new \App\Queries\Events\EventStock($event))->allTicketsSoldOut($date ?? request()->date)),
                     {{-- The server's answer to "can anything be bought right now", from the same
-                         rows and stock this form is built from (Event::ticketSale()). The form
+                         rows and stock this form is built from (EventSelling::ticketSale()). The form
                          used to work it out again from the rows it was sent, and had no answer
                          when it was sent none: two tiers with a gap between them drew a name
                          field, a total of zero and a Checkout button. --}}
-                    saleState: @json($event->ticketSale($date ?? request()->date)['state']),
-                    waitlistOpen: @json($event->ticketSale($date ?? request()->date)['waitlist']),
+                    saleState: @json((new \App\Services\Ticketing\EventSelling($event))->ticketSale($date ?? request()->date)['state']),
+                    waitlistOpen: @json((new \App\Services\Ticketing\EventSelling($event))->ticketSale($date ?? request()->date)['waitlist']),
                     waitlistSubmitting: false,
                     waitlistMessage: '',
                     waitlistSuccess: false,
@@ -1607,12 +1607,12 @@
              notice the form had no word of explanation and no way out. It is reached by the
              Tickets button where the owner shows unavailable tickets, and by an old link, a shared
              ?tickets=true address, the embed or a page left open everywhere else. The wording is
-             the server's (Event::ticketSale()), not a guess made from the rows the page was sent.
+             the server's (EventSelling::ticketSale()), not a guess made from the rows the page was sent.
              The [v-cloak] rule is this file's own: the embed has no other, and without one this
              notice was on screen until Vue started, on an event whose tickets were on sale. --}}
         <style {!! nonce_attr() !!}>#ticket-selector [v-cloak] { display: none; }</style>
         @php
-            $ticketSaleState = $event->ticketSaleState($date ?? request()->date);
+            $ticketSaleState = (new \App\Services\Ticketing\EventSelling($event))->ticketSaleState($date ?? request()->date);
             $ticketSaleStateLabel = [
                 'not_started' => __('messages.sales_not_started'),
                 'ended' => __('messages.ticket_sales_ended'),
@@ -2128,8 +2128,8 @@
 
         <!-- Promo Code / Gift Card -->
         @php
-            $showPromoField = $event->hasActivePromoCodes();
-            $showGiftCardField = $event->acceptsGiftCards();
+            $showPromoField = (new \App\Services\Ticketing\EventSelling($event))->hasActivePromoCodes();
+            $showGiftCardField = (new \App\Services\Ticketing\EventSelling($event))->acceptsGiftCards();
         @endphp
         @if($showPromoField || $showGiftCardField)
         <div v-if="!isPaymentLinkMode && !isAllSoldOut" class="gk-tx-sec">
@@ -2347,8 +2347,8 @@
         {{-- The waitlist is Pro. Rendering this block on a free schedule promised a waitlist and
              then posted to an endpoint that 404s, surfacing as a bare "Error" - a dead end one
              click past the CTA. Free sold-out events fall through to the plain sold-out state. --}}
-        @if ($event->canOfferWaitlist())
-        {{-- waitlistOpen is Event::ticketSale()'s: nothing can be bought because it sold, and
+        @if ((new \App\Services\Ticketing\EventSelling($event))->canOfferWaitlist())
+        {{-- waitlistOpen is EventSelling::ticketSale()'s: nothing can be bought because it sold, and
              WaitlistController will accept a join. isAllSoldOut is "nothing can be bought", which
              is also true when no ticket is on sale yet: read here, it offered a waitlist the
              endpoint then answered with "tickets are still available". --}}

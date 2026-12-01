@@ -12,8 +12,9 @@ use Carbon\Carbon;
  * Whether, and what, an event may sell: the plan question asked of the schedule that owns the
  * event (ticketingRole()), the date and selling-window rules (canSellTickets()), what a visitor can do
  * about its tickets on a date (ticketSale()), RSVP, the waitlist, add-ons, donations and the "Notify
- * me" card. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line
- * delegates for the methods other code calls.
+ * me" card. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B). The model keeps one-line
+ * delegates for canSellTickets() and canSellPaidTickets(), the plan and selling rules some fifty
+ * files read; the other methods' callers build this class with the event (`new EventSelling($event)`).
  */
 final class EventSelling
 {

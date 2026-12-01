@@ -129,7 +129,7 @@ class EventInterestTest extends TestCase
     public function test_a_public_event_with_a_password_takes_no_signups(): void
     {
         // The page refuses every password-protected event, private or not, and store() now asks
-        // the same question (Event::offersInterestCapture()) instead of keeping its own copy.
+        // the same question (EventSelling::offersInterestCapture()) instead of keeping its own copy.
         $this->event->forceFill(['event_password' => 'secret'])->save();
 
         $this->postJson($this->joinUrl(), $this->payload())->assertOk()->assertJson(['success' => false]);

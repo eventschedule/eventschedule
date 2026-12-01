@@ -15,7 +15,7 @@
          - The event snippet is components/embed-ticket-modal.blade.php: the event URL plus
            ?tickets=true&embed=true or ?rsvp=true&embed=true. The editor's link to it is Pro-only
            (event/edit.blade.php), so Free users type the RSVP URL themselves (docs/tickets
-           #embed-widget). The ticket widget is Pro (Event::hasProTicketingPlan()); the RSVP one is
+           #embed-widget). The ticket widget is Pro (EventSelling::hasProTicketingPlan()); the RSVP one is
            free.
          - Events in an embedded calendar open over the host page (embed.js) or inside the frame
            when the script is stripped, with ?events=onsite, which the Embed dialog's code carries

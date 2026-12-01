@@ -19,6 +19,7 @@ use App\Services\PromoterLinks;
 use App\Services\SaleSettlementService;
 use App\Services\Ticketing\Checkout\LegGate;
 use App\Services\Ticketing\CheckOutRefused;
+use App\Services\Ticketing\EventSelling;
 use App\Services\WebhookService;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
@@ -296,7 +297,7 @@ class TicketCheckoutController extends Controller
             abort(404);
         }
 
-        if (! $event->canAcceptRsvp($request->event_date)) {
+        if (! (new EventSelling($event))->canAcceptRsvp($request->event_date)) {
             return back()->withInput()->with('error', __('messages.rsvp_unavailable'));
         }
 

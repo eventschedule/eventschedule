@@ -12,6 +12,7 @@ use App\Queries\Events\EventStock;
 use App\Services\EventChangeNotifier;
 use App\Services\Events\DefaultCategory;
 use App\Services\Participants\ParticipantDirectory;
+use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Utils\ImportOptions;
 use App\Utils\MoneyUtils;
@@ -321,7 +322,7 @@ final class EventFormPage
         $currencyLocked = $event->exists && (new EventStock($event))->hasSettledMoney();
 
         return $this->pickers($user, $role, $event, $venue) + [
-            'presetState' => TicketPresets::formState($event->ticketingRole() ?? $role, $event, $user),
+            'presetState' => TicketPresets::formState((new EventSelling($event))->ticketingRole() ?? $role, $event, $user),
             'interestCount' => $interestCount,
             'currencyLocked' => $currencyLocked,
             // Posted back as return_month, for EventController::update() to come back to (monthEditedFrom()).

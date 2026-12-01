@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
@@ -65,7 +66,7 @@ class WaitlistController extends Controller
             // canSellTickets() is the "is this event selling right now" half. NotifyWaitlist bails
             // on the same predicate, so without it a free creator with an attached Pro schedule
             // could accept joins that are never notified - rows piling up as 'waiting' for ever.
-            if (! $event->canOfferWaitlist() || ! $event->canSellTickets($request->event_date)) {
+            if (! (new EventSelling($event))->canOfferWaitlist() || ! $event->canSellTickets($request->event_date)) {
                 abort(404);
             }
 

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  *
  * "Through the card" is the whole predicate: see the source filter in up().
  *
- * The switch that governs the card is the event CREATOR's (Event::offersInterestCapture()), and the
+ * The switch that governs the card is the event CREATOR's (EventSelling::offersInterestCapture()), and the
  * creator is who the list's mail goes out as, so that is the schedule this turns back on.
  */
 return new class extends Migration

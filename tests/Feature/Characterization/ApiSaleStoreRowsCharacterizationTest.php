@@ -18,6 +18,7 @@ use App\Models\SeatingSection;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Services\AuditService;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -215,7 +216,7 @@ class ApiSaleStoreRowsCharacterizationTest extends TestCase
         $this->sell($this->body($event, ['General' => 1], ['gift_card_code' => 'NOPE-NOPE']))
             ->assertStatus(422)->assertExactJson(['error' => 'Gift card not found or cannot be used for this event']);
 
-        [$maximum] = array_slice($event->fresh()->donationLimits(10), 1);
+        [$maximum] = array_slice((new EventSelling($event->fresh()))->donationLimits(10), 1);
         $this->sell($this->body($event, ['General' => 1], ['donation_amount' => (string) ($maximum + 1)]))
             ->assertStatus(422)->assertExactJson(['error' => 'Donation must be between 0.01 and '.$maximum.' USD']);
 

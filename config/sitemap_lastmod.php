@@ -118,7 +118,7 @@ return [
     '/features/private-events' => '2026-11-23',
     '/features/promo-codes' => '2026-11-20',
     '/features/recurring-events' => '2026-11-20',
-    '/features/registration' => '2026-11-20',
+    '/features/registration' => '2026-12-01',
     '/features/sub-schedules' => '2026-11-23',
     '/features/team-scheduling' => '2026-11-23',
     '/features/ticketing' => '2026-11-20',
@@ -217,6 +217,6 @@ return [
     '/use-cases' => '2026-11-24',
     '/whova-alternative' => '2026-11-28',
     '/why-create-account' => '2026-11-23',
-    '/wordpress-event-calendar' => '2026-11-20',
+    '/wordpress-event-calendar' => '2026-12-01',
     '/zeffy-alternative' => '2026-11-28',
 ];

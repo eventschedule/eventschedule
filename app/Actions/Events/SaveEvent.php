@@ -44,6 +44,7 @@ use App\Services\InstallmentService;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
 use App\Services\Storage\StoredFiles;
+use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
@@ -91,7 +92,7 @@ final class SaveEvent
      * the event from the whole request, so without this list whoever could save an event could
      * post them. A curator that merely listed an event posted its own id as creator_role_id and
      * became the event's owner - the schedule that sells its tickets and sees its sales
-     * (Event::ticketingRole()). EventOwnershipTest holds the list to the fillable columns.
+     * (EventSelling::ticketingRole()). EventOwnershipTest holds the list to the fillable columns.
      */
     public const SERVER_OWNED_FIELDS = [
         'creator_role_id',
@@ -148,7 +149,7 @@ final class SaveEvent
      */
     private function settleTicketPreset($currentRole, EventFields $fields, ?Event $event, bool $mayEditTickets, ?User $actor): array
     {
-        $owning = ($event?->exists ? $event->ticketingRole() : null) ?? $currentRole;
+        $owning = ($event?->exists ? (new EventSelling($event))->ticketingRole() : null) ?? $currentRole;
         $postedId = $fields->input('ticket_preset_id');
         $wantsApply = $fields->boolean('ticket_preset_apply');
         $panel = $fields->input('ticket_panel');
@@ -599,7 +600,7 @@ final class SaveEvent
         // current schedule's OR the event's own (as for sponsors below), and a request that does not
         // carry the field changes nothing: a Free save leaves stored questions as they are.
         if ($fields->has('custom_fields')) {
-            $orderFieldsOwnRole = $event?->exists ? $event->ticketingRole() : null;
+            $orderFieldsOwnRole = $event?->exists ? (new EventSelling($event))->ticketingRole() : null;
             $orderFieldsOnPlan = ($currentRole && $currentRole->isPro())
                 || ($orderFieldsOwnRole && $orderFieldsOwnRole->isPro());
 
@@ -791,7 +792,7 @@ final class SaveEvent
         }
 
         // Donations take money, so they are Pro on the same terms: only turning them ON is scrubbed,
-        // and checkout asks the plan again on every order (Event::offersDonations()).
+        // and checkout asks the plan again on every order (EventSelling::offersDonations()).
         if (! $ticketExtrasAllowed && $event->donations_enabled && ! $event->getOriginal('donations_enabled')) {
             $event->donations_enabled = false;
         }
@@ -801,7 +802,7 @@ final class SaveEvent
         if ($fields->has('donation_amounts')) {
             $decimals = MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD');
             $amounts = array_values(array_unique(array_filter(array_map(
-                fn ($amount) => Event::parseMoneyText(is_scalar($amount) ? $amount : '', $decimals) ?? 0,
+                fn ($amount) => EventSelling::parseMoneyText(is_scalar($amount) ? $amount : '', $decimals) ?? 0,
                 (array) $fields->input('donation_amounts', [])
             ), fn ($amount) => $amount > 0 && $amount <= 100000000), SORT_REGULAR));
             $event->donation_amounts = $amounts ? array_slice($amounts, 0, 3) : null;
@@ -873,7 +874,7 @@ final class SaveEvent
         // Unlisted event saved from a schedule without Enterprise (the same owner's other schedule,
         // or a curator that lists it) became a Draft and lost its password - from a form that has
         // no Unlisted choice to show, so nothing warned. EventVisibilityAcrossSchedulesTest.
-        $visibilityOwnRole = $event->exists ? $event->ticketingRole() : null;
+        $visibilityOwnRole = $event->exists ? (new EventSelling($event))->ticketingRole() : null;
         $enterpriseVisibility = ($currentRole && $currentRole->isEnterprise()) || ($visibilityOwnRole && $visibilityOwnRole->isEnterprise());
 
         if ($currentRole && ! $enterpriseVisibility && ! $event->appointment_type_id) {
@@ -986,7 +987,7 @@ final class SaveEvent
         // that carries sponsor_mode had the tab on the page: read with a default, every update
         // through the API (which never sends it) switched the event back to the schedule's
         // sponsors and deleted its logo files. EventSponsorProtectionTest holds each of these.
-        $ownRole = $event->exists ? $event->ticketingRole() : null;
+        $ownRole = $event->exists ? (new EventSelling($event))->ticketingRole() : null;
         $sponsorsOnPlan = ($currentRole && $currentRole->isPro()) || ($ownRole && $ownRole->isPro());
 
         if (is_demo_mode() || ($sponsorsOnPlan && ! $fields->has('sponsor_mode'))) {

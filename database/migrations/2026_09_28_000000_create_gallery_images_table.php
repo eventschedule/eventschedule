@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * An organizer's photo gallery, on an event (event_id set) or on a schedule (event_id null).
  *
  * role_id is the schedule that OWNS the row: the schedule itself, or the event's owning schedule
- * (Event::ticketingRole()), whose plan decides whether the gallery is shown. A row with a
+ * (EventSelling::ticketingRole()), whose plan decides whether the gallery is shown. A row with a
  * draft_token was uploaded from an edit form that has not been saved yet; GalleryUtils::sync()
  * commits it on Save and app:prune-gallery-drafts removes the ones that never are.
  */

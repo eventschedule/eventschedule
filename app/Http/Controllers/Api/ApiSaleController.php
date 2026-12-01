@@ -466,7 +466,7 @@ class ApiSaleController extends Controller
 
         // ADD-ONS ARE A SEPARATE PASS, and must be: $event->tickets is scoped
         // where('is_addon', false), so an add-on never appears in the loop above. Add-ons are a Pro
-        // feature resolved through the creator schedule (Event::canSellAddons()), and the persist
+        // feature resolved through the creator schedule (EventSelling::canSellAddons()), and the persist
         // loop further down does not gate them, so without this a free schedule could sell an
         // arbitrarily priced add-on beside a $0 admission row. Mirrors LegGate::check().
         foreach ((array) $request->input('addons', []) as $addonId => $addonQty) {

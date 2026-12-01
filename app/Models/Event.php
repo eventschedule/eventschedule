@@ -452,18 +452,6 @@ class Event extends Model
         return $this->hasMany(PromoCode::class);
     }
 
-    /** See App\Services\Ticketing\EventSelling::acceptsGiftCards(). */
-    public function acceptsGiftCards(): bool
-    {
-        return (new EventSelling($this))->acceptsGiftCards();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::hasActivePromoCodes(). */
-    public function hasActivePromoCodes(): bool
-    {
-        return (new EventSelling($this))->hasActivePromoCodes();
-    }
-
     public function parts()
     {
         return $this->hasMany(EventPart::class)->orderBy('sort_order');
@@ -521,7 +509,7 @@ class Event extends Model
      */
     public function showsGallery(): bool
     {
-        if (! $this->exists || ! $this->ticketingRole()?->isPro()) {
+        if (! $this->exists || ! (new EventSelling($this))->ticketingRole()?->isPro()) {
             return false;
         }
 
@@ -1247,40 +1235,10 @@ class Event extends Model
         return (new Occurrences($this))->occurrencesAfter($after, $limit);
     }
 
-    /** See App\Services\Ticketing\EventSelling::guestVisibilityFailure(). */
-    public function guestVisibilityFailure(Role $role, bool $isMemberOrAdmin): ?string
-    {
-        return (new EventSelling($this))->guestVisibilityFailure($role, $isMemberOrAdmin);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::offersInterestCapture(). */
-    public function offersInterestCapture(): bool
-    {
-        return (new EventSelling($this))->offersInterestCapture();
-    }
-
     /** See App\Services\Ticketing\EventSelling::canSellTickets(). */
     public function canSellTickets($date = null)
     {
         return (new EventSelling($this))->canSellTickets($date);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::blockedByPlanOnly(). */
-    public function blockedByPlanOnly($date = null): bool
-    {
-        return (new EventSelling($this))->blockedByPlanOnly($date);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::passesSellingWindow(). */
-    public function passesSellingWindow($date = null): bool
-    {
-        return (new EventSelling($this))->passesSellingWindow($date);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::canOfferTickets(). */
-    public function canOfferTickets(): bool
-    {
-        return (new EventSelling($this))->canOfferTickets();
     }
 
     /**
@@ -1291,116 +1249,14 @@ class Event extends Model
      */
     public const DONATION_GATEWAYS = ['stripe', 'paypal', 'payfast', 'razorpay'];
 
-    /** See App\Services\Ticketing\EventSelling::offersDonations(). */
-    public function offersDonations(): bool
-    {
-        return (new EventSelling($this))->offersDonations();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::donationAmounts(). */
-    public function donationAmounts(): array
-    {
-        return (new EventSelling($this))->donationAmounts();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::parseMoneyText(). */
-    public static function parseMoneyText(mixed $text, int $decimals): ?float
-    {
-        return EventSelling::parseMoneyText($text, $decimals);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::allDefaultDonationAmounts(). */
-    public static function allDefaultDonationAmounts(): array
-    {
-        return EventSelling::allDefaultDonationAmounts();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::defaultDonationAmounts(). */
-    public static function defaultDonationAmounts(?string $currency): array
-    {
-        return EventSelling::defaultDonationAmounts($currency);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::donationLimits(). */
-    public function donationLimits(float $ticketsTotal = 0.0): array
-    {
-        return (new EventSelling($this))->donationLimits($ticketsTotal);
-    }
-
     /** See App\Services\Ticketing\EventSelling::canSellPaidTickets(). */
     public function canSellPaidTickets(): bool
     {
         return (new EventSelling($this))->canSellPaidTickets();
     }
 
-    /** See App\Services\Ticketing\EventSelling::ticketingRole(). */
-    public function ticketingRole(): ?Role
-    {
-        return (new EventSelling($this))->ticketingRole();
-    }
-
     /** false = not resolved yet (null is a legitimate resolved value). */
     public $ticketingRoleCache = false;
-
-    /** See App\Services\Ticketing\EventSelling::hasProTicketingPlan(). */
-    public function hasProTicketingPlan(): bool
-    {
-        return (new EventSelling($this))->hasProTicketingPlan();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::canOfferWaitlist(). */
-    public function canOfferWaitlist(): bool
-    {
-        return (new EventSelling($this))->canOfferWaitlist();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::canSellAddons(). */
-    public function canSellAddons(): bool
-    {
-        return (new EventSelling($this))->canSellAddons();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::ticketSale(). */
-    public function ticketSale($date = null): array
-    {
-        return (new EventSelling($this))->ticketSale($date);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::ticketSaleState(). */
-    public function ticketSaleState($date = null): string
-    {
-        return (new EventSelling($this))->ticketSaleState($date);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::allTicketSalesEnded(). */
-    public function allTicketSalesEnded()
-    {
-        return (new EventSelling($this))->allTicketSalesEnded();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::allTicketSalesNotStarted(). */
-    public function allTicketSalesNotStarted()
-    {
-        return (new EventSelling($this))->allTicketSalesNotStarted();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::areTicketsFree(). */
-    public function areTicketsFree()
-    {
-        return (new EventSelling($this))->areTicketsFree();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::isFree(). */
-    public function isFree()
-    {
-        return (new EventSelling($this))->isFree();
-    }
-
-    /** See App\Services\Ticketing\EventSelling::canAcceptRsvp(). */
-    public function canAcceptRsvp($date = null)
-    {
-        return (new EventSelling($this))->canAcceptRsvp($date);
-    }
 
     public function updateRsvpSold($date, $quantity)
     {

@@ -16,7 +16,7 @@ final class PromotersTab
     {
         // The Promoters tab: the schedule's links, what each brought in, and the events a link may
         // point at (its own coming events with tickets or registration: a link to an event it only lists would earn
-        // nothing, Event::ticketingRole()). Built on that tab alone.
+        // nothing, EventSelling::ticketingRole()). Built on that tab alone.
         $promoters = null;
         if ($tab === 'promoters') {
             $promoterLinks = PromoterLink::where('role_id', $role->id)

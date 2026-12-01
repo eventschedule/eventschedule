@@ -5,7 +5,7 @@
 
     {{-- Plan claims on this page, checked against docs/FEATURES.md:
          - Free registration / RSVP: unlimited on every tier, never counted against paid tickets
-           (FEATURES "Free event registration / RSVP", Event::canAcceptRsvp()).
+           (FEATURES "Free event registration / RSVP", EventSelling::canAcceptRsvp()).
          - The RSVP waitlist, per-guest individual registration and the ?rsvp=true embed are free
            ("they always have been"). The ticket waitlist, individual TICKETS and the ticket embed
            are Pro.

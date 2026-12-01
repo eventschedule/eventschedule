@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\EventInterestNotification;
 use App\Models\EventInterest;
 use App\Models\Sale;
+use App\Services\Ticketing\EventSelling;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -150,7 +151,7 @@ class SendEventInterestMail extends Command
             //
             // Memoised per event: it costs a pivot query, and this loop streams.
             if (! isset($this->visible[$event->id])) {
-                $this->visible[$event->id] = ! $event->guestVisibilityFailure($role, false);
+                $this->visible[$event->id] = ! (new EventSelling($event))->guestVisibilityFailure($role, false);
             }
 
             if (! $this->visible[$event->id]) {

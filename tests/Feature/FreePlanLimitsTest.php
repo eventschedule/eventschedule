@@ -13,6 +13,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\DemoService;
 use App\Services\PassBookingService;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,7 +74,7 @@ class FreePlanLimitsTest extends TestCase
         $free = $this->createTicket($event, ['price' => 0, 'quantity' => 100]);
         $paid = $this->createTicket($event, ['price' => 20, 'quantity' => 100]);
 
-        $this->assertTrue($event->fresh()->canOfferTickets(), 'the buy button still renders');
+        $this->assertTrue((new EventSelling($event->fresh()))->canOfferTickets(), 'the buy button still renders');
         $this->assertTrue($event->fresh()->canSellTickets());
         $this->assertTrue($free->fresh()->isSellable(), 'free registration is unlimited on every tier');
         $this->assertFalse($paid->fresh()->isSellable(), 'the free row must not carry the paid one through');
@@ -160,7 +161,7 @@ class FreePlanLimitsTest extends TestCase
         $this->createTicket($event, ['price' => 20, 'quantity' => 500]);
 
         $this->assertTrue($curator->fresh()->isPro(), 'sanity check: the listing schedule really is Pro');
-        $this->assertSame($venue->id, $event->fresh()->ticketingRole()->id);
+        $this->assertSame($venue->id, (new EventSelling($event->fresh()))->ticketingRole()->id);
         $this->assertFalse(
             $event->fresh()->canSellTickets(),
             'the creator schedule decides, through every subdomain that lists the event'
@@ -176,7 +177,7 @@ class FreePlanLimitsTest extends TestCase
         $event->roles()->attach($curator->id, ['is_accepted' => true]);
         $this->createTicket($event, ['price' => 20, 'quantity' => 500]);
 
-        $this->assertSame($venue->id, $event->fresh()->ticketingRole()->id);
+        $this->assertSame($venue->id, (new EventSelling($event->fresh()))->ticketingRole()->id);
         $this->assertTrue($event->fresh()->canSellTickets(), 'the free curator does not gate the Pro creator');
     }
 
@@ -212,7 +213,7 @@ class FreePlanLimitsTest extends TestCase
         $event->forceFill(['creator_role_id' => null])->saveQuietly();
         $event->roles()->detach();
 
-        $this->assertNull($event->fresh()->ticketingRole(), 'sanity check: nothing owns this event');
+        $this->assertNull((new EventSelling($event->fresh()))->ticketingRole(), 'sanity check: nothing owns this event');
         $this->assertTrue($event->fresh()->canSellTickets());
     }
 
@@ -230,7 +231,7 @@ class FreePlanLimitsTest extends TestCase
 
         $this->assertTrue($curator->fresh()->isPro(), 'sanity check: an attached schedule is Pro');
         $this->assertTrue($event->fresh()->isPro(), 'and Event::isPro() therefore says true');
-        $this->assertFalse($event->fresh()->canSellAddons(), 'but the creator schedule decides');
+        $this->assertFalse((new EventSelling($event->fresh()))->canSellAddons(), 'but the creator schedule decides');
         $this->assertFalse($addon->fresh()->isSellable());
     }
 

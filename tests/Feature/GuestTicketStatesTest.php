@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventStock;
+use App\Services\Ticketing\EventSelling;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -20,7 +21,7 @@ use Tests\TestCase;
  * with the waitlist, an event whose sales had not opened yet offered a waitlist that
  * WaitlistController then refused ("tickets are still available").
  *
- * Event::ticketSaleState() is now the one answer both buttons and the form read.
+ * EventSelling::ticketSaleState() is now the one answer both buttons and the form read.
  */
 class GuestTicketStatesTest extends TestCase
 {
@@ -62,7 +63,7 @@ class GuestTicketStatesTest extends TestCase
         $event = $event->fresh();
         $this->assertTrue($event->canSellTickets($date), 'a surviving $0 row keeps the event "selling"');
         $this->assertTrue((new EventStock($event))->allTicketsSoldOut($date));
-        $this->assertFalse($event->canOfferWaitlist(), 'a free schedule has no ticket waitlist');
+        $this->assertFalse((new EventSelling($event))->canOfferWaitlist(), 'a free schedule has no ticket waitlist');
 
         return [$role, $event];
     }
@@ -74,36 +75,36 @@ class GuestTicketStatesTest extends TestCase
 
         $open = $this->eventOn($role);
         $this->createTicket($open, ['price' => 10, 'quantity' => 5]);
-        $this->assertSame('open', $open->fresh()->ticketSaleState($date));
+        $this->assertSame('open', (new EventSelling($open->fresh()))->ticketSaleState($date));
 
         $soon = $this->eventOn($role, ['show_unavailable_tickets' => true]);
         $this->createTicket($soon, ['price' => 10, 'sales_start_at' => now()->addDays(2)]);
-        $this->assertSame('not_started', $soon->fresh()->ticketSaleState($date));
+        $this->assertSame('not_started', (new EventSelling($soon->fresh()))->ticketSaleState($date));
 
         $ended = $this->eventOn($role, ['show_unavailable_tickets' => true]);
         $this->createTicket($ended, ['price' => 10, 'sales_end_at' => now()->subDay()]);
-        $this->assertSame('ended', $ended->fresh()->ticketSaleState($date));
+        $this->assertSame('ended', (new EventSelling($ended->fresh()))->ticketSaleState($date));
 
         // One row over, one not open yet: nothing can be bought now, and something will be.
         $between = $this->eventOn($role, ['show_unavailable_tickets' => true]);
         $this->createTicket($between, ['type' => 'Early', 'price' => 10, 'sales_end_at' => now()->subDay()]);
         $this->createTicket($between, ['type' => 'Door', 'price' => 20, 'sales_start_at' => now()->addDays(2)]);
-        $this->assertSame('not_started', $between->fresh()->ticketSaleState($date));
+        $this->assertSame('not_started', (new EventSelling($between->fresh()))->ticketSaleState($date));
 
         // One row over, one on sale: the event is open.
         $mixed = $this->eventOn($role, ['show_unavailable_tickets' => true]);
         $this->createTicket($mixed, ['type' => 'Early', 'price' => 10, 'sales_end_at' => now()->subDay()]);
         $this->createTicket($mixed, ['type' => 'Regular', 'price' => 20]);
-        $this->assertSame('open', $mixed->fresh()->ticketSaleState($date));
+        $this->assertSame('open', (new EventSelling($mixed->fresh()))->ticketSaleState($date));
 
         $gone = $this->eventOn($role);
         $row = $this->createTicket($gone, ['price' => 10, 'quantity' => 1]);
         $this->createSale($gone, $role, ['status' => 'paid', 'event_date' => $date], $row, 1);
-        $this->assertSame(['state' => 'sold_out', 'waitlist' => true, 'rows' => false], $gone->fresh()->ticketSale($date));
+        $this->assertSame(['state' => 'sold_out', 'waitlist' => true, 'rows' => false], (new EventSelling($gone->fresh()))->ticketSale($date));
 
         // "rows": nothing to buy, but the owner shows unavailable tickets and there is one to show.
-        $this->assertTrue($soon->fresh()->ticketSale($date)['rows']);
-        $this->assertFalse($open->fresh()->ticketSale($date)['rows'], 'an open event needs no second way in');
+        $this->assertTrue((new EventSelling($soon->fresh()))->ticketSale($date)['rows']);
+        $this->assertFalse((new EventSelling($open->fresh()))->ticketSale($date)['rows'], 'an open event needs no second way in');
     }
 
     public function test_sold_out_without_a_waitlist_says_so_instead_of_offering_to_sell(): void
@@ -143,7 +144,7 @@ class GuestTicketStatesTest extends TestCase
         $date = now()->addDays(7)->format('Y-m-d');
 
         $this->assertTrue($event->fresh()->canSellTickets($date), '"show unavailable tickets" keeps the event selling');
-        $this->assertTrue($event->fresh()->canOfferWaitlist());
+        $this->assertTrue((new EventSelling($event->fresh()))->canOfferWaitlist());
 
         $html = $this->page($event, $role);
 
@@ -190,7 +191,7 @@ class GuestTicketStatesTest extends TestCase
         $date = now()->addDays(7)->format('Y-m-d');
 
         $this->assertTrue($event->fresh()->canSellTickets($date));
-        $this->assertSame(['state' => 'not_started', 'waitlist' => false, 'rows' => false], $event->fresh()->ticketSale($date));
+        $this->assertSame(['state' => 'not_started', 'waitlist' => false, 'rows' => false], (new EventSelling($event->fresh()))->ticketSale($date));
 
         $html = $this->page($event, $role, '?tickets=true');
 
@@ -220,8 +221,8 @@ class GuestTicketStatesTest extends TestCase
 
         $event = $event->fresh();
         $this->assertFalse((new EventStock($event))->allTicketsSoldOut($date), 'the house still has the later tier\'s seats');
-        $this->assertSame('not_started', $event->ticketSaleState($date));
-        $this->assertFalse($event->ticketSale($date)['waitlist'], 'the endpoint would answer "tickets are still available"');
+        $this->assertSame('not_started', (new EventSelling($event))->ticketSaleState($date));
+        $this->assertFalse((new EventSelling($event))->ticketSale($date)['waitlist'], 'the endpoint would answer "tickets are still available"');
 
         $html = $this->page($event, $role);
         foreach (['gp-event-cta', 'gp-mobile-cta'] as $id) {
@@ -245,7 +246,7 @@ class GuestTicketStatesTest extends TestCase
 
         $event = $event->fresh();
         $this->assertTrue($event->canSellTickets($date));
-        $this->assertSame(['state' => 'sold_out', 'waitlist' => false, 'rows' => false], $event->ticketSale($date));
+        $this->assertSame(['state' => 'sold_out', 'waitlist' => false, 'rows' => false], (new EventSelling($event))->ticketSale($date));
 
         foreach (['gp-event-cta', 'gp-mobile-cta'] as $id) {
             $block = $this->block($this->page($event, $role), $id);
@@ -266,9 +267,9 @@ class GuestTicketStatesTest extends TestCase
 
         $event = $event->fresh();
         $this->assertTrue((new EventStock($event))->allTicketsSoldOut($date));
-        $this->assertTrue($event->canOfferWaitlist());
-        $this->assertSame('ended', $event->ticketSaleState($date));
-        $this->assertFalse($event->ticketSale($date)['waitlist']);
+        $this->assertTrue((new EventSelling($event))->canOfferWaitlist());
+        $this->assertSame('ended', (new EventSelling($event))->ticketSaleState($date));
+        $this->assertFalse((new EventSelling($event))->ticketSale($date)['waitlist']);
 
         $html = $this->page($event, $role, '?tickets=true');
         $this->assertStringContainsString('waitlistOpen: false', $html);
@@ -380,7 +381,7 @@ class GuestTicketStatesTest extends TestCase
             'creator_role_id' => $role->id,
         ]);
 
-        $this->assertFalse($event->fresh()->canAcceptRsvp(now()->addDays(7)->format('Y-m-d')), 'TicketCheckoutController::rsvp() would refuse this');
+        $this->assertFalse((new EventSelling($event->fresh()))->canAcceptRsvp(now()->addDays(7)->format('Y-m-d')), 'TicketCheckoutController::rsvp() would refuse this');
 
         $html = $this->get($event->fresh()->getGuestUrl($role->subdomain).'?embed=true&rsvp=true')->assertOk()->getContent();
 

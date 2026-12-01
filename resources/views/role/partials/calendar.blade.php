@@ -150,7 +150,7 @@
                 'venue_name' => $venueName,
                 'venue_dir' => content_dir_for_language($venueName, $event->venue?->language_code ?: $dirLang),
                 'venue_subdomain' => $event->venue?->subdomain ?: null,
-                'is_free' => $event->isFree(),
+                'is_free' => (new \App\Services\Ticketing\EventSelling($event))->isFree(),
                 'starts_at' => $event->starts_at,
                 'days_of_week' => $event->days_of_week,
                 'local_starts_at' => $event->localStartsAt(),

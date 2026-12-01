@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\SendEventInterestMail;
+use App\Jobs\NotifyEventCancelled;
+use App\Jobs\NotifyEventChange;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\EventInterestNotification;
 use App\Models\Event;
@@ -11,6 +14,7 @@ use App\Models\User;
 use App\Services\EventChangeNotifier;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -59,7 +63,7 @@ class EventInterestSendTest extends TestCase
     private function captureFor(Role $role, Event $event): void
     {
         // Same reason as setUp(): the card is opt-in, and it is the event CREATOR's switch that
-        // counts (Event::offersInterestCapture()). Every caller posts to that creator.
+        // counts (EventSelling::offersInterestCapture()). Every caller posts to that creator.
         $role->forceFill(['show_event_interest' => true])->save();
 
         $this->postJson(
@@ -106,7 +110,7 @@ class EventInterestSendTest extends TestCase
             EventInterestNotification::KIND_CHANGE,
             EventInterestNotification::KIND_CANCELLED,
         ] as $kind) {
-            \Illuminate\Support\Facades\Mail::to('fan@fans.test')->send(new EventInterestNotification(
+            Mail::to('fan@fans.test')->send(new EventInterestNotification(
                 $this->role,
                 $this->event->fresh(),
                 $interest,
@@ -330,7 +334,7 @@ class EventInterestSendTest extends TestCase
         $this->capture();
         $this->assertFalse($this->role->hasEmailSettings());
 
-        \App\Services\EventChangeNotifier::notifyCancellation($this->event->fresh(), $this->role);
+        EventChangeNotifier::notifyCancellation($this->event->fresh(), $this->role);
 
         $this->assertSame(1, $this->queuedCount());
     }
@@ -339,7 +343,7 @@ class EventInterestSendTest extends TestCase
     {
         $this->capture();
 
-        \App\Services\EventChangeNotifier::notifyChange($this->event->fresh(), $this->role, ['starts_at' => 'x']);
+        EventChangeNotifier::notifyChange($this->event->fresh(), $this->role, ['starts_at' => 'x']);
 
         $this->assertSame(1, $this->queuedCount());
     }
@@ -349,7 +353,7 @@ class EventInterestSendTest extends TestCase
         $interest = $this->capture();
         $this->post('/int/u/'.$interest->token)->assertOk();
 
-        \App\Services\EventChangeNotifier::notifyCancellation($this->event->fresh(), $this->role);
+        EventChangeNotifier::notifyCancellation($this->event->fresh(), $this->role);
 
         $this->assertSame(0, $this->queuedCount());
     }
@@ -378,7 +382,7 @@ class EventInterestSendTest extends TestCase
         // Assert the JOB, not a SendQueuedEmail: Queue::fake() intercepts NotifyEventCancelled
         // itself, so the notifier never runs inside this test. The gate is what is under test, and
         // the notifier's own behaviour is covered by the direct-call tests above.
-        Queue::assertPushed(\App\Jobs\NotifyEventCancelled::class);
+        Queue::assertPushed(NotifyEventCancelled::class);
     }
 
     public function test_the_editor_is_told_someone_is_waiting_even_with_no_sales(): void
@@ -410,21 +414,21 @@ class EventInterestSendTest extends TestCase
         $this->createTicket($this->event, ['price' => 10]);
         $this->event->refresh();
 
-        \App\Models\EventInterest::create([
+        EventInterest::create([
             'event_id' => $this->event->id,
             'event_date' => '',
             'email' => 'fan@fans.test',
             'confirmed_at' => now(),
-            'token' => \App\Models\EventInterest::newToken(),
+            'token' => EventInterest::newToken(),
         ]);
 
         // The change path has no starts_at guard of its own, so this is the one that must not throw.
-        \App\Services\EventChangeNotifier::notifyCancellation($this->event->fresh(), $this->role);
+        EventChangeNotifier::notifyCancellation($this->event->fresh(), $this->role);
 
         $this->assertSame(1, $this->queuedCount());
 
         // And the rendered body is the real assertion - a throw here is the defect.
-        $interest = \App\Models\EventInterest::firstOrFail();
+        $interest = EventInterest::firstOrFail();
         $html = (new EventInterestNotification(
             $this->role,
             $this->event->fresh(),
@@ -447,14 +451,14 @@ class EventInterestSendTest extends TestCase
         $this->event->forceFill([
             'starts_at' => now()->subMonths(2)->format('Y-m-d H:i:s'),
         ])->save();
-        \App\Models\EventInterest::query()->update([
+        EventInterest::query()->update([
             'event_date' => now()->subMonths(2)->format('Y-m-d'),
         ]);
 
-        $reflection = new \ReflectionMethod(\App\Console\Commands\SendEventInterestMail::class, 'candidates');
+        $reflection = new \ReflectionMethod(SendEventInterestMail::class, 'candidates');
         $reflection->setAccessible(true);
         $rows = iterator_to_array($reflection->invoke(
-            app(\App\Console\Commands\SendEventInterestMail::class),
+            app(SendEventInterestMail::class),
             EventInterestNotification::KIND_TICKETS,
             10
         ));
@@ -474,7 +478,7 @@ class EventInterestSendTest extends TestCase
         $this->capture();
         $this->assertFalse($this->role->hasEmailSettings(), 'the fixture must use the platform mailer');
 
-        (new \App\Jobs\NotifyEventCancelled($this->event->id))->handle();
+        (new NotifyEventCancelled($this->event->id))->handle();
 
         $this->assertSame(1, $this->queuedCount(), 'the interest list must actually be mailed');
     }
@@ -483,7 +487,7 @@ class EventInterestSendTest extends TestCase
     {
         $this->capture();
 
-        (new \App\Jobs\NotifyEventChange($this->event->id, ['starts_at' => 'x']))->handle();
+        (new NotifyEventChange($this->event->id, ['starts_at' => 'x']))->handle();
 
         $this->assertSame(1, $this->queuedCount());
     }
@@ -499,7 +503,7 @@ class EventInterestSendTest extends TestCase
         $this->role->save();
         $this->createSale($this->event, $this->role, ['email' => 'buyer@gmail.com', 'status' => 'paid']);
 
-        (new \App\Jobs\NotifyEventChange($this->event->fresh()->id, ['starts_at' => 'x']))->handle();
+        (new NotifyEventChange($this->event->fresh()->id, ['starts_at' => 'x']))->handle();
 
         $this->assertSame(1, $this->queuedCount(), 'the buyer must still be mailed');
     }
@@ -528,7 +532,7 @@ class EventInterestSendTest extends TestCase
         $this->assertSame($venue->id, $event->fresh()->getRoleWithEmailSettings()->id,
             'the fixture must actually resolve the venue as the sales-side role');
 
-        (new \App\Jobs\NotifyEventCancelled($event->id))->handle();
+        (new NotifyEventCancelled($event->id))->handle();
 
         $job = Queue::pushed(SendQueuedEmail::class)->first();
         $this->assertNotNull($job);
@@ -566,7 +570,7 @@ class EventInterestSendTest extends TestCase
         $this->captureFor($talent, $event);
         $this->assertSame($venue->id, $event->fresh()->getRoleWithEmailSettings()->id);
 
-        (new \App\Jobs\NotifyEventCancelled($event->id))->handle();
+        (new NotifyEventCancelled($event->id))->handle();
 
         $this->assertSame(1, $this->queuedCount(), 'an ownerless venue must not swallow the send');
     }
@@ -588,7 +592,7 @@ class EventInterestSendTest extends TestCase
         $this->assertFalse(EventChangeNotifier::hasAnyoneToTell($this->event->fresh()),
             'and must not dispatch a job that sends nothing');
 
-        (new \App\Jobs\NotifyEventCancelled($this->event->id))->handle();
+        (new NotifyEventCancelled($this->event->id))->handle();
 
         $this->assertSame(0, $this->queuedCount());
         $this->assertNull($this->event->fresh()->attendees_notified_at,

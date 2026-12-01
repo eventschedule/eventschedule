@@ -13,9 +13,9 @@
      nothing to say. Not inside a Vue mount: Blade's escaping is what guards the owner's text. --}}
 @php
     $chipFacts = (new \App\View\Events\EventPrices($chipEvent))->cardTicketFields();
-    // A series' occurrence that has begun is no longer selling (Event::passesSellingWindow()).
+    // A series' occurrence that has begun is no longer selling (EventSelling::passesSellingWindow()).
     // An event on one date needs no such test: its facts are already empty by then.
-    $chipOver = $chipEvent->days_of_week && $chipDate && ! $chipEvent->passesSellingWindow($chipDate);
+    $chipOver = $chipEvent->days_of_week && $chipDate && ! (new \App\Services\Ticketing\EventSelling($chipEvent))->passesSellingWindow($chipDate);
     $chipGone = ! $chipOver && in_array($chipDate, $chipFacts['sold_out_dates'], true);
     $chipFree = ($chipFacts['ticket_free'] && ! $chipOver) || $chipEvent->rsvp_enabled;
     $chipPrice = $chipOver ? null : $chipFacts['ticket_from'];

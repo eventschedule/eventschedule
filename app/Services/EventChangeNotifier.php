@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Ticketing\EventSelling;
 
 /**
  * Sends change / cancellation notifications to an event's registered attendees (paid sales, including
@@ -218,7 +219,7 @@ class EventChangeNotifier
         // A cancellation still goes out to an event that has since been hidden - that is the whole
         // point of telling them - so only the other kinds check visibility.
         if ($kind !== EventInterestNotification::KIND_CANCELLED
-            && $event->guestVisibilityFailure($role, false)) {
+            && (new EventSelling($event))->guestVisibilityFailure($role, false)) {
             return 0;
         }
 

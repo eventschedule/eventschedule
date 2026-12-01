@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ticketing\EventSelling;
 use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -122,15 +123,15 @@ class EventVenueTimeRenderingTest extends TestCase
 
         // 6:00 PM New York, three hours before doors. UTC has not rolled over yet.
         Carbon::setTestNow(Carbon::parse('2026-07-10 22:00:00', 'UTC'));
-        $this->assertTrue($event->canAcceptRsvp('2026-07-10'), 'RSVP must be open before doors');
+        $this->assertTrue((new EventSelling($event))->canAcceptRsvp('2026-07-10'), 'RSVP must be open before doors');
 
         // 11:30 PM New York, still the venue's day. UTC is already 2026-07-11.
         Carbon::setTestNow(Carbon::parse('2026-07-11 03:30:00', 'UTC'));
-        $this->assertTrue($event->canAcceptRsvp('2026-07-10'), 'RSVP must stay open until the venue midnight');
+        $this->assertTrue((new EventSelling($event))->canAcceptRsvp('2026-07-10'), 'RSVP must stay open until the venue midnight');
 
         // 1:00 AM New York, the next venue day.
         Carbon::setTestNow(Carbon::parse('2026-07-11 05:00:00', 'UTC'));
-        $this->assertFalse($event->canAcceptRsvp('2026-07-10'), 'RSVP must close after the venue midnight');
+        $this->assertFalse((new EventSelling($event))->canAcceptRsvp('2026-07-10'), 'RSVP must close after the venue midnight');
 
         Carbon::setTestNow();
     }
@@ -208,12 +209,12 @@ class EventVenueTimeRenderingTest extends TestCase
         $event->rsvp_enabled = true;
 
         foreach (['6348', 'abc', '2026-13-45', '2026-02-30'] as $bad) {
-            $this->assertTrue($event->canAcceptRsvp($bad), "canAcceptRsvp should not throw on: {$bad}");
+            $this->assertTrue((new EventSelling($event))->canAcceptRsvp($bad), "canAcceptRsvp should not throw on: {$bad}");
         }
 
         // The date is still honoured when it is real: a past occurrence closes RSVP.
-        $this->assertFalse($event->canAcceptRsvp('2020-01-03'));
-        $this->assertTrue($event->canAcceptRsvp(now()->addYear()->format('Y-m-d')));
+        $this->assertFalse((new EventSelling($event))->canAcceptRsvp('2020-01-03'));
+        $this->assertTrue((new EventSelling($event))->canAcceptRsvp(now()->addYear()->format('Y-m-d')));
     }
 
     /**

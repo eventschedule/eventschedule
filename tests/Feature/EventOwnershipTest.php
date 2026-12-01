@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\Event;
 use App\Actions\Events\SaveEvent;
+use App\Models\Event;
+use App\Services\Ticketing\EventSelling;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -15,7 +17,7 @@ use Tests\TestCase;
  * SaveEvent fills the event from the whole request, and these columns are fillable
  * for the code that sets them by hand. So anybody who could save the event could post them: a
  * schedule that merely LISTED an event posted its own id as creator_role_id and became the event's
- * owner, which is the schedule that sells its tickets and sees its sales (Event::ticketingRole()).
+ * owner, which is the schedule that sells its tickets and sees its sales (EventSelling::ticketingRole()).
  */
 class EventOwnershipTest extends TestCase
 {
@@ -45,7 +47,7 @@ class EventOwnershipTest extends TestCase
 
         $this->assertSame('Renamed by the venue', Event::find($event->id)->name, 'sanity check: the save went through, it was not refused');
         $this->assertSame($talent->id, Event::find($event->id)->creator_role_id);
-        $this->assertSame($talent->id, Event::find($event->id)->ticketingRole()?->id, 'and so it still sells for the schedule that made it');
+        $this->assertSame($talent->id, (new EventSelling(Event::find($event->id)))->ticketingRole()?->id, 'and so it still sells for the schedule that made it');
     }
 
     public function test_the_owner_cannot_be_posted_away_by_the_owner_either(): void
@@ -109,7 +111,7 @@ class EventOwnershipTest extends TestCase
 
         $fresh = Event::find($event->id);
         $this->assertSame(3, (int) $fresh->translation_attempts);
-        $this->assertSame('2026-05-01 10:00:00', \Illuminate\Support\Carbon::parse($fresh->last_translated_at)->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-05-01 10:00:00', Carbon::parse($fresh->last_translated_at)->format('Y-m-d H:i:s'));
     }
 
     /**

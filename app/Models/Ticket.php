@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Queries\Events\EventStock;
 use App\Services\Storage\StoredFiles;
+use App\Services\Ticketing\EventSelling;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -211,7 +212,7 @@ class Ticket extends Model
         }
 
         if ($this->is_addon) {
-            return $event->canSellAddons();
+            return (new EventSelling($event))->canSellAddons();
         }
 
         // Free registration is unlimited on every plan and never consults the paid-ticket gate.

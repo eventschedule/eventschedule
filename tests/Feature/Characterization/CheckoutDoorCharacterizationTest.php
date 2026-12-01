@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -200,7 +201,7 @@ class CheckoutDoorCharacterizationTest extends TestCase
         $owner->forceFill(['paypal_client_id' => 'client', 'paypal_client_secret' => 'secret', 'paypal_sandbox' => true])->save();
         $role = $this->createRole($owner);
         [, , $event, $ticket] = $this->freeEvent(['payment_method' => 'paypal', 'donations_enabled' => true], $role);
-        [$minimum, $maximum] = $event->fresh()->donationLimits();
+        [$minimum, $maximum] = (new EventSelling($event->fresh()))->donationLimits();
 
         $this->post_($role, $this->single($event, $ticket, ['donation_amount' => '0.004']))
             ->assertRedirect(self::FROM)

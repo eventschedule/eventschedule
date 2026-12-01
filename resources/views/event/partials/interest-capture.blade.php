@@ -39,7 +39,7 @@
         <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
             {{-- "When tickets go on sale" for an event whose tickets are not on sale yet, which
                  canSellTickets() alone cannot tell from one that is selling. --}}
-            {{ ($interestEvent->canSellTickets($date ?? null) && $interestEvent->ticketSaleState($date ?? null) !== 'not_started')
+            {{ ($interestEvent->canSellTickets($date ?? null) && (new \App\Services\Ticketing\EventSelling($interestEvent))->ticketSaleState($date ?? null) !== 'not_started')
                 ? __('messages.event_interest_cta_changes')
                 : __('messages.event_interest_cta') }}
         </h2>

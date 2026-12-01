@@ -16,6 +16,7 @@ use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -1579,7 +1580,7 @@ class NewsletterService
         // tickets sold elsewhere print none, and neither does a date that can no longer be bought.
         $selling = ! $event->rsvp_enabled && $event->canSellTickets($date);
         $summary = $selling ? (new EventPrices($event))->ticketPriceSummary($date) : null;
-        $state = $selling ? $event->ticketSaleState($date) : null;
+        $state = $selling ? (new EventSelling($event))->ticketSaleState($date) : null;
         $buy = $summary && ! $summary['free'] && $state === 'open';
 
         return [

@@ -36,7 +36,7 @@ class EventSeats
      */
     public static function line(Event $event, string $date): ?array
     {
-        // Sign-ups first, as the event itself reads them (Event::isFree()).
+        // Sign-ups first, as the event itself reads them (EventSelling::isFree()).
         if ($event->rsvp_enabled) {
             return [
                 'sold' => (int) (new EventStock($event))->rsvpSoldCount($date),

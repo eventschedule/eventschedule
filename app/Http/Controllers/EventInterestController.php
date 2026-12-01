@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\EventInterest;
 use App\Models\Role;
+use App\Models\Sale;
 use App\Rules\NoFakeEmail;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -110,7 +113,7 @@ class EventInterestController extends Controller
         // The canonical gate, shared with checkout and the seat-map endpoints. Guarding is_draft by
         // hand is what let an unlisted password-protected event leak once already; a guest is never
         // a member or admin on this endpoint, so pass false.
-        if ($event->guestVisibilityFailure($role, false)) {
+        if ((new EventSelling($event))->guestVisibilityFailure($role, false)) {
             abort(404);
         }
 
@@ -131,7 +134,7 @@ class EventInterestController extends Controller
         // offer the form, and without this a direct POST would still build a list that the
         // creator then emails. Only new sign-ups stop - addresses already on a list keep getting
         // what they asked for, because app:send-event-interest-mail does not read the switch.
-        if (! $event->offersInterestCapture()) {
+        if (! (new EventSelling($event))->offersInterestCapture()) {
             return $this->respond($request, __('messages.event_interest_unavailable'), false, $subdomain);
         }
 
@@ -167,7 +170,7 @@ class EventInterestController extends Controller
                 'email' => $email,
                 // The language the page was read in (its translation included), which the mails
                 // this asks for follow; the request's otherwise, as before.
-                'locale' => \App\Models\Sale::languageFromRequest($request, $role) ?? app()->getLocale(),
+                'locale' => Sale::languageFromRequest($request, $role) ?? app()->getLocale(),
                 'source' => 'event_page',
                 // Single opt-in: see the class docblock.
                 'confirmed_at' => now(),
@@ -248,7 +251,7 @@ class EventInterestController extends Controller
     private function hasPassed(Event $event, string $eventDate): bool
     {
         if (Event::isOccurrenceDate($eventDate)) {
-            return \Carbon\Carbon::parse($eventDate, $event->scheduleTimezone())->endOfDay()->isPast();
+            return Carbon::parse($eventDate, $event->scheduleTimezone())->endOfDay()->isPast();
         }
 
         return $event->starts_at

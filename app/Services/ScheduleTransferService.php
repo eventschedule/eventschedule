@@ -6,12 +6,15 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\ScheduleTransferCompleted;
 use App\Mail\ScheduleTransferDeclined;
 use App\Mail\ScheduleTransferInvite;
+use App\Models\BoostPartner;
 use App\Models\CalendarSync;
 use App\Models\Event;
+use App\Models\EventFeed;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Models\RoleTransfer;
 use App\Models\RoleUser;
+use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -228,12 +231,12 @@ class ScheduleTransferService
             // team) chose. The new owner has chosen none of them, so each waits for a word from
             // them. Inside this transaction: a read between the handover and the pause would
             // make events in the new owner's name.
-            \App\Models\EventFeed::pauseWhere(fn ($query) => $query->where('role_id', $role->id), \App\Models\EventFeed::PAUSED_TRANSFER);
+            EventFeed::pauseWhere(fn ($query) => $query->where('role_id', $role->id), EventFeed::PAUSED_TRANSFER);
 
             // The same for its calendar syncs: the next read would use the NEW owner's account,
             // and with no calendar chosen that is their main one, which they never offered to
             // publish. Reading stops (pushing out stays) until they choose a calendar themselves.
-            \App\Services\CalendarArrival::stopReading($role, 'transfer');
+            CalendarArrival::stopReading($role, 'transfer');
 
             // Cashier writes these two from Stripe; clearing them here means the new owner
             // never sees the previous owner's card. The detach itself happens after the
@@ -344,9 +347,9 @@ class ScheduleTransferService
         // requests with nobody to approve them; they are declined with a reason the Business
         // can read. A campaign already running keeps the partner it launched under.
         try {
-            $wasPartner = $previousOwner && \App\Models\BoostPartner::forUser($previousOwner);
-            if ($wasPartner || \App\Models\BoostPartner::forUser($newOwner)) {
-                app(\App\Services\BoostPartnerService::class)->declineOpenRequestsForRole($role);
+            $wasPartner = $previousOwner && BoostPartner::forUser($previousOwner);
+            if ($wasPartner || BoostPartner::forUser($newOwner)) {
+                app(BoostPartnerService::class)->declineOpenRequestsForRole($role);
             }
         } catch (\Throwable $e) {
             report($e);
@@ -402,7 +405,7 @@ class ScheduleTransferService
      * member carries THAT admin's user_id and settles into their gateway account today
      * (SaveEvent); the handover must not redirect their money either.
      *
-     * The creator_role_id branch mirrors Event::ticketingRole(), including its
+     * The creator_role_id branch mirrors EventSelling::ticketingRole(), including its
      * fallback for rows predating the column - except that the fallback additionally
      * requires this schedule to be the event's ONLY listing, so a legacy event shown on
      * two of the previous owner's schedules is not claimed by whichever transfers first.
@@ -505,7 +508,7 @@ class ScheduleTransferService
         if (! empty($webhooks['google_id']) && ! empty($webhooks['google_resource'])) {
             try {
                 if ($previousOwner->google_token) {
-                    $google = app(\App\Services\GoogleCalendarService::class);
+                    $google = app(GoogleCalendarService::class);
                     if ($google->ensureValidToken($previousOwner)) {
                         $google->deleteWebhook($webhooks['google_id'], $webhooks['google_resource']);
                     }
@@ -522,7 +525,7 @@ class ScheduleTransferService
         if (! empty($webhooks['microsoft_id'])) {
             try {
                 if ($previousOwner->microsoft_token) {
-                    app(\App\Services\MicrosoftCalendarService::class)
+                    app(MicrosoftCalendarService::class)
                         ->deleteSubscription($previousOwner, $webhooks['microsoft_id']);
                 }
             } catch (\Exception $e) {
@@ -580,7 +583,7 @@ class ScheduleTransferService
 
         // Recorded as a handoff, not churn: without this the webhook the cancel triggers filed it
         // as a customer cancelling in the Stripe portal.
-        \App\Models\SubscriptionCancellation::record([
+        SubscriptionCancellation::record([
             'role_id' => $role->id,
             'user_id' => $role->user_id,
             'stripe_subscription_id' => $subscription->stripe_id,

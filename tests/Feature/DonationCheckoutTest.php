@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Services\Payments\Gateways\StripeGateway;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -20,7 +21,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A donation at checkout (Event::offersDonations(), LegGate::check(), PriceLeg::priceSaleLeg()).
+ * A donation at checkout (EventSelling::offersDonations(), LegGate::check(), PriceLeg::priceSaleLeg()).
  *
  * The money must come out exactly as the buyer saw it: inside payment_amount (so every gateway
  * that charges the total, settlement and refunds need nothing of their own), never discounted by a
@@ -131,7 +132,7 @@ class DonationCheckoutTest extends TestCase
         [$role, $event] = $this->donationEvent(['payment_method' => 'cash']);
         $ticket = $this->createTicket($event, ['price' => 0, 'quantity' => 100]);
 
-        $this->assertFalse($event->offersDonations());
+        $this->assertFalse((new EventSelling($event))->offersDonations());
         $this->checkout($role, $event, $ticket, 1, ['donation_amount' => '5'])->assertSessionHas('error', __('messages.donation_not_available'));
         $this->assertSame(0, Sale::count());
     }
@@ -142,12 +143,12 @@ class DonationCheckoutTest extends TestCase
         config(['app.hosted' => true]);
         $role->forceFill(['plan_type' => 'free', 'plan_expires' => now()->subDay()->format('Y-m-d')])->save();
 
-        $this->assertFalse($event->fresh()->offersDonations());
+        $this->assertFalse((new EventSelling($event->fresh()))->offersDonations());
 
         // A grandfathered event may still sell its paid tickets; donations are Pro and stop.
         $event->forceFill(['tickets_grandfathered_at' => now()->subYear()])->save();
         $this->assertTrue($event->fresh()->canSellPaidTickets(), 'the grandfather stamp still sells tickets');
-        $this->assertFalse($event->fresh()->offersDonations());
+        $this->assertFalse((new EventSelling($event->fresh()))->offersDonations());
     }
 
     public function test_a_donation_outside_its_limits_is_refused(): void
@@ -155,7 +156,7 @@ class DonationCheckoutTest extends TestCase
         [$role, $event] = $this->donationEvent();
         $ticket = $this->createTicket($event, ['price' => 0, 'quantity' => 100]);
 
-        [$minimum, $maximum] = $event->donationLimits();
+        [$minimum, $maximum] = (new EventSelling($event))->donationLimits();
         $this->assertSame(10000.0, $maximum, 'two thousand times the first suggested dollar amount');
 
         $this->checkout($role, $event, $ticket, 1, ['donation_amount' => '20000'])->assertSessionHas('error');
@@ -258,19 +259,19 @@ class DonationCheckoutTest extends TestCase
     {
         [, $event] = $this->donationEvent(['ticket_currency_code' => 'IDR', 'donation_amounts' => [50000, 100000, 2000000]]);
 
-        [$minimum, $maximum] = $event->donationLimits(25000.0);
+        [$minimum, $maximum] = (new EventSelling($event))->donationLimits(25000.0);
         $this->assertSame(100000000.0, $maximum, '2,000 x Rp50,000');
         $this->assertLessThanOrEqual(1.0, $minimum, 'beside a priced ticket, no gateway minimum: only the smallest unit');
 
         [, $usd] = $this->donationEvent(['donation_amounts' => [20000]]);
-        $this->assertSame(200000.0, $usd->donationLimits()[1], 'ten times the owner\'s largest when that is more');
+        $this->assertSame(200000.0, (new EventSelling($usd))->donationLimits()[1], 'ten times the owner\'s largest when that is more');
 
         foreach (MoneyUtils::currencyCodes() as $code) {
-            $defaults = Event::defaultDonationAmounts($code);
+            $defaults = EventSelling::defaultDonationAmounts($code);
             $this->assertCount(3, $defaults, $code);
             $this->assertTrue($defaults[0] > 0 && $defaults[0] < $defaults[1] && $defaults[1] < $defaults[2], $code.' suggests three rising amounts');
         }
-        $this->assertNotSame(Event::defaultDonationAmounts('USD'), Event::defaultDonationAmounts('IDR'), 'IDR has amounts of its own');
+        $this->assertNotSame(EventSelling::defaultDonationAmounts('USD'), EventSelling::defaultDonationAmounts('IDR'), 'IDR has amounts of its own');
     }
 
     public function test_only_the_suggested_amounts_when_the_owner_allows_no_other(): void
@@ -325,7 +326,7 @@ class DonationCheckoutTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame([1000.0, 10.0], array_map('floatval', $event->fresh()->donation_amounts));
-        $this->assertSame([1000.0, 10.0], $event->fresh()->donationAmounts());
+        $this->assertSame([1000.0, 10.0], (new EventSelling($event->fresh()))->donationAmounts());
     }
 
     /** Beside a priced ticket the page asks no gateway minimum, as the server asks none. */
@@ -336,7 +337,7 @@ class DonationCheckoutTest extends TestCase
 
         $html = $this->get($this->guestEventUrl($role, $event->fresh()))->assertOk()->getContent();
 
-        $this->assertStringContainsString('donationMinWithTickets: '.json_encode($event->donationLimits(1.0)[0]), $html);
+        $this->assertStringContainsString('donationMinWithTickets: '.json_encode((new EventSelling($event))->donationLimits(1.0)[0]), $html);
         $this->assertStringContainsString('return Math.max(this.donationMinWithTickets, this.donationLimits[0] - ticketsNet);', $html);
         $this->assertStringContainsString("v-if=\"donationChoice === 'other' && donationCustom\"", $html);
     }
@@ -369,7 +370,7 @@ class DonationCheckoutTest extends TestCase
         [$role, $event] = $this->donationEvent(['payment_method' => 'stripe']);
         $event->user->forceFill(['stripe_account_id' => 'acct_donation_minimum', 'stripe_completed_at' => now()])->save();
         $event = $event->fresh();
-        $this->assertTrue($event->offersDonations());
+        $this->assertTrue((new EventSelling($event))->offersDonations());
         $ticket = $this->createTicket($event, ['price' => 10, 'quantity' => 100]);
         PromoCode::create(['event_id' => $event->id, 'code' => 'FREE', 'type' => 'percentage', 'value' => 100, 'is_active' => true]);
 
@@ -410,13 +411,13 @@ class DonationCheckoutTest extends TestCase
     /** "$5" is five dollars, on the owner's form and at checkout alike; never a donation quietly dropped. */
     public function test_an_amount_with_its_symbol_is_read_and_one_that_is_not_an_amount_is_said(): void
     {
-        $this->assertSame(5.0, Event::parseMoneyText('$5', 2));
-        $this->assertSame(5.0, Event::parseMoneyText('5 €', 2));
-        $this->assertSame(0.5, Event::parseMoneyText('.5', 2));
-        $this->assertSame(50.0, Event::parseMoneyText('kr. 50', 2), 'the dot of "kr." is not a decimal point');
-        $this->assertSame(5.0, Event::parseMoneyText('5,-', 2));
-        $this->assertNull(Event::parseMoneyText('-5', 2));
-        $this->assertNull(Event::parseMoneyText('five', 2));
+        $this->assertSame(5.0, EventSelling::parseMoneyText('$5', 2));
+        $this->assertSame(5.0, EventSelling::parseMoneyText('5 €', 2));
+        $this->assertSame(0.5, EventSelling::parseMoneyText('.5', 2));
+        $this->assertSame(50.0, EventSelling::parseMoneyText('kr. 50', 2), 'the dot of "kr." is not a decimal point');
+        $this->assertSame(5.0, EventSelling::parseMoneyText('5,-', 2));
+        $this->assertNull(EventSelling::parseMoneyText('-5', 2));
+        $this->assertNull(EventSelling::parseMoneyText('five', 2));
 
         [$role, $event] = $this->donationEvent();
         $this->createTicket($event, ['price' => 0, 'quantity' => 100]);

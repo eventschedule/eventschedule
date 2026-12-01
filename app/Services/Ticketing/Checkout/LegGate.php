@@ -5,6 +5,7 @@ namespace App\Services\Ticketing\Checkout;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Ticketing\CheckOutRefused;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 
@@ -33,8 +34,8 @@ final class LegGate
             $event = Event::with(['tickets', 'roles', 'addons'])->find(UrlUtils::decodeId($leg['event_id']));
 
             // Shared with the seat-map endpoints so the two cannot drift - see
-            // Event::guestVisibilityFailure().
-            $visibility = $event ? $event->guestVisibilityFailure($role, $isMemberOrAdmin) : 'hidden';
+            // EventSelling::guestVisibilityFailure().
+            $visibility = $event ? (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) : 'hidden';
 
             if ($visibility !== null) {
                 // A cart is held in the browser and is built to outlive the visit, so by the time
@@ -145,16 +146,16 @@ final class LegGate
      */
     public static function donation(Event $event, array $tickets, float $donation, bool $isCart): float|CheckOutRefused
     {
-        if ($isCart || ! $event->offersDonations()) {
+        if ($isCart || ! (new EventSelling($event))->offersDonations()) {
             return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
         }
 
         $ticketsTotal = collect($tickets)->map(fn ($quantity, $hash) => (float) ($event->tickets->firstWhere('id', UrlUtils::decodeId($hash))?->price ?? 0) * (int) $quantity)->sum();
-        [$minimum, $maximum] = $event->donationLimits($ticketsTotal);
+        [$minimum, $maximum] = (new EventSelling($event))->donationLimits($ticketsTotal);
         $donation = round($donation, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD'));
 
         // An owner who offers only their suggested amounts gets only those.
-        if ($event->donation_custom === false && ! in_array($donation, array_map(fn ($amount) => round((float) $amount, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD')), $event->donationAmounts()), true)) {
+        if ($event->donation_custom === false && ! in_array($donation, array_map(fn ($amount) => round((float) $amount, MoneyUtils::decimalsFor($event->ticket_currency_code ?: 'USD')), (new EventSelling($event))->donationAmounts()), true)) {
             return new CheckOutRefused(CheckOutRefused::DONATION_NOT_AVAILABLE);
         }
 

@@ -342,7 +342,7 @@
   // (ticketingRole()), not the one this form was reached through, because that is the one whose
   // plan decides whether guests see it. edit: everything; downgraded: the plan lapsed with photos
   // in it, so they can only be removed; locked: nothing to edit yet; readonly: demo mode.
-  $galleryRole = ($event->exists ? $event->ticketingRole() : null) ?? $role;
+  $galleryRole = ($event->exists ? (new \App\Services\Ticketing\EventSelling($event))->ticketingRole() : null) ?? $role;
   $galleryUnlocked = $galleryRole->isPro();
   $galleryCanUpgrade = config('app.hosted') && $user->isEditor($galleryRole->subdomain);
   $galleryState = \App\Utils\GalleryUtils::editorState($galleryRole, $event, $user);
@@ -355,7 +355,7 @@
   // $sponsorsOnPlan): this schedule's plan has sponsors, or the event's own schedule's does. Locked,
   // it is a plan gate about THIS schedule, because upgrading it is what unlocks the row; and like
   // the gallery it is left off a first event and a request.
-  $sponsorsUnlocked = $role->isPro() || ($event->exists && $event->ticketingRole()?->isPro());
+  $sponsorsUnlocked = $role->isPro() || ($event->exists && (new \App\Services\Ticketing\EventSelling($event))->ticketingRole()?->isPro());
   $sponsorsShown = $user->isEditor($subdomain)
       && ! (($isFirstEventRun || (! $event->exists && session('pending_request'))) && ! $sponsorsUnlocked);
   // The rows carry the locks, not the tab: "Page content" with a badge beside it wrapped onto two
@@ -402,7 +402,7 @@
   // the presets on the Tickets tab (event/partials/ticket-presets-team) and posts none of its fields.
   // Every sentence is built here: the owner's name is somebody's text, and the JSON directive splits
   // its argument on commas.
-  $sellingRole = ($event->exists ? $event->ticketingRole() : null) ?? $role;
+  $sellingRole = ($event->exists ? (new \App\Services\Ticketing\EventSelling($event))->ticketingRole() : null) ?? $role;
   $presetState = $presetState ?? \App\Services\TicketPresets::formState($sellingRole, $event, $user);
   $presetLocked = $canSeeTicketData && $presetState['locked'];
   $presetOwner = $presetState['owner_name'];
@@ -3892,7 +3892,7 @@
                                      or a venue admin editing a talent's event is told about the
                                      venue's trial above a banner saying the rows cannot sell. --}}
                                 @php
-                                    $sellingRole = ($event->exists ? $event->ticketingRole() : null) ?? $role;
+                                    $sellingRole = ($event->exists ? (new \App\Services\Ticketing\EventSelling($event))->ticketingRole() : null) ?? $role;
                                 @endphp
                                 @if ($sellingRole->onTicketTrial())
                                 <p v-cloak v-show="ticketChoice === 'tickets'" class="mt-4 text-sm text-gray-500 dark:text-gray-400">
@@ -4086,7 +4086,7 @@
                                      could apply to. --}}
                                 @if ($event->exists
                                     && $event->tickets_grandfathered_at !== null
-                                    && ! $event->hasProTicketingPlan())
+                                    && ! (new \App\Services\Ticketing\EventSelling($event))->hasProTicketingPlan())
                                 <x-plan-gate
                                     variant="banner"
                                     tier="pro"
@@ -4187,7 +4187,7 @@
                                             {{-- The count keeps reporting people who asked before the card
                                                  was switched off, so say that nobody new can join, and
                                                  where the switch is. It is the CREATOR's switch
-                                                 (Event::offersInterestCapture()), which may not be the
+                                                 (EventSelling::offersInterestCapture()), which may not be the
                                                  schedule this editor was opened from; link only when
                                                  this user can edit that one. The text is a translation
                                                  and the subdomain a slug, so nothing user-controlled
@@ -10889,7 +10889,7 @@
       },
       // The amounts checkout offers when none are typed, for the currency chosen on this page.
       donationPlaceholders() {
-        const defaults = @json(\App\Models\Event::allDefaultDonationAmounts());
+        const defaults = @json(\App\Services\Ticketing\EventSelling::allDefaultDonationAmounts());
         return defaults[String(this.event.ticket_currency_code || 'USD').toUpperCase()] || defaults.USD;
       },
       // EventRepo::saveEvent() turns Individual tickets off when any ticket type is a pass.

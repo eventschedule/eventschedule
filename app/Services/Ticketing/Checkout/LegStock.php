@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Queries\Events\EventStock;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
+use App\Services\Ticketing\EventSelling;
 use App\Services\Ticketing\SaleDate;
 use App\Utils\UrlUtils;
 
@@ -123,7 +124,7 @@ final class LegStock
             // Check add-on availability. Add-ons are Pro, and a lapsed schedule keeps its
             // rows (they are made dormant, never deleted), so the sell path needs its own
             // check rather than relying on the row's absence.
-            $addonSelections = $event->canSellAddons() ? $leg['addons'] : [];
+            $addonSelections = (new EventSelling($event))->canSellAddons() ? $leg['addons'] : [];
             foreach ($addonSelections as $addonId => $addonQty) {
                 $addonQty = (int) $addonQty;
                 if ($addonQty > 0) {

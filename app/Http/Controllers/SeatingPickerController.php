@@ -6,6 +6,7 @@ use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
 use App\Models\Role;
+use App\Models\SeatingDecoration;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
@@ -13,8 +14,11 @@ use App\Services\BestAvailableService;
 use App\Services\OrphanSeatRule;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Guest-facing seat map: read the plan, hold seats, let them go.
@@ -162,7 +166,7 @@ class SeatingPickerController extends Controller
                 'error' => $e->getMessage(),
                 'state' => $this->fullPayload($map->fresh(), $token),
             ], 409);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Two requests from the same session (the picker posts on every click, so a
             // double-click is ordinary) can deadlock on the seat rows. That is a retryable
             // conflict, not a server fault - a 500 left the picker showing a hard error for
@@ -279,7 +283,7 @@ class SeatingPickerController extends Controller
      * Their state is derived from a NEIGHBOUR, so `state_version` - which only ever records what
      * happened to a seat itself - cannot see them move.
      *
-     * @return \Illuminate\Support\Collection<int,SeatingSeat>
+     * @return Collection<int,SeatingSeat>
      */
     private function companionsBesideChanges(EventSeatingMap $map, $changed)
     {
@@ -378,7 +382,7 @@ class SeatingPickerController extends Controller
 
         $levels = $map->levels()->get();
 
-        $decorations = \App\Models\SeatingDecoration::where('event_seating_map_id', $map->id)
+        $decorations = SeatingDecoration::where('event_seating_map_id', $map->id)
             ->orderBy('position')->get()->groupBy('seating_level_id');
 
         return [
@@ -476,7 +480,7 @@ class SeatingPickerController extends Controller
         // The SAME rule checkout applies. Guarding only is_draft here left an unlisted,
         // password-protected event's entire seating plan - every section, every seat reference,
         // and its exact sold/free pattern - readable by anyone with the event id.
-        if ($event->is_cancelled || $event->guestVisibilityFailure($role, $isMemberOrAdmin) !== null) {
+        if ($event->is_cancelled || (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) !== null) {
             abort(404);
         }
 

@@ -450,7 +450,7 @@ class SendActivationNudges extends Command
      * The events a selling nudge is about: public, on sale, not called off, a date still to come,
      * and a priced ticket that has existed for a day. Each key adds its own condition. The caller
      * scopes them to the schedule's own events (creator_role_id), because a paid ticket belongs to
-     * the schedule that made the event (Event::ticketingRole()).
+     * the schedule that made the event (EventSelling::ticketingRole()).
      */
     private function sellingEvents($query, string $key)
     {

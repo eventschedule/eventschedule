@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\SeoUtils;
 use Carbon\Carbon;
 
@@ -294,7 +295,7 @@ final class EventSchema
         $currency = $this->event->ticket_currency_code ?: platform_currency();
 
         if ($this->event->rsvp_enabled) {
-            if ($closed || ! $this->event->canAcceptRsvp($occurrence)) {
+            if ($closed || ! (new EventSelling($this->event))->canAcceptRsvp($occurrence)) {
                 return [[], true];
             }
 
@@ -326,9 +327,9 @@ final class EventSchema
             $free = $offered->isEmpty() ? null : $offered->contains(fn (Ticket $ticket) => (float) $ticket->price <= 0);
 
             $onSale = ! $closed
-                && $this->event->canOfferTickets()
+                && (new EventSelling($this->event))->canOfferTickets()
                 && ($this->event->canSellTickets($occurrence)
-                    || ($this->event->allTicketSalesNotStarted() && ! $this->schemaOccurrenceOver($occurrence)));
+                    || ((new EventSelling($this->event))->allTicketSalesNotStarted() && ! $this->schemaOccurrenceOver($occurrence)));
 
             if (! $onSale) {
                 return [[], $free];

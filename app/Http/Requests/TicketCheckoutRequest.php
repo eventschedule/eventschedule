@@ -10,7 +10,10 @@ use App\Rules\ValidTurnstile;
 use App\Services\PromoterLinks;
 use App\Services\SeatHoldService;
 use App\Utils\UrlUtils;
+use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Collection;
 
 class TicketCheckoutRequest extends FormRequest
 {
@@ -46,7 +49,7 @@ class TicketCheckoutRequest extends FormRequest
      * otherwise a refused cart checkout looks, to the panel, exactly like the single-event form on
      * the same page failing, and the panel would either steal those errors or ignore its own.
      */
-    protected function failedValidation(\Illuminate\Contracts\Validation\Validator $validator)
+    protected function failedValidation(Validator $validator)
     {
         if ($this->isMultiLeg()) {
             session()->flash('cart_submitted', true);
@@ -61,7 +64,7 @@ class TicketCheckoutRequest extends FormRequest
      * Rules that are per-event on the form - the phone field in particular - become the union
      * across legs: if any event asks, the buyer is asked; if any requires, it is required.
      */
-    private function checkoutEvents(): \Illuminate\Support\Collection
+    private function checkoutEvents(): Collection
     {
         $ids = $this->isMultiLeg()
             ? collect($this->input('legs'))->pluck('event_id')
@@ -79,7 +82,7 @@ class TicketCheckoutRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
+     * @return array<string, Rule|array|string>
      */
     public function rules(): array
     {
@@ -149,7 +152,7 @@ class TicketCheckoutRequest extends FormRequest
 
         $rules['gift_card_code'] = ['nullable', 'string', 'max:20'];
 
-        // A donation (Event::offersDonations()). Only its shape here: the event's own limits, its
+        // A donation (EventSelling::offersDonations()). Only its shape here: the event's own limits, its
         // currency's decimals and whether it asks at all are LegGate::check()'s.
         $rules['donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];
         $rules['legs.*.donation_amount'] = ['nullable', 'numeric', 'min:0', 'max:100000000'];

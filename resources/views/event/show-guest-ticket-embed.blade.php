@@ -67,10 +67,10 @@
                 @include('event.partials.payment-cancelled')
 
                 @if ($isTicketMode)
-                    @if ($event->hasProTicketingPlan() && $event->canSellTickets($eventDate))
+                    @if ((new \App\Services\Ticketing\EventSelling($event))->hasProTicketingPlan() && $event->canSellTickets($eventDate))
                         @include('event.partials.embed-ticket-list', ['embedTicketDate' => $eventDate])
                         @php
-                            $widgetLabel = $event->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets');
+                            $widgetLabel = (new \App\Services\Ticketing\EventSelling($event))->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets');
                         @endphp
                         <a href="{{ \App\Support\EmbedEventView::pageUrl($event, $subdomain, $widgetDate, 'tickets') }}" target="_blank" rel="noopener"
                            data-embed-checkout="tickets" aria-label="{{ $widgetLabel }} ({{ __('messages.opens_in_new_tab') }})"
@@ -92,7 +92,7 @@
                          rsvp_enabled alone: the form used to be drawn for a cancelled or finished
                          event and then refuse what was sent. A FULL event still passes, and the
                          form shows its waitlist. --}}
-                    @if ($event->canAcceptRsvp($eventDate))
+                    @if ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($eventDate))
                         @php
                             $widgetLabel = (new \App\Queries\Events\EventStock($event))->isRsvpFull($eventDate) ? __('messages.join_waitlist') : $role->customLabel('register');
                         @endphp

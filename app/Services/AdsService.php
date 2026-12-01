@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Services\Ticketing\EventSelling;
 use Illuminate\Http\Request;
 
 /**
@@ -139,7 +140,7 @@ class AdsService
         // The occurrence date is a ROUTE parameter (/{slug}/{id}/{date}), not a query string.
         $occurrence = $request->route('date') ?? $request->query('date');
 
-        if ($event && $event->tickets_enabled && $event->canOfferTickets() && $event->passesSellingWindow($occurrence)) {
+        if ($event && $event->tickets_enabled && (new EventSelling($event))->canOfferTickets() && (new EventSelling($event))->passesSellingWindow($occurrence)) {
             return null;
         }
 

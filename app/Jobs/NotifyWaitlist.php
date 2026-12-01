@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
 use App\Services\OneSignalService;
+use App\Services\Ticketing\EventSelling;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +53,7 @@ class NotifyWaitlist implements ShouldQueue
             // ?tickets=true on a page whose ticket form no longer renders. Entries from schedules
             // that were selling under the old free allowance are still in the table, so this runs
             // against rows that were legitimately created.
-            if (! $event->canOfferWaitlist() || ! $event->canSellTickets($this->eventDate)) {
+            if (! (new EventSelling($event))->canOfferWaitlist() || ! $event->canSellTickets($this->eventDate)) {
                 return;
             }
         }

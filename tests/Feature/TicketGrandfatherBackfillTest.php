@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -128,7 +129,7 @@ class TicketGrandfatherBackfillTest extends TestCase
         $this->createSale($zero, $role, ['status' => 'paid'], $zeroTicket, 1);
         $cases['a zero-price ticket'] = $zero;
 
-        // An add-on, which follows Event::canSellAddons() rather than this gate.
+        // An add-on, which follows EventSelling::canSellAddons() rather than this gate.
         $addon = $this->createEvent($role, ['tickets_enabled' => true]);
         $addonTicket = $this->createTicket($addon, ['price' => 20, 'quantity' => 100, 'is_addon' => true]);
         $this->createSale($addon, $role, ['status' => 'paid'], $addonTicket, 1);
@@ -155,7 +156,7 @@ class TicketGrandfatherBackfillTest extends TestCase
         // it creates real Sale and SaleTicket rows against a priced ticket - so without the
         // appointment filter in the backfill it would grandfather its container event into paid
         // ticket selling, which is a different feature the schedule never paid for.
-        $typeId = \Illuminate\Support\Facades\DB::table('appointment_types')->insertGetId([
+        $typeId = DB::table('appointment_types')->insertGetId([
             'role_id' => $role->id,
             'name' => 'Consultation',
             'slug' => 'consultation',

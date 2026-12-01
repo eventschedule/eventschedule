@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\PageView;
 use App\Models\PromoterLink;
 use App\Models\Role;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  * forgets when consent is withdrawn. The ticket form carries the code in a hidden field as well,
  * because an embedded checkout may not keep a session.
  *
- * A sale is stamped only for an event the link's own schedule OWNS (Event::ticketingRole()): a
+ * A sale is stamped only for an event the link's own schedule OWNS (EventSelling::ticketingRole()): a
  * curator that merely lists somebody else's event must not see that event's revenue through a
  * link of its own. And only while that schedule is Pro, the plan the feature belongs to.
  */
@@ -154,7 +155,7 @@ class PromoterLinks
      */
     public static function linkFor(Request $request, Event $event, bool $includeInput = true): ?PromoterLink
     {
-        $owner = $event->ticketingRole();
+        $owner = (new EventSelling($event))->ticketingRole();
 
         if (! $owner || ! $owner->isPro()) {
             return null;

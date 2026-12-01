@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Services\AudienceMailGuard;
 use App\Services\AuditService;
+use App\Services\Ticketing\EventSelling;
 use App\Services\UsageTrackingService;
 use App\Utils\PlanPriceUtils;
 use App\Utils\PlatformPricing;
@@ -133,7 +134,7 @@ class SubscriptionController extends Controller
         $id = UrlUtils::decodeId($hash);
         $event = $id ? Event::find($id) : null;
 
-        if (! $event || $event->ticketingRole()?->id !== $role->id || ! auth()->user()->canEditEvent($event)) {
+        if (! $event || (new EventSelling($event))->ticketingRole()?->id !== $role->id || ! auth()->user()->canEditEvent($event)) {
             return null;
         }
 

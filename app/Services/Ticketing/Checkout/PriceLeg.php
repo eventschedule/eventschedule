@@ -9,6 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
+use App\Services\Ticketing\EventSelling;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;
@@ -182,7 +183,7 @@ final class PriceLeg
 
             // Create SaleTickets for add-ons (attach to primary sale only). Pro-gated, same
             // as the availability check above.
-            $addonSelections = $event->canSellAddons() ? $leg['addons'] : [];
+            $addonSelections = (new EventSelling($event))->canSellAddons() ? $leg['addons'] : [];
             $hasAddons = false;
             $addonTotal = 0;
             foreach ($addonSelections as $addonId => $addonQty) {
@@ -280,7 +281,7 @@ final class PriceLeg
                 $coveredByCard = $giftCard && (float) $giftCard->remaining_amount >= $ticketsNet + $donation;
                 if ($ticketsNet + $donation < $minCharge && ! $coveredByCard) {
                     throw CheckOutRefusal::because(CheckOutRefused::DONATION_OUT_OF_RANGE, [
-                        'min' => $minCharge - $ticketsNet, 'max' => $event->donationLimits()[1],
+                        'min' => $minCharge - $ticketsNet, 'max' => (new EventSelling($event))->donationLimits()[1],
                         'currency' => $event->ticket_currency_code,
                     ]);
                 }

@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Services\AppointmentBookingFlow;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
+use App\Services\EmailService;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
@@ -22,6 +23,7 @@ use App\Utils\IcsUtils;
 use App\Utils\TurnstileUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Stripe\StripeClient;
@@ -162,7 +164,7 @@ class AppointmentController extends Controller
             'guest_timezone' => $request->input('guest_timezone'),
             'custom_values' => $request->input('custom_values', []),
             // The language the booking page was read in, which the guest's mails follow.
-            'language_code' => \App\Models\Sale::languageFromRequest($request, $role),
+            'language_code' => Sale::languageFromRequest($request, $role),
         ];
 
         try {
@@ -172,7 +174,7 @@ class AppointmentController extends Controller
                 'error' => $e->getMessage(),
                 'slots' => $this->refreshDay($type, $validated['slot']),
             ], 422);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return response()->json(['error' => __('messages.error')], 500);
@@ -404,7 +406,7 @@ class AppointmentController extends Controller
         }
 
         // Guest cancelled - let the owner know (paid state captured pre-cancel for the refund note).
-        app(\App\Services\EmailService::class)->sendAppointmentOwnerCancellation($sale, $wasPaid && (float) $sale->payment_amount > 0);
+        app(EmailService::class)->sendAppointmentOwnerCancellation($sale, $wasPaid && (float) $sale->payment_amount > 0);
 
         return redirect()->route('appointments.manage', $manageParams)
             ->with('message', __('messages.appointments_cancelled_message'));
@@ -553,7 +555,7 @@ class AppointmentController extends Controller
      *
      * Told apart from "no such slug" on purpose. These URLs are published: they sit in calendar
      * invites and confirmation emails, and a plan lapse should not turn them into a 404 that reads
-     * as a broken link. Mirrors Event::blockedByPlanOnly(), which exists for exactly this reason on
+     * as a broken link. Mirrors EventSelling::blockedByPlanOnly(), which exists for exactly this reason on
      * the ticket side.
      *
      * is_active is filtered even though the page this feeds is already a 404, because that page

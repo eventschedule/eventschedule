@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\TicketTrialEnding;
 use App\Models\Role;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -88,7 +90,7 @@ class TicketTrialTest extends TestCase
         $role->refresh();
         $this->assertFalse($role->isPro(), 'passes, installments, add-ons and the rest stay on isPro()');
         $this->assertFalse($role->onGenericTrial(), 'roles.trial_ends_at is Cashier\'s Pro trial and must stay untouched');
-        $this->assertFalse($event->fresh()->hasProTicketingPlan());
+        $this->assertFalse((new EventSelling($event->fresh()))->hasProTicketingPlan());
         $this->assertSame('free', $role->actualPlanTier());
     }
 
@@ -110,7 +112,7 @@ class TicketTrialTest extends TestCase
     /** Nothing starts one any more: the route is gone, and with it every way in. */
     public function test_nothing_starts_a_selling_trial_any_more(): void
     {
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('subscription.ticket_trial'));
+        $this->assertFalse(Route::has('subscription.ticket_trial'));
         $this->assertFalse(method_exists(Role::class, 'isEligibleForTicketTrial'));
     }
 

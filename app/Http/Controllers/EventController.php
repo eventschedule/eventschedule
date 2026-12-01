@@ -33,6 +33,7 @@ use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
@@ -543,7 +544,7 @@ class EventController extends Controller
             }
         }
 
-        $this->refuseUnsavablePreset($request, $event->ticketingRole() ?? $role);
+        $this->refuseUnsavablePreset($request, (new EventSelling($event))->ticketingRole() ?? $role);
 
         // Who was on the event before this save, so the Participants tab can tell who is new.
         $talentBefore = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
@@ -601,7 +602,7 @@ class EventController extends Controller
         // not the one in the address, and only by whoever may change that schedule's presets: its
         // owner, or an editor while the team does not pick from presets (TicketPresets::mayEdit()).
         if ($input->fields->boolean('save_ticket_preset')) {
-            $presetSchedule = $event->ticketingRole() ?? Role::subdomain($subdomain)->first();
+            $presetSchedule = (new EventSelling($event))->ticketingRole() ?? Role::subdomain($subdomain)->first();
             if ($presetSchedule && TicketPresets::mayEdit($request->user(), $presetSchedule)) {
                 TicketPresets::saveFromEvent(
                     $presetSchedule,
@@ -701,7 +702,7 @@ class EventController extends Controller
         }
 
         $event->unsetRelation('creatorRole');
-        $selling = $event->ticketingRole();
+        $selling = (new EventSelling($event))->ticketingRole();
 
         if (! $selling || $selling->user_id !== $request->user()->id || $selling->canSellPaidTickets() || is_demo_role($selling)) {
             return null;
@@ -735,7 +736,7 @@ class EventController extends Controller
         }
 
         $event->unsetRelation('creatorRole');
-        $owner = $event->ticketingRole() ?? $role;
+        $owner = (new EventSelling($event))->ticketingRole() ?? $role;
 
         return GalleryUtils::sync($owner, $event, $request->input('gallery_images'), $request->input('gallery_draft_token'), $request->user(), $request->input('gallery_known_ids'));
     }
@@ -1219,7 +1220,7 @@ class EventController extends Controller
         // not the one in the address, and only by whoever may change that schedule's presets: its
         // owner, or an editor while the team does not pick from presets (TicketPresets::mayEdit()).
         if ($input->fields->boolean('save_ticket_preset')) {
-            $presetSchedule = $event->ticketingRole() ?? Role::subdomain($subdomain)->first();
+            $presetSchedule = (new EventSelling($event))->ticketingRole() ?? Role::subdomain($subdomain)->first();
             if ($presetSchedule && TicketPresets::mayEdit($request->user(), $presetSchedule)) {
                 TicketPresets::saveFromEvent(
                     $presetSchedule,

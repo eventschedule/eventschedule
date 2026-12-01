@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
 use App\View\Events\EventPrices;
@@ -551,7 +552,7 @@ class GuestListRowsTest extends TestCase
     public function test_a_card_says_what_the_events_own_page_says(): void
     {
         $date = now()->addDays(7)->format('Y-m-d');
-        $page = fn (Event $event) => [$event->fresh()->ticketSaleState($date), (new EventPrices($event->fresh()))->ticketPriceSummary($date)];
+        $page = fn (Event $event) => [(new EventSelling($event->fresh()))->ticketSaleState($date), (new EventPrices($event->fresh()))->ticketPriceSummary($date)];
 
         // A type that sold out is not the price: "From $10" nobody can pay.
         $early = $this->event(['name' => 'Early Bird Gone']);
@@ -605,7 +606,7 @@ class GuestListRowsTest extends TestCase
     /**
      * Whether a night that has begun is still selling is a question about now, and the list
      * answers it in the browser, for a series and for a page left open. It is the server's
-     * rule (Event::passesSellingWindow()) branch for branch, on the EVENT's clock: on a
+     * rule (EventSelling::passesSellingWindow()) branch for branch, on the EVENT's clock: on a
      * curator's page that is not the page's, and a New York curator's page dropped the price
      * of a Los Angeles 20:00 show at 17:00 there.
      */
@@ -648,11 +649,11 @@ class GuestListRowsTest extends TestCase
             'starts_at' => now($zone)->subHour()->subDays(3)->utc()->format('Y-m-d H:i:s')]);
         $this->createTicket($series, ['price' => 5, 'quantity' => 0]);
         $today = now($series->fresh()->scheduleTimezone())->format('Y-m-d');
-        $this->assertFalse($series->fresh()->passesSellingWindow($today), 'begun an hour ago: over, though it runs thirty hours');
+        $this->assertFalse((new EventSelling($series->fresh()))->passesSellingWindow($today), 'begun an hour ago: over, though it runs thirty hours');
         $series->update(['sell_after_start' => true, 'duration' => 0]);
-        $this->assertTrue($series->fresh()->passesSellingWindow($today), 'sells after its start, for the two hours an event with no length is given');
+        $this->assertTrue((new EventSelling($series->fresh()))->passesSellingWindow($today), 'sells after its start, for the two hours an event with no length is given');
         $this->travel(90)->minutes();
-        $this->assertFalse($series->fresh()->passesSellingWindow($today), 'and not until midnight');
+        $this->assertFalse((new EventSelling($series->fresh()))->passesSellingWindow($today), 'and not until midnight');
     }
 
     /**

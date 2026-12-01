@@ -52,7 +52,7 @@
     $showTotal = ! $sale->isRsvp() && ! $isFreeReservation && ! $hasPlan && ! $sale->group_id && ! $sale->order_id;
 
     // The donation, a line of its own directly above the total it is part of, which sits under the
-    // add-ons when there are any (Event::offersDonations()).
+    // add-ons when there are any (EventSelling::offersDonations()).
     $donation = (float) ($sale->donation_amount ?? 0);
     if ($donation > 0) {
         $donationRow = ['name' => __('messages.donation'), 'value' => \App\Utils\MoneyUtils::format($donation, $currency)];

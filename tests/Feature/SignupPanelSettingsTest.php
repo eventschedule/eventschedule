@@ -20,7 +20,7 @@ use Tests\TestCase;
  *   each event page. ON by default, and it only HIDES the panel.
  * - roles.show_event_interest: the "Tell me when tickets go on sale" card and the links that jump
  *   to it. OFF by default. The switch that counts is the event CREATOR's, wherever the event is
- *   listed (Event::offersInterestCapture()), and while it is off new sign-ups are refused.
+ *   listed (EventSelling::offersInterestCapture()), and while it is off new sign-ups are refused.
  *
  * Assertions key on the id= and href= attributes, never on panel copy or the join URL: the follow
  * modal renders on every guest page whether or not it is opened, and it carries the same copy and

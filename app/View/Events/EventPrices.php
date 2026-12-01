@@ -4,6 +4,7 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Queries\Events\EventStock;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\EventTextGenerator;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -82,7 +83,7 @@ final class EventPrices
             'says' => self::priceWording($prices->min(), $prices->max()),
             'currency' => $this->event->ticket_currency_code,
             // "Few left" is about what has gone: a room of two with nothing sold is not running out.
-            'low' => $left !== null && $left > 0 && $left < $capacity && $this->event->ticketSaleState($date) === 'open'
+            'low' => $left !== null && $left > 0 && $left < $capacity && (new EventSelling($this->event))->ticketSaleState($date) === 'open'
                 && $left <= min(10, max(2, (int) floor($capacity * 0.1))),
         ];
     }
@@ -183,7 +184,7 @@ final class EventPrices
         }
 
         $rows = $this->event->tickets->reject(fn ($ticket) => $ticket->is_addon);
-        if ($rows->isEmpty() || $rows->contains(fn ($ticket) => $ticket->is_pass) || ! $this->event->canOfferTickets()) {
+        if ($rows->isEmpty() || $rows->contains(fn ($ticket) => $ticket->is_pass) || ! (new EventSelling($this->event))->canOfferTickets()) {
             return $none;
         }
 
@@ -198,7 +199,7 @@ final class EventPrices
         // and "Few left" are about something nobody can buy. A series is judged a day at a
         // time by the list itself (sells_after_start below), since its days differ.
         $oneDay = $this->event->days_of_week ? null : $this->event->saleEventDateFromStartsAt();
-        if ($oneDay && ! $this->event->passesSellingWindow($oneDay)) {
+        if ($oneDay && ! (new EventSelling($this->event))->passesSellingWindow($oneDay)) {
             return $none;
         }
 

@@ -323,7 +323,7 @@ class RoleGuestSurfaceCharacterizationTest extends TestCase
     }
 
     /**
-     * The same clobber reached Event::canAcceptRsvp(), which uses Carbon::parse() rather than
+     * The same clobber reached EventSelling::canAcceptRsvp(), which uses Carbon::parse() rather than
      * createFromFormat() and so fails on a DIFFERENT set of inputs - and sits at a top-level
      *
      * @elseif above the calendar links, so it threw first. Needs a recurring event with RSVP on:

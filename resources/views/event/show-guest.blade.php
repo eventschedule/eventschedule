@@ -83,9 +83,9 @@
     $formRefused = (session('error') || $errors->any()) && old('event_id') !== null;
 
     // What a visitor can do about tickets right now. canSellTickets() says the event is selling;
-    // it does not say there is anything to buy (see Event::ticketSale(), which answers from the
+    // it does not say there is anything to buy (see EventSelling::ticketSale(), which answers from the
     // rows and the stock the form itself is built from).
-    $ticketSale = $event->tickets_enabled ? $event->ticketSale($date) : ['state' => 'open', 'waitlist' => false, 'rows' => false];
+    $ticketSale = $event->tickets_enabled ? (new \App\Services\Ticketing\EventSelling($event))->ticketSale($date) : ['state' => 'open', 'waitlist' => false, 'rows' => false];
     $saleState = $ticketSale['state'];
     // The main button: buy, or join the waitlist where one will be accepted.
     $saleOffersForm = $saleState === 'open' || $ticketSale['waitlist'];
@@ -103,12 +103,12 @@
     // sheet it opens used to be gated by two different conditions: an event with a registration
     // link whose sign-up had closed got the button and no sheet behind it, and an event whose
     // ticket sales had ended or not started got neither (a laptop got Add to calendar).
-    $externalLink = $event->registrationHref() && (! $event->tickets_enabled || $event->blockedByPlanOnly($date)) && ! $event->rsvp_enabled;
+    $externalLink = $event->registrationHref() && (! $event->tickets_enabled || (new \App\Services\Ticketing\EventSelling($event))->blockedByPlanOnly($date)) && ! $event->rsvp_enabled;
     $phoneBar = $event->is_cancelled ? 'cancelled'
-        : ($event->canAcceptRsvp($date) ? 'rsvp'
+        : ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) ? 'rsvp'
         : ($event->canSellTickets($date) ? ($saleOffersForm ? 'tickets' : 'unavailable')
         : ($externalLink ? 'external'
-        : ($event->tickets_enabled && ($event->allTicketSalesEnded() || $event->allTicketSalesNotStarted()) ? 'closed' : 'calendar'))));
+        : ($event->tickets_enabled && ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() || (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesNotStarted()) ? 'closed' : 'calendar'))));
     // On a phone the bar has room for the line and ONE button: the tickets where they are shown,
     // the calendar otherwise.
     $phoneCalendar = ! $event->is_draft
@@ -673,14 +673,14 @@
           // checkout opt-in already carries. Anything not publicly and durably visible has no
           // business collecting an address against it.
           //
-          // The event-level half, including the owner's switch, is Event::offersInterestCapture(),
+          // The event-level half, including the owner's switch, is EventSelling::offersInterestCapture(),
           // which EventInterestController::store() calls too. The switch it reads is the event
           // CREATOR's, not $role's: the list and its emails belong to the creator, and this page
           // is often not the creator's (a claimed talent's subdomain is the canonical URL).
           $showInterestCapture = ! request()->embed
               && ! request('graphic')
               && $event->exists
-              && $event->offersInterestCapture()
+              && (new \App\Services\Ticketing\EventSelling($event))->offersInterestCapture()
               && ! is_demo_role($role);
 
           if ($showInterestCapture) {
@@ -1122,10 +1122,10 @@
              Placed ABOVE #gp-event-form on purpose: hidePanelsBelow() display:none's every
              sibling after that element while the buy form is open, which is why the subscribe panel
              at the foot of the page vanishes during checkout. --}}
-        @if ($showInterestCapture && ($event->canSellTickets($date) || $event->canAcceptRsvp($date)))
+        @if ($showInterestCapture && ($event->canSellTickets($date) || (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date)))
         <a href="#gp-event-interest" class="self-start text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline">
             {{-- "Not buying today?" only where buying today is possible. --}}
-            {{ ($event->canAcceptRsvp($date) || $saleState === 'open')
+            {{ ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) || $saleState === 'open')
                 ? __('messages.event_interest_not_ready')
                 : ($saleState === 'not_started' ? __('messages.event_interest_cta') : __('messages.event_interest_cta_changes')) }}
         </a>
@@ -1147,7 +1147,7 @@
         @endphp
         @if ($event->is_cancelled)
             <span class="text-base text-red-600 dark:text-red-400 font-medium">{{ __('messages.event_cancelled_guest_notice') }}</span>
-        @elseif ($embedEvent && $event->canAcceptRsvp($date))
+        @elseif ($embedEvent && (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date))
             @php $cta = $embedCta('rsvp', (new \App\Queries\Events\EventStock($event))->isRsvpFull($date) ? __('messages.join_waitlist') : $role->customLabel('register')); @endphp
             <a href="{{ $cta['href'] }}" target="_blank" rel="noopener" data-embed-checkout="rsvp" aria-label="{{ $cta['aria'] }}"
                class="gk-cta-main min-w-[180px] inline-flex items-center justify-center gap-x-2 rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
@@ -1162,7 +1162,7 @@
             @php
               $cta = $embedCta('tickets', ! $saleOffersForm ? $role->customLabel('tickets')
                   : ($saleState === 'sold_out' ? __('messages.join_waitlist')
-                  : ($event->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets'))));
+                  : ((new \App\Services\Ticketing\EventSelling($event))->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets'))));
             @endphp
             <a href="{{ $cta['href'] }}" target="_blank" rel="noopener" data-embed-checkout="tickets" aria-label="{{ $cta['aria'] }}"
                class="gk-cta-main min-w-[180px] inline-flex items-center justify-center gap-x-2 rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
@@ -1173,7 +1173,7 @@
             @if (! $saleOffersForm && $saleState !== 'sold_out' && ! $event->is_draft)
               @php $showCalendarPopup = true; @endphp
             @endif
-        @elseif ($event->canAcceptRsvp($date))
+        @elseif ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date))
             <button type="button"
                   @click="$dispatch('show-event-form')"
                   class="gk-cta-main min-w-[180px] inline-flex justify-center gap-x-1.5 rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
@@ -1184,7 +1184,7 @@
                 {{ $role->customLabel('register') }}
               @endif
             </button>
-        @elseif ($event->canSellTickets($date) || ($event->registrationHref() && (!$event->tickets_enabled || $event->blockedByPlanOnly($date)) && !$event->rsvp_enabled))
+        @elseif ($event->canSellTickets($date) || ($event->registrationHref() && (!$event->tickets_enabled || (new \App\Services\Ticketing\EventSelling($event))->blockedByPlanOnly($date)) && !$event->rsvp_enabled))
           @if ($event->canSellTickets($date) && ! $saleOffersForm)
             {{-- "Selling" with nothing to buy: sold out where there is no waitlist, or no ticket
                  inside its sales window. Say which, and do not say Buy. --}}
@@ -1210,7 +1210,7 @@
                 {{-- Only reached where a waitlist will be accepted: $saleOffersForm is false otherwise. --}}
                 {{ __('messages.join_waitlist') }}
               @else
-                {{ $event->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets') }}
+                {{ (new \App\Services\Ticketing\EventSelling($event))->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets') }}
               @endif
             </button>
           @else
@@ -1226,10 +1226,10 @@
                 </button>
             </a>
           @endif
-        @elseif (!$event->is_draft && $event->allTicketSalesEnded() && $event->tickets_enabled)
+        @elseif (!$event->is_draft && (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() && $event->tickets_enabled)
               <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.ticket_sales_ended') }}</span>
               @php $showCalendarPopup = true; @endphp
-        @elseif (!$event->is_draft && $event->allTicketSalesNotStarted() && $event->tickets_enabled)
+        @elseif (!$event->is_draft && (new \App\Services\Ticketing\EventSelling($event))->allTicketSalesNotStarted() && $event->tickets_enabled)
               <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.sales_not_started') }}</span>
               @php $showCalendarPopup = true; @endphp
         @elseif (!$event->is_draft)
@@ -1392,13 +1392,13 @@
 
         {{-- A cancelled payment coming back to a page with no ticket form to say it in. Where
              there is one, the same line is inside the form's panel below. --}}
-        @if (! $embedEvent && ($event->canAcceptRsvp($date) || ! $event->canSellTickets($date)))
+        @if (! $embedEvent && ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) || ! $event->canSellTickets($date)))
             @include('event.partials.payment-cancelled')
         @endif
 
         {{-- RSVP form section (hidden by default, shown on CTA click). Never in a frame: see the top. --}}
         @if ($embedEvent)
-        @elseif ($event->canAcceptRsvp($date))
+        @elseif ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date))
         <div id="gp-event-form" class="gk-o3 scroll-mt-4"
              style="display: none; transition: opacity 0.2s ease, transform 0.2s ease;"
              @if (request()->get('rsvp') === 'true' || $formRefused)
@@ -2892,7 +2892,7 @@
       {{-- Main CTA --}}
       @if ($event->is_cancelled)
           <span class="flex-1 text-center text-sm text-red-600 dark:text-red-400 font-medium">{{ __('messages.event_cancelled_guest_notice') }}</span>
-      @elseif ($event->canAcceptRsvp($date))
+      @elseif ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date))
           <button type="button"
                 @click="$dispatch('show-event-form')"
                 class="flex-1 justify-center rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
@@ -2903,7 +2903,7 @@
               {{ $role->customLabel('register') }}
             @endif
           </button>
-      @elseif ($event->canSellTickets($date) || ($event->registrationHref() && (!$event->tickets_enabled || $event->blockedByPlanOnly($date)) && !$event->rsvp_enabled))
+      @elseif ($event->canSellTickets($date) || ($event->registrationHref() && (!$event->tickets_enabled || (new \App\Services\Ticketing\EventSelling($event))->blockedByPlanOnly($date)) && !$event->rsvp_enabled))
         @if ($event->canSellTickets($date) && ! $saleOffersForm)
           {{-- Same rule as the laptop button above: say what is true, do not open an empty form. --}}
           <span class="flex-1 text-center text-base font-semibold text-gray-700 dark:text-gray-200 py-3" data-sale-state="{{ $saleState }}">{{ $saleStateLabel }}</span>
@@ -2929,7 +2929,7 @@
             @if ($saleState === 'sold_out')
               {{ __('messages.join_waitlist') }}
             @else
-              {{ $event->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets') }}
+              {{ (new \App\Services\Ticketing\EventSelling($event))->areTicketsFree() ? $role->customLabel('get_tickets') : $role->customLabel('buy_tickets') }}
             @endif
           </button>
         @else
@@ -2947,7 +2947,7 @@
             </button>
           </a>
         @endif
-      @elseif ($event->allTicketSalesEnded() && $event->tickets_enabled)
+      @elseif ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesEnded() && $event->tickets_enabled)
         <span class="flex-1 text-center text-sm text-gray-500 dark:text-gray-400 py-3">{{ __('messages.ticket_sales_ended') }}</span>
         @if ($phoneCalendar)
         <button type="button"
@@ -2957,7 +2957,7 @@
           {{ $role->customLabel('add_to_calendar') }}
         </button>
         @endif
-      @elseif ($event->allTicketSalesNotStarted() && $event->tickets_enabled)
+      @elseif ((new \App\Services\Ticketing\EventSelling($event))->allTicketSalesNotStarted() && $event->tickets_enabled)
         <span class="flex-1 text-center text-sm text-gray-500 dark:text-gray-400 py-3">{{ __('messages.sales_not_started') }}</span>
         @if ($phoneCalendar)
         <button type="button"
@@ -3270,8 +3270,8 @@
      who is really signed in (this page is rendered as nobody). --}}
 @unless ($embedEvent)
 @include('partials.guest-funnel', [
-    'formCounts' => $event->canAcceptRsvp($date) ? ! (new \App\Queries\Events\EventStock($event))->isRsvpFull($date) : ($event->canSellTickets($date) && $saleState === 'open'),
-    'formOpen' => ($event->canAcceptRsvp($date) && request()->get('rsvp') === 'true') || (! $event->canAcceptRsvp($date) && $event->canSellTickets($date) && request()->get('tickets') === 'true'),
+    'formCounts' => (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) ? ! (new \App\Queries\Events\EventStock($event))->isRsvpFull($date) : ($event->canSellTickets($date) && $saleState === 'open'),
+    'formOpen' => ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) && request()->get('rsvp') === 'true') || (! (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) && $event->canSellTickets($date) && request()->get('tickets') === 'true'),
 ])
 @endunless
 

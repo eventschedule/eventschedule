@@ -7,8 +7,10 @@ use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\GalleryImage;
 use App\Models\Role;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\GalleryUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -54,7 +56,7 @@ class GalleryController extends Controller
 
         try {
             $stored = GalleryUtils::storeUpload($file);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return $this->error(__('messages.gallery_upload_failed'), 500);
@@ -168,7 +170,7 @@ class GalleryController extends Controller
 
                 // The event's OWNING schedule, whose plan decides whether guests see the gallery,
                 // not whichever schedule the organizer reached the form through.
-                $owner = $event->ticketingRole() ?? $role;
+                $owner = (new EventSelling($event))->ticketingRole() ?? $role;
                 break;
             case 'new_event':
             case 'schedule':
