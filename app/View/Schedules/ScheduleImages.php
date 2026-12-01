@@ -3,6 +3,7 @@
 namespace App\View\Schedules;
 
 use App\Models\Role;
+use App\Services\Storage\StoredFiles;
 use App\Utils\ImageUtils;
 use App\Utils\SeoUtils;
 
@@ -108,7 +109,7 @@ final class ScheduleImages
     public function getProfileImageUrl(?int $width = null): string
     {
         if ($width && $this->role->imageVariantSource() && ($variant = $this->role->imageVariantFilename($width))) {
-            return ImageUtils::variantUrl($variant);
+            return StoredFiles::url($variant);
         }
 
         return $this->role->profile_image_url;
