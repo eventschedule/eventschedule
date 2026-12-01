@@ -55,7 +55,6 @@ return [
     'App\\Http\\Controllers\\RoleController::create' => 172,
     'App\\Http\\Controllers\\RoleController::edit' => 225,
     'App\\Http\\Controllers\\RoleMergeController::mergeVenuesGroup' => 157,
-    'App\\Http\\Controllers\\RoleMergeController::performMerge' => 323,
     'App\\Http\\Controllers\\RoleTeamController::storeMember' => 155,
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 202,

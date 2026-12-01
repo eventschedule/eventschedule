@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\RoleMergeController;
+use App\Actions\Schedules\MergeSchedule;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\ParticipantBooking;
@@ -319,8 +319,7 @@ class ParticipantBookingsGuardsTest extends TestCase
         $self->participant_id = $act->id;
         $self->save();
 
-        $controller = app(RoleMergeController::class);
-        (fn ($source, $target) => $this->performMerge($source, $target))->call($controller, $duplicate, $act);
+        app(MergeSchedule::class)->handle($duplicate, $act);
 
         $this->assertSame($act->id, $kept->fresh()->participant_id);
         $this->assertNull(ParticipantBooking::find($self->id));

@@ -87,7 +87,7 @@ class CuratorSourcesTest extends TestCase
     }
 
     /**
-     * A curator may source a VENUE, and venues are what the merge tool merges. performMerge()
+     * A curator may source a VENUE, and venues are what the merge tool merges. MergeSchedule
      * only soft-deletes the source, so role_sources' onDelete('cascade') never fires - and
      * applyEligibility() requires source_role.is_deleted = false, so the next reconcile used to
      * delete every auto-sourced row the venue was feeding and add nothing back.

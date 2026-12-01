@@ -19,7 +19,7 @@ use Tests\TestCase;
  *     of email clears that stamp, so an OWNED schedule read as a placeholder, and anybody following
  *     it could merge it away. ScheduleAccess::isEditableBy() and canMergeRoles() ask hasRealOwner() as well;
  *   - the curator's "merge duplicate venues" proved only that every venue is in one duplicate
- *     group (same name, same country, on one of the curator's coming events). performMerge()
+ *     group (same name, same country, on one of the curator's coming events). MergeSchedule
  *     carries a source's team to the target at the level each person held, so a caller who merged
  *     their own unverified venue into somebody else's claimed one ended as an owner of it. A source
  *     with a team is merged only onto a venue the caller runs, a source somebody runs only by its

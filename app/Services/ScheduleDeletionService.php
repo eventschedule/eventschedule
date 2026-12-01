@@ -39,7 +39,7 @@ class ScheduleDeletionService
      *
      * Tolerates a row that is ALREADY deleted and simply releases the name. That is not a
      * convenience: ApiScheduleController::destroy(), RoleFollowController::unfollow(),
-     * bulkUnfollow() and performMerge() have all been soft-deleting rows without renaming them,
+     * bulkUnfollow() and MergeSchedule have all been soft-deleting rows without renaming them,
      * so there is an existing population holding good names that a transition-only action could
      * never reach.
      *

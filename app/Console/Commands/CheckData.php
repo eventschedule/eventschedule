@@ -250,7 +250,7 @@ class CheckData extends Command
                 // repair stamped whichever claimed role happened to come first out of an
                 // unordered relation, which left the schedule's team just as blind, destroyed the
                 // record of who created the event, and made this check report clean for ever
-                // after. RoleMergeController::performMerge() already carries a comment warning about
+                // after. App\Actions\Schedules\MergeSchedule already carries a comment warning about
                 // precisely that behaviour.
                 $creatorRole = Role::find($event->creator_role_id);
 

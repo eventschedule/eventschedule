@@ -693,7 +693,7 @@ class Role extends Model implements MustVerifyEmail
      * `user_id IS NOT NULL` is NOT the same question, and reading it as such is a live bug:
      * ConvertsLocationToVenue::152 stamps the CURATOR's user_id onto every venue it invents while
      * attaching that user only as a `follower`, so an auto-created placeholder can carry somebody
-     * else's id and still have nobody running it. RoleMergeController::performMerge() has had this test
+     * else's id and still have nobody running it. MergeSchedule (was RoleMergeController::performMerge()) has had this test
      * inline since the merge paths were written; this is that test, lifted so the rest of the app
      * can ask the same question the same way.
      *

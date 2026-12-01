@@ -305,12 +305,12 @@ class AdminScheduleController extends Controller
      * Mark a schedule deleted and release its subdomain, so a newer schedule can take the name.
      *
      * Also the way to clear the backlog: rows that ApiScheduleController::destroy(),
-     * RoleFollowController::unfollow(), bulkUnfollow() and performMerge() soft-deleted WITHOUT renaming
+     * RoleFollowController::unfollow(), bulkUnfollow() and MergeSchedule soft-deleted WITHOUT renaming
      * are already is_deleted and still hold their names, so the handler tolerates one and simply
      * releases it. The button reads "Release subdomain" in that case.
      *
      * There is deliberately no bulk backfill of that population. It would rename rows
-     * performMerge() created, and the merge UI can still revive a merged-away venue
+     * MergeSchedule created, and the merge UI can still revive a merged-away venue
      * (RoleMergeController::mergeVenuesGroup), so renaming them behind the operator's back changes
      * what those flows restore - and a bulk rename touches FEDERATION_FIELDS on every row at
      * once. Each release is a visible, per-name decision instead.

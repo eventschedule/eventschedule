@@ -353,7 +353,7 @@ class AdminScheduleLifecycleTest extends TestCase
     }
 
     /**
-     * The backlog: ApiScheduleController::destroy(), unfollow() and performMerge() have all been
+     * The backlog: ApiScheduleController::destroy(), unfollow() and MergeSchedule have all been
      * soft-deleting without renaming, so those rows are deleted AND still holding good names.
      */
     public function test_an_already_deleted_schedule_can_release_its_subdomain(): void

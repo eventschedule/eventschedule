@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Characterization;
 
-use App\Http\Controllers\RoleMergeController;
+use App\Actions\Schedules\MergeSchedule;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +10,8 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Merging a schedule into another (RoleMergeController::performMerge()), the cases
+ * Merging a schedule into another (App\Actions\Schedules\MergeSchedule, which was
+ * RoleMergeController::performMerge()), the cases
  * RoleMergeCharacterizationTest does not reach, pinned before the merge moves into an Action of
  * named steps (docs/REFACTOR_PLAN.md, lane 14): each field of an event link the two schedules
  * share, filled from the source only where the target's is empty; the accept state, which only
@@ -44,7 +45,7 @@ class MergeScheduleStepsCharacterizationTest extends TestCase
     /** The merge itself, with no door in front: the doors' guards are ScheduleMergeGuardsTest's. */
     private function mergeDirectly(Role $source, Role $target): int
     {
-        return DB::transaction(fn () => (fn ($source, $target) => $this->performMerge($source, $target))->call(app(RoleMergeController::class), $source, $target));
+        return DB::transaction(fn () => app(MergeSchedule::class)->handle($source, $target));
     }
 
     /**
