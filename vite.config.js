@@ -37,6 +37,7 @@ export default defineConfig({
                 'resources/js/vendor-map-public.js',
                 'resources/js/vendor-map-claim.js',
                 'resources/js/pages/event-edit.js',
+                'resources/js/pages/role-edit.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',
