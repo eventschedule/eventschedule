@@ -18,6 +18,625 @@
 
 const RoleEditConfig = window.RoleEditConfig;
 
+// The shared helpers the page printed in its head slot, ahead of the form: the font list, the
+// pictures' previews and checks, the backgrounds, the address check and the style preview's
+// updatePreview(), and the DOMContentLoaded handler that seeds the style fields.
+        var allFonts = RoleEditConfig.allFonts;
+
+        var languageSubsetMap = {
+            'he': 'hebrew',
+            'ar': 'arabic',
+            'ru': 'cyrillic'
+        };
+
+        function filterFontsByLanguage(langCode) {
+            var requiredSubset = languageSubsetMap[langCode];
+            if (!requiredSubset) {
+                return allFonts;
+            }
+            return allFonts.filter(function(font) {
+                return font.subsets && font.subsets.indexOf(requiredSubset) !== -1;
+            });
+        }
+
+        function updateFontOptions() {
+            var langCode = esVal(document.getElementById('language_code'));
+            var filteredFonts = filterFontsByLanguage(langCode);
+            var select = document.getElementById('font_family');
+            var currentValue = select.value;
+
+            select.innerHTML = '';
+            filteredFonts.forEach(function(font) {
+                var option = document.createElement('option');
+                option.value = font.value;
+                option.textContent = font.label;
+                if (font.value === currentValue) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+
+            // If current font is not compatible, select the first available font. Said as a
+            // change once the page has finished setting itself up (the Style tab's pickers and the
+            // save bar both hear it); while it is setting up, it is not one.
+            if (select.value !== currentValue) {
+                select.selectedIndex = 0;
+                if (window.FormKit && window.FormKit.isArmed()) {
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        }
+
+        
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            esSetVal(document.getElementById('background'), RoleEditConfig.scriptBackground);
+            esSetVal(document.getElementById('background_colors'), RoleEditConfig.scriptBackgroundColors);
+
+            // If stored background_colors doesn't match any preset option, select "Custom"
+            var bgColors = document.getElementById('background_colors');
+            var storedBgColors = RoleEditConfig.scriptBackgroundColors;
+            if (storedBgColors && esVal(bgColors) !== storedBgColors) {
+                esSetVal(bgColors, '');
+                // Pre-populate custom color inputs from stored values
+                var storedColors = storedBgColors.split(', ');
+                if (storedColors.length >= 1) esSetVal(document.getElementById('custom_color1'), storedColors[0]);
+                if (storedColors.length >= 2) esSetVal(document.getElementById('custom_color2'), storedColors[1]);
+            }
+
+            esSetVal(document.getElementById('font_family'), RoleEditConfig.scriptFontFamily);
+            esSetVal(document.getElementById('language_code'), RoleEditConfig.scriptLanguageCode);
+            esSetVal(document.getElementById('timezone'), RoleEditConfig.scriptTimezone);
+
+            updateFontOptions();
+
+            onChangeBackground();
+            onChangeAuroraPalette();
+            onChangeCountry();
+            toggleCustomImageInput();
+            toggleCustomHeaderInput();
+            toggleHeaderImageForStyle();
+            // Last: the fields are seeded now, so whoever draws from them reads what the page shows.
+            updatePreview();
+            
+            // Handle accept_requests checkbox
+            const acceptRequestsCheckbox = document.querySelector('input[name="accept_requests"][type="checkbox"]');
+            const requireAccountSection = document.getElementById('require_account_section');
+            const requireApprovalSection = document.getElementById('require_approval_section');
+            const requestTermsSection = document.getElementById('request_terms_section');
+
+            if (acceptRequestsCheckbox && requireAccountSection) {
+                requireAccountSection.style.display = acceptRequestsCheckbox.checked ? 'block' : 'none';
+                acceptRequestsCheckbox.addEventListener('change', function() {
+                    requireAccountSection.style.display = this.checked ? 'block' : 'none';
+                });
+            }
+
+            if (acceptRequestsCheckbox && requireApprovalSection) {
+                requireApprovalSection.style.display = acceptRequestsCheckbox.checked ? 'block' : 'none';
+                acceptRequestsCheckbox.addEventListener('change', function() {
+                    requireApprovalSection.style.display = this.checked ? 'block' : 'none';
+                });
+            }
+
+            if (acceptRequestsCheckbox && requestTermsSection) {
+                requestTermsSection.style.display = acceptRequestsCheckbox.checked ? 'block' : 'none';
+                acceptRequestsCheckbox.addEventListener('change', function() {
+                    requestTermsSection.style.display = this.checked ? 'block' : 'none';
+                });
+            }
+
+            const eventRequestFormSection = document.getElementById('event_request_form_section');
+            const requireAccountCheckbox = document.querySelector('input[name="require_account"][type="checkbox"]');
+            if (acceptRequestsCheckbox && eventRequestFormSection) {
+                function toggleEventRequestForm() {
+                    const show = acceptRequestsCheckbox.checked && !(requireAccountCheckbox && requireAccountCheckbox.checked);
+                    eventRequestFormSection.style.display = show ? 'block' : 'none';
+                }
+                toggleEventRequestForm();
+                acceptRequestsCheckbox.addEventListener('change', toggleEventRequestForm);
+                if (requireAccountCheckbox) {
+                    requireAccountCheckbox.addEventListener('change', toggleEventRequestForm);
+                }
+            }
+
+            // The nested "required" row only makes sense while the phone field is asked for at all.
+            // Its own listener, not toggleBookingFormSection() below: that one governs the whole
+            // section and is bound to accept_requests / require_account / the form radios.
+            const bookingAskPhone = document.getElementById('booking_ask_phone');
+            const bookingRequirePhoneRow = document.getElementById('booking-require-phone-row');
+            if (bookingAskPhone && bookingRequirePhoneRow) {
+                bookingAskPhone.addEventListener('change', function () {
+                    bookingRequirePhoneRow.classList.toggle('hidden', !bookingAskPhone.checked);
+                });
+            }
+
+            // The booking form options only matter while guests get the booking form: always on a
+            // talent, otherwise with Require Account off and Booking Form picked (RoleController::request()).
+            // Hidden, the section still posts its values, so they are saved back unchanged.
+            const bookingFormSection = document.getElementById('booking_form_section');
+            if (acceptRequestsCheckbox && bookingFormSection) {
+                const bookingRadio = document.querySelector('input[name="event_request_form"][value="booking"]');
+                function toggleBookingFormSection() {
+                    const usesBookingForm = bookingFormSection.dataset.alwaysBooking === '1'
+                        || (!(requireAccountCheckbox && requireAccountCheckbox.checked) && !!(bookingRadio && bookingRadio.checked));
+                    bookingFormSection.style.display = acceptRequestsCheckbox.checked && usesBookingForm ? 'block' : 'none';
+                }
+                toggleBookingFormSection();
+                acceptRequestsCheckbox.addEventListener('change', toggleBookingFormSection);
+                if (requireAccountCheckbox) {
+                    requireAccountCheckbox.addEventListener('change', toggleBookingFormSection);
+                }
+                document.querySelectorAll('input[name="event_request_form"]').forEach(function (radio) {
+                    radio.addEventListener('change', toggleBookingFormSection);
+                });
+            }
+
+            const requireApprovalCheckbox = document.querySelector('input[name="require_approval"][type="checkbox"]');
+            const approvedSubdomainsSection = document.getElementById('approved_subdomains_section');
+
+            if (acceptRequestsCheckbox && requireApprovalCheckbox && approvedSubdomainsSection) {
+                function toggleApprovedSubdomains() {
+                    approvedSubdomainsSection.style.display = (acceptRequestsCheckbox.checked && requireApprovalCheckbox.checked) ? 'block' : 'none';
+                }
+                toggleApprovedSubdomains();
+                acceptRequestsCheckbox.addEventListener('change', toggleApprovedSubdomains);
+                requireApprovalCheckbox.addEventListener('change', toggleApprovedSubdomains);
+            }
+
+            document.querySelectorAll('[data-subdomain-search]').forEach(function(el) {
+                setupSubdomainAutocomplete(el);
+            });
+
+            document.querySelectorAll('[data-source-search]').forEach(function(el) {
+                setupSourceAutocomplete(el);
+            });
+
+            document.addEventListener('click', function(e) {
+                document.querySelectorAll('[data-subdomain-dropdown], [data-source-dropdown]').forEach(function(dropdown) {
+                    if (!dropdown.parentElement.contains(e.target)) {
+                        dropdown.classList.add('hidden');
+                        dropdown.innerHTML = '';
+                    }
+                });
+            });
+
+        });
+
+        function clearRoleFileInput(inputId, previewId, filenameId) {
+            const input = document.getElementById(inputId);
+            input.value = '';
+            const preview = document.getElementById(previewId);
+            const clearBtn = document.getElementById(previewId + '_clear');
+            const filenameSpan = document.getElementById(filenameId);
+            if (preview) {
+                preview.src = '';
+                preview.style.display = 'none';
+            }
+            if (clearBtn) {
+                clearBtn.style.display = 'none';
+            }
+            if (filenameSpan) {
+                filenameSpan.textContent = '';
+            }
+            forgetAiPicture(inputId);
+            // What was said about the picture goes with it.
+            if (inputId === 'background_image_url') {
+                const refused = document.getElementById('background_image_size_warning');
+                if (refused) {
+                    refused.textContent = '';
+                    refused.style.display = 'none';
+                }
+                measureBackgroundPicture();
+            }
+            updatePreview();
+        }
+
+        // A picture the AI generator made rides in a hidden field of its own, not in the file
+        // field. Removing the picture takes that field away too: left behind, the picture that
+        // had just been removed was saved all the same.
+        function forgetAiPicture(inputId) {
+            const made = document.getElementById({ profile_image: 'ai_profile_image', header_image_url: 'ai_header_image', background_image_url: 'ai_background_image' }[inputId] || '');
+            if (made) {
+                made.remove();
+            }
+        }
+
+        function clearHeaderFileInput() {
+            const input = document.getElementById('header_image_url');
+            input.value = '';
+            document.getElementById('header_image_url_filename').textContent = '';
+            document.getElementById('header_image_url_preview_clear').style.display = 'none';
+            // The picture itself goes too: left as it was, the preview went on showing it.
+            document.getElementById('header_image_url_preview').setAttribute('src', '#');
+            forgetAiPicture('header_image_url');
+            updatePreview();
+        }
+
+        function previewImage(input, previewId) {
+            const preview = document.getElementById(previewId);
+            const clearBtn = document.getElementById(previewId + '_clear');
+            const warningElement = document.getElementById(previewId.split('_')[0] + '_image_size_warning');
+
+            if (!input || !input.files || !input.files[0]) {
+                if (preview) {
+                    preview.src = '';
+                }
+                if (clearBtn) {
+                    clearBtn.style.display = 'none';
+                } else if (preview) {
+                    preview.style.display = 'none';
+                }
+                if (warningElement) {
+                    warningElement.textContent = '';
+                    warningElement.style.display = 'none';
+                }
+                updatePreview();
+                return;
+            }
+
+            const file = input.files[0];
+            const reader = new FileReader();
+
+            reader.onloadend = function () {
+                if (!reader.result) return;
+
+                // Show preview immediately
+                preview.src = reader.result;
+                preview.style.display = '';
+                if (clearBtn) {
+                    clearBtn.style.display = 'inline-block';
+                }
+                updatePreview();
+
+                // Check dimensions/size asynchronously (for warnings only)
+                const img = new Image();
+                img.onload = function() {
+                    const width = this.width;
+                    const height = this.height;
+                    const fileSize = file.size / 1024 / 1024; // in MB
+                    let warningMessage = '';
+
+                    if (fileSize > 2.5) {
+                        warningMessage += RoleEditConfig.t.image_size_warning_u;
+                    }
+
+                    if (width !== height && previewId == 'profile_image_preview') {
+                        if (warningMessage) warningMessage += " ";
+                        warningMessage += RoleEditConfig.t.image_not_square_u;
+                    }
+
+                    if (previewId == 'background_image_preview') {
+                        checkBackgroundResolution(width, height);
+                    }
+
+                    if (warningElement) {
+                        if (warningMessage) {
+                            warningElement.textContent = warningMessage;
+                            warningElement.style.display = 'block';
+                        } else {
+                            warningElement.textContent = '';
+                            warningElement.style.display = 'none';
+                        }
+                    }
+                };
+                img.src = reader.result;
+            }
+
+            if (file) {
+                reader.readAsDataURL(file);
+            } else {
+                preview.src = '';
+                preview.style.display = 'none';
+                if (warningElement) {
+                    warningElement.textContent = '';
+                    warningElement.style.display = 'none';
+                }
+                updatePreview();
+            }
+        }
+
+        function onChangeCountry() {
+            var ci = window.getCountryInput('country_code');
+            if (ci) {
+                var selected = ci.getSelectedCountryData();
+                esSetVal(document.getElementById('country_code'), selected.iso2);
+            }
+        }
+
+        // The Background row shows the pane of the type chosen.
+        function onChangeBackground() {
+            var checked = document.querySelector('input[name="background"]:checked');
+            var background = checked ? checked.value : '';
+
+            ['aurora', 'image', 'gradient', 'solid'].forEach(function (type) {
+                var pane = document.getElementById('style_background_' + type);
+                if (pane) {
+                    pane.style.display = type === background ? '' : 'none';
+                }
+            });
+        }
+
+        // Aurora's own three colours are asked for only on Custom.
+        function onChangeAuroraPalette() {
+            var select = document.getElementById('aurora_palette');
+            var custom = document.getElementById('aurora_custom_colors');
+            if (select && custom) {
+                custom.hidden = select.value !== 'custom';
+            }
+        }
+
+        // "Try Aurora", beside the built-in pictures and under a picture too small for a wide
+        // window: chooses the type, as pressing its pill would. Nothing is saved until Save.
+        function tryAurora() {
+            var pill = document.getElementById('background_type_aurora');
+            if (pill && ! pill.checked) {
+                pill.checked = true;
+                pill.dispatchEvent(new Event('input', { bubbles: true }));
+                pill.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            onChangeBackground();
+            if (pill) {
+                pill.focus();
+            }
+        }
+
+        // An uploaded background too small to cover a wide window sharply: at least 1920 pixels
+        // wide is asked for (a 2.5MB file, as WebP, holds far more), and a picture that stands up
+        // is cut down to a band on a wide screen. Said for the file just chosen and for the stored
+        // one, from the picture's own size.
+        function checkBackgroundResolution(width, height) {
+            var note = document.getElementById('background_image_resolution_note');
+            if (! note) {
+                return;
+            }
+            var lines = [];
+            if (width && width < 1920) {
+                lines.push(RoleEditConfig.t.background_too_narrow_u.replace(':width', width));
+            }
+            if (width && height && height > width) {
+                lines.push(RoleEditConfig.t.background_portrait_u);
+            }
+            note.querySelector('[data-resolution-text]').textContent = lines.join(' ');
+            note.hidden = lines.length === 0;
+        }
+
+        // The Header Image choices that name no picture (Role::HEADER_IMAGE_KEYWORDS): anything
+        // else that is not blank is a built-in header, with a thumbnail of its own.
+        // A declaration with the list inside it, so it can be called from anywhere in this
+        // script, whatever has run by then.
+        function isBuiltInHeader(value) {
+            return !! value && RoleEditConfig.headerImageKeywords.indexOf(value) === -1;
+        }
+
+        // The Style tab's preview and pickers are drawn by its islands (resources/js/style-studio.js),
+        // which read the fields when they hear this. The name is the one a dozen places in this
+        // page already call whenever a field of the tab has changed; the HTML it used to build by
+        // joining strings, the schedule's name and the picture addresses among them, is gone.
+        function updatePreview() {
+            document.dispatchEvent(new CustomEvent('style:sync'));
+        }
+
+        // The two colours of a gradient of the owner's own are asked only while "Custom" is the
+        // gradient chosen.
+        function toggleCustomColors() {
+            var colors = document.getElementById('background_colors');
+            var custom = document.getElementById('custom_colors');
+            if (colors && custom) {
+                custom.style.display = colors.value === '' ? '' : 'none';
+            }
+        }
+
+        // The logo's tile and the words beside it: a picture just chosen stands in front of the
+        // stored one, Change is what the chooser says once there is a picture, and the tile shows
+        // its own mark only while there is none.
+        function syncLogo() {
+            var tile = document.getElementById('profile_image_tile');
+            if (! tile) {
+                return;
+            }
+            var chosen = document.getElementById('profile_image_preview');
+            var pending = document.getElementById('profile_image_preview_clear');
+            var stored = document.getElementById('profile_image_stored');
+            var storedActions = document.getElementById('profile_image_existing');
+            var source = chosen ? chosen.getAttribute('src') : '';
+            var isPending = !! (pending && pending.style.display !== 'none' && source && source !== '#');
+            if (chosen) {
+                chosen.style.display = isPending ? '' : 'none';
+            }
+            if (stored) {
+                stored.style.display = isPending ? 'none' : '';
+            }
+            if (storedActions) {
+                storedActions.style.display = isPending ? 'none' : '';
+            }
+            var has = isPending || !! stored;
+            tile.classList.toggle('is-empty', ! has);
+            var change = document.getElementById('profile_image_change');
+            if (change) {
+                change.textContent = has ? change.dataset.change : change.dataset.choose;
+            }
+        }
+
+        document.addEventListener('style:sync', function () {
+            toggleCustomColors();
+            syncLogo();
+        });
+
+        
+        function onValidateClick() {
+            var answer = document.getElementById('address_response');
+            if (answer) {
+                answer.textContent = RoleEditConfig.t.searching_u + '...';
+            }
+            esShow(answer);
+            esHide(document.getElementById('accept_button'));
+            var ci = window.getCountryInput('country_code');
+            var country = ci ? ci.getSelectedCountryData() : null;
+            esPost(RoleEditConfig.validateAddressUrl, {
+                _token: RoleEditConfig.csrfToken,
+                address1: esVal(document.getElementById('address1')),
+                city: esVal(document.getElementById('city')),
+                state: esVal(document.getElementById('state')),
+                postal_code: esVal(document.getElementById('postal_code')),
+                country_code: country ? country.iso2 : '',
+            }, function(response) {
+                var answer = document.getElementById('address_response');
+                if (response) {
+                    var address = response['data']['formatted_address'];
+                    if (answer && address !== undefined) {
+                        answer.textContent = address;
+                    }
+                    esShow(document.getElementById('accept_button'));
+                    if (answer) {
+                        answer.esValidatedAddress = response['data'];
+                    }
+                } else if (answer) {
+                    answer.textContent = RoleEditConfig.t.address_not_found_u;
+                }
+            }, function(xhr, status, error) {
+                var answer = document.getElementById('address_response');
+                if (answer) {
+                    answer.textContent = RoleEditConfig.t.an_error_occurred_u;
+                }
+            });
+        }
+
+        function viewMap() {
+            var address = [
+                esVal(document.getElementById('address1')),
+                esVal(document.getElementById('city')),
+                esVal(document.getElementById('state')),
+                esVal(document.getElementById('postal_code')),
+                (window.getCountryInput('country_code') ? window.getCountryInput('country_code').getSelectedCountryData().name : '')
+            ].filter(Boolean).join(', ');
+
+            if (address) {
+                var url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
+                window.open(url, '_blank');
+            } else {
+                // Said under the address, where the answer goes, and not in a dialog.
+                var note = document.getElementById('address_note');
+                if (note) {
+                    note.textContent = RoleEditConfig.t.please_enter_address_u;
+                }
+                var street = document.getElementById('address1');
+                if (street) {
+                    street.focus();
+                }
+            }
+        }
+
+        function acceptAddress(event) {
+            event.preventDefault();
+            var answer = document.getElementById('address_response');
+            var validatedAddress = answer ? answer.esValidatedAddress : undefined;
+            if (validatedAddress) {
+                esSetVal(document.getElementById('address1'), validatedAddress['address1']);
+                esSetVal(document.getElementById('city'), validatedAddress['city']);
+                esSetVal(document.getElementById('state'), validatedAddress['state']);
+                esSetVal(document.getElementById('postal_code'), validatedAddress['postal_code']);
+
+                // Hide the address response and accept button after accepting
+                esHide(answer);
+                esHide(document.getElementById('accept_button'));
+            }
+        }
+
+        // A picture of the owner's own is chosen, changed and removed from the wall above these
+        // (StylePictureWall.vue). The blocks themselves are what an owner sees only if the islands
+        // never start, so they are still shown and hidden by the field's value.
+        function toggleCustomImageInput() {
+            const select = document.getElementById('background_image');
+            const customInput = document.getElementById('custom_image_input');
+            const existingImg = document.getElementById('background_image_existing');
+            const isCustom = select.value === '';
+
+            if (existingImg) {
+                existingImg.style.display = isCustom ? '' : 'none';
+            }
+
+            const hasExistingImage = existingImg && existingImg.style.display !== 'none';
+            customInput.style.display = (isCustom && !hasExistingImage) ? 'block' : 'none';
+
+            // The note on the built-in pictures, beside them only.
+            const builtInNote = document.getElementById('background_builtin_note');
+            if (builtInNote) {
+                builtInNote.hidden = isCustom;
+            }
+
+            measureBackgroundPicture();
+        }
+
+        // The resolution note is said about a picture the owner has just chosen from their own
+        // files and not saved yet: when it can still be swapped for a larger one. Not about the
+        // stored one, every visit, nor about one the AI generator made (it draws at 16:9, under
+        // 1920 wide), which the owner did not pick a size for. Measured where it is drawn; a
+        // picture still on its way is measured when it arrives.
+        function measureBackgroundPicture() {
+            const select = document.getElementById('background_image');
+            const input = document.getElementById('background_image_url');
+            const chosen = input && input.files && input.files.length > 0 && ! document.getElementById('ai_background_image');
+            const pending = chosen ? document.getElementById('background_image_preview') : null;
+            const picture = select && select.value === '' && pending && pending.getAttribute('src') ? pending : null;
+
+            if (! picture) {
+                checkBackgroundResolution(0, 0);
+                return;
+            }
+            const measure = function () {
+                checkBackgroundResolution(picture.naturalWidth, picture.naturalHeight);
+            };
+            if (picture.complete && picture.naturalWidth) {
+                measure();
+            } else {
+                // Asked again on arrival: by then another picture may be the one in use.
+                picture.addEventListener('load', measureBackgroundPicture, { once: true });
+            }
+        }
+
+        function toggleCustomHeaderInput() {
+            const select = document.getElementById('header_image');
+            const customInput = document.getElementById('custom_header_input');
+            const deleteBtn = document.getElementById('delete_header_image_button');
+            const headerValue = select.value;
+            const isCustom = headerValue === '';
+
+            // Show/hide existing custom image with delete button
+            if (deleteBtn) {
+                deleteBtn.style.display = isCustom ? '' : 'none';
+            }
+
+            const hasExistingCustomImage = deleteBtn && deleteBtn.style.display !== 'none';
+            customInput.style.display = (isCustom && !hasExistingCustomImage) ? 'block' : 'none';
+
+            // Show/hide the logo wall settings (help text, empty warning, order list)
+            const logoSettings = document.getElementById('logo_wall_settings');
+            if (logoSettings) {
+                logoSettings.style.display = headerValue === 'logos' ? '' : 'none';
+            }
+        }
+
+        // The header image belongs to the Banner style only. With another style chosen its
+        // pictures give way to one line that says so; the chosen value is kept and still posted.
+        function toggleHeaderImageForStyle() {
+            const styleRadio = document.querySelector('input[name="header_style"]:checked');
+            const style = styleRadio ? (styleRadio.value || 'banner') : 'banner';
+            const group = document.getElementById('style_header_image');
+            const note = document.getElementById('style_header_image_note');
+            if (group) {
+                group.style.display = (style === 'banner') ? '' : 'none';
+            }
+            if (note) {
+                note.hidden = style === 'banner';
+            }
+        }
+
+
+// Called by name from the page by the browser tests (SharedScriptsJourneyTest): kept on window (L4).
+window.onValidateClick = onValidateClick;
+window.viewMap = viewMap;
+
 // The scripts that stood in the form's body, in the page's order.
 
 // The translation switch (Details): turning it off asks first, and the target never offers the

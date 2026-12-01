@@ -254,7 +254,9 @@ class GuestHeaderTest extends TestCase
         $edit = $this->actingAs($owner)->get('/'.$washed->subdomain.'/edit')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('~<option value="gradient" SELECTED>\s*'.preg_quote(__('messages.header_image_gradient'), '~').'</option>~', $edit);
         $this->assertStringNotContainsString('images/headers/gradient', $edit);
-        $this->assertStringContainsString('["none","gradient","logos"].indexOf(value) === -1', $edit, 'the form\'s script knows the value names no picture');
+        // The form's script is a module since F2a (docs/REFACTOR_PLAN.md); the page's island holds the list.
+        $this->assertStringContainsString('get headerImageKeywords() { return ["none","gradient","logos"]; }', $edit);
+        $this->assertStringContainsString('RoleEditConfig.headerImageKeywords.indexOf(value) === -1', file_get_contents(resource_path('js/pages/role-edit.js')), 'the form\'s script knows the value names no picture');
     }
 
     public function test_the_name_is_text_whatever_it_holds_and_steps_down_when_long(): void

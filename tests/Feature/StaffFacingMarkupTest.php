@@ -54,12 +54,18 @@ class StaffFacingMarkupTest extends TestCase
         $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
 
         // Written as JSON from a bare variable (double quotes, every backslash doubled), never
-        // inside a single-quoted string that Blade's escaping cannot close safely.
-        foreach (['background', 'background_colors', 'font_family', 'language_code'] as $id) {
-            $this->assertStringContainsString("esSetVal(document.getElementById('".$id."'), \"", $html, $id);
-            $this->assertStringNotContainsString("esSetVal(document.getElementById('".$id."'), '", $html, $id);
+        // inside a single-quoted string that Blade's escaping cannot close safely. The form's
+        // script is a module since F2a (docs/REFACTOR_PLAN.md): the page's data island prints the
+        // values, and the script reads them from there.
+        $module = file_get_contents(resource_path('js/pages/role-edit.js'));
+        $keys = ['background' => 'scriptBackground', 'background_colors' => 'scriptBackgroundColors', 'font_family' => 'scriptFontFamily', 'language_code' => 'scriptLanguageCode'];
+        foreach ($keys as $id => $key) {
+            $this->assertStringContainsString("esSetVal(document.getElementById('".$id."'), RoleEditConfig.".$key.');', $module, $id);
+            $this->assertStringContainsString('get '.$key.'() { return "', $html, $id);
+            $this->assertStringNotContainsString("esSetVal(document.getElementById('".$id."'), '", $html.$module, $id);
         }
-        $this->assertStringNotContainsString("var storedBgColors = '", $html);
+        $this->assertStringContainsString('var storedBgColors = RoleEditConfig.scriptBackgroundColors;', $module);
+        $this->assertStringNotContainsString("var storedBgColors = '", $html.$module);
         // The custom domain editor is plain script now: its tag carries no expression at all, and
         // the saved address reaches the page as escaped text and attribute values only.
         $this->assertSame(1, preg_match('/<div[^>]*id="subdomain-edit"[^>]*>/', $html, $tag));
