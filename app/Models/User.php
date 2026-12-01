@@ -579,30 +579,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return in_array($host, $mobileOnly);
     }
 
-    /** See App\Services\Events\EventRights::canEditEvent(). */
-    public function canEditEvent($event)
-    {
-        return (new EventRights($this))->canEditEvent($event);
-    }
-
-    /** See App\Services\Events\EventRights::runsEvent(). */
-    public function runsEvent($event): bool
-    {
-        return (new EventRights($this))->runsEvent($event);
-    }
-
-    /** See App\Services\Events\EventRights::canViewEventData(). */
-    public function canViewEventData(Event $event): bool
-    {
-        return (new EventRights($this))->canViewEventData($event);
-    }
-
-    /** See App\Services\Events\EventRights::canViewEventTraffic(). */
-    public function canViewEventTraffic(Event $event): bool
-    {
-        return (new EventRights($this))->canViewEventTraffic($event);
-    }
-
     public function getProfileImageUrlAttribute($value)
     {
         if (! $value) {
@@ -852,5 +828,36 @@ class User extends Authenticatable implements MustVerifyEmail
     public function referralUrl(): string
     {
         return url('/?ref='.$this->getOrCreateReferralCode());
+    }
+
+    // The delegates the model keeps: the permission words that policies, controllers, views and
+    // the doors ask of a person (REFACTOR_PLAN.md P-B, lane 17). Everything else in these classes
+    // is called on the class, built with the person.
+
+    // App\Services\Events\EventRights: what a person may do to an event, the permission words
+    // policies, controllers and views ask.
+
+    /** See App\Services\Events\EventRights::canEditEvent(). */
+    public function canEditEvent($event)
+    {
+        return (new EventRights($this))->canEditEvent($event);
+    }
+
+    /** See App\Services\Events\EventRights::runsEvent(). */
+    public function runsEvent($event): bool
+    {
+        return (new EventRights($this))->runsEvent($event);
+    }
+
+    /** See App\Services\Events\EventRights::canViewEventData(). */
+    public function canViewEventData(Event $event): bool
+    {
+        return (new EventRights($this))->canViewEventData($event);
+    }
+
+    /** See App\Services\Events\EventRights::canViewEventTraffic(). */
+    public function canViewEventTraffic(Event $event): bool
+    {
+        return (new EventRights($this))->canViewEventTraffic($event);
     }
 }
