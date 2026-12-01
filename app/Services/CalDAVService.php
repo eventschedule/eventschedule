@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
+use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -916,8 +917,8 @@ class CalDAVService
             // description, whole-hour duration and venue from the calendar's copy of what we pushed,
             // and the feed tells a field the owner edited from one it still writes by comparing with
             // what it last wrote: after one echo every field would read as edited, and the event
-            // would stop following its source for good. Event::isFromFeed().
-            if ($event->isFromFeed()) {
+            // would stop following its source for good. EventProvenance::isFromFeed().
+            if ((new EventProvenance($event))->isFromFeed()) {
                 return false;
             }
 

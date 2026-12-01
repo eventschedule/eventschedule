@@ -6,7 +6,9 @@ use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventProvenance;
 use App\Services\GoogleCalendarService;
+use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -49,7 +51,7 @@ class SyncEventToGoogleCalendar implements ShouldQueue
         }
 
         if (is_string($expiresAt)) {
-            $expiresAt = \Carbon\Carbon::parse($expiresAt);
+            $expiresAt = Carbon::parse($expiresAt);
         }
 
         return now()->diffInSeconds($expiresAt);
@@ -253,7 +255,7 @@ class SyncEventToGoogleCalendar implements ShouldQueue
     private function isOwnersOriginal(): bool
     {
         if ((int) $this->getSyncUser()->id !== (int) $this->role->user_id
-            || ! $this->event->cameFromCalendarSync(Event::IMPORT_GOOGLE, $this->role)) {
+            || ! (new EventProvenance($this->event))->cameFromCalendarSync(Event::IMPORT_GOOGLE, $this->role)) {
             return false;
         }
 

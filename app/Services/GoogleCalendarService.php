@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Concerns\ConvertsLocationToVenue;
+use App\Services\Events\DefaultCategory;
+use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -14,9 +17,11 @@ use Carbon\Carbon;
 use Google\Auth\Cache\MemoryCacheItemPool;
 use Google\Client;
 use Google\Service\Calendar;
+use Google\Service\Calendar\Channel;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Google\Service\Calendar\EventDateTime;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class GoogleCalendarService
@@ -178,7 +183,7 @@ class GoogleCalendarService
 
         if ($expiresAt) {
             if (is_string($expiresAt)) {
-                $expiresAt = \Carbon\Carbon::parse($expiresAt);
+                $expiresAt = Carbon::parse($expiresAt);
             }
 
             // Only refresh if token expires in the next 1 minute (reduced from 5 minutes)
@@ -283,9 +288,9 @@ class GoogleCalendarService
         Role::where('user_id', $user->id)->update(['sync_direction' => null, 'google_sync_token' => null]);
         CalendarArrival::resetConsentForOwner($user->id, CalendarArrival::GOOGLE);
 
-        \App\Models\CalendarSync::where('user_id', $user->id)->delete();
+        CalendarSync::where('user_id', $user->id)->delete();
 
-        \Illuminate\Support\Facades\DB::table('role_user')
+        DB::table('role_user')
             ->where('user_id', $user->id)
             ->whereNotNull('google_calendar_id')
             ->update(['google_calendar_id' => null]);
@@ -686,7 +691,7 @@ class GoogleCalendarService
             // Delete existing copies on the previously-selected calendar(s) so a calendar
             // switch leaves no orphans. Skip rows where the calendar wasn't recorded
             // (legacy NULLs) — without that id we'd no-op against the current pivot.
-            $existingSyncs = \App\Models\CalendarSync::where('user_id', $user->id)
+            $existingSyncs = CalendarSync::where('user_id', $user->id)
                 ->where('role_id', $role->id)
                 ->whereNotNull('google_event_id')
                 ->whereNotNull('google_calendar_id')
@@ -708,7 +713,7 @@ class GoogleCalendarService
                 }
             }
 
-            \App\Models\CalendarSync::where('user_id', $user->id)
+            CalendarSync::where('user_id', $user->id)
                 ->where('role_id', $role->id)
                 ->delete();
         }
@@ -720,7 +725,7 @@ class GoogleCalendarService
 
         foreach ($events as $event) {
             try {
-                $existingSync = \App\Models\CalendarSync::where('user_id', $user->id)
+                $existingSync = CalendarSync::where('user_id', $user->id)
                     ->where('event_id', $event->id)
                     ->where('role_id', $role->id)
                     ->first();
@@ -733,7 +738,7 @@ class GoogleCalendarService
                     $calendarId = $role->getGoogleCalendarId();
                     $googleEvent = $this->createEvent($event, $role, $calendarId);
                     if ($googleEvent) {
-                        \App\Models\CalendarSync::updateOrCreate(
+                        CalendarSync::updateOrCreate(
                             ['user_id' => $user->id, 'event_id' => $event->id, 'role_id' => $role->id],
                             ['google_event_id' => $googleEvent->getId(), 'google_calendar_id' => $calendarId]
                         );
@@ -1093,7 +1098,7 @@ class GoogleCalendarService
         $sourceReason = CalendarArrival::googleReason($data);
 
         // Match by google_event_id in calendar_syncs.
-        $existingSync = \App\Models\CalendarSync::where('role_id', $role->id)
+        $existingSync = CalendarSync::where('role_id', $role->id)
             ->where('google_event_id', $data['id'])
             ->first();
         $existingEvent = $existingSync ? Event::find($existingSync->event_id) : null;
@@ -1102,9 +1107,9 @@ class GoogleCalendarService
         if (! $existingEvent && isset($data['start'])) {
             $startTime = null;
             if ($data['start']->getDateTime()) {
-                $startTime = \Carbon\Carbon::parse($data['start']->getDateTime())->utc();
+                $startTime = Carbon::parse($data['start']->getDateTime())->utc();
             } elseif ($data['start']->getDate()) {
-                $startTime = \Carbon\Carbon::parse($data['start']->getDate())->utc();
+                $startTime = Carbon::parse($data['start']->getDate())->utc();
             }
 
             if ($startTime) {
@@ -1132,7 +1137,7 @@ class GoogleCalendarService
             // CalendarSync row yet) so future syncs match reliably by google_event_id even if the
             // title or time later change.
             if (! $existingSync) {
-                \App\Models\CalendarSync::firstOrCreate(
+                CalendarSync::firstOrCreate(
                     ['user_id' => $role->user_id, 'event_id' => $existingEvent->id, 'role_id' => $role->id],
                     ['google_event_id' => $data['id'], 'google_calendar_id' => $calendarId]
                 );
@@ -1165,7 +1170,7 @@ class GoogleCalendarService
      */
     protected function handleGoogleInboundDeletion(string $googleEventId, Role $role, array &$results): void
     {
-        $sync = \App\Models\CalendarSync::where('role_id', $role->id)
+        $sync = CalendarSync::where('role_id', $role->id)
             ->where('google_event_id', $googleEventId)
             ->first();
 
@@ -1192,7 +1197,7 @@ class GoogleCalendarService
 
         // Drop the stale mapping row - the remote event no longer exists. On a hard delete the FK
         // cascade already removed it, so this is a harmless no-op there.
-        \App\Models\CalendarSync::where('role_id', $role->id)
+        CalendarSync::where('role_id', $role->id)
             ->where('google_event_id', $googleEventId)
             ->delete();
     }
@@ -1229,19 +1234,19 @@ class GoogleCalendarService
 
         // Set start time
         if ($googleEvent['start']->getDateTime()) {
-            $event->starts_at = \Carbon\Carbon::parse($googleEvent['start']->getDateTime())->utc();
+            $event->starts_at = Carbon::parse($googleEvent['start']->getDateTime())->utc();
         } elseif ($googleEvent['start']->getDate()) {
-            $event->starts_at = \Carbon\Carbon::parse($googleEvent['start']->getDate())->utc();
+            $event->starts_at = Carbon::parse($googleEvent['start']->getDate())->utc();
         }
 
         // Set duration
         if ($googleEvent['end']->getDateTime() && $googleEvent['start']->getDateTime()) {
-            $start = \Carbon\Carbon::parse($googleEvent['start']->getDateTime());
-            $end = \Carbon\Carbon::parse($googleEvent['end']->getDateTime());
+            $start = Carbon::parse($googleEvent['start']->getDateTime());
+            $end = Carbon::parse($googleEvent['end']->getDateTime());
             $event->duration = $start->diffInHours($end);
         } elseif ($googleEvent['end']->getDate() && $googleEvent['start']->getDate()) {
-            $start = \Carbon\Carbon::parse($googleEvent['start']->getDate());
-            $end = \Carbon\Carbon::parse($googleEvent['end']->getDate());
+            $start = Carbon::parse($googleEvent['start']->getDate());
+            $end = Carbon::parse($googleEvent['end']->getDate());
             $days = $start->diffInDays($end);
             $event->duration = $days > 1 ? $days * 24 : 0;
         } else {
@@ -1257,7 +1262,7 @@ class GoogleCalendarService
             $role
         );
 
-        if ($defaultCategoryId = \App\Services\Events\DefaultCategory::idFor($role)) {
+        if ($defaultCategoryId = DefaultCategory::idFor($role)) {
             $event->category_id = $defaultCategoryId;
         }
 
@@ -1275,7 +1280,7 @@ class GoogleCalendarService
         CalendarArrival::count($this->inboundCounts, $arrival['hold'] === CalendarArrival::HOLD_REVIEW ? null : $arrival['hold']);
 
         // Track the google_event_id in calendar_syncs
-        \App\Models\CalendarSync::create([
+        CalendarSync::create([
             'user_id' => $role->user_id,
             'event_id' => $event->id,
             'role_id' => $role->id,
@@ -1306,8 +1311,8 @@ class GoogleCalendarService
         // description, whole-hour duration and venue from the calendar's copy of what we pushed,
         // and the feed tells a field the owner edited from one it still writes by comparing with
         // what it last wrote: after one echo every field would read as edited, and the event
-        // would stop following its source for good. Event::isFromFeed().
-        if ($event->isFromFeed()) {
+        // would stop following its source for good. EventProvenance::isFromFeed().
+        if ((new EventProvenance($event))->isFromFeed()) {
             return false;
         }
 
@@ -1321,19 +1326,19 @@ class GoogleCalendarService
         // so an object value never equals the stored string and isDirty() would always be
         // true - defeating the no-op guard and inflating usage tracking on every sync).
         if ($googleEvent['start']->getDateTime()) {
-            $event->starts_at = \Carbon\Carbon::parse($googleEvent['start']->getDateTime())->utc()->format('Y-m-d H:i:s');
+            $event->starts_at = Carbon::parse($googleEvent['start']->getDateTime())->utc()->format('Y-m-d H:i:s');
         } elseif ($googleEvent['start']->getDate()) {
-            $event->starts_at = \Carbon\Carbon::parse($googleEvent['start']->getDate())->utc()->format('Y-m-d H:i:s');
+            $event->starts_at = Carbon::parse($googleEvent['start']->getDate())->utc()->format('Y-m-d H:i:s');
         }
 
         // Update duration
         if ($googleEvent['end']->getDateTime() && $googleEvent['start']->getDateTime()) {
-            $start = \Carbon\Carbon::parse($googleEvent['start']->getDateTime());
-            $end = \Carbon\Carbon::parse($googleEvent['end']->getDateTime());
+            $start = Carbon::parse($googleEvent['start']->getDateTime());
+            $end = Carbon::parse($googleEvent['end']->getDateTime());
             $event->duration = $start->diffInHours($end);
         } elseif ($googleEvent['end']->getDate() && $googleEvent['start']->getDate()) {
-            $start = \Carbon\Carbon::parse($googleEvent['start']->getDate());
-            $end = \Carbon\Carbon::parse($googleEvent['end']->getDate());
+            $start = Carbon::parse($googleEvent['start']->getDate());
+            $end = Carbon::parse($googleEvent['end']->getDate());
             $days = $start->diffInDays($end);
             $event->duration = $days > 1 ? $days * 24 : 0;
         }
@@ -1362,7 +1367,7 @@ class GoogleCalendarService
                 throw new \Exception('Calendar service not initialized');
             }
 
-            $webhook = new \Google\Service\Calendar\Channel;
+            $webhook = new Channel;
             $webhook->setId($this->generateValidChannelId());
             $webhook->setType('web_hook');
             $webhook->setAddress($webhookUrl);
@@ -1397,7 +1402,7 @@ class GoogleCalendarService
                 throw new \Exception('Calendar service not initialized');
             }
 
-            $channel = new \Google\Service\Calendar\Channel;
+            $channel = new Channel;
             $channel->setId($webhookId);
             $channel->setResourceId($resourceId);
 

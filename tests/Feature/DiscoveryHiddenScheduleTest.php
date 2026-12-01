@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DiscoveryHiddenSchedule;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventProvenance;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -192,7 +193,7 @@ class DiscoveryHiddenScheduleTest extends TestCase
             foreach ([$curator, $venue, $act] as $role) {
                 $this->assertSame(
                     Event::constrainFromSchedule(Event::query()->whereKey($event->id), $role->id)->exists(),
-                    $event->isFromSchedule($role),
+                    (new EventProvenance($event))->isFromSchedule($role),
                     "{$event->name} / {$role->name}"
                 );
             }

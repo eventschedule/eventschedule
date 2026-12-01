@@ -117,7 +117,7 @@
                                 // Only while the sync reads that calendar, and for one that arrived
                                 // held, only while it still publishes (CalendarArrival::restore()).
                                 $firstHold = $group['holds']->first();
-                                $fromSync = $event->cameFromCalendarSync();
+                                $fromSync = (new \App\Services\Events\EventProvenance($event))->cameFromCalendarSync();
                                 $comesBack = $fromSync && $firstHold->was_visibility !== null && $firstHold->held_by === null
                                     && in_array($event->import_source, $reading, true)
                                     && ($firstHold->was_public || \App\Services\CalendarArrival::publishes($role, (string) $event->import_source));

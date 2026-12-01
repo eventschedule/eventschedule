@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
+use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
 use App\View\Events\EventCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,25 +58,25 @@ class EventSmallGroupsCharacterizationTest extends TestCase
 
         $imported = $made();
         $item = $this->feedItem($role, $imported, EventFeedItem::STATE_IMPORTED);
-        $this->assertTrue($imported->isFromFeed());
-        $this->assertSame($item->event_feed_id, $imported->keptByFeed()?->id);
+        $this->assertTrue((new EventProvenance($imported))->isFromFeed());
+        $this->assertSame($item->event_feed_id, (new EventProvenance($imported))->keptByFeed()?->id);
 
         $deciding = $made();
         $this->feedItem($role, $deciding, EventFeedItem::STATE_DECIDE);
-        $this->assertTrue($deciding->isFromFeed());
-        $this->assertNotNull($deciding->keptByFeed());
+        $this->assertTrue((new EventProvenance($deciding))->isFromFeed());
+        $this->assertNotNull((new EventProvenance($deciding))->keptByFeed());
 
         $dismissed = $made();
         $this->feedItem($role, $dismissed, EventFeedItem::STATE_DISMISSED);
-        $this->assertFalse($dismissed->isFromFeed(), 'dismissed from its feed: an event like any other');
-        $this->assertNull($dismissed->keptByFeed());
+        $this->assertFalse((new EventProvenance($dismissed))->isFromFeed(), 'dismissed from its feed: an event like any other');
+        $this->assertNull((new EventProvenance($dismissed))->keptByFeed());
 
         $handMade = $this->createEvent($role);
         $this->feedItem($role, $handMade, EventFeedItem::STATE_IMPORTED);
-        $this->assertFalse($handMade->fresh()->isFromFeed(), 'import_source says no');
-        $this->assertNull($handMade->fresh()->keptByFeed());
+        $this->assertFalse((new EventProvenance($handMade->fresh()))->isFromFeed(), 'import_source says no');
+        $this->assertNull((new EventProvenance($handMade->fresh()))->keptByFeed());
 
-        $this->assertNull((new Event)->keptByFeed(), 'an event not saved yet');
+        $this->assertNull((new EventProvenance((new Event)))->keptByFeed(), 'an event not saved yet');
 
         // An item whose event was deleted keeps its state with no event_id; an event not saved yet
         // has no id either, and must not be taken for that item's.
@@ -84,7 +85,7 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         DB::table('event_feed_items')->where('event_id', $gone->id)->update(['event_id' => null]);
         $unsaved = new Event;
         $unsaved->import_source = Event::IMPORT_FEED;
-        $this->assertNull($unsaved->keptByFeed(), 'an unsaved event is kept by no feed');
+        $this->assertNull((new EventProvenance($unsaved))->keptByFeed(), 'an unsaved event is kept by no feed');
     }
 
     public function test_a_calendar_sync_copy_is_one_with_a_sync_source_and_no_batch(): void
@@ -99,20 +100,20 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         foreach ([Event::IMPORT_GOOGLE, Event::IMPORT_MICROSOFT, Event::IMPORT_CALDAV] as $source) {
             $event->import_source = $source;
             $event->import_batch = null;
-            $this->assertTrue($event->cameFromCalendarSync(), $source);
-            $this->assertTrue($event->cameFromCalendarSync($source, $role), $source);
-            $this->assertFalse($event->cameFromCalendarSync($source, $other), $source.': another schedule');
-            $this->assertFalse($event->cameFromCalendarSync($source === Event::IMPORT_GOOGLE ? Event::IMPORT_CALDAV : Event::IMPORT_GOOGLE), $source.': another provider');
+            $this->assertTrue((new EventProvenance($event))->cameFromCalendarSync(), $source);
+            $this->assertTrue((new EventProvenance($event))->cameFromCalendarSync($source, $role), $source);
+            $this->assertFalse((new EventProvenance($event))->cameFromCalendarSync($source, $other), $source.': another schedule');
+            $this->assertFalse((new EventProvenance($event))->cameFromCalendarSync($source === Event::IMPORT_GOOGLE ? Event::IMPORT_CALDAV : Event::IMPORT_GOOGLE), $source.': another provider');
 
             $event->import_batch = 'batch-1';
-            $this->assertFalse($event->cameFromCalendarSync(), $source.': a one-time import');
+            $this->assertFalse((new EventProvenance($event))->cameFromCalendarSync(), $source.': a one-time import');
         }
 
         $event->import_source = Event::IMPORT_FEED;
         $event->import_batch = null;
-        $this->assertFalse($event->cameFromCalendarSync());
+        $this->assertFalse((new EventProvenance($event))->cameFromCalendarSync());
         $event->import_source = null;
-        $this->assertFalse($event->cameFromCalendarSync());
+        $this->assertFalse((new EventProvenance($event))->cameFromCalendarSync());
     }
 
     private function link(int $id, string $type, ?int $pivotId, $accepted): Role
@@ -131,27 +132,27 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $event = new Event;
         $event->creator_role_id = 1;
         $event->setRelation('roles', collect([$owner]));
-        $this->assertTrue($event->isFromSchedule($owner), 'the owning schedule');
+        $this->assertTrue((new EventProvenance($event))->isFromSchedule($owner), 'the owning schedule');
 
         $first = $this->link(2, 'curator', 20, true);
         $later = $this->link(3, 'curator', 30, true);
         $legacy = new Event;
         $legacy->setRelation('roles', collect([$later, $first]));
-        $this->assertTrue($legacy->isFromSchedule($first), 'no owner recorded: the first schedule it was put on');
-        $this->assertFalse($legacy->isFromSchedule($later), 'a curator that only lists it');
+        $this->assertTrue((new EventProvenance($legacy))->isFromSchedule($first), 'no owner recorded: the first schedule it was put on');
+        $this->assertFalse((new EventProvenance($legacy))->isFromSchedule($later), 'a curator that only lists it');
 
         $venue = $this->link(4, 'venue', 40, true);
         $talent = $this->link(5, 'talent', 50, null);
         $declined = $this->link(6, 'venue', 60, false);
         $stranger = $this->link(7, 'venue', 70, true);
         $event->setRelation('roles', collect([$owner, $venue, $talent, $declined]));
-        $this->assertTrue($event->isFromSchedule($venue), 'an accepted venue');
-        $this->assertTrue($event->isFromSchedule($talent), 'a performer not asked yet');
-        $this->assertFalse($event->isFromSchedule($declined), 'a venue that declined');
-        $this->assertFalse($event->isFromSchedule($stranger), 'not on the event');
+        $this->assertTrue((new EventProvenance($event))->isFromSchedule($venue), 'an accepted venue');
+        $this->assertTrue((new EventProvenance($event))->isFromSchedule($talent), 'a performer not asked yet');
+        $this->assertFalse((new EventProvenance($event))->isFromSchedule($declined), 'a venue that declined');
+        $this->assertFalse((new EventProvenance($event))->isFromSchedule($stranger), 'not on the event');
 
         $event->creator_role_id = 99;
-        $this->assertFalse($event->isFromSchedule($owner), 'a curator that is not the owner, though first');
+        $this->assertFalse((new EventProvenance($event))->isFromSchedule($owner), 'a curator that is not the owner, though first');
     }
 
     // -- Which of its schedules answers for it ---------------------------------------------------

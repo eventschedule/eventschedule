@@ -13,8 +13,8 @@ use App\Models\Role;
  * in from its schedule's calendar (cameFromCalendarSync()), and whether a schedule's "Hide schedule"
  * in discovery would take it away (isFromSchedule(), the PHP twin of
  * App\Queries\Events\EventConstraints::constrainFromSchedule()). Moved verbatim from
- * App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for the methods other
- * code calls.
+ * App\Models\Event (REFACTOR_PLAN.md P-B); its callers build it with the event
+ * (`new EventProvenance($event)`), and the model keeps no delegate for it.
  */
 final class EventProvenance
 {

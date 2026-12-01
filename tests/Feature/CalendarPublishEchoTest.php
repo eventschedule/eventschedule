@@ -12,11 +12,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\CalDAVService;
 use App\Services\EventLifecycleService;
+use App\Services\Events\EventProvenance;
 use App\Services\GoogleCalendarService;
 use App\Services\MicrosoftCalendarService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Mockery;
+use Mockery\MockInterface;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -62,7 +64,7 @@ class CalendarPublishEchoTest extends TestCase
         ]);
     }
 
-    private function googleMock(): \Mockery\MockInterface
+    private function googleMock(): MockInterface
     {
         $mock = Mockery::mock(GoogleCalendarService::class);
         $mock->shouldReceive('ensureValidToken')->andReturn(true);
@@ -151,9 +153,9 @@ class CalendarPublishEchoTest extends TestCase
         [$owner, $role] = $this->syncingSchedule();
         $event = $this->createEvent($role, ['is_draft' => true, 'import_source' => Event::IMPORT_GOOGLE, 'import_batch' => 'batch-1', 'creator_role_id' => $role->id]);
 
-        $this->assertFalse($event->cameFromCalendarSync(Event::IMPORT_GOOGLE, $role));
-        $this->assertTrue($this->syncedDraft($role, Event::IMPORT_GOOGLE)->cameFromCalendarSync(Event::IMPORT_GOOGLE, $role));
-        $this->assertFalse($this->syncedDraft($role, Event::IMPORT_GOOGLE)->cameFromCalendarSync(Event::IMPORT_MICROSOFT));
+        $this->assertFalse((new EventProvenance($event))->cameFromCalendarSync(Event::IMPORT_GOOGLE, $role));
+        $this->assertTrue((new EventProvenance($this->syncedDraft($role, Event::IMPORT_GOOGLE)))->cameFromCalendarSync(Event::IMPORT_GOOGLE, $role));
+        $this->assertFalse((new EventProvenance($this->syncedDraft($role, Event::IMPORT_GOOGLE)))->cameFromCalendarSync(Event::IMPORT_MICROSOFT));
     }
 
     private function syncedPublished(Role $role, string $source): Event

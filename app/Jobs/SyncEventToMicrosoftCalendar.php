@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventProvenance;
 use App\Services\MicrosoftCalendarService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -213,7 +214,7 @@ class SyncEventToMicrosoftCalendar implements ShouldQueue
     private function isOwnersOriginal(): bool
     {
         if ((int) $this->getSyncUser()->id !== (int) $this->role->user_id
-            || ! $this->event->cameFromCalendarSync(Event::IMPORT_MICROSOFT, $this->role)) {
+            || ! (new EventProvenance($this->event))->cameFromCalendarSync(Event::IMPORT_MICROSOFT, $this->role)) {
             return false;
         }
 

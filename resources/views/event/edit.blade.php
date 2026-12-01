@@ -3062,7 +3062,7 @@
                                  what is changed here stops following the source. The feed's name
                                  is somebody's own text inside the form's Vue mount: v-pre. --}}
                             @php
-                                $eventFeed = $event->keptByFeed();
+                                $eventFeed = (new \App\Services\Events\EventProvenance($event))->keptByFeed();
                             @endphp
                             @if ($eventFeed)
                             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" id="event-from-feed">

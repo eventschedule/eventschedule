@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
+use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -946,7 +947,7 @@ class MicrosoftCalendarService
         // Only for an entry this sync is linked to: an event matched by name and time alone may be
         // one made here, and a meeting of the same name being cancelled is not the owner's word on it.
         if ($existingEvent && ! $existingEvent->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && $role->calendarDeleteAction() !== 'ignore'
-            && ($existingSync || $existingEvent->cameFromCalendarSync(CalendarArrival::MICROSOFT, $role))) {
+            && ($existingSync || (new EventProvenance($existingEvent))->cameFromCalendarSync(CalendarArrival::MICROSOFT, $role))) {
             $eventId = $existingEvent->id;
             $eventName = $existingEvent->name;
             $outcome = $existingEvent->applyInboundDeletion($role->calendarDeleteAction(), $role);
@@ -1107,8 +1108,8 @@ class MicrosoftCalendarService
         // description, whole-hour duration and venue from the calendar's copy of what we pushed,
         // and the feed tells a field the owner edited from one it still writes by comparing with
         // what it last wrote: after one echo every field would read as edited, and the event
-        // would stop following its source for good. Event::isFromFeed().
-        if ($event->isFromFeed()) {
+        // would stop following its source for good. EventProvenance::isFromFeed().
+        if ((new EventProvenance($event))->isFromFeed()) {
             return false;
         }
 

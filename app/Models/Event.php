@@ -9,7 +9,6 @@ use App\Queries\Events\EventConstraints;
 use App\Queries\Events\EventStock;
 use App\Services\Events\Api\EventApiData;
 use App\Services\Events\EventCalendarSync;
-use App\Services\Events\EventProvenance;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
@@ -329,26 +328,8 @@ class Event extends Model
         self::IMPORT_FEED,
     ];
 
-    /** See App\Services\Events\EventProvenance::isFromFeed(). */
-    public function isFromFeed(): bool
-    {
-        return (new EventProvenance($this))->isFromFeed();
-    }
-
-    /** See App\Services\Events\EventProvenance::keptByFeed(). */
-    public function keptByFeed(): ?EventFeed
-    {
-        return (new EventProvenance($this))->keptByFeed();
-    }
-
     /** The standing calendar syncs, as import_source names them. */
     public const CALENDAR_SYNC_SOURCES = [self::IMPORT_GOOGLE, self::IMPORT_MICROSOFT, self::IMPORT_CALDAV];
-
-    /** See App\Services\Events\EventProvenance::cameFromCalendarSync(). */
-    public function cameFromCalendarSync(?string $provider = null, ?Role $role = null): bool
-    {
-        return (new EventProvenance($this))->cameFromCalendarSync($provider, $role);
-    }
 
     /**
      * Whether the import columns are in the database yet. The scheduler worker starts on new
@@ -756,12 +737,6 @@ class Event extends Model
     public static function constrainNotOnHiddenSchedule($query, string $table = 'events')
     {
         return EventConstraints::constrainNotOnHiddenSchedule($query, $table);
-    }
-
-    /** See App\Services\Events\EventProvenance::isFromSchedule(). */
-    public function isFromSchedule(Role $role): bool
-    {
-        return (new EventProvenance($this))->isFromSchedule($role);
     }
 
     /**

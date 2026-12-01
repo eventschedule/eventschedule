@@ -10,6 +10,7 @@ use App\Models\FederationClicksDaily;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Services\AuditService;
+use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Marketing\ComparisonData;
 use App\Services\Marketing\DocSearchIndex;
@@ -2800,7 +2801,7 @@ class MarketingController extends Controller
         foreach ($events as $event) {
             $cardRole = $cardRoles[$event->id];
             // Offered only where hiding the schedule takes this card away: never a curator's listing.
-            $schedule = $cardRole && $event->isFromSchedule($cardRole) ? $cardRole : null;
+            $schedule = $cardRole && (new EventProvenance($event))->isFromSchedule($cardRole) ? $cardRole : null;
             $scheduleHidden = $schedule && $hiddenSchedules->has($schedule->id);
 
             $cards[$event->hashedId()] = [

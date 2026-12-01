@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Models\Event;
 use App\Models\FederatedEvent;
 use App\Models\Role;
+use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -533,8 +534,8 @@ class BrowseWall
             'hash' => $event->hashedId(),
             'hidden' => (bool) $event->is_hidden_from_discovery,
             // The admin's "Hide schedule", for the schedule the tile credits, where hiding it takes
-            // this tile away (Event::isFromSchedule()). Not on the Hidden events list ($plain).
-            'scheduleHash' => ! $plain && $role && $event->isFromSchedule($role) ? UrlUtils::encodeId($role->id) : null,
+            // this tile away (EventProvenance::isFromSchedule()). Not on the Hidden events list ($plain).
+            'scheduleHash' => ! $plain && $role && (new EventProvenance($event))->isFromSchedule($role) ? UrlUtils::encodeId($role->id) : null,
         ];
     }
 

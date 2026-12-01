@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Events\EventProvenance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -72,7 +73,7 @@ class EventFeedItem extends Model
      */
     public static function dismissFor(Event $event): void
     {
-        if (! $event->isFromFeed() || ! EventFeed::tablesReady()) {
+        if (! (new EventProvenance($event))->isFromFeed() || ! EventFeed::tablesReady()) {
             return;
         }
 

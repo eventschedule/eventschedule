@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\CalDAVService;
+use App\Services\Events\EventProvenance;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -131,7 +132,7 @@ class SyncEventToCalDAV implements ShouldQueue
         // The owner's own entry, which the sync read this event in from, belongs to their calendar:
         // hiding the event here (a draft) or cancelling it (which can be undone) leaves it, and
         // deleting the event takes it out only while the schedule pushes its changes to that server.
-        $ownersOriginal = $this->event->cameFromCalendarSync(Event::IMPORT_CALDAV, $this->role)
+        $ownersOriginal = (new EventProvenance($this->event))->cameFromCalendarSync(Event::IMPORT_CALDAV, $this->role)
             && ($this->event->is_draft || $this->action === 'cancel' || ! $this->role->syncsToCalDAV());
 
         if (! $uid || $ownersOriginal) {

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\BillingCancellationException;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -101,7 +102,7 @@ class MeetingLinkVenues
     {
         // Only an event the sync read in: one made here and pushed out (a two-way sync reads it
         // back) has the venue its owner chose.
-        if (! $event->cameFromCalendarSync()) {
+        if (! (new EventProvenance($event))->cameFromCalendarSync()) {
             return 0;
         }
 

@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Jobs\SendQueuedEmail;
 use App\Jobs\SyncEventToGoogleCalendar;
+use App\Mail\CalendarTakenOffMail;
 use App\Models\CalendarImportHold;
 use App\Models\CalendarSyncSetting;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GoogleImportUtils;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -663,9 +667,9 @@ class CalendarArrival
             && $event->import_source === null
             && (int) $event->creator_role_id === (int) $role->id
             && $event->created_at !== null
-            && $event->created_at->lt(\Carbon\Carbon::parse(CalendarExposureWatch::UNLABELLED_BEFORE));
+            && $event->created_at->lt(Carbon::parse(CalendarExposureWatch::UNLABELLED_BEFORE));
 
-        if (! self::tablesReady() || ! ($unlabelled || $event->cameFromCalendarSync($provider, $role)) || $event->is_cancelled) {
+        if (! self::tablesReady() || ! ($unlabelled || (new EventProvenance($event))->cameFromCalendarSync($provider, $role)) || $event->is_cancelled) {
             return false;
         }
 
@@ -870,8 +874,8 @@ class CalendarArrival
         $names = (clone $taken)->with('event')->orderBy('id')->limit(5)->get()->pluck('event.name')->filter()->values()->all();
 
         try {
-            \App\Jobs\SendQueuedEmail::dispatch(
-                new \App\Mail\CalendarTakenOffMail($role, $owner, $count, $names, self::providerName($provider)),
+            SendQueuedEmail::dispatch(
+                new CalendarTakenOffMail($role, $owner, $count, $names, self::providerName($provider)),
                 $owner->email,
                 null,
                 $owner->language_code ?: null,

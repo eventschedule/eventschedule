@@ -9,11 +9,14 @@ use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventProvenance;
 use App\Services\Feeds\FeedActions;
 use App\Services\Feeds\FeedImporter;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -85,7 +88,7 @@ class FeedActionsTest extends TestCase
      */
     private function readLater(EventFeed $feed): void
     {
-        \Illuminate\Support\Facades\DB::table('event_feed_items')->update(['last_seen_at' => \Illuminate\Support\Facades\DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
+        DB::table('event_feed_items')->update(['last_seen_at' => DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
 
         $this->read($feed);
     }
@@ -347,7 +350,7 @@ class FeedActionsTest extends TestCase
         $this->entries = [$this->entry('a', 'Kept')];
         $this->read($feed);
         $event = $this->named('Kept');
-        $this->assertTrue($event->isFromFeed());
+        $this->assertTrue((new EventProvenance($event))->isFromFeed());
 
         $this->assertSame(0, $this->actions()->remove($feed->fresh(), $this->owner, false));
 
@@ -355,7 +358,7 @@ class FeedActionsTest extends TestCase
         $this->assertSame(0, EventFeedItem::count());
         $this->assertNotNull($event->fresh());
         // An event like any other now: nothing is keeping it up to date.
-        $this->assertFalse($event->fresh()->isFromFeed());
+        $this->assertFalse((new EventProvenance($event->fresh()))->isFromFeed());
         $this->assertSame(Event::IMPORT_FEED, $event->fresh()->import_source);
 
         // With its events: the coming ones nobody signed up for and nobody worked on.
@@ -523,7 +526,7 @@ class FeedActionsTest extends TestCase
     public function test_a_new_clock_reads_again_the_pages_of_events_still_to_come(): void
     {
         $feed = $this->feed(['kind' => EventFeed::KIND_ITEMS, 'can_see_leaving' => false, 'left_action' => EventFeed::LEFT_KEEP]);
-        $item = fn (string $id, string $state, ?\Carbon\Carbon $starts, ?string $page = 'https://93.184.216.34/post') => EventFeedItem::create([
+        $item = fn (string $id, string $state, ?Carbon $starts, ?string $page = 'https://93.184.216.34/post') => EventFeedItem::create([
             'event_feed_id' => $feed->id, 'external_key' => EventFeedItem::keyFor($id), 'external_id' => $id, 'state' => $state,
             'starts_at' => $starts, 'detail_url' => $page ? $page.'/'.$id : null, 'detail_checked_at' => now()->subHour(),
             'first_seen_at' => now(), 'last_seen_at' => now(),
