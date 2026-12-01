@@ -40,7 +40,7 @@ class ScheduleDeletionService
      * so there is an existing population holding good names that a transition-only action could
      * never reach.
      *
-     * Sends no mail, unlike ApiScheduleController::destroy() which notifies $role->members().
+     * Sends no mail, unlike an API delete (App\Actions\Schedules\DeleteSchedule), which notifies $role->members().
      * An admin takedown should not email the owner, and an ownerless auto-created row - the
      * likeliest squatter - has no members to email anyway.
      *
@@ -67,7 +67,7 @@ class ScheduleDeletionService
         // Before the transaction (no network I/O inside one) and before anything moves, so a
         // Stripe failure leaves the schedule exactly as it was. Throws
         // BillingCancellationException; a deleted schedule must not go on being billed.
-        // Callers that tear things down first (ApiScheduleController::destroy()) cancel
+        // Callers that tear things down first (DeleteSchedule, for the API) cancel
         // themselves before that teardown; this second call is then a no-op.
         $role->cancelBillingForDeletion($actorUserId);
 

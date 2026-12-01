@@ -2,33 +2,21 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Schedules\DeleteSchedule;
+use App\Actions\Schedules\DeleteScheduleInput;
 use App\Actions\Schedules\ScheduleForm;
 use App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Actions\Schedules\UpdateScheduleRefused;
-use App\Exceptions\BillingCancellationException;
 use App\Http\Controllers\Controller;
-use App\Models\AnalyticsAppearancesDaily;
-use App\Models\AnalyticsDaily;
-use App\Models\AnalyticsReferrersDaily;
-use App\Models\BoostCampaign;
 use App\Models\Role;
-use App\Notifications\DeletedRoleNotification;
 use App\Rules\UsableTimezone;
 use App\Services\AuditService;
-use App\Services\BoostBillingService;
-use App\Services\BoostPartnerService;
-use App\Services\GoogleCalendarService;
-use App\Services\MetaAdsService;
-use App\Services\MicrosoftCalendarService;
-use App\Services\ScheduleDeletionService;
 use App\Services\Schedules\ScheduleSaveGuard;
-use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
 use App\Utils\TimezoneUtils;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class ApiScheduleController extends Controller
@@ -317,150 +305,19 @@ class ApiScheduleController extends Controller
             return response()->json(['error' => 'Schedule not found'], 404);
         }
 
-        // Before any teardown below, so a Stripe failure leaves the schedule intact rather than
-        // half-deleted and still billing. markDeleted() repeats this at the end as a no-op.
-        try {
-            $role->cancelBillingForDeletion($user->id);
-        } catch (BillingCancellationException $e) {
-            report($e);
+        $refused = app(DeleteSchedule::class)->handle(new DeleteScheduleInput(
+            role: $role,
+            user: $user,
+            keepRow: true,
+            deleteSponsorLogos: false,
+            giveBackCustomDomain: false,
+            stopInstallments: false,
+            pushToOwner: false,
+        ));
 
+        if ($refused) {
             return response()->json(['error' => __('messages.delete_subscription_cancel_failed')], 502);
         }
-
-        // Clean up images
-        foreach (['profile_image_url', 'header_image_url', 'background_image_url'] as $imageField) {
-            StoredFiles::delete($role->getAttributes()[$imageField] ?? null);
-        }
-
-        $emails = $role->members()->pluck('email');
-
-        // Clean up Google Calendar webhook
-        if ($role->google_webhook_id && $role->google_webhook_resource_id) {
-            try {
-                $webhookUser = $role->users()->first();
-                if ($webhookUser && $webhookUser->google_token) {
-                    $googleCalendarService = app(GoogleCalendarService::class);
-                    if ($googleCalendarService->ensureValidToken($webhookUser)) {
-                        $googleCalendarService->deleteWebhook($role->google_webhook_id, $role->google_webhook_resource_id);
-                    }
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to clean up webhook during API role deletion', [
-                    'role_id' => $role->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        // Clean up the Outlook / Microsoft Graph subscription
-        if ($role->microsoft_webhook_id) {
-            try {
-                $microsoftUser = $role->user;
-                if ($microsoftUser && $microsoftUser->microsoft_token) {
-                    app(MicrosoftCalendarService::class)
-                        ->deleteSubscription($microsoftUser, $role->microsoft_webhook_id);
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to clean up Outlook subscription during API role deletion', [
-                    'role_id' => $role->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        // Prevent orphaned events for talent schedules
-        if ($role->isTalent()) {
-            $events = $role->events()->with('roles')->get();
-            foreach ($events as $event) {
-                if ($event->members()->count() == 1) {
-                    $event->delete();
-                }
-            }
-        }
-
-        // Delete analytics data
-        AnalyticsDaily::where('role_id', $role->id)->delete();
-        AnalyticsReferrersDaily::where('role_id', $role->id)->delete();
-        AnalyticsAppearancesDaily::where('role_id', $role->id)->delete();
-
-        try {
-            Notification::route('mail', $emails)->notify(new DeletedRoleNotification($role, $user));
-        } catch (\Exception $e) {
-            \Log::warning('Failed to send deletion notification', [
-                'role_id' => $role->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        // Cancel active boost campaigns before deletion (prevents orphaned Meta campaigns)
-        $activeCampaigns = BoostCampaign::where('role_id', $role->id)
-            ->unsettled()
-            ->get();
-
-        foreach ($activeCampaigns as $campaign) {
-            // A partner boost is stopped, never deleted at Meta and never refunded: the platform
-            // holds none of its money, and its spend must stay readable for the statement.
-            if ($campaign->isPartner()) {
-                BoostPartnerService::stopInCascade($campaign);
-
-                continue;
-            }
-
-            try {
-                $cancelled = \DB::transaction(function () use ($campaign) {
-                    $campaign = BoostCampaign::lockForUpdate()->find($campaign->id);
-                    if (! $campaign || ! $campaign->canBeCancelled()) {
-                        return false;
-                    }
-                    $campaign->update([
-                        'status' => 'cancelled',
-                        'meta_status' => $campaign->meta_campaign_id ? 'DELETED' : null,
-                    ]);
-
-                    return true;
-                });
-
-                if ($cancelled) {
-                    if ($campaign->meta_campaign_id) {
-                        (new MetaAdsService)->deleteCampaign($campaign);
-                    }
-
-                    // Gate the STRIPE call, not the refund. settlePayment()'s credit branch
-                    // debits boost_credit regardless of mode, so gating the whole block meant
-                    // deleting on selfhost destroyed the advertiser's wallet balance outright.
-                    // refundOnCancellation() reaches Stripe only when there is an intent, which
-                    // a selfhost campaign never has.
-                    $campaign->refresh();
-                    if (! in_array($campaign->billing_status, ['refunded', 'partially_refunded'])) {
-                        $billingService = new BoostBillingService;
-                        if ($campaign->billing_status === 'pending') {
-                            if (config('app.hosted') && ! config('app.is_testing') && $campaign->stripe_payment_intent_id) {
-                                $billingService->cancelPaymentIntent($campaign);
-                            }
-                        } else {
-                            $billingService->refundOnCancellation($campaign);
-                        }
-                    }
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to cancel boost campaign during API schedule deletion', [
-                    'campaign_id' => $campaign->id,
-                    'role_id' => $role->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        // Releases the subdomain as well as setting the flag. Setting is_deleted alone left the
-        // name consumed forever - roles.subdomain is UNIQUE and every availability check ignores
-        // the flag - which made this endpoint the supported way to squat a good subdomain
-        // permanently. Shared with the admin action so "deleted" means one thing.
-        //
-        // Logs SCHEDULE_DELETE, not the admin.* default: this is an owner deleting their own
-        // schedule, and /admin/audit-log filters on the admin. prefix. The service writes that
-        // entry, which is why there is no separate AuditService::log() call here.
-        app(ScheduleDeletionService::class)
-            ->markDeleted($role, $user->id, AuditService::SCHEDULE_DELETE);
 
         return response()->json([
             'data' => [
