@@ -8,8 +8,9 @@ use App\Models\Role;
 /**
  * Which of an event's schedules answers for it: the one whose mail settings send its mail, a
  * venue first (getRoleWithEmailSettings()), and the one a visitor is shown it under, a claimed
- * schedule first (getViewableRole()). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B);
- * the model keeps one-line delegates for the methods other code calls.
+ * schedule first (getViewableRole()). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B).
+ * The model keeps a one-line delegate for getRoleWithEmailSettings(), which some twenty files call;
+ * getViewableRole()'s callers build this class with the event (`new ScheduleForEvent($event)`).
  */
 final class ScheduleForEvent
 {

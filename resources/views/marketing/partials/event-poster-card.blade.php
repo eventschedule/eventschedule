@@ -5,7 +5,7 @@
      styling is fixed (no dark: variants) although the band around it follows the theme. --}}
 @php
     $eventUrl = $event->getGuestUrl();
-    $cardRole = $event->getViewableRole();
+    $cardRole = (new \App\Services\Events\ScheduleForEvent($event))->getViewableRole();
     // The card renders at 320x427 on desktop and 72vw on phones, so it wants up to ~640 device
     // pixels at 2x - hence the srcset. src stays on the 480 (or the original, when there are no
     // derivatives at all) so nothing regresses for a row the pipeline has not reached.

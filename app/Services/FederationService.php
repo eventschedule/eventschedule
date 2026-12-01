@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Events\ScheduleForEvent;
 use App\Utils\SetupGuide;
 use App\Utils\TimezoneUtils;
 use App\Utils\UrlUtils;
@@ -911,7 +912,7 @@ class FederationService
 
         // Still not role(), which only returns a talent schedule and would leave a
         // venue-only event with no attribution at all.
-        $schedule = $federating->first() ?: $event->getViewableRole();
+        $schedule = $federating->first() ?: (new ScheduleForEvent($event))->getViewableRole();
 
         // The venue is NOT taken from that filtered set. Its consent is already settled -
         // federatableQuery() drops the whole event if any participant opted out - and

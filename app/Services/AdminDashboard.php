@@ -6,12 +6,14 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Events\ScheduleForEvent;
 use App\Utils\CountryUtils;
 use App\Utils\ImageUtils;
 use App\Utils\PublicPageUrl;
 use App\Utils\SignupSource;
 use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -227,7 +229,7 @@ class AdminDashboard
      * For whereNotIn('events.id', ...): the events on a demo schedule. MySQL reads it once, from
      * the pivot's (role_id, event_id) index, and no schedule or owner is looked up per event.
      */
-    private function demoEventIds(): \Illuminate\Database\Query\Builder
+    private function demoEventIds(): Builder
     {
         return DB::table('event_role')->whereIn('role_id', $this->demoRoleIds())->select('event_id');
     }
@@ -521,7 +523,7 @@ class AdminDashboard
      * each event up in. Right for a query that looks at them all (the upcoming pass, the total),
      * where a probe per event was most of what the count cost.
      */
-    private static function liveEventIds(): \Illuminate\Database\Query\Builder
+    private static function liveEventIds(): Builder
     {
         return DB::table('event_role as live_pivot')
             ->join('roles as live_role', 'live_role.id', '=', 'live_pivot.role_id')
@@ -702,7 +704,7 @@ class AdminDashboard
             }
 
             [, $home] = $event->canonicalTarget();
-            $shownOn = $home ?? $event->getViewableRole();
+            $shownOn = $home ?? (new ScheduleForEvent($event))->getViewableRole();
             $publicUrl = PublicPageUrl::event($event);
             $series = $event->days_of_week !== null;
             $start = ! $series && $event->starts_at ? $event->getStartDateTime(null, true) : null;

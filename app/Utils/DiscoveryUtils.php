@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Models\Event;
+use App\Services\Events\ScheduleForEvent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -316,7 +317,7 @@ class DiscoveryUtils
      */
     public static function scheduleKey(Event $event): string
     {
-        $role = $event->getViewableRole();
+        $role = (new ScheduleForEvent($event))->getViewableRole();
 
         if ($role) {
             return 'r'.$role->id;

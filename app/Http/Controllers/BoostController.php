@@ -11,20 +11,28 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\BoostBillingService;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\MetaAdsService;
+use App\Services\MetaAdsServiceFake;
+use App\Services\PromotionAnalyticsService;
+use App\Services\PromotionService;
+use App\Utils\BoostAudience;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Stripe\StripeClient;
 
 class BoostController extends Controller
 {
     protected function getMetaService(): MetaAdsService
     {
         if (! MetaAdsService::isBoostConfigured()) {
-            return new \App\Services\MetaAdsServiceFake;
+            return new MetaAdsServiceFake;
         }
 
         return new MetaAdsService;
@@ -153,7 +161,7 @@ class BoostController extends Controller
             $role = $event->roles->firstWhere('id', $roleId);
         }
         if (! $role) {
-            $role = $event->getViewableRole();
+            $role = (new ScheduleForEvent($event))->getViewableRole();
         }
 
         if (! $role) {
@@ -194,7 +202,7 @@ class BoostController extends Controller
         $defaults = $metaService->generateQuickBoostDefaults($event);
 
         // Build human-readable geo description (shared with partner requests and the API).
-        $geoDescription = \App\Utils\BoostAudience::geo($defaults['targeting'] ?? [], $event);
+        $geoDescription = BoostAudience::geo($defaults['targeting'] ?? [], $event);
 
         $isAdvanced = $request->boolean('advanced');
         $isFirstTime = ! BoostCampaign::where('user_id', auth()->id())->exists();
@@ -206,7 +214,7 @@ class BoostController extends Controller
         $view = $isAdvanced ? 'boost.create-advanced' : 'boost.create';
 
         $currencyCode = config('services.meta.default_currency', 'USD');
-        $currencySymbol = \App\Utils\MoneyUtils::symbol($currencyCode);
+        $currencySymbol = MoneyUtils::symbol($currencyCode);
 
         return view($view, [
             'event' => $event,
@@ -381,7 +389,7 @@ class BoostController extends Controller
             // "Today" means from now on, never from midnight: the ad set is not handed a start
             // time that has passed.
             $scheduledStart = $request->scheduled_start
-                ? \Carbon\Carbon::parse($request->scheduled_start)
+                ? Carbon::parse($request->scheduled_start)
                 : $defaults['scheduled_start'];
             if ($scheduledStart->lt(now())) {
                 $scheduledStart = now();
@@ -404,7 +412,7 @@ class BoostController extends Controller
                 'placements' => $request->placements ? json_decode($request->placements, true) : null,
                 'user_budget' => $budget,
                 'billing_status' => config('app.hosted') ? 'pending' : 'charged',
-                'stripe_payment_intent_id' => $request->payment_intent_id ?? (config('app.is_testing') ? 'test_pi_'.\Illuminate\Support\Str::random(24) : null),
+                'stripe_payment_intent_id' => $request->payment_intent_id ?? (config('app.is_testing') ? 'test_pi_'.Str::random(24) : null),
             ]);
 
             // Set markup_rate explicitly (not via $fillable to prevent mass-assignment)
@@ -588,7 +596,7 @@ class BoostController extends Controller
 
         // Same ownership checks either way; only the reporting differs.
         if ($campaign->isNetwork()) {
-            $analytics = app(\App\Services\PromotionAnalyticsService::class);
+            $analytics = app(PromotionAnalyticsService::class);
 
             return view('boost.show-network', [
                 'campaign' => $campaign,
@@ -701,7 +709,7 @@ class BoostController extends Controller
             }
         });
 
-        app(\App\Services\PromotionService::class)->forgetCandidates();
+        app(PromotionService::class)->forgetCandidates();
 
         AuditService::log(
             $paused ? AuditService::BOOST_PAUSE : AuditService::BOOST_RESUME,
@@ -912,7 +920,7 @@ class BoostController extends Controller
         $event->loadMissing('roles');
         $role = $request->role_id
             ? $event->roles->firstWhere('id', UrlUtils::decodeId($request->role_id))
-            : $event->getViewableRole();
+            : (new ScheduleForEvent($event))->getViewableRole();
 
         // Check budget against trust-based limit
         if ($role) {
@@ -931,7 +939,7 @@ class BoostController extends Controller
         }
 
         if (config('app.is_testing')) {
-            $fakeId = 'test_pi_'.\Illuminate\Support\Str::random(24);
+            $fakeId = 'test_pi_'.Str::random(24);
 
             return response()->json([
                 'client_secret' => $fakeId.'_secret_test',
@@ -943,7 +951,7 @@ class BoostController extends Controller
         $amountInCents = (int) round($totalAmount * 100);
 
         try {
-            $stripe = new \Stripe\StripeClient(config('services.stripe_platform.secret'));
+            $stripe = new StripeClient(config('services.stripe_platform.secret'));
 
             // Cancel previous payment intent if provided
             if ($request->previous_payment_intent_id) {

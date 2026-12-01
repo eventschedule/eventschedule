@@ -10,6 +10,7 @@ use App\Models\FederationClicksDaily;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Services\AuditService;
+use App\Services\Events\ScheduleForEvent;
 use App\Services\Marketing\ComparisonData;
 use App\Services\Marketing\DocSearchIndex;
 use App\Services\Marketing\PlanFigures;
@@ -2789,7 +2790,7 @@ class MarketingController extends Controller
             ->all();
 
         $events = Event::with(['roles', 'creatorRole'])->whereIn('id', $ids)->get();
-        $cardRoles = $events->mapWithKeys(fn (Event $event) => [$event->id => $event->getViewableRole()]);
+        $cardRoles = $events->mapWithKeys(fn (Event $event) => [$event->id => (new ScheduleForEvent($event))->getViewableRole()]);
         $hiddenSchedules = DiscoveryHiddenSchedule::whereIn('role_id', $cardRoles->filter()->pluck('id'))
             ->pluck('role_id')
             ->flip();

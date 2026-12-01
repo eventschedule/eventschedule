@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
+use App\Services\Events\ScheduleForEvent;
 use App\View\Events\EventCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -210,20 +211,20 @@ class EventSmallGroupsCharacterizationTest extends TestCase
     {
         $unclaimed = $this->schedule('talent', false);
         $claimed = $this->schedule('venue', false, true);
-        $this->assertSame($claimed, $this->on($unclaimed, $claimed)->getViewableRole(), 'a claimed schedule first');
+        $this->assertSame($claimed, (new ScheduleForEvent($this->on($unclaimed, $claimed)))->getViewableRole(), 'a claimed schedule first');
 
         $owner = $this->schedule('curator', false, true);
         $event = $this->on($unclaimed);
         $event->setRelation('creatorRole', $owner);
-        $this->assertSame($owner, $event->getViewableRole(), 'then its owner, when claimed');
+        $this->assertSame($owner, (new ScheduleForEvent($event))->getViewableRole(), 'then its owner, when claimed');
 
         $unclaimedOwner = $this->schedule('curator', false);
         $event->setRelation('creatorRole', $unclaimedOwner);
-        $this->assertSame($unclaimed, $event->getViewableRole(), 'an owner nobody claimed: the first schedule');
+        $this->assertSame($unclaimed, (new ScheduleForEvent($event))->getViewableRole(), 'an owner nobody claimed: the first schedule');
 
         $none = $this->on();
         $none->setRelation('creatorRole', null);
-        $this->assertNull($none->getViewableRole());
+        $this->assertNull((new ScheduleForEvent($none))->getViewableRole());
     }
 
     // -- Its category ----------------------------------------------------------------------------

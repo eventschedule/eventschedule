@@ -893,12 +893,6 @@ class Event extends Model
         });
     }
 
-    /** See App\Services\Events\ScheduleForEvent::getViewableRole(). */
-    public function getViewableRole()
-    {
-        return (new ScheduleForEvent($this))->getViewableRole();
-    }
-
     public function isPro()
     {
         // One query for every schedule's subscription, not one per schedule. Hosted only: a

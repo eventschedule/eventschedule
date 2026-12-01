@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\MarketingController;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\ScheduleForEvent;
 use App\Utils\DiscoveryUtils;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -542,7 +543,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
 
         $shown = $this->get('/browse')->assertOk()->viewData('events')->first();
 
-        $this->assertSame('Attached First', $shown->getViewableRole()->name);
+        $this->assertSame('Attached First', (new ScheduleForEvent($shown))->getViewableRole()->name);
         $this->assertStringContainsString($attachedFirst->subdomain, $shown->getGuestUrl());
     }
 
@@ -690,7 +691,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
      */
     private function schedules(iterable $events): array
     {
-        return collect($events)->map(fn ($e) => $e->getViewableRole()?->id)->all();
+        return collect($events)->map(fn ($e) => (new ScheduleForEvent($e))->getViewableRole()?->id)->all();
     }
 
     /**

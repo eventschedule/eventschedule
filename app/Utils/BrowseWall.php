@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Models\Event;
 use App\Models\FederatedEvent;
 use App\Models\Role;
+use App\Services\Events\ScheduleForEvent;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -499,7 +500,7 @@ class BrowseWall
         $range = $several ? self::range($next['at'], $next['ends'], $today) : null;
         $moment = self::moment($next, $now, $several, $range);
 
-        $role = $event->getViewableRole();
+        $role = (new ScheduleForEvent($event))->getViewableRole();
         $flyer = (bool) $event->flyer_image_url;
         $size = $flyer ? $event->imageSourceDimensions() : null;
         $ratio = $flyer ? PosterWall::clampRatio($size ? $size[0] / $size[1] : null) : 0.75;
