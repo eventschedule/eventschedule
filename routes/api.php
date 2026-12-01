@@ -137,5 +137,3 @@ Route::middleware([ApiAuthentication::class])->group(function () {
     Route::get('/boost-statements', [ApiBoostController::class, 'statements']);
     Route::get('/boost-statements/{period}', [ApiBoostController::class, 'statement']);
 });
-
-
