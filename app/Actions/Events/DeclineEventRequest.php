@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
+use App\Services\AuditService;
 use App\Services\EmailService;
 use App\Services\Events\RequestDecisionNotice;
 
@@ -11,7 +12,8 @@ use App\Services\Events\RequestDecisionNotice;
  * A schedule turns down a request to list an event (Decline on its Requests tab,
  * EventController::decline()). The link stays, at is_accepted = false, which every read honours
  * as declined. The door has decided the caller runs the schedule and found the event on it; it
- * resets the schedule's request counter, writes the audit row and words the answer.
+ * resets the schedule's request counter and words the answer. The audit row is written here, as
+ * AcceptEventRequest writes Accept's, for the person who pressed Decline.
  */
 final class DeclineEventRequest
 {
@@ -50,5 +52,7 @@ final class DeclineEventRequest
 
         // Tell whoever asked this schedule for a listing - if anybody actually did.
         $this->notice->send($event, $role, false);
+
+        AuditService::log(AuditService::EVENT_DECLINE, $input->actor->id, 'Event', $event->id, null, null, $role->name);
     }
 }

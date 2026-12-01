@@ -32,7 +32,6 @@ use App\Models\User;
 use App\Notifications\DeletedEventNotification;
 use App\Queries\Events\EventStock;
 use App\Queries\Events\PendingRequests;
-use App\Services\AuditService;
 use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
@@ -835,12 +834,10 @@ class EventController extends Controller
             ->whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
             ->findOrFail($event_id);
 
-        $declineRequest->handle(new DeclineEventRequestInput($event, $role));
+        $declineRequest->handle(new DeclineEventRequestInput($event, $role, $user));
 
         $role->last_notified_request_count = 0;
         $role->save();
-
-        AuditService::log(AuditService::EVENT_DECLINE, $user->id, 'Event', $event->id, null, null, $role->name);
 
         return $this->redirectAfterRequestDecision($request, $subdomain, 'requests')
             ->with('message', __('messages.request_declined'));
