@@ -335,7 +335,15 @@ class EventController extends Controller
                 ->update(['event_form_viewed_at' => now()]);
         }
 
-        return view('event/edit', (new EventFormPage)->forNew($request, $user, $role, $subdomain));
+        $clonedData = session('cloned_event');
+        $page = (new EventFormPage)->forNew($user, $role, $subdomain, $clonedData, session('pending_request'), $request->date);
+
+        if ($clonedData) {
+            // Clear cloned data from session
+            session()->forget('cloned_event');
+        }
+
+        return view('event/edit', $page);
     }
 
     public function editAdmin(Request $request, $hash)

@@ -17,7 +17,6 @@ use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use App\Utils\VenueUtils;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,24 +28,22 @@ final class EventFormPage
 {
     /**
      * A new event's form (EventController::create()): a blank event on the schedule's defaults, or
-     * the copy a Clone or a template left in the session.
+     * the copy a Clone or a template left ($clonedData, the session's `cloned_event`).
      *
-     * Moved verbatim from the controller, so it still reads the session (`cloned_event`,
-     * `pending_request`) and the request's `date` as it did there.
+     * @param  mixed  $pendingRequest  the session's `pending_request`: the schedule a visitor was asking
+     * @param  mixed  $date  the day pressed on the calendar (the address's `date`)
      */
-    public function forNew(Request $request, User $user, Role $role, $subdomain): array
+    public function forNew(User $user, Role $role, $subdomain, ?array $clonedData, $pendingRequest, $date): array
     {
         $venue = $role->isVenue() ? $role : null;
-        $schedule = $role->isTalent() ? $role : null;
-        $curator = $role->isCurator() ? $role : null;
 
         // Whether this is the person's first event, which slims the form down to what a first
         // event needs. Worked out from the data rather than from the onboarding_event_redirect
-        // flash above: a flash is consumed by the first GET, so a save the server refuses (the
-        // FormRequest redirects back here) or a refresh would drop the step indicator and the
-        // simpler form at exactly the moment someone is struggling with it. Same definition as
-        // the funnel's saved_event stage (GrowthExportService, createdEvents).
-        $isFirstEventRun = ! session('pending_request')
+        // flash EventController::create() reads: a flash is consumed by the first GET, so a save
+        // the server refuses (the FormRequest redirects back here) or a refresh would drop the step
+        // indicator and the simpler form at exactly the moment someone is struggling with it. Same
+        // definition as the funnel's saved_event stage (GrowthExportService, createdEvents).
+        $isFirstEventRun = ! $pendingRequest
             && ! is_demo_mode()
             && $user->createdEvents()->doesntExist()
             // A team member the owner's preset switch binds adds events on the owner's account
@@ -59,168 +56,309 @@ final class EventFormPage
         $selectedMembers = [];
         $clonedFlyerImage = null;
         $clonedFlyerImageUrl = null;
+        $presetCopiedFrom = null;
+        $defaultPromoCodes = [];
 
-        // Check if we're cloning an event
-        $clonedData = session('cloned_event');
         if ($clonedData) {
-            // Populate event with cloned data
-            foreach ($clonedData['event'] as $key => $value) {
-                $event->$key = $value;
-            }
-            $event->user_id = $user->id;
-            $event->creator_role_id = $role->id;
-            // A clone starts at the schedule's default visibility (same as a fresh event),
-            // rather than inheriting the source event's visibility from the cloned payload.
-            $event->setVisibilityState($role->defaultEventVisibility());
-
-            // Set cloned tickets
-            $event->tickets = collect(array_map(function ($ticketData) {
-                $ticket = new Ticket;
-                foreach ($ticketData as $key => $value) {
-                    $ticket->$key = $value;
-                }
-
-                return $ticket;
-            }, $clonedData['tickets']));
-
-            // Set cloned add-ons
-            if (! empty($clonedData['addons'])) {
-                $event->addons = array_map(function ($addonData) {
-                    $addon = new Ticket;
-                    foreach ($addonData as $key => $value) {
-                        $addon->$key = $value;
-                    }
-                    $addon->is_addon = true;
-
-                    return $addon;
-                }, $clonedData['addons']);
-            }
-
-            // Set cloned venue
-            if ($clonedData['venue_id']) {
-                $venueId = UrlUtils::decodeId($clonedData['venue_id']);
-                $venue = Role::find($venueId);
-            } else {
-                $venue = null;
-            }
-
-            // Set cloned members
-            $selectedMembers = $clonedData['selected_members'] ?? [];
-
-            // Resolve the cloned flyer for preview. The new event keeps a null
-            // flyer_image_url; the raw filename rides along in clone_flyer_image and
-            // is copied to a fresh file in SaveEvent on submit.
-            $clonedFlyerImage = $clonedData['flyer_image_filename'] ?? null;
-            $clonedFlyerImageUrl = $clonedFlyerImage ? $event->getFlyerImageUrlAttribute($clonedFlyerImage) : null;
-
-            // The source's preset, only if it is this schedule's own (a copy can be made through
-            // another schedule, and a template can outlive its preset). A team member the preset
-            // switch binds starts from that preset, or from the default with a word about why.
-            $clonedPreset = TicketPresets::find($role, $clonedData['event']['ticket_preset_id'] ?? null);
-            $event->ticket_preset_id = $clonedPreset?->id;
-            if (TicketPresets::lockedFor($user, $role)) {
-                if (! $clonedPreset) {
-                    $presetCopiedFrom = $clonedData['event']['name'] ?? null;
-                    $clonedPreset = TicketPresets::defaultFor($role);
-                }
-                if ($clonedPreset) {
-                    $defaultPromoCodes = TicketPresets::applyToModel($event, $clonedPreset);
-                }
-                // A preset's ticket types carry no seating bands.
-                $event->seating_plan_id = null;
-            } elseif ($clonedPreset && ! $clonedPreset->matches($event)) {
-                // The copy has the source's tickets, which are not the preset's any more (it changed
-                // since, or the source was edited by hand): its chip lit over them would name prices
-                // the copy does not have.
-                $event->ticket_preset_id = null;
-            }
-
-            // Clear cloned data from session
-            session()->forget('cloned_event');
+            [$venue, $selectedMembers, $clonedFlyerImage, $clonedFlyerImageUrl, $presetCopiedFrom, $defaultPromoCodes]
+                = $this->fillFromCopy($event, $clonedData, $user, $role);
         } else {
-            // Default behavior for new event: the schedule's default ticket preset, if it has one
-            // (Tickets > Ticket presets, which took over from roles.default_tickets).
-            $event->ticket_currency_code = MoneyUtils::getCurrencyForCountry($role->country_code);
-            $event->payment_method = payment_gateways()->defaultMethodFor($user, $event->ticket_currency_code);
-            $event->tickets = collect([new Ticket]);
-
-            $defaultPreset = TicketPresets::defaultFor($role);
-            if ($defaultPreset) {
-                // The preset's own payment method wins: that is the owner's explicit choice.
-                // DEFAULT_PAYMENT_METHOD only fills the gap where it does not name one.
-                $defaultPromoCodes = TicketPresets::applyToModel($event, $defaultPreset);
-            }
-
-            // Set default category: prefer role's default (only if still enabled),
-            // fall back to last event's category.
-            if ($defaultCategoryId = DefaultCategory::idFor($role)) {
-                $event->category_id = $defaultCategoryId;
-            } else {
-                $lastEvent = Event::where('user_id', $user->id)
-                    ->whereNotNull('category_id')
-                    ->orderBy('id', 'desc')
-                    ->first();
-                if ($lastEvent) {
-                    $event->category_id = $lastEvent->category_id;
-                }
-            }
-
-            // Start a new event in whatever mode this SCHEDULE last used.
-            //
-            // The mode radio defaults to "external" (a registration URL somewhere else), so a
-            // venue that sells tickets every week had to flip it on every single event, and
-            // nothing on a first visit suggested selling here was possible at all. Only 144 of
-            // the 438 schedules that publish an event have ever created a ticket type.
-            //
-            // Read off the schedule's own last event rather than flipped on by type, so it can
-            // only ever turn on for someone who has already done it once. A schedule that has
-            // never sold is untouched, which is what keeps this from creating a stray ticket
-            // type on every new event in the app.
-            $lastMode = Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
-                ->orderBy('id', 'desc')
-                ->first(['id', 'tickets_enabled', 'rsvp_enabled']);
-
-            // A default preset that says how people sign up decides it instead; the one copied
-            // from the old single default never said, and keeps this rule.
-            if ($lastMode && ! $defaultPreset?->kind) {
-                $event->tickets_enabled = (bool) $lastMode->tickets_enabled;
-                $event->rsvp_enabled = (bool) $lastMode->rsvp_enabled;
-            }
-
-            // The seller fast lane: somebody who signed up from a page about selling starts their
-            // first event on Sell tickets, the tile they would otherwise have to find. Only where
-            // nothing else has said how people sign up (no earlier event, no preset that says).
-            // A schedule that cannot sell priced tickets yet still gets the tile: typing a price
-            // then shows the paywall and its "Save and start free trial", which is the way in.
-            if ($isFirstEventRun && ! $lastMode && ! $defaultPreset?->kind && $user->arrivedToSell()) {
-                $event->tickets_enabled = true;
-                $event->rsvp_enabled = false;
-            }
-
-            if ($schedule) {
-                $selectedMembers = [$schedule->toData()];
-            }
+            [$selectedMembers, $defaultPromoCodes] = $this->fillWithDefaults($event, $user, $role, $isFirstEventRun);
         }
 
         // Pre-populate pending request talent as a member
-        if (session('pending_request')) {
-            $pendingRole = Role::whereSubdomain(session('pending_request'))->first();
+        if ($pendingRequest) {
+            $pendingRole = Role::whereSubdomain($pendingRequest)->first();
             if ($pendingRole && $pendingRole->isTalent() && ! in_array($pendingRole->id, array_column($selectedMembers, 'id'))) {
                 $selectedMembers[] = $pendingRole->toData();
             }
         }
 
-        if ($request->date) {
+        if ($date) {
             // Parse the date in the schedule's timezone and set default time to 20:00 so the
             // default matches how the time will be captured (schedule-anchored), not the editor's
             // personal account timezone.
             $defaultTz = $role->timezone ?? $user->timezone ?? config('app.timezone');
-            $event->starts_at = Carbon::createFromFormat('Y-m-d', $request->date, $defaultTz)
+            $event->starts_at = Carbon::createFromFormat('Y-m-d', $date, $defaultTz)
                 ->setTime(20, 0, 0)
                 ->setTimezone('UTC')
                 ->format('Y-m-d H:i:s');
         }
 
+        // Get cloned parts if available
+        $clonedParts = ($clonedData && isset($clonedData['parts'])) ? $clonedData['parts'] : [];
+
+        return $this->pickers($user, $role, $event, $venue) + $this->curatorsOfCopy($clonedData) + [
+            'role' => $role,
+            'effectiveRole' => $role,
+            'user' => $user,
+            'event' => $event,
+            'subdomain' => $subdomain,
+            'title' => $isFirstEventRun ? __('messages.next_step_add_first_event') : __('messages.add_event'),
+            'isFirstEventRun' => $isFirstEventRun,
+            // The places events can be brought in from, above the form (<x-import-options>): on
+            // someone's first event, on a schedule that has none, and not over a copy.
+            'showImportBand' => $isFirstEventRun && ! $clonedData && ImportOptions::scheduleIsEmpty($role),
+            'presetState' => TicketPresets::formState($role, $event, $user, $presetCopiedFrom),
+            'selectedVenue' => $venue,
+            'selectedMembers' => $selectedMembers,
+            'event_categories' => get_translated_categories($role ?? null),
+            'isCloned' => $clonedData !== null,
+            'clonedParts' => $clonedParts,
+            'clonedFlyerImage' => $clonedFlyerImage,
+            'clonedFlyerImageUrl' => $clonedFlyerImageUrl,
+            'polls' => collect(),
+            'defaultPromoCodes' => $defaultPromoCodes,
+        ];
+    }
+
+    /**
+     * A copy's form: the event as the payload left it (a Clone, or a template), on this schedule.
+     * Hands back, in this order, the venue, the performers, the flyer's file and its address, the
+     * name of the source when a bound member's copy fell back to the default preset, and that
+     * preset's promo codes.
+     */
+    private function fillFromCopy(Event $event, array $clonedData, User $user, Role $role): array
+    {
+        $presetCopiedFrom = null;
+        $defaultPromoCodes = [];
+
+        // Populate event with cloned data
+        foreach ($clonedData['event'] as $key => $value) {
+            $event->$key = $value;
+        }
+        $event->user_id = $user->id;
+        $event->creator_role_id = $role->id;
+        // A clone starts at the schedule's default visibility (same as a fresh event),
+        // rather than inheriting the source event's visibility from the cloned payload.
+        $event->setVisibilityState($role->defaultEventVisibility());
+
+        // Set cloned tickets
+        $event->tickets = collect(array_map(function ($ticketData) {
+            $ticket = new Ticket;
+            foreach ($ticketData as $key => $value) {
+                $ticket->$key = $value;
+            }
+
+            return $ticket;
+        }, $clonedData['tickets']));
+
+        // Set cloned add-ons
+        if (! empty($clonedData['addons'])) {
+            $event->addons = array_map(function ($addonData) {
+                $addon = new Ticket;
+                foreach ($addonData as $key => $value) {
+                    $addon->$key = $value;
+                }
+                $addon->is_addon = true;
+
+                return $addon;
+            }, $clonedData['addons']);
+        }
+
+        // Set cloned venue
+        if ($clonedData['venue_id']) {
+            $venueId = UrlUtils::decodeId($clonedData['venue_id']);
+            $venue = Role::find($venueId);
+        } else {
+            $venue = null;
+        }
+
+        // Set cloned members
+        $selectedMembers = $clonedData['selected_members'] ?? [];
+
+        // Resolve the cloned flyer for preview. The new event keeps a null
+        // flyer_image_url; the raw filename rides along in clone_flyer_image and
+        // is copied to a fresh file in SaveEvent on submit.
+        $clonedFlyerImage = $clonedData['flyer_image_filename'] ?? null;
+        $clonedFlyerImageUrl = $clonedFlyerImage ? $event->getFlyerImageUrlAttribute($clonedFlyerImage) : null;
+
+        // The source's preset, only if it is this schedule's own (a copy can be made through
+        // another schedule, and a template can outlive its preset). A team member the preset
+        // switch binds starts from that preset, or from the default with a word about why.
+        $clonedPreset = TicketPresets::find($role, $clonedData['event']['ticket_preset_id'] ?? null);
+        $event->ticket_preset_id = $clonedPreset?->id;
+        if (TicketPresets::lockedFor($user, $role)) {
+            if (! $clonedPreset) {
+                $presetCopiedFrom = $clonedData['event']['name'] ?? null;
+                $clonedPreset = TicketPresets::defaultFor($role);
+            }
+            if ($clonedPreset) {
+                $defaultPromoCodes = TicketPresets::applyToModel($event, $clonedPreset);
+            }
+            // A preset's ticket types carry no seating bands.
+            $event->seating_plan_id = null;
+        } elseif ($clonedPreset && ! $clonedPreset->matches($event)) {
+            // The copy has the source's tickets, which are not the preset's any more (it changed
+            // since, or the source was edited by hand): its chip lit over them would name prices
+            // the copy does not have.
+            $event->ticket_preset_id = null;
+        }
+
+        return [$venue, $selectedMembers, $clonedFlyerImage, $clonedFlyerImageUrl, $presetCopiedFrom, $defaultPromoCodes];
+    }
+
+    /**
+     * A blank event's form: the schedule's currency, payment method, default preset and category,
+     * and the way people signed up to its last event. Hands back the performers (an event
+     * schedule's own) and the default preset's promo codes.
+     */
+    private function fillWithDefaults(Event $event, User $user, Role $role, bool $isFirstEventRun): array
+    {
+        $schedule = $role->isTalent() ? $role : null;
+        $selectedMembers = [];
+        $defaultPromoCodes = [];
+
+        // Default behavior for new event: the schedule's default ticket preset, if it has one
+        // (Tickets > Ticket presets, which took over from roles.default_tickets).
+        $event->ticket_currency_code = MoneyUtils::getCurrencyForCountry($role->country_code);
+        $event->payment_method = payment_gateways()->defaultMethodFor($user, $event->ticket_currency_code);
+        $event->tickets = collect([new Ticket]);
+
+        $defaultPreset = TicketPresets::defaultFor($role);
+        if ($defaultPreset) {
+            // The preset's own payment method wins: that is the owner's explicit choice.
+            // DEFAULT_PAYMENT_METHOD only fills the gap where it does not name one.
+            $defaultPromoCodes = TicketPresets::applyToModel($event, $defaultPreset);
+        }
+
+        // Set default category: prefer role's default (only if still enabled),
+        // fall back to last event's category.
+        if ($defaultCategoryId = DefaultCategory::idFor($role)) {
+            $event->category_id = $defaultCategoryId;
+        } else {
+            $lastEvent = Event::where('user_id', $user->id)
+                ->whereNotNull('category_id')
+                ->orderBy('id', 'desc')
+                ->first();
+            if ($lastEvent) {
+                $event->category_id = $lastEvent->category_id;
+            }
+        }
+
+        // Start a new event in whatever mode this SCHEDULE last used.
+        //
+        // The mode radio defaults to "external" (a registration URL somewhere else), so a
+        // venue that sells tickets every week had to flip it on every single event, and
+        // nothing on a first visit suggested selling here was possible at all. Only 144 of
+        // the 438 schedules that publish an event have ever created a ticket type.
+        //
+        // Read off the schedule's own last event rather than flipped on by type, so it can
+        // only ever turn on for someone who has already done it once. A schedule that has
+        // never sold is untouched, which is what keeps this from creating a stray ticket
+        // type on every new event in the app.
+        $lastMode = Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
+            ->orderBy('id', 'desc')
+            ->first(['id', 'tickets_enabled', 'rsvp_enabled']);
+
+        // A default preset that says how people sign up decides it instead; the one copied
+        // from the old single default never said, and keeps this rule.
+        if ($lastMode && ! $defaultPreset?->kind) {
+            $event->tickets_enabled = (bool) $lastMode->tickets_enabled;
+            $event->rsvp_enabled = (bool) $lastMode->rsvp_enabled;
+        }
+
+        // The seller fast lane: somebody who signed up from a page about selling starts their
+        // first event on Sell tickets, the tile they would otherwise have to find. Only where
+        // nothing else has said how people sign up (no earlier event, no preset that says).
+        // A schedule that cannot sell priced tickets yet still gets the tile: typing a price
+        // then shows the paywall and its "Save and start free trial", which is the way in.
+        if ($isFirstEventRun && ! $lastMode && ! $defaultPreset?->kind && $user->arrivedToSell()) {
+            $event->tickets_enabled = true;
+            $event->rsvp_enabled = false;
+        }
+
+        if ($schedule) {
+            $selectedMembers = [$schedule->toData()];
+        }
+
+        return [$selectedMembers, $defaultPromoCodes];
+    }
+
+    /**
+     * An event's form (EventController::edit()), on the schedule it is opened from ($role) and the
+     * one that made it ($effectiveRole, whose sub-schedules and categories it offers).
+     *
+     * @param  array  $onScreen  the calendar month the Edit link was pressed on (monthOnScreen())
+     */
+    public function forOpen(User $user, Role $role, Role $effectiveRole, Event $event, $subdomain, array $onScreen): array
+    {
+        if ($event->tickets->count() == 0) {
+            $event->tickets = collect([new Ticket]);
+        }
+
+        $venue = $event->venue;
+        $selectedMembers = [];
+        foreach ($event->roles as $each) {
+            if ($each->isTalent()) {
+                $selectedMembers[] = $each->toData();
+            }
+        }
+
+        $title = __('messages.edit_event');
+
+        $pendingVideos = $event->exists ? $event->pendingVideos()->with(['eventPart', 'user'])->get() : collect();
+        $approvedVideos = $event->exists ? $event->approvedVideos()->with(['eventPart', 'user'])->get() : collect();
+        $pendingComments = $event->exists ? $event->pendingComments()->with(['eventPart', 'user'])->get() : collect();
+        $approvedComments = $event->exists ? $event->approvedComments()->with(['eventPart', 'user'])->get() : collect();
+        $pendingPhotos = $event->exists ? $event->pendingPhotos()->with(['eventPart', 'user'])->get() : collect();
+        $approvedPhotos = $event->exists ? $event->approvedPhotos()->with(['eventPart', 'user'])->get() : collect();
+        $polls = $event->exists ? $event->polls()->withCount('votes')->get() : collect();
+
+        // How many people asked to be told when this event sells tickets. Shown on the Tickets
+        // panel, where it is an argument for adding a ticket type rather than a statistic: a
+        // generic "add a ticket type" nudge cannot say that anyone is waiting, and this can.
+        // Distinct on email, so somebody who asked about three occurrences of a recurring event
+        // counts once.
+        $interestCount = $event->exists
+            ? EventInterest::where('event_id', $event->id)->confirmed()->distinct()->count('email')
+            : 0;
+
+        // Once the event has taken money its currency is locked (see EventController::update()). Both Currency
+        // selects render disabled with a note, and a disabled select posts nothing, so the save
+        // keeps the stored value.
+        $currencyLocked = $event->exists && $event->hasSettledMoney();
+
+        return $this->pickers($user, $role, $event, $venue) + [
+            'presetState' => TicketPresets::formState($event->ticketingRole() ?? $role, $event, $user),
+            'interestCount' => $interestCount,
+            'currencyLocked' => $currencyLocked,
+            // Posted back as return_month, for EventController::update() to come back to (monthEditedFrom()).
+            'returnMonth' => $onScreen ? sprintf('%04d-%02d', $onScreen['year'], $onScreen['month']) : null,
+            'role' => $role,
+            'effectiveRole' => $effectiveRole,
+            'user' => $user,
+            'event' => $event,
+            'subdomain' => $subdomain,
+            'title' => $title,
+            'selectedVenue' => $venue,
+            'selectedMembers' => $selectedMembers,
+            'event_categories' => get_translated_categories($effectiveRole ?? $role),
+            'pendingVideos' => $pendingVideos,
+            'approvedVideos' => $approvedVideos,
+            'pendingComments' => $pendingComments,
+            'approvedComments' => $approvedComments,
+            'pendingPhotos' => $pendingPhotos,
+            'approvedPhotos' => $approvedPhotos,
+            'polls' => $polls,
+            // Attendee change-notification UX (issue #94): the confirm dialog only appears when the
+            // event has registrants and the schedule can actually send email.
+            'registrantCount' => EventChangeNotifier::recipientCount($event),
+            // Counted separately, never folded into registrantCount: that number is labelled
+            // "registered attendees" in the confirm dialog, and somebody who left an address on a
+            // public page is not one. It gates the prompt so an event with an interest list and no
+            // sales is still offered the notification - which, before this, it never was.
+            'interestedCount' => EventChangeNotifier::interestedCount($event),
+            'scheduleHasEmailSettings' => EventChangeNotifier::canMailBuyers($event),
+            'attendeesNotifiedAt' => optional($event->attendees_notified_at)->toIso8601String(),
+        ];
+    }
+
+    /**
+     * What the venue and performer pickers offer, the same on a new and an open event.
+     */
+    private function pickers(User $user, Role $role, Event $event, ?Role $venue): array
+    {
         $roles = $user->roles()->get();
 
         [$venues, $duplicateVenueGroupCount] = $this->venueOptions($roles, $venue);
@@ -245,6 +383,22 @@ final class EventFormPage
         $currencies = file_get_contents(base_path('storage/currencies.json'));
         $currencies = json_decode($currencies);
 
+        return [
+            'roles' => $roles,
+            'venues' => $venues,
+            'recentVenueIds' => $this->recentVenueIds($role, $venues),
+            'duplicateVenueGroupCount' => $duplicateVenueGroupCount,
+            'members' => $members,
+            'participantBookingLinks' => $participantBookingLinks,
+            'currencies' => $currencies,
+        ];
+    }
+
+    /**
+     * The curator schedules a copy is ticked to be listed on, with their sub-schedules.
+     */
+    private function curatorsOfCopy(?array $clonedData): array
+    {
         // Prepare curator data for cloned event
         //
         // Not the source's venue or its performers. The payload's "curators" is every schedule the
@@ -270,152 +424,9 @@ final class EventFormPage
             }
         }
 
-        // Check if this is a cloned event
-        $isCloned = $clonedData !== null;
-
-        // Get cloned parts if available
-        $clonedParts = ($clonedData && isset($clonedData['parts'])) ? $clonedData['parts'] : [];
-
         return [
-            'role' => $role,
-            'effectiveRole' => $role,
-            'user' => $user,
-            'roles' => $roles,
-            'event' => $event,
-            'subdomain' => $subdomain,
-            'title' => $isFirstEventRun ? __('messages.next_step_add_first_event') : __('messages.add_event'),
-            'isFirstEventRun' => $isFirstEventRun,
-            // The places events can be brought in from, above the form (<x-import-options>): on
-            // someone's first event, on a schedule that has none, and not over a copy.
-            'showImportBand' => $isFirstEventRun && ! $clonedData && ImportOptions::scheduleIsEmpty($role),
-            'presetState' => TicketPresets::formState($role, $event, $user, $presetCopiedFrom ?? null),
-            'selectedVenue' => $venue,
-            'venues' => $venues,
-            'recentVenueIds' => $this->recentVenueIds($role, $venues),
-            'duplicateVenueGroupCount' => $duplicateVenueGroupCount,
-            'selectedMembers' => $selectedMembers,
-            'members' => $members,
-            'participantBookingLinks' => $participantBookingLinks,
-            'currencies' => $currencies,
-            'event_categories' => get_translated_categories($role ?? null),
             'clonedCurators' => $clonedCurators,
             'clonedCuratorGroups' => $clonedCuratorGroups,
-            'isCloned' => $isCloned,
-            'clonedParts' => $clonedParts,
-            'clonedFlyerImage' => $clonedFlyerImage,
-            'clonedFlyerImageUrl' => $clonedFlyerImageUrl,
-            'polls' => collect(),
-            'defaultPromoCodes' => $defaultPromoCodes ?? [],
-        ];
-    }
-
-    /**
-     * An event's form (EventController::edit()), on the schedule it is opened from ($role) and the
-     * one that made it ($effectiveRole, whose sub-schedules and categories it offers).
-     *
-     * @param  array  $onScreen  the calendar month the Edit link was pressed on (monthOnScreen())
-     */
-    public function forOpen(User $user, Role $role, Role $effectiveRole, Event $event, $subdomain, array $onScreen): array
-    {
-        if ($event->tickets->count() == 0) {
-            $event->tickets = collect([new Ticket]);
-        }
-
-        $venue = $event->venue;
-        $selectedMembers = [];
-        foreach ($event->roles as $each) {
-            if ($each->isTalent()) {
-                $selectedMembers[] = $each->toData();
-            }
-        }
-
-        $title = __('messages.edit_event');
-
-        $roles = $user->roles()->get();
-
-        [$venues, $duplicateVenueGroupCount] = $this->venueOptions($roles, $venue);
-
-        $members = $roles->filter(function ($item) {
-            return $item->isTalent();
-        })->map(function ($item) {
-            return $item->toData();
-        });
-
-        $members = array_values($members->sortBy('name')->toArray());
-
-        // The Participants tab's side of this form: its bookings not on an event yet join the
-        // picker, and each saved Lineup row links to the schedule's booking details about them.
-        // Editors only: a booking is the team's.
-        $participantBookingLinks = [];
-        if ($user->isEditor($role->subdomain)) {
-            $members = array_merge($members, ParticipantDirectory::pickerBookings($role));
-            $participantBookingLinks = ParticipantDirectory::bookingLinksForEvent($role, $event);
-        }
-
-        $currencies = file_get_contents(base_path('storage/currencies.json'));
-        $currencies = json_decode($currencies);
-
-        $pendingVideos = $event->exists ? $event->pendingVideos()->with(['eventPart', 'user'])->get() : collect();
-        $approvedVideos = $event->exists ? $event->approvedVideos()->with(['eventPart', 'user'])->get() : collect();
-        $pendingComments = $event->exists ? $event->pendingComments()->with(['eventPart', 'user'])->get() : collect();
-        $approvedComments = $event->exists ? $event->approvedComments()->with(['eventPart', 'user'])->get() : collect();
-        $pendingPhotos = $event->exists ? $event->pendingPhotos()->with(['eventPart', 'user'])->get() : collect();
-        $approvedPhotos = $event->exists ? $event->approvedPhotos()->with(['eventPart', 'user'])->get() : collect();
-        $polls = $event->exists ? $event->polls()->withCount('votes')->get() : collect();
-
-        // How many people asked to be told when this event sells tickets. Shown on the Tickets
-        // panel, where it is an argument for adding a ticket type rather than a statistic: a
-        // generic "add a ticket type" nudge cannot say that anyone is waiting, and this can.
-        // Distinct on email, so somebody who asked about three occurrences of a recurring event
-        // counts once.
-        $interestCount = $event->exists
-            ? EventInterest::where('event_id', $event->id)->confirmed()->distinct()->count('email')
-            : 0;
-
-        // Once the event has taken money its currency is locked (see update()). Both Currency
-        // selects render disabled with a note, and a disabled select posts nothing, so the save
-        // keeps the stored value.
-        $currencyLocked = $event->exists && $event->hasSettledMoney();
-
-        return [
-            'presetState' => TicketPresets::formState($event->ticketingRole() ?? $role, $event, $user),
-            'interestCount' => $interestCount,
-            'currencyLocked' => $currencyLocked,
-            // Posted back as return_month, for update() to come back to (monthEditedFrom()).
-            'returnMonth' => $onScreen ? sprintf('%04d-%02d', $onScreen['year'], $onScreen['month']) : null,
-            'role' => $role,
-            'effectiveRole' => $effectiveRole,
-            'user' => $user,
-            'roles' => $roles,
-            'event' => $event,
-            'subdomain' => $subdomain,
-            'title' => $title,
-            'selectedVenue' => $venue,
-            'venues' => $venues,
-            'recentVenueIds' => $this->recentVenueIds($role, $venues),
-            'duplicateVenueGroupCount' => $duplicateVenueGroupCount,
-            'selectedMembers' => $selectedMembers,
-            'members' => $members,
-            'participantBookingLinks' => $participantBookingLinks,
-            'currencies' => $currencies,
-            'event_categories' => get_translated_categories($effectiveRole ?? $role),
-            'pendingVideos' => $pendingVideos,
-            'approvedVideos' => $approvedVideos,
-            'pendingComments' => $pendingComments,
-            'approvedComments' => $approvedComments,
-            'pendingPhotos' => $pendingPhotos,
-            'approvedPhotos' => $approvedPhotos,
-            'polls' => $polls,
-            // Attendee change-notification UX (issue #94): the confirm dialog only appears when the
-            // event has registrants and the schedule can actually send email.
-            'registrantCount' => EventChangeNotifier::recipientCount($event),
-            // Counted separately, never folded into registrantCount: that number is labelled
-            // "registered attendees" in the confirm dialog, and somebody who left an address on a
-            // public page is not one. It gates the prompt so an event with an interest list and no
-            // sales is still offered the notification - which, before this, it never was.
-            'interestedCount' => EventChangeNotifier::interestedCount($event),
-            'scheduleHasEmailSettings' => EventChangeNotifier::canMailBuyers($event),
-            'attendeesNotifiedAt' => optional($event->attendees_notified_at)->toIso8601String(),
         ];
     }
 

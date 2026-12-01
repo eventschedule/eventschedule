@@ -111,6 +111,5 @@ return [
     'App\\Services\\SaleSettlementService::settle' => 176,
     'App\\Services\\ScheduleTransferService::accept' => 202,
     'App\\Services\\SeatingStructureService::save' => 170,
-    'App\\View\\Events\\EventFormPage::forNew' => 274, // lane 13: EventController::create()'s form data lifted out whole as a page view-model, not new code
     'App\\View\\Sales\\FeedbackTab::load' => 199, // Stage 4: SaleAdminController::getFeedbackData() as a page view-model, not new code
 ];
