@@ -133,11 +133,14 @@ class ApiScheduleController extends Controller
         $user = auth()->user();
 
         // The new-schedule form's own save (CreateSchedule), with the fields the API accepts and
-        // the defaults it fills in, the Aurora it picks among them.
+        // the defaults it fills in, the Aurora it picks among them. No second language, as the
+        // new-schedule page, which has no such switch either: the target is the schedule's own
+        // language, and a second one is offered from the schedule's settings.
         $auroraStart = Aurora::randomStart();
         $role = $createSchedule->handle(new CreateScheduleInput(
             user: $user,
             form: new ScheduleForm($this->scheduleFields($request, $user, $auroraStart)),
+            translationEnabled: false,
             auroraStart: $auroraStart,
         ));
 

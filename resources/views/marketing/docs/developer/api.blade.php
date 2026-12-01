@@ -607,7 +607,7 @@
                                     <tr><td><code class="doc-inline-code">description</code></td><td>No</td><td>Markdown description (max 10,000 characters)</td></tr>
                                     <tr><td><code class="doc-inline-code">short_description</code></td><td>No</td><td>One-line summary (max 200 characters)</td></tr>
                                     <tr><td><code class="doc-inline-code">timezone</code></td><td>No</td><td>IANA timezone name (defaults to your account timezone). A name that is not a timezone returns a <code class="doc-inline-code">422</code>.</td></tr>
-                                    <tr><td><code class="doc-inline-code">language_code</code></td><td>No</td><td>Supported language code such as en, es, fr (defaults to your account language)</td></tr>
+                                    <tr><td><code class="doc-inline-code">language_code</code></td><td>No</td><td>Supported language code such as en, es, fr (defaults to your account language). A new schedule offers no second language, as one made on the website does not; turn one on in the schedule's <a href="{{ route('marketing.docs.creating_schedules') }}#details-translation" class="doc-link">settings</a>.</td></tr>
                                     <tr><td><code class="doc-inline-code">website</code></td><td>No</td><td>Website URL (max 255 characters)</td></tr>
                                     <tr><td><code class="doc-inline-code">address1</code>, <code class="doc-inline-code">city</code>, <code class="doc-inline-code">state</code>, <code class="doc-inline-code">postal_code</code>, <code class="doc-inline-code">country_code</code></td><td>No</td><td>Address fields, used for venue schedules (max 255 characters each, 20 for <code class="doc-inline-code">postal_code</code> and 10 for <code class="doc-inline-code">country_code</code>). Send <code class="doc-inline-code">country_code</code> as a two-letter ISO code.</td></tr>
                                 </tbody>
@@ -776,7 +776,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        <p class="text-gray-600 dark:text-gray-300 mt-6">When the schedule's language is not its translation language (English unless changed), the name is machine-translated into the translation language and the slug is built from the translated name. So on any schedule not in English, read the slug back from the response rather than deriving it yourself.</p>
+                        <p class="text-gray-600 dark:text-gray-300 mt-6">When the schedule offers a second language (its translation language, chosen in the schedule's settings), the name is machine-translated into that language and the slug is built from the translated name. So on a schedule that offers one, read the slug back from the response rather than deriving it yourself.</p>
                     </div>
                     <div class="api-endpoint-code">
                         <div class="doc-code-block">

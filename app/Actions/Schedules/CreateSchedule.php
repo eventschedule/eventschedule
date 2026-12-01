@@ -30,8 +30,7 @@ use Illuminate\Support\Str;
  * What the doors did differently is in CreateScheduleInput, each a field the door sets: the API
  * gives only the fields it accepts, with its defaults filled in at the door (the account's
  * timezone and language, on hosted the account's address, a random gradient and Aurora), so none
- * of the page's own sections runs for it; it has no second-language switch, so the target keeps
- * the model's default ($translationEnabled null); it is not onboarding (no claimed name from the
+ * of the page's own sections runs for it; it is not onboarding (no claimed name from the
  * account, no pending choice cleared, no setup guide); its Aurora is picked at the door
  * ($auroraStart) where the page posts its own; and while testing its schedule starts on Free
  * ($enterpriseWhileTesting). The page's answer (where it goes next) stays at its door.

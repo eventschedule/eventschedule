@@ -23,7 +23,7 @@ final readonly class CreateScheduleInput
         /** Who makes it: the owner of the new schedule. */
         public User $user,
         public ScheduleForm $form,
-        /** "Offer a second language" (translation_enabled); null when the door has no such switch, and the model's default target stays. */
+        /** "Offer a second language" (translation_enabled); off, the target is the schedule's own language. Both doors set it: the new-schedule page and the API have no switch, so off. Null keeps the model's default target (English). */
         public ?bool $translationEnabled = null,
         /** The address claimed on the homepage, carried through sign-up in the session (signup_schedule_name); null when there is none. */
         public mixed $signupScheduleName = null,

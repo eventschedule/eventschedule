@@ -363,6 +363,31 @@ class ScheduleCreateDoorsCharacterizationTest extends TestCase
         $this->assertSame(['jazz-en', 'blues-typed'], $groups->pluck('slug')->all());
     }
 
+    /**
+     * A schedule made in Hebrew is not translated, through either door: the new-schedule page has
+     * no second-language switch and posts none (role/partials/create-form), so its target is the
+     * schedule's own language, and the API, which has no switch either, gives the same answer. A
+     * second language is offered from the schedule's settings.
+     */
+    public function test_a_hebrew_schedule_made_through_the_api_is_not_translated_as_on_the_page(): void
+    {
+        config(['app.hosted' => false]);
+        $owner = $this->createOwner();
+        $owner->forceFill(['language_code' => 'he'])->save();
+
+        $this->actingAs($owner)->post(route('role.store'), $this->formPost(['name' => 'Page Hall', 'language_code' => 'he']))
+            ->assertRedirect();
+        $this->postJson('/api/schedules', ['name' => 'Api Hall', 'type' => 'venue', 'language_code' => 'he'], $this->apiKey($owner))
+            ->assertCreated();
+
+        $page = Role::where('name', 'Page Hall')->sole();
+        $api = Role::where('name', 'Api Hall')->sole();
+        $this->assertSame('he', $page->translation_language_code);
+        $this->assertFalse($page->offersTranslation());
+        $this->assertSame('he', $api->translation_language_code, 'the same target as the page: the schedule\'s own language');
+        $this->assertFalse($api->offersTranslation());
+    }
+
     /** The row the API makes, every column a door could set, on selfhost. */
     public function test_the_api_makes_this_row_on_selfhost(): void
     {
@@ -381,7 +406,7 @@ class ScheduleCreateDoorsCharacterizationTest extends TestCase
         $this->assertSame('Haifa', $role->city);
         $this->assertSame('Asia/Jerusalem', $role->timezone, "the account's timezone when none is sent");
         $this->assertSame('he', $role->language_code, "the account's language when none is sent");
-        $this->assertSame('en', $role->translation_language_code, "the model's default target: the API has no second-language switch");
+        $this->assertSame('he', $role->translation_language_code, 'no second language, as on the new-schedule page');
         $this->assertSame('door', $role->subdomain, 'the shortest free prefix of the name');
         $this->assertSame($owner->id, (int) $role->user_id);
         $this->assertNull($role->email);
