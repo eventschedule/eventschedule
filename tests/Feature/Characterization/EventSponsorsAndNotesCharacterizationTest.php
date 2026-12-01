@@ -23,20 +23,14 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
         return $event;
     }
 
-    private function schedule(): Role
+    /** A schedule with a sponsor of its own, its sponsors section switched on or off. */
+    private function schedule(bool $shown = true): Role
     {
-        return new class extends Role
-        {
-            public function getSponsorLogos(): array
-            {
-                return ['the schedule\'s'];
-            }
+        $role = new Role;
+        $role->sponsor_logos = json_encode([['name' => 'The schedule\'s']]);
+        $role->show_sponsors = $shown;
 
-            public function shownSponsorLogos(): array
-            {
-                return ['the schedule\'s, as shown'];
-            }
-        };
+        return $role;
     }
 
     public function test_a_sponsor_has_a_logo_address_and_a_display_name(): void
@@ -76,11 +70,13 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
 
         $this->assertSame([], (new EventSponsors($with('none')))->getEffectiveSponsorLogos($this->schedule()));
         $this->assertSame(['Own'], array_column((new EventSponsors($with('custom')))->getEffectiveSponsorLogos($this->schedule()), 'name'));
-        $this->assertSame(['the schedule\'s'], (new EventSponsors($with(null)))->getEffectiveSponsorLogos($this->schedule()));
+        $this->assertSame(['The schedule\'s'], array_column((new EventSponsors($with(null)))->getEffectiveSponsorLogos($this->schedule()), 'name'));
+        $this->assertSame(['The schedule\'s'], array_column((new EventSponsors($with(null)))->getEffectiveSponsorLogos($this->schedule(shown: false)), 'name'), 'unswitched');
 
         $this->assertSame([], (new EventSponsors($with('none')))->guestSponsorLogos($this->schedule()));
         $this->assertSame(['Own'], array_column((new EventSponsors($with('custom')))->guestSponsorLogos($this->schedule()), 'name'));
-        $this->assertSame(['the schedule\'s, as shown'], (new EventSponsors($with(null)))->guestSponsorLogos($this->schedule()));
+        $this->assertSame(['The schedule\'s'], array_column((new EventSponsors($with(null)))->guestSponsorLogos($this->schedule()), 'name'));
+        $this->assertSame([], (new EventSponsors($with(null)))->guestSponsorLogos($this->schedule(shown: false)), 'as shown: switched off');
     }
 
     public function test_ticket_notes_read_their_variables_in_html_and_in_text(): void

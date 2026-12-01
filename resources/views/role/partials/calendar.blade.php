@@ -64,7 +64,7 @@
     // The owner's event animation (resources/css/list-reveal.css), or ?list_animation= when an
     // owner is previewing an unsaved choice. Only on the schedule's own guest page: never in the
     // admin views or the home dashboard.
-    $listAnimation = ($route === 'guest' && $role) ? $role->activeListAnimation() : 'none';
+    $listAnimation = ($route === 'guest' && $role) ? (new \App\View\Schedules\ScheduleLook($role))->activeListAnimation() : 'none';
     $lastDay = ($firstDay + 6) % 7;
     $startOfMonth = Carbon\Carbon::create($year, $month, 1)->startOfMonth()->startOfWeek($firstDay);
     $endOfMonth = Carbon\Carbon::create($year, $month, 1)->endOfMonth()->endOfWeek($lastDay);

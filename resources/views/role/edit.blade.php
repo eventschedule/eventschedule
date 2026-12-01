@@ -3,7 +3,7 @@
     @php
         // Computed up top: the head-slot script below needs it (logo wall preview)
         // and it renders again in the Style > Advanced section further down.
-        $logoWallRoles = $role->logoWallRoles();
+        $logoWallRoles = (new \App\View\Schedules\ScheduleLook($role))->logoWallRoles();
 
         // The schedule's own photo gallery (partials/gallery-section), on an existing schedule only:
         // a new one is never on a paid plan, so the section would be nothing but an upsell during
@@ -2344,7 +2344,7 @@
                             <!-- Header Style -->
                             <div class="mb-6">
                                 <x-input-label :value="__('messages.header_style')" />
-                                @php $currentHeaderStyle = old('header_style', $role->headerStyle()); @endphp
+                                @php $currentHeaderStyle = old('header_style', (new \App\View\Schedules\ScheduleLook($role))->headerStyle()); @endphp
                                 <div class="mt-2 event-pills flex-wrap">
                                     @foreach(['banner', 'compact'] as $hs)
                                     <label class="event-pill" for="header_style_{{ $hs }}">
@@ -2572,7 +2572,7 @@
                                         help="{{ __('messages.aurora_slow_drift_help') }}" />
                                 </div>
                                 <p class="st-note mt-4">{{ __('messages.aurora_follows_mode') }}</p>
-                                @if ($role->exists && $role->customCssStylesPageBackground())
+                                @if ($role->exists && (new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground())
                                 <p class="st-note mt-2">{{ __('messages.aurora_custom_css_note') }}</p>
                                 @endif
                             </div>
@@ -2735,7 +2735,7 @@
                                             {{-- eventLayout(), not the raw column: it normalises the dead
                                                  'grid' enum value so a legacy row still shows a selection.
                                                  old(): a refused save used to come back on the stored one. --}}
-                                            {{ old('event_layout', $role->eventLayout()) == $layout ? 'checked' : '' }}
+                                            {{ old('event_layout', (new \App\View\Schedules\ScheduleLook($role))->eventLayout()) == $layout ? 'checked' : '' }}
                                             class="sr-only">
                                         <span>{{ __('messages.' . $layout) }}</span>
                                     </label>
@@ -2793,7 +2793,7 @@
                                 'shine' => 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z',
                                 'curtain' => 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z',
                             ];
-                            $listAnimationSelected = old('list_animation', $role->listAnimation());
+                            $listAnimationSelected = old('list_animation', (new \App\View\Schedules\ScheduleLook($role))->listAnimation());
                             $listAnimationDesigns = collect(\App\Models\Role::LIST_ANIMATIONS)
                                 ->reject(fn ($v) => $v === 'none')
                                 ->mapWithKeys(fn ($v) => [$v => [
@@ -2809,11 +2809,11 @@
                             <p class="mt-1 mb-3 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.list_animation_help') }}</p>
 
                             <div class="vue-list-animation-picker mb-4" data-props="{{ json_encode([
-                                'saved' => $role->listAnimation(),
+                                'saved' => (new \App\View\Schedules\ScheduleLook($role))->listAnimation(),
                                 'accentColor' => $role->accent_color ?: '#4E81FA',
                                 'rtl' => in_array($role->language_code, ['ar', 'he'], true),
                                 'guestUrl' => $listAnimationGuestUrl,
-                                'layout' => $role->eventLayout(),
+                                'layout' => (new \App\View\Schedules\ScheduleLook($role))->eventLayout(),
                                 'events' => $listAnimationPreviewEvents ?? [],
                                 'designs' => $listAnimationDesigns,
                                 'labels' => [
@@ -4247,7 +4247,7 @@
                                 <option value="">{{ __('messages.select_label_to_customize') }}</option>
                                 @php
                                     $existingLabelKeys = array_keys($role->custom_labels ?? []);
-                                    $availableLabels = collect(\App\Models\Role::getCustomizableLabels())
+                                    $availableLabels = collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())
                                         ->filter(fn($v, $k) => !in_array($k, $existingLabelKeys))
                                         ->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Utils\ScheduleTypeLabel::lineup() : __('messages.' . $k)])
                                         ->sort(SORT_LOCALE_STRING);
@@ -9874,7 +9874,7 @@ function updateEventCustomFieldButton() {
 }
 
 @if ($role->isPro())
-var customLabelDefaults = @json(collect(\App\Models\Role::getCustomizableLabels())->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Utils\ScheduleTypeLabel::lineup() : __('messages.' . $k)]));
+var customLabelDefaults = @json(collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Utils\ScheduleTypeLabel::lineup() : __('messages.' . $k)]));
 var showEnField = {{ ($role->language_code !== 'en') ? 'true' : 'false' }};
 
 // Enable/disable Add button based on select value

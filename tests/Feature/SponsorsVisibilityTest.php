@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\BackupService;
 use App\Utils\UrlUtils;
 use App\View\Events\EventSponsors;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -90,8 +91,8 @@ class SponsorsVisibilityTest extends TestCase
         $this->get($role->getGuestUrl())->assertOk()->assertDontSee('id="gp-sponsors"', false);
         $this->get($event->getGuestUrl($role->subdomain))->assertOk()->assertDontSee('id="gp-sponsors"', false);
 
-        $this->assertCount(2, $role->fresh()->getSponsorLogos(), 'hiding the section deletes nothing');
-        $this->assertSame([], $role->fresh()->shownSponsorLogos());
+        $this->assertCount(2, (new ScheduleLook($role->fresh()))->getSponsorLogos(), 'hiding the section deletes nothing');
+        $this->assertSame([], (new ScheduleLook($role->fresh()))->shownSponsorLogos());
     }
 
     public function test_a_schedule_that_never_loaded_the_column_still_shows_its_sponsors(): void
@@ -100,7 +101,7 @@ class SponsorsVisibilityTest extends TestCase
 
         $narrow = Role::query()->select(['id', 'sponsor_logos', 'subdomain'])->findOrFail($role->id);
 
-        $this->assertCount(2, $narrow->shownSponsorLogos(), 'only an explicit off hides them');
+        $this->assertCount(2, (new ScheduleLook($narrow))->shownSponsorLogos(), 'only an explicit off hides them');
     }
 
     public function test_an_events_own_sponsors_still_show_while_the_schedules_are_hidden(): void
@@ -125,7 +126,7 @@ class SponsorsVisibilityTest extends TestCase
         // an owner placed in a newsletter is not a page section.
         [$role, $event] = $this->sponsoredSchedule(['show_sponsors' => false]);
 
-        $this->assertCount(2, $role->getSponsorLogos());
+        $this->assertCount(2, (new ScheduleLook($role))->getSponsorLogos());
         $this->assertCount(2, (new EventSponsors($event))->getEffectiveSponsorLogos($role));
         $this->assertSame([], (new EventSponsors($event))->guestSponsorLogos($role));
     }
@@ -139,13 +140,13 @@ class SponsorsVisibilityTest extends TestCase
 
         $role->refresh();
         $this->assertFalse($role->show_sponsors);
-        $this->assertCount(2, $role->getSponsorLogos());
+        $this->assertCount(2, (new ScheduleLook($role))->getSponsorLogos());
 
         $this->save($owner, $role, ['show_sponsors' => '1', 'existing_sponsors' => $role->sponsor_logos])->assertSessionHasNoErrors();
 
         $role->refresh();
         $this->assertTrue($role->show_sponsors);
-        $this->assertCount(2, $role->getSponsorLogos());
+        $this->assertCount(2, (new ScheduleLook($role))->getSponsorLogos());
     }
 
     public function test_a_schedule_whose_plan_lapsed_can_still_hide_its_sponsors(): void
@@ -167,7 +168,7 @@ class SponsorsVisibilityTest extends TestCase
 
         $role->refresh();
         $this->assertFalse($role->show_sponsors);
-        $this->assertCount(2, $role->getSponsorLogos(), 'a free save never touches the stored sponsors');
+        $this->assertCount(2, (new ScheduleLook($role))->getSponsorLogos(), 'a free save never touches the stored sponsors');
 
         auth()->logout();
         $this->get($role->getGuestUrl())->assertOk()->assertDontSee('id="gp-sponsors"', false);
@@ -275,7 +276,7 @@ class SponsorsVisibilityTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<input type="checkbox"[^>]*name="show_sponsors"/', $html);
 
         $this->save($owner, $role, ['existing_sponsors' => $this->sponsors(2, 'New')])->assertSessionHasNoErrors();
-        $this->assertCount(2, $role->fresh()->shownSponsorLogos(), 'and the new sponsors are on the page');
+        $this->assertCount(2, (new ScheduleLook($role->fresh()))->shownSponsorLogos(), 'and the new sponsors are on the page');
         $this->get($role->fresh()->getGuestUrl())->assertOk()->assertSee('id="gp-sponsors"', false);
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Utils\ScheduleTypeLabel;
 use App\Utils\UrlUtils;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -95,7 +96,7 @@ class NoTalentWordInUiTest extends TestCase
         $html = $this->get($this->eventUrl($role, $event))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="es-lineup-title" class="gk-label">Vendors</h2>', $html);
-        $this->assertArrayHasKey('lineup', Role::getCustomizableLabels());
+        $this->assertArrayHasKey('lineup', ScheduleLook::getCustomizableLabels());
     }
 
     public function test_an_install_that_renamed_talent_keeps_its_own_word(): void

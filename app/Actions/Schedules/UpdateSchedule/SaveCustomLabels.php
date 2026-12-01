@@ -4,6 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\View\Schedules\ScheduleLook;
 
 /** A step of UpdateSchedule: the labels a Pro schedule renames, with their translations. */
 final class SaveCustomLabels
@@ -14,7 +15,7 @@ final class SaveCustomLabels
         // Handle custom labels (Pro feature)
         if ($input->customLabelsSubmitted && $role->isPro()) {
             $submittedLabels = $input->customLabels;
-            $validKeys = array_keys(Role::getCustomizableLabels());
+            $validKeys = array_keys(ScheduleLook::getCustomizableLabels());
             $customLabels = [];
 
             foreach ($submittedLabels as $key => $labelData) {

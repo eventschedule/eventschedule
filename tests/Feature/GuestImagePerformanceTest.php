@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Schedules\ScheduleImages;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -555,7 +556,7 @@ class GuestImagePerformanceTest extends TestCase
         );
         // A venue with no background of its own, so the act's page paints the act's behind it.
         $venue = $this->createRole($owner, 'venue', ['name' => 'Blue Room', 'background' => 'solid', 'background_color' => null]);
-        $this->assertFalse($venue->hasConfiguredBackground(), 'fixture: the venue paints no background');
+        $this->assertFalse((new ScheduleLook($venue))->hasConfiguredBackground(), 'fixture: the venue paints no background');
 
         $event = $this->createEvent($venue, ['name' => 'Autumn Session', 'creator_role_id' => $venue->id]);
         $event->roles()->attach($act->id, ['is_accepted' => true]);

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Utils\GuestTheme;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -117,7 +118,7 @@ class GuestKitTest extends TestCase
         $curator = $this->createRole($owner, 'curator', ['accent_color' => '#111111']);
 
         $withLook = $this->createRole($owner, 'venue', ['accent_color' => '#dc2626', 'background' => 'solid', 'background_color' => '#fee2e2']);
-        $this->assertTrue($withLook->isClaimed() && $withLook->hasConfiguredBackground());
+        $this->assertTrue($withLook->isClaimed() && (new ScheduleLook($withLook))->hasConfiguredBackground());
         $this->assertSame($withLook->id, GuestTheme::lookRole($curator, $withLook)->id);
 
         // A claimed schedule that never chose a background: by this rule the page is the
@@ -125,7 +126,7 @@ class GuestKitTest extends TestCase
         // that page moves onto the kit; this pins the rule it will move to.)
         $noLook = $this->createRole($owner, 'venue', ['accent_color' => '#16a34a']);
         $noLook->forceFill(['background' => 'gradient', 'background_colors' => ''])->save();
-        $this->assertFalse($noLook->fresh()->hasConfiguredBackground());
+        $this->assertFalse((new ScheduleLook($noLook->fresh()))->hasConfiguredBackground());
         $this->assertSame($curator->id, GuestTheme::lookRole($curator, $noLook->fresh())->id);
 
         $this->assertSame($curator->id, GuestTheme::lookRole($curator)->id);

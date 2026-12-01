@@ -95,15 +95,15 @@
         // has one and somebody runs it (the same rule GuestTheme::lookRole() reads), else this
         // schedule's. Drawn on a layer of its own (partials/guest-background), unless the owner's
         // custom CSS styles the page background itself, which keeps the rule on body it was
-        // written against (Role::customCssStylesPageBackground()); Aurora draws its layer either
+        // written against (ScheduleLook::customCssStylesPageBackground()); Aurora draws its layer either
         // way. A solid colour is a colour on body, with no layer.
-        $bg = ($event && $otherRole && $otherRole->isClaimed() && $otherRole->hasConfiguredBackground()) ? $otherRole : $role;
+        $bg = ($event && $otherRole && $otherRole->isClaimed() && (new \App\View\Schedules\ScheduleLook($otherRole))->hasConfiguredBackground()) ? $otherRole : $role;
         // Another schedule's Aurora would be drawn over this one's own CSS background: its
         // owner's page wears its own background instead, as it did before Aurora.
-        if ($bg !== $role && $bg->background === 'aurora' && $role->customCssStylesPageBackground()) {
+        if ($bg !== $role && $bg->background === 'aurora' && (new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground()) {
             $bg = $role;
         }
-        $bgLegacy = ! $paintBackground || (in_array($bg->background, ['gradient', 'image'], true) && $role->customCssStylesPageBackground());
+        $bgLegacy = ! $paintBackground || (in_array($bg->background, ['gradient', 'image'], true) && (new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground());
         $bgAurora = ($paintBackground && $bg->background === 'aurora') ? \App\Utils\Aurora::for($bg) : null;
         $bgLayer = $bgAurora !== null || (! $bgLegacy && in_array($bg->background, ['gradient', 'image'], true));
         // The 2026-11 redesign: a guest page is drawn on the stage's own dark ground, edge to
@@ -122,7 +122,7 @@
         // own glow is the fallback for a schedule that chose no background.
         // An owner whose custom CSS styles the page's background ($bgLegacy) keeps the page they
         // wrote it for: their background on body, the sheet clear over it, and no glow.
-        $bgGlow = $stageGround && ! $bgLegacy && ! $auroraGlow && $bg->hasConfiguredBackground() && in_array($bg->background, ['image', 'gradient', 'solid'], true);
+        $bgGlow = $stageGround && ! $bgLegacy && ! $auroraGlow && (new \App\View\Schedules\ScheduleLook($bg))->hasConfiguredBackground() && in_array($bg->background, ['image', 'gradient', 'solid'], true);
         $bgGlowColor = $bgGlow && $bg->background === 'solid' ? \App\Utils\ColorUtils::normalizeHex($bg->background_color) : null;
         if ($bgGlow && $bg->background === 'solid' && ! $bgGlowColor) {
             $bgGlow = false;

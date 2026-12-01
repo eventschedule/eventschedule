@@ -2705,8 +2705,8 @@
         @if (!empty($eventSponsors))
           <x-sponsor-grid
               :sponsors="$eventSponsors"
-              :title="$role->translatedSponsorSectionTitle()"
-              :background="$role->sponsorBackground()" />
+              :title="(new \App\View\Schedules\ScheduleLook($role))->translatedSponsorSectionTitle()"
+              :background="(new \App\View\Schedules\ScheduleLook($role))->sponsorBackground()" />
         @endif
 
         {{-- Audience capture for the schedule that published this event.

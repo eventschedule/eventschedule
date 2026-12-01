@@ -30,8 +30,8 @@
 
     // The manifest omits theme_color when the schedule has cleared its accent; this tag must too,
     // or the address bar carries our blue on a page whose own manifest carries no colour at all.
-    // Role::manifestThemeColor() is the single rule both halves read.
-    $manifestThemeColor = $manifestRole?->manifestThemeColor();
+    // ScheduleLook::manifestThemeColor() is the single rule both halves read.
+    $manifestThemeColor = $manifestRole ? (new \App\View\Schedules\ScheduleLook($manifestRole))->manifestThemeColor() : null;
 
     // CSP sends manifest-src 'self', so a cross-origin href is refused by the browser outright.
     // In hosted mode role.manifest lives inside Route::domain(), so route() always emits an

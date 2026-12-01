@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Role;
 use App\Services\Schedules\ScheduleUrls;
+use App\View\Schedules\ScheduleLook;
 
 /**
  * How a schedule's guest pages are coloured: one accent, worked out once into the handful of
@@ -217,7 +218,7 @@ final class GuestTheme
      */
     public static function lookRole(Role $role, ?Role $otherRole = null, ?object $selectedGroup = null): Role
     {
-        if ($otherRole && $otherRole->isClaimed() && $otherRole->hasConfiguredBackground()) {
+        if ($otherRole && $otherRole->isClaimed() && (new ScheduleLook($otherRole))->hasConfiguredBackground()) {
             return $otherRole;
         }
 
@@ -273,7 +274,7 @@ final class GuestTheme
     /** The schedule whose look the page wears (the layout's rule), for pageMode() and pagePalette(). */
     private static function lookOf(Role $role, ?Role $otherRole, $event): Role
     {
-        return ($event && $otherRole && $otherRole->isClaimed() && $otherRole->hasConfiguredBackground()) ? $otherRole : $role;
+        return ($event && $otherRole && $otherRole->isClaimed() && (new ScheduleLook($otherRole))->hasConfiguredBackground()) ? $otherRole : $role;
     }
 
     /**

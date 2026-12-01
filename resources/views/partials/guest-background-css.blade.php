@@ -80,7 +80,7 @@
             {{-- The page under the layer, where iOS shows it past the end of a scroll. Not where
                  the owner's CSS styles the page background: a background on html would stop
                  body's reaching the canvas, and body's own would then cover the layer. --}}
-            @if (! $role->customCssStylesPageBackground())
+            @if (! (new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground())
             body { background-color: {{ $bgAurora->ground('light') }} !important; }
             :where(html.dark) body { background-color: {{ $bgAurora->ground('dark') }} !important; }
             @else

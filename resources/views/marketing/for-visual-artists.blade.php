@@ -1251,7 +1251,7 @@
         ];
         $months = ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-        // The header wall of venues, from Role::logoWallRoles(). Placeholder names
+        // The header wall of venues, from ScheduleLook::logoWallRoles(). Placeholder names
         // only: no third-party logo is drawn, and no real gallery is named.
         $plates = [
             ['Bell Street Gallery', 'Links to their page'],

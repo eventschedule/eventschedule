@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\User;
 use App\Utils\UrlUtils;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -95,7 +96,7 @@ class LogoWallTest extends TestCase
         $event->roles()->attach($pending->id, ['is_accepted' => null]);
         $event->roles()->attach($declined->id, ['is_accepted' => false]);
 
-        $ids = $curator->fresh()->logoWallRoles()->pluck('id');
+        $ids = (new ScheduleLook($curator->fresh()))->logoWallRoles()->pluck('id');
         $this->assertTrue($ids->contains($accepted->id));
         $this->assertFalse($ids->contains($pending->id), 'A venue that never answered is on the wall');
         $this->assertFalse($ids->contains($declined->id), 'A venue that declined is on the wall');
@@ -153,7 +154,7 @@ class LogoWallTest extends TestCase
         $event->roles()->attach($placeholder->id, ['is_accepted' => null]);
         $event->roles()->attach($declinedPlaceholder->id, ['is_accepted' => false]);
 
-        $ids = $curator->fresh()->logoWallRoles()->pluck('id');
+        $ids = (new ScheduleLook($curator->fresh()))->logoWallRoles()->pluck('id');
         $this->assertTrue($ids->contains($placeholder->id), 'An owner-created placeholder dropped off the wall');
         $this->assertFalse($ids->contains($declinedPlaceholder->id), 'An explicit decline still shows');
 
@@ -189,7 +190,7 @@ class LogoWallTest extends TestCase
         $deleted = $this->connectVenue($owner, $curator, 'demo_wall_deleted.jpg', ['is_deleted' => true]);
         $imageless = $this->connectVenue($owner, $curator, '', ['profile_image_url' => null]);
 
-        $ids = $curator->fresh()->logoWallRoles()->pluck('id');
+        $ids = (new ScheduleLook($curator->fresh()))->logoWallRoles()->pluck('id');
 
         $this->assertTrue($ids->contains($kept->id));
         $this->assertFalse($ids->contains($deleted->id));
@@ -216,7 +217,7 @@ class LogoWallTest extends TestCase
         $event->roles()->attach($talent->id, ['is_accepted' => true]);
         $event->roles()->attach($otherVenue->id, ['is_accepted' => true]);
 
-        $ids = $venue->fresh()->logoWallRoles()->pluck('id');
+        $ids = (new ScheduleLook($venue->fresh()))->logoWallRoles()->pluck('id');
         $this->assertTrue($ids->contains($talent->id));
         $this->assertFalse($ids->contains($otherVenue->id));
         $this->assertFalse($ids->contains($venue->id));
@@ -265,7 +266,7 @@ class LogoWallTest extends TestCase
         $curator = $curator->fresh();
         $this->assertSame(
             [$alpha->id, $beta->id, $gamma->id],
-            $curator->logoWallRoles()->pluck('id')->all(),
+            (new ScheduleLook($curator))->logoWallRoles()->pluck('id')->all(),
             'Without a saved order the wall is alphabetical'
         );
 
@@ -274,7 +275,7 @@ class LogoWallTest extends TestCase
 
         $this->assertSame(
             [$gamma->id, $beta->id, $alpha->id],
-            $curator->fresh()->logoWallRoles()->pluck('id')->all(),
+            (new ScheduleLook($curator->fresh()))->logoWallRoles()->pluck('id')->all(),
             'Saved order first, unordered venues follow alphabetically'
         );
     }
@@ -294,7 +295,7 @@ class LogoWallTest extends TestCase
         $curator = $curator->fresh();
         $this->assertSame(
             ['Alpha Venue', 'Beta Venue'],
-            $curator->logoWallRoles()->pluck('name')->all(),
+            (new ScheduleLook($curator))->logoWallRoles()->pluck('name')->all(),
             'A malformed order degrades to alphabetical'
         );
 

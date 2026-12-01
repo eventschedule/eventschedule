@@ -11,6 +11,7 @@ use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Events\EventSchema;
+use App\View\Schedules\ScheduleLook;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -409,7 +410,7 @@ class GalleryImageTest extends TestCase
         $this->assertGone($newDraft);
         $this->assertSame([$first->id, $second->id], GalleryImage::where('role_id', $role->id)->orderBy('sort_order')->pluck('id')->all());
         $this->assertNull($second->fresh()->caption);
-        $this->assertFalse($role->fresh()->showsGallery(), 'hidden from guests while not Pro');
+        $this->assertFalse((new ScheduleLook($role->fresh()))->showsGallery(), 'hidden from guests while not Pro');
     }
 
     public function test_saving_an_event_commits_its_gallery_and_flashes_the_first_publish(): void

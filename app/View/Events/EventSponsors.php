@@ -4,6 +4,7 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Services\Storage\StoredFiles;
+use App\View\Schedules\ScheduleLook;
 
 /**
  * An event's sponsors: its own list with each logo's address and display name
@@ -59,13 +60,13 @@ final class EventSponsors
             return $this->getSponsorLogos();
         }
 
-        return $role->getSponsorLogos();
+        return (new ScheduleLook($role))->getSponsorLogos();
     }
 
     /**
      * The sponsors this event's guest page shows under $role's address: the event's own list when
      * it has one, otherwise the schedule's - which its owner can switch off without deleting
-     * (Role::shownSponsorLogos()). An event's own list has an off of its own (sponsor_mode 'none').
+     * (ScheduleLook::shownSponsorLogos()). An event's own list has an off of its own (sponsor_mode 'none').
      *
      * getEffectiveSponsorLogos() stays the unswitched answer on purpose: a newsletter's sponsors
      * block reads it (NewsletterService), and a block an owner placed by hand is not a page section.
@@ -80,6 +81,6 @@ final class EventSponsors
             return $this->getSponsorLogos();
         }
 
-        return $role->shownSponsorLogos();
+        return (new ScheduleLook($role))->shownSponsorLogos();
     }
 }

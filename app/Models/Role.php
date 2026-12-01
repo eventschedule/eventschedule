@@ -278,35 +278,11 @@ class Role extends Model implements MustVerifyEmail
         'fan_content_require_account' => false,
     ];
 
-    /** See App\View\Schedules\ScheduleLook::headerStyle(). */
-    public function headerStyle(): string
-    {
-        return (new ScheduleLook($this))->headerStyle();
-    }
-
     /**
      * The designs a schedule can animate its event list with, in the order the picker shows
      * them (subtle to bold). "none" is the default: a NULL column resolves to it.
      */
     public const LIST_ANIMATIONS = ['none', 'rise', 'focus', 'slide', 'deal', 'shine', 'curtain'];
-
-    /** See App\View\Schedules\ScheduleLook::listAnimation(). */
-    public function listAnimation(): string
-    {
-        return (new ScheduleLook($this))->listAnimation();
-    }
-
-    /** See App\View\Schedules\ScheduleLook::activeListAnimation(). */
-    public function activeListAnimation(): string
-    {
-        return (new ScheduleLook($this))->activeListAnimation();
-    }
-
-    /** See App\View\Schedules\ScheduleLook::eventLayout(). */
-    public function eventLayout(): string
-    {
-        return (new ScheduleLook($this))->eventLayout();
-    }
 
     /** See App\View\Schedules\ScheduleLook::activeEventLayout(). */
     public function activeEventLayout(): string
@@ -378,12 +354,6 @@ class Role extends Model implements MustVerifyEmail
     public function galleryImages()
     {
         return $this->hasMany(GalleryImage::class)->whereNull('event_id')->whereNull('draft_token')->orderBy('sort_order')->orderBy('id');
-    }
-
-    /** See App\View\Schedules\ScheduleLook::showsGallery(). */
-    public function showsGallery(): bool
-    {
-        return (new ScheduleLook($this))->showsGallery();
     }
 
     public function events()
@@ -580,12 +550,6 @@ class Role extends Model implements MustVerifyEmail
     {
         return $this->belongsToMany(Event::class, 'event_role', 'role_id', 'event_id')
             ->where('roles.type', 'venue');
-    }
-
-    /** See App\View\Schedules\ScheduleLook::logoWallRoles(). */
-    public function logoWallRoles(): \Illuminate\Database\Eloquent\Collection
-    {
-        return (new ScheduleLook($this))->logoWallRoles();
     }
 
     public function scopeType($query, $type)
@@ -929,18 +893,6 @@ class Role extends Model implements MustVerifyEmail
 
     /** Every value of `roles.background`. Aurora's own settings are in `aurora_settings`. */
     public const BACKGROUNDS = ['aurora', 'gradient', 'solid', 'image'];
-
-    /** See App\View\Schedules\ScheduleLook::hasConfiguredBackground(). */
-    public function hasConfiguredBackground(): bool
-    {
-        return (new ScheduleLook($this))->hasConfiguredBackground();
-    }
-
-    /** See App\View\Schedules\ScheduleLook::customCssStylesPageBackground(). */
-    public function customCssStylesPageBackground(): bool
-    {
-        return (new ScheduleLook($this))->customCssStylesPageBackground();
-    }
 
     /*
      * The style values the guest pages print into CSS, sanitized where they are READ.
@@ -1544,12 +1496,6 @@ class Role extends Model implements MustVerifyEmail
         return (new SchedulePlan($this))->isEnterprise();
     }
 
-    /** See App\View\Schedules\ScheduleLook::manifestThemeColor(). */
-    public function manifestThemeColor(): ?string
-    {
-        return (new ScheduleLook($this))->manifestThemeColor();
-    }
-
     public function isRtl()
     {
         if (showing_translation($this)) {
@@ -1764,40 +1710,10 @@ class Role extends Model implements MustVerifyEmail
             ->whereColumn('discovery_hidden_schedules.role_id', 'roles.id'));
     }
 
-    /** See App\View\Schedules\ScheduleLook::shownSponsorLogos(). */
-    public function shownSponsorLogos(): array
-    {
-        return (new ScheduleLook($this))->shownSponsorLogos();
-    }
-
-    /** See App\View\Schedules\ScheduleLook::getSponsorLogos(). */
-    public function getSponsorLogos(): array
-    {
-        return (new ScheduleLook($this))->getSponsorLogos();
-    }
-
-    /** See App\View\Schedules\ScheduleLook::getCustomizableLabels(). */
-    public static function getCustomizableLabels(): array
-    {
-        return ScheduleLook::getCustomizableLabels();
-    }
-
     /** See App\View\Schedules\ScheduleLook::customLabel(). */
     public function customLabel(string $key): string
     {
         return (new ScheduleLook($this))->customLabel($key);
-    }
-
-    /** See App\View\Schedules\ScheduleLook::translatedSponsorSectionTitle(). */
-    public function translatedSponsorSectionTitle()
-    {
-        return (new ScheduleLook($this))->translatedSponsorSectionTitle();
-    }
-
-    /** See App\View\Schedules\ScheduleLook::sponsorBackground(). */
-    public function sponsorBackground(): ?string
-    {
-        return (new ScheduleLook($this))->sponsorBackground();
     }
 
     public function translatedShortDescription()

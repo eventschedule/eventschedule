@@ -104,7 +104,7 @@ the head, and `servesOnCustomDomain()` removes that one too.
 | `og:image` / `twitter:image` | `resources/views/layouts/app-guest.blade.php` (5 branches incl. JSON-LD) | none - never branded; omitted entirely when the owner has no image |
 | `og:image` on ticket / order / installment / Payfast | `resources/views/partials/private-page-meta.blade.php` | none - those four set a `meta` slot purely to avoid the shell's default |
 | Web app manifest (tenant) | `AppController::scheduleManifest()` via `resources/views/partials/web-app-manifest.blade.php` | none - never plan-gated, and never installable on Android |
-| `theme-color` (tenant) | `resources/views/partials/web-app-manifest.blade.php` | `Role::manifestThemeColor()`, the same accessor the manifest JSON reads |
+| `theme-color` (tenant) | `resources/views/partials/web-app-manifest.blade.php` | `ScheduleLook::manifestThemeColor()`, the same accessor the manifest JSON reads |
 | AP footer | `resources/views/layouts/app-admin.blade.php` | `! config('app.hosted')`, no plan check |
 
 ## Rules that are easy to break

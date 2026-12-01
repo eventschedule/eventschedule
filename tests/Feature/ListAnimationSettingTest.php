@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BackupJob;
 use App\Models\Role;
 use App\Services\BackupService;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -59,13 +60,13 @@ class ListAnimationSettingTest extends TestCase
     public function test_null_and_unknown_values_resolve_to_none(): void
     {
         $role = new Role;
-        $this->assertSame('none', $role->listAnimation());
+        $this->assertSame('none', (new ScheduleLook($role))->listAnimation());
 
         $role->list_animation = 'spin';
-        $this->assertSame('none', $role->listAnimation());
+        $this->assertSame('none', (new ScheduleLook($role))->listAnimation());
 
         $role->list_animation = 'deal';
-        $this->assertSame('deal', $role->listAnimation());
+        $this->assertSame('deal', (new ScheduleLook($role))->listAnimation());
     }
 
     public function test_the_guest_page_plays_the_saved_design_and_none_by_default(): void

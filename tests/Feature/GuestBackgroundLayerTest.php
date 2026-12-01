@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -130,7 +131,7 @@ class GuestBackgroundLayerTest extends TestCase
             '.a{background:url(img/*.png)} body{background:red}',
         ] as $css) {
             $role = $this->schedule(['background' => 'image', 'background_image' => 'Calm', 'custom_css' => $css]);
-            $this->assertTrue($role->customCssStylesPageBackground(), $css);
+            $this->assertTrue((new ScheduleLook($role))->customCssStylesPageBackground(), $css);
 
             $html = $this->page('/'.$role->subdomain);
             $this->assertStringNotContainsString(self::LAYER, $html, $css);
@@ -146,12 +147,12 @@ class GuestBackgroundLayerTest extends TestCase
             str_repeat('/*a', 3000).'body { background: red; }',
         ] as $css) {
             $role = $this->schedule(['background' => 'image', 'background_image' => 'Calm', 'custom_css' => $css]);
-            $this->assertFalse($role->customCssStylesPageBackground(), $css);
+            $this->assertFalse((new ScheduleLook($role))->customCssStylesPageBackground(), $css);
         }
 
         // A plan whose custom CSS is not printed draws the layer.
         $free = $this->createFreeRole(null, 'venue', ['background' => 'image', 'background_image' => 'Calm', 'custom_css' => 'body { background: red; }']);
-        $this->assertFalse($free->fresh()->customCssStylesPageBackground());
+        $this->assertFalse((new ScheduleLook($free->fresh()))->customCssStylesPageBackground());
     }
 
     /** An event page wears the venue's or the performer's background, and draws it the same way. */

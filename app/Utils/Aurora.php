@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\AuroraSetting;
 use App\Models\Role;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -463,7 +464,7 @@ final class Aurora
      */
     public static function hasHeaderPicture(Role $role): bool
     {
-        return $role->headerStyle() === 'banner' && $role->headerImageUrl() !== null;
+        return (new ScheduleLook($role))->headerStyle() === 'banner' && $role->headerImageUrl() !== null;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Storage\StoredFiles;
 use App\View\Events\EventSponsors;
+use App\View\Schedules\ScheduleLook;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -54,7 +55,7 @@ class OutsideImageUrlTest extends TestCase
         $this->assertSame(self::OUTSIDE, $role->headerImageUrl(), 'what the banner header draws');
         $this->assertSame(self::OUTSIDE, $role->profile_image_url);
         $this->assertSame(self::OUTSIDE, $role->background_image_url);
-        $this->assertSame(self::OUTSIDE, $role->getSponsorLogos()[0]['logo_url']);
+        $this->assertSame(self::OUTSIDE, (new ScheduleLook($role))->getSponsorLogos()[0]['logo_url']);
 
         $event = new Event;
         $event->setRawAttributes(['flyer_image_url' => self::OUTSIDE, 'sponsor_logos' => json_encode([['name' => 'Outside', 'logo' => self::OUTSIDE]])]);

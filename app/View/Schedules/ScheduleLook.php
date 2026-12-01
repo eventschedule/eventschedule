@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Collection;
  * configured and whether its custom CSS styles the page's own background, the colour its address bar is
  * tinted, its sponsors as a guest page shows them, its gallery, its logo wall and the labels an owner
  * may rename. LIST_ANIMATIONS and BACKGROUNDS stay on the model. Moved verbatim from App\Models\Role
- * (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * (REFACTOR_PLAN.md P-B); callers build it with the schedule, except for customLabel() and
+ * activeEventLayout(), which the guest pages read throughout and keep their delegates.
  */
 final class ScheduleLook
 {

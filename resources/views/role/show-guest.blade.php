@@ -1,4 +1,4 @@
-<x-app-guest-layout :role="$role" :fonts="$fonts" :has-inline-lang-toggle="$role->headerStyle() !== 'banner'" :ad-slot="true" :banner-bar="true" :example-bar="true" :cart="true" :page-title="isset($selectedGroup) && $selectedGroup ? $selectedGroup->translatedName() : null" :upcoming="$upcoming ?? null" :schedule-home="! (isset($selectedGroup) && $selectedGroup)" :mobile-banner-image="null">
+<x-app-guest-layout :role="$role" :fonts="$fonts" :has-inline-lang-toggle="(new \App\View\Schedules\ScheduleLook($role))->headerStyle() !== 'banner'" :ad-slot="true" :banner-bar="true" :example-bar="true" :cart="true" :page-title="isset($selectedGroup) && $selectedGroup ? $selectedGroup->translatedName() : null" :upcoming="$upcoming ?? null" :schedule-home="! (isset($selectedGroup) && $selectedGroup)" :mobile-banner-image="null">
 
   @php
    $isRtl = is_rtl();
@@ -16,15 +16,15 @@
 
    // The schedule's own photo gallery, on a paid plan. Not on the image the ?graphic= render
    // captures, where a photo grid would crowd the event list it exists to show.
-   $galleryImages = (! request()->graphic && $role->showsGallery()) ? $role->galleryImages : collect();
+   $galleryImages = (! request()->graphic && (new \App\View\Schedules\ScheduleLook($role))->showsGallery()) ? $role->galleryImages : collect();
   @endphp
 
   @php
-    $headerStyle = $role->headerStyle();
+    $headerStyle = (new \App\View\Schedules\ScheduleLook($role))->headerStyle();
     // Fetched here (not in the banner partial) so an empty wall flips $hasHeaderImage
     // false and the page degrades exactly like header_image = 'none'.
     $logoWallRoles = ($headerStyle === 'banner' && $role->header_image === 'logos')
-        ? $role->logoWallRoles()
+        ? (new \App\View\Schedules\ScheduleLook($role))->logoWallRoles()
         : collect();
     $hasHeaderImage = $role->header_image === 'logos'
         ? $logoWallRoles->isNotEmpty()
@@ -119,7 +119,7 @@ html[data-es-view="list"] #gp-calendar {
              header and the list, the list's own bar (its heading, the filter and the view switch)
              is drawn after them, directly above the events it acts on. --}}
         @php
-          $sponsorLogos = $role->shownSponsorLogos();
+          $sponsorLogos = (new \App\View\Schedules\ScheduleLook($role))->shownSponsorLogos();
           $venueMapBand = (request()->embed || request()->graphic)
               ? null
               : \App\Services\VenueMap::band($role, $selectedGroup ?? null, $upcoming ?? null);
@@ -378,8 +378,8 @@ html[data-es-view="list"] #gp-calendar {
       <div class="mt-2 md:mt-6 mb-6">
           <x-sponsor-grid
               :sponsors="$sponsorLogos"
-              :title="$role->translatedSponsorSectionTitle()"
-              :background="$role->sponsorBackground()"
+              :title="(new \App\View\Schedules\ScheduleLook($role))->translatedSponsorSectionTitle()"
+              :background="(new \App\View\Schedules\ScheduleLook($role))->sponsorBackground()"
               :maxWidth="$role->activeEventLayout() === 'list' ? '56rem' : '200rem'" />
       </div>
       @endif

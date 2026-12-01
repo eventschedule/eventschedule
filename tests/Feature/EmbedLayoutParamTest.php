@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\EmbedEventView;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -32,7 +33,7 @@ class EmbedLayoutParamTest extends TestCase
     public function test_new_schedule_form_defaults_to_the_list_layout(): void
     {
         // roles.event_layout defaults to 'list', but the create form checks its radios against
-        // Role::eventLayout(), whose fallback for an unsaved role is 'calendar'. Once the radios
+        // ScheduleLook::eventLayout(), whose fallback for an unsaved role is 'calendar'. Once the radios
         // were switched to that accessor the form arrived with Calendar pre-checked and store()'s
         // fill() persisted it, so new schedules silently stopped honouring the column default.
         // Nothing asserted the default, which is why it went unnoticed.
@@ -41,7 +42,7 @@ class EmbedLayoutParamTest extends TestCase
         $response = $this->actingAs($owner)->get(route('new', ['type' => 'venue']));
         $response->assertOk();
 
-        $this->assertSame('list', $response->viewData('role')->eventLayout());
+        $this->assertSame('list', (new ScheduleLook($response->viewData('role')))->eventLayout());
     }
 
     public function test_embed_without_the_param_uses_the_stored_layout(): void
@@ -136,7 +137,7 @@ class EmbedLayoutParamTest extends TestCase
     public function test_a_legacy_grid_row_renders_as_the_month_calendar(): void
     {
         // 'grid' survives in the column's enum but was never offered in the UI and no view
-        // branches on it, so Role::eventLayout() has to normalise it or nothing renders.
+        // branches on it, so ScheduleLook::eventLayout() has to normalise it or nothing renders.
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
         $role->forceFill(['event_layout' => 'grid'])->saveQuietly();

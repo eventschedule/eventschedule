@@ -11,6 +11,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Utils\ImageUtils;
 use App\View\Events\EventSponsors;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -113,7 +114,7 @@ class StoredFileModelsCharacterizationTest extends TestCase
         $this->assertSame($expect('background_abc.png'), $role->background_image_url);
         $this->assertSame(
             [$expect('sponsor_a.png'), url('/images/demo/demo_sponsor.png'), ''],
-            array_column($role->getSponsorLogos(), 'logo_url')
+            array_column((new ScheduleLook($role))->getSponsorLogos(), 'logo_url')
         );
 
         $role->setRawAttributes(['profile_image_url' => 'demo_p.jpg', 'header_image_url' => 'demo_h.jpg', 'background_image_url' => null]);

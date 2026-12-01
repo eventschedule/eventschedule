@@ -5,6 +5,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Utils\UrlUtils;
+use App\View\Schedules\ScheduleLook;
 
 /**
  * A step of UpdateSchedule: the order of the logo wall, as the owner dragged it, kept to the schedules the wall shows.
@@ -21,7 +22,7 @@ final class SaveLogoWallOrder
                 ->map(fn ($id) => UrlUtils::decodeId($id))
                 ->filter()
                 ->values();
-            $validIds = $role->logoWallRoles()->pluck('id');
+            $validIds = (new ScheduleLook($role))->logoWallRoles()->pluck('id');
             $role->logo_wall_order = $orderedIds->intersect($validIds)->values()->toJson();
         }
     }

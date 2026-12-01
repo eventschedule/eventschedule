@@ -25,6 +25,7 @@ use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSponsors;
+use App\View\Schedules\ScheduleLook;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -951,11 +952,11 @@ class NewsletterService
                         ? (new EventSponsors($firstEvent))->getEffectiveSponsorLogos($role)
                         : [];
                 } elseif ($role) {
-                    $block['data']['resolvedSponsors'] = $role->getSponsorLogos();
+                    $block['data']['resolvedSponsors'] = (new ScheduleLook($role))->getSponsorLogos();
                 } else {
                     $block['data']['resolvedSponsors'] = [];
                 }
-                $block['data']['sponsorTitle'] = $role ? $role->translatedSponsorSectionTitle() : '';
+                $block['data']['sponsorTitle'] = $role ? (new ScheduleLook($role))->translatedSponsorSectionTitle() : '';
             }
 
             if ($type === 'poll') {

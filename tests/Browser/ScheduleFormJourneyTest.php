@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\TicketPresets;
 use App\Utils\ColorUtils;
 use App\Utils\GuestTheme;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
@@ -434,7 +435,7 @@ class ScheduleFormJourneyTest extends DuskTestCase
             // Style: the Events row holds the layout and the animation, and names the layout
             // alone while there is no animation ("List", never "List · None").
             $this->showTab($browser, 'section-style');
-            $this->assertSame(__('messages.'.$this->talent->eventLayout()), $this->summary($browser, 'style:animation'));
+            $this->assertSame(__('messages.'.(new ScheduleLook($this->talent))->eventLayout()), $this->summary($browser, 'style:animation'));
             $this->press($browser, '#style-tab-animation');
             $this->assertTrue($this->paneOpen($browser, 'style-content-animation'));
             $this->assertTrue((bool) $browser->script('return document.getElementById("event_layout_list").closest("#style-content-animation") !== null;')[0], 'the default layout is in the row');

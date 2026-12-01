@@ -95,7 +95,7 @@ class GuestManifestTest extends TestCase
         $this->assertArrayNotHasKey('theme_color', $manifest);
         // Only the tag, not the hex: show-guest.blade.php legitimately falls back to #4E81FA for
         // BUTTON colour when the accent is cleared. A default button colour is UI; a tinted
-        // address bar reads as the site's identity. See Role::manifestThemeColor().
+        // address bar reads as the site's identity. See ScheduleLook::manifestThemeColor().
         $this->assertStringNotContainsString('name="theme-color"', $content);
     }
 

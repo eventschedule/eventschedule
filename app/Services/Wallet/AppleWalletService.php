@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use App\View\Events\TicketNotes;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -591,7 +592,7 @@ class AppleWalletService
      */
     private function colors(?Role $role): array
     {
-        $hex = (string) ($role?->manifestThemeColor() ?? '');
+        $hex = (string) (($role ? (new ScheduleLook($role))->manifestThemeColor() : null) ?? '');
 
         if (! preg_match('/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i', $hex, $m)) {
             return ['rgb(17, 24, 39)', 'rgb(255, 255, 255)'];

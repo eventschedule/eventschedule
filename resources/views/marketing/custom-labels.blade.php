@@ -514,7 +514,7 @@
     @php
         // The hero swap list: the shipped string, then one house's replacement.
         // Every left-hand word is the real English default from
-        // resources/lang/en/messages.php, keyed by Role::getCustomizableLabels().
+        // resources/lang/en/messages.php, keyed by ScheduleLook::getCustomizableLabels().
         $heroSwaps = [
             ['Events', 'Classes'],
             ['Follow', 'Join the list'],
@@ -558,7 +558,7 @@
 
         // The families: one idea printed by several labels, so renaming one alone leaves the
         // others in the shipped word. The "stays" column names strings that are NOT in
-        // Role::getCustomizableLabels(): search_events, no_events_found (calendar.blade.php) and
+        // ScheduleLook::getCustomizableLabels(): search_events, no_events_found (calendar.blade.php) and
         // join_waitlist (event/show-guest.blade.php, shown in place of Register when full).
         $families = [
             ['Events', 'Filter Events, Past Events, Show Past Events, No scheduled events, Submit Event', 'The search box (Search events...) and No events found after a search'],
@@ -591,7 +591,7 @@
         ];
 
         // Every renameable label, grouped by the surface it appears on. The keys
-        // are Role::getCustomizableLabels() (38 of them) and the wording is the
+        // are ScheduleLook::getCustomizableLabels() (38 of them) and the wording is the
         // English default from resources/lang/en/messages.php.
         $sheet = [
             [

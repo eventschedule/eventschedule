@@ -1,7 +1,7 @@
 {{-- The page's background as it was drawn before it had a layer of its own: on `body` itself.
 
      Kept for one case, a Pro owner whose custom CSS styles the page's background on html, body or
-     :root (Role::customCssStylesPageBackground()), as marketing/custom-css told them to: their
+     :root (ScheduleLook::customCssStylesPageBackground()), as marketing/custom-css told them to: their
      override was written against these declarations, and a layer would cover it. Every other
      page draws partials/guest-background. The rules are unchanged, so those pages look as they
      did, the calendar's scrolling picture included.

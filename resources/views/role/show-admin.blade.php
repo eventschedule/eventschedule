@@ -91,7 +91,7 @@
 
     @php
         $viewGuestParams = ['subdomain' => $role->subdomain];
-        if ($role->eventLayout() == 'calendar') {
+        if ((new \App\View\Schedules\ScheduleLook($role))->eventLayout() == 'calendar') {
             if (now()->year != $year || now()->month != $month) {
                 $viewGuestParams['month'] = $month;
             }

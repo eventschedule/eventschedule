@@ -6113,7 +6113,7 @@
                                     <span class="event-tile-title">{{ __('messages.same_as_schedule') }}</span>
                                     {{-- Whose and which: the names of the schedule's sponsors, or that it has none.
                                          v-pre: a sponsor's name is its owner's text, inside the Vue mount. --}}
-                                    @php $scheduleSponsorNames = collect($role->getSponsorLogos())->pluck('name')->filter()->implode(', '); @endphp
+                                    @php $scheduleSponsorNames = collect((new \App\View\Schedules\ScheduleLook($role))->getSponsorLogos())->pluck('name')->filter()->implode(', '); @endphp
                                     {{-- And when the schedule has them switched off (Page content > Sponsors), the tile says
                                          so: an event that follows the schedule shows none then. --}}
                                     <span class="event-tile-help" v-pre>{{ $scheduleSponsorNames ? $scheduleSponsorNames.($role->show_sponsors === false ? ' · '.__('messages.sponsors_hidden') : '') : __('messages.sponsors_same_help').': '.mb_strtolower(__('messages.none')) }}</span>

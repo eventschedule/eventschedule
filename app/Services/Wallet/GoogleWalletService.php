@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Utils\UrlUtils;
 use App\View\Events\TicketNotes;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -736,7 +737,7 @@ class GoogleWalletService
 
     protected function hexColor(?Role $role): ?string
     {
-        $color = $role?->manifestThemeColor();
+        $color = $role ? (new ScheduleLook($role))->manifestThemeColor() : null;
 
         // Null, not our brand blue, when the schedule has no accent. manifestThemeColor() returns
         // null in exactly this case for a documented reason (Role.php): a schedule that CLEARED its

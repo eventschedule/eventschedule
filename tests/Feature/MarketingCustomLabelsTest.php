@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
+use App\View\Schedules\ScheduleLook;
 use Tests\TestCase;
 
 /**
@@ -10,7 +10,7 @@ use Tests\TestCase;
  * table, and states its length four times: in the meta description, in the JSON-LD
  * feature list, in the section heading and in the setup steps.
  *
- * That list is Role::getCustomizableLabels(), and it grows. It grew by one when the
+ * That list is ScheduleLook::getCustomizableLabels(), and it grows. It grew by one when the
  * audience feature added "Email me new events" to the subscribe panel, and the page
  * went on advertising 34 for months while the app offered 35 - a page whose entire
  * claim is "here is the whole list" quietly listing all but one of it.
@@ -47,7 +47,7 @@ class MarketingCustomLabelsTest extends TestCase
         $printed = array_map([self::class, 'normalize'], $matches[1]);
 
         $missing = [];
-        foreach (array_keys(Role::getCustomizableLabels()) as $key) {
+        foreach (array_keys(ScheduleLook::getCustomizableLabels()) as $key) {
             $wording = $this->shippedWording($key);
             $this->assertNotNull($wording, "messages.{$key} has no English string, so the label cannot be shown");
             if (! in_array(self::normalize($wording), $printed, true)) {
@@ -61,7 +61,7 @@ class MarketingCustomLabelsTest extends TestCase
 
     public function test_the_page_advertises_the_real_number_of_labels(): void
     {
-        $expected = count(Role::getCustomizableLabels());
+        $expected = count(ScheduleLook::getCustomizableLabels());
         $source = $this->pageSource();
 
         // Any other two-digit count next to the word "labels" is a stale hardcoded

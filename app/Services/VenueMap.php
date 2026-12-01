@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * the band, the open map and the schedule's owner are told. One rule for all three, so their
  * numbers cannot disagree.
  *
- * WHICH VENUES. The query is Role::logoWallRoles()'s, without its logo requirement and its cap:
+ * WHICH VENUES. The query is ScheduleLook::logoWallRoles()'s, without its logo requirement and its cap:
  * a venue of an event that is accepted on this schedule and is not draft, cancelled, unlisted or
  * password-protected, where the venue's own answer is yes (or unanswered, for a placeholder nobody
  * owns). Bounded by time: an event from GRACE_DAYS ago onwards, so a venue stays through a quiet
@@ -229,7 +229,7 @@ class VenueMap
             ->where('er1.is_accepted', true)
             ->when($group, fn ($q) => $q->where('er1.group_id', $group->id))
             // The venue must not be advertised without its consent: an explicit yes for a claimed
-            // one, and for a placeholder nobody owns, anything but a no. Role::logoWallRoles()
+            // one, and for a placeholder nobody owns, anything but a no. ScheduleLook::logoWallRoles()
             // explains why a placeholder's unanswered row counts.
             ->where(fn ($q) => $q->where('er2.is_accepted', true)
                 ->orWhere(fn ($q2) => $q2->whereNull('er2.is_accepted')->whereNull('roles.user_id')))

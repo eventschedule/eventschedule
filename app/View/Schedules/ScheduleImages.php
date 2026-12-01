@@ -142,7 +142,7 @@ final class ScheduleImages
      */
     public function shareImage(): ?array
     {
-        $header = ($this->role->headerStyle() === 'banner' && blank($this->role->header_image)) ? $this->role->header_image_url : '';
+        $header = ((new ScheduleLook($this->role))->headerStyle() === 'banner' && blank($this->role->header_image)) ? $this->role->header_image_url : '';
         $background = ($this->role->background === 'image' && blank($this->role->background_image))
             ? $this->role->background_image_url
             : '';
@@ -154,7 +154,7 @@ final class ScheduleImages
         // a 975x180 banner previewed as the square profile photo with a gallery right there.
         $gallery = ($headerImage && self::shareImageIsUsable($headerImage))
             ? null
-            : ($this->role->showsGallery() ? $this->role->galleryImages->first() : null);
+            : ((new ScheduleLook($this->role))->showsGallery() ? $this->role->galleryImages->first() : null);
 
         $candidates = array_values(array_filter([
             $headerImage,

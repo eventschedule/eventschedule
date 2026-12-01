@@ -90,7 +90,7 @@ final class ScheduleSchema
             $node['image'] = $image;
         }
 
-        if ($this->role->showsGallery()) {
+        if ((new ScheduleLook($this->role))->showsGallery()) {
             $node['image'] = SeoUtils::galleryImageList($node['image'] ?? null, $this->role->galleryImages);
         }
 

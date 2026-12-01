@@ -19,7 +19,7 @@
          - Approved list: a claim by email or by the Claim button carries the schedules that
            already listed the act onto its approved list; a claim by verifying a phone number
            does not. So that sentence names the two ways it holds.
-         - The logo wall is Role::logoWallRoles(): venues for a talent or curator schedule, talent
+         - The logo wall is ScheduleLook::logoWallRoles(): venues for a talent or curator schedule, talent
            for a venue; a profile image is required; only publicly listed events count (not a
            draft, unlisted, cancelled or password-protected one); a schedule somebody runs
            qualifies only once the date is accepted on it; ordered by logo_wall_order, capped at

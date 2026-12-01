@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Schedules\ScheduleAccess;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -183,7 +184,7 @@ class PasswordEventSharedSurfacesTest extends TestCase
         $this->openEvent($curator)->roles()->attach($shown->id, ['is_accepted' => true]);
         $this->lockedEvent($curator)->roles()->attach($hidden->id, ['is_accepted' => true]);
 
-        $ids = $curator->fresh()->logoWallRoles()->pluck('id');
+        $ids = (new ScheduleLook($curator->fresh()))->logoWallRoles()->pluck('id');
         $this->assertTrue($ids->contains($shown->id));
         $this->assertFalse($ids->contains($hidden->id), 'the wall advertises a booking only a password event shows');
 

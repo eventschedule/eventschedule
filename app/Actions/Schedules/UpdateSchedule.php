@@ -35,6 +35,7 @@ use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -119,7 +120,7 @@ final class UpdateSchedule
         $eventCategoriesSubmitted = $input->eventCategories !== null;
 
         // Compared after the save: picking a new event animation earns a "share it" card.
-        $oldListAnimation = $role->listAnimation();
+        $oldListAnimation = (new ScheduleLook($role))->listAnimation();
 
         // Read before the fill replaces them with what was posted.
         $storedCuratorIds = $role->default_curator_ids;

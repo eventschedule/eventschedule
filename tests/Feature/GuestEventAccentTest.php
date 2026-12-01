@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Utils\GuestTheme;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -96,7 +97,7 @@ class GuestEventAccentTest extends TestCase
         $venue = $this->createRole($this->createOwner(), 'venue', ['accent_color' => '#dc2626']);
         $talent = $this->createRole($this->createOwner(), 'talent', ['name' => 'The Nightjars', 'accent_color' => '#16a34a']);
         $this->assertTrue($talent->isClaimed(), 'fixture');
-        $this->assertFalse($talent->hasConfiguredBackground(), 'fixture');
+        $this->assertFalse((new ScheduleLook($talent))->hasConfiguredBackground(), 'fixture');
 
         $event = $this->createEvent($venue, ['creator_role_id' => $venue->id]);
         $event->roles()->attach($talent->id, ['is_accepted' => true]);

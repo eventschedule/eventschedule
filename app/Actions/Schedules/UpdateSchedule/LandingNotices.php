@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Services\NotificationEmailService;
 use App\Services\VenueMap;
 use App\Utils\GalleryUtils;
+use App\View\Schedules\ScheduleLook;
 
 /**
  * A step of UpdateSchedule: what the page the save lands on is told, in the order the redirect was
@@ -52,8 +53,8 @@ final class LandingNotices
 
         // A new event animation is the moment the page looks its best, so the schedule tab opens
         // with an invitation to share it. Only for a schedule with a public page to share.
-        if ($role->listAnimation() !== 'none' && $role->listAnimation() !== $oldListAnimation && $role->getGuestUrl()) {
-            $with['list_animation_saved'] = $role->listAnimation();
+        if ((new ScheduleLook($role))->listAnimation() !== 'none' && (new ScheduleLook($role))->listAnimation() !== $oldListAnimation && $role->getGuestUrl()) {
+            $with['list_animation_saved'] = (new ScheduleLook($role))->listAnimation();
         }
 
         return $with;

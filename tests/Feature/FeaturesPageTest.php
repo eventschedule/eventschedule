@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\Webhook;
+use App\Utils\PlatformPricing;
+use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -310,8 +311,8 @@ class FeaturesPageTest extends TestCase
     public function test_the_prices_on_the_board_are_the_installation_s_own(): void
     {
         $html = $this->html();
-        $pro = plan_price(\App\Utils\PlatformPricing::proMonthly());
-        $enterprise = plan_price(\App\Utils\PlatformPricing::enterpriseMonthly());
+        $pro = plan_price(PlatformPricing::proMonthly());
+        $enterprise = plan_price(PlatformPricing::enterpriseMonthly());
 
         $this->assertStringContainsString('data-price-pro="'.e($pro).' a month"', $html);
         $this->assertStringContainsString('data-price-ent="'.e($enterprise).' a month"', $html);
@@ -327,7 +328,7 @@ class FeaturesPageTest extends TestCase
     public function test_the_stage_speaks_in_the_product_s_own_words(): void
     {
         $xpath = $this->xpath();
-        $labels = Role::getCustomizableLabels();
+        $labels = ScheduleLook::getCustomizableLabels();
 
         // What "Custom labels" renames on the stage must be something an owner can rename.
         foreach ($xpath->query('//*[@data-fb-unless="labels"]') as $label) {

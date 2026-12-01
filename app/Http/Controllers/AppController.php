@@ -11,6 +11,7 @@ use App\Services\MetaAdsService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\ReleaseHistory;
 use App\Utils\UrlUtils;
+use App\View\Schedules\ScheduleLook;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -998,7 +999,7 @@ class AppController extends Controller
 
         $name = $role->translatedName() ?: $subdomain;
 
-        $themeColor = $role->manifestThemeColor();
+        $themeColor = (new ScheduleLook($role))->manifestThemeColor();
 
         $manifest = [
             'name' => $name,

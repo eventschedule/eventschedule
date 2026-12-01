@@ -5,7 +5,7 @@
     $previewUrl = preg_replace('/^https?:/', request()->getScheme() . ':', $embedUrl);
     // The Layout picker appends &layout= to both of the above. Blank means "leave it off",
     // which keeps the schedule's own Default Layout in charge - the pre-existing behaviour.
-    $embedLayoutDefaultLabel = __('messages.embed_layout_default', ['layout' => __('messages.' . $role->eventLayout())]);
+    $embedLayoutDefaultLabel = __('messages.embed_layout_default', ['layout' => __('messages.' . (new \App\View\Schedules\ScheduleLook($role))->eventLayout())]);
     // Built here and handed to the script below so the server-rendered snippet and the one
     // the Layout picker rebuilds cannot drift apart.
     $embedBrandingLine = (new \App\Services\Schedules\SchedulePlan($role))->showBranding()
