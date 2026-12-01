@@ -102,14 +102,19 @@ final class StoredFiles
     }
 
     /**
-     * The public URL of a stored value: a demo seed image from the app, the CDN on the hosted
-     * install, /storage on a local disk, and the value itself on any other disk (where it is
-     * already an absolute URL from some other source).
+     * The public URL of a stored value: an outside address as it is, a demo seed image from the
+     * app, the CDN on the hosted install, /storage on a local disk, and the value itself on any
+     * other disk.
      */
     public static function url(?string $stored): string
     {
         if (! $stored) {
             return '';
+        }
+
+        // An outside address (kept by a backup restore, or left by an older install) is its own.
+        if (self::isOutsideUrl($stored)) {
+            return $stored;
         }
 
         // Demo seed images ship in the repo rather than in storage.
