@@ -150,7 +150,11 @@ final class DeleteAccount
     /** Each owned schedule's Google channel, Outlook subscription and three pictures. */
     private function tearDownOwnedSchedules(User $user): void
     {
-        $roles = $user->owner()->get();
+        // Keyed on roles.user_id, as the subscriptions are: that is the column the cascade
+        // follows. Through $user->owner() (User::roles() leaves marked-deleted schedules out) a
+        // schedule the operator had marked deleted went with the account and left its pictures
+        // readable at their public addresses, and its calendar hooks open.
+        $roles = Role::where('user_id', $user->id)->get();
 
         foreach ($roles as $role) {
             // Clean up Google Calendar webhook before deleting role

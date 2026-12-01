@@ -292,6 +292,32 @@ class AccountDeleteCharacterizationTest extends TestCase
         Storage::assertExists($this->stored('victim.png'));
     }
 
+    /**
+     * The schedules that go with the account are the ones the roles.user_id cascade takes, a
+     * schedule the operator marked deleted among them: until 2026-12 their pictures, Google channel
+     * and Outlook subscription were looked up through User::owner(), which leaves marked-deleted
+     * schedules out, so their pictures stayed readable at their public addresses after the
+     * account and the rows were gone.
+     */
+    public function test_a_marked_deleted_schedules_pictures_go_with_the_account(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $user = $this->createOwner();
+        $role = $this->createRole($user, 'talent', [
+            'profile_image_url' => 'profile_gone.png',
+            'header_image_url' => 'header_gone.png',
+        ]);
+        DB::table('roles')->where('id', $role->id)->update(['is_deleted' => true]);
+        Storage::put($this->stored('profile_gone.png'), 'x');
+        Storage::put($this->stored('header_gone.png'), 'x');
+
+        $this->deleteAccount($user)->assertRedirect('/');
+
+        $this->assertNull(Role::find($role->id), 'the cascade took the row');
+        Storage::assertMissing($this->stored('profile_gone.png'));
+        Storage::assertMissing($this->stored('header_gone.png'));
+    }
+
     public function test_the_farewell_mail_goes_to_the_accounts_address(): void
     {
         $user = $this->createOwner();
