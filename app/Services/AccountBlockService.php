@@ -80,7 +80,7 @@ class AccountBlockService
         [$block, $entries] = DB::transaction(function () use ($user, $actor, $note, $withAddress, $withDomain, $withCountry, $countryUntil) {
             $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-            // Not through save(): User::boot() lowercases and re-verifies on a save, and nothing
+            // Not through save(): UserObserver lowercases and re-verifies on a save, and nothing
             // about the account itself is changing.
             if (! $locked->blocked_at) {
                 DB::table('users')->where('id', $locked->id)->update(['blocked_at' => now()]);

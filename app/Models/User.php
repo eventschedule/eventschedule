@@ -6,6 +6,7 @@ use App\Casts\EncryptedString;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
+use App\Observers\UserObserver;
 use App\Services\AppointmentHostService;
 use App\Services\AuditService;
 use App\Services\DemoService;
@@ -14,6 +15,7 @@ use App\Utils\PhoneUtils;
 use Google\Service\Calendar;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -23,6 +25,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+#[ObservedBy([UserObserver::class])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
@@ -160,40 +163,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'two_factor_secret',
         'two_factor_recovery_codes',
     ];
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::saving(function ($model) {
-            $model->email = strtolower($model->email);
-            if ($model->phone) {
-                $model->phone = PhoneUtils::normalize($model->phone);
-            }
-            if (! config('app.hosted') && $model->isDirty('phone')) {
-                $model->phone_verified_at = $model->phone ? now() : null;
-            }
-        });
-
-        static::updating(function ($user) {
-            if ($user->isDirty('email') && (config('app.hosted'))) {
-                $user->email_verified_at = null;
-                $user->sendEmailVerificationNotification();
-            }
-
-            if ($user->isDirty('phone') && config('app.hosted')) {
-                $user->phone_verified_at = null;
-            }
-        });
-
-        // A cancellation comment is free text someone wrote about leaving. It outlives the
-        // account otherwise (subscription_cancellations.user_id has no foreign key, so the row
-        // stays for the churn count), so the words go with the person. The row and its reason
-        // are kept: they are counts, not personal data.
-        static::deleted(function ($user) {
-            SubscriptionCancellation::where('user_id', $user->id)->update(['comment' => null]);
-        });
-    }
 
     public function sendEmailVerificationNotification()
     {

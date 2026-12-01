@@ -754,7 +754,7 @@ class DashboardNextStepsTest extends TestCase
         $role = $this->createRole($user);
         $this->createEvent($role, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s')]);
 
-        // saveQuietly, because User::boot()'s updating hook nulls email_verified_at on an email
+        // saveQuietly, because UserObserver's updating hook nulls email_verified_at on an email
         // change while hosted. An unverified user is bounced by the verified middleware and the
         // test would pass without ever reaching the demo guard.
         $user->email = DemoService::DEMO_EMAIL;

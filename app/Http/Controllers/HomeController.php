@@ -898,7 +898,7 @@ class HomeController extends Controller
      *
      * No saveQuietly() question here, unlike the federation prompt above: this writes a row in
      * its own table rather than mutating users, so nothing touches users.updated_at or the
-     * updating hook in User::boot().
+     * updating hook in UserObserver.
      */
     public function dismissNextStep(Request $request): JsonResponse|RedirectResponse
     {
