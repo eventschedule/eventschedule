@@ -136,4 +136,14 @@ class ApiEventFaqTest extends TestCase
 
         $this->assertSame(0, EventFaq::where('event_id', $event->id)->count());
     }
+
+    public function test_a_stored_question_blanked_without_its_answer_is_refused(): void
+    {
+        [$event, $key, $faq] = $this->eventWithFaq();
+
+        $this->update($event, $key, ['faqs' => [['id' => UrlUtils::encodeId($faq->id), 'question' => '']]])
+            ->assertStatus(422)->assertJsonValidationErrors(['faqs.0.question'], 'errors');
+
+        $this->assertSame('Lot A', $faq->fresh()->answer);
+    }
 }

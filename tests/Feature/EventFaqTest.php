@@ -405,4 +405,40 @@ class EventFaqTest extends TestCase
         $this->assertSame(255, mb_strlen($restored[4]->question));
         $this->assertSame(4, (int) DB::table('events')->where('id', $copy->id)->value('faq_anchor_seq'), 'a later q<n> never takes q4');
     }
+
+    public function test_a_copy_of_a_question_placed_above_it_does_not_take_its_address(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        $this->save($owner, $role, $event, [['question' => 'Parking?', 'answer' => 'Lot A']]);
+        $original = EventFaq::where('event_id', $event->id)->firstOrFail();
+
+        $this->save($owner, $role, $event, [['question' => 'Parking?', 'answer' => 'Copied'], ['id' => $original->id, 'question' => 'Parking?', 'answer' => 'Lot A']]);
+
+        $this->assertSame(['parking', 'Lot A'], [$original->fresh()->anchor, $original->fresh()->answer]);
+        $this->assertSame('parking-2', EventFaq::where('event_id', $event->id)->where('id', '!=', $original->id)->value('anchor'));
+    }
+
+    public function test_a_long_answer_of_bare_addresses_still_saves(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+
+        $this->save($owner, $role, $event, [['question' => 'Links?', 'answer' => trim(str_repeat('www.a ', 830))]])->assertSessionHasNoErrors();
+
+        $this->assertGreaterThan(65535, strlen((string) EventFaq::where('event_id', $event->id)->value('answer_html')));
+    }
+
+    public function test_a_refused_list_of_the_wrong_shape_still_opens_the_form(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+
+        $this->save($owner, $role, $event, [['question' => ['x'], 'answer' => ['y']]])->assertSessionHasErrors();
+
+        $this->editPage($owner, $role, $event);
+    }
+
+    public function test_an_archived_anchor_past_the_counter_gets_a_new_one(): void
+    {
+        $this->assertFalse(FaqAnchors::isValid('q99999'));
+        $this->assertTrue(FaqAnchors::isValid('q42'));
+    }
 }

@@ -136,4 +136,20 @@ class EventFaqPropagationTest extends TestCase
         $this->assertSame(['Spring Gala', 'May Meetup'], $shared[$faq->id]->pluck('name')->all());
         $this->assertArrayNotHasKey($unanswered->id, $shared);
     }
+
+    public function test_a_reworded_question_still_finds_the_events_holding_the_old_one(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $event = $this->event($role);
+        $faq = $this->faq($event, 'Refunds?', 'No refunds.');
+        $same = $this->faq($this->event($role, 14), 'Refunds?', 'No refunds.');
+
+        $this->putUpdateEvent($owner, $role, $event, [
+            'name' => $event->name, 'starts_at' => $event->starts_at, 'faqs_submitted' => '1',
+            'faqs' => [['id' => $faq->id, 'question' => 'Can I get a refund?', 'answer' => 'Up to a week before.', 'also' => '1']],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Up to a week before.', $same->fresh()->answer);
+    }
 }

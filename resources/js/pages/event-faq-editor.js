@@ -75,7 +75,7 @@ export const faqEditorMixin = {
       }
       const missing = asked.find((it) => ! it.a.trim());
       if (missing) {
-        return { text: (L.no_answer_named || '').replace(':question', missing.q.trim()), empty: false, warn: true };
+        return { text: (L.no_answer_named || '').replace(':question', () => missing.q.trim()), empty: false, warn: true };
       }
       return { text: asked.map((it) => it.q.trim()).join(' · '), empty: false, warn: false };
     },
@@ -99,8 +99,8 @@ export const faqEditorMixin = {
         return '';
       }
       return this.faq.items
-        .filter((it) => it.also && it.id && this.faq.alsoOn[it.id])
-        .map((it) => this.faq.labels.also_saving.replace(':names', this.faq.alsoOn[it.id]))
+        .filter((it) => it.also && it.id && this.faq.alsoOn[it.id] && it.q === it.savedQ)
+        .map((it) => this.faq.labels.also_saving.replace(':names', () => this.faq.alsoOn[it.id]))
         .join(' ');
     },
     // Up to three starters in the schedule's language, fitted to what the form says now (parking
@@ -123,7 +123,7 @@ export const faqEditorMixin = {
       const L = this.faq.labels;
       const src = this.faq.source;
       return src && src.recent && ! this.faq.items.length
-        ? L.copy_from.replace(':name', src.name)
+        ? L.copy_from.replace(':name', () => src.name)
         : L.copy_from_another;
     },
     faqSourcesShown() {
@@ -146,7 +146,7 @@ export const faqEditorMixin = {
     faqPickLabel() {
       const L = this.faq.labels;
       const n = this.faqPickCount;
-      return n === 1 ? L.add_one : (n === 0 ? L.add_none : L.add_many.replace(':count', n));
+      return (L.add_counts || [])[n] || String(n);
     },
   },
   mounted() {
@@ -273,10 +273,11 @@ export const faqEditorMixin = {
       }
     },
     faqAlsoShown(it) {
-      return !! (it.id && this.faq.alsoOn[it.id] && (it.alsoShown || it.also) && it.a.trim() && it.a !== it.savedA);
+      // Only while the question reads as it does on the other events: they are found by it.
+      return !! (it.id && this.faq.alsoOn[it.id] && (it.alsoShown || it.also) && it.a.trim() && it.a !== it.savedA && it.q === it.savedQ);
     },
     faqAlsoLabel(it) {
-      return this.faq.labels.also.replace(':names', this.faq.alsoOn[it.id] || '');
+      return this.faq.labels.also.replace(':names', () => this.faq.alsoOn[it.id] || '');
     },
     faqAlsoToggle(it) {
       it.also = ! it.also;

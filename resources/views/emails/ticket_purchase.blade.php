@@ -139,7 +139,7 @@
 @endif
 
 @if (! empty($faq))
-<x-email.text variant="small">{{ __('messages.faq_mail_lead') }} <x-email.link :href="$faq['url']">{{ __('messages.faq_read') }}</x-email.link></x-email.text>
+<x-email.text variant="small">{{ __('messages.faq_mail_lead') }} <x-email.link :href="$faq['url']"><strong>{{ __('messages.faq_read') }}</strong></x-email.link></x-email.text>
 @endif
 
 @if ($event->user?->email)

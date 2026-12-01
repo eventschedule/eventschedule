@@ -44,7 +44,7 @@
 {{-- The first questions of the event's FAQ, each linked to its answer (FaqMailLinks). --}}
 <x-email.section :label="__('messages.faq_mail_label')" />
 <x-email.list :items="array_map(fn ($item) => ['text' => $item['question'], 'href' => $item['url']], $faq['items'])" />
-<x-email.text variant="small"><x-email.link :href="$faq['url']">{{ __('messages.faq_read') }}</x-email.link></x-email.text>
+<x-email.text variant="small"><x-email.link :href="$faq['url']"><strong>{{ __('messages.faq_read') }}</strong></x-email.link></x-email.text>
 @endif
 
 @if ($canCancel)

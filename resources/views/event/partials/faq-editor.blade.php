@@ -33,7 +33,7 @@
             <div class="faq-item" :class="{ 'is-open': it.open, 'is-added': it.added, 'has-error': it.err }"
                 :data-faq-index="i" @dragover="faqDragOver($event)" @drop="faqDrop($event, i)">
                 <input type="hidden" :name="'faqs[' + i + '][id]'" :value="it.id || ''">
-                <input v-if="it.also" type="hidden" :name="'faqs[' + i + '][also]'" value="1">
+                <input v-if="it.also && faqAlsoShown(it)" type="hidden" :name="'faqs[' + i + '][also]'" value="1">
                 <div class="faq-head" :class="{ 'is-open': it.open }">
                     <span class="event-drag faq-drag" draggable="true" :title="faq.labels.drag" aria-hidden="true"
                         @dragstart="faqDragStart($event, i)" @dragend="faqDragFrom = null">
@@ -168,20 +168,24 @@
     </div>
 
     <div class="faq-actions">
-        <button type="button" class="event-link faq-add" :disabled="faq.items.length >= faq.max || !! faq.pick" @click="faqAdd" v-text="faq.labels.add"></button>
+        <button type="button" class="event-link faq-add" :disabled="faq.items.length >= faq.max" @click="faqAdd" v-text="faq.labels.add"></button>
         <button type="button" class="event-link faq-copy-open" v-if="faq.source"
             :aria-expanded="faq.pick && faq.pick.kind === 'copy' ? 'true' : 'false'" :disabled="!! faq.pick && faq.pick.kind !== 'copy'"
             @click="faqOpenPick('copy')" v-text="faqCopyWord"></button>
-        <button type="button" class="event-link faq-suggest" v-if="faq.suggest === 'on'"
+        {{-- Printed only where it applies: a first event below Enterprise is never shown the lock. --}}
+        @if (($faqEditor['suggest'] ?? 'hidden') === 'on')
+        <button type="button" class="event-link faq-suggest"
             :aria-expanded="faq.pick && faq.pick.kind === 'ai' ? 'true' : 'false'" :disabled="!! faq.pick && faq.pick.kind !== 'ai'"
             @click="faqOpenPick('ai')">
             <svg class="faq-spark" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456z"/></svg>
             <span v-text="faq.labels.suggest"></span>
         </button>
-        <button type="button" class="event-link faq-suggest is-locked" v-else-if="faq.suggest === 'locked'" @click.prevent="openUpgrade('upgrade-ai-details')">
+        @elseif (($faqEditor['suggest'] ?? 'hidden') === 'locked')
+        <button type="button" class="event-link faq-suggest is-locked" @click.prevent="openUpgrade('upgrade-ai-details')">
             <svg class="faq-spark" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.455 2.456L21.75 6l-1.036.259a3.375 3.375 0 00-2.455 2.456z"/></svg>
             <span v-text="faq.labels.suggest"></span> <x-lock-badge tier="enterprise" />
         </button>
+        @endif
     </div>
     <div role="alert" v-if="faq.failed" class="faq-fail mt-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400" v-text="faq.labels.failed"></div>
     <p class="faq-mdhint" v-if="faq.items.length >= faq.max" v-text="faq.labels.limit"></p>

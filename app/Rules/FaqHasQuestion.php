@@ -27,7 +27,20 @@ class FaqHasQuestion implements DataAwareRule, ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $row = data_get($this->data, substr($attribute, 0, -strlen('.question')));
-        if (! is_array($row) || ! is_scalar($row['answer'] ?? null) || trim((string) $row['answer']) === '') {
+        if (! is_array($row)) {
+            return;
+        }
+
+        // A stored question sent back with its words emptied and its answer left out: the answer
+        // it keeps would be left with no question. (Removing a question is leaving it out.)
+        if (! empty($row['id']) && ! array_key_exists('answer', $row) && array_key_exists('question', $row)
+            && trim((string) (is_scalar($value) ? $value : '')) === '') {
+            $fail(__('messages.faq_question_needed'));
+
+            return;
+        }
+
+        if (! is_scalar($row['answer'] ?? null) || trim((string) $row['answer']) === '') {
             return;
         }
 

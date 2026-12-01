@@ -24,17 +24,42 @@ final class SyncFaqs
 
     public function handle(FaqRows $sent, Event $event, ?User $actor): void
     {
+        // One save of an event's FAQ at a time: two at once (a retry, two API calls) would both
+        // hand out the same new anchor, and the unique index would refuse the second.
+        DB::transaction(function () use ($sent, $event, $actor) {
+            DB::table('events')->where('id', $event->id)->lockForUpdate()->value('id');
+            $this->write($sent, $event, $actor);
+        });
+    }
+
+    private function write(FaqRows $sent, Event $event, ?User $actor): void
+    {
         $stored = $event->faqs()->get()->keyBy('id');
         $matched = [];
-        $plan = [];
 
-        foreach ($sent->rows as $row) {
-            $faq = ($row['id'] && $stored->has($row['id']) && ! isset($matched[$row['id']])) ? $stored->get($row['id']) : null;
-
-            if (! $faq && array_key_exists('question', $row) && $row['question'] !== null) {
-                $faq = $stored->first(fn (EventFaq $f) => ! isset($matched[$f->id]) && $f->question === $row['question']);
+        // Ids first, then words for the rows still unmatched: an id-less copy of a question placed
+        // above the original must not take the original's row, and with it its address.
+        $found = [];
+        foreach ($sent->rows as $i => $row) {
+            if ($row['id'] && $stored->has($row['id']) && ! isset($matched[$row['id']])) {
+                $found[$i] = $stored->get($row['id']);
+                $matched[$row['id']] = true;
             }
+        }
+        foreach ($sent->rows as $i => $row) {
+            if (! isset($found[$i]) && ($row['question'] ?? null) !== null) {
+                $faq = $stored->first(fn (EventFaq $f) => ! isset($matched[$f->id]) && $f->question === $row['question']);
+                if ($faq) {
+                    $found[$i] = $faq;
+                    $matched[$faq->id] = true;
+                }
+            }
+        }
 
+        $plan = [];
+        $matched = [];
+        foreach ($sent->rows as $i => $row) {
+            $faq = $found[$i] ?? null;
             $question = array_key_exists('question', $row) ? $row['question'] : $faq?->question;
             $answer = array_key_exists('answer', $row) ? $row['answer'] : $faq?->answer;
 
@@ -61,7 +86,7 @@ final class SyncFaqs
 
         foreach ($plan as $order => [$faq, $question, $answer, $also]) {
             if ($faq) {
-                $oldAnswer = $faq->answer;
+                [$oldQuestion, $oldAnswer] = [$faq->question, $faq->answer];
                 $faq->fill(['question' => $question, 'answer' => $answer, 'sort_order' => $order]);
 
                 if ($faq->isDirty()) {
@@ -69,8 +94,9 @@ final class SyncFaqs
                     $changed = true;
                 }
 
+                // The other events hold the question as it stood, so that is what is looked for.
                 if ($also && $oldAnswer !== null && $oldAnswer !== $answer && $answer !== null) {
-                    $this->propagation->apply($event, $actor, $question, $oldAnswer, $answer);
+                    $this->propagation->apply($event, $actor, $oldQuestion, $oldAnswer, $answer);
                 }
 
                 continue;
@@ -88,10 +114,10 @@ final class SyncFaqs
             $changed = true;
         }
 
-        if ($anchors && $anchors->seq() !== (int) $event->faq_anchor_seq) {
+        if ($anchors && min(65535, $anchors->seq()) !== (int) $event->faq_anchor_seq) {
             // Not through save(): the counter is the FAQ's bookkeeping, not an edit of the event.
-            DB::table('events')->where('id', $event->id)->update(['faq_anchor_seq' => $anchors->seq()]);
-            $event->faq_anchor_seq = $anchors->seq();
+            DB::table('events')->where('id', $event->id)->update(['faq_anchor_seq' => min(65535, $anchors->seq())]);
+            $event->faq_anchor_seq = min(65535, $anchors->seq());
             $event->syncOriginalAttribute('faq_anchor_seq');
         }
 

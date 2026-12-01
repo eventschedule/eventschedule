@@ -18,6 +18,9 @@ final class FaqAnchors
 {
     public const MAX_SLUG = 48;
 
+    /** The highest q<n> an archive may bring back (events.faq_anchor_seq is a small integer). */
+    public const MAX_SEQ = 10000;
+
     /** @var array<string, true> */
     private array $taken = [];
 
@@ -73,6 +76,11 @@ final class FaqAnchors
     /** Whether a stored or imported anchor is one this page can use. */
     public static function isValid(string $anchor): bool
     {
+        // A q<n> past what the event's counter can hold would push the counter past its column.
+        if (preg_match('/^q(\d+)$/', $anchor, $m) && (int) $m[1] > self::MAX_SEQ) {
+            return false;
+        }
+
         return (bool) preg_match('/^[a-z0-9-]{1,64}$/', $anchor);
     }
 }

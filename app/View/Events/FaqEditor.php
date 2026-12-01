@@ -48,8 +48,8 @@ final class FaqEditor
         if (old('faqs_submitted')) {
             $items = collect((array) old('faqs', []))->filter(fn ($row) => is_array($row))->values()->map(fn ($row, $i) => $this->item(
                 $byId->get((int) ($row['id'] ?? 0)),
-                (string) ($row['question'] ?? ''),
-                (string) ($row['answer'] ?? ''),
+                is_scalar($row['question'] ?? null) ? (string) $row['question'] : '',
+                is_scalar($row['answer'] ?? null) ? (string) $row['answer'] : '',
                 (bool) ($row['also'] ?? false),
                 $errors?->first("faqs.{$i}.question") ?: $errors?->first("faqs.{$i}.answer") ?: '',
             ));
@@ -187,9 +187,9 @@ final class FaqEditor
             'suggested_note' => __('messages.faq_suggested_note'),
             'already_here' => __('messages.faq_already_here'),
             'no_answer' => __('messages.faq_no_answer'),
-            'add_one' => trans_choice('messages.faq_add_count', 1, ['count' => 1]),
-            'add_many' => trans_choice('messages.faq_add_count', 2, ['count' => ':count']),
-            'add_none' => trans_choice('messages.faq_add_count', 0, ['count' => 0]),
+            // "Add 3 questions" for every count the tick list can show, so a language with more
+            // than two plural forms says each one right.
+            'add_counts' => array_map(fn ($n) => trans_choice('messages.faq_add_count', $n, ['count' => $n]), range(0, EventFaq::MAX_PER_EVENT)),
             'over' => __('messages.faq_over_limit', ['count' => EventFaq::MAX_PER_EVENT]),
             'writing' => __('messages.faq_writing'),
             'ready' => __('messages.faq_ready'),
