@@ -437,7 +437,8 @@ class HtmlSnapshotTest extends TestCase
     /**
      * Mask only what differs between two requests for the same page: the session's CSRF token,
      * replaced wherever the page wrote it (a meta tag, hidden inputs, request headers in a
-     * script), CSP nonces, the realtime beacon's signed timestamp, and the forms' draft token.
+     * script), CSP nonces, the realtime beacon's signed timestamp, and the forms' draft token (inline, and in the event
+     * form's data island since F1 moved its script into resources/js/pages/event-edit.js).
      */
     public static function normalize(string $html, ?string $token = null): string
     {
@@ -451,11 +452,13 @@ class HtmlSnapshotTest extends TestCase
             '/(nonce=")[^"]*/',
             '/("t":)\d+(,"sig":")[^"]*/',
             '/(draftToken: ")[0-9a-f]{32}/',
+            '/(galleryDraftToken\(\) \{ return ")[0-9a-f]{32}/',
         ], [
             '$1__CSRF__',
             '$1__CSRF__',
             '$1__NONCE__',
             '${1}0${2}__SIG__',
+            '$1__DRAFT__',
             '$1__DRAFT__',
         ], $html);
     }
