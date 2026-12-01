@@ -573,12 +573,6 @@ class Event extends Model
         return $venues->first(fn ($role) => (int) $role->id !== (int) $this->creator_role_id) ?? $venues->first();
     }
 
-    /** See App\Services\Events\ScheduleForEvent::getRoleWithEmailSettings(). */
-    public function getRoleWithEmailSettings(): ?Role
-    {
-        return (new ScheduleForEvent($this))->getRoleWithEmailSettings();
-    }
-
     public function getGroupIdForSubdomain($subdomain)
     {
         if (! $this->relationLoaded('roles')) {
@@ -675,12 +669,6 @@ class Event extends Model
         return $this->belongsToMany(Role::class)
             ->withPivot('id', 'name_translated', 'short_description_translated', 'description_translated', 'description_html_translated', 'is_accepted', 'is_auto_sourced', 'group_id', 'google_event_id', 'caldav_event_uid', 'caldav_event_etag')
             ->using(EventRole::class);
-    }
-
-    /** See App\Queries\Events\EventConstraints::constrainNotOnHiddenSchedule(). */
-    public static function constrainNotOnHiddenSchedule($query, string $table = 'events')
-    {
-        return EventConstraints::constrainNotOnHiddenSchedule($query, $table);
     }
 
     /**
@@ -898,12 +886,6 @@ class Event extends Model
         return EventConstraints::constrainNotPasswordProtected($query);
     }
 
-    /** See App\Queries\Events\EventConstraints::constrainNotPasswordProtected(). */
-    public static function constrainNotPasswordProtected($query, string $table = 'events')
-    {
-        return EventConstraints::constrainNotPasswordProtected($query, $table);
-    }
-
     /**
      * Every attached schedule, not just curators, and with no is_accepted filter - callers that
      * care about visibility have to read the pivot. It is loaded here so they can: the event
@@ -918,12 +900,6 @@ class Event extends Model
     public function hashedId()
     {
         return UrlUtils::encodeId($this->id);
-    }
-
-    /** See App\Services\Events\Occurrences::localStartsAt(). */
-    public function localStartsAt($pretty = false, $date = null, $endTime = false, ?string $timezone = null, ?string $locale = null, ?bool $use24 = null)
-    {
-        return (new Occurrences($this))->localStartsAt($pretty, $date, $endTime, $timezone, $locale, $use24);
     }
 
     public function scopeManagedBy(Builder $query, User $user): Builder
@@ -1157,36 +1133,6 @@ class Event extends Model
         return ($now ? $now->copy() : now())->setTimezone($this->scheduleTimezone())->format('Y-m-d');
     }
 
-    /** See App\Services\Events\Occurrences::isOccurrenceDate(). */
-    public static function isOccurrenceDate($date): bool
-    {
-        return Occurrences::isOccurrenceDate($date);
-    }
-
-    /** See App\Services\Events\Occurrences::occurrenceStartUtc(). */
-    public function occurrenceStartUtc(string $date, ?string $timezone = null): Carbon
-    {
-        return (new Occurrences($this))->occurrenceStartUtc($date, $timezone);
-    }
-
-    /** See App\Services\Events\Occurrences::matchesDate(). */
-    public function matchesDate($date, ?string $timezone = null)
-    {
-        return (new Occurrences($this))->matchesDate($date, $timezone);
-    }
-
-    /** See App\Services\Events\Occurrences::nextOccurrenceFrom(). */
-    public function nextOccurrenceFrom($from = null, int $withinDays = 366): ?string
-    {
-        return (new Occurrences($this))->nextOccurrenceFrom($from, $withinDays);
-    }
-
-    /** See App\Services\Ticketing\EventSelling::canSellTickets(). */
-    public function canSellTickets($date = null)
-    {
-        return (new EventSelling($this))->canSellTickets($date);
-    }
-
     /**
      * The gateways a donation may be paid through: the ones that charge the order's total online.
      * Cash and a payment link would turn a free ticket with a donation into an unpaid order that
@@ -1194,12 +1140,6 @@ class Event extends Model
      * from its products, which would drop the donation.
      */
     public const DONATION_GATEWAYS = ['stripe', 'paypal', 'payfast', 'razorpay'];
-
-    /** See App\Services\Ticketing\EventSelling::canSellPaidTickets(). */
-    public function canSellPaidTickets(): bool
-    {
-        return (new EventSelling($this))->canSellPaidTickets();
-    }
 
     /** false = not resolved yet (null is a legitimate resolved value). */
     public $ticketingRoleCache = false;
@@ -1213,12 +1153,6 @@ class Event extends Model
             $event->rsvp_sold = json_encode($sold);
             $event->save();
         });
-    }
-
-    /** See App\View\Events\EventImages::getImageUrl(). */
-    public function getImageUrl(?int $width = null, bool $pageWidth = false)
-    {
-        return (new EventImages($this))->getImageUrl($width, $pageWidth);
     }
 
     public function imageVariantSourceColumn(): string
@@ -1239,12 +1173,6 @@ class Event extends Model
     public ?string $languageCodeCache = null;
 
     public ?string $translationLanguageCodeCache = null;
-
-    /** See App\Services\Events\EventTranslations::getLanguageCode(). */
-    public function getLanguageCode()
-    {
-        return (new EventTranslations($this))->getLanguageCode();
-    }
 
     /**
      * The schedule that wrote the event, as the last word on its languages: an online event, or
@@ -1269,12 +1197,6 @@ class Event extends Model
         }
 
         return $creator;
-    }
-
-    /** See App\Services\Events\EventTranslations::getTranslationLanguageCode(). */
-    public function getTranslationLanguageCode()
-    {
-        return (new EventTranslations($this))->getTranslationLanguageCode();
     }
 
     /**
@@ -1398,24 +1320,6 @@ class Event extends Model
         return UrlUtils::safeHref($this->event_url);
     }
 
-    /** See App\Services\Events\EventUrls::getGuestUrl(). */
-    public function getGuestUrl($subdomain = false, $date = null, $useCustomDomain = false, $includeId = true)
-    {
-        return (new EventUrls($this))->getGuestUrl($subdomain, $date, $useCustomDomain, $includeId);
-    }
-
-    /** See App\Services\Events\EventUrls::getCanonicalUrl(). */
-    public function getCanonicalUrl()
-    {
-        return (new EventUrls($this))->getCanonicalUrl();
-    }
-
-    /** See App\Services\Events\Occurrences::getStartDateTime(). */
-    public function getStartDateTime($date = null, $locale = false, $timezoneOverride = null)
-    {
-        return (new Occurrences($this))->getStartDateTime($date, $locale, $timezoneOverride);
-    }
-
     public function isMultiDay()
     {
         return ! $this->getStartDateTime(null, true)->isSameDay($this->getStartDateTime(null, true)->addMinutes($this->durationInMinutes()));
@@ -1424,24 +1328,6 @@ class Event extends Model
     public function getIsMultiDayAttribute(): bool
     {
         return $this->duration >= 24;
-    }
-
-    /** See App\View\Events\EventPrices::getFormattedCouponDiscountAttribute(). */
-    public function getFormattedCouponDiscountAttribute(): string
-    {
-        return (new EventPrices($this))->getFormattedCouponDiscountAttribute();
-    }
-
-    /** See App\View\Events\EventPrices::getDiscountedPriceAttribute(). */
-    public function getDiscountedPriceAttribute(): string
-    {
-        return (new EventPrices($this))->getDiscountedPriceAttribute();
-    }
-
-    /** See App\View\Events\EventPrices::getOriginalPriceAttribute(). */
-    public function getOriginalPriceAttribute(): string
-    {
-        return (new EventPrices($this))->getOriginalPriceAttribute();
     }
 
     /**
@@ -1458,24 +1344,6 @@ class Event extends Model
     public function durationInMinutes(): int
     {
         return static::durationHoursToMinutes($this->duration);
-    }
-
-    /** See App\Services\Events\Occurrences::getStartEndTime(). */
-    public function getStartEndTime($date = null, $use24 = false)
-    {
-        return (new Occurrences($this))->getStartEndTime($date, $use24);
-    }
-
-    /** See App\Services\Events\Occurrences::getDateRangeDisplay(). */
-    public function getDateRangeDisplay($date = null)
-    {
-        return (new Occurrences($this))->getDateRangeDisplay($date);
-    }
-
-    /** See App\Services\Events\Occurrences::getShortDateRangeDisplay(). */
-    public function getShortDateRangeDisplay($fallbackFormat = 'M j, Y', ?string $date = null)
-    {
-        return (new Occurrences($this))->getShortDateRangeDisplay($fallbackFormat, $date);
     }
 
     public function getFlyerImageUrlAttribute($value)
@@ -1656,36 +1524,6 @@ class Event extends Model
         return $this->short_description_en ?: $this->short_description;
     }
 
-    /** See App\Services\Events\Api\EventApiData::toApiData(). */
-    public function toApiData()
-    {
-        return (new EventApiData($this))->toApiData();
-    }
-
-    /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForRole(). */
-    public function isSyncedToGoogleCalendarForRole($roleId)
-    {
-        return (new EventCalendarSync($this))->isSyncedToGoogleCalendarForRole($roleId);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::getGoogleCalendarSyncStatus(). */
-    public function getGoogleCalendarSyncStatus(User $user, $roleId = null)
-    {
-        return (new EventCalendarSync($this))->getGoogleCalendarSyncStatus($user, $roleId);
-    }
-
-    /** See App\Services\Events\Occurrences::getEndDateTime(). */
-    public function getEndDateTime($date = null, $locale = false, $timezoneOverride = null)
-    {
-        return (new Occurrences($this))->getEndDateTime($date, $locale, $timezoneOverride);
-    }
-
-    /** See App\Services\Events\Occurrences::saleEventDateFromStartsAt(). */
-    public function saleEventDateFromStartsAt(): ?string
-    {
-        return (new Occurrences($this))->saleEventDateFromStartsAt();
-    }
-
     /** The longest description a node carries: more than any consumer reads, less than a novel. */
     public const SCHEMA_DESCRIPTION_MAX = 5000;
 
@@ -1767,5 +1605,194 @@ class Event extends Model
         $values = $this->getCustomFieldValues();
         $values[$key] = $value;
         $this->custom_field_values = $values;
+    }
+
+    // The delegates the model keeps: the everyday vocabulary that pages, mail and the doors read on an
+    // event (REFACTOR_PLAN.md P-B, lane 10). Everything else in these classes is called on the class,
+    // built with the event.
+
+    // App\Services\Events\EventUrls: where the event lives: the two addresses pages print everywhere.
+
+    /** See App\Services\Events\EventUrls::getGuestUrl(). */
+    public function getGuestUrl($subdomain = false, $date = null, $useCustomDomain = false, $includeId = true)
+    {
+        return (new EventUrls($this))->getGuestUrl($subdomain, $date, $useCustomDomain, $includeId);
+    }
+
+    /** See App\Services\Events\EventUrls::getCanonicalUrl(). */
+    public function getCanonicalUrl()
+    {
+        return (new EventUrls($this))->getCanonicalUrl();
+    }
+
+    // App\Services\Events\Occurrences: when the event happens and how its date reads, on the
+    // schedule's clock.
+
+    /** See App\Services\Events\Occurrences::localStartsAt(). */
+    public function localStartsAt($pretty = false, $date = null, $endTime = false, ?string $timezone = null, ?string $locale = null, ?bool $use24 = null)
+    {
+        return (new Occurrences($this))->localStartsAt($pretty, $date, $endTime, $timezone, $locale, $use24);
+    }
+
+    /** See App\Services\Events\Occurrences::isOccurrenceDate(). */
+    public static function isOccurrenceDate($date): bool
+    {
+        return Occurrences::isOccurrenceDate($date);
+    }
+
+    /** See App\Services\Events\Occurrences::occurrenceStartUtc(). */
+    public function occurrenceStartUtc(string $date, ?string $timezone = null): Carbon
+    {
+        return (new Occurrences($this))->occurrenceStartUtc($date, $timezone);
+    }
+
+    /** See App\Services\Events\Occurrences::matchesDate(). */
+    public function matchesDate($date, ?string $timezone = null)
+    {
+        return (new Occurrences($this))->matchesDate($date, $timezone);
+    }
+
+    /** See App\Services\Events\Occurrences::nextOccurrenceFrom(). */
+    public function nextOccurrenceFrom($from = null, int $withinDays = 366): ?string
+    {
+        return (new Occurrences($this))->nextOccurrenceFrom($from, $withinDays);
+    }
+
+    /** See App\Services\Events\Occurrences::getStartDateTime(). */
+    public function getStartDateTime($date = null, $locale = false, $timezoneOverride = null)
+    {
+        return (new Occurrences($this))->getStartDateTime($date, $locale, $timezoneOverride);
+    }
+
+    /** See App\Services\Events\Occurrences::getStartEndTime(). */
+    public function getStartEndTime($date = null, $use24 = false)
+    {
+        return (new Occurrences($this))->getStartEndTime($date, $use24);
+    }
+
+    /** See App\Services\Events\Occurrences::getDateRangeDisplay(). */
+    public function getDateRangeDisplay($date = null)
+    {
+        return (new Occurrences($this))->getDateRangeDisplay($date);
+    }
+
+    /** See App\Services\Events\Occurrences::getShortDateRangeDisplay(). */
+    public function getShortDateRangeDisplay($fallbackFormat = 'M j, Y', ?string $date = null)
+    {
+        return (new Occurrences($this))->getShortDateRangeDisplay($fallbackFormat, $date);
+    }
+
+    /** See App\Services\Events\Occurrences::getEndDateTime(). */
+    public function getEndDateTime($date = null, $locale = false, $timezoneOverride = null)
+    {
+        return (new Occurrences($this))->getEndDateTime($date, $locale, $timezoneOverride);
+    }
+
+    /** See App\Services\Events\Occurrences::saleEventDateFromStartsAt(). */
+    public function saleEventDateFromStartsAt(): ?string
+    {
+        return (new Occurrences($this))->saleEventDateFromStartsAt();
+    }
+
+    // App\Services\Ticketing\EventSelling: whether it may sell, by date and by plan.
+
+    /** See App\Services\Ticketing\EventSelling::canSellTickets(). */
+    public function canSellTickets($date = null)
+    {
+        return (new EventSelling($this))->canSellTickets($date);
+    }
+
+    /** See App\Services\Ticketing\EventSelling::canSellPaidTickets(). */
+    public function canSellPaidTickets(): bool
+    {
+        return (new EventSelling($this))->canSellPaidTickets();
+    }
+
+    // App\View\Events\EventImages: the picture a card renders.
+
+    /** See App\View\Events\EventImages::getImageUrl(). */
+    public function getImageUrl(?int $width = null, bool $pageWidth = false)
+    {
+        return (new EventImages($this))->getImageUrl($width, $pageWidth);
+    }
+
+    // App\View\Events\EventPrices: the coupon attributes the graphics and text templates read.
+
+    /** See App\View\Events\EventPrices::getFormattedCouponDiscountAttribute(). */
+    public function getFormattedCouponDiscountAttribute(): string
+    {
+        return (new EventPrices($this))->getFormattedCouponDiscountAttribute();
+    }
+
+    /** See App\View\Events\EventPrices::getDiscountedPriceAttribute(). */
+    public function getDiscountedPriceAttribute(): string
+    {
+        return (new EventPrices($this))->getDiscountedPriceAttribute();
+    }
+
+    /** See App\View\Events\EventPrices::getOriginalPriceAttribute(). */
+    public function getOriginalPriceAttribute(): string
+    {
+        return (new EventPrices($this))->getOriginalPriceAttribute();
+    }
+
+    // App\Services\Events\EventTranslations: the event's two languages.
+
+    /** See App\Services\Events\EventTranslations::getLanguageCode(). */
+    public function getLanguageCode()
+    {
+        return (new EventTranslations($this))->getLanguageCode();
+    }
+
+    /** See App\Services\Events\EventTranslations::getTranslationLanguageCode(). */
+    public function getTranslationLanguageCode()
+    {
+        return (new EventTranslations($this))->getTranslationLanguageCode();
+    }
+
+    // App\Services\Events\ScheduleForEvent: the schedule whose mail settings send its mail.
+
+    /** See App\Services\Events\ScheduleForEvent::getRoleWithEmailSettings(). */
+    public function getRoleWithEmailSettings(): ?Role
+    {
+        return (new ScheduleForEvent($this))->getRoleWithEmailSettings();
+    }
+
+    // App\Services\Events\EventCalendarSync: the two calls the selfhost Google Calendar guide shows
+    // developers.
+
+    /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForRole(). */
+    public function isSyncedToGoogleCalendarForRole($roleId)
+    {
+        return (new EventCalendarSync($this))->isSyncedToGoogleCalendarForRole($roleId);
+    }
+
+    /** See App\Services\Events\EventCalendarSync::getGoogleCalendarSyncStatus(). */
+    public function getGoogleCalendarSyncStatus(User $user, $roleId = null)
+    {
+        return (new EventCalendarSync($this))->getGoogleCalendarSyncStatus($user, $roleId);
+    }
+
+    // App\Queries\Events\EventConstraints: kept only while Role calls them.
+
+    /** See App\Queries\Events\EventConstraints::constrainNotOnHiddenSchedule(). */
+    public static function constrainNotOnHiddenSchedule($query, string $table = 'events')
+    {
+        return EventConstraints::constrainNotOnHiddenSchedule($query, $table);
+    }
+
+    /** See App\Queries\Events\EventConstraints::constrainNotPasswordProtected(). */
+    public static function constrainNotPasswordProtected($query, string $table = 'events')
+    {
+        return EventConstraints::constrainNotPasswordProtected($query, $table);
+    }
+
+    // App\Services\Events\Api\EventApiData: WebhookService's contract: it calls toApiData() on every
+    // model it sends.
+
+    /** See App\Services\Events\Api\EventApiData::toApiData(). */
+    public function toApiData()
+    {
+        return (new EventApiData($this))->toApiData();
     }
 }
