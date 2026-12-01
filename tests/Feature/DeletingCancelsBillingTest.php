@@ -3,14 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use App\Services\AdminAlertService;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Stripe\Exception\ApiConnectionException;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\StripeClient;
+use Stripe\Subscription;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -54,12 +59,12 @@ class DeletingCancelsBillingTest extends TestCase
 
                 $this->cancelled[] = $id;
 
-                return \Stripe\Subscription::constructFrom(['id' => $id, 'status' => 'canceled']);
+                return Subscription::constructFrom(['id' => $id, 'status' => 'canceled']);
             }
 
             public function retrieve($id, $params = null, $opts = null)
             {
-                return \Stripe\Subscription::constructFrom(['id' => $id, 'status' => $this->remoteStatus]);
+                return Subscription::constructFrom(['id' => $id, 'status' => $this->remoteStatus]);
             }
         };
 
@@ -148,7 +153,7 @@ class DeletingCancelsBillingTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
         $stripeId = $this->subscribe($role);
-        $this->stripeSubscriptions->failWith = new \Stripe\Exception\ApiConnectionException('Stripe is down');
+        $this->stripeSubscriptions->failWith = new ApiConnectionException('Stripe is down');
 
         $this->actingAs($owner)->delete(route('profile.destroy'), ['password' => 'password'])
             ->assertSessionHas('error', __('messages.delete_subscription_cancel_failed'));
@@ -177,7 +182,7 @@ class DeletingCancelsBillingTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
         $this->subscribe($role);
-        $this->stripeSubscriptions->failWith = new \Stripe\Exception\ApiConnectionException('Stripe is down');
+        $this->stripeSubscriptions->failWith = new ApiConnectionException('Stripe is down');
 
         $this->actingAs($owner)->delete(route('role.delete', ['subdomain' => $role->subdomain]))
             ->assertSessionHas('error', __('messages.delete_subscription_cancel_failed'));
@@ -195,7 +200,7 @@ class DeletingCancelsBillingTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
         $stripeId = $this->subscribe($role);
-        $this->stripeSubscriptions->failWith = \Stripe\Exception\InvalidRequestException::factory('This subscription is already canceled');
+        $this->stripeSubscriptions->failWith = InvalidRequestException::factory('This subscription is already canceled');
         $this->stripeSubscriptions->remoteStatus = 'canceled';
 
         $this->actingAs($owner)->delete(route('role.delete', ['subdomain' => $role->subdomain]))
@@ -214,7 +219,7 @@ class DeletingCancelsBillingTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createRole($owner);
         $this->subscribe($role);
-        $this->stripeSubscriptions->failWith = \Stripe\Exception\InvalidRequestException::factory('No such subscription');
+        $this->stripeSubscriptions->failWith = InvalidRequestException::factory('No such subscription');
         $this->stripeSubscriptions->remoteStatus = 'active';
 
         $this->actingAs($owner)->delete(route('role.delete', ['subdomain' => $role->subdomain]))
@@ -232,9 +237,8 @@ class DeletingCancelsBillingTest extends TestCase
         $this->deleteJson('/api/schedules/'.$role->subdomain, [], ['X-API-Key' => $this->apiKey($owner)])
             ->assertSuccessful();
 
-        $this->assertTrue((bool) $role->fresh()->is_deleted);
-        $this->assertSame([$stripeId], $this->stripeSubscriptions->cancelled,
-            'cancelled once: markDeleted() repeating the call must find nothing live');
+        $this->assertNull(Role::find($role->id));
+        $this->assertSame([$stripeId], $this->stripeSubscriptions->cancelled, 'cancelled once');
     }
 
     public function test_an_admin_marking_a_schedule_deleted_cancels_its_subscription(): void
@@ -329,8 +333,8 @@ class DeletingCancelsBillingTest extends TestCase
         $this->subscribe($source);
 
         $this->actingAs($owner)->post(route('role.merge_venues_group', ['subdomain' => $curator->subdomain]), [
-            'target_id' => \App\Utils\UrlUtils::encodeId($target->id),
-            'source_ids' => [\App\Utils\UrlUtils::encodeId($source->id)],
+            'target_id' => UrlUtils::encodeId($target->id),
+            'source_ids' => [UrlUtils::encodeId($source->id)],
         ]);
 
         $this->assertFalse((bool) $source->fresh()->is_deleted, 'a schedule still paying for a plan must not be merged away');
@@ -355,8 +359,8 @@ class DeletingCancelsBillingTest extends TestCase
         $this->subscribe($orphan);
 
         $this->actingAs($owner)->post(route('following.merge_venues_group'), [
-            'target_id' => \App\Utils\UrlUtils::encodeId($real->id),
-            'source_ids' => [\App\Utils\UrlUtils::encodeId($orphan->id)],
+            'target_id' => UrlUtils::encodeId($real->id),
+            'source_ids' => [UrlUtils::encodeId($orphan->id)],
         ]);
 
         $this->assertFalse((bool) $orphan->fresh()->is_deleted);
@@ -394,7 +398,7 @@ class DeletingCancelsBillingTest extends TestCase
 
     private function orphanRowId(string $stripeId): string
     {
-        return \App\Utils\UrlUtils::encodeId(DB::table('subscriptions')->where('stripe_id', $stripeId)->value('id'));
+        return UrlUtils::encodeId(DB::table('subscriptions')->where('stripe_id', $stripeId)->value('id'));
     }
 
     public function test_the_admin_can_cancel_an_orphaned_subscription_in_stripe(): void
@@ -412,7 +416,7 @@ class DeletingCancelsBillingTest extends TestCase
         $this->assertSame('canceled', $this->statusOf($stripeId));
 
         // Counted as churn, against the schedule that is already gone.
-        $row = \App\Models\SubscriptionCancellation::sole();
+        $row = SubscriptionCancellation::sole();
         $this->assertSame('admin', $row->source);
         $this->assertSame($role->id, $row->role_id);
     }
@@ -436,7 +440,7 @@ class DeletingCancelsBillingTest extends TestCase
         $role = $this->createRole($this->createOwner());
         $stripeId = $this->subscribe($role);
         DB::table('roles')->where('id', $role->id)->delete();
-        $this->stripeSubscriptions->failWith = new \Stripe\Exception\ApiConnectionException('Stripe is down');
+        $this->stripeSubscriptions->failWith = new ApiConnectionException('Stripe is down');
 
         $this->adminActing()
             ->post(route('admin.subscriptions.cancel_orphaned', ['subscription' => $this->orphanRowId($stripeId)]))

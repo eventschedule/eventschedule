@@ -308,11 +308,11 @@ class ApiScheduleController extends Controller
         $refused = app(DeleteSchedule::class)->handle(new DeleteScheduleInput(
             role: $role,
             user: $user,
-            keepRow: true,
-            deleteSponsorLogos: false,
-            giveBackCustomDomain: false,
-            stopInstallments: false,
-            pushToOwner: false,
+            keepRow: false,
+            deleteSponsorLogos: true,
+            giveBackCustomDomain: true,
+            stopInstallments: true,
+            pushToOwner: true,
         ));
 
         if ($refused) {

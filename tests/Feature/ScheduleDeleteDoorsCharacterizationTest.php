@@ -34,16 +34,14 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The two doors through which an owner deletes their own schedule, pinned step by step before
- * they become one Action (docs/REFACTOR_PLAN.md, lane 12): the form (RoleController::delete(),
- * the row is deleted) and the API (ApiScheduleController::destroy(), the row is kept and its
- * address released through ScheduleDeletionService::markDeleted()).
+ * The two doors through which an owner deletes their own schedule: the form
+ * (RoleController::delete()) and the API (ApiScheduleController::destroy()), pinned step by step
+ * before they became one Action (docs/REFACTOR_PLAN.md, lane 12).
  *
- * They did not do the same teardown, and each test says which door does what: the form also
- * deletes the sponsor logos, gives the custom domain back to DigitalOcean, stops the installment
- * plans of the schedule's sales and pushes to the owner; the API mails the members before it
- * stops the boosts, while the row still has its address. Billing comes first on both
- * (DeletingCancelsBillingTest); the Outlook subscription is MicrosoftCalendarReviewFixesTest's.
+ * They did not do the same teardown until the owner decided (2026-12-01) that the API's delete is
+ * the website's: the row is deleted, and the sponsor logos, a direct custom domain, the installment
+ * plans of the schedule's sales and the owner's push go with it on both. Billing comes first on
+ * both (DeletingCancelsBillingTest); the Outlook subscription is MicrosoftCalendarReviewFixesTest's.
  */
 class ScheduleDeleteDoorsCharacterizationTest extends TestCase
 {
@@ -332,8 +330,35 @@ class ScheduleDeleteDoorsCharacterizationTest extends TestCase
         Storage::assertExists($this->stored('profile_abc.png'));
     }
 
-    public function test_the_api_tears_down_and_keeps_the_row_released(): void
+    /**
+     * The owner's decision (2026-12-01): a delete through the API is the website's Delete. Until
+     * then the API kept the row and released its address, and left the sponsor logos, a direct
+     * custom domain, the installment plans of the schedule's sales and the owner's push alone.
+     */
+    public function test_the_api_tears_down_and_deletes_the_row_as_the_form_does(): void
     {
+        config([
+            'services.digitalocean.api_token' => 'test-token',
+            'services.digitalocean.app_id' => 'app-123',
+        ]);
+        $sentDomains = null;
+        Http::fake([
+            'api.digitalocean.com/v2/apps/*' => function ($request) use (&$sentDomains) {
+                if ($request->method() === 'PUT') {
+                    $sentDomains = array_column($request->data()['spec']['domains'] ?? [], 'domain');
+
+                    return Http::response(['app' => ['spec' => ['domains' => []]]], 200);
+                }
+
+                $domains = [['domain' => 'eventschedule.com', 'type' => 'PRIMARY', 'zone' => ''], ['domain' => 'events.example.org', 'type' => 'ALIAS', 'zone' => '']];
+
+                return Http::response(['app' => [
+                    'spec' => ['name' => 'eventschedule', 'domains' => $domains],
+                    'domains' => array_map(fn ($domain) => ['spec' => $domain, 'phase' => 'ACTIVE'], $domains),
+                ]], 200);
+            },
+        ]);
+
         $owner = $this->createOwner();
         $owner->forceFill(['google_token' => 'tok', 'name' => 'Aaron'])->save();
         $role = $this->fullSchedule($owner, 'talent', [
@@ -345,10 +370,6 @@ class ScheduleDeleteDoorsCharacterizationTest extends TestCase
         $subdomain = $role->subdomain;
 
         $this->mockGoogle(true);
-        $do = Mockery::mock(DigitalOceanService::class);
-        $do->shouldReceive('isConfigured')->andReturn(true);
-        $do->shouldReceive('removeDomain')->never();
-        $this->app->instance(DigitalOceanService::class, $do);
         Cache::put('custom_domain:events.example.org', 'cached', 600);
 
         $alone = $this->createEvent($role);
@@ -368,36 +389,34 @@ class ScheduleDeleteDoorsCharacterizationTest extends TestCase
         $response->assertOk();
         $this->assertSame(json_encode(['data' => ['message' => 'Schedule deleted successfully']], JSON_PRETTY_PRINT), $response->getContent());
 
-        $fresh = Role::find($role->id);
-        $this->assertNotNull($fresh, 'the row is kept');
-        $this->assertTrue((bool) $fresh->is_deleted);
-        $this->assertSame($subdomain, $fresh->subdomain_before_delete);
-        $this->assertNotSame($subdomain, $fresh->subdomain);
+        $this->assertNull(Role::find($role->id), 'the row is deleted, as the form deletes it');
 
-        foreach (['profile_abc.png', 'header_abc.png', 'background_abc.png'] as $file) {
+        foreach (['profile_abc.png', 'header_abc.png', 'background_abc.png', 'sponsor_abc.png'] as $file) {
             Storage::assertMissing($this->stored($file));
         }
-        Storage::assertExists($this->stored('sponsor_abc.png'));
 
-        $this->assertFalse(Cache::has('custom_domain:events.example.org'), 'markDeleted() forgets it');
+        $this->assertSame(['eventschedule.com'], $sentDomains, 'the direct custom domain is given back to DigitalOcean');
+        $this->assertFalse(Cache::has('custom_domain:events.example.org'));
         $this->assertNull(Event::find($alone->id));
         $this->assertNotNull(Event::find($shared->id));
         $this->assertSame(0, $this->analyticsLeft($role));
 
         $audit = AuditLog::where('action', AuditService::SCHEDULE_DELETE)->where('model_id', $role->id)->sole();
-        $this->assertSame('App\\Models\\Role', $audit->model_type);
+        $this->assertSame($owner->id, (int) $audit->user_id);
+        $this->assertSame('Role', $audit->model_type);
+        $this->assertSame('Test Schedule', $audit->metadata);
 
         $this->assertSame('cancelled', $campaign->fresh()->status);
         $this->assertSame('refunded', $campaign->fresh()->billing_status, 'the unspent credit is given back');
-        $installments->shouldNotHaveReceived('cancelPlansForSales');
-        Bus::assertNotDispatched(SendQueuedPush::class);
+        $installments->shouldHaveReceived('cancelPlansForSales')->once()
+            ->withArgs(fn ($ids, $reason) => $reason === 'schedule_deleted');
+        Bus::assertDispatched(SendQueuedPush::class, 1);
 
         $mail = $this->sentMail();
         $this->assertCount(1, $mail);
         $this->assertEqualsCanonicalizing(['member@gmail.com', $owner->email], collect($mail[0]->getTo())->map->getAddress()->all(),
             'the members, owner included');
-        $this->assertStringContainsString('subdomain='.$subdomain.'>', $mail[0]->getHeaders()->get('List-Unsubscribe')->getBodyAsString(),
-            'mailed before the address is released');
+        $this->assertStringContainsString('subdomain='.$subdomain.'>', $mail[0]->getHeaders()->get('List-Unsubscribe')->getBodyAsString());
     }
 
     public function test_the_api_ends_the_outlook_subscription(): void

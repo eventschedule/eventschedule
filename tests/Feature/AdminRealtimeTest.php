@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\AccountBlockService;
 use App\Services\AuditService;
+use App\Services\Blocklist;
 use App\Services\RealtimeDashboard;
 use App\Services\ScheduleDeletionService;
 use App\Utils\MoneyUtils;
@@ -19,8 +20,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -251,11 +250,11 @@ class AdminRealtimeTest extends TestCase
         $this->hit(['visitor_key' => 'aaaaaaaaaaaaaaaa', 'path' => '/pricing', 'title' => 'Pricing']);
         $this->actingAsAdmin($admin)->get('/admin/users')->assertOk();
 
-        \Illuminate\Support\Facades\DB::flushQueryLog();
-        \Illuminate\Support\Facades\DB::enableQueryLog();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
         $html = $this->actingAsAdmin($admin)->get('/admin/dashboard')->assertOk()->getContent();
-        $queries = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query');
-        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
 
         $this->assertFalse($queries->contains(fn ($sql) => str_contains($sql, 'realtime_hits') || str_contains($sql, 'realtime_hourly')), $queries->implode("\n"));
         $this->assertStringContainsString('"state":"loading"', $html);
@@ -366,10 +365,10 @@ class AdminRealtimeTest extends TestCase
         $this->hit(['visitor_key' => '9999999999999999', 'country' => 'DE']);
         $this->hit(['visitor_key' => '6666666666666666', 'country' => 'EU']);
 
-        \App\Services\Blocklist::add(\App\Services\Blocklist::COUNTRY, 'RU', null, null, null, now()->addWeek());
-        \App\Services\Blocklist::add(\App\Services\Blocklist::COUNTRY, 'FR');
+        Blocklist::add(Blocklist::COUNTRY, 'RU', null, null, null, now()->addWeek());
+        Blocklist::add(Blocklist::COUNTRY, 'FR');
         // Ended: refuses nobody, so the row does not say it does.
-        \App\Services\Blocklist::add(\App\Services\Blocklist::COUNTRY, 'DE', null, null, null, now()->addDay());
+        Blocklist::add(Blocklist::COUNTRY, 'DE', null, null, null, now()->addDay());
         DB::table('blocklist_entries')->where('match_key', 'DE')->update(['expires_at' => now()->subHour()]);
 
         $rows = collect((new RealtimeDashboard)->payload()['breakdowns']['countries'])->keyBy('key');
@@ -459,18 +458,18 @@ class AdminRealtimeTest extends TestCase
     }
 
     /**
-     * Deleted through the API, the schedule keeps its row: its name, and an admin page with Restore.
-     * Releasing the name of a schedule that was already deleted is not another deletion.
+     * An owner's delete that kept the row (the API's, until the owner's decision of 2026-12-01
+     * made it the website's Delete; its audit rows are still in the log) keeps its name, and an
+     * admin page with Restore. Releasing the name of a schedule that was already deleted is not
+     * another deletion.
      * Mutation: drop the is_deleted check in classify().
      */
-    public function test_an_api_delete_is_listed_and_releasing_the_name_again_is_not(): void
+    public function test_a_kept_row_delete_is_listed_and_releasing_the_name_again_is_not(): void
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['name' => 'Blues Bar']);
-        $raw = 'testapikey_'.Str::random(24);
-        $owner->forceFill(['api_key' => substr(hash('sha256', $raw), 0, 8), 'api_key_hash' => Hash::make($raw)])->save();
 
-        $this->deleteJson('/api/schedules/'.$role->subdomain, [], ['X-API-Key' => $raw])->assertSuccessful();
+        app(ScheduleDeletionService::class)->markDeleted($role->fresh(), $owner->id, AuditService::SCHEDULE_DELETE);
         app(ScheduleDeletionService::class)->markDeleted($role->fresh(), $owner->id, AuditService::SCHEDULE_DELETE);
 
         $items = collect((new RealtimeDashboard)->payload()['activity']['items'])->where('type', 'schedule_deleted')->values();

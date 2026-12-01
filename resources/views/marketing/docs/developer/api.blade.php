@@ -680,16 +680,16 @@
                             <span class="api-method-pill api-method-pill-delete px-2 py-1 rounded text-sm font-medium">DELETE</span>
                             <code class="doc-inline-code">/api/schedules/{subdomain}</code>
                         </div>
-                        <p class="text-gray-600 dark:text-gray-300 mb-6">Retire a schedule. Requires owner access but no plan: an admin gets a <code class="doc-inline-code">404</code>. There is no undo through the API.</p>
-                        <p class="text-gray-600 dark:text-gray-300 mb-6">The schedule is flagged as deleted and stops appearing anywhere, and the call also:</p>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">Delete a schedule for good, exactly as Delete in the schedule's settings does. Requires owner access but no plan: an admin gets a <code class="doc-inline-code">404</code>. There is no undo.</p>
+                        <p class="text-gray-600 dark:text-gray-300 mb-6">The schedule is deleted, with its sub-schedules, followers and newsletters, and its subdomain is free for anyone to register. The call also:</p>
                         <ul class="doc-list mb-6">
-                            <li>Deletes its profile, header and background images from storage</li>
+                            <li>Deletes its profile, header and background images and its sponsor logos from storage</li>
                             <li>Deletes its analytics history (page views, referrers and appearances)</li>
+                            <li>Releases its custom domain</li>
                             <li>Tears down its {{ outlook_sync_offered() ? 'Google Calendar and Outlook sync subscriptions' : 'Google Calendar sync subscription' }}</li>
                             <li>Cancels any running boost campaign and refunds it where money is owed</li>
+                            <li>Stops the installment plans of tickets sold for its events</li>
                             <li>Emails the schedule's members to tell them it was deleted</li>
-                            <li>Returns any newsletter waiting for its send time to a draft</li>
-                            <li>Frees its subdomain for anyone to register, keeping the old name on record so a platform admin can restore the schedule</li>
                         </ul>
                         <p class="text-gray-600 dark:text-gray-300 mb-6">Events are not swept up automatically. The exception is an event schedule (type <code class="doc-inline-code">talent</code>): an event whose only member was that schedule is deleted with it, so nothing is left orphaned.</p>
                         <p class="text-gray-600 dark:text-gray-300 mb-6">A schedule with a paid plan has its subscription cancelled first, at once and not at the end of the billing period. If that cancellation fails the reply is <code class="doc-inline-code">502</code> and nothing is deleted, so the call is safe to repeat.</p>

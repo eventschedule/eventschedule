@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
@@ -10,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -21,7 +24,7 @@ class ApiAdminTest extends TestCase
     /** Configure an API key on the user and return the raw key for the X-API-Key header. */
     private function apiKey(User $user): string
     {
-        $raw = 'testapikey_'.\Illuminate\Support\Str::random(24);
+        $raw = 'testapikey_'.Str::random(24);
         $user->api_key = substr(hash('sha256', $raw), 0, 8);
         $user->api_key_hash = Hash::make($raw);
         $user->save();
@@ -67,7 +70,7 @@ class ApiAdminTest extends TestCase
         $this->deleteJson('/api/events/'.UrlUtils::encodeId($event->id), [], ['X-API-Key' => $key])
             ->assertSuccessful();
 
-        $this->assertNull(\App\Models\Event::find($event->id));
+        $this->assertNull(Event::find($event->id));
     }
 
     public function test_api_create_group(): void
@@ -97,11 +100,10 @@ class ApiAdminTest extends TestCase
     }
 
     /**
-     * Deleting through the API releases the subdomain, like the admin action does.
-     *
-     * It used to only set is_deleted, which left the name consumed forever - roles.subdomain is
-     * UNIQUE and nothing checking availability looks at the flag - making this endpoint the
-     * supported way to squat a good name permanently.
+     * Deleting through the API frees the subdomain. It used to only set is_deleted, which left the
+     * name consumed forever (roles.subdomain is UNIQUE and nothing checking availability looks at
+     * the flag); then it released the name and kept the row; since the owner's decision of
+     * 2026-12-01 it deletes the row, as the website's Delete does.
      */
     public function test_api_delete_schedule_releases_the_subdomain(): void
     {
@@ -112,17 +114,15 @@ class ApiAdminTest extends TestCase
 
         $this->deleteJson('/api/schedules/'.$subdomain, [], ['X-API-Key' => $key])->assertSuccessful();
 
-        $this->assertTrue((bool) $role->fresh()->is_deleted);
-        $this->assertSame($subdomain, $role->fresh()->subdomain_before_delete);
-        $this->assertFalse(\App\Models\Role::where('subdomain', $subdomain)->exists(), 'the name is free again');
+        $this->assertNull($role->fresh(), 'the row is deleted');
+        $this->assertFalse(Role::where('subdomain', $subdomain)->exists(), 'the name is free again');
     }
 
     /**
      * An owner deleting their own schedule is not an admin action.
      *
      * The shared ScheduleDeletionService defaults to admin.schedule_delete, which is the category
-     * /admin/audit-log filters on - so this path has to pass its own action, and must not also log
-     * the event a second time inline.
+     * /admin/audit-log filters on: the owner's delete logs schedule.delete, once.
      */
     public function test_api_delete_schedule_is_audited_once_and_not_as_an_admin_action(): void
     {
@@ -132,7 +132,7 @@ class ApiAdminTest extends TestCase
 
         $this->deleteJson('/api/schedules/'.$role->subdomain, [], ['X-API-Key' => $key])->assertSuccessful();
 
-        $actions = \App\Models\AuditLog::where('model_id', $role->id)
+        $actions = AuditLog::where('model_id', $role->id)
             ->whereIn('action', ['schedule.delete', 'admin.schedule_delete'])
             ->pluck('action')
             ->all();
