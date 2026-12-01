@@ -98,7 +98,7 @@ final class BuyBoost
             DB::table('roles')->where('id', $roleId)->lockForUpdate()->first();
 
             // Meta-only: network promotions are capped separately by
-            // ads.native_max_concurrent in PromotionController::store().
+            // ads.native_max_concurrent in BuyPromotion.
             $activeCampaigns = BoostCampaign::meta()
                 ->where('role_id', $roleId)
                 ->whereIn('status', ['active', 'pending_payment'])

@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Promotions\BuyPromotion;
+use App\Actions\Promotions\BuyPromotionInput;
+use App\Actions\Promotions\BuyPromotionRefused;
 use App\Models\AnalyticsPromotionsDaily;
-use App\Models\BoostAd;
-use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
@@ -12,12 +13,10 @@ use App\Models\PageView;
 use App\Models\PromotionLocationsDaily;
 use App\Models\Role;
 use App\Services\AdsService;
-use App\Services\AuditService;
 use App\Services\BoostBillingService;
 use App\Services\GeoIpService;
 use App\Services\PromotionBillingService;
 use App\Services\PromotionInventoryService;
-use App\Services\PromotionModerationService;
 use App\Services\PromotionService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
@@ -25,7 +24,6 @@ use App\Utils\CountryUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Stripe\StripeClient;
 
@@ -92,7 +90,7 @@ class PromotionController extends Controller
             'isTesting' => config('app.is_testing'),
             'pmLastFour' => $role->pm_last_four,
             'pmType' => $role->pm_type,
-            // Drives whether the card step is needed at all: settlePayment() takes the wallet
+            // Drives whether the card step is needed at all: BuyPromotion::pay() takes the wallet
             // branch first, so a schedule with enough credit never touches Stripe.
             'boostCredit' => (float) $role->boost_credit,
             'countries' => CountryUtils::getCountries(),
@@ -270,213 +268,46 @@ class PromotionController extends Controller
                 ->with('error', __('messages.phone_required_for_boost'));
         }
 
-        // Same duplicate-payment guard as the Meta flow: stripe_payment_intent_id is UNIQUE,
-        // so a double submit would otherwise hit a constraint violation instead of landing
-        // the buyer on their campaign.
-        if ($request->payment_intent_id) {
-            $existing = BoostCampaign::where('stripe_payment_intent_id', $request->payment_intent_id)->first();
+        $outcome = (new BuyPromotion)->handle(new BuyPromotionInput(
+            event: $event,
+            role: $role,
+            userId: auth()->id(),
+            budget: $request->budget,
+            pricingModel: $request->pricing_model,
+            scheduledStart: $request->scheduled_start,
+            scheduledEnd: $request->scheduled_end,
+            headline: $request->headline,
+            primaryText: $request->primary_text,
+            visitorCountries: $request->input('visitor_countries', []),
+            scheduleTypes: $request->input('schedule_types', []),
+            paymentIntentId: $request->payment_intent_id,
+        ));
 
-            if ($existing) {
-                return $existing->user_id === auth()->id()
-                    ? redirect()->route('boost.show', ['hash' => $existing->hashedId()])
-                    : back()->with('error', __('messages.boost_payment_failed'));
-            }
-        }
-
-        $budget = round((float) $request->budget, 2);
-        $pricingModel = $request->pricing_model;
-        $rate = (float) AdsService::setting($pricingModel === 'cpm' ? 'native_cpm' : 'native_cpc',
-            $pricingModel === 'cpm' ? 2.00 : 0.25);
-
-        // A zero rate would make both chargeImpression() and chargeClick() free, so the campaign
-        // would deliver forever without ever exhausting its budget. Refuse to sell it rather than
-        // create something that can never complete.
-        //
-        // CPM needs a floor rather than just "> 0": impressionCostMicros() is
-        // intdiv($unit_rate_micros, 1000), and toMicros() scales dollars by 1e6, so any CPM
-        // below $0.001 truncates to a cost of 0 and behaves exactly like a zero rate. CPC uses
-        // the rate directly (clickCostMicros), so a small CPC is harmless.
-        if ($rate <= 0 || ($pricingModel === 'cpm' && $rate < 0.001)) {
-            $this->abandonIntent($request);
-
-            return back()->with('error', __('messages.promotion_rate_not_configured'));
-        }
-
-        $campaign = null;
-
-        // Concurrency cap, counted only against network campaigns so the two channels never
-        // starve each other.
-        $capReached = DB::transaction(function () use ($role, &$campaign, $event, $budget, $pricingModel, $rate, $request) {
-            DB::table('roles')->where('id', $role->id)->lockForUpdate()->first();
-
-            $active = BoostCampaign::network()
-                ->where('role_id', $role->id)
-                ->whereIn('status', ['active', 'paused', 'pending_payment', 'pending_review'])
-                ->count();
-
-            if ($active >= (int) config('ads.native_max_concurrent', 2)) {
-                return true;
+        if ($outcome instanceof BuyPromotionRefused) {
+            // Nothing was opened, and so nothing charged by the campaign - the client confirms
+            // payment before POSTing - but any intent it created must not be left hanging on the
+            // Stripe account.
+            if (in_array($outcome->code, [BuyPromotionRefused::RATE_NOT_CONFIGURED, BuyPromotionRefused::MAX_CONCURRENT], true)) {
+                $this->abandonIntent($request);
             }
 
-            $campaign = BoostCampaign::create([
-                'event_id' => $event->id,
-                'role_id' => $role->id,
-                'user_id' => auth()->id(),
-                'channel' => 'network',
-                'name' => mb_substr($event->name ?: __('messages.promotion'), 0, 191),
-                'status' => 'pending_payment',
-                'moderation_status' => 'pending',
-                'billing_status' => 'pending',
-                'user_budget' => $budget,
-                'budget_type' => 'lifetime',
-                'lifetime_budget' => $budget,
-                'currency_code' => AdsService::nativeCurrency(),
-                'pricing_model' => $pricingModel,
-                'unit_rate_micros' => PromotionBillingService::toMicros($rate),
-                'budget_micros' => PromotionBillingService::toMicros($budget),
-                'scheduled_start' => $request->scheduled_start,
-                'scheduled_end' => $request->scheduled_end,
-                // Claim the intent AT INSERT so the UNIQUE index on this column is what
-                // arbitrates concurrent submits. Checking for an existing campaign earlier and
-                // then not writing the column left a window where two requests both passed the
-                // check, both inserted, and the loser only discovered the collision later -
-                // inside confirmPayment(), which swallows it and reports "payment failed" to a
-                // customer whose card was charged. settlePayment() nulls this again if the
-                // purchase ends up being covered by credit.
-                'stripe_payment_intent_id' => $request->payment_intent_id ?: null,
-                'network_targeting' => array_filter([
-                    'visitor_countries' => $request->input('visitor_countries', []),
-                    'schedule_types' => $request->input('schedule_types', []),
-                ]),
-            ]);
-
-            // Not fillable, so it cannot be mass-assigned from the request: a network
-            // promotion has no external ad spend to mark up, so the whole charge is revenue.
-            $campaign->markup_rate = 0;
-            $campaign->save();
-
-            return false;
-        });
-
-        if ($capReached) {
-            // Nothing was charged yet - the client confirms payment before POSTing - but any
-            // intent it created must not be left hanging on the Stripe account.
-            $this->abandonIntent($request);
-
-            return back()->with('error', __('messages.promotion_max_concurrent'));
+            return back()->with('error', match ($outcome->code) {
+                BuyPromotionRefused::RATE_NOT_CONFIGURED => __('messages.promotion_rate_not_configured'),
+                BuyPromotionRefused::MAX_CONCURRENT => __('messages.promotion_max_concurrent'),
+                default => __('messages.boost_payment_failed'),
+            });
         }
 
-        try {
-            BoostAd::create([
-                'boost_campaign_id' => $campaign->id,
-                'headline' => mb_substr($request->headline ?: $event->translatedName(), 0, 255),
-                'primary_text' => $request->primary_text,
-                'image_url' => $event->flyer_image_url,
-                // NOT the custom-domain variant: EventUrls::buildGuestUrl() emits an unverified custom
-                // domain for any non-'direct' mode, and this value becomes a redirect target.
-                'destination_url' => $event->getGuestUrl(false, null, false),
-                'variant' => 'A',
-                'status' => 'pending',
-            ]);
-        } catch (\Throwable $e) {
-            // Without this the campaign is stranded in pending_payment with a live intent.
-            report($e);
-            $campaign->update(['status' => 'failed']);
-            (new BoostBillingService)->cancelPaymentIntent($campaign->fresh());
+        $campaign = $outcome->campaign;
 
-            return back()->with('error', __('messages.boost_payment_failed'));
+        if ($outcome->again) {
+            return redirect()->route('boost.show', ['hash' => $campaign->hashedId()]);
         }
-
-        if (! $this->settlePayment($campaign, $role, $request)) {
-            return back()->with('error', __('messages.boost_payment_failed'));
-        }
-
-        $campaign->update([
-            'status' => PromotionModerationService::activationStatusFor($campaign),
-            'moderation_status' => PromotionModerationService::moderationStatusFor($campaign),
-        ]);
-
-        app(PromotionService::class)->forgetCandidates();
-
-        AuditService::log(
-            AuditService::PROMO_CREATE, auth()->id(), 'BoostCampaign', $campaign->id,
-            null, null, 'role_id:'.$campaign->role_id
-        );
 
         return redirect()->route('boost.show', ['hash' => $campaign->hashedId()])
             ->with('success', $campaign->isAwaitingReview()
                 ? __('messages.promotion_submitted_for_review')
                 : __('messages.promotion_created'));
-    }
-
-    /**
-     * Settle a network purchase: credit balance, free (selfhost/testing), or Stripe.
-     */
-    protected function settlePayment(BoostCampaign $campaign, Role $role, Request $request): bool
-    {
-        $billing = new BoostBillingService;
-        $total = $campaign->getTotalCost();
-
-        if ($role->boost_credit >= $total) {
-            $paid = DB::transaction(function () use ($role, $campaign, $total) {
-                $locked = Role::lockForUpdate()->find($role->id);
-
-                if (! $locked || $locked->boost_credit < $total) {
-                    return false;
-                }
-
-                $locked->decrement('boost_credit', $total);
-                $campaign->update([
-                    'total_charged' => $total,
-                    'billing_status' => 'charged',
-                    'stripe_payment_intent_id' => null,
-                ]);
-
-                BoostBillingRecord::create([
-                    'boost_campaign_id' => $campaign->id,
-                    'type' => 'charge',
-                    'amount' => $total,
-                    // No external spend on this channel, so the entire charge is margin -
-                    // which keeps AdminBoostController::boost()'s SUM(markup_amount) correct
-                    // across both channels with no change there.
-                    'meta_spend' => 0,
-                    'markup_amount' => $total,
-                    'status' => 'completed',
-                    'notes' => 'Paid with promotion credit',
-                ]);
-
-                return true;
-            });
-
-            if ($paid) {
-                return true;
-            }
-        }
-
-        if (! config('app.hosted') || config('app.is_testing')) {
-            $campaign->update([
-                'total_charged' => config('app.hosted') ? $total : 0,
-                'billing_status' => 'charged',
-            ]);
-
-            return true;
-        }
-
-        if (! $request->payment_intent_id) {
-            $campaign->update(['status' => 'failed']);
-
-            return false;
-        }
-
-        if (! $billing->confirmPayment($campaign, $request->payment_intent_id)) {
-            $campaign->update(['status' => 'failed']);
-            // Otherwise an uncharged intent is left dangling on the Stripe account.
-            $billing->cancelPaymentIntent($campaign->fresh());
-
-            return false;
-        }
-
-        return true;
     }
 
     protected function assertNetworkAvailable(): void
@@ -524,7 +355,7 @@ class PromotionController extends Controller
      *    review, go active - and never appear in a single slot.
      *
      * Returns null rather than aborting so callers choose their own failure response. Every caller
-     * MUST treat null as a hard 403 - settlePayment() debits this role's boost_credit.
+     * MUST treat null as a hard 403 - BuyPromotion::pay() debits this role's boost_credit.
      */
     protected function resolveAdvertiserRole(Request $request, Event $event): ?Role
     {

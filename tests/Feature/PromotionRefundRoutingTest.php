@@ -28,7 +28,7 @@ class PromotionRefundRoutingTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * A network campaign as PromotionController::store() actually creates one.
+     * A network campaign as BuyPromotion (behind PromotionController::store()) actually creates one.
      *
      * markup_rate matters: the column defaults to 0.2000 for the Meta channel, and store()
      * overwrites it with 0 outside $fillable because a network promotion has no external ad
@@ -141,7 +141,7 @@ class PromotionRefundRoutingTest extends TestCase
     /**
      * A wallet purchase must get back only what was never delivered.
      *
-     * settlePayment() nulls stripe_payment_intent_id for credit purchases, so every
+     * BuyPromotion::pay() nulls stripe_payment_intent_id for credit purchases, so every
      * credit-funded campaign took BoostController::cancel()'s credit branch - which returned
      * total_charged in full without subtracting spend. Run a campaign to near-exhaustion,
      * cancel, and the whole budget came back.

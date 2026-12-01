@@ -18,12 +18,12 @@
         </style>
     </x-slot>
 
-    {{-- Payment. Only rendered when a card is actually required: settlePayment() takes
+    {{-- Payment. Only rendered when a card is actually required: BuyPromotion::pay() takes
          the wallet branch first, and on selfhost/testing it settles for free. --}}
     {{-- $stripeKey matters as much as the mode: an operator can switch promotions on
          without ever configuring STRIPE_PLATFORM_KEY, and rendering this block then
          calls Stripe(null), which throws and takes the whole payment script with it.
-         The buyer would submit anyway, settlePayment() would find no intent and no
+         The buyer would submit anyway, BuyPromotion::pay() would find no intent and no
          credit, and the campaign would be marked failed with nothing explaining why.
          With no key the wallet is the only way to pay, which is what this now shows. --}}
     @php $needsCard = $isHosted && ! $isTesting && ! empty($stripeKey); @endphp
@@ -525,7 +525,7 @@
     {{-- No card step here (selfhost, testing, or the wallet always covers it), so the block
          above does not render - but the double-submit it guards against still applies: two
          native POSTs with no payment_intent_id are not deduped by the UNIQUE column, and
-         settlePayment() would debit the wallet twice. --}}
+         BuyPromotion::pay() would debit the wallet twice. --}}
     <script {!! nonce_attr() !!}>
         (function () {
             const form = document.querySelector('form[action="{{ route('promotions.store') }}"]');

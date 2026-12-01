@@ -72,7 +72,7 @@ class PromotionPurchaseTest extends TestCase
      * The role being billed must belong to the event AND to the caller.
      *
      * `canEditEvent()` authorizes the event, not the role, so before this was fixed an attacker
-     * could pair an event they own with any Pro schedule's id and have settlePayment() debit that
+     * could pair an event they own with any Pro schedule's id and have BuyPromotion::pay() debit that
      * schedule's admin-granted boost_credit. Role ids travel as reversible `UrlUtils::encodeId()`
      * hashes, not secrets, so they are trivially obtainable from a victim's own public pages.
      */
