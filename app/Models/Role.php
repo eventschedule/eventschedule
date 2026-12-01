@@ -10,6 +10,7 @@ use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
@@ -736,123 +737,34 @@ class Role extends Model implements MustVerifyEmail
         return $query->where('subdomain', $subdomain);
     }
 
+    /** See App\Services\Schedules\ScheduleAddress::bestAddress(). */
     public function bestAddress()
     {
-        if ($this->formatted_address) {
-            return $this->formatted_address;
-        } else {
-            return $this->fullAddress();
-        }
+        return (new ScheduleAddress($this))->bestAddress();
     }
 
+    /** See App\Services\Schedules\ScheduleAddress::shortAddress(). */
     public function shortAddress()
     {
-        $str = '';
-
-        if ($this->translatedAddress1()) {
-            $str .= $this->translatedAddress1();
-        }
-
-        if ($this->translatedCity()) {
-            if ($str) {
-                $str .= ', ';
-            }
-
-            $str .= $this->translatedCity();
-        }
-
-        return $str;
+        return (new ScheduleAddress($this))->shortAddress();
     }
 
-    /**
-     * Get a short display string for the venue.
-     * Format priority:
-     * 1. Name | City (if both have values)
-     * 2. Name | Address (else if both have values)
-     * 3. Address (else if address has value)
-     * 4. City (else)
-     */
+    /** See App\Services\Schedules\ScheduleAddress::shortVenue(). */
     public function shortVenue($translate = true, $forceEnglish = false, ?string $want = null)
     {
-        if ($forceEnglish) {
-            $name = $this->englishName();
-            $city = $this->englishCity();
-            $address = $this->englishAddress1();
-        } elseif ($want !== null) {
-            $name = $this->textInLanguage('name', $want);
-            $city = $this->textInLanguage('city', $want);
-            $address = $this->textInLanguage('address1', $want);
-        } else {
-            $name = $translate ? $this->translatedName() : $this->name;
-            $city = $translate ? $this->translatedCity() : $this->city;
-            $address = $translate ? $this->translatedAddress1() : $this->address1;
-        }
-
-        // A venue that is only an address is said by the address alone, not "address | address".
-        if (! $this->hasOwnName()) {
-            $name = null;
-        }
-
-        if ($name && $city) {
-            return $name.' | '.$city;
-        }
-        if ($name && $address) {
-            return $name.' | '.$address;
-        }
-        if ($address) {
-            return $address;
-        }
-
-        return $city ?: '';
+        return (new ScheduleAddress($this))->shortVenue($translate, $forceEnglish, $want);
     }
 
+    /** See App\Services\Schedules\ScheduleAddress::fullAddress(). */
     public function fullAddress()
     {
-        $str = '';
-
-        if ($this->translatedAddress1()) {
-            $str .= $this->translatedAddress1().', ';
-        }
-
-        if ($this->translatedAddress2()) {
-            $str .= $this->translatedAddress2().', ';
-        }
-
-        if ($this->translatedCity()) {
-            $str .= $this->translatedCity().', ';
-        }
-
-        if ($this->translatedState()) {
-            $str .= $this->translatedState().', ';
-        }
-
-        if ($this->postal_code) {
-            $str .= $this->postal_code.', ';
-        }
-
-        // The code is stored lowercase ("us"); a reader is shown it as it is written on a letter.
-        if ($str && $this->country_code) {
-            $str .= strtoupper($this->country_code);
-        }
-
-        return $str;
+        return (new ScheduleAddress($this))->fullAddress();
     }
 
+    /** See App\Services\Schedules\ScheduleAddress::fullAddressRaw(). */
     public function fullAddressRaw()
     {
-        $str = '';
-
-        foreach (self::ADDRESS_PARTS as $part) {
-            if ($this->{$part}) {
-                $str .= $this->{$part}.', ';
-            }
-        }
-
-        if ($str && $this->country_code) {
-            $str .= $this->country_code;
-        }
-
-        return $str;
+        return (new ScheduleAddress($this))->fullAddressRaw();
     }
 
     /** The cached static-map images for this schedule, which are drawn from its coordinates. */
