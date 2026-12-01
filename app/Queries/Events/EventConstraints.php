@@ -12,8 +12,7 @@ use Illuminate\Support\Facades\DB;
  * schedule a platform admin hid, one with no password, one whose occurrences reach a moment (the
  * sitemap's window, "upcoming"). The model's scopes and the pages' own queries both call these, so
  * the two can never mean different things. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md
- * P-B); callers call these statics directly. The model keeps delegates for
- * constrainNotOnHiddenSchedule() and constrainNotPasswordProtected() only while Role calls them.
+ * P-B); callers call these statics directly, and the model keeps no delegate for them.
  */
 final class EventConstraints
 {

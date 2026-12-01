@@ -4,6 +4,7 @@ namespace App\View\Schedules;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Services\Storage\StoredFiles;
 use App\Utils\ScheduleTypeLabel;
 use Illuminate\Database\Eloquent\Collection;
@@ -134,7 +135,7 @@ final class ScheduleLook
             ->where('events.is_draft', false)
             ->where('events.is_private', false)
             ->where('events.is_cancelled', false)
-            ->where(fn ($q) => Event::constrainNotPasswordProtected($q))
+            ->where(fn ($q) => EventConstraints::constrainNotPasswordProtected($q))
             ->where('roles.id', '!=', $this->role->id)
             ->where('roles.type', $type)
             ->where('roles.is_deleted', false)

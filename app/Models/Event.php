@@ -1773,20 +1773,6 @@ class Event extends Model
         return (new EventCalendarSync($this))->getGoogleCalendarSyncStatus($user, $roleId);
     }
 
-    // App\Queries\Events\EventConstraints: kept only while Role calls them.
-
-    /** See App\Queries\Events\EventConstraints::constrainNotOnHiddenSchedule(). */
-    public static function constrainNotOnHiddenSchedule($query, string $table = 'events')
-    {
-        return EventConstraints::constrainNotOnHiddenSchedule($query, $table);
-    }
-
-    /** See App\Queries\Events\EventConstraints::constrainNotPasswordProtected(). */
-    public static function constrainNotPasswordProtected($query, string $table = 'events')
-    {
-        return EventConstraints::constrainNotPasswordProtected($query, $table);
-    }
-
     // App\Services\Events\Api\EventApiData: WebhookService's contract: it calls toApiData() on every
     // model it sends.
 
