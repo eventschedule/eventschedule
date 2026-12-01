@@ -32,6 +32,7 @@ use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventUrls;
+use App\Services\Events\Occurrences;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Ticketing\EventSelling;
@@ -217,7 +218,7 @@ class EventController extends Controller
 
         $role = $event->getRoleWithEmailSettings();
         $note = $request->input('notify_message');
-        $tz = $role && $role->timezone ? $role->timezone : $event->getEffectiveTimezone();
+        $tz = $role && $role->timezone ? $role->timezone : (new Occurrences($event))->getEffectiveTimezone();
 
         // Build an unsaved "new" event from the submitted form values for a representative preview.
         $new = clone $event;

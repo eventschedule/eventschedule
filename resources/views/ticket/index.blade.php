@@ -106,7 +106,7 @@
                 return [
                     'day' => $start->isToday() ? __('messages.today') : $start->translatedFormat('D, M j'),
                     'key' => $start->format('Y-m-d'),
-                    'time' => $start->format($sale->event->use24HourTime() ? 'H:i' : 'g:i A'),
+                    'time' => $start->format((new \App\Services\Events\Occurrences($sale->event))->use24HourTime() ? 'H:i' : 'g:i A'),
                 ];
             };
             // The list comes ordered by date only: within a day, by the time it starts.

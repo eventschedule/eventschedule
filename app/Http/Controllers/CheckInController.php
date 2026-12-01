@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Queries\Events\EventStock;
+use App\Services\Events\Occurrences;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class CheckInController extends Controller
         // venue's calendar date, so compare against that rather than the app timezone's date;
         // listed events may sit in different timezones, hence the exact per-venue date set.
         $salesDatesByEvent = Sale::whereIn('event_id', $events->pluck('id'))
-            ->whereIn('event_date', Event::scheduleTodayDates($events))
+            ->whereIn('event_date', Occurrences::scheduleTodayDates($events))
             ->where('status', 'paid')
             ->where('is_deleted', false)
             ->get(['event_id', 'event_date'])

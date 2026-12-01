@@ -4,7 +4,7 @@
         // The date is load-bearing: without it the back link and the CSV both resolve to the
         // series anchor, so a report for one night of a run exported another night's seats.
         $args = ['subdomain' => $subdomain, 'hash' => $hash, 'date' => $map->event_date];
-        $occurrenceDates = $event->adminOccurrenceDates();
+        $occurrenceDates = (new \App\Services\Events\Occurrences($event))->adminOccurrenceDates();
     @endphp
 
     {{-- Print CSS rather than a PDF library: this project has none, and the ticket page already

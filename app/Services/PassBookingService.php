@@ -9,6 +9,7 @@ use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
+use App\Services\Events\Occurrences;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -349,7 +350,7 @@ class PassBookingService
                     'event_name' => $event->name,
                     'date' => $date,
                     'date_label' => $event->localStartsAt(true, $date),
-                    'cancel_deadline_label' => $deadline ? $event->localizedInstantLabel($deadline) : null,
+                    'cancel_deadline_label' => $deadline ? (new Occurrences($event))->localizedInstantLabel($deadline) : null,
                     'past_cutoff' => $deadline ? ($now->gt($deadline) && ! $inGrace) : false,
                     'deadline_past' => $deadline ? $now->gt($deadline) : false,
                     'late_policy' => $deadline ? $ticket->passLateCancelPolicy() : null,

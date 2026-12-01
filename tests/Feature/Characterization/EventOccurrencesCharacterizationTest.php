@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\Occurrences;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -116,13 +117,13 @@ class EventOccurrencesCharacterizationTest extends TestCase
         $instant = Carbon::parse('2026-07-10 21:00:00', 'UTC');
         $event = $this->show();
 
-        $this->assertSame('Jul 10, 2026 9:00 PM', $event->localizedInstantLabel($instant));
+        $this->assertSame('Jul 10, 2026 9:00 PM', (new Occurrences($event))->localizedInstantLabel($instant));
 
         $event->creatorRole->use_24_hour_time = true;
-        $this->assertSame('Jul 10, 2026 21:00', $event->localizedInstantLabel($instant), 'the schedule\'s 24-hour clock');
+        $this->assertSame('Jul 10, 2026 21:00', (new Occurrences($event))->localizedInstantLabel($instant), 'the schedule\'s 24-hour clock');
 
         $this->asUser(false);
-        $this->assertSame('Jul 10, 2026 9:00 PM', $event->localizedInstantLabel($instant), 'the viewer\'s choice wins');
+        $this->assertSame('Jul 10, 2026 9:00 PM', (new Occurrences($event))->localizedInstantLabel($instant), 'the viewer\'s choice wins');
     }
 
     public function test_an_occurrence_date_is_a_real_day_in_exactly_that_shape(): void
@@ -142,7 +143,7 @@ class EventOccurrencesCharacterizationTest extends TestCase
         $event->starts_at = null;
         $event->days_of_week = '1111111';
 
-        $this->assertSame([], $event->adminOccurrenceDates());
+        $this->assertSame([], (new Occurrences($event))->adminOccurrenceDates());
     }
 
     private function nightly(string $startsAt = '2026-01-01 21:00:00', array $attributes = []): Event
@@ -160,24 +161,24 @@ class EventOccurrencesCharacterizationTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-07-15 12:00:00', 'UTC'));
 
-        $this->assertSame(['2026-07-10'], $this->show()->adminOccurrenceDates(), 'a one-off event is its own date');
+        $this->assertSame(['2026-07-10'], (new Occurrences($this->show()))->adminOccurrenceDates(), 'a one-off event is its own date');
         $this->assertSame(
             ['2026-07-12', '2026-07-13', '2026-07-14', '2026-07-15', '2026-07-16', '2026-07-17'],
-            $this->nightly()->adminOccurrenceDates(3, 2)
+            (new Occurrences($this->nightly()))->adminOccurrenceDates(3, 2)
         );
-        $this->assertSame(['2026-07-12', '2026-07-13'], $this->nightly()->adminOccurrenceDates(3, 2, 2));
-        $this->assertSame(['2026-07-14', '2026-07-15', '2026-07-16'], $this->nightly('2026-07-14 21:00:00')->adminOccurrenceDates(30, 1));
-        $this->assertSame(['2026-07-15', '2026-07-16'], $this->nightly()->adminOccurrenceDates(-5, 1), 'never forward of today');
+        $this->assertSame(['2026-07-12', '2026-07-13'], (new Occurrences($this->nightly()))->adminOccurrenceDates(3, 2, 2));
+        $this->assertSame(['2026-07-14', '2026-07-15', '2026-07-16'], (new Occurrences($this->nightly('2026-07-14 21:00:00')))->adminOccurrenceDates(30, 1));
+        $this->assertSame(['2026-07-15', '2026-07-16'], (new Occurrences($this->nightly()))->adminOccurrenceDates(-5, 1), 'never forward of today');
     }
 
     public function test_the_admin_screens_open_on_tonight_then_the_last_night_then_the_anchor(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-15 12:00:00', 'UTC'));
 
-        $this->assertSame('2026-07-15', $this->nightly()->defaultAdminOccurrenceDate());
-        $this->assertSame('2026-07-01', $this->nightly(attributes: ['recurring_end_type' => 'on_date', 'recurring_end_value' => '2026-07-01'])->defaultAdminOccurrenceDate());
-        $this->assertSame('2028-01-01', $this->nightly('2028-01-01 21:00:00')->defaultAdminOccurrenceDate());
-        $this->assertSame('2026-07-10', $this->show()->defaultAdminOccurrenceDate());
+        $this->assertSame('2026-07-15', (new Occurrences($this->nightly()))->defaultAdminOccurrenceDate());
+        $this->assertSame('2026-07-01', (new Occurrences($this->nightly(attributes: ['recurring_end_type' => 'on_date', 'recurring_end_value' => '2026-07-01'])))->defaultAdminOccurrenceDate());
+        $this->assertSame('2028-01-01', (new Occurrences($this->nightly('2028-01-01 21:00:00')))->defaultAdminOccurrenceDate());
+        $this->assertSame('2026-07-10', (new Occurrences($this->show()))->defaultAdminOccurrenceDate());
     }
 
     /** @param  array<string, bool>  $dates */
@@ -223,37 +224,37 @@ class EventOccurrencesCharacterizationTest extends TestCase
         // A zone the caller names: the series began in January at 16:00 there, and 16:00 in July is 20:00 UTC.
         $this->assertSame('2026-07-12 20:00:00', $this->nightly()->occurrenceStartUtc('2026-07-12', 'America/New_York')->format('Y-m-d H:i:s'));
 
-        $window = $this->nightly()->checkInWindow('2026-07-12');
+        $window = (new Occurrences($this->nightly()))->checkInWindow('2026-07-12');
         $this->assertSame(['2026-07-11 21:00:00', '2026-07-12 21:00:00', '2026-07-12 23:00:00'], array_map(fn ($at) => $at->format('Y-m-d H:i:s'), array_values($window)));
         $this->assertSame(['opens', 'start', 'end'], array_keys($window));
 
         $untimed = $this->nightly(attributes: ['duration' => 0]);
-        $this->assertSame('2026-07-12 23:00:00', $untimed->checkInWindow('2026-07-12')['end']->format('Y-m-d H:i:s'), 'no length is two hours');
+        $this->assertSame('2026-07-12 23:00:00', (new Occurrences($untimed))->checkInWindow('2026-07-12')['end']->format('Y-m-d H:i:s'), 'no length is two hours');
     }
 
     public function test_the_door_is_on_the_night_in_progress_then_the_next_one_open(): void
     {
         $at = fn (string $now) => Carbon::parse($now, 'UTC');
 
-        $this->assertSame([], $this->show()->doorOccurrenceDates($at('2026-07-10 21:30:00')), 'a one-off event has no night to choose');
+        $this->assertSame([], (new Occurrences($this->show()))->doorOccurrenceDates($at('2026-07-10 21:30:00')), 'a one-off event has no night to choose');
 
         // A daily market from 10:00 to midnight: at 23:00 tomorrow's door is open too, and tonight wins.
         $market = $this->nightly('2026-07-01 10:00:00', ['duration' => 14]);
-        $this->assertSame(['2026-07-10'], $market->doorOccurrenceDates($at('2026-07-10 23:00:00')));
-        $this->assertSame(['2026-07-11'], $market->doorOccurrenceDates($at('2026-07-11 09:00:00')), 'before the doors open, the next night');
+        $this->assertSame(['2026-07-10'], (new Occurrences($market))->doorOccurrenceDates($at('2026-07-10 23:00:00')));
+        $this->assertSame(['2026-07-11'], (new Occurrences($market))->doorOccurrenceDates($at('2026-07-11 09:00:00')), 'before the doors open, the next night');
 
         // A weekend that runs two days is still in progress on the Sunday.
         $weekend = $this->nightly('2026-07-03 21:00:00', ['duration' => 48, 'days_of_week' => '0000010']);
-        $this->assertSame(['2026-07-10'], $weekend->doorOccurrenceDates($at('2026-07-12 20:00:00')));
-        $this->assertSame([], $weekend->doorOccurrenceDates($at('2026-07-12 22:00:00')));
+        $this->assertSame(['2026-07-10'], (new Occurrences($weekend))->doorOccurrenceDates($at('2026-07-12 20:00:00')));
+        $this->assertSame([], (new Occurrences($weekend))->doorOccurrenceDates($at('2026-07-12 22:00:00')));
     }
 
     public function test_the_door_says_the_time_today_and_the_date_otherwise(): void
     {
         $now = Carbon::parse('2026-07-10 22:00:00', 'UTC');
 
-        $this->assertSame('9:00 PM', $this->show()->doorClockLabel(Carbon::parse('2026-07-10 21:00:00', 'UTC'), $now));
-        $this->assertSame('Jul 9, 2026 9:00 PM', $this->show()->doorClockLabel(Carbon::parse('2026-07-09 21:00:00', 'UTC'), $now));
+        $this->assertSame('9:00 PM', (new Occurrences($this->show()))->doorClockLabel(Carbon::parse('2026-07-10 21:00:00', 'UTC'), $now));
+        $this->assertSame('Jul 9, 2026 9:00 PM', (new Occurrences($this->show()))->doorClockLabel(Carbon::parse('2026-07-09 21:00:00', 'UTC'), $now));
     }
 
     public function test_a_one_off_event_falls_on_every_day_it_runs(): void
@@ -269,10 +270,10 @@ class EventOccurrencesCharacterizationTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-07-14 12:00:00', 'UTC'));
 
         $yearly = $this->nightly('2025-07-15 21:00:00', ['recurring_frequency' => 'yearly']);
-        $this->assertSame(['2026-07-15'], $yearly->occurrencesAfter());
+        $this->assertSame(['2026-07-15'], (new Occurrences($yearly))->occurrencesAfter());
 
         $weekly = $this->nightly('2026-07-01 21:00:00', ['days_of_week' => '0010000']);
-        $this->assertSame(['2026-07-14', '2026-07-21', '2026-07-28'], $weekly->occurrencesAfter(), 'tonight has not started yet');
+        $this->assertSame(['2026-07-14', '2026-07-21', '2026-07-28'], (new Occurrences($weekly))->occurrencesAfter(), 'tonight has not started yet');
     }
 
     public function test_the_next_occurrence_counts_from_the_schedules_today_within_a_window(): void
@@ -290,12 +291,12 @@ class EventOccurrencesCharacterizationTest extends TestCase
     public function test_the_summary_lists_days_from_the_schedules_first_day_and_says_the_interval(): void
     {
         $event = $this->nightly(attributes: ['days_of_week' => '1100000']);
-        $this->assertSame(['Sunday', 'Monday'], $event->recurrenceSummary()['days']);
+        $this->assertSame(['Sunday', 'Monday'], (new Occurrences($event))->recurrenceSummary()['days']);
         $event->creatorRole->first_day_of_week = 1;
-        $this->assertSame(['Monday', 'Sunday'], $event->recurrenceSummary()['days']);
+        $this->assertSame(['Monday', 'Sunday'], (new Occurrences($event))->recurrenceSummary()['days']);
 
         $every3 = $this->nightly(attributes: ['days_of_week' => '0010000', 'recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 3]);
-        $this->assertSame('Every 3 weeks', $every3->recurrenceSummary()['label']);
+        $this->assertSame('Every 3 weeks', (new Occurrences($every3))->recurrenceSummary()['label']);
     }
 
     public function test_a_date_only_start_is_its_own_day_in_any_zone(): void
@@ -354,49 +355,49 @@ class EventOccurrencesCharacterizationTest extends TestCase
         $event = $this->show('2026-07-11 01:00:00');
         $event->setRelation('creatorRole', new Role(['timezone' => 'America/New_York']));
         $this->assertSame('2026-07-10', $event->saleEventDateFromStartsAt());
-        $this->assertSame('2026-07-12', $event->saleEventDateFor('2026-07-12'));
-        $this->assertNull($event->saleEventDateFor(null));
+        $this->assertSame('2026-07-12', (new Occurrences($event))->saleEventDateFor('2026-07-12'));
+        $this->assertNull((new Occurrences($event))->saleEventDateFor(null));
 
-        $this->assertSame('2026-07-10 22:30:00', $this->show(duration: 1.5)->endsAtUtc());
-        $this->assertNull($this->show(duration: 0)->endsAtUtc());
-        $this->assertNull($this->show()->setAttribute('starts_at', null)->endsAtUtc());
+        $this->assertSame('2026-07-10 22:30:00', (new Occurrences($this->show(duration: 1.5)))->endsAtUtc());
+        $this->assertNull((new Occurrences($this->show(duration: 0)))->endsAtUtc());
+        $this->assertNull((new Occurrences($this->show()->setAttribute('starts_at', null)))->endsAtUtc());
     }
 
     public function test_the_zone_an_event_was_written_in_and_whether_it_is_off(): void
     {
         $event = $this->show();
         $event->timezone = 'Asia/Tokyo';
-        $this->assertSame('Asia/Tokyo', $event->getEffectiveTimezone());
+        $this->assertSame('Asia/Tokyo', (new Occurrences($event))->getEffectiveTimezone());
 
         $event->timezone = null;
         $owner = new User;
         $owner->timezone = 'Europe/Paris';
         $event->setRelation('user', $owner);
-        $this->assertSame('Europe/Paris', $event->getEffectiveTimezone(), 'the creator\'s account for an older row');
+        $this->assertSame('Europe/Paris', (new Occurrences($event))->getEffectiveTimezone(), 'the creator\'s account for an older row');
 
         $event->setRelation('user', null);
         config(['app.timezone' => 'Europe/Berlin']);
-        $this->assertSame('Europe/Berlin', $event->getEffectiveTimezone());
+        $this->assertSame('Europe/Berlin', (new Occurrences($event))->getEffectiveTimezone());
 
         $event->timezone = 'Asia/Tokyo';
-        $this->assertTrue($event->isOffTimezoneFor(new Role(['timezone' => 'UTC'])));
-        $this->assertFalse($event->isOffTimezoneFor(new Role(['timezone' => 'Asia/Tokyo'])));
-        $this->assertFalse($event->isOffTimezoneFor(new Role(['timezone' => ''])), 'no schedule zone');
+        $this->assertTrue((new Occurrences($event))->isOffTimezoneFor(new Role(['timezone' => 'UTC'])));
+        $this->assertFalse((new Occurrences($event))->isOffTimezoneFor(new Role(['timezone' => 'Asia/Tokyo'])));
+        $this->assertFalse((new Occurrences($event))->isOffTimezoneFor(new Role(['timezone' => ''])), 'no schedule zone');
         $event->starts_at = '2026-07-10';
-        $this->assertFalse($event->isOffTimezoneFor(new Role(['timezone' => 'UTC'])), 'a date-only event');
+        $this->assertFalse((new Occurrences($event))->isOffTimezoneFor(new Role(['timezone' => 'UTC'])), 'a date-only event');
     }
 
     public function test_the_24_hour_clock_is_the_viewers_then_the_schedules(): void
     {
         $event = $this->show();
-        $this->assertFalse((bool) $event->use24HourTime());
+        $this->assertFalse((bool) (new Occurrences($event))->use24HourTime());
         $event->creatorRole->use_24_hour_time = true;
-        $this->assertTrue((bool) $event->use24HourTime());
+        $this->assertTrue((bool) (new Occurrences($event))->use24HourTime());
         $this->asUser(false);
-        $this->assertFalse($event->use24HourTime());
+        $this->assertFalse((new Occurrences($event))->use24HourTime());
         $event->creatorRole->use_24_hour_time = false;
         $this->asUser(true);
-        $this->assertTrue($event->use24HourTime());
+        $this->assertTrue((new Occurrences($event))->use24HourTime());
     }
 
     public function test_the_venues_todays_are_listed_once_each(): void
@@ -407,6 +408,6 @@ class EventOccurrencesCharacterizationTest extends TestCase
         $c = $this->show();
         $c->setRelation('creatorRole', new Role(['timezone' => 'Asia/Tokyo']));
 
-        $this->assertSame(['2026-07-10', '2026-07-11'], Event::scheduleTodayDates(collect([$a, $b, $c]), $now));
+        $this->assertSame(['2026-07-10', '2026-07-11'], Occurrences::scheduleTodayDates(collect([$a, $b, $c]), $now));
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
  * A schedule whose timezone was an alias could not be saved from the web form, and the timezone
  * selects had no option for it, so a profile save rewrote the user's timezone to Africa/Abidjan.
  *
- * events.timezone is included because Event::isOffTimezoneFor() compares strings: an event captured
+ * events.timezone is included because Occurrences::isOffTimezoneFor() compares strings: an event captured
  * as Asia/Calcutta under a schedule rewritten to Asia/Kolkata would read as off-timezone and put a
  * false banner on the schedule. An alias and its target share their rules, so no stored UTC instant
  * changes meaning. Abbreviations (PST, CEST) are deliberately NOT mapped - canonicalize() leaves them

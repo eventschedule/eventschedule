@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\EventGraphicGenerator;
+use App\Services\Events\Occurrences;
 use App\Services\GraphicEmailService;
 use App\Services\GraphicLink;
 use App\Services\Storage\StoredFiles;
@@ -70,7 +71,7 @@ class GraphicController extends Controller
                 ->whereNull('events.event_password')
                 ->with('user:id,timezone')
                 ->get()
-                ->filter(fn ($event) => $event->isOffTimezoneFor($role))
+                ->filter(fn ($event) => (new Occurrences($event))->isOffTimezoneFor($role))
                 ->count();
         }
 
@@ -1136,7 +1137,7 @@ class GraphicController extends Controller
 
     /**
      * $event as it happens on $date, or on the next occurrence after today's once that has begun
-     * (Event::occurrencesAfter(), as NewsletterService::aheadOfNow() does); null when a series has
+     * (Occurrences::occurrencesAfter(), as NewsletterService::aheadOfNow() does); null when a series has
      * none left. A one-off, and a series still before its first date, is returned as it is.
      */
     private static function onItsNextOccurrence(Event $event, ?string $date): ?Event
@@ -1152,7 +1153,7 @@ class GraphicController extends Controller
         $zone = $event->scheduleTimezone();
 
         if (! $event->getStartDateTime($date, true, $zone)->gt(Carbon::now($zone))) {
-            $date = $event->occurrencesAfter(null, 1)[0] ?? null;
+            $date = (new Occurrences($event))->occurrencesAfter(null, 1)[0] ?? null;
 
             if (! $date) {
                 return null;

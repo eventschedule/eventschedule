@@ -772,8 +772,8 @@
           // hand-added dates included (it has no pattern to name, and still has other days).
           // A series that has run its course says neither: "Weekly" under a date of a course
           // that ended in the spring reads as though it were still on.
-          $moreDates = $event->days_of_week ? $event->occurrencesAfter($date ?: null, 3) : [];
-          $recurrence = ($moreDates || ($event->recurring_end_type ?? 'never') !== 'after_events') ? $event->recurrenceSummary() : null;
+          $moreDates = $event->days_of_week ? (new \App\Services\Events\Occurrences($event))->occurrencesAfter($date ?: null, 3) : [];
+          $recurrence = ($moreDates || ($event->recurring_end_type ?? 'never') !== 'after_events') ? (new \App\Services\Events\Occurrences($event))->recurrenceSummary() : null;
         @endphp
         <div class="gk-factrow" data-event-facts>
         <div id="gp-event-date" class="gk-fact-cell {{ $role->isRtl() ? 'rtl' : '' }}" data-label="{{ __('messages.date_and_time') }}">
@@ -834,7 +834,7 @@
               </span>
             @endif
             @if ($recurrence)
-              {{-- A label and a list, not a sentence (Event::recurrenceSummary() says why). --}}
+              {{-- A label and a list, not a sentence (Occurrences::recurrenceSummary() says why). --}}
               <span class="gk-fact-sub" data-event-repeats>
                 {{ $recurrence['label'] }}@if ($recurrence['days']) · {{ implode(', ', $recurrence['days']) }}@endif
                 @if ($recurrence['until'])
@@ -848,7 +848,7 @@
           {{-- The other days it is on, each a link to that day's own page: a page for one date
                of a series used to offer no way to any other. A day with nothing left says so.
 
-               nofollow, and never a day past the horizon Event::occurrencesAfter() keeps from
+               nofollow, and never a day past the horizon Occurrences::occurrencesAfter() keeps from
                today: each of these is a real page, and a link from every date to the next
                three is a chain a crawler would follow for ever. --}}
           <div class="gk-more-dates gk-fact-cell-wide flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm {{ $role->isRtl() ? 'rtl' : '' }}" data-event-more-dates>

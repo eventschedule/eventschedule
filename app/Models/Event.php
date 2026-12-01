@@ -1157,58 +1157,16 @@ class Event extends Model
         return ($now ? $now->copy() : now())->setTimezone($this->scheduleTimezone())->format('Y-m-d');
     }
 
-    /** See App\Services\Events\Occurrences::scheduleTodayDates(). */
-    public static function scheduleTodayDates($events, ?Carbon $now = null): array
-    {
-        return Occurrences::scheduleTodayDates($events, $now);
-    }
-
-    /** See App\Services\Events\Occurrences::localizedInstantLabel(). */
-    public function localizedInstantLabel(Carbon $utcInstant): string
-    {
-        return (new Occurrences($this))->localizedInstantLabel($utcInstant);
-    }
-
     /** See App\Services\Events\Occurrences::isOccurrenceDate(). */
     public static function isOccurrenceDate($date): bool
     {
         return Occurrences::isOccurrenceDate($date);
     }
 
-    /** See App\Services\Events\Occurrences::adminOccurrenceDates(). */
-    public function adminOccurrenceDates(int $daysBack = 30, int $daysForward = 365, int $limit = 60): array
-    {
-        return (new Occurrences($this))->adminOccurrenceDates($daysBack, $daysForward, $limit);
-    }
-
-    /** See App\Services\Events\Occurrences::defaultAdminOccurrenceDate(). */
-    public function defaultAdminOccurrenceDate(): ?string
-    {
-        return (new Occurrences($this))->defaultAdminOccurrenceDate();
-    }
-
     /** See App\Services\Events\Occurrences::occurrenceStartUtc(). */
     public function occurrenceStartUtc(string $date, ?string $timezone = null): Carbon
     {
         return (new Occurrences($this))->occurrenceStartUtc($date, $timezone);
-    }
-
-    /** See App\Services\Events\Occurrences::checkInWindow(). */
-    public function checkInWindow(string $date, ?string $timezone = null): array
-    {
-        return (new Occurrences($this))->checkInWindow($date, $timezone);
-    }
-
-    /** See App\Services\Events\Occurrences::doorOccurrenceDates(). */
-    public function doorOccurrenceDates(?Carbon $now = null): array
-    {
-        return (new Occurrences($this))->doorOccurrenceDates($now);
-    }
-
-    /** See App\Services\Events\Occurrences::doorClockLabel(). */
-    public function doorClockLabel(Carbon $instant, ?Carbon $now = null): string
-    {
-        return (new Occurrences($this))->doorClockLabel($instant, $now);
     }
 
     /** See App\Services\Events\Occurrences::matchesDate(). */
@@ -1221,18 +1179,6 @@ class Event extends Model
     public function nextOccurrenceFrom($from = null, int $withinDays = 366): ?string
     {
         return (new Occurrences($this))->nextOccurrenceFrom($from, $withinDays);
-    }
-
-    /** See App\Services\Events\Occurrences::recurrenceSummary(). */
-    public function recurrenceSummary(): ?array
-    {
-        return (new Occurrences($this))->recurrenceSummary();
-    }
-
-    /** See App\Services\Events\Occurrences::occurrencesAfter(). */
-    public function occurrencesAfter(?string $after = null, int $limit = 3): array
-    {
-        return (new Occurrences($this))->occurrencesAfter($after, $limit);
     }
 
     /** See App\Services\Ticketing\EventSelling::canSellTickets(). */
@@ -1468,24 +1414,6 @@ class Event extends Model
     public function getStartDateTime($date = null, $locale = false, $timezoneOverride = null)
     {
         return (new Occurrences($this))->getStartDateTime($date, $locale, $timezoneOverride);
-    }
-
-    /** See App\Services\Events\Occurrences::getEffectiveTimezone(). */
-    public function getEffectiveTimezone(): string
-    {
-        return (new Occurrences($this))->getEffectiveTimezone();
-    }
-
-    /** See App\Services\Events\Occurrences::isOffTimezoneFor(). */
-    public function isOffTimezoneFor(Role $schedule): bool
-    {
-        return (new Occurrences($this))->isOffTimezoneFor($schedule);
-    }
-
-    /** See App\Services\Events\Occurrences::use24HourTime(). */
-    public function use24HourTime()
-    {
-        return (new Occurrences($this))->use24HourTime();
     }
 
     public function isMultiDay()
@@ -1728,12 +1656,6 @@ class Event extends Model
         return $this->short_description_en ?: $this->short_description;
     }
 
-    /** See App\Services\Events\Occurrences::endsAtUtc(). */
-    public function endsAtUtc(): ?string
-    {
-        return (new Occurrences($this))->endsAtUtc();
-    }
-
     /** See App\Services\Events\Api\EventApiData::toApiData(). */
     public function toApiData()
     {
@@ -1762,12 +1684,6 @@ class Event extends Model
     public function saleEventDateFromStartsAt(): ?string
     {
         return (new Occurrences($this))->saleEventDateFromStartsAt();
-    }
-
-    /** See App\Services\Events\Occurrences::saleEventDateFor(). */
-    public function saleEventDateFor($startsAt): ?string
-    {
-        return (new Occurrences($this))->saleEventDateFor($startsAt);
     }
 
     /** The longest description a node carries: more than any consumer reads, less than a novel. */

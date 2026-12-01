@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
+use App\Services\Events\Occurrences;
 use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,7 +54,7 @@ class EventSchemaNodeCharacterizationTest extends TestCase
             'rsvp_limit' => 50,
         ]);
         $event = $event->fresh();
-        $date = $event->occurrencesAfter(null, 1)[0];
+        $date = (new Occurrences($event))->occurrencesAfter(null, 1)[0];
 
         $series = (new EventSchema($event))->schemaNode(null, $role, 'en');
         $this->assertArrayNotHasKey('offers', $series);

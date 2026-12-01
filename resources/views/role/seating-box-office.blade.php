@@ -9,7 +9,7 @@
         // the series anchor - so a console opened on one night of a run linked to another night's
         // report. event.edit is deliberately left on $args: it has no occurrence to pin.
         $dateArgs = $args + ['date' => $map->event_date];
-        $occurrenceDates = $event->adminOccurrenceDates();
+        $occurrenceDates = (new \App\Services\Events\Occurrences($event))->adminOccurrenceDates();
 
         $boxOfficeProps = [
             'eventId' => $hash,

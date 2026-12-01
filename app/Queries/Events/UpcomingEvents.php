@@ -5,6 +5,7 @@ namespace App\Queries\Events;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
+use App\Services\Events\Occurrences;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -159,7 +160,7 @@ class UpcomingEvents
         $key = 'guest_lead_next:'.$event->id.':'.$today.':'.$event->updated_at?->getTimestamp();
 
         // '' and not null for "none": a null is not kept, and would be asked for again.
-        return Cache::remember($key, self::UPCOMING_CACHE_SECONDS, fn () => $event->occurrencesAfter(null, 1)[0] ?? '') ?: null;
+        return Cache::remember($key, self::UPCOMING_CACHE_SECONDS, fn () => (new Occurrences($event))->occurrencesAfter(null, 1)[0] ?? '') ?: null;
     }
 
     /**

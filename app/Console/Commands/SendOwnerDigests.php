@@ -8,6 +8,7 @@ use App\Models\AnalyticsDaily;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\DemoService;
+use App\Services\Events\Occurrences;
 use App\Utils\OwnerLocalTime;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -245,7 +246,7 @@ class SendOwnerDigests extends Command
 
     /**
      * The next seven days' dates on this schedule's page, recurring series expanded, in the
-     * schedule's own timezone (Event::adminOccurrenceDates()).
+     * schedule's own timezone (Occurrences::adminOccurrenceDates()).
      */
     private function upcoming(Role $role, string $locale): array
     {
@@ -273,7 +274,7 @@ class SendOwnerDigests extends Command
             // Seven days including today.
             $last = $today->copy()->addDays(6);
 
-            foreach ($event->adminOccurrenceDates(0, 7, 14) as $date) {
+            foreach ((new Occurrences($event))->adminOccurrenceDates(0, 7, 14) as $date) {
                 $day = Carbon::parse($date);
                 if ($day->betweenIncluded($today, $last)) {
                     // Date, then time of day: a series' starts_at is its first date, so the SQL

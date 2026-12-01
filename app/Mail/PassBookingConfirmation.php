@@ -6,6 +6,7 @@ use App\Mail\Concerns\RepliesToEventSupport;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Events\Occurrences;
 use App\Services\PassBookingService;
 use App\Utils\QrCodeUtils;
 use App\Utils\UrlUtils;
@@ -85,7 +86,7 @@ class PassBookingConfirmation extends Mailable
                 'manageUrl' => $manageUrl,
                 'qrCodeData' => $qrCodeData,
                 'cancelDeadlineLabel' => $cancelDeadline
-                    ? $this->bookedEvent->localizedInstantLabel($cancelDeadline)
+                    ? (new Occurrences($this->bookedEvent))->localizedInstantLabel($cancelDeadline)
                     : null,
                 'cancelDeadlinePassed' => $cancelDeadline ? $cancelDeadline->isPast() : false,
                 'lateCancelPolicy' => $cancelDeadline ? $passTicket->passLateCancelPolicy() : null,

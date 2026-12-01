@@ -4,6 +4,7 @@ namespace App\Services\Events\Api;
 
 use App\Models\Event;
 use App\Models\Group;
+use App\Services\Events\Occurrences;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\UrlUtils;
@@ -34,7 +35,7 @@ final class EventApiData
         $data->starts_at = $this->event->starts_at;
         $data->duration = $this->event->duration;
         // Derived, never stored: the same fact as duration, for a client that thinks in end times.
-        $data->ends_at = $this->event->endsAtUtc();
+        $data->ends_at = (new Occurrences($this->event))->endsAtUtc();
         $data->category_id = $this->event->category_id;
         $data->category_name = (new EventCategory($this->event))->resolveCategoryName();
         $data->category_color = (new EventCategory($this->event))->resolveCategoryColor();

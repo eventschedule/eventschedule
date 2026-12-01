@@ -8,8 +8,11 @@ use App\Models\EventSeatingMap;
 use App\Models\Role;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
+use App\Services\Events\Occurrences;
+use App\Services\SeatingMapService;
 use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -154,7 +157,7 @@ class SeatingPlanController extends Controller
             // Intentional business rules (a sold seat, an oversized plan), so the message IS the
             // point and is safe to show.
             return response()->json(['error' => $e->getMessage()], 422);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Never the message: it carries SQL and column names. Sentry gets the detail, the
             // designer gets something it can actually render.
             report($e);
@@ -226,7 +229,7 @@ class SeatingPlanController extends Controller
             $this->structure->save($map, $data);
         } catch (BusinessException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return response()->json(['error' => __('messages.seating_save_failed')], 500);
@@ -255,7 +258,7 @@ class SeatingPlanController extends Controller
     {
         [, $event, $map] = $this->resolveOccurrence($request, $subdomain, $hash);
 
-        $reverted = app(\App\Services\SeatingMapService::class)->revertToTemplate($map);
+        $reverted = app(SeatingMapService::class)->revertToTemplate($map);
 
         return redirect()->route('event.edit', ['subdomain' => $subdomain, 'hash' => $hash])
             ->with($reverted ? 'message' : 'error', $reverted
@@ -264,7 +267,7 @@ class SeatingPlanController extends Controller
     }
 
     /**
-     * @return array{0: Role, 1: \App\Models\Event, 2: \App\Models\EventSeatingMap}
+     * @return array{0: Role, 1: Event, 2: EventSeatingMap}
      */
     /**
      * The single-seat rule's settings, clamped, or [] when the request did not send them.
@@ -320,9 +323,9 @@ class SeatingPlanController extends Controller
         // recurring event every AP screen opened on night one, usually already in the past, and
         // there was no way to reach any other night. Defaulted here and not in resolveDate(), whose
         // null-date fallback is shared with the guest picker and with Event::seatingMapCache.
-        $date = $date ?? $event->defaultAdminOccurrenceDate();
+        $date = $date ?? (new Occurrences($event))->defaultAdminOccurrenceDate();
 
-        $map = app(\App\Services\SeatingMapService::class)->materialize($event, $date);
+        $map = app(SeatingMapService::class)->materialize($event, $date);
 
         if (! $map) {
             abort(404);

@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\Occurrences;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -276,7 +277,7 @@ class GuestSeo
             return $day;
         }
 
-        $use24 = $role ? get_use_24_hour_time($role) : $event->use24HourTime();
+        $use24 = $role ? get_use_24_hour_time($role) : (new Occurrences($event))->use24HourTime();
 
         // translatedFormat(), not format(): format()'s "A" is English in every locale, so a Spanish
         // page's date ended in "7:30 PM". Not isoFormat('LT') either, which is the locale's own

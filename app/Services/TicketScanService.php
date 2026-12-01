@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
+use App\Services\Events\Occurrences;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -46,7 +47,7 @@ class TicketScanService
             return $this->refuse(__('messages.this_ticket_is_not_valid'), 'not_valid');
         }
 
-        $window = $event->checkInWindow($sale->event_date);
+        $window = (new Occurrences($event))->checkInWindow($sale->event_date);
         $ticketDate = $this->dateLabel($event, $sale->event_date);
 
         if ($now->lt($window['opens'])) {
@@ -162,7 +163,7 @@ class TicketScanService
                 $data['error'] = __('messages.scan_other_event');
             } elseif ($override === 'other_date') {
                 $data['error'] = __('messages.scan_other_date');
-                $data['door_date'] = $this->dateLabel($event, $event->doorOccurrenceDates($now)[0]);
+                $data['door_date'] = $this->dateLabel($event, (new Occurrences($event))->doorOccurrenceDates($now)[0]);
             } else {
                 // Not `error`: the scanner paints an error red and hides who is standing there. The
                 // sale is still `paid` - the seat is taken, the money mostly collected - so this is
@@ -188,7 +189,7 @@ class TicketScanService
             // other nights already fail the ticket's own window above.
             'other_date' => $doorEvent !== null
                 && (int) $doorEvent->id === (int) $event->id
-                && ($dates = $event->doorOccurrenceDates($now))
+                && ($dates = (new Occurrences($event))->doorOccurrenceDates($now))
                 && ! in_array($sale->event_date, $dates, true),
             'overdue' => $sale->isInstallmentDelinquent(),
             default => false,
@@ -252,7 +253,7 @@ class TicketScanService
         ];
 
         if ($earliest !== null) {
-            $data['already_checked_in_at'] = $event->doorClockLabel(Carbon::createFromTimestamp($earliest), $now);
+            $data['already_checked_in_at'] = (new Occurrences($event))->doorClockLabel(Carbon::createFromTimestamp($earliest), $now);
         }
 
         if ($previously > 0) {
@@ -270,7 +271,7 @@ class TicketScanService
     {
         $locale = app()->getLocale();
 
-        return $event->localStartsAt(true, $date, false, $event->scheduleTimezone(), $locale === 'en' ? null : $locale, $event->use24HourTime());
+        return $event->localStartsAt(true, $date, false, $event->scheduleTimezone(), $locale === 'en' ? null : $locale, (new Occurrences($event))->use24HourTime());
     }
 
     private function refuse(string $message, string $reason, ?Event $event = null, ?string $ticketDate = null): array

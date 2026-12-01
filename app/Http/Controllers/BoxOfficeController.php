@@ -12,6 +12,7 @@ use App\Models\SeatingSection;
 use App\Queries\Events\EventStock;
 use App\Services\AuditService;
 use App\Services\BoxOfficeSeatingService;
+use App\Services\Events\Occurrences;
 use App\Services\SeatingMapService;
 use App\Utils\CsvUtils;
 use App\Utils\UrlUtils;
@@ -672,7 +673,7 @@ class BoxOfficeController extends Controller
      */
     private function runOccupancy(Event $event, string $current): array
     {
-        $dates = $event->adminOccurrenceDates();
+        $dates = (new Occurrences($event))->adminOccurrenceDates();
 
         if (count($dates) < 2) {
             return [];
@@ -835,7 +836,7 @@ class BoxOfficeController extends Controller
         // recurring event every AP screen opened on night one, usually already in the past, and
         // there was no way to reach any other night. Defaulted here and not in resolveDate(), whose
         // null-date fallback is shared with the guest picker and with Event::seatingMapCache.
-        $date = $date ?? $event->defaultAdminOccurrenceDate();
+        $date = $date ?? (new Occurrences($event))->defaultAdminOccurrenceDate();
 
         $map = $this->maps->materialize($event, $date);
 

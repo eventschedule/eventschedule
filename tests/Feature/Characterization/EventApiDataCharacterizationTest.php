@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\EventPart;
+use App\Services\Events\Occurrences;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -70,7 +71,7 @@ class EventApiDataCharacterizationTest extends TestCase
         $this->assertSame($event->getGuestUrl(), $data['url']);
         $this->assertSame(['Opening night', 'Short', 'Long'], [$data['name'], $data['short_description'], $data['description']]);
         $this->assertSame('2026-12-05 20:00:00', $data['starts_at']);
-        $this->assertSame($event->endsAtUtc(), $data['ends_at']);
+        $this->assertSame((new Occurrences($event))->endsAtUtc(), $data['ends_at']);
         $this->assertSame([false, false, false, false, null], [$data['is_private'], $data['is_draft'], $data['is_internal'], $data['is_cancelled'], $data['cancelled_at']]);
         $this->assertSame('ext-1', $data['external_id']);
         $this->assertFalse($data['is_password_protected']);

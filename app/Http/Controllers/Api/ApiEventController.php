@@ -18,6 +18,7 @@ use App\Queries\Events\EventStock;
 use App\Services\EventLifecycleService;
 use App\Services\Events\Api\ExternalIds;
 use App\Services\Events\EventFlyer;
+use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\CustomFieldDisplay;
@@ -1277,7 +1278,7 @@ class ApiEventController extends Controller
         // an event, moves its start to the next day and writes the object back sends the old end
         // with it, and the event moves whole. Asked before anything is measured, because that old
         // end is before the new start and would be refused as "must be after starts_at".
-        if ($event && $event->endsAtUtc() === $end->format('Y-m-d H:i:s')) {
+        if ($event && (new Occurrences($event))->endsAtUtc() === $end->format('Y-m-d H:i:s')) {
             return null;
         }
 
@@ -1296,7 +1297,7 @@ class ApiEventController extends Controller
 
             if (abs($duration - $hours) >= 0.0005) {
                 $durationChanged = ! $event || abs(round((float) $event->duration, 3) - $duration) >= 0.0005;
-                $endChanged = ! $event || $event->endsAtUtc() !== $end->format('Y-m-d H:i:s');
+                $endChanged = ! $event || (new Occurrences($event))->endsAtUtc() !== $end->format('Y-m-d H:i:s');
 
                 if ($durationChanged && $endChanged) {
                     return $refuse('The ends_at and duration disagree: '.$request->input('ends_at').' is '.$hours.' hours after the start. Send one of them.');

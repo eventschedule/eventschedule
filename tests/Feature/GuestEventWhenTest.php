@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventStock;
+use App\Services\Events\Occurrences;
 use App\Services\Ticketing\EventSelling;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,7 +112,7 @@ class GuestEventWhenTest extends TestCase
 
         // The page of a Thursday long gone offers what is still to come, never a day that is over.
         // (Asked from before the series began: unclamped, the first answer would be 1 October, six days ago.)
-        $this->assertSame(['2026-10-08', '2026-10-15', '2026-10-22'], $weekly->fresh()->occurrencesAfter('2026-09-20'));
+        $this->assertSame(['2026-10-08', '2026-10-15', '2026-10-22'], (new Occurrences($weekly->fresh()))->occurrencesAfter('2026-09-20'));
 
         // An event that happens once says nothing of the kind.
         $once = $this->createEvent($this->role, ['starts_at' => $this->at('2026-10-16'), 'creator_role_id' => $this->role->id]);
@@ -129,9 +130,9 @@ class GuestEventWhenTest extends TestCase
 
         // Each of these is a real page. From every date to the next three, with no end, is a
         // chain: the page of a Thursday in 2031 linked three more, and so did each of those.
-        $this->assertSame([], $weekly->occurrencesAfter('2031-01-02'));
-        $this->assertSame([], $weekly->occurrencesAfter('2026-12-31'), 'past sixty days from today');
-        $this->assertNotSame([], $weekly->occurrencesAfter('2026-11-19'));
+        $this->assertSame([], (new Occurrences($weekly))->occurrencesAfter('2031-01-02'));
+        $this->assertSame([], (new Occurrences($weekly))->occurrencesAfter('2026-12-31'), 'past sixty days from today');
+        $this->assertNotSame([], (new Occurrences($weekly))->occurrencesAfter('2026-11-19'));
         $this->assertStringNotContainsString('data-event-more-dates', $this->when($weekly, '2027-03-04'));
         // And what is linked asks not to be followed.
         $this->assertSame(3, substr_count($this->when($weekly, '2026-10-15'), 'rel="nofollow"'));
@@ -146,18 +147,18 @@ class GuestEventWhenTest extends TestCase
 
         // A six-week course that ended in September, looked at on its last date.
         $course = $series(['recurring_end_type' => 'after_events', 'recurring_end_value' => '6']);
-        $this->assertSame([], $course->occurrencesAfter('2026-09-10'));
+        $this->assertSame([], (new Occurrences($course))->occurrencesAfter('2026-09-10'));
         $when = $this->when($course, '2026-09-10');
         $this->assertStringNotContainsString('data-event-repeats', $when, '"Weekly" under a course that is over says it is still on');
         $this->assertStringNotContainsString('data-event-more-dates', $when);
 
         $cancelled = $series(['is_cancelled' => true]);
-        $this->assertNull($cancelled->recurrenceSummary());
-        $this->assertSame([], $cancelled->occurrencesAfter('2026-10-08'));
+        $this->assertNull((new Occurrences($cancelled))->recurrenceSummary());
+        $this->assertSame([], (new Occurrences($cancelled))->occurrencesAfter('2026-10-08'));
 
         // A series of dates added by hand has no pattern to name, and still has other days.
         $byHand = $series(['days_of_week' => '0000000', 'recurring_include_dates' => ['2026-10-10', '2026-10-17', '2026-10-24']]);
-        $this->assertNull($byHand->recurrenceSummary());
+        $this->assertNull((new Occurrences($byHand))->recurrenceSummary());
         $when = $this->when($byHand, '2026-10-10');
         $this->assertStringContainsString('data-event-more-dates', $when);
         $this->assertStringContainsString('Sat, Oct 17', $when);
@@ -174,11 +175,11 @@ class GuestEventWhenTest extends TestCase
         ])->fresh();
 
         // Thursday the 8th is today there, and started two hours ago: not a day to send anybody to.
-        $this->assertSame(['2026-10-15', '2026-10-22', '2026-10-29'], $weekly->occurrencesAfter());
+        $this->assertSame(['2026-10-15', '2026-10-22', '2026-10-29'], (new Occurrences($weekly))->occurrencesAfter());
 
         // Earlier that evening it still is.
         $this->travelTo(Carbon::parse('2026-10-08 22:00:00', 'UTC'));
-        $this->assertSame('2026-10-08', $weekly->occurrencesAfter()[0]);
+        $this->assertSame('2026-10-08', (new Occurrences($weekly))->occurrencesAfter()[0]);
     }
 
     public function test_a_next_date_with_nothing_left_says_so(): void
@@ -205,24 +206,24 @@ class GuestEventWhenTest extends TestCase
     {
         $series = fn (array $attrs) => (new Event)->forceFill($attrs + ['starts_at' => '2026-10-01 20:00:00', 'days_of_week' => '1111111']);
 
-        $this->assertNull((new Event)->forceFill(['starts_at' => '2026-10-01 20:00:00'])->recurrenceSummary(), 'an event that happens once');
+        $this->assertNull((new Occurrences((new Event)->forceFill(['starts_at' => '2026-10-01 20:00:00'])))->recurrenceSummary(), 'an event that happens once');
         $this->assertSame(['label' => 'Weekly', 'days' => ['Monday', 'Wednesday'], 'until' => null],
-            $series(['recurring_frequency' => 'weekly', 'days_of_week' => '0101000'])->recurrenceSummary());
+            (new Occurrences($series(['recurring_frequency' => 'weekly', 'days_of_week' => '0101000'])))->recurrenceSummary());
         $this->assertSame(['label' => 'Daily', 'days' => [], 'until' => null],
-            $series(['recurring_frequency' => 'weekly'])->recurrenceSummary(), 'every day of the week is daily');
+            (new Occurrences($series(['recurring_frequency' => 'weekly'])))->recurrenceSummary(), 'every day of the week is daily');
         $this->assertSame(['label' => 'Every 2 weeks', 'days' => ['Friday'], 'until' => '2026-12-18'],
-            $series(['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 2, 'days_of_week' => '0000010', 'recurring_end_type' => 'on_date', 'recurring_end_value' => '2026-12-18'])->recurrenceSummary());
+            (new Occurrences($series(['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 2, 'days_of_week' => '0000010', 'recurring_end_type' => 'on_date', 'recurring_end_value' => '2026-12-18'])))->recurrenceSummary());
         // saveEvent() writes '1111111' for the rhythms that do not read the days: they are not named.
-        $this->assertSame(['label' => 'Monthly', 'days' => [], 'until' => null], $series(['recurring_frequency' => 'monthly_weekday'])->recurrenceSummary());
-        $this->assertSame(['label' => 'Yearly', 'days' => [], 'until' => null], $series(['recurring_frequency' => 'yearly'])->recurrenceSummary());
+        $this->assertSame(['label' => 'Monthly', 'days' => [], 'until' => null], (new Occurrences($series(['recurring_frequency' => 'monthly_weekday'])))->recurrenceSummary());
+        $this->assertSame(['label' => 'Yearly', 'days' => [], 'until' => null], (new Occurrences($series(['recurring_frequency' => 'yearly'])))->recurrenceSummary());
         // A legacy series has no frequency at all, and is weekly.
-        $this->assertSame('Weekly', $series(['days_of_week' => '0000100'])->recurrenceSummary()['label']);
+        $this->assertSame('Weekly', (new Occurrences($series(['days_of_week' => '0000100'])))->recurrenceSummary()['label']);
         // No day left on a weekly series: nothing to say (it has only dates added by hand).
-        $this->assertNull($series(['recurring_frequency' => 'weekly', 'days_of_week' => '0000000'])->recurrenceSummary());
+        $this->assertNull((new Occurrences($series(['recurring_frequency' => 'weekly', 'days_of_week' => '0000000'])))->recurrenceSummary());
 
         // A restored backup never went through saveEvent(): what cannot be read is not a 500.
-        $this->assertNull($series(['recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => 'soon', 'days_of_week' => '0000100'])->recurrenceSummary());
-        $this->assertSame([], $series(['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 0, 'days_of_week' => '0000100'])->occurrencesAfter('2026-10-08'));
+        $this->assertNull((new Occurrences($series(['recurring_frequency' => 'weekly', 'recurring_end_type' => 'on_date', 'recurring_end_value' => 'soon', 'days_of_week' => '0000100'])))->recurrenceSummary());
+        $this->assertSame([], (new Occurrences($series(['recurring_frequency' => 'every_n_weeks', 'recurring_interval' => 0, 'days_of_week' => '0000100'])))->occurrencesAfter('2026-10-08'));
     }
 
     public function test_the_next_dates_stop_where_the_series_does(): void
@@ -231,14 +232,14 @@ class GuestEventWhenTest extends TestCase
         $series = fn (array $attrs) => $this->createEvent($role, $attrs + ['starts_at' => $this->at('2026-10-01', '20:00'), 'days_of_week' => '0000100', 'recurring_frequency' => 'weekly', 'creator_role_id' => $role->id])->fresh();
 
         $ending = $series(['recurring_end_type' => 'on_date', 'recurring_end_value' => '2026-10-22']);
-        $this->assertSame(['2026-10-15', '2026-10-22'], $ending->occurrencesAfter('2026-10-08'));
-        $this->assertSame([], $ending->occurrencesAfter('2026-10-22'));
+        $this->assertSame(['2026-10-15', '2026-10-22'], (new Occurrences($ending))->occurrencesAfter('2026-10-08'));
+        $this->assertSame([], (new Occurrences($ending))->occurrencesAfter('2026-10-22'));
 
         $skipping = $series(['recurring_exclude_dates' => ['2026-10-15']]);
-        $this->assertSame(['2026-10-22', '2026-10-29', '2026-11-05'], $skipping->occurrencesAfter('2026-10-08'));
+        $this->assertSame(['2026-10-22', '2026-10-29', '2026-11-05'], (new Occurrences($skipping))->occurrencesAfter('2026-10-08'));
 
         // A year's scan for each date is three years of days: a yearly event says its next one.
         $yearly = $series(['recurring_frequency' => 'yearly', 'days_of_week' => '1111111']);
-        $this->assertSame(['2027-10-01'], $yearly->occurrencesAfter('2026-10-01'));
+        $this->assertSame(['2027-10-01'], (new Occurrences($yearly))->occurrencesAfter('2026-10-01'));
     }
 }

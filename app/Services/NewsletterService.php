@@ -16,6 +16,7 @@ use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Events\Occurrences;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
@@ -1489,7 +1490,7 @@ class NewsletterService
      * A series is dated by DAY: nextOccurrenceFrom() answers today whatever the clock says, so a
      * daily nine o'clock class mailed at two was listed first, under this morning, with a price
      * and a Get Tickets button for a date its own page refuses. Once today's has begun the pair
-     * is the next one (Event::occurrencesAfter(), which the schedule page's lead uses too).
+     * is the next one (Occurrences::occurrencesAfter(), which the schedule page's lead uses too).
      */
     private function aheadOfNow(Event $event, ?string $date): ?array
     {
@@ -1507,7 +1508,7 @@ class NewsletterService
             return ['event' => $event, 'date' => $date];
         }
 
-        $next = $event->occurrencesAfter(null, 1)[0] ?? null;
+        $next = (new Occurrences($event))->occurrencesAfter(null, 1)[0] ?? null;
 
         return $next ? ['event' => $event, 'date' => $next] : null;
     }
@@ -1604,7 +1605,7 @@ class NewsletterService
                 ? $start->format($role->use_24_hour_time ? 'H:i' : 'g:i A')
                 : null,
             'multiDay' => (bool) $event->is_multi_day,
-            'repeat' => $event->recurrenceSummary()['label'] ?? null,
+            'repeat' => (new Occurrences($event))->recurrenceSummary()['label'] ?? null,
             // A venue's own name under every one of its own events says nothing.
             'venue' => $venue && $venue->id !== $role->id ? trim((string) $venue->name) : null,
             'price' => match (true) {

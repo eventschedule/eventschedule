@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Queries\Events\EventStock;
+use App\Services\Events\Occurrences;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -121,11 +122,11 @@ class PassRedemptionService
         $data->date = $scanningEvent->localStartsAt(true, $today, false, $tz);
 
         // Today's occurrence window for the scanning event: the same one an ordinary ticket has.
-        $window = $scanningEvent->checkInWindow($today, $tz);
+        $window = (new Occurrences($scanningEvent))->checkInWindow($today, $tz);
 
         if ($nowUtc->lt($window['opens'])) {
             $data->pass_status = 'too_early';
-            $data->check_in_opens = $scanningEvent->doorClockLabel($window['opens'], $now);
+            $data->check_in_opens = (new Occurrences($scanningEvent))->doorClockLabel($window['opens'], $now);
 
             return $data;
         }
@@ -202,7 +203,7 @@ class PassRedemptionService
                 // Distinguish "all admissions spent" from "room is full", so the operator knows why an
                 // extra guest was not admitted.
                 $data->seats_full = $admitsUsed < $admitsPerEvent && ! $roomForGuest;
-                $data->checked_in_at = $scanningEvent->doorClockLabel(Carbon::createFromTimestamp($usages[$existingIndex]['at'] ?? $nowUtc->timestamp), $nowUtc);
+                $data->checked_in_at = (new Occurrences($scanningEvent))->doorClockLabel(Carbon::createFromTimestamp($usages[$existingIndex]['at'] ?? $nowUtc->timestamp), $nowUtc);
 
                 return $data;
             }

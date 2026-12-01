@@ -750,8 +750,8 @@
   $oldStartsAt = old('starts_at', $prefillStartsAt);
   // Whether this existing event is anchored to a different timezone than the schedule (so its time
   // above may be wrong and a re-save will correct it).
-  $eventIsOffTimezone = $event->exists && $event->starts_at && isset($role) && $role && $role->timezone && $event->isOffTimezoneFor($role);
-  $eventEffectiveTz = $eventIsOffTimezone ? $event->getEffectiveTimezone() : null;
+  $eventIsOffTimezone = $event->exists && $event->starts_at && isset($role) && $role && $role->timezone && (new \App\Services\Events\Occurrences($event))->isOffTimezoneFor($role);
+  $eventEffectiveTz = $eventIsOffTimezone ? (new \App\Services\Events\Occurrences($event))->getEffectiveTimezone() : null;
   $oldDuration = old('duration', $event->duration);
   $eventDate = '';
   $eventStartTime = '';

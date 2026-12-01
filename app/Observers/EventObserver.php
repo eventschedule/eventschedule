@@ -13,6 +13,7 @@ use App\Services\BoostBillingService;
 use App\Services\BoostPartnerService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
+use App\Services\Events\Occurrences;
 use App\Services\MetaAdsService;
 use App\Services\SeatingMapService;
 use App\Services\Storage\StoredFiles;
@@ -182,7 +183,7 @@ class EventObserver
             // a fresh all-available map, and the buyer's ticket still named a seat that was
             // back on sale. Two people, one seat.
             $oldSeatingDate = $model->seating_plan_id
-                ? $model->saleEventDateFor($model->getOriginal('starts_at'))
+                ? (new Occurrences($model))->saleEventDateFor($model->getOriginal('starts_at'))
                 : null;
 
             if ($newDate) {

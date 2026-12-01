@@ -6,6 +6,7 @@ use App\Jobs\NotifyWaitlist;
 use App\Mail\PassBookingConfirmation;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
+use App\Services\Events\Occurrences;
 use App\Services\PassBookingService;
 use App\Services\PassRedemptionService;
 use App\Utils\UrlUtils;
@@ -920,7 +921,7 @@ class PassBookingTest extends TestCase
         $instant = Carbon::parse('2026-08-10 22:00:00', 'UTC');
 
         // Anonymous guest: schedule timezone (New York = UTC-4 in August).
-        $this->assertStringContainsString('6:00 PM', $event->localizedInstantLabel($instant));
+        $this->assertStringContainsString('6:00 PM', (new Occurrences($event))->localizedInstantLabel($instant));
 
         // Logged-in viewer in Los Angeles with 24-hour time: the SCHEDULE's zone, the viewer's
         // clock format. Same instant as the anonymous assertion above (6:00 PM New York), so this
@@ -935,7 +936,7 @@ class PassBookingTest extends TestCase
         $viewer->use_24_hour_time = true;
         $viewer->save();
         $this->actingAs($viewer);
-        $this->assertStringContainsString('18:00', $event->fresh()->localizedInstantLabel($instant));
+        $this->assertStringContainsString('18:00', (new Occurrences($event->fresh()))->localizedInstantLabel($instant));
 
         auth()->logout();
     }
@@ -953,7 +954,7 @@ class PassBookingTest extends TestCase
             'starts_at' => '2026-08-10 18:00:00', 'duration' => 2,
         ]);
 
-        $label = $event->localizedInstantLabel(Carbon::parse('2026-08-09 18:00:00', 'UTC'));
+        $label = (new Occurrences($event))->localizedInstantLabel(Carbon::parse('2026-08-09 18:00:00', 'UTC'));
 
         $this->assertSame('9 août 2026 • 18:00', $label);
 

@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\Occurrences;
 use App\Utils\TicketInvite;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -125,7 +126,7 @@ class EventChanged extends Mailable
         // Only render a date block when the event now has a start time. The "Previously" side is
         // optional: an event that had no date before (old_starts_at null) shows only the new time.
         if (isset($this->changes['date']) && ! empty($event->starts_at)) {
-            $newTz = $event->getEffectiveTimezone();
+            $newTz = (new Occurrences($event))->getEffectiveTimezone();
             $newStart = $this->toTz($event->starts_at, $newTz);
             $newDuration = (float) $event->duration;
 

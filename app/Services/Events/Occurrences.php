@@ -12,8 +12,10 @@ use Carbon\Carbon;
  * event's dates and times as a guest, an email or a feed shows them (getStartDateTime()). An event
  * falls on a given day because of where it happens, never who is looking: every method here resolves
  * the same zone as the dates it compares (Event::scheduleTimezone()). Moved verbatim from
- * App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for the methods other
- * code calls.
+ * App\Models\Event (REFACTOR_PLAN.md P-B). The model keeps one-line delegates for the eleven that
+ * pages, mail and the doors read everywhere (getStartDateTime(), matchesDate(), isOccurrenceDate(),
+ * nextOccurrenceFrom() and the rest); the other methods' callers build this class with the event
+ * (`new Occurrences($event)`), or call its statics.
  */
 final class Occurrences
 {

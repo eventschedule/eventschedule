@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Sale;
+use App\Services\Events\Occurrences;
 use App\Services\PassRedemptionService;
 use App\Services\TicketScanService;
 use App\Utils\UrlUtils;
@@ -52,7 +53,7 @@ class TicketScanController extends Controller
             $today = $event->scheduleToday($now);
 
             if ($event->days_of_week) {
-                $date = $event->doorOccurrenceDates($now)[0] ?? ($event->matchesDate($today, $tz) ? $today : null);
+                $date = (new Occurrences($event))->doorOccurrenceDates($now)[0] ?? ($event->matchesDate($today, $tz) ? $today : null);
                 if ($date) {
                     return ['event' => $event, 'when' => 'today', 'date' => $date, 'start' => $event->occurrenceStartUtc($date, $tz)];
                 }
@@ -87,7 +88,7 @@ class TicketScanController extends Controller
         // sales.event_date holds. Listed events may sit in different timezones, so query the
         // exact set of venue dates and match per event.
         $salesDatesByEvent = Sale::whereIn('event_id', $events->pluck('id'))
-            ->whereIn('event_date', Event::scheduleTodayDates($events))
+            ->whereIn('event_date', Occurrences::scheduleTodayDates($events))
             ->where('status', 'paid')
             ->where('is_deleted', false)
             ->get(['event_id', 'event_date'])
@@ -99,7 +100,7 @@ class TicketScanController extends Controller
         // Within each rule, an event whose door is still open beats one that is over (the matinee
         // ends, the evening show is the one being scanned).
         $doorOpen = fn (array $p) => $p['when'] === 'today'
-            && $now->lte($p['event']->checkInWindow($p['date'] ?? (string) $p['event']->saleEventDateFromStartsAt())['end']);
+            && $now->lte((new Occurrences($p['event']))->checkInWindow($p['date'] ?? (string) $p['event']->saleEventDateFromStartsAt())['end']);
         $pick = fn (callable $rule) => $placed->first(fn ($p) => $rule($p) && $doorOpen($p)) ?? $placed->first($rule);
 
         // Prefer an event with sales today, then any event occurring today, else the first listed

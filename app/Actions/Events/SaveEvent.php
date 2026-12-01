@@ -40,6 +40,7 @@ use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventFlyer;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
+use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\SeatingMapService;
@@ -550,7 +551,7 @@ final class SaveEvent
         // their occurrences are generated from the pattern and each date already has its own map,
         // so shifting starts_at is not a rename of a single occurrence.
         $seatingOldDate = ($event->seating_plan_id && empty($event->days_of_week) && $event->isDirty('starts_at'))
-            ? $event->saleEventDateFor($event->getOriginal('starts_at'))
+            ? (new Occurrences($event))->saleEventDateFor($event->getOriginal('starts_at'))
             : null;
 
         $event->save();

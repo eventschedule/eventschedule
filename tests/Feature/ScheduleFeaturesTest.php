@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\AuditService;
+use App\Services\Concerns\ConvertsLocationToVenue;
+use App\Services\Events\Occurrences;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +25,7 @@ class ScheduleFeaturesTest extends TestCase
         $source = $this->createRole($owner, 'venue');
         $target = $this->createRole($owner, 'venue');
         // Merge only allows an unclaimed source (canMergeRoles guards verified records).
-        \App\Models\Role::where('id', $source->id)->update(['email_verified_at' => null]);
+        Role::where('id', $source->id)->update(['email_verified_at' => null]);
         $source->refresh();
         $event = $this->createEvent($source);
 
@@ -40,8 +44,8 @@ class ScheduleFeaturesTest extends TestCase
         // The target is a stub the user merely follows, so before the fix the merge demoted
         // them from owner to follower on the venue they kept.
         $target = $this->createRole($owner, 'venue', ['email_verified_at' => null]);
-        \App\Models\Role::where('id', $source->id)->update(['email_verified_at' => null]);
-        \App\Models\Role::where('id', $target->id)->update(['user_id' => null]);
+        Role::where('id', $source->id)->update(['email_verified_at' => null]);
+        Role::where('id', $target->id)->update(['user_id' => null]);
         DB::table('role_user')->where('role_id', $target->id)->update(['level' => 'follower']);
         $source->refresh();
 
@@ -98,7 +102,7 @@ class ScheduleFeaturesTest extends TestCase
         $this->followRole($owner, $source);
 
         $target = $this->createRole($owner, 'venue', ['email_verified_at' => null]);
-        \App\Models\Role::where('id', $target->id)->update(['user_id' => null]);
+        Role::where('id', $target->id)->update(['user_id' => null]);
         $source->refresh();
 
         $this->actingAs($owner)->post(route('role.merge', ['subdomain' => $source->subdomain]), [
@@ -114,7 +118,7 @@ class ScheduleFeaturesTest extends TestCase
         $owner = $this->createOwner();
         $source = $this->createRole($owner, 'venue');
         $target = $this->createRole($owner, 'venue');
-        \App\Models\Role::where('id', $source->id)->update(['email_verified_at' => null]);
+        Role::where('id', $source->id)->update(['email_verified_at' => null]);
         $source->refresh();
         $event = $this->createEvent($source);
 
@@ -234,7 +238,7 @@ class ScheduleFeaturesTest extends TestCase
 
         $sync = new class
         {
-            use \App\Services\Concerns\ConvertsLocationToVenue;
+            use ConvertsLocationToVenue;
 
             public function run($role, $location)
             {
@@ -248,7 +252,7 @@ class ScheduleFeaturesTest extends TestCase
 
         $this->assertNotNull($a);
         $this->assertEquals($a->id, $b->id);
-        $this->assertEquals(1, \App\Models\Role::where('type', 'venue')->where('user_id', $owner->id)->count());
+        $this->assertEquals(1, Role::where('type', 'venue')->where('user_id', $owner->id)->count());
     }
 
     public function test_calendar_import_matches_users_existing_named_venue(): void
@@ -259,7 +263,7 @@ class ScheduleFeaturesTest extends TestCase
 
         $sync = new class
         {
-            use \App\Services\Concerns\ConvertsLocationToVenue;
+            use ConvertsLocationToVenue;
 
             public function run($role, $location)
             {
@@ -271,7 +275,7 @@ class ScheduleFeaturesTest extends TestCase
         $matched = $sync->run($curator, "Mike's Place, Tel Aviv");
 
         $this->assertEquals($existing->id, $matched->id);
-        $this->assertEquals(1, \App\Models\Role::where('type', 'venue')->where('user_id', $owner->id)->count());
+        $this->assertEquals(1, Role::where('type', 'venue')->where('user_id', $owner->id)->count());
     }
 
     /** Anonymous holder for the calendar-sync trait, so the attach decision can be driven directly. */
@@ -279,7 +283,7 @@ class ScheduleFeaturesTest extends TestCase
     {
         return new class
         {
-            use \App\Services\Concerns\ConvertsLocationToVenue;
+            use ConvertsLocationToVenue;
 
             public function run($event, $role, $location)
             {
@@ -299,7 +303,7 @@ class ScheduleFeaturesTest extends TestCase
         $attached = $this->locationVenueSyncer()->run($event, $venueSchedule, 'Derech Shlomo 24, Tel Aviv');
 
         $this->assertFalse($attached);
-        $this->assertSame(1, \App\Models\Role::where('type', 'venue')->count());
+        $this->assertSame(1, Role::where('type', 'venue')->count());
     }
 
     public function test_calendar_import_creates_no_venue_when_the_event_already_has_one(): void
@@ -316,7 +320,7 @@ class ScheduleFeaturesTest extends TestCase
         $attached = $this->locationVenueSyncer()->run($event, $curator, 'Somewhere Else, Haifa');
 
         $this->assertFalse($attached);
-        $this->assertSame(1, \App\Models\Role::where('type', 'venue')->count());
+        $this->assertSame(1, Role::where('type', 'venue')->count());
         $this->assertSame($venue->id, $event->fresh()->venue->id);
     }
 
@@ -330,7 +334,7 @@ class ScheduleFeaturesTest extends TestCase
 
         $this->assertTrue($attached);
 
-        $venue = \App\Models\Role::where('type', 'venue')->sole();
+        $venue = Role::where('type', 'venue')->sole();
         $this->assertSame('The Anchor, Haifa', $venue->name);
         $this->assertSame($venue->id, $event->fresh()->venue->id);
     }
@@ -349,7 +353,7 @@ class ScheduleFeaturesTest extends TestCase
         $event = $this->createEvent($curator);
         $this->locationVenueSyncer()->run($event, $curator, "Mike's Place, Tel Aviv");
 
-        $this->assertSame(1, \App\Models\Role::where('type', 'venue')->count());
+        $this->assertSame(1, Role::where('type', 'venue')->count());
         $this->assertSame($venue->id, $event->fresh()->venue->id);
     }
 
@@ -378,7 +382,7 @@ class ScheduleFeaturesTest extends TestCase
         $event = $this->createEvent($curator);
         $this->assertTrue($this->locationVenueSyncer()->run($event, $curator, 'Barby'));
 
-        $pivot = \Illuminate\Support\Facades\DB::table('event_role')
+        $pivot = DB::table('event_role')
             ->where('event_id', $event->id)
             ->where('role_id', $venue->id)
             ->first();
@@ -405,9 +409,9 @@ class ScheduleFeaturesTest extends TestCase
 
         $this->assertTrue($this->locationVenueSyncer()->run($event, $curator, 'The Anchor, Haifa'));
 
-        $venue = \App\Models\Role::where('type', 'venue')->sole();
+        $venue = Role::where('type', 'venue')->sole();
 
-        $pivot = \Illuminate\Support\Facades\DB::table('event_role')
+        $pivot = DB::table('event_role')
             ->where('event_id', $event->id)
             ->where('role_id', $venue->id)
             ->first();
@@ -457,7 +461,7 @@ class ScheduleFeaturesTest extends TestCase
         $event = $this->createEvent($curator);
         $this->locationVenueSyncer()->run($event, $curator, 'Barby');
 
-        $pivot = \Illuminate\Support\Facades\DB::table('event_role')
+        $pivot = DB::table('event_role')
             ->where('event_id', $event->id)
             ->where('role_id', $venue->id)
             ->first();
@@ -591,7 +595,7 @@ class ScheduleFeaturesTest extends TestCase
     /**
      * Two videos on an unclaimed talent, one of which is broken.
      */
-    private function talentWithTwoVideos(\App\Models\User $talentOwner, array $attrs = []): \App\Models\Role
+    private function talentWithTwoVideos(User $talentOwner, array $attrs = []): Role
     {
         return $this->createRole($talentOwner, 'talent', $attrs + [
             'youtube_links' => json_encode([
@@ -885,7 +889,7 @@ class ScheduleFeaturesTest extends TestCase
         ]);
 
         // Precondition: the event is off-timezone for the schedule, and its markdown was rendered.
-        $this->assertTrue($event->isOffTimezoneFor($curator));
+        $this->assertTrue((new Occurrences($event))->isOffTimezoneFor($curator));
         $descriptionHtml = $event->description_html;
         $this->assertNotEmpty($descriptionHtml);
 
@@ -900,7 +904,7 @@ class ScheduleFeaturesTest extends TestCase
         // Relabeled to the schedule timezone, with the wall-clock start time left intact.
         $this->assertEquals('Asia/Jerusalem', $event->timezone);
         $this->assertDatabaseHas('events', ['id' => $event->id, 'starts_at' => $startsAt]);
-        $this->assertFalse($event->isOffTimezoneFor($curator->fresh()));
+        $this->assertFalse((new Occurrences($event))->isOffTimezoneFor($curator->fresh()));
         // The full row was re-fetched before saving, so the saving hook did not wipe *_html.
         $this->assertEquals($descriptionHtml, $event->description_html);
     }

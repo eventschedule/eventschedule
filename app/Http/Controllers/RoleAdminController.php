@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AppointmentHostService;
 use App\Services\AuditService;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Events\Occurrences;
 use App\Services\Schedules\ScheduleAdminTabs;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
@@ -69,7 +70,7 @@ class RoleAdminController extends Controller
             ->whereNull('event_password')
             ->with('user:id,timezone')
             ->get(['id', 'name', 'starts_at', 'timezone', 'user_id'])
-            ->filter(fn (Event $event) => $event->isOffTimezoneFor($schedule))
+            ->filter(fn (Event $event) => (new Occurrences($event))->isOffTimezoneFor($schedule))
             ->values();
 
         if ($userId && $events->isNotEmpty()) {

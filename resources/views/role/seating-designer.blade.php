@@ -14,7 +14,7 @@
             : \App\Utils\UrlUtils::encodeId($plan->id);
 
         $occurrenceQuery = $isOccurrence ? ['date' => $occurrence->event_date] : [];
-        $occurrenceDates = $isOccurrence ? $occurrenceEvent->adminOccurrenceDates() : [];
+        $occurrenceDates = $isOccurrence ? (new \App\Services\Events\Occurrences($occurrenceEvent))->adminOccurrenceDates() : [];
 
         // Path-relative routes: the AP is reachable on a custom domain, and an absolute URL built
         // from app.url would be cross-origin there and fail CORS on the designer's fetch calls.
