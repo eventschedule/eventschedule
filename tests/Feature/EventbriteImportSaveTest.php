@@ -57,4 +57,27 @@ class EventbriteImportSaveTest extends TestCase
         $this->assertTrue($event->roles()->where('roles.id', $venue->id)->exists());
         $this->assertFalse($owner->roles()->where('roles.id', $venue->id)->exists(), 'the importer does not follow a venue the import made');
     }
+
+    /**
+     * A free Eventbrite event carries no currency (EventbriteController reads `$raw['currency'] ?? null`),
+     * and the import's validation allows that, but `events.ticket_currency_code` is NOT NULL with a
+     * USD default (2025_01_05_113546_add_stripe), so passing the null on refused the whole save.
+     */
+    public function test_an_event_without_a_currency_is_imported_with_the_default(): void
+    {
+        $owner = $this->createOwner();
+        $schedule = $this->createRole($owner, 'talent');
+
+        $this->actingAs($owner)
+            ->postJson(route('event.eventbrite_import', ['subdomain' => $schedule->subdomain]), [
+                'token' => 'eb-token',
+                'eventbrite_id' => '67890',
+                'name' => 'Free Night',
+                'start_local' => '2026-09-11 20:00:00',
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertSame('USD', Event::where('name', 'Free Night')->sole()->ticket_currency_code);
+    }
 }

@@ -249,9 +249,8 @@ class EventbriteController extends Controller
                 'duration' => $request->duration,
                 'category_id' => $request->category_id,
                 'tickets_enabled' => ! empty($request->tickets),
-                'ticket_currency_code' => $request->currency,
                 'schedule_type' => 'once',
-            ];
+            ] + self::currencyOf($request);
 
             // Handle venue
             if ($request->venue_id) {
@@ -345,5 +344,15 @@ class EventbriteController extends Controller
                 'error' => __('messages.eventbrite_import_failed'),
             ], 500);
         }
+    }
+
+    /**
+     * The currency to save, only when Eventbrite sent one: a free event has none there, and
+     * `events.ticket_currency_code` is NOT NULL with a USD default, so a null passed on refused
+     * the whole save with a 500.
+     */
+    private static function currencyOf(Request $request): array
+    {
+        return $request->filled('currency') ? ['ticket_currency_code' => $request->currency] : [];
     }
 }
