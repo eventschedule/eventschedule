@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Role;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -106,7 +107,7 @@ class RefreshGoogleCalendarWebhooks extends Command
                 );
 
                 // Create a new webhook
-                $calendarId = $role->getGoogleCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                 $webhookUrl = route('google.calendar.webhook.handle');
 
                 $this->info("  - Creating new webhook for calendar: {$calendarId}");

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CalendarExposure;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\CalendarPrivacy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -328,8 +329,8 @@ class CalendarExposureWatch
                 'label' => $label,
                 'direction' => $was === 'both' ? __('messages.bidirectional_sync') : $from,
                 'main' => match ($provider) {
-                    CalendarArrival::GOOGLE => $role->getGoogleCalendarId() === 'primary',
-                    CalendarArrival::MICROSOFT => $role->getMicrosoftCalendarId() === null,
+                    CalendarArrival::GOOGLE => (new ScheduleCalendars($role))->getGoogleCalendarId() === 'primary',
+                    CalendarArrival::MICROSOFT => (new ScheduleCalendars($role))->getMicrosoftCalendarId() === null,
                     default => false,
                 },
                 'paused' => $paused && ! $reading,

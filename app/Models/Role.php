@@ -8,7 +8,6 @@ use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
-use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
@@ -1562,7 +1561,7 @@ class Role extends Model implements MustVerifyEmail
 
     /*
      * Structured data. A schedule is a node of its own on its page (schemaNode()) and appears in
-     * every event's node as its venue, organizer or performer (Event::schemaNode()). All of them
+     * every event's node as its venue, organizer or performer (EventSchema::schemaNode()). All of them
      * share one @id, "{canonical}#schedule", so a crawler reads one entity however it arrives.
      */
 
@@ -1930,7 +1929,7 @@ class Role extends Model implements MustVerifyEmail
 
     /**
      * A platform admin's "Hide schedule": present while this schedule's events are kept out of
-     * discovery (Event::constrainNotOnHiddenSchedule()). Not a column here; see the table's
+     * discovery (EventConstraints::constrainNotOnHiddenSchedule()). Not a column here; see the table's
      * migration.
      */
     public function discoveryHide()
@@ -2589,78 +2588,6 @@ class Role extends Model implements MustVerifyEmail
         return ! empty($settings['enabled']);
     }
 
-    /** See App\Services\Schedules\ScheduleCalendars::getGoogleCalendarId(). */
-    public function getGoogleCalendarId()
-    {
-        return (new ScheduleCalendars($this))->getGoogleCalendarId();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::googleCalendarIds(). */
-    public static function googleCalendarIds(iterable $roles): array
-    {
-        return ScheduleCalendars::googleCalendarIds($roles);
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::hasGoogleCalendarIntegration(). */
-    public function hasGoogleCalendarIntegration()
-    {
-        return (new ScheduleCalendars($this))->hasGoogleCalendarIntegration();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::syncsToGoogle(). */
-    public function syncsToGoogle()
-    {
-        return (new ScheduleCalendars($this))->syncsToGoogle();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::syncsFromGoogle(). */
-    public function syncsFromGoogle()
-    {
-        return (new ScheduleCalendars($this))->syncsFromGoogle();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::hasActiveWebhook(). */
-    public function hasActiveWebhook()
-    {
-        return (new ScheduleCalendars($this))->hasActiveWebhook();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::getMicrosoftCalendarId(). */
-    public function getMicrosoftCalendarId(): ?string
-    {
-        return (new ScheduleCalendars($this))->getMicrosoftCalendarId();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::hasMicrosoftCalendarIntegration(). */
-    public function hasMicrosoftCalendarIntegration()
-    {
-        return (new ScheduleCalendars($this))->hasMicrosoftCalendarIntegration();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::syncsToMicrosoft(). */
-    public function syncsToMicrosoft()
-    {
-        return (new ScheduleCalendars($this))->syncsToMicrosoft();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::syncsFromMicrosoft(). */
-    public function syncsFromMicrosoft()
-    {
-        return (new ScheduleCalendars($this))->syncsFromMicrosoft();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::calendarDeleteAction(). */
-    public function calendarDeleteAction(): string
-    {
-        return (new ScheduleCalendars($this))->calendarDeleteAction();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::hasActiveMicrosoftWebhook(). */
-    public function hasActiveMicrosoftWebhook()
-    {
-        return (new ScheduleCalendars($this))->hasActiveMicrosoftWebhook();
-    }
-
     /**
      * Get the email settings attribute (decrypted and decoded)
      */
@@ -2811,12 +2738,6 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /** See App\Services\Schedules\ScheduleCalendars::hasCalDAVSettings(). */
-    public function hasCalDAVSettings(): bool
-    {
-        return (new ScheduleCalendars($this))->hasCalDAVSettings();
-    }
-
     /**
      * Get decrypted CalDAV settings as array
      * Uses raw attribute to avoid infinite recursion
@@ -2852,24 +2773,6 @@ class Role extends Model implements MustVerifyEmail
 
             return [];
         }
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::setCalDAVSettings(). */
-    public function setCalDAVSettings(array $settings): void
-    {
-        (new ScheduleCalendars($this))->setCalDAVSettings($settings);
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::syncsToCalDAV(). */
-    public function syncsToCalDAV(): bool
-    {
-        return (new ScheduleCalendars($this))->syncsToCalDAV();
-    }
-
-    /** See App\Services\Schedules\ScheduleCalendars::syncsFromCalDAV(). */
-    public function syncsFromCalDAV(): bool
-    {
-        return (new ScheduleCalendars($this))->syncsFromCalDAV();
     }
 
     /** See App\Services\Schedules\ScheduleLimits::getBoostMaxBudget(). */

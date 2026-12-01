@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SyncMicrosoftCalendarInbound;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -53,7 +54,7 @@ class MicrosoftCalendarWebhookController extends Controller
                     continue;
                 }
 
-                if (! $role->syncsFromMicrosoft()) {
+                if (! (new ScheduleCalendars($role))->syncsFromMicrosoft()) {
                     continue;
                 }
 

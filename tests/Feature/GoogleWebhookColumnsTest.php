@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -65,7 +66,7 @@ class GoogleWebhookColumnsTest extends TestCase
         $role = $role->fresh();
         $this->assertSame('hook-new', $role->google_webhook_id);
         $this->assertSame('res-new', $role->google_webhook_resource_id);
-        $this->assertTrue($role->hasActiveWebhook());
+        $this->assertTrue((new ScheduleCalendars($role))->hasActiveWebhook());
     }
 
     public function test_the_sync_button_that_starts_reading_records_the_new_channel(): void

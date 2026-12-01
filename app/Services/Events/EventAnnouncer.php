@@ -6,6 +6,7 @@ use App\Jobs\SyncEventToGoogleCalendar;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Services\WebhookService;
 
 /**
@@ -32,7 +33,7 @@ final class EventAnnouncer
         // saving a cancelled event used to put it straight back. It returns when it is restored.
         if (! $event->is_cancelled) {
             // Sync to Google Calendar for the current role
-            if ($currentRole && $currentRole->syncsToGoogle()) {
+            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToGoogle()) {
                 if ($isNewOrJustPublished) {
                     (new EventCalendarSync($event))->syncToGoogleCalendar('create');
                 } else {
@@ -51,7 +52,7 @@ final class EventAnnouncer
             }
 
             // Sync to Outlook / Microsoft calendar for the current role
-            if ($currentRole && $currentRole->syncsToMicrosoft()) {
+            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToMicrosoft()) {
                 if ($isNewOrJustPublished) {
                     (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
                 } else {
@@ -60,7 +61,7 @@ final class EventAnnouncer
             }
 
             // Sync to CalDAV for the current role
-            if ($currentRole && $currentRole->syncsToCalDAV()) {
+            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToCalDAV()) {
                 if ($isNewOrJustPublished) {
                     (new EventCalendarSync($event))->syncToCalDAV('create');
                 } else {

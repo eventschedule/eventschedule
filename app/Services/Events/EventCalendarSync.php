@@ -13,6 +13,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\EventLifecycleService;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleCalendars;
 
 /**
  * An event and the calendars it is copied to: pushing a change out (dispatchCalendarSync() and the
@@ -93,7 +94,7 @@ final class EventCalendarSync
     public function dispatchCalendarSync(string $action): void
     {
         foreach ($this->event->roles as $role) {
-            if ($role->syncsToGoogle()) {
+            if ((new ScheduleCalendars($role))->syncsToGoogle()) {
                 $user = $role->user;
                 if ($user && $user->google_token) {
                     SyncEventToGoogleCalendar::dispatchSync($this->event, $role, $action);
@@ -108,14 +109,14 @@ final class EventCalendarSync
                 }
             }
 
-            if ($role->syncsToMicrosoft()) {
+            if ((new ScheduleCalendars($role))->syncsToMicrosoft()) {
                 $user = $role->user;
                 if ($user && $user->microsoft_token) {
                     SyncEventToMicrosoftCalendar::dispatchSync($this->event, $role, $action);
                 }
             }
 
-            if ($role->syncsToCalDAV()) {
+            if ((new ScheduleCalendars($role))->syncsToCalDAV()) {
                 SyncEventToCalDAV::dispatchSync($this->event, $role, $action);
             }
         }
@@ -178,7 +179,7 @@ final class EventCalendarSync
     {
         // Owner sync
         foreach ($this->event->roles as $role) {
-            if ($role->syncsToGoogle()) {
+            if ((new ScheduleCalendars($role))->syncsToGoogle()) {
                 $user = $role->user;
                 if ($user && $user->google_token) {
                     SyncEventToGoogleCalendar::dispatchSync($this->event, $role, $action);
@@ -223,7 +224,7 @@ final class EventCalendarSync
             return $role->subdomain == $subdomain;
         });
 
-        return $role && $role->hasGoogleCalendarIntegration() && $role->syncsToGoogle();
+        return $role && (new ScheduleCalendars($role))->hasGoogleCalendarIntegration() && (new ScheduleCalendars($role))->syncsToGoogle();
     }
 
     /**
@@ -279,7 +280,7 @@ final class EventCalendarSync
     public function syncToMicrosoftCalendar($action = 'create')
     {
         foreach ($this->event->roles as $role) {
-            if ($role->syncsToMicrosoft()) {
+            if ((new ScheduleCalendars($role))->syncsToMicrosoft()) {
                 $user = $role->user;
                 if ($user && $user->microsoft_token) {
                     SyncEventToMicrosoftCalendar::dispatchSync($this->event, $role, $action);
@@ -305,7 +306,7 @@ final class EventCalendarSync
             return $role->subdomain == $subdomain;
         });
 
-        return $role && $role->hasMicrosoftCalendarIntegration() && $role->syncsToMicrosoft();
+        return $role && (new ScheduleCalendars($role))->hasMicrosoftCalendarIntegration() && (new ScheduleCalendars($role))->syncsToMicrosoft();
     }
 
     /**
@@ -355,7 +356,7 @@ final class EventCalendarSync
     public function syncToCalDAV($action = 'create')
     {
         foreach ($this->event->roles as $role) {
-            if ($role->syncsToCalDAV()) {
+            if ((new ScheduleCalendars($role))->syncsToCalDAV()) {
                 SyncEventToCalDAV::dispatchSync($this->event, $role, $action);
             }
         }

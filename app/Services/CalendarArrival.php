@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GoogleImportUtils;
 use Carbon\Carbon;
@@ -167,8 +168,8 @@ class CalendarArrival
     public static function binding(Role $role, string $provider): string
     {
         $calendar = match ($provider) {
-            self::GOOGLE => (string) $role->getGoogleCalendarId(),
-            self::MICROSOFT => $role->getMicrosoftCalendarId() ?: 'default',
+            self::GOOGLE => (string) (new ScheduleCalendars($role))->getGoogleCalendarId(),
+            self::MICROSOFT => (new ScheduleCalendars($role))->getMicrosoftCalendarId() ?: 'default',
             self::CALDAV => (function () use ($role) {
                 $settings = $role->getCalDAVSettings() ?: [];
 
@@ -402,12 +403,12 @@ class CalendarArrival
     {
         return match ($provider) {
             self::GOOGLE => (function () use ($role) {
-                $id = (string) $role->getGoogleCalendarId();
+                $id = (string) (new ScheduleCalendars($role))->getGoogleCalendarId();
 
                 return $id === 'primary'
                     || (str_contains($id, '@') && ! preg_match('~@(group|import|resource)\.calendar\.google\.com$~i', $id));
             })(),
-            self::MICROSOFT => $role->getMicrosoftCalendarId() === null,
+            self::MICROSOFT => (new ScheduleCalendars($role))->getMicrosoftCalendarId() === null,
             default => false,
         };
     }
@@ -416,9 +417,9 @@ class CalendarArrival
     public static function readingProviders(Role $role): array
     {
         return array_values(array_filter([
-            $role->syncsFromGoogle() ? self::GOOGLE : null,
-            $role->syncsFromMicrosoft() ? self::MICROSOFT : null,
-            $role->syncsFromCalDAV() ? self::CALDAV : null,
+            (new ScheduleCalendars($role))->syncsFromGoogle() ? self::GOOGLE : null,
+            (new ScheduleCalendars($role))->syncsFromMicrosoft() ? self::MICROSOFT : null,
+            (new ScheduleCalendars($role))->syncsFromCalDAV() ? self::CALDAV : null,
         ]));
     }
 

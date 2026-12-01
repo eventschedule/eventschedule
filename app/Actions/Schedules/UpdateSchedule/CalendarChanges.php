@@ -6,6 +6,7 @@ use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Services\CalendarArrival;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCalendarSync;
 
 /**
@@ -42,7 +43,7 @@ final readonly class CalendarChanges
         // The schedule-level Google controls render only for the connected owner, beside a hidden
         // marker. Without that marker, or from anyone but the owner, this save must leave them
         // alone: an absent select used to read as "calendar cleared", which nulled the owner's
-        // pivot, and Role::getGoogleCalendarId() then fell back to 'primary' - so the standing
+        // pivot, and ScheduleCalendars::getGoogleCalendarId() then fell back to 'primary' - so the standing
         // sync started pulling the owner's main calendar onto the public schedule.
         $googleSubmitted = $input->googleIntegrationSubmitted && $input->isOwner;
         $oldSyncDirection = $role->sync_direction;
@@ -86,7 +87,7 @@ final readonly class CalendarChanges
         $readingStarted = $refusedField !== null ? null : match (true) {
             $googleSubmitted && $googleStartsReading => CalendarArrival::GOOGLE,
             $microsoftSubmitted && $microsoftStartsReading => CalendarArrival::MICROSOFT,
-            $input->isOwner && self::startsReading($role->caldav_sync_direction, $input->caldavSyncDirectionSent ? $input->caldavSyncDirection : $role->caldav_sync_direction) && $role->hasCalDAVSettings() => CalendarArrival::CALDAV,
+            $input->isOwner && self::startsReading($role->caldav_sync_direction, $input->caldavSyncDirectionSent ? $input->caldavSyncDirection : $role->caldav_sync_direction) && (new ScheduleCalendars($role))->hasCalDAVSettings() => CalendarArrival::CALDAV,
             default => null,
         };
 

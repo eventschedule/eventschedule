@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Services\CalDAVService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -39,7 +40,7 @@ class SyncEventToCalDAV implements ShouldQueue
     public function handle(CalDAVService $calDAVService): void
     {
         try {
-            if (! $this->role->hasCalDAVSettings()) {
+            if (! (new ScheduleCalendars($this->role))->hasCalDAVSettings()) {
                 Log::warning('Role does not have CalDAV configured', [
                     'role_id' => $this->role->id,
                     'event_id' => $this->event->id,
@@ -134,7 +135,7 @@ class SyncEventToCalDAV implements ShouldQueue
         // hiding the event here (a draft) or cancelling it (which can be undone) leaves it, and
         // deleting the event takes it out only while the schedule pushes its changes to that server.
         $ownersOriginal = (new EventProvenance($this->event))->cameFromCalendarSync(Event::IMPORT_CALDAV, $this->role)
-            && ($this->event->is_draft || $this->action === 'cancel' || ! $this->role->syncsToCalDAV());
+            && ($this->event->is_draft || $this->action === 'cancel' || ! (new ScheduleCalendars($this->role))->syncsToCalDAV());
 
         if (! $uid || $ownersOriginal) {
             return;

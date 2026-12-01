@@ -10,6 +10,7 @@ use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -412,7 +413,7 @@ class MicrosoftCalendarService
     {
         try {
             if ($calendarId === null) {
-                $calendarId = $role->getMicrosoftCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getMicrosoftCalendarId();
             }
 
             $url = $calendarId ? "/me/calendars/{$calendarId}/events" : '/me/events';
@@ -640,7 +641,7 @@ class MicrosoftCalendarService
                     continue;
                 }
 
-                $calendarId = $role->getMicrosoftCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getMicrosoftCalendarId();
                 $msEvent = $this->createEvent($event, $role, $calendarId);
                 if ($msEvent) {
                     MicrosoftCalendarSync::updateOrCreate(
@@ -906,7 +907,7 @@ class MicrosoftCalendarService
                 if ($sync && ($event = Event::find($sync->event_id))) {
                     $eventId = $event->id;
                     $eventName = $event->name;
-                    $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction(), $role);
+                    $outcome = (new EventCalendarSync($event))->applyInboundDeletion((new ScheduleCalendars($role))->calendarDeleteAction(), $role);
 
                     if ($outcome === 'deleted') {
                         AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);
@@ -947,11 +948,11 @@ class MicrosoftCalendarService
         // schedule does with a deleted one, and under "keep it" it is still not on the page.
         // Only for an entry this sync is linked to: an event matched by name and time alone may be
         // one made here, and a meeting of the same name being cancelled is not the owner's word on it.
-        if ($existingEvent && ! $existingEvent->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && $role->calendarDeleteAction() !== 'ignore'
+        if ($existingEvent && ! $existingEvent->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && (new ScheduleCalendars($role))->calendarDeleteAction() !== 'ignore'
             && ($existingSync || (new EventProvenance($existingEvent))->cameFromCalendarSync(CalendarArrival::MICROSOFT, $role))) {
             $eventId = $existingEvent->id;
             $eventName = $existingEvent->name;
-            $outcome = (new EventCalendarSync($existingEvent))->applyInboundDeletion($role->calendarDeleteAction(), $role);
+            $outcome = (new EventCalendarSync($existingEvent))->applyInboundDeletion((new ScheduleCalendars($role))->calendarDeleteAction(), $role);
 
             if ($outcome === 'deleted') {
                 AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);

@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventProvenance;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -70,7 +71,7 @@ class SyncEventToGoogleCalendar implements ShouldQueue
      */
     private function getSyncCalendarId(): string
     {
-        return $this->calendarId ?? $this->role->getGoogleCalendarId();
+        return $this->calendarId ?? (new ScheduleCalendars($this->role))->getGoogleCalendarId();
     }
 
     /**
@@ -259,6 +260,6 @@ class SyncEventToGoogleCalendar implements ShouldQueue
             return false;
         }
 
-        return $this->event->is_draft || $this->action === 'cancel' || ! $this->role->syncsToGoogle();
+        return $this->event->is_draft || $this->action === 'cancel' || ! (new ScheduleCalendars($this->role))->syncsToGoogle();
     }
 }

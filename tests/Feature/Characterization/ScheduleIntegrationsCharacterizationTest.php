@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -38,19 +39,19 @@ class ScheduleIntegrationsCharacterizationTest extends TestCase
     public function test_the_owners_calendars(): void
     {
         $none = $this->followedFirst(null, null);
-        $this->assertSame('primary', $none->getGoogleCalendarId());
-        $this->assertFalse($none->hasGoogleCalendarIntegration());
-        $this->assertNull($none->getMicrosoftCalendarId());
-        $this->assertFalse($none->hasMicrosoftCalendarIntegration());
+        $this->assertSame('primary', (new ScheduleCalendars($none))->getGoogleCalendarId());
+        $this->assertFalse((new ScheduleCalendars($none))->hasGoogleCalendarIntegration());
+        $this->assertNull((new ScheduleCalendars($none))->getMicrosoftCalendarId());
+        $this->assertFalse((new ScheduleCalendars($none))->hasMicrosoftCalendarIntegration());
 
         $set = $this->followedFirst('mine@group', 'mine-ms');
-        $this->assertSame('mine@group', $set->getGoogleCalendarId());
-        $this->assertTrue($set->hasGoogleCalendarIntegration());
-        $this->assertSame('mine-ms', $set->getMicrosoftCalendarId());
-        $this->assertTrue($set->hasMicrosoftCalendarIntegration());
+        $this->assertSame('mine@group', (new ScheduleCalendars($set))->getGoogleCalendarId());
+        $this->assertTrue((new ScheduleCalendars($set))->hasGoogleCalendarIntegration());
+        $this->assertSame('mine-ms', (new ScheduleCalendars($set))->getMicrosoftCalendarId());
+        $this->assertTrue((new ScheduleCalendars($set))->hasMicrosoftCalendarIntegration());
 
-        $this->assertNull($this->followedFirst(null, '')->getMicrosoftCalendarId());
-        $this->assertSame([$none->id => 'primary', $set->id => 'mine@group'], Role::googleCalendarIds([$none, $set]));
+        $this->assertNull((new ScheduleCalendars($this->followedFirst(null, '')))->getMicrosoftCalendarId());
+        $this->assertSame([$none->id => 'primary', $set->id => 'mine@group'], ScheduleCalendars::googleCalendarIds([$none, $set]));
     }
 
     public function test_the_sync_directions(): void
@@ -60,9 +61,9 @@ class ScheduleIntegrationsCharacterizationTest extends TestCase
         foreach (['to' => [true, false], 'from' => [false, true], 'both' => [true, true], null => [false, false]] as $d => [$to, $from]) {
             $role = $directions($d === '' ? null : $d);
             $this->assertSame([$to, $from, $to, $from, $to, $from], [
-                $role->syncsToGoogle(), $role->syncsFromGoogle(),
-                $role->syncsToMicrosoft(), $role->syncsFromMicrosoft(),
-                $role->syncsToCalDAV(), $role->syncsFromCalDAV(),
+                (new ScheduleCalendars($role))->syncsToGoogle(), (new ScheduleCalendars($role))->syncsFromGoogle(),
+                (new ScheduleCalendars($role))->syncsToMicrosoft(), (new ScheduleCalendars($role))->syncsFromMicrosoft(),
+                (new ScheduleCalendars($role))->syncsToCalDAV(), (new ScheduleCalendars($role))->syncsFromCalDAV(),
             ], (string) $d);
         }
     }
@@ -71,32 +72,32 @@ class ScheduleIntegrationsCharacterizationTest extends TestCase
     {
         $role = fn (array $attrs) => (new Role)->forceFill($attrs);
 
-        $this->assertTrue($role(['google_webhook_id' => 'w', 'google_webhook_expires_at' => now()->addHour()])->hasActiveWebhook());
-        $this->assertFalse($role(['google_webhook_id' => 'w', 'google_webhook_expires_at' => now()->subHour()])->hasActiveWebhook());
-        $this->assertFalse($role(['google_webhook_id' => 'w'])->hasActiveWebhook());
-        $this->assertFalse($role(['google_webhook_expires_at' => now()->addHour()])->hasActiveWebhook());
+        $this->assertTrue((new ScheduleCalendars($role(['google_webhook_id' => 'w', 'google_webhook_expires_at' => now()->addHour()])))->hasActiveWebhook());
+        $this->assertFalse((new ScheduleCalendars($role(['google_webhook_id' => 'w', 'google_webhook_expires_at' => now()->subHour()])))->hasActiveWebhook());
+        $this->assertFalse((new ScheduleCalendars($role(['google_webhook_id' => 'w'])))->hasActiveWebhook());
+        $this->assertFalse((new ScheduleCalendars($role(['google_webhook_expires_at' => now()->addHour()])))->hasActiveWebhook());
 
-        $this->assertTrue($role(['microsoft_webhook_id' => 'w', 'microsoft_webhook_expires_at' => now()->addHour()])->hasActiveMicrosoftWebhook());
-        $this->assertFalse($role(['microsoft_webhook_id' => 'w', 'microsoft_webhook_expires_at' => now()->subHour()])->hasActiveMicrosoftWebhook());
-        $this->assertFalse($role(['microsoft_webhook_id' => 'w'])->hasActiveMicrosoftWebhook());
-        $this->assertFalse($role(['microsoft_webhook_expires_at' => now()->addHour()])->hasActiveMicrosoftWebhook());
+        $this->assertTrue((new ScheduleCalendars($role(['microsoft_webhook_id' => 'w', 'microsoft_webhook_expires_at' => now()->addHour()])))->hasActiveMicrosoftWebhook());
+        $this->assertFalse((new ScheduleCalendars($role(['microsoft_webhook_id' => 'w', 'microsoft_webhook_expires_at' => now()->subHour()])))->hasActiveMicrosoftWebhook());
+        $this->assertFalse((new ScheduleCalendars($role(['microsoft_webhook_id' => 'w'])))->hasActiveMicrosoftWebhook());
+        $this->assertFalse((new ScheduleCalendars($role(['microsoft_webhook_expires_at' => now()->addHour()])))->hasActiveMicrosoftWebhook());
 
-        $this->assertSame('delete', $role(['calendar_delete_action' => 'delete'])->calendarDeleteAction());
-        $this->assertSame('cancel', $role(['calendar_delete_action' => 'cancel'])->calendarDeleteAction());
-        $this->assertSame('ignore', $role(['calendar_delete_action' => 'junk'])->calendarDeleteAction());
-        $this->assertSame('ignore', $role(['calendar_delete_action' => null])->calendarDeleteAction());
+        $this->assertSame('delete', (new ScheduleCalendars($role(['calendar_delete_action' => 'delete'])))->calendarDeleteAction());
+        $this->assertSame('cancel', (new ScheduleCalendars($role(['calendar_delete_action' => 'cancel'])))->calendarDeleteAction());
+        $this->assertSame('ignore', (new ScheduleCalendars($role(['calendar_delete_action' => 'junk'])))->calendarDeleteAction());
+        $this->assertSame('ignore', (new ScheduleCalendars($role(['calendar_delete_action' => null])))->calendarDeleteAction());
     }
 
     public function test_when_caldav_and_a_mail_server_are_set_up(): void
     {
         $role = new Role;
-        $this->assertFalse($role->hasCalDAVSettings());
-        $role->setCalDAVSettings(['server_url' => 'https://dav.test.dev', 'username' => 'me', 'password' => 'p']);
-        $this->assertTrue($role->hasCalDAVSettings());
-        $role->setCalDAVSettings(['server_url' => 'https://dav.test.dev', 'password' => 'p']);
-        $this->assertFalse($role->hasCalDAVSettings());
-        $role->setCalDAVSettings(['username' => 'me', 'password' => 'p']);
-        $this->assertFalse($role->hasCalDAVSettings());
+        $this->assertFalse((new ScheduleCalendars($role))->hasCalDAVSettings());
+        (new ScheduleCalendars($role))->setCalDAVSettings(['server_url' => 'https://dav.test.dev', 'username' => 'me', 'password' => 'p']);
+        $this->assertTrue((new ScheduleCalendars($role))->hasCalDAVSettings());
+        (new ScheduleCalendars($role))->setCalDAVSettings(['server_url' => 'https://dav.test.dev', 'password' => 'p']);
+        $this->assertFalse((new ScheduleCalendars($role))->hasCalDAVSettings());
+        (new ScheduleCalendars($role))->setCalDAVSettings(['username' => 'me', 'password' => 'p']);
+        $this->assertFalse((new ScheduleCalendars($role))->hasCalDAVSettings());
 
         $role = new Role;
         $this->assertFalse($role->hasEmailSettings());

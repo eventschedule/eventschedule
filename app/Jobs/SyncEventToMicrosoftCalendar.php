@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventProvenance;
 use App\Services\MicrosoftCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -53,7 +54,7 @@ class SyncEventToMicrosoftCalendar implements ShouldQueue
      */
     private function getSyncCalendarId(): ?string
     {
-        return $this->calendarId ?? $this->role->getMicrosoftCalendarId();
+        return $this->calendarId ?? (new ScheduleCalendars($this->role))->getMicrosoftCalendarId();
     }
 
     /**
@@ -218,6 +219,6 @@ class SyncEventToMicrosoftCalendar implements ShouldQueue
             return false;
         }
 
-        return $this->event->is_draft || $this->action === 'cancel' || ! $this->role->syncsToMicrosoft();
+        return $this->event->is_draft || $this->action === 'cancel' || ! (new ScheduleCalendars($this->role))->syncsToMicrosoft();
     }
 }

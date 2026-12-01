@@ -8,6 +8,7 @@ use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -292,7 +293,7 @@ class CalDAVService
             'errors' => 0,
         ];
 
-        if (! $role->syncsToCalDAV()) {
+        if (! (new ScheduleCalendars($role))->syncsToCalDAV()) {
             return $results;
         }
 
@@ -343,7 +344,7 @@ class CalDAVService
             'errors' => 0,
         ];
 
-        if (! $role->syncsFromCalDAV()) {
+        if (! (new ScheduleCalendars($role))->syncsFromCalDAV()) {
             return $results;
         }
 
@@ -444,10 +445,10 @@ class CalDAVService
 
                         // Cancelled on the server: what the schedule does with a deleted entry,
                         // and under "keep it" still not on the page (reconsider() below).
-                        if ($existing && ! $existing->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && $role->calendarDeleteAction() !== 'ignore') {
+                        if ($existing && ! $existing->is_cancelled && $sourceReason === CalendarArrival::SOURCE_CANCELLED && (new ScheduleCalendars($role))->calendarDeleteAction() !== 'ignore') {
                             $eventId = $existing->id;
                             $eventName = $existing->name;
-                            $outcome = (new EventCalendarSync($existing))->applyInboundDeletion($role->calendarDeleteAction(), $role);
+                            $outcome = (new EventCalendarSync($existing))->applyInboundDeletion((new ScheduleCalendars($role))->calendarDeleteAction(), $role);
                             if ($outcome === 'deleted') {
                                 AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);
                             } elseif (in_array($outcome, ['cancelled', 'guarded_cancelled', 'detached'], true)) {

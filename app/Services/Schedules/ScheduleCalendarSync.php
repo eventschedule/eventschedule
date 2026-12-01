@@ -123,7 +123,7 @@ final class ScheduleCalendarSync
             // Handle webhook management based on sync direction
             if ($newSyncDirection === 'from' || $newSyncDirection === 'both') {
                 // Need webhook for syncing from Google
-                if (! $role->hasActiveWebhook()) {
+                if (! (new ScheduleCalendars($role))->hasActiveWebhook()) {
                     // Ensure user has valid token before creating webhook
                     if (! $googleCalendarService->ensureValidToken($user)) {
                         \Log::warning('Google Calendar token invalid and refresh failed during sync direction change', [
@@ -140,7 +140,7 @@ final class ScheduleCalendarSync
                         'expires_in' => self::calculateExpiresIn($user->fresh()->google_token_expires_at),
                     ]);
 
-                    $calendarId = $role->getGoogleCalendarId();
+                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                     $webhookUrl = route('google.calendar.webhook.handle');
 
                     $webhook = $googleCalendarService->createWebhook($calendarId, $webhookUrl);
@@ -205,7 +205,7 @@ final class ScheduleCalendarSync
             }
 
             if ($newSyncDirection === 'from' || $newSyncDirection === 'both') {
-                if (! $role->hasActiveMicrosoftWebhook()) {
+                if (! (new ScheduleCalendars($role))->hasActiveMicrosoftWebhook()) {
                     if (! $microsoftCalendarService->ensureValidToken($user)) {
                         \Log::warning('Outlook Calendar token invalid and refresh failed during sync direction change', [
                             'user_id' => $user->id,
@@ -217,7 +217,7 @@ final class ScheduleCalendarSync
 
                     $webhook = $microsoftCalendarService->createSubscription(
                         $user,
-                        $role->getMicrosoftCalendarId(),
+                        (new ScheduleCalendars($role))->getMicrosoftCalendarId(),
                         route('microsoft.calendar.webhook.handle')
                     );
 

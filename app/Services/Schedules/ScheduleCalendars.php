@@ -11,7 +11,7 @@ use App\Models\RoleUser;
  * channel or subscription is still live, what a deletion in a connected calendar does here, and whether
  * CalDAV is set up. The encrypted settings' accessors and getCalDAVSettings() stay on the model, which
  * reads its raw attributes. The save side is ScheduleCalendarSync. Moved verbatim from App\Models\Role
- * (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * (REFACTOR_PLAN.md P-B); callers build it with the schedule, or call googleCalendarIds().
  */
 final class ScheduleCalendars
 {

@@ -13,6 +13,7 @@ use App\Services\AuditService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\GoogleCalendarService;
 use App\Services\LinkImportService;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\GoogleImportUtils;
 use App\Utils\IcsImportUtils;
 use App\Utils\UrlUtils;
@@ -528,10 +529,10 @@ class GoogleCalendarController extends Controller
                 ->first();
 
             if ($sync?->google_event_id) {
-                $calendarId = $sync->google_calendar_id ?: $role->getGoogleCalendarId();
+                $calendarId = $sync->google_calendar_id ?: (new ScheduleCalendars($role))->getGoogleCalendarId();
                 $googleEvent = $this->googleCalendarService->updateEvent($event, $sync->google_event_id, $role, $calendarId);
             } else {
-                $calendarId = $role->getGoogleCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                 $googleEvent = $this->googleCalendarService->createEvent($event, $role, $calendarId);
                 if ($googleEvent) {
                     CalendarSync::updateOrCreate(
@@ -604,7 +605,7 @@ class GoogleCalendarController extends Controller
                     return response()->json(['error' => 'Google Calendar token invalid and refresh failed'], 401);
                 }
 
-                $calendarId = $sync->google_calendar_id ?: $role->getGoogleCalendarId();
+                $calendarId = $sync->google_calendar_id ?: (new ScheduleCalendars($role))->getGoogleCalendarId();
                 $this->googleCalendarService->deleteEvent($sync->google_event_id, $calendarId, $role->id);
                 $sync->delete();
             }
@@ -684,7 +685,7 @@ class GoogleCalendarController extends Controller
                     break;
 
                 case 'from':
-                    $calendarId = $role->getGoogleCalendarId();
+                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                     $results['from'] = $this->googleCalendarService->syncFromGoogleCalendar($user, $role, $calendarId);
                     break;
 
@@ -693,7 +694,7 @@ class GoogleCalendarController extends Controller
                     $results['to'] = $this->googleCalendarService->syncUserEvents($user, $role);
 
                     // Then sync from Google Calendar
-                    $calendarId = $role->getGoogleCalendarId();
+                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                     $results['from'] = $this->googleCalendarService->syncFromGoogleCalendar($user, $role, $calendarId);
                     break;
             }
@@ -750,7 +751,7 @@ class GoogleCalendarController extends Controller
                 return response()->json(['error' => __('messages.google_calendar_not_connected')], 400);
             }
 
-            if (! $role->syncsToGoogle()) {
+            if (! (new ScheduleCalendars($role))->syncsToGoogle()) {
                 return response()->json(['error' => __('messages.google_force_resync_requires_push')], 400);
             }
 
@@ -919,7 +920,7 @@ class GoogleCalendarController extends Controller
             // Handle webhook management based on sync direction
             if ($syncDirection === 'from' || $syncDirection === 'both') {
                 // Need webhook for syncing from Google
-                if (! $role->hasActiveWebhook()) {
+                if (! (new ScheduleCalendars($role))->hasActiveWebhook()) {
                     // Ensure user has valid token before creating webhook
                     if (! $this->googleCalendarService->ensureValidToken($user)) {
                         Log::warning('Google Calendar token invalid and refresh failed during sync direction update', [
@@ -930,7 +931,7 @@ class GoogleCalendarController extends Controller
                         return;
                     }
 
-                    $calendarId = $role->getGoogleCalendarId();
+                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                     $webhookUrl = route('google.calendar.webhook.handle');
 
                     // Create webhook

@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\Role;
 use App\Services\MicrosoftCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -100,14 +102,14 @@ class RefreshMicrosoftCalendarWebhooks extends Command
                     $this->info('  - Subscription expired or missing, creating a new one');
                     $result = $this->microsoftCalendarService->createSubscription(
                         $user,
-                        $role->getMicrosoftCalendarId(),
+                        (new ScheduleCalendars($role))->getMicrosoftCalendarId(),
                         route('microsoft.calendar.webhook.handle')
                     );
                 }
 
                 $role->forceFill([
                     'microsoft_webhook_id' => $result['id'] ?? $role->microsoft_webhook_id,
-                    'microsoft_webhook_expires_at' => ! empty($result['expiration']) ? \Carbon\Carbon::parse($result['expiration']) : $role->microsoft_webhook_expires_at,
+                    'microsoft_webhook_expires_at' => ! empty($result['expiration']) ? Carbon::parse($result['expiration']) : $role->microsoft_webhook_expires_at,
                 ])->save();
 
                 $this->info("  - Subscription refreshed. New expiration: {$role->fresh()->microsoft_webhook_expires_at}");

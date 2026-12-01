@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Services\CalDAVService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -102,7 +103,7 @@ class CalDAVController extends Controller
         }
 
         // Save settings
-        $role->setCalDAVSettings([
+        (new ScheduleCalendars($role))->setCalDAVSettings([
             'server_url' => $request->server_url,
             'username' => $request->username,
             'password' => $request->password,
@@ -160,7 +161,7 @@ class CalDAVController extends Controller
             ->where('user_id', auth()->id())
             ->firstOrFail();
 
-        if (! $role->hasCalDAVSettings()) {
+        if (! (new ScheduleCalendars($role))->hasCalDAVSettings()) {
             return response()->json([
                 'success' => false,
                 'message' => __('messages.caldav_not_configured'),
@@ -196,7 +197,7 @@ class CalDAVController extends Controller
             ->where('user_id', auth()->id())
             ->firstOrFail();
 
-        if (! $role->hasCalDAVSettings()) {
+        if (! (new ScheduleCalendars($role))->hasCalDAVSettings()) {
             return response()->json([
                 'success' => false,
                 'message' => __('messages.caldav_not_configured'),
@@ -210,7 +211,7 @@ class CalDAVController extends Controller
         ];
 
         // Sync to CalDAV
-        if ($role->syncsToCalDAV()) {
+        if ((new ScheduleCalendars($role))->syncsToCalDAV()) {
             $toResults = $this->calDAVService->syncToCalDAV($role);
             $results['created'] += $toResults['created'];
             $results['updated'] += $toResults['updated'];
@@ -218,7 +219,7 @@ class CalDAVController extends Controller
         }
 
         // Sync from CalDAV
-        if ($role->syncsFromCalDAV()) {
+        if ((new ScheduleCalendars($role))->syncsFromCalDAV()) {
             $fromResults = $this->calDAVService->syncFromCalDAV($role);
             $results['created'] += $fromResults['created'];
             $results['updated'] += $fromResults['updated'];

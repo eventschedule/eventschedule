@@ -1039,7 +1039,7 @@
             // "Connected" is said of a schedule that syncs, not of an account that could.
             'google_connected' => (bool) $role->sync_direction,
             'microsoft_connected' => (bool) $role->microsoft_sync_direction,
-            'caldav_connected' => $role->hasCalDAVSettings(),
+            'caldav_connected' => (new \App\Services\Schedules\ScheduleCalendars($role))->hasCalDAVSettings(),
         ];
     @endphp
 
@@ -6388,7 +6388,7 @@
                                 $caldavIsOwner = (int) auth()->id() === (int) $role->user_id;
                             @endphp
 
-                            @if ($role->hasCalDAVSettings())
+                            @if ((new \App\Services\Schedules\ScheduleCalendars($role))->hasCalDAVSettings())
                             <div class="space-y-6">
                                 <!-- Connected Server Info -->
                                 <div class="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">

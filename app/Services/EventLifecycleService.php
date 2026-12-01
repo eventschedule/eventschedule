@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -189,13 +190,13 @@ class EventLifecycleService
         CalendarArrival::decide($event, $actorUserId, CalendarArrival::DECISION_PUBLISHED);
 
         if ($through) {
-            if ($through->syncsToGoogle()) {
+            if ((new ScheduleCalendars($through))->syncsToGoogle()) {
                 (new EventCalendarSync($event))->syncToGoogleCalendar('create');
             }
-            if ($through->syncsToMicrosoft()) {
+            if ((new ScheduleCalendars($through))->syncsToMicrosoft()) {
                 (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
             }
-            if ($through->syncsToCalDAV()) {
+            if ((new ScheduleCalendars($through))->syncsToCalDAV()) {
                 (new EventCalendarSync($event))->syncToCalDAV('create');
             }
         }

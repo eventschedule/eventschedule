@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Role;
 use App\Services\MicrosoftCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +27,7 @@ class SyncMicrosoftCalendarInbound implements ShouldQueue
     public function handle(MicrosoftCalendarService $microsoftCalendarService): void
     {
         // Queued before a pause, or a change of direction, and run after it: reading stopped.
-        if (! $this->role->syncsFromMicrosoft()) {
+        if (! (new ScheduleCalendars($this->role))->syncsFromMicrosoft()) {
             return;
         }
 
@@ -47,7 +48,7 @@ class SyncMicrosoftCalendarInbound implements ShouldQueue
         }
 
         try {
-            $microsoftCalendarService->syncFromMicrosoftCalendar($user, $this->role, $this->role->getMicrosoftCalendarId());
+            $microsoftCalendarService->syncFromMicrosoftCalendar($user, $this->role, (new ScheduleCalendars($this->role))->getMicrosoftCalendarId());
         } catch (\Throwable $e) {
             Log::error('Failed to sync from Outlook Calendar via webhook job', [
                 'role_id' => $this->role->id,

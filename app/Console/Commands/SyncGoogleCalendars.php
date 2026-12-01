@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Role;
 use App\Services\CalendarArrival;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -75,7 +76,7 @@ class SyncGoogleCalendars extends Command
 
         $this->rereadsStarted = 0;
         $this->runStarted = microtime(true);
-        $calendarIds = Role::googleCalendarIds($roles);
+        $calendarIds = ScheduleCalendars::googleCalendarIds($roles);
 
         foreach ($roles as $role) {
             $this->info("Syncing Google Calendar for role: {$role->subdomain} (ID: {$role->id})");

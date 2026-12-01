@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -26,7 +28,7 @@ class GoogleCalendarWebhookController extends Controller
         }
 
         if (is_string($expiresAt)) {
-            $expiresAt = \Carbon\Carbon::parse($expiresAt);
+            $expiresAt = Carbon::parse($expiresAt);
         }
 
         return now()->diffInSeconds($expiresAt);
@@ -69,7 +71,7 @@ class GoogleCalendarWebhookController extends Controller
             }
 
             // Check if sync from Google is enabled
-            if (! $role->syncsFromGoogle()) {
+            if (! (new ScheduleCalendars($role))->syncsFromGoogle()) {
                 return response('Sync from Google not enabled', 200);
             }
 
@@ -133,7 +135,7 @@ class GoogleCalendarWebhookController extends Controller
                 'expires_in' => $this->calculateExpiresIn($user->fresh()->google_token_expires_at),
             ]);
 
-            $calendarId = $role->getGoogleCalendarId();
+            $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
             $results = $this->googleCalendarService->syncFromGoogleCalendar($user, $role, $calendarId);
 
         } catch (\Exception $e) {

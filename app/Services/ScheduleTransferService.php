@@ -474,7 +474,7 @@ class ScheduleTransferService
      * The DB half of disconnecting the departing owner's calendars. Runs inside the
      * transaction because it is pure row work.
      *
-     * Role::hasGoogleCalendarIntegration() reads the OWNER's pivot row, so removing that
+     * ScheduleCalendars::hasGoogleCalendarIntegration() reads the OWNER's pivot row, so removing that
      * row (done by the caller) is what puts sync back to dormant until the new owner
      * reconnects. Nulling the channel ids here means nothing re-uses a subscription that
      * belongs to someone else's OAuth token.

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Role;
 use App\Services\CalendarArrival;
 use App\Services\MicrosoftCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -97,7 +98,7 @@ class SyncMicrosoftCalendars extends Command
 
                 // The persisted deltaLink makes an empty poll one cheap request, which is
                 // itself the change check - no separate hasChanges() call is needed.
-                $results = $microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, $role->getMicrosoftCalendarId());
+                $results = $microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, (new ScheduleCalendars($role))->getMicrosoftCalendarId());
 
                 $totalCreated += $results['created'];
                 $totalUpdated += $results['updated'];

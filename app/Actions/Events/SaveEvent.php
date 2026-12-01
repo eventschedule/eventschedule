@@ -44,6 +44,7 @@ use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
@@ -1261,7 +1262,7 @@ final class SaveEvent
             $this->announcer->announceSave($event, $currentRole, $isNewOrJustPublished);
         } elseif ($wasJustUnpublished) {
             // Remove from external calendars when un-publishing
-            if ($currentRole && $currentRole->syncsToGoogle()) {
+            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToGoogle()) {
                 (new EventCalendarSync($event))->syncToGoogleCalendar('delete');
             } elseif ($currentRole) {
                 // Delete from member calendars even when owner sync is not enabled
@@ -1273,10 +1274,10 @@ final class SaveEvent
                     }
                 }
             }
-            if ($currentRole && $currentRole->syncsToMicrosoft()) {
+            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToMicrosoft()) {
                 (new EventCalendarSync($event))->syncToMicrosoftCalendar('delete');
             }
-            if ($currentRole && $currentRole->syncsToCalDAV()) {
+            if ($currentRole && (new ScheduleCalendars($currentRole))->syncsToCalDAV()) {
                 (new EventCalendarSync($event))->syncToCalDAV('delete');
             }
         }

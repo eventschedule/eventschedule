@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
@@ -85,7 +86,7 @@ class ForceResyncGoogleCalendar implements ShouldQueue
                 return;
             }
 
-            $currentCalendarId = $this->role->getGoogleCalendarId();
+            $currentCalendarId = (new ScheduleCalendars($this->role))->getGoogleCalendarId();
             $totalEvents = $this->eventsQuery()->count();
             $eventsRemaining = $this->eventsQuery()->where('events.id', '>', $this->cursor)->count();
 

@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\MicrosoftCalendarService;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -222,10 +223,10 @@ class MicrosoftCalendarController extends Controller
                 ->first();
 
             if ($sync?->microsoft_event_id) {
-                $calendarId = $sync->microsoft_calendar_id ?: $role->getMicrosoftCalendarId();
+                $calendarId = $sync->microsoft_calendar_id ?: (new ScheduleCalendars($role))->getMicrosoftCalendarId();
                 $microsoftEvent = $this->microsoftCalendarService->updateEvent($event, $sync->microsoft_event_id, $role, $calendarId);
             } else {
-                $calendarId = $role->getMicrosoftCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getMicrosoftCalendarId();
                 $microsoftEvent = $this->microsoftCalendarService->createEvent($event, $role, $calendarId);
                 if ($microsoftEvent && ! empty($microsoftEvent['id'])) {
                     MicrosoftCalendarSync::updateOrCreate(
@@ -295,7 +296,7 @@ class MicrosoftCalendarController extends Controller
                     return response()->json(['error' => 'Outlook Calendar token invalid and refresh failed'], 401);
                 }
 
-                $calendarId = $sync->microsoft_calendar_id ?: $role->getMicrosoftCalendarId();
+                $calendarId = $sync->microsoft_calendar_id ?: (new ScheduleCalendars($role))->getMicrosoftCalendarId();
                 $this->microsoftCalendarService->deleteEvent($sync->microsoft_event_id, $calendarId, $role->id);
                 $sync->delete();
             }
@@ -358,12 +359,12 @@ class MicrosoftCalendarController extends Controller
                     break;
 
                 case 'from':
-                    $results['from'] = $this->microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, $role->getMicrosoftCalendarId());
+                    $results['from'] = $this->microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, (new ScheduleCalendars($role))->getMicrosoftCalendarId());
                     break;
 
                 case 'both':
                     $results['to'] = $this->microsoftCalendarService->syncUserEvents($user, $role);
-                    $results['from'] = $this->microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, $role->getMicrosoftCalendarId());
+                    $results['from'] = $this->microsoftCalendarService->syncFromMicrosoftCalendar($user, $role, (new ScheduleCalendars($role))->getMicrosoftCalendarId());
                     break;
             }
 
@@ -404,7 +405,7 @@ class MicrosoftCalendarController extends Controller
 
             if ($syncDirection === 'from' || $syncDirection === 'both') {
                 // Need a subscription for near-real-time inbound sync
-                if (! $role->hasActiveMicrosoftWebhook()) {
+                if (! (new ScheduleCalendars($role))->hasActiveMicrosoftWebhook()) {
                     if (! $this->microsoftCalendarService->ensureValidToken($user)) {
                         Log::warning('Outlook Calendar token invalid and refresh failed during sync direction update', [
                             'user_id' => $user->id,
@@ -416,7 +417,7 @@ class MicrosoftCalendarController extends Controller
 
                     $webhook = $this->microsoftCalendarService->createSubscription(
                         $user,
-                        $role->getMicrosoftCalendarId(),
+                        (new ScheduleCalendars($role))->getMicrosoftCalendarId(),
                         route('microsoft.calendar.webhook.handle')
                     );
 

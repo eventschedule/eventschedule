@@ -10,6 +10,7 @@ use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
@@ -351,7 +352,7 @@ class GoogleCalendarService
 
             // Use provided calendar ID, or fall back to role's selected calendar
             if (! $calendarId) {
-                $calendarId = $role->getGoogleCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
             }
 
             if (! $calendarId) {
@@ -422,7 +423,7 @@ class GoogleCalendarService
 
             // Use provided calendar ID, or fall back to role's selected calendar
             if (! $calendarId) {
-                $calendarId = $role->getGoogleCalendarId();
+                $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
             }
 
             if (! $calendarId) {
@@ -736,7 +737,7 @@ class GoogleCalendarService
                     continue;
                 } else {
                     // Create new event
-                    $calendarId = $role->getGoogleCalendarId();
+                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
                     $googleEvent = $this->createEvent($event, $role, $calendarId);
                     if ($googleEvent) {
                         CalendarSync::updateOrCreate(
@@ -788,7 +789,7 @@ class GoogleCalendarService
         // Sync events for each role that has sync enabled
         foreach ($roles as $role) {
             // Only sync roles that have sync enabled (sync_direction is 'to' or 'both')
-            if ($role->syncsToGoogle()) {
+            if ((new ScheduleCalendars($role))->syncsToGoogle()) {
                 $roleResults = $this->syncUserEvents($user, $role);
                 $results['created'] += $roleResults['created'];
                 $results['updated'] += $roleResults['updated'];
@@ -1185,7 +1186,7 @@ class GoogleCalendarService
             $eventId = $event->id;
             $eventName = $event->name;
 
-            $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction(), $role);
+            $outcome = (new EventCalendarSync($event))->applyInboundDeletion((new ScheduleCalendars($role))->calendarDeleteAction(), $role);
 
             if ($outcome === 'deleted') {
                 $results['deleted']++;
