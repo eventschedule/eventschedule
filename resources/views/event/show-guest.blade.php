@@ -1035,7 +1035,7 @@
                 // Either half can stand alone: a bare "15% off" is as useful as a bare code.
                 $eventCouponBits = array_filter([
                     $event->coupon_code ? __('messages.coupon_code').': '.$event->coupon_code : null,
-                    $event->couponDiscountLabel() ?: null,
+                    (new \App\View\Events\EventPrices($event))->couponDiscountLabel() ?: null,
                 ]);
             @endphp
             @if ($eventCouponBits)
@@ -1051,7 +1051,7 @@
              price until Buy tickets was pressed. One #gp-event-price a page: the two rows above
              are for sign-up and for tickets sold elsewhere, and neither is this case. --}}
         @php
-            $ticketPrice = (! $event->rsvp_enabled && $event->canSellTickets($date)) ? $event->ticketPriceSummary($date) : null;
+            $ticketPrice = (! $event->rsvp_enabled && $event->canSellTickets($date)) ? (new \App\View\Events\EventPrices($event))->ticketPriceSummary($date) : null;
         @endphp
         @if ($ticketPrice)
         <div id="gp-event-price" class="gk-fact-cell {{ $role->isRtl() ? 'rtl' : '' }}" data-label="{{ __('messages.price') }}">
@@ -1068,7 +1068,7 @@
               @if ($ticketPrice['says'] === 'free')
                 {{ $role->customLabel('free_entry') }}
               @else
-                <bdi>{{ \App\Models\Event::priceText($ticketPrice['says'], $ticketPrice['min'], $ticketPrice['max'], $ticketPrice['currency'], true) }}</bdi>
+                <bdi>{{ \App\View\Events\EventPrices::priceText($ticketPrice['says'], $ticketPrice['min'], $ticketPrice['max'], $ticketPrice['currency'], true) }}</bdi>
               @endif
             </span>
             @if ($ticketPrice['low'])

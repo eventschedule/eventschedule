@@ -5,7 +5,11 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\designs\ListDesign;
 use App\Utils\EventTextGenerator;
+use App\Utils\MoneyUtils;
+use App\Utils\UrlUtils;
+use App\View\Events\EventPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -85,7 +89,7 @@ class EventCouponDiscountTest extends TestCase
         $this->assertSame('fixed', $event->coupon_discount_type);
         // Whatever the symbol is, it must be the row's currency and never a hardcoded '$'.
         $this->assertSame(
-            \App\Utils\MoneyUtils::format($event->coupon_discount, 'EUR'),
+            MoneyUtils::format($event->coupon_discount, 'EUR'),
             $event->formatted_coupon_discount
         );
         $this->assertStringNotContainsString('%', $event->formatted_coupon_discount);
@@ -124,7 +128,7 @@ class EventCouponDiscountTest extends TestCase
         ]);
 
         $this->assertSame('', $event->fresh()->formatted_coupon_discount);
-        $this->assertSame('', $event->fresh()->couponDiscountLabel());
+        $this->assertSame('', (new EventPrices($event->fresh()))->couponDiscountLabel());
     }
 
     public function test_a_percentage_over_one_hundred_is_rejected(): void
@@ -241,7 +245,7 @@ class EventCouponDiscountTest extends TestCase
 
         $html = $this->actingAs($this->owner)->get(route('event.edit', [
             'subdomain' => $this->role->subdomain,
-            'hash' => \App\Utils\UrlUtils::encodeId($event->id),
+            'hash' => UrlUtils::encodeId($event->id),
         ]))->assertOk()->getContent();
 
         $this->assertStringContainsString('name="coupon_discount_type"', $html);
@@ -259,7 +263,7 @@ class EventCouponDiscountTest extends TestCase
     {
         $html = $this->actingAs($this->owner)->get(route('event.edit', [
             'subdomain' => $this->role->subdomain,
-            'hash' => \App\Utils\UrlUtils::encodeId($this->externalEvent()->id),
+            'hash' => UrlUtils::encodeId($this->externalEvent()->id),
         ]))->assertOk()->getContent();
 
         $this->assertStringContainsString('coupon_discount_type: "fixed"', $html);
@@ -314,7 +318,7 @@ class EventCouponDiscountTest extends TestCase
 
         $this->assertNull($event->coupon_discount_type);
         $this->assertSame(
-            \App\Utils\MoneyUtils::format($event->coupon_discount, 'USD'),
+            MoneyUtils::format($event->coupon_discount, 'USD'),
             $event->formatted_coupon_discount
         );
         $this->assertStringNotContainsString('%', $event->formatted_coupon_discount);
@@ -535,7 +539,7 @@ class EventCouponDiscountTest extends TestCase
             'coupon_discount_type' => null,
         ])->fresh();
 
-        $this->assertSame(\App\Utils\MoneyUtils::format(30, 'USD'), $event->formatted_coupon_discount);
+        $this->assertSame(MoneyUtils::format(30, 'USD'), $event->formatted_coupon_discount);
         $this->assertSame('119', $event->discounted_price);
         // 149 less 30 PERCENT would be 104.30. That is the drift this guards against.
         $this->assertNotSame('104.30', $event->discounted_price);
@@ -558,7 +562,7 @@ class EventCouponDiscountTest extends TestCase
             'coupon_discount_type' => 'fixed',
         ])->fresh();
 
-        $design = new \App\Services\designs\ListDesign($this->role, collect([$event]));
+        $design = new ListDesign($this->role, collect([$event]));
 
         $parse = new \ReflectionMethod($design, 'parseOverlayText');
         $parse->setAccessible(true);

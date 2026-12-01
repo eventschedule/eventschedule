@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
+use App\View\Events\EventPrices;
 use Carbon\Carbon;
 use Tests\TestCase;
 
@@ -49,14 +50,14 @@ class EventPricesCharacterizationTest extends TestCase
 
     private function low(Event $event, ?string $date = self::NIGHT): bool
     {
-        return $event->ticketPriceSummary($date)['low'];
+        return (new EventPrices($event))->ticketPriceSummary($date)['low'];
     }
 
     public function test_the_price_line_is_of_the_ways_in(): void
     {
-        $this->assertNull($this->event([[]], ['tickets_enabled' => false])->ticketPriceSummary(self::NIGHT));
+        $this->assertNull((new EventPrices($this->event([[]], ['tickets_enabled' => false])))->ticketPriceSummary(self::NIGHT));
 
-        $summary = $this->event([['price' => 25], ['price' => 0, 'is_addon' => true]])->ticketPriceSummary(self::NIGHT);
+        $summary = (new EventPrices($this->event([['price' => 25], ['price' => 0, 'is_addon' => true]])))->ticketPriceSummary(self::NIGHT);
         $this->assertSame(['free' => false, 'min' => 25.0, 'max' => 25.0, 'from' => false, 'says' => 'price', 'currency' => 'USD', 'low' => false], $summary, 'an add-on is no way in');
     }
 
@@ -79,26 +80,26 @@ class EventPricesCharacterizationTest extends TestCase
 
     public function test_one_rule_words_a_price_line(): void
     {
-        $this->assertSame('free', Event::priceWording(0, 0));
-        $this->assertSame('free_range', Event::priceWording(0, 280));
-        $this->assertSame('from', Event::priceWording(250, 280));
-        $this->assertSame('price', Event::priceWording(250, 250));
+        $this->assertSame('free', EventPrices::priceWording(0, 0));
+        $this->assertSame('free_range', EventPrices::priceWording(0, 280));
+        $this->assertSame('from', EventPrices::priceWording(250, 280));
+        $this->assertSame('price', EventPrices::priceWording(250, 250));
 
-        $this->assertNull(Event::priceText('free', 0, 0, 'USD', true));
-        $this->assertSame('Free - $280', Event::priceText('free_range', 0, 280, 'USD', true));
-        $this->assertSame('$250 - $280', Event::priceText('from', 250, 280, 'USD', true));
-        $this->assertSame('From $250', Event::priceText('from', 250, 280, 'USD', false));
-        $this->assertSame('$250', Event::priceText('price', 250, 280, 'USD', true));
+        $this->assertNull(EventPrices::priceText('free', 0, 0, 'USD', true));
+        $this->assertSame('Free - $280', EventPrices::priceText('free_range', 0, 280, 'USD', true));
+        $this->assertSame('$250 - $280', EventPrices::priceText('from', 250, 280, 'USD', true));
+        $this->assertSame('From $250', EventPrices::priceText('from', 250, 280, 'USD', false));
+        $this->assertSame('$250', EventPrices::priceText('price', 250, 280, 'USD', true));
 
         app()->setLocale('he');
-        $this->assertStringContainsString("\u{2068}$280\u{2069}", Event::priceText('free_range', 0, 280, 'USD', true), 'each amount isolated right to left');
-        $this->assertStringNotContainsString("\u{2068}", Event::priceText('from', 250, 280, 'USD', false), 'the chip\'s single amount is not');
+        $this->assertStringContainsString("\u{2068}$280\u{2069}", EventPrices::priceText('free_range', 0, 280, 'USD', true), 'each amount isolated right to left');
+        $this->assertStringNotContainsString("\u{2068}", EventPrices::priceText('from', 250, 280, 'USD', false), 'the chip\'s single amount is not');
     }
 
     /** @return array<string, mixed> */
     private function card(array $tickets, array $attributes = []): array
     {
-        return $this->event($tickets, $attributes)->cardTicketFields();
+        return (new EventPrices($this->event($tickets, $attributes)))->cardTicketFields();
     }
 
     public function test_a_card_says_nothing_where_the_answer_needs_the_page(): void

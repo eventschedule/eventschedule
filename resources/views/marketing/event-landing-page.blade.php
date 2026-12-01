@@ -346,7 +346,7 @@
         <!-- ============================================================ -->
         {{-- Product notes in the right-hand column are read off event/show-guest.blade.php: the
              weekday and the zone abbreviation beside the time (#gp-event-date, $zone), the price
-             row with a range and Few left (#gp-event-price, Event::ticketPriceSummary()), the pinned
+             row with a range and Few left (#gp-event-price, EventPrices::ticketPriceSummary()), the pinned
              phone bar (#gp-mobile-cta). Custom fields On event page and the gallery are Pro
              (docs/FEATURES.md: Custom fields, Photo gallery). Short description is 200 characters
              and opens the preview text (docs/sharing #social). --}}

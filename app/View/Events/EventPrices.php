@@ -12,8 +12,9 @@ use Carbon\Carbon;
  * priceWording() and priceText(), the one rule the page, a card and a newsletter share), a calendar
  * card's ticket fields (cardTicketFields(): price, sold out and few left by day, worked out without
  * the page's queries), and its outside coupon ({coupon_discount}, {discounted_price},
- * {original_price}). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps
- * one-line delegates, the accessors among them, for the methods other code calls.
+ * {original_price}). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B). The model keeps
+ * one-line delegates for the three accessors (`$event->formatted_coupon_discount` and the two
+ * prices); every other caller builds this class with the event (`new EventPrices($event)`).
  */
 final class EventPrices
 {

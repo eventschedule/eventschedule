@@ -7,12 +7,12 @@
      entry or the price, with Few left; or, for an event sold somewhere else, the price its owner
      typed and the code that takes something off it. Never a number of seats.
 
-     $chipEvent with its tickets LOADED by the caller (Event::cardTicketFields() reads them, and
+     $chipEvent with its tickets LOADED by the caller (EventPrices::cardTicketFields() reads them, and
      a list must load them once, not once a row), $chipDate the occurrence, $chipRole the
      schedule whose page this is (its own word for "free entry"). Prints nothing when there is
      nothing to say. Not inside a Vue mount: Blade's escaping is what guards the owner's text. --}}
 @php
-    $chipFacts = $chipEvent->cardTicketFields();
+    $chipFacts = (new \App\View\Events\EventPrices($chipEvent))->cardTicketFields();
     // A series' occurrence that has begun is no longer selling (Event::passesSellingWindow()).
     // An event on one date needs no such test: its facts are already empty by then.
     $chipOver = $chipEvent->days_of_week && $chipDate && ! $chipEvent->passesSellingWindow($chipDate);
@@ -34,7 +34,7 @@
     @else
       <span class="gk-chip"><bdi>{{ \App\Utils\MoneyUtils::format($chipEvent->ticket_price, $chipEvent->ticket_currency_code) }}</bdi></span>
       @if ($chipEvent->coupon_code)
-        <span class="gk-chip gk-chip-accent">{{ __('messages.coupon_code') }}: <bdi>{{ $chipEvent->coupon_code }}</bdi>@if ($chipEvent->couponDiscountLabel()) (<bdi>{{ $chipEvent->couponDiscountLabel() }}</bdi>)@endif</span>
+        <span class="gk-chip gk-chip-accent">{{ __('messages.coupon_code') }}: <bdi>{{ $chipEvent->coupon_code }}</bdi>@if ((new \App\View\Events\EventPrices($chipEvent))->couponDiscountLabel()) (<bdi>{{ (new \App\View\Events\EventPrices($chipEvent))->couponDiscountLabel() }}</bdi>)@endif</span>
       @endif
     @endif
   @else

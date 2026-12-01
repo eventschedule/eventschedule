@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Utils\MoneyUtils;
+use App\View\Events\EventPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -88,13 +89,13 @@ class GuestEventPriceTest extends TestCase
         // Passes are all it sells: then the pass is the price.
         $passes = $this->event();
         $this->createTicket($passes, ['type' => 'Ten visits', 'price' => 90, 'quantity' => 50, 'is_pass' => true, 'pass_max_uses' => 10]);
-        $this->assertSame(90.0, $passes->fresh()->ticketPriceSummary()['min']);
+        $this->assertSame(90.0, (new EventPrices($passes->fresh()))->ticketPriceSummary()['min']);
 
         // Admission no longer on sale while the pass still is: the pass is what can be bought.
         $late = $this->event();
         $this->createTicket($late, ['type' => 'Early', 'price' => 40, 'quantity' => 50, 'sales_end_at' => now()->subDay()]);
         $this->createTicket($late, ['type' => 'Season', 'price' => 120, 'quantity' => 50, 'is_pass' => true, 'pass_max_uses' => 5]);
-        $this->assertSame(120.0, $late->fresh()->ticketPriceSummary()['min']);
+        $this->assertSame(120.0, (new EventPrices($late->fresh()))->ticketPriceSummary()['min']);
     }
 
     public function test_a_free_type_beside_paid_ones_is_free_to_the_top_price(): void
@@ -113,12 +114,12 @@ class GuestEventPriceTest extends TestCase
     public function test_a_range_isolates_its_amounts_in_a_right_to_left_language(): void
     {
         app()->setLocale('he');
-        $text = Event::priceText('from', 12, 30, 'USD', true);
+        $text = EventPrices::priceText('from', 12, 30, 'USD', true);
         $this->assertSame(__('messages.price_range', ['min' => "\u{2068}".MoneyUtils::format(12, 'USD')."\u{2069}", 'max' => "\u{2068}".MoneyUtils::format(30, 'USD')."\u{2069}"]), $text);
 
         app()->setLocale('en');
-        $this->assertStringNotContainsString("\u{2068}", Event::priceText('from', 12, 30, 'USD', true));
-        $this->assertSame(__('messages.price_from', ['price' => MoneyUtils::format(12, 'USD')]), Event::priceText('from', 12, 30, 'USD', false));
+        $this->assertStringNotContainsString("\u{2068}", EventPrices::priceText('from', 12, 30, 'USD', true));
+        $this->assertSame(__('messages.price_from', ['price' => MoneyUtils::format(12, 'USD')]), EventPrices::priceText('from', 12, 30, 'USD', false));
     }
 
     public function test_free_is_said_in_the_owners_words(): void
@@ -144,13 +145,13 @@ class GuestEventPriceTest extends TestCase
         $shown = $this->event(['show_unavailable_tickets' => true]);
         $this->createTicket($shown, ['price' => 15, 'quantity' => 50, 'sales_start_at' => now()->addDays(2)]);
         $this->assertStringContainsString(MoneyUtils::format(15, 'USD'), $this->priceRow($shown));
-        $this->assertNull($shown->fresh()->ticketPriceSummary()['low'] ?: null);
+        $this->assertNull((new EventPrices($shown->fresh()))->ticketPriceSummary()['low'] ?: null);
 
         // Nothing on sale, tickets hidden: an owner who hides tickets has not published prices.
         $hidden = $this->event();
         $this->createTicket($hidden, ['type' => 'Early', 'price' => 15, 'quantity' => 50, 'sales_end_at' => now()->subDay()]);
         $this->createTicket($hidden, ['type' => 'Door', 'price' => 25, 'quantity' => 50, 'sales_start_at' => now()->addDays(2)]);
-        $this->assertNull($hidden->fresh()->ticketPriceSummary());
+        $this->assertNull((new EventPrices($hidden->fresh()))->ticketPriceSummary());
         $this->assertNull($this->priceRow($hidden));
     }
 
@@ -164,7 +165,7 @@ class GuestEventPriceTest extends TestCase
         $this->createTicket($event, ['type' => 'Regular', 'price' => 20, 'quantity' => 50]);
         $this->createSale($event, $this->role, ['status' => 'paid', 'event_date' => $date], $early, 2);
 
-        $summary = $event->fresh()->ticketPriceSummary($date);
+        $summary = (new EventPrices($event->fresh()))->ticketPriceSummary($date);
         $this->assertSame(20.0, $summary['min'], 'not "From $10", which nobody can buy');
         $this->assertFalse($summary['from'], 'and one price left is that price');
         $this->assertStringContainsString('$20', $this->priceRow($event));
@@ -174,7 +175,7 @@ class GuestEventPriceTest extends TestCase
         $gone = $this->event();
         $only = $this->createTicket($gone, ['price' => 15, 'quantity' => 1]);
         $this->createSale($gone, $this->role, ['status' => 'paid', 'event_date' => $date], $only, 1);
-        $this->assertSame(15.0, $gone->fresh()->ticketPriceSummary($date)['min']);
+        $this->assertSame(15.0, (new EventPrices($gone->fresh()))->ticketPriceSummary($date)['min']);
     }
 
     public function test_few_left_is_said_without_a_number_and_only_when_it_is_true(): void
@@ -196,18 +197,18 @@ class GuestEventPriceTest extends TestCase
         // No ceiling, so nothing is running out.
         $open = $this->event();
         $this->createTicket($open, ['price' => 20, 'quantity' => 0]);
-        $this->assertFalse($open->fresh()->ticketPriceSummary($date)['low']);
+        $this->assertFalse((new EventPrices($open->fresh()))->ticketPriceSummary($date)['low']);
 
         // A room of two with nothing sold yet is small, not running out.
         $small = $this->event();
         $this->createTicket($small, ['price' => 20, 'quantity' => 2]);
-        $this->assertFalse($small->fresh()->ticketPriceSummary($date)['low']);
+        $this->assertFalse((new EventPrices($small->fresh()))->ticketPriceSummary($date)['low']);
 
         // Sold out is said by the button, not as "few left".
         $gone = $this->event();
         $ticket = $this->createTicket($gone, ['price' => 20, 'quantity' => 2]);
         $this->createSale($gone, $this->role, ['status' => 'paid', 'event_date' => $date], $ticket, 2);
-        $this->assertFalse($gone->fresh()->ticketPriceSummary($date)['low']);
+        $this->assertFalse((new EventPrices($gone->fresh()))->ticketPriceSummary($date)['low']);
     }
 
     public function test_a_sign_up_and_an_event_with_nothing_to_sell_keep_their_own_line_or_none(): void

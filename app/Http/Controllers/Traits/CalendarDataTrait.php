@@ -11,6 +11,7 @@ use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
 use App\View\Events\EventImages;
+use App\View\Events\EventPrices;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -104,8 +105,8 @@ trait CalendarDataTrait
             'utc_date' => $event->starts_at ? $event->getStartDateTime(null, false)->format('Y-m-d') : null,
             'guest_url' => $event->getGuestUrl($subdomain ?? '', ''),
             ...$imageFields,
-            // What a card or a row may say about tickets (Event::cardTicketFields()): empty for a locked event.
-            ...$event->cardTicketFields(),
+            // What a card or a row may say about tickets (EventPrices::cardTicketFields()): empty for a locked event.
+            ...(new EventPrices($event))->cardTicketFields(),
             // The event's own clock, always. cardTicketFields() names it only where tickets are
             // on sale, and "Now", "over today" and the zone a card prints are asked of every
             // event: without it they fell back to the page's clock, which is the viewer's on the
@@ -128,7 +129,7 @@ trait CalendarDataTrait
             'ticket_price' => $event->ticket_price,
             'ticket_currency_code' => $event->ticket_currency_code,
             'coupon_code' => $event->coupon_code,
-            'coupon_discount_label' => $event->couponDiscountLabel(),
+            'coupon_discount_label' => (new EventPrices($event))->couponDiscountLabel(),
             'duration' => $event->duration,
             'is_multi_day' => $event->duration >= 24,
             'local_end_date' => $event->duration >= 24
@@ -218,7 +219,7 @@ trait CalendarDataTrait
     }
 
     /**
-     * The relations a list of events needs before Event::cardTicketFields() is asked of each:
+     * The relations a list of events needs before EventPrices::cardTicketFields() is asked of each:
      * the creator schedule, and on a hosted install its subscription and owner, which the plan
      * check behind a paid ticket reads (a selfhost install has no plans and reads neither).
      *
@@ -300,7 +301,7 @@ trait CalendarDataTrait
         // lazy-load per event on curator schedules that surface events from many creators.
         //
         // And, where there are plans to ask about, what a card's ticket line asks each of them
-        // (Event::cardTicketFields() reaches canSellPaidTickets(): the creator's subscription,
+        // (EventPrices::cardTicketFields() reaches canSellPaidTickets(): the creator's subscription,
         // and its owner for the demo check). Read lazily that was up to two queries for EVERY
         // schedule a curator lists, on each load of its list.
         $creators = self::creatorPlanRelations();

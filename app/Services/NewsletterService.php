@@ -19,6 +19,7 @@ use App\Queries\Events\UpcomingEvents;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\EventPrices;
 use App\View\Events\EventSponsors;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -1577,7 +1578,7 @@ class NewsletterService
         // The event page's own gate for its price line (event/show-guest): sign-up events and
         // tickets sold elsewhere print none, and neither does a date that can no longer be bought.
         $selling = ! $event->rsvp_enabled && $event->canSellTickets($date);
-        $summary = $selling ? $event->ticketPriceSummary($date) : null;
+        $summary = $selling ? (new EventPrices($event))->ticketPriceSummary($date) : null;
         $state = $selling ? $event->ticketSaleState($date) : null;
         $buy = $summary && ! $summary['free'] && $state === 'open';
 
@@ -1608,10 +1609,10 @@ class NewsletterService
             'price' => match (true) {
                 $state === 'sold_out' => __('messages.sold_out'),
                 ! $summary => null,
-                // Event::priceWording(): Free only where every type is; beside paid ones it is
+                // EventPrices::priceWording(): Free only where every type is; beside paid ones it is
                 // "Free - $20", and paid prices that differ are the range, as on the event page.
                 $summary['says'] === 'free' => __('messages.free'),
-                default => Event::priceText($summary['says'], $summary['min'], $summary['max'], $summary['currency'], true),
+                default => EventPrices::priceText($summary['says'], $summary['min'], $summary['max'], $summary['currency'], true),
             },
             'soldOut' => $state === 'sold_out',
             'low' => $state === 'open' && ($summary['low'] ?? false) ? __('messages.few_left') : null,

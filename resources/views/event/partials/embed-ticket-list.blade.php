@@ -4,7 +4,7 @@
      would miss what the event's own page asks for (seats, add-ons, promo codes, a date, limits).
      The button beside it opens that page in a new tab with the form open.
 
-     The rows a visitor of the event's page could be shown (Event::ticketPriceSummary() picks from
+     The rows a visitor of the event's page could be shown (EventPrices::ticketPriceSummary() picks from
      the same ones): this plan's sellable types, those on sale, or every one where the owner chose
      "show unavailable tickets". Add-ons are never a way in. v-pre: a ticket's name is the owner's. --}}
 @php

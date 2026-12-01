@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
+use App\View\Events\EventPrices;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -530,15 +531,15 @@ class GuestListRowsTest extends TestCase
 
         $locked = $this->event(['name' => 'Members Night', 'event_password' => 'secret']);
         $this->createTicket($locked, ['price' => 10, 'quantity' => 1])->updateSold($date, 1);
-        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, $locked->fresh()->cardTicketFields());
+        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, (new EventPrices($locked->fresh()))->cardTicketFields());
 
         // A pass draws on its own pool and can hold seats on other dates: more than the rows
         // already loaded can answer, so the row leaves it to the event's page.
         $season = $this->event(['name' => 'Season Opener']);
         $this->createTicket($season, ['price' => 10, 'quantity' => 1])->updateSold($date, 1);
         $this->createTicket($season, ['price' => 90, 'quantity' => 10, 'is_pass' => true]);
-        $this->assertSame([], $season->fresh()->cardTicketFields()['sold_out_dates']);
-        $this->assertNull($season->fresh()->cardTicketFields()['ticket_from']);
+        $this->assertSame([], (new EventPrices($season->fresh()))->cardTicketFields()['sold_out_dates']);
+        $this->assertNull((new EventPrices($season->fresh()))->cardTicketFields()['ticket_from']);
     }
 
     /**
@@ -550,7 +551,7 @@ class GuestListRowsTest extends TestCase
     public function test_a_card_says_what_the_events_own_page_says(): void
     {
         $date = now()->addDays(7)->format('Y-m-d');
-        $page = fn (Event $event) => [$event->fresh()->ticketSaleState($date), $event->fresh()->ticketPriceSummary($date)];
+        $page = fn (Event $event) => [$event->fresh()->ticketSaleState($date), (new EventPrices($event->fresh()))->ticketPriceSummary($date)];
 
         // A type that sold out is not the price: "From $10" nobody can pay.
         $early = $this->event(['name' => 'Early Bird Gone']);
@@ -567,7 +568,7 @@ class GuestListRowsTest extends TestCase
         $this->createTicket($staged, ['price' => 10, 'quantity' => 5])->updateSold($date, 5);
         $this->createTicket($staged, ['price' => 20, 'quantity' => 50, 'sales_start_at' => now()->addDays(3)->format('Y-m-d H:i:s')]);
         $this->assertSame('not_started', $page($staged)[0], 'the page');
-        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, $staged->fresh()->cardTicketFields(), 'the card');
+        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, (new EventPrices($staged->fresh()))->cardTicketFields(), 'the card');
 
         // What is on sale is gone and the other type's sales have CLOSED: sold out, both.
         $closed = $this->event(['name' => 'Presale Over']);
@@ -594,10 +595,10 @@ class GuestListRowsTest extends TestCase
         // Sales close when it starts: once it has, the card says nothing of a price.
         $begun = $this->event(['name' => 'Already Started', 'starts_at' => now()->subHour()->format('Y-m-d H:i:s'), 'duration' => 3]);
         $this->createTicket($begun, ['price' => 20, 'quantity' => 50]);
-        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, $begun->fresh()->cardTicketFields());
+        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, (new EventPrices($begun->fresh()))->cardTicketFields());
         // Unless it sells after it starts, which the list is told so a series can be judged by day.
         $begun->update(['sell_after_start' => true]);
-        $facts = $begun->fresh()->cardTicketFields();
+        $facts = (new EventPrices($begun->fresh()))->cardTicketFields();
         $this->assertSame([MoneyUtils::format(20, 'USD'), true], [$facts['ticket_from'], $facts['sells_after_start']]);
     }
 
@@ -616,7 +617,7 @@ class GuestListRowsTest extends TestCase
             'starts_at' => now()->addDays(7)->setTime(12, 0)->format('Y-m-d H:i:s'),
         ]);
         $this->createTicket($show, ['price' => 20, 'quantity' => 50]);
-        $this->assertSame('America/Los_Angeles', $show->fresh()->cardTicketFields()['zone']);
+        $this->assertSame('America/Los_Angeles', (new EventPrices($show->fresh()))->cardTicketFields()['zone']);
         $this->assertNull(Event::NO_CARD_TICKET_FIELDS['zone']);
 
         $html = $this->get('/'.$this->role->subdomain)->assertOk()->getContent();

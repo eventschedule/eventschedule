@@ -165,7 +165,7 @@ class RoleCalendarController extends Controller
             ...$imageFields,
             // The keys a card's ticket line and a row's chips read, with nothing in them: these
             // are past events (the list's "load more"), which say nothing about tickets, and this
-            // query does not load the ticket rows that Event::cardTicketFields() would read.
+            // query does not load the ticket rows that EventPrices::cardTicketFields() would read.
             ...Event::NO_CARD_TICKET_FIELDS,
             'can_edit' => auth()->user() && auth()->user()->canEditEvent($event),
             'edit_url' => auth()->user() && auth()->user()->canEditEvent($event)

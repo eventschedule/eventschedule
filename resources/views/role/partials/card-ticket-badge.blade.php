@@ -4,7 +4,7 @@
      typed for an event sold elsewhere, and nothing at all about tickets sold here: a visitor
      opened the event to learn what it cost, or that it had sold out.
 
-     The same shape as the two badges beside it. The facts are Event::cardTicketFields(): a
+     The same shape as the two badges beside it. The facts are EventPrices::cardTicketFields(): a
      price somebody can still pay, sold out and "few left" by day, never a number of seats, and
      nothing once the night's sales are over (cardHasTickets). --}}
 <div v-if="cardHasTickets(event)" class="flex items-center gap-4" data-card-tickets>

@@ -10,6 +10,7 @@ use App\Services\NewsletterService;
 use App\Utils\GuestTheme;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\EventPrices;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -67,10 +68,10 @@ class MonthGridTest extends TestCase
      */
     public function test_a_free_ticket_beside_paid_ones_is_free_to_the_top_price_and_never_from_zero(): void
     {
-        $this->assertSame('free_range', Event::priceWording(0, 20));
-        $this->assertSame('free', Event::priceWording(0, 0));
-        $this->assertSame('from', Event::priceWording(10, 20));
-        $this->assertSame('price', Event::priceWording(20, 20));
+        $this->assertSame('free_range', EventPrices::priceWording(0, 20));
+        $this->assertSame('free', EventPrices::priceWording(0, 0));
+        $this->assertSame('from', EventPrices::priceWording(10, 20));
+        $this->assertSame('price', EventPrices::priceWording(20, 20));
 
         $event = $this->event(['name' => 'Free And A Table']);
         $this->createTicket($event, ['price' => 0, 'quantity' => 50]);
@@ -85,7 +86,7 @@ class MonthGridTest extends TestCase
         $this->assertSame($freeTo, $row['ticket_from']);
 
         // The event page's price line.
-        $summary = $event->fresh()->ticketPriceSummary($date);
+        $summary = (new EventPrices($event->fresh()))->ticketPriceSummary($date);
         $this->assertSame('free_range', $summary['says']);
         $this->assertFalse($summary['free'], 'not every type is free: there is still something to pay for');
         $html = $this->get($this->guestEventUrl($this->role, $event))->assertOk()->getContent();
@@ -111,7 +112,7 @@ class MonthGridTest extends TestCase
         $free = $this->event(['name' => 'All Free']);
         $this->createTicket($free, ['price' => 0, 'quantity' => 50]);
         $this->assertTrue($this->row($free)['ticket_free']);
-        $this->assertSame('free', $free->fresh()->ticketPriceSummary($date)['says']);
+        $this->assertSame('free', (new EventPrices($free->fresh()))->ticketPriceSummary($date)['says']);
 
         // Where every type costs something the three say what they said before.
         $paid = $this->event(['name' => 'Two Prices']);
@@ -119,7 +120,7 @@ class MonthGridTest extends TestCase
         $this->createTicket($paid, ['price' => 25, 'quantity' => 50]);
         $from = __('messages.price_from', ['price' => MoneyUtils::format(10, 'USD')]);
         $this->assertSame($from, $this->row($paid)['ticket_from'], 'a narrow chip says From');
-        $this->assertSame('from', $paid->fresh()->ticketPriceSummary($date)['says']);
+        $this->assertSame('from', (new EventPrices($paid->fresh()))->ticketPriceSummary($date)['says']);
         $this->assertSame(1, preg_match('/data-ticket-price>\s*(.*?)\s*<\/span>/s', $this->get($this->guestEventUrl($this->role, $paid))->assertOk()->getContent(), $paidLine));
         $range = __('messages.price_range', ['min' => MoneyUtils::format(10, 'USD'), 'max' => MoneyUtils::format(25, 'USD')]);
         $this->assertSame($range, trim(strip_tags($paidLine[1])), 'the event page has room for the whole range');
@@ -141,7 +142,7 @@ class MonthGridTest extends TestCase
         $this->assertSame('America/Los_Angeles', $this->row($selling, $la)['zone']);
         $this->assertSame('America/Los_Angeles', $this->row($plain, $la)['zone']);
         // The card's own fields are as they were: nothing to say about tickets, and no clock.
-        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, $plain->fresh()->cardTicketFields());
+        $this->assertSame(Event::NO_CARD_TICKET_FIELDS, (new EventPrices($plain->fresh()))->cardTicketFields());
 
         // The two pages the clock was wrong on. A curator in New York that lists the event: its
         // page's clock is the curator's, the event's is still Los Angeles.

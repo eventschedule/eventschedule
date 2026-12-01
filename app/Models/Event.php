@@ -1403,24 +1403,6 @@ class Event extends Model
         return (new EventSelling($this))->ticketSale($date);
     }
 
-    /** See App\View\Events\EventPrices::ticketPriceSummary(). */
-    public function ticketPriceSummary($date = null): ?array
-    {
-        return (new EventPrices($this))->ticketPriceSummary($date);
-    }
-
-    /** See App\View\Events\EventPrices::priceWording(). */
-    public static function priceWording(float $min, float $max): string
-    {
-        return EventPrices::priceWording($min, $max);
-    }
-
-    /** See App\View\Events\EventPrices::priceText(). */
-    public static function priceText(string $says, float $min, float $max, ?string $currency, bool $range): ?string
-    {
-        return EventPrices::priceText($says, $min, $max, $currency, $range);
-    }
-
     /** See App\Services\Ticketing\EventSelling::ticketSaleState(). */
     public function ticketSaleState($date = null): string
     {
@@ -1502,12 +1484,6 @@ class Event extends Model
         'ticket_free' => false, 'ticket_from' => null, 'sold_out_dates' => [], 'low_stock_dates' => [],
         'sells_after_start' => false, 'zone' => null,
     ];
-
-    /** See App\View\Events\EventPrices::cardTicketFields(). */
-    public function cardTicketFields(): array
-    {
-        return (new EventPrices($this))->cardTicketFields();
-    }
 
     /**
      * Memoized: the resolver below asks for these once per field per event, and both walk the
@@ -1881,12 +1857,6 @@ class Event extends Model
     public function getFormattedCouponDiscountAttribute(): string
     {
         return (new EventPrices($this))->getFormattedCouponDiscountAttribute();
-    }
-
-    /** See App\View\Events\EventPrices::couponDiscountLabel(). */
-    public function couponDiscountLabel(): string
-    {
-        return (new EventPrices($this))->couponDiscountLabel();
     }
 
     /** See App\View\Events\EventPrices::getDiscountedPriceAttribute(). */

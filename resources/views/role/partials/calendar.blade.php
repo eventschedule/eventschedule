@@ -175,7 +175,7 @@
                 'ticket_price' => $event->ticket_price,
                 'ticket_currency_code' => $event->ticket_currency_code,
                 'coupon_code' => $event->coupon_code,
-                'coupon_discount_label' => $event->couponDiscountLabel(),
+                'coupon_discount_label' => (new \App\View\Events\EventPrices($event))->couponDiscountLabel(),
                 'duration' => $event->duration,
                 'is_multi_day' => $event->duration >= 24,
                 'local_end_date' => $event->duration >= 24
