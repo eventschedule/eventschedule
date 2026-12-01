@@ -4,6 +4,12 @@ namespace App\Utils;
 
 use Sqids\Sqids;
 
+/**
+ * The ids people see: every id in an address is encoded here (Sqids over an alphabet shuffled by
+ * the app key) and decoded back, with the older base64 form still read (CLAUDE.md: "Always
+ * encode IDs visible to users"). The rest of what this class held until lane 18 lives in
+ * App\Services\Links, App\Services\Outbound, App\Services\Mail\UnsubscribeLinks and App\View\CancelButton.
+ */
 class UrlUtils
 {
     private static ?Sqids $sqids = null;
@@ -73,13 +79,5 @@ class UrlUtils
         }
 
         return $decoded;
-    }
-
-    public static function cleanSlug($slug)
-    {
-        $slug = preg_replace('/[^a-zA-Z0-9]/', '', trim($slug));
-        $slug = strtolower(trim($slug));
-
-        return $slug;
     }
 }
