@@ -12,6 +12,7 @@ use App\Models\TicketReminderSetting;
 use App\Rules\NoFakeEmail;
 use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
+use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
@@ -191,7 +192,7 @@ class RoleUpdateRequest extends FormRequest
 
         // Default-category id must be one of this schedule's enabled categories,
         // unless the column is null (in which case the system defaults apply).
-        $allowedDefaultIds = collect($role->getEventCategories())->pluck('id')->all();
+        $allowedDefaultIds = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
 
         return [
             'name' => ['required', 'string', 'max:255'],

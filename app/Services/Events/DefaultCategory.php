@@ -3,6 +3,7 @@
 namespace App\Services\Events;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCategories;
 
 /**
  * The category a new event on a schedule is filed under when nothing else names one: the schedule's
@@ -22,7 +23,7 @@ final class DefaultCategory
         if (! $role || ! $role->default_category_id) {
             return null;
         }
-        $enabledIds = collect($role->getEventCategories())->pluck('id')->all();
+        $enabledIds = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
 
         return in_array((int) $role->default_category_id, $enabledIds, true)
             ? (int) $role->default_category_id

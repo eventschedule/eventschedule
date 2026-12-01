@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Jobs\RegenerateRoleTranslations;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Role;
+use App\Services\BackupService;
+use App\Services\Schedules\ScheduleCategories;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -204,7 +208,7 @@ class TranslationLanguageTargetTest extends TestCase
         $user = $this->createOwner();
         $role = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'fr']);
 
-        $service = app(\App\Services\BackupService::class);
+        $service = app(BackupService::class);
         $ref = new \ReflectionClass($service);
 
         $exportRole = $ref->getMethod('exportRole');
@@ -267,9 +271,9 @@ class TranslationLanguageTargetTest extends TestCase
         ];
         $italianToEnglish->saveQuietly();
 
-        $this->assertSame('Concert', $italianToEnglish->getEventCategories('en')[0]['name'], 'target locale shows name_en');
-        $this->assertSame('Concierto', $italianToEnglish->getEventCategories('it')[0]['name'], 'authored locale shows name');
-        $this->assertSame('Concierto', $italianToEnglish->getEventCategories(null)[0]['name'], 'no locale shows authored name');
+        $this->assertSame('Concert', (new ScheduleCategories($italianToEnglish))->getEventCategories('en')[0]['name'], 'target locale shows name_en');
+        $this->assertSame('Concierto', (new ScheduleCategories($italianToEnglish))->getEventCategories('it')[0]['name'], 'authored locale shows name');
+        $this->assertSame('Concierto', (new ScheduleCategories($italianToEnglish))->getEventCategories(null)[0]['name'], 'no locale shows authored name');
 
         // English schedule translating to French: name_en holds the French text, surfaced when the
         // requested locale is the target 'fr' (the previously-hardcoded 'en' check would have missed it).
@@ -279,8 +283,8 @@ class TranslationLanguageTargetTest extends TestCase
         ];
         $englishToFrench->saveQuietly();
 
-        $this->assertSame('Fete', $englishToFrench->getEventCategories('fr')[0]['name'], 'target locale (fr) shows name_en');
-        $this->assertSame('Party', $englishToFrench->getEventCategories('en')[0]['name'], 'non-target locale shows authored name');
+        $this->assertSame('Fete', (new ScheduleCategories($englishToFrench))->getEventCategories('fr')[0]['name'], 'target locale (fr) shows name_en');
+        $this->assertSame('Party', (new ScheduleCategories($englishToFrench))->getEventCategories('en')[0]['name'], 'non-target locale shows authored name');
     }
 
     public function test_get_translated_categories_follows_translation_session(): void
@@ -495,7 +499,7 @@ class TranslationLanguageTargetTest extends TestCase
     {
         [$curator, , $event] = $this->createMismatchedCuratorFixture();
 
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         $hebrew = $this->getJson(route('role.calendar_events', [
             'subdomain' => $curator->subdomain, 'month' => $start->month, 'year' => $start->year, 'lang' => 'he',
@@ -516,7 +520,7 @@ class TranslationLanguageTargetTest extends TestCase
     {
         [$curator, , $event] = $this->createMismatchedCuratorFixture();
 
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         $this->getJson(route('role.calendar_events', [
             'subdomain' => $curator->subdomain, 'month' => $start->month, 'year' => $start->year, 'lang' => 'en',
@@ -530,7 +534,7 @@ class TranslationLanguageTargetTest extends TestCase
     {
         [$curator, , $event] = $this->createMismatchedCuratorFixture();
 
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         // Already-cached JS that does not forward ?lang must keep working.
         $this->withSession(['translate' => true])
@@ -552,7 +556,7 @@ class TranslationLanguageTargetTest extends TestCase
         $venue->city_en = 'פרדס חנה';
         $venue->saveQuietly();
 
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         // The translate session is what production carries once the visitor has switched language,
         // and it short-circuits showing_translation() to true for EVERY schedule regardless of its
@@ -574,7 +578,7 @@ class TranslationLanguageTargetTest extends TestCase
         // the session flag is set AND ?lang rides along. Both must agree.
         [$curator, , $event] = $this->createMismatchedCuratorFixture();
 
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         $this->withSession(['translate' => true])
             ->getJson(route('role.calendar_events', [
@@ -587,7 +591,7 @@ class TranslationLanguageTargetTest extends TestCase
 
     private function setPivotTranslation(Event $event, Role $role, string $value): void
     {
-        $pivot = \App\Models\EventRole::where('event_id', $event->id)->where('role_id', $role->id)->firstOrFail();
+        $pivot = EventRole::where('event_id', $event->id)->where('role_id', $role->id)->firstOrFail();
         $pivot->name_translated = $value;
         $pivot->save();
 
@@ -668,7 +672,7 @@ class TranslationLanguageTargetTest extends TestCase
 
         // category_id 1 is a system default ("Art & Culture"), translated through messages.*.
         $event = $this->createEvent($venue, ['name' => 'מופע', 'category_id' => 1, 'creator_role_id' => $venue->id]);
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         // No ?lang and no session: exactly what the old JS sent. The endpoint resolved no locale at
         // all, so category names came back in the app default (English) on a Hebrew schedule.
@@ -823,7 +827,7 @@ class TranslationLanguageTargetTest extends TestCase
 
         // A Latin-script name on a Hebrew schedule reads left-to-right regardless of the label.
         $event = $this->createEvent($venue, ['name' => 'Thriller Night', 'creator_role_id' => $venue->id]);
-        $start = \Carbon\Carbon::parse($event->starts_at);
+        $start = Carbon::parse($event->starts_at);
 
         $this->getJson(route('role.calendar_events', [
             'subdomain' => $venue->subdomain, 'month' => $start->month, 'year' => $start->year, 'lang' => 'he',

@@ -15,6 +15,7 @@ use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\Occurrences;
 use App\Services\MetaAdsService;
+use App\Services\Schedules\ScheduleCategories;
 use App\Services\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Utils\GalleryUtils;
@@ -158,7 +159,7 @@ class EventObserver
         if ($model->isDirty('category_id') && $model->creator_role_id) {
             $creator = $model->relationLoaded('creatorRole') ? $model->creatorRole : Role::find($model->creator_role_id);
             $model->category_name = ($creator && $model->category_id)
-                ? $creator->getCategoryName((int) $model->category_id)
+                ? (new ScheduleCategories($creator))->getCategoryName((int) $model->category_id)
                 : null;
         }
 

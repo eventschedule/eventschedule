@@ -8,6 +8,7 @@ use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\CustomFieldDisplay;
 use App\View\Events\EventCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -288,7 +289,7 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $event->category_id = 1;
 
         $this->assertNotSame((new EventCategory($event))->resolveCategoryName('en'), (new EventCategory($event))->resolveCategoryName('de'));
-        $this->assertSame($role->getCategoryName(1, 'de'), (new EventCategory($event))->resolveCategoryName('de'));
+        $this->assertSame((new ScheduleCategories($role))->getCategoryName(1, 'de'), (new EventCategory($event))->resolveCategoryName('de'));
     }
 
     // -- Whose custom field answers a visitor may read -------------------------------------------

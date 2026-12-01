@@ -5,6 +5,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCategories;
 
 /** A step of UpdateSchedule: the event categories as posted, cleaned before the schedule's save. */
 final class NormaliseEventCategories
@@ -101,7 +102,7 @@ final class NormaliseEventCategories
 
             // If the default_category_id is no longer present in the list, auto-null with a flash.
             if ($role->default_category_id) {
-                $enabledIds = collect($role->getEventCategories())->pluck('id')->all();
+                $enabledIds = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
                 if (! in_array((int) $role->default_category_id, $enabledIds, true)) {
                     $role->default_category_id = null;
                     $notices[] = ['warning', __('messages.default_category_disabled_warning')];

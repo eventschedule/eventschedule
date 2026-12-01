@@ -4,6 +4,7 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCategories;
 
 /**
  * An event's category as a page shows it: its name, from the creator schedule's own list so a
@@ -32,7 +33,7 @@ final class EventCategory
             $creator = Role::find($this->event->creator_role_id);
         }
         if ($creator) {
-            $name = $creator->getCategoryName((int) $this->event->category_id, $locale);
+            $name = (new ScheduleCategories($creator))->getCategoryName((int) $this->event->category_id, $locale);
             if ($name) {
                 return $name;
             }
@@ -62,6 +63,6 @@ final class EventCategory
             $creator = Role::find($this->event->creator_role_id);
         }
 
-        return $creator ? $creator->getCategoryColor((int) $this->event->category_id) : null;
+        return $creator ? (new ScheduleCategories($creator))->getCategoryColor((int) $this->event->category_id) : null;
     }
 }

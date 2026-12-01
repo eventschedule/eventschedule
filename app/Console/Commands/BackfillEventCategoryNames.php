@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCategories;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -37,7 +38,7 @@ class BackfillEventCategoryNames extends Command
                         }
                         $role = $roleCache[$event->creator_role_id];
                         if ($role) {
-                            $name = $role->getCategoryName((int) $event->category_id);
+                            $name = (new ScheduleCategories($role))->getCategoryName((int) $event->category_id);
                         }
                     }
 

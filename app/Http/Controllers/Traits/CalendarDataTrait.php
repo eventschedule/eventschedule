@@ -86,7 +86,7 @@ trait CalendarDataTrait
             'id' => UrlUtils::encodeId($event->id),
             'group_id' => $groupId ? UrlUtils::encodeId($groupId) : null,
             'category_id' => $event->category_id,
-            // Explicit locale, not just app()->getLocale(): Role::getEventCategories() surfaces a
+            // Explicit locale, not just app()->getLocale(): ScheduleCategories::getEventCategories() surfaces a
             // CUSTOM category's translated name only when the locale equals that creator's target,
             // which setLocale() alone cannot express for a foreign creator.
             'category_name' => (new EventCategory($event))->resolveCategoryName($displayLang),

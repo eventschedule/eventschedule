@@ -4132,7 +4132,7 @@
                             <input type="hidden" name="event_categories_submitted" value="1">
 
                             @php
-                                $effectiveCategories = $role->getEventCategories();
+                                $effectiveCategories = (new \App\Services\Schedules\ScheduleCategories($role))->getEventCategories();
                                 $systemDefaults = config('app.event_categories', []);
                                 if (empty($effectiveCategories)) {
                                     // Pre-fill from system defaults so first save materialises them as editable rows.
@@ -4169,7 +4169,7 @@
                                  container and keeps the classes the page script and the browser test find it
                                  by (event-category-item, event-category-name, event-category-id). --}}
                             <div id="event-categories-container" class="event-list sched-list"
-                                 data-next-id="{{ $role->nextCustomCategoryId() }}"
+                                 data-next-id="{{ (new \App\Services\Schedules\ScheduleCategories($role))->nextCustomCategoryId() }}"
                                  data-default-categories="{{ json_encode($defaultCategoriesForReset, JSON_UNESCAPED_UNICODE) }}">
                                 @foreach($effectiveCategories as $i => $cat)
                                 @php
@@ -5342,7 +5342,7 @@
                                     @endforeach
                                     @if($defaultIsOrphaned)
                                         @php
-                                            $orphanName = $role->getCategoryName((int) $savedDefaultId) ?? '';
+                                            $orphanName = (new \App\Services\Schedules\ScheduleCategories($role))->getCategoryName((int) $savedDefaultId) ?? '';
                                         @endphp
                                         <option value="{{ $savedDefaultId }}" selected disabled>{{ $orphanName }} ({{ __('messages.removed') }})</option>
                                     @endif

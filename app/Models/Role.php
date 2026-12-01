@@ -9,7 +9,6 @@ use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCalendars;
-use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
@@ -646,30 +645,6 @@ class Role extends Model implements MustVerifyEmail
     public function captureTimezone(): string
     {
         return $this->timezone ?: config('app.timezone');
-    }
-
-    /** See App\Services\Schedules\ScheduleCategories::getEventCategories(). */
-    public function getEventCategories(?string $locale = null): array
-    {
-        return (new ScheduleCategories($this))->getEventCategories($locale);
-    }
-
-    /** See App\Services\Schedules\ScheduleCategories::getCategoryColor(). */
-    public function getCategoryColor(int $categoryId): ?string
-    {
-        return (new ScheduleCategories($this))->getCategoryColor($categoryId);
-    }
-
-    /** See App\Services\Schedules\ScheduleCategories::getCategoryName(). */
-    public function getCategoryName(int $categoryId, ?string $locale = null): ?string
-    {
-        return (new ScheduleCategories($this))->getCategoryName($categoryId, $locale);
-    }
-
-    /** See App\Services\Schedules\ScheduleCategories::nextCustomCategoryId(). */
-    public function nextCustomCategoryId(): int
-    {
-        return (new ScheduleCategories($this))->nextCustomCategoryId();
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Jobs\TranslateEventSoon;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Services\Events\EventTranslations;
+use App\Services\Schedules\ScheduleCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -94,11 +95,11 @@ class EventHooksCharacterizationTest extends TestCase
         $second = array_keys(config('app.event_categories'))[1];
 
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'category_id' => $first]);
-        $this->assertSame($role->getCategoryName((int) $first), $event->category_name);
+        $this->assertSame((new ScheduleCategories($role))->getCategoryName((int) $first), $event->category_name);
 
         $event->category_id = $second;
         $event->save();
-        $this->assertSame($role->getCategoryName((int) $second), $event->fresh()->category_name);
+        $this->assertSame((new ScheduleCategories($role))->getCategoryName((int) $second), $event->fresh()->category_name);
 
         $event->category_id = null;
         $event->save();

@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Schedules\ScheduleAddress;
+use App\Services\Schedules\ScheduleCategories;
 use App\Services\UsageTrackingService;
 use App\View\Events\EventCategory;
 use Carbon\Carbon;
@@ -563,7 +564,7 @@ class GeminiUtils
     private static function parseSchema($role): array
     {
         // Get available categories from the target schedule's effective list (custom + defaults).
-        $roleCategories = $role->getEventCategories();
+        $roleCategories = (new ScheduleCategories($role))->getEventCategories();
         $categories = collect($roleCategories)->pluck('name', 'id')->all();
         if (empty($categories)) {
             $categories = config('app.event_categories', []);
@@ -2396,7 +2397,7 @@ class GeminiUtils
 
         $categories = $role->events()->wherePivot('is_accepted', true)->pluck('category_id')->filter()->unique()->values();
         if ($categories->isNotEmpty()) {
-            $categoryNames = $categories->map(fn ($id) => $role->getCategoryName((int) $id))->filter()->implode(', ');
+            $categoryNames = $categories->map(fn ($id) => (new ScheduleCategories($role))->getCategoryName((int) $id))->filter()->implode(', ');
             if ($categoryNames) {
                 $prompt .= str_replace(':categories', $categoryNames, $config['categories_line']);
             }
@@ -2500,7 +2501,7 @@ class GeminiUtils
         $categoryNames = [];
         $accents = [];
         foreach ($categories as $id) {
-            $name = $role->getCategoryName((int) $id);
+            $name = (new ScheduleCategories($role))->getCategoryName((int) $id);
             if ($name) {
                 $categoryNames[] = $name;
             }

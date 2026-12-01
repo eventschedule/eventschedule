@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
+use App\Models\EventInterest;
 use App\Models\Role;
 use App\Rules\UsableTimezone;
 use App\Services\AuditService;
 use App\Services\EventChangeNotifier;
 use App\Services\Feeds\FeedActions;
 use App\Services\Feeds\FeedSetup;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -195,7 +197,7 @@ class EventFeedController extends Controller
     {
         $id = (int) $request->input('category_id');
 
-        return collect($role->getEventCategories())->pluck('id')->contains($id) ? $id : null;
+        return collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->contains($id) ? $id : null;
     }
 
     private function page(Role $role, EventFeed $feed): string
@@ -238,7 +240,7 @@ class EventFeedController extends Controller
         // How many signed up for each. A decision is not always about people: an event the
         // owner has worked on is held too, where the feed would otherwise remove it.
         $signedUp = $decisions->mapWithKeys(fn (EventFeedItem $item) => [
-            $item->id => $item->event->sales()->count() + \App\Models\EventInterest::where('event_id', $item->event->id)->count(),
+            $item->id => $item->event->sales()->count() + EventInterest::where('event_id', $item->event->id)->count(),
         ]);
 
         return view('feed.show', [

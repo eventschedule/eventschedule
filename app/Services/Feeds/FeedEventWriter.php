@@ -16,6 +16,7 @@ use App\Services\CalendarExposureWatch;
 use App\Services\EventChangeNotifier;
 use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventFlyer;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
 use App\Utils\RemoteImage;
@@ -518,7 +519,7 @@ class FeedEventWriter
         $wanted = GeminiUtils::normalizeForMatch($name);
 
         if ($wanted !== '') {
-            foreach ($role->getEventCategories() as $entry) {
+            foreach ((new ScheduleCategories($role))->getEventCategories() as $entry) {
                 if (GeminiUtils::normalizeForMatch((string) $entry['name']) === $wanted) {
                     return (int) $entry['id'];
                 }

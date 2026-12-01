@@ -2,16 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Feeds\FeedActions;
 use App\Services\Feeds\FeedImporter;
+use App\Services\Feeds\FeedSetup;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -84,7 +91,7 @@ class ApFeedPageTest extends TestCase
      */
     private function readLater(EventFeed $feed): void
     {
-        \Illuminate\Support\Facades\DB::table('event_feed_items')->update(['last_seen_at' => \Illuminate\Support\Facades\DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
+        DB::table('event_feed_items')->update(['last_seen_at' => DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
 
         $this->read($feed);
     }
@@ -349,7 +356,7 @@ class ApFeedPageTest extends TestCase
         $this->assertSame(2, $feed->fresh()->decide_count);
 
         $html = $this->actingAs($this->owner)->get($this->url($feed))->assertOk()->getContent();
-        $box = fn (string $uid) => \Illuminate\Support\Str::betweenFirst($html, 'id="confirm-'.$this->hashOf($feed, $uid).'"', '</form>');
+        $box = fn (string $uid) => Str::betweenFirst($html, 'id="confirm-'.$this->hashOf($feed, $uid).'"', '</form>');
 
         $this->assertStringContainsString('name="notify"', $box('c'));
         $this->assertStringContainsString(trans_choice('messages.feeds_signed_up', 1, ['count' => 1]), $html);
@@ -429,7 +436,7 @@ class ApFeedPageTest extends TestCase
 
         $this->assertSame(['Kept'], Event::pluck('name')->all());
         $this->assertSame(0, EventFeed::count());
-        $this->assertSame(2, \App\Models\AuditLog::where('action', 'schedule.feed_remove')->count());
+        $this->assertSame(2, AuditLog::where('action', 'schedule.feed_remove')->count());
     }
 
     public function test_a_feeds_settings_are_changed_on_its_edit_page(): void
@@ -440,7 +447,7 @@ class ApFeedPageTest extends TestCase
         $feed = $this->feed(['publish_mode' => EventFeed::PUBLISH, 'left_action' => EventFeed::LEFT_KEEP]);
         $feed->forceFill(['etag' => '"abc"', 'last_modified' => 'Thu, 08 Oct 2026 08:00:00 GMT', 'next_check_at' => now()->addHour()])->save();
         $as = $this->actingAs($this->owner);
-        $category = collect($this->role->getEventCategories())->first()['id'];
+        $category = collect((new ScheduleCategories($this->role))->getEventCategories())->first()['id'];
 
         $page = $as->get($this->url($feed, 'edit'))->assertOk()
             ->assertSee(__('messages.feeds_edit'))
@@ -481,7 +488,7 @@ class ApFeedPageTest extends TestCase
         $as->put($this->url($feed, 'update'), ['name' => 'Town hall', 'publish_mode' => 'draft', 'source_timezone' => 'Europe/Vienna', 'group_id' => ['x']])->assertSessionHasErrors('group_id');
         $as->put($this->url($feed, 'update'), ['name' => 'Town hall', 'publish_mode' => 'draft', 'source_timezone' => ['Europe/Vienna']])->assertSessionHasErrors('source_timezone');
         // The two saves that were taken, and none of the six that were refused.
-        $this->assertSame(2, \App\Models\AuditLog::where('action', 'schedule.feed_update')->count());
+        $this->assertSame(2, AuditLog::where('action', 'schedule.feed_update')->count());
     }
 
     /**
@@ -497,7 +504,7 @@ class ApFeedPageTest extends TestCase
         $as = $this->actingAs($this->owner);
 
         $html = $as->get($this->url($feed, 'edit'))->assertOk()->getContent();
-        $this->assertSame(1, preg_match_all('/<option value="[^"]+" selected/', \Illuminate\Support\Str::betweenFirst($html, 'name="source_timezone"', '</select>'), $selected));
+        $this->assertSame(1, preg_match_all('/<option value="[^"]+" selected/', Str::betweenFirst($html, 'name="source_timezone"', '</select>'), $selected));
         $this->assertStringContainsString('value="Asia/Kolkata" selected', $selected[0][0]);
 
         $as->put($this->url($feed, 'update'), ['name' => 'A new name', 'publish_mode' => 'draft', 'left_action' => 'cancel', 'source_timezone' => 'Asia/Kolkata'])
@@ -549,7 +556,7 @@ class ApFeedPageTest extends TestCase
         $before = fn (string $name) => $this->named($name)->starts_at;
         $follows = $before('Follows the feed');
         $zoned = $before('Says its own zone');
-        $byHand = \Carbon\Carbon::parse($before('Set by hand'))->addHours(3)->format('Y-m-d H:i:s');
+        $byHand = Carbon::parse($before('Set by hand'))->addHours(3)->format('Y-m-d H:i:s');
         $this->named('Set by hand')->forceFill(['starts_at' => $byHand])->save();
         $feed->forceFill(['etag' => '"abc"', 'next_check_at' => now()->addHour()])->save();
 
@@ -564,7 +571,7 @@ class ApFeedPageTest extends TestCase
 
         $this->read($feed);
 
-        $this->assertSame(\Carbon\Carbon::parse($follows)->addHour()->format('Y-m-d H:i:s'), $before('Follows the feed'));
+        $this->assertSame(Carbon::parse($follows)->addHour()->format('Y-m-d H:i:s'), $before('Follows the feed'));
         $this->assertSame($byHand, $before('Set by hand'));
         $this->assertSame($zoned, $before('Says its own zone'));
         // The ledger's own copy of when each is, which is what orders the review list.
@@ -584,7 +591,7 @@ class ApFeedPageTest extends TestCase
         $feed = $this->feed(['publish_mode' => EventFeed::PUBLISH, 'source_timezone' => 'Europe/London']);
         $this->entries = [$this->entry('a', 'Open stage', 10)];
 
-        $found = app(\App\Services\Feeds\FeedSetup::class)->check($this->role, $this->owner, 'https://93.184.216.34/'.self::SECRET.'/check.ics', 'Europe/London');
+        $found = app(FeedSetup::class)->check($this->role, $this->owner, 'https://93.184.216.34/'.self::SECRET.'/check.ics', 'Europe/London');
         $this->assertTrue($found['ok']);
         $this->assertSame(1, $found['matched']);
 
@@ -624,7 +631,7 @@ class ApFeedPageTest extends TestCase
         // Once the feed is removed its events are events like any other, whatever other feeds
         // the schedule goes on reading.
         $this->feed(['file' => 'another', 'name' => 'Another feed']);
-        app(\App\Services\Feeds\FeedActions::class)->remove($feed->fresh(), $this->owner, false);
+        app(FeedActions::class)->remove($feed->fresh(), $this->owner, false);
         $this->assertStringNotContainsString('id="event-from-feed"', $form($this->named('From the feed')));
     }
 

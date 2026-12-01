@@ -6,7 +6,7 @@
     @php
         $here = ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($feed->id)];
         $feedUrl = route('role.feeds.show', $here);
-        $categories = $role->getEventCategories();
+        $categories = (new \App\Services\Schedules\ScheduleCategories($role))->getEventCategories();
         $select = 'mt-1 block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]';
         $group = old('group_id', $feed->group_id ? \App\Utils\UrlUtils::encodeId($feed->group_id) : '');
     @endphp

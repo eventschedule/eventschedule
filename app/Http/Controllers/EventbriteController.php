@@ -8,6 +8,7 @@ use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\EventbriteService;
+use App\Services\Schedules\ScheduleCategories;
 use App\Services\Storage\StoredFiles;
 use App\Utils\ImportRun;
 use App\Utils\MarkdownUtils;
@@ -212,7 +213,7 @@ class EventbriteController extends Controller
             'name' => 'required|string|max:1000',
             'start_local' => 'nullable|string|max:30',
             'duration' => 'nullable|numeric|min:0|max:10080',
-            'category_id' => ['nullable', 'integer', 'in:'.implode(',', collect($role->getEventCategories())->pluck('id')->all() ?: array_keys(config('app.event_categories', [])))],
+            'category_id' => ['nullable', 'integer', 'in:'.implode(',', collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all() ?: array_keys(config('app.event_categories', [])))],
             'currency' => 'nullable|string|max:3',
             'image_url' => 'nullable|url|max:2048',
             'is_online' => 'nullable|boolean',

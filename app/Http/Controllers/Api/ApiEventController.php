@@ -20,6 +20,7 @@ use App\Services\Events\Api\ExternalIds;
 use App\Services\Events\EventFlyer;
 use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\GeminiUtils;
@@ -342,7 +343,7 @@ class ApiEventController extends Controller
 
     private function validateNewEvent(Request $request, Role $role): ?JsonResponse
     {
-        $allowedCategoryIds = collect($role->getEventCategories())->pluck('id')->all();
+        $allowedCategoryIds = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
 
         // From the gateway registry, so a new gateway is accepted here without touching this file.
         // 'manual' is kept as the long-standing alias for cash and normalised below.
@@ -759,7 +760,7 @@ class ApiEventController extends Controller
     {
         $currentRoleForUpdate = $event->creatorRole ?? $event->roles->first();
         $allowedCategoryIdsForUpdate = $currentRoleForUpdate
-            ? collect($currentRoleForUpdate->getEventCategories())->pluck('id')->all()
+            ? collect((new ScheduleCategories($currentRoleForUpdate))->getEventCategories())->pluck('id')->all()
             : array_keys(config('app.event_categories', []));
 
         $allowedPaymentMethods = array_merge(payment_gateways()->selectableKeys(), ['manual']);
@@ -1515,7 +1516,7 @@ class ApiEventController extends Controller
             }
             $data = array_map(
                 fn ($entry) => ['id' => $entry['id'], 'name' => $entry['name']],
-                $role->getEventCategories()
+                (new ScheduleCategories($role))->getEventCategories()
             );
 
             return response()->json(['data' => $data], 200, [], JSON_PRETTY_PRINT);
@@ -1621,7 +1622,7 @@ class ApiEventController extends Controller
 
             // An input that normalizes away entirely must not match anything.
             if ($wanted !== '') {
-                foreach ($role->getEventCategories() as $entry) {
+                foreach ((new ScheduleCategories($role))->getEventCategories() as $entry) {
                     if (GeminiUtils::normalizeForMatch($entry['name']) === $wanted) {
                         $request->merge(['category_id' => $entry['id']]);
                         break;

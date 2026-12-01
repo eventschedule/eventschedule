@@ -12,7 +12,7 @@
         $count = $found['count'] ?? null;
         $toAdd = $count === null ? null : max(0, $count - ($found['matched'] ?? 0));
         $leftOut = array_sum($found['skipped'] ?? []);
-        $categories = $role->getEventCategories();
+        $categories = (new \App\Services\Schedules\ScheduleCategories($role))->getEventCategories();
         $use24 = get_use_24_hour_time($role);
     @endphp
 

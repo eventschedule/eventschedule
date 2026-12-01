@@ -20,6 +20,7 @@ use App\Services\GeocodingService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCalendarSync;
+use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\Subdomains;
@@ -1154,13 +1155,13 @@ class RoleController extends Controller
         $role = Role::subdomain($subdomain)->firstOrFail();
 
         $categoryId = (int) $request->input('category_id');
-        $validCategories = collect($role->getEventCategories())->pluck('id')->all();
+        $validCategories = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
 
         if (! in_array($categoryId, $validCategories, true)) {
             return response()->json(['success' => false, 'message' => __('messages.invalid_value')], 422);
         }
 
-        $categoryName = $role->getCategoryName($categoryId);
+        $categoryName = (new ScheduleCategories($role))->getCategoryName($categoryId);
         $eventIds = $role->ownEvents()->pluck('events.id');
         $count = Event::whereIn('id', $eventIds)->update([
             'category_id' => $categoryId,

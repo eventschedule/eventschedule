@@ -8,7 +8,7 @@ use App\Models\Role;
 /**
  * A schedule's event categories: the list it offers (the system one when none is stored, or its
  * own, sorted, in the asked locale), a category's colour and name, and the next custom id. Moved
- * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule.
  */
 final class ScheduleCategories
 {

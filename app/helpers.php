@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Schedules\ScheduleCategories;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\ColorUtils;
 use App\Utils\PlatformCurrency;
@@ -393,7 +394,7 @@ if (! function_exists('get_translated_categories')) {
                 $locale = $role->translation_language_code ?: 'en';
             }
             $out = [];
-            foreach ($role->getEventCategories($locale) as $entry) {
+            foreach ((new ScheduleCategories($role))->getEventCategories($locale) as $entry) {
                 $out[$entry['id']] = $entry['name'];
             }
 

@@ -8,6 +8,7 @@ use App\Models\RoleSource;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\CuratorSourceService;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
@@ -236,7 +237,7 @@ class EventListingRightsTest extends TestCase
         $caller = $this->createOwner();
         $curator = $this->createCurator($caller);
         $curator->events()->attach($event->id, ['is_accepted' => true]);
-        $categoryId = (int) collect($curator->getEventCategories())->pluck('id')->first();
+        $categoryId = (int) collect((new ScheduleCategories($curator))->getEventCategories())->pluck('id')->first();
 
         $this->actingAs($caller)->postJson(route('role.update_all_categories', ['subdomain' => $curator->subdomain]), ['category_id' => $categoryId]);
         $this->actingAs($caller)->postJson(route('role.update_all_slugs', ['subdomain' => $curator->subdomain]), ['slug_pattern' => 'renamed-{event_name}']);
@@ -251,7 +252,7 @@ class EventListingRightsTest extends TestCase
         $caller = $this->createOwner();
         $curator = $this->createCurator($caller);
         $own = $this->createEvent($curator, ['name' => 'Own Show', 'slug' => 'own-show', 'creator_role_id' => $curator->id, 'user_id' => $caller->id]);
-        $categoryId = (int) collect($curator->getEventCategories())->pluck('id')->first();
+        $categoryId = (int) collect((new ScheduleCategories($curator))->getEventCategories())->pluck('id')->first();
 
         $this->actingAs($caller)->postJson(route('role.update_all_categories', ['subdomain' => $curator->subdomain]), ['category_id' => $categoryId])->assertOk();
 

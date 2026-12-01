@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -330,7 +332,7 @@ class ApFeedPagesTest extends TestCase
             'publish_mode' => 'publish',
             'left_action' => 'cancel',
             'group_id' => UrlUtils::encodeId($stage->id),
-            'category_id' => collect($this->role->getEventCategories())->first()['id'],
+            'category_id' => collect((new ScheduleCategories($this->role))->getEventCategories())->first()['id'],
             'source_timezone' => 'Europe/London',
         ])->assertRedirect(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'feeds']))
             ->assertSessionHas('message', __('messages.feeds_added_publishing'));
@@ -344,7 +346,7 @@ class ApFeedPagesTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-z0-9]{12}$/', $feed->baseline_batch);
         $this->assertTrue($feed->next_check_at->lte(now()));
         // On the record, by its site and kind.
-        $log = \App\Models\AuditLog::where('action', 'schedule.feed_add')->firstOrFail();
+        $log = AuditLog::where('action', 'schedule.feed_add')->firstOrFail();
         $this->assertStringNotContainsString(self::SECRET, (string) $log->metadata);
         $this->assertStringContainsString('93.184.216.34', (string) $log->metadata);
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -36,9 +37,9 @@ class ScheduleCategoriesCharacterizationTest extends TestCase
                 $expected[] = ['id' => $id, 'name' => $name, 'is_custom' => false, 'color' => null, 'name_en' => null];
             }
             usort($expected, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
-            $this->assertSame($expected, $role->getEventCategories($locale), (string) $locale);
+            $this->assertSame($expected, (new ScheduleCategories($role))->getEventCategories($locale), (string) $locale);
         }
-        $this->assertNotSame($role->getEventCategories(), $role->getEventCategories('es'));
+        $this->assertNotSame((new ScheduleCategories($role))->getEventCategories(), (new ScheduleCategories($role))->getEventCategories('es'));
     }
 
     public function test_a_stored_list(): void
@@ -61,20 +62,20 @@ class ScheduleCategoriesCharacterizationTest extends TestCase
             ['id' => 99, 'name' => 'cherry', 'is_custom' => false, 'color' => null, 'name_en' => null],
             ['id' => 4, 'name' => 'Concerts', 'is_custom' => false, 'color' => null, 'name_en' => null],
             ['id' => 5, 'name' => 'Lessons', 'is_custom' => false, 'color' => null, 'name_en' => ''],
-        ], $role->getEventCategories());
+        ], (new ScheduleCategories($role))->getEventCategories());
 
         // The translation target's own name, for that locale only ('en' when none is set).
-        $this->assertSame('Banana EN', collect($role->getEventCategories('en'))->firstWhere('id', 101)['name']);
-        $this->assertSame('banana', collect($role->getEventCategories('de'))->firstWhere('id', 101)['name']);
-        $this->assertSame('Lessons', collect($role->getEventCategories('en'))->firstWhere('id', 5)['name']);
+        $this->assertSame('Banana EN', collect((new ScheduleCategories($role))->getEventCategories('en'))->firstWhere('id', 101)['name']);
+        $this->assertSame('banana', collect((new ScheduleCategories($role))->getEventCategories('de'))->firstWhere('id', 101)['name']);
+        $this->assertSame('Lessons', collect((new ScheduleCategories($role))->getEventCategories('en'))->firstWhere('id', 5)['name']);
         // A schedule with no target language stored is read as targeting English.
         $role->translation_language_code = null;
-        $this->assertSame('Banana EN', collect($role->getEventCategories('en'))->firstWhere('id', 101)['name']);
+        $this->assertSame('Banana EN', collect((new ScheduleCategories($role))->getEventCategories('en'))->firstWhere('id', 101)['name']);
         $role->translation_language_code = '';
-        $this->assertSame('Banana EN', collect($role->getEventCategories('en'))->firstWhere('id', 101)['name']);
+        $this->assertSame('Banana EN', collect((new ScheduleCategories($role))->getEventCategories('en'))->firstWhere('id', 101)['name']);
         $role->translation_language_code = 'de';
-        $this->assertSame('Banana EN', collect($role->getEventCategories('de'))->firstWhere('id', 101)['name']);
-        $this->assertSame('banana', collect($role->getEventCategories('en'))->firstWhere('id', 101)['name']);
+        $this->assertSame('Banana EN', collect((new ScheduleCategories($role))->getEventCategories('de'))->firstWhere('id', 101)['name']);
+        $this->assertSame('banana', collect((new ScheduleCategories($role))->getEventCategories('en'))->firstWhere('id', 101)['name']);
     }
 
     public function test_a_categorys_colour_and_name(): void
@@ -86,34 +87,34 @@ class ScheduleCategoriesCharacterizationTest extends TestCase
             ['id' => 102, 'name' => 'Cherry'],
         ]]);
 
-        $this->assertSame('#ff0000', $role->getCategoryColor(101));
-        $this->assertSame('#00ff00', $role->getCategoryColor(100));
-        $this->assertNull($role->getCategoryColor(102));
-        $this->assertNull($role->getCategoryColor(7));
+        $this->assertSame('#ff0000', (new ScheduleCategories($role))->getCategoryColor(101));
+        $this->assertSame('#00ff00', (new ScheduleCategories($role))->getCategoryColor(100));
+        $this->assertNull((new ScheduleCategories($role))->getCategoryColor(102));
+        $this->assertNull((new ScheduleCategories($role))->getCategoryColor(7));
 
-        $this->assertSame('Banana', $role->getCategoryName(101));
-        $this->assertSame('Banana EN', $role->getCategoryName(101, 'en'));
+        $this->assertSame('Banana', (new ScheduleCategories($role))->getCategoryName(101));
+        $this->assertSame('Banana EN', (new ScheduleCategories($role))->getCategoryName(101, 'en'));
         // Removed from the list, still named from the system list, in the asked language.
-        $this->assertSame(__('messages.art_&_culture'), $role->getCategoryName(1));
-        $this->assertSame(__('messages.art_&_culture', [], 'es'), $role->getCategoryName(1, 'es'));
-        $this->assertSame(__('messages.food_&_drink', [], 'es'), $role->getCategoryName(6, 'es'));
-        $this->assertNull($role->getCategoryName(150));
+        $this->assertSame(__('messages.art_&_culture'), (new ScheduleCategories($role))->getCategoryName(1));
+        $this->assertSame(__('messages.art_&_culture', [], 'es'), (new ScheduleCategories($role))->getCategoryName(1, 'es'));
+        $this->assertSame(__('messages.food_&_drink', [], 'es'), (new ScheduleCategories($role))->getCategoryName(6, 'es'));
+        $this->assertNull((new ScheduleCategories($role))->getCategoryName(150));
     }
 
     public function test_the_next_custom_id(): void
     {
         $owner = $this->createOwner();
-        $this->assertSame(100, $this->createRole($owner, 'venue', ['event_categories' => null])->nextCustomCategoryId());
-        $this->assertSame(100, $this->createRole($owner, 'venue', ['event_categories' => [['id' => 5, 'name' => 'x'], 'junk']])->nextCustomCategoryId());
+        $this->assertSame(100, (new ScheduleCategories($this->createRole($owner, 'venue', ['event_categories' => null])))->nextCustomCategoryId());
+        $this->assertSame(100, (new ScheduleCategories($this->createRole($owner, 'venue', ['event_categories' => [['id' => 5, 'name' => 'x'], 'junk']])))->nextCustomCategoryId());
 
         $role = $this->createRole($owner, 'venue', ['event_categories' => [['id' => 105, 'name' => 'x'], ['id' => 101, 'name' => 'y']]]);
-        $this->assertSame(106, $role->nextCustomCategoryId());
+        $this->assertSame(106, (new ScheduleCategories($role))->nextCustomCategoryId());
 
         $other = $this->createRole($owner, 'venue');
         $this->createEvent($other, ['creator_role_id' => $other->id, 'category_id' => 300]);
-        $this->assertSame(106, $role->nextCustomCategoryId());
+        $this->assertSame(106, (new ScheduleCategories($role))->nextCustomCategoryId());
 
         $this->createEvent($role, ['creator_role_id' => $role->id, 'category_id' => 107]);
-        $this->assertSame(108, $role->nextCustomCategoryId());
+        $this->assertSame(108, (new ScheduleCategories($role))->nextCustomCategoryId());
     }
 }
