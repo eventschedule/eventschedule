@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ApiGroupController;
 use App\Http\Controllers\Api\ApiSaleController;
 use App\Http\Controllers\Api\ApiScheduleController;
 use App\Http\Controllers\Api\ApiTranslationSuggestionController;
+use App\Http\Controllers\Api\SelfhostSupportController;
 use App\Http\Controllers\GrowthDataController;
 use App\Http\Controllers\GuestFunnelBeaconController;
 use App\Http\Controllers\MarketingPageStatController;
@@ -74,6 +75,19 @@ if (config('app.is_nexus')) {
         ->middleware('throttle:60,1');
     Route::post('/federation/reconcile', [ApiFederationController::class, 'reconcile'])
         ->middleware('throttle:30,1');
+
+    // Support chat for selfhost admins: a selfhosted install's SERVER asks here on its admin's
+    // behalf. Signed with the install's own support key (not federation's); see the controller.
+    // Named limiters keyed on the real client address, because on hosted $request->ip() is a
+    // Cloudflare edge every caller shares.
+    Route::get('/selfhost-support/status', [SelfhostSupportController::class, 'status'])
+        ->middleware('throttle:selfhost_support');
+    Route::post('/selfhost-support/register', [SelfhostSupportController::class, 'register'])
+        ->middleware('throttle:selfhost_support_register');
+    Route::post('/selfhost-support/thread', [SelfhostSupportController::class, 'thread'])
+        ->middleware('throttle:selfhost_support');
+    Route::post('/selfhost-support/messages', [SelfhostSupportController::class, 'send'])
+        ->middleware('throttle:selfhost_support');
 }
 
 // Authenticated routes

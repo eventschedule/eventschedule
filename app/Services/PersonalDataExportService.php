@@ -245,6 +245,9 @@ class PersonalDataExportService
     {
         return DB::table('support_conversations')
             ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('guest_email', $email))
+            // A selfhosted install's thread is the install's, not this account's (see
+            // AccountDeletionService::forgetAddress()).
+            ->whereNull('support_install_id')
             ->get(['id', 'status', 'guest_name', 'guest_email', 'guest_page', 'guest_country', 'created_at'])
             ->map(function ($conversation) {
                 $out = (array) $conversation;

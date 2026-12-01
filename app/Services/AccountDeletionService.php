@@ -344,8 +344,10 @@ class AccountDeletionService
         }
 
         // Support chats started from the marketing site before signing in (support_messages
-        // cascade with their conversation).
-        $this->byIds(DB::table('support_conversations')->where('guest_email', $email));
+        // cascade with their conversation). Not a selfhosted install's thread that gave the same
+        // reply address: that thread is the install's, other admins of it may have written in it,
+        // and it is forgotten by its own rule (PrunePersonalData).
+        $this->byIds(DB::table('support_conversations')->where('guest_email', $email)->whereNull('support_install_id'));
     }
 
     /** Export archives the user asked for; backup_jobs rows cascade, the files would not. */

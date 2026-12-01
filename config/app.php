@@ -157,6 +157,15 @@ return [
     'logo_light' => env('APP_LOGO_LIGHT', '/images/light_logo.png'),
     'marketing_url' => env('APP_MARKETING_URL', 'https://eventschedule.com'),
     'support_email' => env('SUPPORT_EMAIL', 'contact@eventschedule.com'),
+
+    // Support chat for selfhost admins (App\Services\Support\SelfhostSupport). Off by default:
+    // while off the install side is dormant (no route answers, nothing in the sidebar, and no
+    // request to the nexus ever), because the published selfhosting terms list every way an
+    // install talks to eventschedule.com and this one is not on that list yet.
+    'selfhost_support_chat' => (bool) env('SELFHOST_SUPPORT_CHAT', false),
+    // The nexus's half: whether eventschedule.com takes those questions
+    // (Api\SelfhostSupportController::accepting()). Only read on the nexus.
+    'selfhost_support_accepting' => (bool) env('SELFHOST_SUPPORT_ACCEPTING', true),
     'trial_days' => (int) env('TRIAL_DAYS', 7),
     'search_exclude_country' => env('SEARCH_EXCLUDE_COUNTRY', ''),
 

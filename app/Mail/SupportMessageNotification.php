@@ -30,20 +30,25 @@ class SupportMessageNotification extends Mailable
 
     protected $isGuest;
 
+    /** The admin of a selfhosted install: no link, they answer on their own Support page. */
+    protected $isInstall;
+
     /**
      * @param  string|string[]  $messageBody  One message, or every reply the recipient has not
      *                                        read yet (SendSupportReplyEmail batches them).
      * @param  string|null  $senderName  Who wrote it. Null for a visitor who gave no name or email.
      * @param  bool  $isGuest  The conversation is with a signed-out marketing-site visitor, who has
      *                         no account to log in to and continues in the chat widget instead.
+     * @param  bool  $isInstall  The conversation is with the admin of a selfhosted install.
      */
-    public function __construct(string|array $messageBody, ?string $senderName, bool $isAdminReply, string $replyUrl, bool $isGuest = false)
+    public function __construct(string|array $messageBody, ?string $senderName, bool $isAdminReply, string $replyUrl, bool $isGuest = false, bool $isInstall = false)
     {
         $this->messageBodies = array_values((array) $messageBody);
         $this->senderName = $senderName;
         $this->isAdminReply = $isAdminReply;
         $this->replyUrl = $replyUrl;
         $this->isGuest = $isGuest;
+        $this->isInstall = $isInstall;
     }
 
     public function envelope(): Envelope
@@ -80,6 +85,7 @@ class SupportMessageNotification extends Mailable
                 'isAdminReply' => $this->isAdminReply,
                 'replyUrl' => $this->replyUrl,
                 'isGuest' => (bool) $this->isGuest,
+                'isInstall' => (bool) ($this->isInstall ?? false),
             ],
         );
     }

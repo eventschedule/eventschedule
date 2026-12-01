@@ -12,6 +12,10 @@ class SupportMessage extends Model
         'body',
         'is_from_admin',
         'read_at',
+        // Support chat for selfhost admins: the error excerpt the admin chose to attach, and the
+        // install's own id for the message, which makes a retried send add nothing.
+        'logs',
+        'client_id',
     ];
 
     protected function casts(): array

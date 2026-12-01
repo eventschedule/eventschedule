@@ -271,7 +271,7 @@ class SupportChatController extends Controller
 
     public function adminConversations()
     {
-        $conversations = SupportConversation::with(['user', 'latestMessage'])
+        $conversations = SupportConversation::with(['user', 'install', 'latestMessage'])
             ->withCount(['messages as unread_count' => function ($q) {
                 $q->where('is_from_admin', false)->whereNull('read_at');
             }])
@@ -285,10 +285,11 @@ class SupportChatController extends Controller
 
                 return [
                     'id' => UrlUtils::encodeId($conv->id),
-                    'user_name' => $conv->isGuest() ? ($conv->guest_name ?? '') : ($conv->user->name ?? ''),
+                    'user_name' => $conv->user_id === null ? ($conv->guest_name ?? '') : ($conv->user->name ?? ''),
                     'user_email' => $conv->contactEmail() ?? '',
                     'display_name' => $conv->displayName(),
                     'is_guest' => $conv->isGuest(),
+                    'is_install' => $conv->isInstall(),
                     'guest_country' => $conv->guest_country,
                     'online' => (bool) $presence,
                     'status' => $conv->status,
@@ -310,7 +311,7 @@ class SupportChatController extends Controller
     public function adminMessages($id)
     {
         $conversationId = UrlUtils::decodeIdOrFail($id);
-        $conversation = SupportConversation::with('user.roles')->findOrFail($conversationId);
+        $conversation = SupportConversation::with(['user.roles', 'install'])->findOrFail($conversationId);
 
         $messages = $conversation->messages()
             ->with('user')
@@ -323,12 +324,31 @@ class SupportChatController extends Controller
                     ? ($msg->user?->name ?? 'Admin')
                     : ($msg->user?->name ?? $conversation->displayName()),
                 'read' => $msg->read_at !== null,
+                // What a selfhost admin chose to attach: shown as text, never as markup.
+                'logs' => $msg->is_from_admin ? null : $msg->logs,
                 'created_at' => $msg->created_at->toIso8601String(),
             ]);
 
         $presence = Cache::get($conversation->presenceKey());
 
-        if ($conversation->isGuest()) {
+        if ($conversation->isInstall()) {
+            $install = $conversation->install;
+            // Everything here is what the install claimed about itself: the inbox prints the
+            // address as text, not as a link.
+            $user = [
+                'name' => $conversation->guest_name ?? '',
+                'email' => $conversation->guest_email ?? '',
+                'is_guest' => false,
+                'is_install' => true,
+                'install' => [
+                    'site_url' => $install?->site_url,
+                    'app_version' => $install?->app_version,
+                    'php_version' => $install?->php_version,
+                    'blocked' => (bool) $install?->isBlocked(),
+                ],
+                'roles' => [],
+            ];
+        } elseif ($conversation->isGuest()) {
             $user = [
                 'name' => $conversation->guest_name ?? '',
                 'email' => $conversation->guest_email ?? '',
@@ -434,6 +454,22 @@ class SupportChatController extends Controller
             'available' => SupportPresence::isOnline(),
             'presence' => SupportPresence::state($request->user()),
         ]);
+    }
+
+    /**
+     * Shuts a selfhosted install out of support chat (or lets it back in): every signed request it
+     * makes is refused while blocked. For abuse; the install's admin sees "not available".
+     */
+    public function adminBlockInstall(Request $request, $id)
+    {
+        $request->validate(['blocked' => 'required|boolean']);
+
+        $conversation = SupportConversation::with('install')->findOrFail(UrlUtils::decodeIdOrFail($id));
+        abort_unless($conversation->install, 404);
+
+        $conversation->install->update(['blocked_at' => $request->boolean('blocked') ? now() : null]);
+
+        return response()->json(['blocked' => $conversation->install->isBlocked()]);
     }
 
     public function adminCloseConversation($id)

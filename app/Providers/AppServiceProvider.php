@@ -415,6 +415,22 @@ class AppServiceProvider extends ServiceProvider
         // one bucket and anyone could 429 the operator's pulls. The path is public (open source),
         // so that is a real lockout, not a theoretical one. Tight, because each pull is a full
         // build; GrowthDataController also refuses to run two builds at once.
+        // The selfhost support intake (Api\SelfhostSupportController), called by installs' servers.
+        // Per real client address for the reasons above; an install reads its thread every 15
+        // seconds while its admin has the page open, so the thread budget leaves room for a few
+        // installs on one host. First contact is unsigned, so it gets far less.
+        RateLimiter::for('selfhost_support', function ($request) {
+            $ip = RealtimeTracker::clientIp($request);
+
+            return Limit::perMinute(60)->by('selfhost-support|'.hash_hmac('sha256', $ip, (string) config('app.key')));
+        });
+
+        RateLimiter::for('selfhost_support_register', function ($request) {
+            $ip = RealtimeTracker::clientIp($request);
+
+            return Limit::perHour(10)->by('selfhost-support-register|'.hash_hmac('sha256', $ip, (string) config('app.key')));
+        });
+
         RateLimiter::for('growth_data', function ($request) {
             $ip = RealtimeTracker::clientIp($request);
 

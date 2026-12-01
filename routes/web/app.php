@@ -931,6 +931,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
             Route::post('/admin/support/{id}/typing', [SupportChatController::class, 'adminTyping'])->name('admin.support.typing');
             Route::post('/admin/support/toggle-availability', [SupportChatController::class, 'adminToggleAvailability'])->name('admin.support.toggle-availability');
             Route::post('/admin/support/{id}/close', [SupportChatController::class, 'adminCloseConversation'])->name('admin.support.close');
+            Route::post('/admin/support/{id}/block-install', [SupportChatController::class, 'adminBlockInstall'])->name('admin.support.block_install');
         }
 
         // Admin blog routes. Nexus only: the blog is the marketing site's (see the blog host at the

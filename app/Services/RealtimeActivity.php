@@ -259,7 +259,7 @@ class RealtimeActivity
         return SupportConversation::where('created_at', '>=', $since)
             ->orderByDesc('created_at')
             ->limit(50)
-            ->get(['id', 'user_id', 'guest_name', 'created_at'])
+            ->get(['id', 'user_id', 'support_install_id', 'guest_name', 'created_at'])
             ->reject(fn ($conversation) => $conversation->user_id && $excludedUsers->has($conversation->user_id))
             ->map(fn ($conversation) => ['type' => 'support', 'row' => $conversation, 'at' => Carbon::parse($conversation->created_at)])
             ->values();
@@ -637,9 +637,11 @@ class RealtimeActivity
                 ]),
                 'claim' => __('messages.realtime_activity_claimed', ['name' => $name, 'schedule' => $this->roleName($roles, $roleId = $row->model_id)]),
                 'boost' => $this->boostText($boosts->get($row->model_id), $events, $roles, $name, $roleId),
-                'support' => $row->user_id
-                    ? __('messages.realtime_activity_support_user', ['name' => $name])
-                    : __('messages.realtime_activity_support'),
+                'support' => match (true) {
+                    (bool) $row->user_id => __('messages.realtime_activity_support_user', ['name' => $name]),
+                    (bool) $row->support_install_id => __('messages.realtime_activity_support_install'),
+                    default => __('messages.realtime_activity_support'),
+                },
                 default => '',
             };
 

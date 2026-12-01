@@ -249,6 +249,25 @@
               background: var(--brand-button-bg);
               color: #fff;
             }
+            .sup-logs {
+              max-width: min(34rem, 80%);
+              margin-top: 0.25rem;
+              font-size: 0.75rem;
+              color: rgb(var(--ap-ink-3));
+            }
+            .sup-logs summary { cursor: pointer; }
+            .sup-logs pre {
+              margin-top: 0.25rem;
+              max-height: 20rem;
+              overflow: auto;
+              border-radius: 0.5rem;
+              padding: 0.5rem 0.75rem;
+              background: var(--ap-tint-1);
+              color: rgb(var(--ap-ink-2));
+              white-space: pre-wrap;
+              overflow-wrap: anywhere;
+              text-align: left;
+            }
             .sup-seen {
               margin-top: 0.125rem;
               font-size: 0.6875rem;
@@ -319,6 +338,7 @@
                                 <span v-if="conv.guest_country" class="shrink-0 text-sm leading-none" :title="countryName(conv.guest_country)">@{{ countryFlag(conv.guest_country) }}</span>
                                 <b><bdi>@{{ conv.display_name }}</bdi></b>
                                 <span v-if="conv.is_guest" class="event-chip">Visitor</span>
+                                <span v-if="conv.is_install" class="event-chip">Selfhost</span>
                             </span>
                             <span class="flex items-center gap-2 shrink-0">
                                 <span v-if="conv.unread_count > 0" class="ap-tab-count is-waiting">@{{ conv.unread_count }}</span>
@@ -344,7 +364,25 @@
                                     <bdi>@{{ conversationUser.name || conversationUser.email || 'Website visitor' }}</bdi>
                                     <span v-if="conversationUser.online" class="event-status is-on">@{{ conversationUser.is_guest ? 'On the site now' : 'In the app now' }}</span>
                                 </div>
-                                <template v-if="conversationUser.is_guest">
+                                {{-- A selfhosted install's admin. The address and versions are what the
+                                     install claimed about itself, so the address is text, not a link. --}}
+                                <template v-if="conversationUser.is_install">
+                                    <div class="sup-who-line">
+                                        <x-link v-if="conversationUser.email" v-bind:href="'mailto:' + conversationUser.email">@{{ conversationUser.email }}</x-link>
+                                        <span v-else>No reply address given</span>
+                                        <span class="event-chip">Selfhost</span>
+                                        <span v-if="conversationUser.install.blocked" class="event-status">Blocked</span>
+                                    </div>
+                                    <div class="sup-who-line">
+                                        <bdi dir="ltr">@{{ conversationUser.install.site_url }}</bdi>
+                                        <span v-if="conversationUser.install.app_version">Event Schedule @{{ conversationUser.install.app_version }}</span>
+                                        <span v-if="conversationUser.install.php_version">PHP @{{ conversationUser.install.php_version }}</span>
+                                    </div>
+                                    <div class="sup-who-line">
+                                        <span>Address and reply email as the install reports them, unverified</span>
+                                    </div>
+                                </template>
+                                <template v-else-if="conversationUser.is_guest">
                                     <div class="sup-who-line">
                                         <x-link v-if="conversationUser.email" v-bind:href="'mailto:' + conversationUser.email">@{{ conversationUser.email }}</x-link>
                                         <span v-else>No email left yet</span>
@@ -367,7 +405,8 @@
                                 </template>
                             </div>
                         </div>
-                        <div class="shrink-0">
+                        <div class="shrink-0 flex items-center gap-2">
+                            <button type="button" v-if="conversationUser.is_install" @click="blockInstall(!conversationUser.install.blocked)" class="page-tool">@{{ conversationUser.install.blocked ? 'Unblock install' : 'Block install' }}</button>
                             <button type="button" v-if="conversationStatus === 'open'" @click="closeConversation" class="page-tool">Close</button>
                             <span v-else class="event-status">Closed</span>
                         </div>
@@ -379,6 +418,11 @@
                             <div v-if="showTimestamp(idx)" class="sup-stamp">@{{ formatGroupTime(msg.created_at) }}</div>
                             <div class="sup-msg" :class="{ 'is-mine': msg.is_from_admin }">
                                 <div class="sup-bubble" dir="auto" v-html="linkify(msg.body)"></div>
+                                {{-- Error logs a selfhost admin reviewed and attached. Text only. --}}
+                                <details v-if="msg.logs" class="sup-logs">
+                                    <summary>Error logs attached</summary>
+                                    <pre dir="ltr">@{{ msg.logs }}</pre>
+                                </details>
                                 <div v-if="idx === lastSeenAdminIndex" class="sup-seen">Seen</div>
                             </div>
                         </template>
@@ -679,6 +723,20 @@
                             // put it back by hand or it shows a state the server never took.
                             checkbox.checked = !!this.presence.online;
                         });
+                    },
+                    blockInstall(blocked) {
+                        if (!this.selectedConversation) return;
+                        if (blocked && !window.confirm('Block this install? Its admin can no longer send messages.')) return;
+                        this.adminFetch('/admin/support/' + this.selectedConversation.id + '/block-install', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                            body: JSON.stringify({ blocked: blocked })
+                        })
+                        .then(r => { if (!r.ok) throw r; return r.json(); })
+                        .then(data => {
+                            if (this.conversationUser.install) this.conversationUser.install.blocked = data.blocked;
+                        })
+                        .catch(() => {});
                     },
                     closeConversation() {
                         if (!this.selectedConversation) return;

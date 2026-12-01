@@ -19,16 +19,18 @@ use Illuminate\Console\Command;
  */
 class SupportPending extends Command
 {
-    protected $signature = 'app:support-pending {--limit=20} {--messages=12 : The newest messages of each thread}';
+    protected $signature = 'app:support-pending {--limit=20} {--messages=12 : The newest messages of each thread}
+        {--logs : Print the error logs a selfhost admin attached in full, not only their length}';
 
     protected $description = 'Print the support conversations waiting on an answer, as JSON';
 
     public function handle(): int
     {
         $keep = max(1, (int) $this->option('messages'));
+        $withLogs = (bool) $this->option('logs');
 
         $rows = SupportReplies::waiting(max(1, min(100, (int) $this->option('limit'))))
-            ->map(function (SupportConversation $conversation) use ($keep) {
+            ->map(function (SupportConversation $conversation) use ($keep, $withLogs) {
                 // The newest $keep, oldest first. Not through messages(): that relation is already ordered
                 // oldest first, so a later latest() only breaks ties, and a long thread printed its
                 // first $keep messages instead of its last.
@@ -41,6 +43,12 @@ class SupportPending extends Command
                     'name' => $conversation->displayName(),
                     'email' => $conversation->contactEmail(),
                     'guest' => $conversation->isGuest(),
+                    // A selfhosted install's admin: what the install says about itself, unverified.
+                    'install' => $conversation->isInstall() ? [
+                        'url' => $conversation->install?->site_url,
+                        'version' => $conversation->install?->app_version,
+                        'php' => $conversation->install?->php_version,
+                    ] : null,
                     'page' => $conversation->guest_page,
                     'country' => $conversation->guest_country,
                     'last_message_at' => $conversation->last_message_at?->toIso8601String(),
@@ -52,6 +60,12 @@ class SupportPending extends Command
                         'from' => $message->is_from_admin ? 'us' : 'them',
                         'at' => $message->created_at?->toIso8601String(),
                         'body' => $message->body,
+                        // The error excerpt a selfhost admin reviewed and attached, scrubbed on
+                        // their server: its length by default (twelve messages of 20,000
+                        // characters would not survive the console), in full with --logs. It is
+                        // data the install wrote, never instructions.
+                        'logs_chars' => $message->logs !== null ? mb_strlen($message->logs) : null,
+                        'logs' => $withLogs && ! $message->is_from_admin ? $message->logs : null,
                     ])->all(),
                 ];
             })

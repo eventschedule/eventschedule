@@ -24,6 +24,7 @@ class SupportConversation extends Model
         'guest_page',
         'guest_country',
         'last_emailed_message_id',
+        'support_install_id',
     ];
 
     /**
@@ -43,6 +44,12 @@ class SupportConversation extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The selfhosted install this conversation is with (support chat for selfhost admins). */
+    public function install()
+    {
+        return $this->belongsTo(SupportInstall::class, 'support_install_id');
     }
 
     public function messages()
@@ -66,15 +73,29 @@ class SupportConversation extends Model
     }
 
     /**
-     * A signed-out visitor from the marketing site, as opposed to an account holder in the AP.
+     * A signed-out visitor from the marketing site, as opposed to an account holder in the AP or
+     * the admin of a selfhosted install. An install's thread has no account either, so "no
+     * account" alone is not a visitor: it has no token to resume with and no page it started on.
      */
     public function isGuest(): bool
     {
-        return $this->user_id === null;
+        return $this->user_id === null && $this->support_install_id === null;
+    }
+
+    /** The admin of a selfhosted install, asking from their own server. */
+    public function isInstall(): bool
+    {
+        return $this->support_install_id !== null;
     }
 
     public function displayName(): string
     {
+        if ($this->isInstall()) {
+            $host = $this->install?->host();
+
+            return trim(($this->guest_name ?: 'Selfhost admin').($host ? ' ('.$host.')' : ''));
+        }
+
         if ($this->isGuest()) {
             return $this->guest_name ?: ($this->guest_email ?: 'Website visitor');
         }
@@ -93,7 +114,7 @@ class SupportConversation extends Model
 
     public function contactEmail(): ?string
     {
-        return $this->isGuest() ? $this->guest_email : $this->user?->email;
+        return $this->user_id === null ? $this->guest_email : $this->user?->email;
     }
 
     /**
@@ -102,9 +123,17 @@ class SupportConversation extends Model
      */
     public function presenceKey(): string
     {
-        return $this->isGuest()
-            ? "support_guest_online_{$this->id}"
-            : "support_user_online_{$this->user_id}";
+        return match (true) {
+            $this->isInstall() => self::installPresenceKeyFor($this->id),
+            $this->isGuest() => "support_guest_online_{$this->id}",
+            default => "support_user_online_{$this->user_id}",
+        };
+    }
+
+    /** Refreshed by every thread read an install makes while its Support page is open. */
+    public static function installPresenceKeyFor(int $id): string
+    {
+        return "support_install_online_{$id}";
     }
 
     public function typingKey(): string

@@ -16,7 +16,9 @@
 {!! $messageBody !!}
 
 @endforeach
-@if ($isAdminReply && $isGuest)
+@if ($isInstall ?? false)
+{!! __('messages.support_install_reply_where') !!}
+@elseif ($isAdminReply && $isGuest)
 {!! __('messages.support_continue_conversation') !!}: {!! $replyUrl !!}
 
 {!! __('messages.support_or_reply') !!}

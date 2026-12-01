@@ -65,7 +65,7 @@ class SendSupportReplyEmail implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     public function handle(): void
     {
-        $conversation = SupportConversation::with('user')->find($this->conversationId);
+        $conversation = SupportConversation::with(['user', 'install'])->find($this->conversationId);
         $email = $conversation?->contactEmail();
 
         if (! $conversation || ! $email) {
@@ -94,7 +94,21 @@ class SendSupportReplyEmail implements ShouldBeUniqueUntilProcessing, ShouldQueu
             return;
         }
 
-        if ($conversation->isGuest()) {
+        if ($conversation->isInstall()) {
+            // The admin of a selfhosted install, at the address they gave when asking. No link:
+            // the install's address is only what it claimed, so a button to it would let anybody
+            // who registered an install have this platform mail their link to any address. They
+            // read and answer on their own Support page, or by replying.
+            $locale = $conversation->install?->locale;
+            Mail::to($email)->locale(is_valid_language_code($locale) ? $locale : 'en')->send(new SupportMessageNotification(
+                $unread->pluck('body')->all(),
+                'Event Schedule Support',
+                true,
+                '',
+                false,
+                true
+            ));
+        } elseif ($conversation->isGuest()) {
             // Signed by whoever actually wrote the newest reply, not by whoever is online now.
             $author = SupportPresence::describe(User::find($unread->last()->user_id))
                 ?? SupportPresence::agent();

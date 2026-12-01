@@ -68,7 +68,7 @@ class SupportReplies
     public static function waiting(int $limit = 20)
     {
         return SupportConversation::query()
-            ->with(['user', 'latestMessage'])
+            ->with(['user', 'install', 'latestMessage'])
             ->whereHas('latestMessage', fn ($q) => $q->where('is_from_admin', false))
             ->orderByDesc('last_message_at')
             ->limit($limit)

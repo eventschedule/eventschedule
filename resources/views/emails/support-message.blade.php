@@ -35,7 +35,11 @@
 <x-email.quote :text="$messageBody" />
 @endforeach
 
+@if ($isInstall ?? false)
+<x-email.text>{{ __('messages.support_install_reply_where') }}</x-email.text>
+@else
 <x-email.button :href="$replyUrl" :note="$isAdminReply ? __('messages.support_or_reply') : null">{{ $cta }}</x-email.button>
+@endif
 
 <x-email.text variant="small">{{ __('messages.thanks') }},<br>{{ $app }}</x-email.text>
 </x-email.layout>

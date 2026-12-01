@@ -19,7 +19,7 @@ class PrunePersonalData extends Command
 {
     protected $signature = 'app:prune-personal-data';
 
-    protected $description = 'Delete personal data past its retention period: failed jobs, expired reset tokens, unconfirmed sign-ups, old guest support chats, waitlists and interest lists of past events, the buyer details on deleted sales, the days an account was used, stale cached video thumbnails, and the address an account signed up from';
+    protected $description = 'Delete personal data past its retention period: failed jobs, expired reset tokens, unconfirmed sign-ups, old guest support chats, the error logs attached to selfhost support messages, waitlists and interest lists of past events, the buyer details on deleted sales, the days an account was used, stale cached video thumbnails, and the address an account signed up from';
 
     /** A failed job's payload is a serialized mail or task, addresses and all. */
     public const FAILED_JOB_DAYS = 30;
@@ -29,6 +29,12 @@ class PrunePersonalData extends Command
 
     /** A support chat started from the marketing site by someone who never signed in. */
     public const GUEST_SUPPORT_CHAT_MONTHS = 12;
+
+    /**
+     * The error excerpt a selfhost admin attached to a support message: long enough to work the
+     * question through, then emptied (the message itself stays with its conversation).
+     */
+    public const SUPPORT_LOG_DAYS = 30;
 
     /** Waitlists and "tell me when" lists exist for one occurrence; this long after it, they go. */
     public const AFTER_EVENT_DAYS = 30;
@@ -101,6 +107,11 @@ class PrunePersonalData extends Command
                         ->orWhere(fn ($inner) => $inner->whereNull('last_message_at')
                             ->where('created_at', '<', now()->subMonths(self::GUEST_SUPPORT_CHAT_MONTHS))))
             ),
+            // A selfhosted install's thread is a conversation without an account too, so it goes
+            // with the rule above; its attached logs go much sooner, and an install with no
+            // conversation left is forgotten once it has not been heard from for as long.
+            'selfhost support logs' => $this->forgetSupportLogs(),
+            'selfhost support installs' => $this->forgetSupportInstalls(),
             // event_date is the occurrence's Y-m-d, so a string comparison orders it correctly. An
             // event with no date at all stores '' (EventInterestController::resolveDate()), which
             // sorts before every date: without the != '' it would empty those lists every day.
@@ -155,6 +166,51 @@ class PrunePersonalData extends Command
         }
 
         return $total;
+    }
+
+    /** Guarded like forgetSignupAddresses(): the column may not be there yet mid-update. */
+    private function forgetSupportLogs(): int
+    {
+        $total = 0;
+
+        try {
+            do {
+                $ids = DB::table('support_messages')
+                    ->whereNotNull('logs')
+                    ->where('created_at', '<', now()->subDays(self::SUPPORT_LOG_DAYS))
+                    ->limit(self::BATCH)
+                    ->pluck('id');
+
+                if ($ids->isEmpty()) {
+                    break;
+                }
+
+                $total += DB::table('support_messages')->whereIn('id', $ids->all())->update(['logs' => null]);
+            } while ($ids->count() === self::BATCH);
+        } catch (\Illuminate\Database\QueryException $e) {
+            report($e);
+        }
+
+        return $total;
+    }
+
+    private function forgetSupportInstalls(): int
+    {
+        try {
+            return $this->deleteInBatches(
+                DB::table('support_installs')
+                    ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
+                        ->from('support_conversations')
+                        ->whereColumn('support_conversations.support_install_id', 'support_installs.id'))
+                    ->where(fn ($q) => $q->where('last_seen_at', '<', now()->subMonths(self::GUEST_SUPPORT_CHAT_MONTHS))
+                        ->orWhere(fn ($inner) => $inner->whereNull('last_seen_at')
+                            ->where('created_at', '<', now()->subMonths(self::GUEST_SUPPORT_CHAT_MONTHS))))
+            );
+        } catch (\Illuminate\Database\QueryException $e) {
+            report($e);
+
+            return 0;
+        }
     }
 
     /**
