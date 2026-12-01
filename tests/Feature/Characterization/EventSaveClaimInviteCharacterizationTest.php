@@ -187,12 +187,14 @@ class EventSaveClaimInviteCharacterizationTest extends TestCase
 
     public function test_hosted_publish_texts_each_ticked_phone_only_schedule_a_sign_up_link_kept_thirty_days(): void
     {
+        // Numbers outside +1: a +1 number is mailed or left alone, never texted unasked
+        // (SmsService::mayNotify(), SmsUsNumbersTest).
         $owner = $this->createOwner();
         $schedule = $this->createRole($owner, 'talent');
 
-        $venue = $this->placeholder('venue', ['name' => 'Phone Room', 'phone' => '+14155550100']);
-        $texted = $this->placeholder('talent', ['name' => 'Texted Act', 'phone' => '+14155550101']);
-        $quiet = $this->placeholder('talent', ['name' => 'Untexted Act', 'phone' => '+14155550102']);
+        $venue = $this->placeholder('venue', ['name' => 'Phone Room', 'phone' => '+447700900100']);
+        $texted = $this->placeholder('talent', ['name' => 'Texted Act', 'phone' => '+447700900101']);
+        $quiet = $this->placeholder('talent', ['name' => 'Untexted Act', 'phone' => '+447700900102']);
 
         $name = "Line one\r\nline two ".str_repeat('x', 80);
 
@@ -201,7 +203,7 @@ class EventSaveClaimInviteCharacterizationTest extends TestCase
             'venue_id' => UrlUtils::encodeId($venue->id),
             'members' => $this->member($texted) + $this->member($quiet),
             'send_sms_to_venue' => '1',
-            'send_sms_to_members' => ['+14155550101' => '1'],
+            'send_sms_to_members' => ['+447700900101' => '1'],
         ]);
 
         Bus::assertNotDispatched(SendQueuedEmail::class);
@@ -214,7 +216,7 @@ class EventSaveClaimInviteCharacterizationTest extends TestCase
             $byPhone[$job->to] = $job->message;
         }
         ksort($byPhone);
-        $this->assertSame(['+14155550100', '+14155550101'], array_keys($byPhone));
+        $this->assertSame(['+447700900100', '+447700900101'], array_keys($byPhone));
 
         $eventName = str_replace(["\r", "\n"], ' ', Str::limit($name, 60));
         $this->assertStringNotContainsString("\n", $eventName);
