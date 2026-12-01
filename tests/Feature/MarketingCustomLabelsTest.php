@@ -70,7 +70,7 @@ class MarketingCustomLabelsTest extends TestCase
 
         foreach ($matches[1] as $found) {
             $this->assertSame((string) $expected, $found,
-                "the page says {$found} labels; Role::getCustomizableLabels() has {$expected}");
+                "the page says {$found} labels; ScheduleLook::getCustomizableLabels() has {$expected}");
         }
 
         $this->assertNotEmpty($matches[1], 'the page no longer states how many labels there are');

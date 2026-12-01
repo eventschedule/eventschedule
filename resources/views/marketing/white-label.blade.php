@@ -41,7 +41,7 @@
              - The credit at the foot ("Made with Event Schedule", beside
                the privacy link): layouts/app-guest.blade.php, gated on
                SchedulePlan::creditChipReason(), which answers 'free_plan' on
-               the nexus wherever $role->showBranding() is true. The
+               the nexus wherever SchedulePlan::showBranding() is true. The
                nexus has run no footer strip since 2026-09-11, and the
                strip's "Supported by Invoice Ninja" credit went with it.
                Operators lost theirs on 2026-10-20 (Role::showFooterStrip()
@@ -58,7 +58,7 @@
                draft of this page claimed only the calendar one did.
              - The event-page card: event/show-guest.blade.php renders
                messages.create_own_title, under both columns, when
-               $role->showBranding() - the same fact as the credit, so
+               SchedulePlan::showBranding() - the same fact as the credit, so
                all seven rows now key off one tier (row 1 adds one
                exception, the granted plan). It used to read
                `! $event->isPro()`, which asked about every schedule on
