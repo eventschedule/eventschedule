@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DiscoveryHiddenSchedule;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Services\Events\EventProvenance;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
  * which takes every event FROM a schedule off the homepage, /browse, /search and the global
  * sitemap at once, and the schedule off /search's schedule results.
  *
- * "From" is Event::constrainFromSchedule(): the events it owns, and the ones it is on as a talent
+ * "From" is EventConstraints::constrainFromSchedule(): the events it owns, and the ones it is on as a talent
  * or a venue and has not turned down. Never a curator's listing, because a curator lists anybody's
  * event without asking, and a hidden curator would otherwise take other people's events with it.
  */
@@ -192,7 +193,7 @@ class DiscoveryHiddenScheduleTest extends TestCase
 
             foreach ([$curator, $venue, $act] as $role) {
                 $this->assertSame(
-                    Event::constrainFromSchedule(Event::query()->whereKey($event->id), $role->id)->exists(),
+                    EventConstraints::constrainFromSchedule(Event::query()->whereKey($event->id), $role->id)->exists(),
                     (new EventProvenance($event))->isFromSchedule($role),
                     "{$event->name} / {$role->name}"
                 );

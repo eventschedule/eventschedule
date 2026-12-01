@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * The sitemaps list a one-off event until 30 days after it ends, and a recurring series while it
- * still runs (Event::constrainSitemapWindow()). 86% of the event URLs they submitted were past, 966
+ * still runs (EventConstraints::constrainSitemapWindow()). 86% of the event URLs they submitted were past, 966
  * of them by more than a month.
  *
  * Sitemap hygiene only: nothing here makes a page noindex. And the SQL has to answer the

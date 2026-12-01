@@ -10,6 +10,7 @@ use App\Models\MarketingPageDaily;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
+use App\Queries\Events\EventConstraints;
 use App\Utils\HeroExperiment;
 use App\Utils\RealtimeTracker;
 use App\Utils\ReleaseHistory;
@@ -2013,14 +2014,14 @@ class GrowthExportService
      * upcoming_paid_blocked for a schedule whose plan cannot sell them; orders are the orders for
      * dates still to come.
      *
-     * "Upcoming" is Event::constrainToOccurrencesSince(), the sitemap's window: a series counts
+     * "Upcoming" is EventConstraints::constrainToOccurrencesSince(), the sitemap's window: a series counts
      * once while it has a date to come, so a weekly class is one event and not fifty. A series
      * whose first date is past the horizon is not counted yet.
      */
     private function upcomingByRole(): array
     {
         $now = Carbon::now('UTC');
-        $onSale = fn ($query) => Event::constrainToOccurrencesSince($query, $now)
+        $onSale = fn ($query) => EventConstraints::constrainToOccurrencesSince($query, $now)
             ->where('events.starts_at', '<=', $now->copy()->addDays(self::UPCOMING_DAYS)->toDateTimeString())
             ->where('events.tickets_enabled', true)
             ->where('events.is_draft', false)

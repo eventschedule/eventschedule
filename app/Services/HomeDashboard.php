@@ -7,6 +7,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Queries\Events\EventConstraints;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -562,7 +563,7 @@ class HomeDashboard
             ->whereIn('event_role.role_id', $ids)
             ->where('event_role.is_accepted', true)
             ->whereNull('events.days_of_week')
-            ->where(fn ($query) => Event::constrainToOccurrencesSince($query, Carbon::now('UTC')))
+            ->where(fn ($query) => EventConstraints::constrainToOccurrencesSince($query, Carbon::now('UTC')))
             ->groupBy('event_role.role_id')
             ->pluck(DB::raw('COUNT(*) AS total'), 'event_role.role_id')
             ->map(fn ($total) => (int) $total)->all();

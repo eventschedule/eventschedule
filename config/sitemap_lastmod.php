@@ -80,7 +80,7 @@ return [
     '/docs/tickets' => '2026-11-24',
     '/docs/vendor-maps' => '2026-11-30',
     '/doodle-replacement' => '2026-11-28',
-    '/event-landing-page' => '2026-11-11',
+    '/event-landing-page' => '2026-12-01',
     '/eventbrite-alternative' => '2026-11-28',
     '/eventzilla-alternative' => '2026-11-28',
     '/examples' => '2026-11-28',

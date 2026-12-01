@@ -726,12 +726,6 @@ class Event extends Model
             ->using(EventRole::class);
     }
 
-    /** See App\Queries\Events\EventConstraints::constrainFromSchedule(). */
-    public static function constrainFromSchedule($query, int $roleId, string $table = 'events')
-    {
-        return EventConstraints::constrainFromSchedule($query, $roleId, $table);
-    }
-
     /** See App\Queries\Events\EventConstraints::constrainNotOnHiddenSchedule(). */
     public static function constrainNotOnHiddenSchedule($query, string $table = 'events')
     {
@@ -956,7 +950,7 @@ class Event extends Model
      */
     public function scopeNotPasswordProtected(Builder $query): Builder
     {
-        return static::constrainNotPasswordProtected($query);
+        return EventConstraints::constrainNotPasswordProtected($query);
     }
 
     /** See App\Queries\Events\EventConstraints::constrainNotPasswordProtected(). */
@@ -1180,13 +1174,7 @@ class Event extends Model
     /** See constrainSitemapWindow(). */
     public function scopeInSitemapWindow($query, ?Carbon $nowUtc = null)
     {
-        return static::constrainSitemapWindow($query, $nowUtc ?? Carbon::now('UTC'), $this->getTable());
-    }
-
-    /** See App\Queries\Events\EventConstraints::constrainSitemapWindow(). */
-    public static function constrainSitemapWindow($query, Carbon $nowUtc, string $table = 'events')
-    {
-        return EventConstraints::constrainSitemapWindow($query, $nowUtc, $table);
+        return EventConstraints::constrainSitemapWindow($query, $nowUtc ?? Carbon::now('UTC'), $this->getTable());
     }
 
     /**
@@ -1202,13 +1190,7 @@ class Event extends Model
      */
     public function scopeHasUpcomingOccurrence($query, ?Carbon $nowUtc = null)
     {
-        return static::constrainToOccurrencesSince($query, $nowUtc ?? Carbon::now('UTC'), $this->getTable());
-    }
-
-    /** See App\Queries\Events\EventConstraints::constrainToOccurrencesSince(). */
-    public static function constrainToOccurrencesSince($query, Carbon $sinceUtc, string $table = 'events')
-    {
-        return EventConstraints::constrainToOccurrencesSince($query, $sinceUtc, $table);
+        return EventConstraints::constrainToOccurrencesSince($query, $nowUtc ?? Carbon::now('UTC'), $this->getTable());
     }
 
     /**

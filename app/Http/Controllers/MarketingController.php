@@ -9,6 +9,7 @@ use App\Models\FederatedEvent;
 use App\Models\FederationClicksDaily;
 use App\Models\PageView;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Services\AuditService;
 use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
@@ -2699,7 +2700,7 @@ class MarketingController extends Controller
     }
 
     /**
-     * Hide or unhide every event FROM a schedule (Event::constrainFromSchedule()) on the homepage,
+     * Hide or unhide every event FROM a schedule (EventConstraints::constrainFromSchedule()) on the homepage,
      * /browse, /search, /for-talent and the global sitemap, and the schedule from /search's
      * schedule results. Its own pages are not touched.
      *
@@ -2739,7 +2740,7 @@ class MarketingController extends Controller
 
         // What the press moved: its upcoming events that discovery would otherwise list. Counted
         // with the hidden schedules left in, so the number is the same before and after the write.
-        $count = Event::constrainFromSchedule($this->publicUpcomingEventsQuery(hiddenSchedulesToo: true), $role->id)
+        $count = EventConstraints::constrainFromSchedule($this->publicUpcomingEventsQuery(hiddenSchedulesToo: true), $role->id)
             ->where('is_hidden_from_discovery', false)
             ->count();
         $events = $count === 1 ? '1 upcoming event' : $count.' upcoming events';
@@ -2986,8 +2987,8 @@ class MarketingController extends Controller
             ->excludeLikelyTest()
             // And every event FROM a schedule a platform admin hid with "Hide schedule": the ones
             // it owns and the ones it is on as a talent or venue, never a curator's listings
-            // (Event::constrainFromSchedule() says why).
-            ->unless($hiddenSchedulesToo, fn ($q) => Event::constrainNotOnHiddenSchedule($q))
+            // (EventConstraints::constrainFromSchedule() says why).
+            ->unless($hiddenSchedulesToo, fn ($q) => EventConstraints::constrainNotOnHiddenSchedule($q))
             ->when($excludeCountry !== '', function ($q) use ($excludeCountry) {
                 // strict: require at least one schedule with a known country, and exclude events
                 // linked to any schedule in the configured country

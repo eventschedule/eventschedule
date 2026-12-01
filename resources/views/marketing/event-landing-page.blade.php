@@ -24,7 +24,7 @@
          - Search: search engines are invited in once a schedule showing the event has a verified
            email or phone (Role::isIndexableHost()), and the sitemap lists a one-off event until
            30 days after it ends (Event::SITEMAP_GRACE_DAYS) and a series while it runs
-           (Event::constrainSitemapWindow()).
+           (EventConstraints::constrainSitemapWindow()).
          Tiers, from docs/FEATURES.md: a page and free registration on every plan; a ticket with a
          price, custom CSS and removing our branding on Pro; a custom domain on Enterprise.
 

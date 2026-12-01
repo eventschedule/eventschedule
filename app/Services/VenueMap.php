@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\VenueMapMark;
 use App\Models\VenueMapSetting;
+use App\Queries\Events\EventConstraints;
 use App\Queries\Events\UpcomingEvents;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -217,7 +218,7 @@ class VenueMap
     {
         // "Still to come", as an expression: the rule the window below is, asked of now.
         $coming = DB::query();
-        Event::constrainToOccurrencesSince($coming, $now);
+        EventConstraints::constrainToOccurrencesSince($coming, $now);
         $comingSql = preg_replace('/^\s*where\s+/i', '', $coming->getGrammar()->compileWheres($coming));
 
         return DB::table('event_role as er1')
@@ -236,8 +237,8 @@ class VenueMap
             ->where('events.is_draft', false)
             ->where('events.is_private', false)
             ->where('events.is_cancelled', false)
-            ->where(fn ($q) => Event::constrainNotPasswordProtected($q))
-            ->where(fn ($q) => Event::constrainToOccurrencesSince($q, $now->copy()->subDays(self::GRACE_DAYS)))
+            ->where(fn ($q) => EventConstraints::constrainNotPasswordProtected($q))
+            ->where(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, $now->copy()->subDays(self::GRACE_DAYS)))
             ->where('roles.id', '!=', $role->id)
             ->where('roles.type', 'venue')
             ->where('roles.is_deleted', false)

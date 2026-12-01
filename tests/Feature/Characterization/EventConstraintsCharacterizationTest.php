@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
+use App\Queries\Events\EventConstraints;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -33,8 +34,8 @@ class EventConstraintsCharacterizationTest extends TestCase
         $owned = $this->createEvent($curator, ['creator_role_id' => $venue->id]);
         $legacy = $this->createEvent($curator, ['creator_role_id' => null]);
 
-        $this->assertSame([$legacy->id], $this->ids(fn ($q) => Event::constrainFromSchedule($q, $curator->id)));
-        $this->assertSame([$owned->id], $this->ids(fn ($q) => Event::constrainFromSchedule($q, $venue->id)));
+        $this->assertSame([$legacy->id], $this->ids(fn ($q) => EventConstraints::constrainFromSchedule($q, $curator->id)));
+        $this->assertSame([$owned->id], $this->ids(fn ($q) => EventConstraints::constrainFromSchedule($q, $venue->id)));
     }
 
     public function test_occurrences_since_a_moment_read_it_in_utc_and_include_it(): void
@@ -44,9 +45,9 @@ class EventConstraintsCharacterizationTest extends TestCase
         $before = $this->createEvent($venue, ['starts_at' => '2026-07-10 22:59:59']);
 
         $tokyo = Carbon::parse('2026-07-11 08:00:00', 'Asia/Tokyo');
-        $this->assertSame([$atTheCut->id], $this->ids(fn ($q) => Event::constrainToOccurrencesSince($q, $tokyo)));
-        $this->assertSame([$atTheCut->id], $this->ids(fn ($q) => Event::constrainToOccurrencesSince($q, Carbon::parse('2026-07-10 23:00:00', 'UTC'))));
-        $this->assertNotContains($before->id, $this->ids(fn ($q) => Event::constrainToOccurrencesSince($q, $tokyo)));
+        $this->assertSame([$atTheCut->id], $this->ids(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, $tokyo)));
+        $this->assertSame([$atTheCut->id], $this->ids(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, Carbon::parse('2026-07-10 23:00:00', 'UTC'))));
+        $this->assertNotContains($before->id, $this->ids(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, $tokyo)));
     }
 
     public function test_which_events_still_have_an_occurrence(): void
@@ -70,7 +71,7 @@ class EventConstraintsCharacterizationTest extends TestCase
         ];
 
         DB::table('events')->where('id', $empty->id)->update(['recurring_include_dates' => '[]']);
-        $found = $this->ids(fn ($q) => Event::constrainToOccurrencesSince($q, $since));
+        $found = $this->ids(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, $since));
         foreach ($expected as $label => [$event, $in]) {
             $this->assertSame($in, in_array($event->id, $found, true), $label);
         }
@@ -81,6 +82,6 @@ class EventConstraintsCharacterizationTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Not a table name: events e');
 
-        Event::constrainToOccurrencesSince(Event::query(), Carbon::now('UTC'), 'events e');
+        EventConstraints::constrainToOccurrencesSince(Event::query(), Carbon::now('UTC'), 'events e');
     }
 }

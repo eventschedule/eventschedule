@@ -7,6 +7,7 @@ use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -251,7 +252,7 @@ class ParticipantDirectory
             ->whereNotNull('days_of_week')
             ->where('is_cancelled', false)
             ->whereHas('roles', $accepted);
-        Event::constrainToOccurrencesSince($query, Carbon::now('UTC'));
+        EventConstraints::constrainToOccurrencesSince($query, Carbon::now('UTC'));
         $events = $query->with(['creatorRole:id,timezone', 'roles' => fn ($q) => $accepted($q)->select('roles.id')])->get();
 
         $next = [];

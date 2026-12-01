@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\BlogPost;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Services\DemoService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -672,22 +674,22 @@ class SitemapController extends Controller
                     ->where('event_role.is_accepted', true)
                     ->where('events.is_hidden_from_discovery', false);
 
-                Event::constrainNotOnHiddenSchedule($q);
+                EventConstraints::constrainNotOnHiddenSchedule($q);
                 self::publicEventRows($q);
-                Event::constrainSitemapWindow($q, $this->now());
+                EventConstraints::constrainSitemapWindow($q, $this->now());
             });
     }
 
     /**
      * Every event with a public URL that is still in the sitemap window, whether or not it is
      * discoverable. See scheduleQuery() for why the per-tenant sitemap asks for this one with
-     * $global false, and Event::constrainSitemapWindow() for the window.
+     * $global false, and EventConstraints::constrainSitemapWindow() for the window.
      */
     private function eventQuery(bool $global = true)
     {
         $query = self::publicEventRows(Event::query());
 
-        Event::constrainSitemapWindow($query, $this->now());
+        EventConstraints::constrainSitemapWindow($query, $this->now());
 
         // A correlated EXISTS rather than whereHas: this subquery is re-planned on every chunk, and
         // event_role.event_id is already indexed.
@@ -716,11 +718,11 @@ class SitemapController extends Controller
      * is_hidden_from_discovery is set on an event that its schedule has pulled out of /browse. The
      * event page stays public and indexable; it just stops being surfaced by us. Submitting it to
      * Google anyway would be us surfacing it, which is the thing the flag turns off. The same goes
-     * for every event from a schedule a platform admin hid whole (Event::constrainFromSchedule()).
+     * for every event from a schedule a platform admin hid whole (EventConstraints::constrainFromSchedule()).
      */
     private function discoverableEventQuery()
     {
-        return Event::constrainNotOnHiddenSchedule($this->eventQuery()->where('events.is_hidden_from_discovery', false));
+        return EventConstraints::constrainNotOnHiddenSchedule($this->eventQuery()->where('events.is_hidden_from_discovery', false));
     }
 
     /**
@@ -763,7 +765,7 @@ class SitemapController extends Controller
      * lists the first of its members, in the same order, that passes. When none does the preferred
      * id stays, and nothing is listed: no instance of that event belongs in this sitemap.
      *
-     * @param  callable(): \Illuminate\Database\Eloquent\Builder  $eligible  a fresh query over the rows the listing walks
+     * @param  callable(): Builder  $eligible  a fresh query over the rows the listing walks
      * @param  callable(Role): bool  $homeAllowed  the listing's own rule for the home, as eventLoc() applies it
      * @return array<string, int> collapseKey() => the id of the instance to list
      */
@@ -1155,8 +1157,8 @@ class SitemapController extends Controller
         }
 
         return $value instanceof \DateTimeInterface
-            ? \Illuminate\Support\Carbon::instance($value)->toIso8601String()
-            : \Illuminate\Support\Carbon::parse($value)->toIso8601String();
+            ? Carbon::instance($value)->toIso8601String()
+            : Carbon::parse($value)->toIso8601String();
     }
 
     private function urlsPerFile(): int

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Queries\Events\EventConstraints;
 use App\Utils\MoneyUtils;
 use App\Utils\RealtimeRows;
 use App\Utils\UrlUtils;
@@ -806,7 +807,7 @@ class ScheduleActivity
 
             // Series that are still running, or whose last night was within two days (it may be
             // the show that is on). One that ended last year is not looked at.
-            $series = Event::constrainToOccurrencesSince($ticketed()->whereNotNull('events.days_of_week'), $utc->copy()->subDays(2))
+            $series = EventConstraints::constrainToOccurrencesSince($ticketed()->whereNotNull('events.days_of_week'), $utc->copy()->subDays(2))
                 ->orderByDesc('events.id')
                 ->limit(self::DOOR_SCAN)
                 ->get();

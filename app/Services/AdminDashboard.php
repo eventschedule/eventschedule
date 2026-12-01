@@ -382,7 +382,7 @@ class AdminDashboard
         ];
 
         // ONE read of the events, four small columns of each upcoming one, added up here. Telling
-        // whether an event is still to come needs its row (Event::constrainToOccurrencesSince()),
+        // whether an event is still to come needs its row (EventConstraints::constrainToOccurrencesSince()),
         // so this is the page's one pass over the whole table, and the reason there is only one:
         // the split by attendance and the countries were two queries, each reading every event.
         //

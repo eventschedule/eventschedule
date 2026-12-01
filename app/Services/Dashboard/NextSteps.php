@@ -5,6 +5,7 @@ namespace App\Services\Dashboard;
 use App\Models\DismissedNextStep;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Services\CalendarArrival;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
@@ -98,7 +99,7 @@ final class NextSteps
             ->where('events.is_draft', false)
             ->where('events.is_private', false)
             ->where('events.is_internal', false)
-            ->where(fn ($q) => Event::constrainToOccurrencesSince($q, now('UTC'))))
+            ->where(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, now('UTC'))))
             ->distinct()->pluck('event_role.role_id')->flip();
 
         // Something upcoming this schedule can sell (branch 1), and something upcoming anyone
@@ -125,7 +126,7 @@ final class NextSteps
             // somebody's meeting with its passcode, or an email thread (CalendarArrival).
             ->when(CalendarArrival::tablesReady(), fn ($q) => $q->whereNotExists(fn ($held) => $held
                 ->selectRaw('1')->from('calendar_import_holds')->whereColumn('calendar_import_holds.event_id', 'events.id')))
-            ->where(fn ($q) => Event::constrainToOccurrencesSince($q, now('UTC'))))
+            ->where(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, now('UTC'))))
             ->orderBy('events.starts_at')
             ->get(['event_role.role_id', 'events.id as event_id'])
             ->unique('role_id')
@@ -163,7 +164,7 @@ final class NextSteps
             ->whereIn('events.creator_role_id', $ids)
             ->whereNotNull('events.tickets_grandfathered_at')
             ->where('events.is_cancelled', false)
-            ->where(fn ($q) => Event::constrainToOccurrencesSince($q, now('UTC')))
+            ->where(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, now('UTC')))
             ->whereExists(fn ($q) => $q->selectRaw('1')
                 ->from('tickets')
                 ->whereColumn('tickets.event_id', 'events.id')
@@ -184,7 +185,7 @@ final class NextSteps
             ->join('events', 'events.id', '=', 'event_interests.event_id')
             ->whereIn('event_role.role_id', $ids)
             ->whereNotNull('event_interests.confirmed_at')
-            ->where(fn ($q) => Event::constrainToOccurrencesSince($q, now('UTC'))))
+            ->where(fn ($q) => EventConstraints::constrainToOccurrencesSince($q, now('UTC'))))
             ->groupBy('event_role.role_id')
             // selectRaw + an alias, NOT pluck(DB::raw(...)): pluck treats its first argument as a
             // column NAME, so the raw expression is looked up as a property on the result row and

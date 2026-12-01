@@ -8,8 +8,10 @@ use App\Models\Event;
 use App\Models\PageView;
 use App\Models\PromotionLocationsDaily;
 use App\Models\Role;
+use App\Queries\Events\EventConstraints;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -208,7 +210,7 @@ class PromotionService
                 ->where('e.is_private', false)
                 // The creative carries the event's name and flyer onto other schedules' pages, and
                 // older rows can carry a password while listed.
-                ->where(fn ($q) => Event::constrainNotPasswordProtected($q, 'e'))
+                ->where(fn ($q) => EventConstraints::constrainNotPasswordProtected($q, 'e'))
                 ->where(fn ($q) => $q->whereNull('e.is_cancelled')->orWhere('e.is_cancelled', false))
                 // ...and must not be over. A recurring event has no single date and is
                 // always current; a one-off is done once its end time has passed
@@ -377,7 +379,7 @@ class PromotionService
 
         $daysLeft = 1;
         if ($candidate['scheduled_end']) {
-            $daysLeft = max(1, now()->diffInDays(\Illuminate\Support\Carbon::parse($candidate['scheduled_end']), false) ?: 1);
+            $daysLeft = max(1, now()->diffInDays(Carbon::parse($candidate['scheduled_end']), false) ?: 1);
         }
 
         $paceTarget = ($remaining / $costPerImpression) / $daysLeft;

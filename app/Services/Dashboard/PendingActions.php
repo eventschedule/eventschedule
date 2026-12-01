@@ -10,6 +10,7 @@ use App\Models\EventVideo;
 use App\Models\RoleTransfer;
 use App\Models\SaleInstallmentPlan;
 use App\Models\User;
+use App\Queries\Events\EventConstraints;
 use App\Queries\Events\PendingRequests;
 use App\Services\CalendarArrival;
 use App\Utils\UrlUtils;
@@ -179,10 +180,10 @@ final class PendingActions
                     // The recurring arm must be here: for a recurring event starts_at is the
                     // recurrence ANCHOR, which is in the past by design, so a bare starts_at
                     // window silently skipped every live weekly show - the loudest case this to-do
-                    // exists for. Event::constrainToOccurrencesSince() also drops a series whose
+                    // exists for. EventConstraints::constrainToOccurrencesSince() also drops a series whose
                     // end date has passed, which a bare days_of_week test kept forever.
                     ->where(fn ($q) => $q->whereNull('starts_at')
-                        ->orWhere(fn ($w) => Event::constrainToOccurrencesSince($w, now('UTC')->subDay())))
+                        ->orWhere(fn ($w) => EventConstraints::constrainToOccurrencesSince($w, now('UTC')->subDay())))
                     // whereExists on the bare table rather than whereHas('tickets'): that relation
                     // carries an orderBy('price'), which Laravel emits inside the EXISTS subquery.
                     ->whereExists(fn ($q) => $q->selectRaw('1')

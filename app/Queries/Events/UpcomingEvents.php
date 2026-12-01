@@ -175,7 +175,7 @@ class UpcomingEvents
      * (saleEventDateFromStartsAt()). A recurring series is dated by its NEXT occurrence, which SQL
      * cannot compute, so at most UPCOMING_SERIES_LIMIT series are loaded and each is asked
      * nextOccurrenceFrom() within 60 days; one with no occurrence in that window is left out. Series
-     * that can no longer be running (Event::constrainSitemapWindow(): an end date or an
+     * that can no longer be running (EventConstraints::constrainSitemapWindow(): an end date or an
      * after_events count already behind them, or no weekday at all) are dropped in SQL first, so
      * they cannot use up that budget - nextOccurrenceFrom() is the authority either way.
      *
@@ -250,7 +250,7 @@ class UpcomingEvents
         try {
             $series = $base()
                 ->whereNotNull('events.days_of_week')
-                ->where(fn ($q) => Event::constrainSitemapWindow($q, Carbon::now('UTC')))
+                ->where(fn ($q) => EventConstraints::constrainSitemapWindow($q, Carbon::now('UTC')))
                 ->orderBy('events.starts_at')
                 ->orderBy('events.id')
                 ->limit(self::UPCOMING_SERIES_LIMIT)
