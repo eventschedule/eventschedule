@@ -4,7 +4,8 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\DetailsWriter;
+use App\Services\Ai\GeminiClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +19,7 @@ use Tests\TestCase;
  * (start it and poll it), the AI details prompt and the AI details themselves, the guest form's
  * email check, and clearing a pending request from the session. The polls and the fan content
  * moderation have files of their own. Nothing here reaches a provider: the flyer is queued and
- * never run, the details answer comes from GeminiUtils::fakeResponses(), and stray HTTP fails.
+ * never run, the details answer comes from GeminiClient::fakeResponses(), and stray HTTP fails.
  */
 class EventUnrequestedRoutesCharacterizationTest extends TestCase
 {
@@ -42,7 +43,7 @@ class EventUnrequestedRoutesCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -112,7 +113,7 @@ class EventUnrequestedRoutesCharacterizationTest extends TestCase
             ->assertJson(['success' => true]);
 
         $this->assertSame(
-            GeminiUtils::buildEventDetailsPrompt('Jazz Night', null, 'Corner Hall', 'venue', ['short_description'], null),
+            DetailsWriter::buildEventDetailsPrompt('Jazz Night', null, 'Corner Hall', 'venue', ['short_description'], null),
             $text->json('prompt')
         );
 
@@ -138,7 +139,7 @@ class EventUnrequestedRoutesCharacterizationTest extends TestCase
             ->assertExactJson(['error' => __('messages.not_authorized')]);
 
         $prompts = [];
-        GeminiUtils::fakeResponses(function ($prompt) use (&$prompts) {
+        GeminiClient::fakeResponses(function ($prompt) use (&$prompts) {
             $prompts[] = $prompt;
 
             return [['short_description' => 'An evening of jazz', 'category_id' => 99]];
@@ -158,7 +159,7 @@ class EventUnrequestedRoutesCharacterizationTest extends TestCase
         $this->assertStringEndsWith("\n\nAdditional instructions: Keep it short", $prompts[0]);
         $this->assertSame('Keep it short', $this->role->fresh()->ai_content_instructions);
 
-        GeminiUtils::fakeResponses(fn () => null);
+        GeminiClient::fakeResponses(fn () => null);
         $this->actingAs($this->owner)
             ->postJson(route('event.generate_event_details', $this->sub()), ['elements' => ['description'], 'name' => 'Jazz Night'])
             ->assertStatus(500)

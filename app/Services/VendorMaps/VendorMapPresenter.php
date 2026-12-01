@@ -5,7 +5,7 @@ namespace App\Services\VendorMaps;
 use App\Models\Role;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\GeminiClient;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -46,7 +46,7 @@ class VendorMapPresenter
             'eventName' => $map?->event?->translatedName(),
             'events' => $events,
             'isPro' => $role->isPro(),
-            'aiAvailable' => $map ? VendorMapAi::available($map) : (GeminiUtils::canReadSeveralImages() && $role->isPro()),
+            'aiAvailable' => $map ? VendorMapAi::available($map) : (GeminiClient::canReadSeveralImages() && $role->isPro()),
             'registrationOpen' => config('app.hosted') || public_registration_enabled(),
             'hasSpots' => $map ? $map->spots()->exists() : false,
             'date' => $map ? VendorMapOccupancy::currentDate($map) : null,

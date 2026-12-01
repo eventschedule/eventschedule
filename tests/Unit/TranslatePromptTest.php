@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\GeminiUtils;
+use App\Services\Ai\Translator;
 use Tests\TestCase;
 
 /**
@@ -16,7 +16,7 @@ class TranslatePromptTest extends TestCase
 {
     private function build(string $text, string $from = 'nl', string $to = 'en', array $glossary = [], array $options = []): string
     {
-        return GeminiUtils::buildTranslatePrompt($text, $from, $to, $glossary, $options);
+        return Translator::buildTranslatePrompt($text, $from, $to, $glossary, $options);
     }
 
     public function test_the_rules_that_stop_the_model_answering_from_world_knowledge_are_present(): void

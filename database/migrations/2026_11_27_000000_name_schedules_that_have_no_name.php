@@ -1,7 +1,7 @@
 <?php
 
+use App\Services\Schedules\NameMatch;
 use App\Utils\CalendarPrivacy;
-use App\Utils\GeminiUtils;
 use App\Utils\ScheduleTypeLabel;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
@@ -32,12 +32,12 @@ return new class extends Migration
                     [$name, $nameEn] = $this->nameFor($row);
 
                     $update = ['name' => $name];
-                    $normalized = GeminiUtils::normalizeForMatch($name);
+                    $normalized = NameMatch::normalizeForMatch($name);
                     $update['name_normalized'] = $normalized === '' ? null : $normalized;
 
                     if ($nameEn !== null) {
                         $update['name_en'] = $nameEn;
-                        $normalizedEn = GeminiUtils::normalizeForMatch($nameEn);
+                        $normalizedEn = NameMatch::normalizeForMatch($nameEn);
                         $update['name_en_normalized'] = $normalizedEn === '' ? null : $normalizedEn;
                     }
 

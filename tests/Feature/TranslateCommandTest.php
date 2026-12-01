@@ -180,7 +180,7 @@ class TranslateCommandTest extends TestCase
     /**
      * A throwing AI call used to leave the row completely unstamped.
      *
-     * GeminiUtils returns null for quota and 503 but RETHROWS a safety block, an INTERNAL, a
+     * GeminiClient returns null for quota and 503 but RETHROWS a safety block, an INTERNAL, a
      * malformed body and any non-quota 4xx - all already-billed calls - and the per-item catch
      * only logged. That left translation_attempts at 0 and last_translated_at NULL, so
      * selectIds()'s "never translated first" ordering re-selected and re-bought the same row on

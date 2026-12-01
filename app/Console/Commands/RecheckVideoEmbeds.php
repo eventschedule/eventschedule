@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * Prune saved videos that YouTube will no longer play in an embedded player.
  *
- * The search-time filters in GeminiUtils::searchYouTube() stop new bad matches being offered, but
+ * The search-time filters in YouTubeSearch::searchYouTube() stop new bad matches being offered, but
  * they do nothing for the ones already stored, and a video can have embedding switched off or be
  * deleted long after it was matched. Those render as YouTube's "Video unavailable" panel on the
  * guest pages, which nothing in the app can see.
@@ -190,7 +190,7 @@ class RecheckVideoEmbeds extends Command
     /**
      * Whether a videos.list `status` object means the video can no longer be shown.
      *
-     * Deliberately narrower than GeminiUtils::isPlayableStatus(), which vets fresh search results:
+     * Deliberately narrower than YouTubeSearch::isPlayableStatus(), which vets fresh search results:
      * an `unlisted` video embeds perfectly well and a schedule owner may have pasted one into the
      * YouTube Videos tab on purpose, so this must not delete it. `private` needs no rule -
      * videos.list omits what an API key cannot see, which the null case below already covers.

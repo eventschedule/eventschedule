@@ -68,7 +68,7 @@ class TestEnvironmentTest extends TestCase
      *
      * Http::fake() rather than preventStrayRequests(): a fake records what WOULD have been sent,
      * so this fails with the URL in the message instead of an exception from inside a composer.
-     * It only sees the Http facade, so a raw curl_exec (GeminiUtils and friends) would slip past.
+     * It only sees the Http facade, so a raw curl_exec (GeminiClient and friends) would slip past.
      */
     public function test_no_page_render_reaches_the_network(): void
     {

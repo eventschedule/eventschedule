@@ -135,7 +135,7 @@ return [
 
     // A target language that is one variant of a language, keyed by its code in
     // config('app.supported_languages'): its name in every translation prompt, and the rules that
-    // tell it apart, said after the name (GeminiUtils::languageVariantInstruction()). A model
+    // tell it apart, said after the name (Translator::languageVariantInstruction()). A model
     // asked for "Portuguese" writes Brazilian Portuguese, so Portugal's is named and shown.
     'language_variants' => [
         'pt-PT' => [

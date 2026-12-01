@@ -8,8 +8,8 @@ use App\Http\Requests\RoleVideosSaveRequest;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\AuditService;
+use App\Services\Outbound\YouTubeSearch;
 use App\Services\Schedules\ScheduleAccess;
-use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use App\Utils\VideoUtils;
 use Illuminate\Http\Request;
@@ -103,7 +103,7 @@ class RoleVideoController extends Controller
         }
 
         try {
-            $videos = GeminiUtils::searchYouTube($query);
+            $videos = YouTubeSearch::searchYouTube($query);
 
             return response()->json([
                 'success' => true,
@@ -139,7 +139,7 @@ class RoleVideoController extends Controller
         }
 
         try {
-            $videos = GeminiUtils::searchYouTube($query);
+            $videos = YouTubeSearch::searchYouTube($query);
 
             if (empty($videos)) {
                 return response()->json([

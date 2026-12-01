@@ -9,6 +9,7 @@ use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;
 use App\Services\Schedules\Api\ScheduleApiData;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleLimits;
@@ -19,7 +20,6 @@ use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
 use App\Utils\CalendarPrivacy;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ScheduleTypeLabel;
 use App\Utils\UrlUtils;
@@ -1264,7 +1264,7 @@ class Role extends Model implements MustVerifyEmail
             return trim((string) $this->name) !== '';
         }
 
-        $name = GeminiUtils::normalizeForMatch($this->name);
+        $name = NameMatch::normalizeForMatch($this->name);
 
         if ($name === '') {
             return false;
@@ -1280,7 +1280,7 @@ class Role extends Model implements MustVerifyEmail
         }
 
         foreach ($standIns as $part) {
-            if ($name === GeminiUtils::normalizeForMatch($part)) {
+            if ($name === NameMatch::normalizeForMatch($part)) {
                 return false;
             }
         }
@@ -1305,9 +1305,9 @@ class Role extends Model implements MustVerifyEmail
         }
 
         $town = trim((string) $this->translatedCity());
-        $name = GeminiUtils::normalizeForMatch($this->name);
+        $name = NameMatch::normalizeForMatch($this->name);
 
-        return $town !== '' && GeminiUtils::normalizeForMatch($this->city) !== $name && GeminiUtils::normalizeForMatch($town) !== $name ? $town : '';
+        return $town !== '' && NameMatch::normalizeForMatch($this->city) !== $name && NameMatch::normalizeForMatch($town) !== $name ? $town : '';
     }
 
     /** The name when it is the schedule's own (hasOwnName()), null when it only restates the address. */

@@ -5,10 +5,10 @@ namespace App\Services;
 use App\Exceptions\LinkImportException;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Ai\EventParser;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleLimits;
 use App\Utils\CalendarPrivacy;
-use App\Utils\GeminiUtils;
 use App\Utils\IcsImportUtils;
 use App\Utils\ImportAddress;
 use App\Utils\JsonLdEventUtils;
@@ -265,7 +265,7 @@ class LinkImportService
             throw $this->refusal('no_events');
         }
 
-        $rows = GeminiUtils::parseEvent($role, $text, null, [
+        $rows = EventParser::parseEvent($role, $text, null, [
             'prompt_footer' => 'footer_page',
             'timezone' => $timezone,
             'default_registration_url' => $fetched['url'],
@@ -318,7 +318,7 @@ class LinkImportService
         $rows = $this->renumber($this->cap($rows));
 
         $rows = $this->fetchImages($rows);
-        $rows = GeminiUtils::enrichParsedEvents($role, $rows, ['source' => $source, 'timezone' => $timezone]);
+        $rows = EventParser::enrichParsedEvents($role, $rows, ['source' => $source, 'timezone' => $timezone]);
 
         // An entry with a meeting's passcode or an email thread in it starts unticked, and says
         // why: importing somebody's own calendar is how a work calendar ended up public.

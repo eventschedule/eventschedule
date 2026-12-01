@@ -6,7 +6,7 @@ use App\Models\EventFeed;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\NewVenue;
-use App\Utils\GeminiUtils;
+use App\Services\Schedules\NameMatch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -63,8 +63,8 @@ class FeedVenueResolver
 
         // By name when the place has one: the same hall is written with and without its street.
         $key = $name !== ''
-            ? 'n:'.GeminiUtils::normalizeForMatch($name).'|'.GeminiUtils::normalizeForMatch($city)
-            : 'a:'.GeminiUtils::normalizeForMatch($address);
+            ? 'n:'.NameMatch::normalizeForMatch($name).'|'.NameMatch::normalizeForMatch($city)
+            : 'a:'.NameMatch::normalizeForMatch($address);
 
         if (isset($known[$key]) && ($venue = $this->knownVenue($feed, (int) $known[$key]))) {
             $known[$key] = $venue->id;
@@ -122,22 +122,22 @@ class FeedVenueResolver
         $candidates = $this->candidates[$role->id] ??= $this->candidatesFor($role);
 
         if ($name !== '') {
-            $wanted = GeminiUtils::normalizeForMatch($name);
-            $wantedCity = GeminiUtils::normalizeForMatch($city);
-            $named = $candidates->filter(fn (Role $venue) => $wanted !== '' && GeminiUtils::normalizeForMatch((string) $venue->name) === $wanted);
+            $wanted = NameMatch::normalizeForMatch($name);
+            $wantedCity = NameMatch::normalizeForMatch($city);
+            $named = $candidates->filter(fn (Role $venue) => $wanted !== '' && NameMatch::normalizeForMatch((string) $venue->name) === $wanted);
 
             // Two halls of one name in two towns are two halls. A candidate that names no town,
             // or a row that names none, matches on the name alone.
-            return $named->first(fn (Role $venue) => $wantedCity !== '' && GeminiUtils::normalizeForMatch((string) $venue->city) === $wantedCity)
-                ?? $named->first(fn (Role $venue) => $wantedCity === '' || GeminiUtils::normalizeForMatch((string) $venue->city) === '');
+            return $named->first(fn (Role $venue) => $wantedCity !== '' && NameMatch::normalizeForMatch((string) $venue->city) === $wantedCity)
+                ?? $named->first(fn (Role $venue) => $wantedCity === '' || NameMatch::normalizeForMatch((string) $venue->city) === '');
         }
 
         // An address and no name: the venue at that address, and when a building holds several
         // (a hall and a cellar bar), the one that is only an address itself.
         // Also as the source wrote it: a venue made before its postal code and town were split
         // off holds the whole line, and the same place must not become a second venue.
-        $wanted = array_filter(array_unique([GeminiUtils::normalizeForMatch($address), GeminiUtils::normalizeForMatch($asWritten)]), fn ($form) => $form !== '');
-        $there = $candidates->filter(fn (Role $venue) => in_array(GeminiUtils::normalizeForMatch((string) $venue->address1), $wanted, true));
+        $wanted = array_filter(array_unique([NameMatch::normalizeForMatch($address), NameMatch::normalizeForMatch($asWritten)]), fn ($form) => $form !== '');
+        $there = $candidates->filter(fn (Role $venue) => in_array(NameMatch::normalizeForMatch((string) $venue->address1), $wanted, true));
 
         return $there->first(fn (Role $venue) => $venue->isOnlyAnAddress()) ?? $there->first();
     }

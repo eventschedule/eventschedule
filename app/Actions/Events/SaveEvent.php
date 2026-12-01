@@ -30,6 +30,7 @@ use App\Models\SeatingPlan;
 use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Models\User;
+use App\Services\Ai\Translator;
 use App\Services\AuditService;
 use App\Services\CalendarArrival;
 use App\Services\CalendarExposureWatch;
@@ -57,7 +58,6 @@ use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
 use App\Utils\CustomFieldDisplay;
-use App\Utils\GeminiUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugPatternUtils;
 use App\Utils\SlugUtils;
@@ -663,7 +663,7 @@ final class SaveEvent
                 // Batch translate field names that need translation
                 if (! empty($fieldsNeedingTranslation)) {
                     try {
-                        $translations = GeminiUtils::translateCustomFieldNames(
+                        $translations = Translator::translateCustomFieldNames(
                             array_values($fieldsNeedingTranslation),
                             $currentRole->language_code,
                             $currentRole->translation_language_code,

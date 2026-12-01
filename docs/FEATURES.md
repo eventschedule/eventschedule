@@ -263,7 +263,7 @@ runs). Vendors are NOT event participants: they live on the map's own rows
 | Adding vendors by hand, moves, "not coming", cancelling a day | `VendorMapController` | Free on all tiers |
 | Saved layouts (keep a drawing under a name, switch the map to it) | `VendorMapLayouts`, `VendorMapLayoutController` | Free on all tiers. Up to 12 a map; the drawing only, never vendors |
 | Vendor link (vendors find their spot, owner reviews on the map) | `VendorMap::takesClaims()` -> `$role->isPro()` | Pro. Gated on the MAP's schedule, never the vendor. When Pro lapses, approved vendors stay and "Not coming" keeps working; the link stops taking new requests |
-| Map drafted by AI from photos | `VendorMapAi::available()` -> `isPro()` + `GeminiUtils::canReadSeveralImages()` | Pro. Gemini only (several images in one request); counted against the daily AI allowance once per photo |
+| Map drafted by AI from photos | `VendorMapAi::available()` -> `isPro()` + `GeminiClient::canReadSeveralImages()` | Pro. Gemini only (several images in one request); counted against the daily AI allowance once per photo |
 
 ## Paid Ticket Selling
 

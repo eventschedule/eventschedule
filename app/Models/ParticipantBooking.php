@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Utils\GeminiUtils;
+use App\Services\Schedules\NameMatch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,7 +31,7 @@ class ParticipantBooking extends Model
 
     public static function normalizeName(?string $name): ?string
     {
-        $normalized = GeminiUtils::normalizeForMatch((string) $name);
+        $normalized = NameMatch::normalizeForMatch((string) $name);
 
         return $normalized === '' ? null : mb_substr($normalized, 0, 255);
     }

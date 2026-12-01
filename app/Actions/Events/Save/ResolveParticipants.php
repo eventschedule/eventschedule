@@ -6,10 +6,10 @@ use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Outbound\LinkPreview;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
 use App\Utils\ColorUtils;
-use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\DB;
 
@@ -91,7 +91,7 @@ final class ResolveParticipants
             return null;
         }
 
-        $name = GeminiUtils::normalizeForMatch($member['name'] ?? null);
+        $name = NameMatch::normalizeForMatch($member['name'] ?? null);
 
         if ($name === '') {
             return null;

@@ -7,11 +7,11 @@ use App\Models\AuroraSetting;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
+use App\Services\Ai\GeminiClient;
 use App\Services\AuditService;
 use App\Services\DemoService;
 use App\Services\GoogleCalendarService;
 use App\Services\MicrosoftCalendarService;
-use App\Utils\GeminiUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -345,7 +345,7 @@ class ScheduleCreateDoorsCharacterizationTest extends TestCase
     public function test_the_form_makes_its_sub_schedules(): void
     {
         config(['services.google.gemini_key' => 'test-key']);
-        GeminiUtils::fakeResponses(fn ($prompt) => [['Jazz' => 'Jazz EN']]);
+        GeminiClient::fakeResponses(fn ($prompt) => [['Jazz' => 'Jazz EN']]);
         $owner = $this->createOwner();
 
         try {
@@ -354,7 +354,7 @@ class ScheduleCreateDoorsCharacterizationTest extends TestCase
                 'groups' => [['name' => 'Jazz'], ['name' => 'Blues', 'name_en' => 'Blues typed'], ['name' => '']],
             ]))->assertRedirect();
         } finally {
-            GeminiUtils::fakeResponses(null);
+            GeminiClient::fakeResponses(null);
         }
 
         $groups = Role::where('name', 'Door Hall')->sole()->groups()->orderBy('id')->get();

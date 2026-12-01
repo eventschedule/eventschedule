@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
+use App\Services\Ai\EventParser;
 use App\Services\Links\WebAddresses;
-use App\Utils\GeminiUtils;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -158,7 +158,7 @@ class WebsiteUrlNormalizeTest extends TestCase
     public function test_unwrap_redirect_does_not_strip_tracking_parameters(): void
     {
         // registration_url is a ticket-sales link: utm_* there is the seller's attribution, so
-        // GeminiUtils must get the unwrap without the stripping.
+        // EventParser must get the unwrap without the stripping.
         $this->assertSame(
             'https://tickets.example/buy?utm_source=partner',
             WebAddresses::unwrapRedirect('https://tickets.example/buy?utm_source=partner')
@@ -179,7 +179,7 @@ class WebsiteUrlNormalizeTest extends TestCase
      */
     public function test_gemini_unwraps_the_registration_url_without_stripping_it(): void
     {
-        $method = new \ReflectionMethod(GeminiUtils::class, 'enrichParsedEvents');
+        $method = new \ReflectionMethod(EventParser::class, 'enrichParsedEvents');
         $source = implode('', array_slice(
             file($method->getFileName()),
             $method->getStartLine() - 1,

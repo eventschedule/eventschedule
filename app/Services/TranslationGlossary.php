@@ -7,8 +7,8 @@ use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\TranslationGlossaryEntry;
+use App\Services\Ai\Translator;
 use App\Services\Events\EventTranslations;
-use App\Utils\GeminiUtils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
  * Four jobs, and every reader goes through this class:
  *
  * - save(): the schedule form's list, cleaned and capped, and a description of what CHANGED.
- * - forRole() / forEvent() / forCurator(): the map GeminiUtils' prompts take (term => translation,
+ * - forRole() / forEvent() / forCurator(): the map Translator's prompts take (term => translation,
  *   null = keep as written). A keep-as-is term holds in any direction (a name is a name); a fixed
  *   translation only for the schedule's own pair of languages, since it is written in its target.
  * - exactMatch() / missingKept(): what app:translate checks in code, because a prompt is a request
@@ -775,7 +775,7 @@ class TranslationGlossary
 
         $names = $groups->pluck('name')->unique()->values()->all();
         $glossary = self::relevant(self::forRole($role), $names);
-        $translations = GeminiUtils::translateGroupNames($names, $role->language_code, $role->translation_language_code ?: 'en', $glossary);
+        $translations = Translator::translateGroupNames($names, $role->language_code, $role->translation_language_code ?: 'en', $glossary);
 
         $count = 0;
         foreach ($groups as $group) {

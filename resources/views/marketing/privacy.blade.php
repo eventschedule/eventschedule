@@ -784,7 +784,7 @@
         // only in a commit that changes a clause.
         $lastUpdated = 'November 30, 2026';
 
-        // The AI providers this install actually calls (GeminiUtils, OpenAIUtils).
+        // The AI providers this install actually calls (GeminiClient, OpenAIUtils).
         $aiProviders = array_values(array_filter([
             config('services.google.gemini_key') ? 'Google (Gemini)' : null,
             config('services.openai.api_key') ? 'OpenAI' : null,

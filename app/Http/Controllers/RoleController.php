@@ -23,6 +23,7 @@ use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;
 use App\Services\Outbound\LinkPreview;
 use App\Services\Outbound\SafeFetch;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
@@ -30,7 +31,6 @@ use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\SlugPatternUtils;
 use App\Utils\UrlUtils;
@@ -528,16 +528,16 @@ class RoleController extends Controller
                 ->orderBy('name')
                 ->get(['id', 'subdomain', 'name', 'city', 'country_code']);
 
-            $normName = GeminiUtils::normalizeForMatch($role->name);
-            $normCity = GeminiUtils::normalizeForMatch($role->city);
+            $normName = NameMatch::normalizeForMatch($role->name);
+            $normCity = NameMatch::normalizeForMatch($role->city);
             $roleCountry = $role->country_code ? strtolower($role->country_code) : null;
 
             if ($normName !== '') {
                 $mergeSuggestion = $mergeCandidates->first(function ($candidate) use ($normName, $normCity, $roleCountry) {
-                    if (GeminiUtils::normalizeForMatch($candidate->name) !== $normName) {
+                    if (NameMatch::normalizeForMatch($candidate->name) !== $normName) {
                         return false;
                     }
-                    if ($normCity !== '' && GeminiUtils::normalizeForMatch($candidate->city) !== $normCity) {
+                    if ($normCity !== '' && NameMatch::normalizeForMatch($candidate->city) !== $normCity) {
                         return false;
                     }
                     if ($roleCountry && $candidate->country_code && strtolower($candidate->country_code) !== $roleCountry) {

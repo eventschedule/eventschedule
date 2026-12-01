@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\GeminiUtils;
+use App\Services\Ai\GeminiClient;
 use Tests\TestCase;
 
 /**
@@ -14,7 +14,7 @@ class GeminiGenerationConfigTest extends TestCase
 {
     public function test_the_default_model_is_one_that_is_not_being_retired(): void
     {
-        $this->assertSame('gemini-3.5-flash', GeminiUtils::DEFAULT_MODEL);
+        $this->assertSame('gemini-3.5-flash', GeminiClient::DEFAULT_MODEL);
         $this->assertNotSame('gemini-2.5-flash', config('services.google.gemini_content_model'));
         $this->assertNotSame('gemini-2.5-flash', config('services.google.gemini_translation_model'));
     }
@@ -23,25 +23,25 @@ class GeminiGenerationConfigTest extends TestCase
     {
         $asked = ['temperature' => 0, 'response_schema' => ['type' => 'OBJECT']];
 
-        $this->assertSame($asked, GeminiUtils::generationConfigFor('gemini-2.5-flash', $asked, 'translation'));
-        $this->assertSame($asked, GeminiUtils::generationConfigFor('gpt-5-mini', $asked, 'content'), 'a name that is not gemini-<n> is left alone');
+        $this->assertSame($asked, GeminiClient::generationConfigFor('gemini-2.5-flash', $asked, 'translation'));
+        $this->assertSame($asked, GeminiClient::generationConfigFor('gpt-5-mini', $asked, 'content'), 'a name that is not gemini-<n> is left alone');
     }
 
     public function test_a_3x_model_drops_sampling_and_thinks_at_the_purposes_level(): void
     {
-        $sent = GeminiUtils::generationConfigFor('gemini-3.5-flash', ['temperature' => 0, 'topP' => 0.9, 'top_k' => 5, 'response_schema' => ['type' => 'OBJECT']], 'translation');
+        $sent = GeminiClient::generationConfigFor('gemini-3.5-flash', ['temperature' => 0, 'topP' => 0.9, 'top_k' => 5, 'response_schema' => ['type' => 'OBJECT']], 'translation');
 
         $this->assertSame(['response_schema' => ['type' => 'OBJECT'], 'thinkingConfig' => ['thinkingLevel' => 'low']], $sent);
-        $this->assertSame('low', GeminiUtils::generationConfigFor('gemini-3-flash-preview', [], 'content')['thinkingConfig']['thinkingLevel']);
-        $this->assertSame('low', GeminiUtils::generationConfigFor('gemini-3.5-flash', [], 'something-new')['thinkingConfig']['thinkingLevel'], 'an unknown purpose thinks as content does');
+        $this->assertSame('low', GeminiClient::generationConfigFor('gemini-3-flash-preview', [], 'content')['thinkingConfig']['thinkingLevel']);
+        $this->assertSame('low', GeminiClient::generationConfigFor('gemini-3.5-flash', [], 'something-new')['thinkingConfig']['thinkingLevel'], 'an unknown purpose thinks as content does');
     }
 
     public function test_a_caller_can_choose_the_level_or_leave_it_to_the_model(): void
     {
-        $this->assertSame('high', GeminiUtils::generationConfigFor('gemini-3.5-flash', [], 'content', 'high')['thinkingConfig']['thinkingLevel']);
-        $this->assertSame([], GeminiUtils::generationConfigFor('gemini-3.5-flash', ['temperature' => 0.7], 'content', GeminiUtils::THINKING_MODEL_DEFAULT));
+        $this->assertSame('high', GeminiClient::generationConfigFor('gemini-3.5-flash', [], 'content', 'high')['thinkingConfig']['thinkingLevel']);
+        $this->assertSame([], GeminiClient::generationConfigFor('gemini-3.5-flash', ['temperature' => 0.7], 'content', GeminiClient::THINKING_MODEL_DEFAULT));
 
         $own = ['thinkingConfig' => ['thinkingLevel' => 'medium']];
-        $this->assertSame($own, GeminiUtils::generationConfigFor('gemini-3.5-flash', $own, 'content'));
+        $this->assertSame($own, GeminiClient::generationConfigFor('gemini-3.5-flash', $own, 'content'));
     }
 }

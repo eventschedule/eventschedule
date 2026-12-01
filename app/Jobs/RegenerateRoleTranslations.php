@@ -6,9 +6,9 @@ use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Group;
 use App\Models\Role;
+use App\Services\Ai\Translator;
 use App\Services\Events\EventTranslations;
 use App\Services\TranslationGlossary;
-use App\Utils\GeminiUtils;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -245,7 +245,7 @@ class RegenerateRoleTranslations implements ShouldQueue
             return;
         }
 
-        $translations = GeminiUtils::translateGroupNames($names, $role->language_code, $target, TranslationGlossary::relevant(TranslationGlossary::forRole($role), $names));
+        $translations = Translator::translateGroupNames($names, $role->language_code, $target, TranslationGlossary::relevant(TranslationGlossary::forRole($role), $names));
 
         // translateGroupNames returns [] on API failure/quota, indistinguishable from success.
         // Groups are never re-translated by the cron, so blanking name_en here would lose them

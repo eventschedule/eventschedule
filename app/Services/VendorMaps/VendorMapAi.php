@@ -5,9 +5,9 @@ namespace App\Services\VendorMaps;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
+use App\Services\Ai\GeminiClient;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
-use App\Utils\GeminiUtils;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -44,7 +44,7 @@ class VendorMapAi
 
     public static function available(VendorMap $map): bool
     {
-        return GeminiUtils::canReadSeveralImages() && $map->role && $map->role->isPro();
+        return GeminiClient::canReadSeveralImages() && $map->role && $map->role->isPro();
     }
 
     /**
@@ -211,7 +211,7 @@ class VendorMapAi
             $prompt .= str_replace(':notes', mb_substr($notes, 0, 500), config('ai_prompts.vendor_map.notes_line'));
         }
 
-        $answer = GeminiUtils::structured($prompt, [
+        $answer = GeminiClient::structured($prompt, [
             'system' => str_replace(':kind', mb_strtolower($kindName), config('ai_prompts.vendor_map.system')),
             'schema' => self::schema($categories),
             'images' => $images,
@@ -324,7 +324,7 @@ class VendorMapAi
             $prompt .= str_replace(':notes', mb_substr($notes, 0, 500), config('ai_prompts.vendor_map.notes_line'));
         }
 
-        $answer = GeminiUtils::structured($prompt, [
+        $answer = GeminiClient::structured($prompt, [
             'system' => str_replace(':kind', mb_strtolower($kindName), config('ai_prompts.vendor_map.system')),
             'schema' => self::schema($categories),
             'images' => $images,

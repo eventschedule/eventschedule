@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
  * page that has it never costs an AI request.
  *
  * Pure: it is handed the page's HTML and the address it came from, and returns arrays in the flat
- * shape GeminiUtils::enrichParsedEvents() takes, plus is_all_day, local_time_zone, sort_at and
+ * shape EventParser::enrichParsedEvents() takes, plus is_all_day, local_time_zone, sort_at and
  * image_url as IcsImportUtils does.
  */
 class JsonLdEventUtils

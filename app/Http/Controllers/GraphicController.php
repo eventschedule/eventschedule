@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Ai\GeminiClient;
 use App\Services\EventGraphicGenerator;
 use App\Services\Events\Occurrences;
 use App\Services\GraphicEmailService;
@@ -14,7 +15,6 @@ use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
 use App\Utils\EventTextGenerator;
-use App\Utils\GeminiUtils;
 use App\Utils\ListWording;
 use App\Utils\OpenAIUtils;
 use Carbon\Carbon;
@@ -922,7 +922,7 @@ class GraphicController extends Controller
             if ($provider === 'openai') {
                 $response = OpenAIUtils::sendTextRequest($prompt, null, 'content', ['model' => $model, 'timeout' => 120]);
             } else {
-                $response = GeminiUtils::sendPrompt($prompt, 'content', ['model' => $model, 'timeout' => 120]);
+                $response = GeminiClient::sendPrompt($prompt, 'content', ['model' => $model, 'timeout' => 120]);
             }
 
             if ($response && isset($response[0]['text'])) {

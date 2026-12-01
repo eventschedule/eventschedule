@@ -8,10 +8,10 @@ use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ai\GeminiClient;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventTranslations;
 use App\Services\TranslationQueue;
-use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -52,7 +52,7 @@ class EventTranslationCorrectionTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -136,7 +136,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         // Something else is left for the command to do, so it does run on this event.
         Event::where('id', $event->id)->update(['short_description_en' => null]);
-        GeminiUtils::fakeResponses(fn () => ['TRADUÇÃO AUTOMÁTICA']);
+        GeminiClient::fakeResponses(fn () => ['TRADUÇÃO AUTOMÁTICA']);
 
         Artisan::call('app:translate', ['--event_id' => $event->id]);
 
@@ -366,7 +366,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         // The curator pass buys no copy of a field the owner corrected into its language.
         $asked = [];
-        GeminiUtils::fakeResponses(function ($prompt) use (&$asked) {
+        GeminiClient::fakeResponses(function ($prompt) use (&$asked) {
             $asked[] = $prompt;
 
             return ['CÓPIA DA IA'];
@@ -445,7 +445,7 @@ class EventTranslationCorrectionTest extends TestCase
         config(['services.google.gemini_key' => 'test-key']);
         $event = $this->translatedEvent();
         $this->update($event, ['translations' => ['name' => 'Noite de Jazz']]);
-        GeminiUtils::fakeResponses(fn () => ['NOVA']);
+        GeminiClient::fakeResponses(fn () => ['NOVA']);
 
         Artisan::call('app:translate', ['--reset' => true, '--role_id' => $this->venue->id, '--no-interaction' => true]);
 
@@ -488,7 +488,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         // The job is the cron's run for one event, under the cron's lock.
         Event::where('id', $event->id)->update(['short_description_en' => null]);
-        GeminiUtils::fakeResponses(fn () => ['MÚSICA']);
+        GeminiClient::fakeResponses(fn () => ['MÚSICA']);
         $lock = Cache::lock('app_translate_lock', 600);
         $lock->get();
         (new TranslateEventSoon($event->id))->withFakeQueueInteractions()->handle();
@@ -518,7 +518,7 @@ class EventTranslationCorrectionTest extends TestCase
         $this->assertSame('pt', Event::with('roles')->find($atVenue->id)->getTranslationLanguageCode());
 
         // And the cron's own selection picks it up and translates it.
-        GeminiUtils::fakeResponses(fn () => ['Palestra online']);
+        GeminiClient::fakeResponses(fn () => ['Palestra online']);
         Artisan::call('app:translate');
         $this->assertSame('Palestra online', $online->fresh()->name_en);
     }

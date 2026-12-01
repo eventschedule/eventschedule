@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Ai\Translator;
 use App\Services\Events\EventUrls;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
@@ -72,7 +73,7 @@ class SlugPatternUtils
 
         // Try translating to English. 'name' so the model is told this is a title and does not
         // describe what it recognises - a paragraph here becomes a paragraph-long slug.
-        $translated = GeminiUtils::translate($eventName, 'auto', 'en', [], ['kind' => 'name']);
+        $translated = Translator::translate($eventName, 'auto', 'en', [], ['kind' => 'name']);
         if ($translated) {
             $slug = Str::slug($translated);
             if ($slug) {

@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\GeminiUtils;
+use App\Services\Outbound\YouTubeSearch;
 use App\Utils\VideoUtils;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +31,7 @@ class VideoEmbedFilterTest extends TestCase
             'bbbbbbbbbbb' => ['id' => 'bbbbbbbbbbb'],
         ];
 
-        $surviving = GeminiUtils::rejectUnplayableVideos($videos, [
+        $surviving = YouTubeSearch::rejectUnplayableVideos($videos, [
             $this->statusItem('aaaaaaaaaaa', ['embeddable' => false, 'privacyStatus' => 'public', 'uploadStatus' => 'processed']),
             $this->statusItem('bbbbbbbbbbb', $this->playable()),
         ]);
@@ -48,7 +48,7 @@ class VideoEmbedFilterTest extends TestCase
             'bbbbbbbbbbb' => ['id' => 'bbbbbbbbbbb'],
         ];
 
-        $surviving = GeminiUtils::rejectUnplayableVideos($videos, [
+        $surviving = YouTubeSearch::rejectUnplayableVideos($videos, [
             $this->statusItem('bbbbbbbbbbb', $this->playable()),
         ]);
 
@@ -63,7 +63,7 @@ class VideoEmbedFilterTest extends TestCase
             'ccccccccccc' => ['id' => 'ccccccccccc'],
         ];
 
-        $surviving = GeminiUtils::rejectUnplayableVideos($videos, [
+        $surviving = YouTubeSearch::rejectUnplayableVideos($videos, [
             $this->statusItem('aaaaaaaaaaa', ['embeddable' => true, 'privacyStatus' => 'unlisted', 'uploadStatus' => 'processed']),
             $this->statusItem('bbbbbbbbbbb', ['embeddable' => true, 'privacyStatus' => 'public', 'uploadStatus' => 'rejected']),
             $this->statusItem('ccccccccccc', $this->playable()),
@@ -74,9 +74,9 @@ class VideoEmbedFilterTest extends TestCase
 
     public function test_a_status_object_missing_keys_is_not_treated_as_playable(): void
     {
-        $this->assertFalse(GeminiUtils::isPlayableStatus([]));
-        $this->assertFalse(GeminiUtils::isPlayableStatus(['embeddable' => true]));
-        $this->assertTrue(GeminiUtils::isPlayableStatus($this->playable()));
+        $this->assertFalse(YouTubeSearch::isPlayableStatus([]));
+        $this->assertFalse(YouTubeSearch::isPlayableStatus(['embeddable' => true]));
+        $this->assertTrue(YouTubeSearch::isPlayableStatus($this->playable()));
     }
 
     public function test_remove_by_url_matches_the_same_video_across_url_forms(): void

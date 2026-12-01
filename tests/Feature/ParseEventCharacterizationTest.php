@@ -5,8 +5,9 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
+use App\Services\Ai\EventParser;
+use App\Services\Ai\GeminiClient;
 use App\Services\UsageTrackingService;
-use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,7 +17,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What GeminiUtils::parseEvent() does with the model's answer, pinned as it stands.
+ * What EventParser::parseEvent() does with the model's answer, pinned as it stands.
  *
  * Everything after the provider call (defaults, category and custom-field matching, the
  * same-time merge, clamps, the registration link, venue and talent matching, the date window,
@@ -52,7 +53,7 @@ class ParseEventCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -60,7 +61,7 @@ class ParseEventCharacterizationTest extends TestCase
     /** The provider answers with these rows (null: it failed), and the prompt is recorded. */
     private function answer(?array $rows): void
     {
-        GeminiUtils::fakeResponses(function ($prompt) use ($rows) {
+        GeminiClient::fakeResponses(function ($prompt) use ($rows) {
             $this->prompts[] = $prompt;
 
             return $rows;
@@ -81,7 +82,7 @@ class ParseEventCharacterizationTest extends TestCase
     {
         $this->answer($rows);
 
-        return GeminiUtils::parseEvent($role, $details);
+        return EventParser::parseEvent($role, $details);
     }
 
     /** A venue nobody owns, the kind an import leaves behind. */
@@ -415,7 +416,7 @@ class ParseEventCharacterizationTest extends TestCase
 
         $this->assertSame([], $this->parse($role, []) ?: []);
         $this->answer(null);
-        $this->assertSame([], GeminiUtils::parseEvent($role, 'nothing'));
+        $this->assertSame([], EventParser::parseEvent($role, 'nothing'));
         $this->assertSame(0, $count());
 
         // Two events in one answer are one request.

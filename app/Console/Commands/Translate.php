@@ -7,11 +7,11 @@ use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
+use App\Services\Ai\Translator;
 use App\Services\Events\EventTranslations;
 use App\Services\TranslationGlossary;
 use App\Services\TranslationQueue;
 use App\Services\UsageTrackingService;
-use App\Utils\GeminiUtils;
 use App\Utils\MarkdownUtils;
 use App\Utils\TextUtils;
 use App\Utils\UrlUtils;
@@ -816,7 +816,7 @@ class Translate extends Command
         if (! empty($optionValues)) {
             $calls++;
             $this->debugLine('Translating '.count($optionValues).' custom field option values');
-            $translations = GeminiUtils::translateCustomFieldOptions(array_values($optionValues), $from, $to, TranslationGlossary::relevant($this->batchGlossary, array_values($optionValues)));
+            $translations = Translator::translateCustomFieldOptions(array_values($optionValues), $from, $to, TranslationGlossary::relevant($this->batchGlossary, array_values($optionValues)));
 
             // An option that IS a glossary term is answered by the glossary.
             foreach ($optionValues as $option) {
@@ -903,7 +903,7 @@ class Translate extends Command
         $calls++;
         $this->debugLine('Translating '.count($pending).' '.$label);
 
-        $translations = GeminiUtils::translateCustomFieldNames(array_values($pending), $from, $to, TranslationGlossary::relevant($this->batchGlossary, array_values($pending)));
+        $translations = Translator::translateCustomFieldNames(array_values($pending), $from, $to, TranslationGlossary::relevant($this->batchGlossary, array_values($pending)));
 
         // An entry that IS a glossary term (a sponsor called "Drinx") is answered by the glossary,
         // whatever the model did with it.
@@ -939,7 +939,7 @@ class Translate extends Command
     /**
      * Translate one string, counting the call and whether it produced usable text.
      *
-     * GeminiUtils::translate() returns null on quota, timeout and 503, which is indistinguishable
+     * Translator::translate() returns null on quota, timeout and 503, which is indistinguishable
      * from a genuinely empty translation. Persisting that would leave the column non-selectable
      * (or wipe a good value), so a failure returns null and the caller leaves the column alone.
      *
@@ -973,14 +973,14 @@ class Translate extends Command
             'kind' => $field === 'name' ? 'name' : ($maxLength !== null ? 'short' : 'body'),
             'max_length' => $maxLength,
         ];
-        $value = GeminiUtils::translate($text, $from, $to, $glossary, $options);
+        $value = Translator::translate($text, $from, $to, $glossary, $options);
 
         // A prompt is a request, not a guarantee: a term the glossary keeps as written that the
         // answer lost is asked for once more, naming it. A second miss is kept and logged rather
         // than refused: refusing would leave the text untranslated and buy the same call again
         // after every cooldown, and an otherwise good translation is worth more to a visitor.
         if (is_string($value) && trim($value) !== '' && ($lost = TranslationGlossary::missingKept($glossary, $text, $value))) {
-            $retry = GeminiUtils::translate($text, $from, $to, $glossary, $options + ['keep_reminder' => $lost]);
+            $retry = Translator::translate($text, $from, $to, $glossary, $options + ['keep_reminder' => $lost]);
 
             if (is_string($retry) && trim($retry) !== '') {
                 $value = $retry;
@@ -1097,7 +1097,7 @@ class Translate extends Command
      * last_translated_at NULL - and selectIds() orders never-translated rows FIRST - so a row
      * that throws was re-selected and re-billed on EVERY run, indefinitely, while
      * applyRetryScope()'s attempt ceiling and the admin stuck-records panel (which keys on
-     * translation_attempts) both stayed blind to it. GeminiUtils returns null for quota and 503
+     * translation_attempts) both stayed blind to it. GeminiClient returns null for quota and 503
      * but rethrows a safety block, an INTERNAL, a malformed body and any non-quota 4xx, all of
      * which are already-billed calls.
      *

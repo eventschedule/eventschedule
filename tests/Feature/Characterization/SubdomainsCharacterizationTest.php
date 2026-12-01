@@ -3,8 +3,8 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Ai\GeminiClient;
 use App\Services\Schedules\Subdomains;
-use App\Utils\GeminiUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,7 +19,7 @@ use Tests\TestCase;
  * isCleanSubdomain(), isLossySlug(), transliterateToAscii(); generateSubdomain()'s shortest free
  * start and number suffix; releasedSubdomain(); and rewriteApprovedSubdomainReferences().
  *
- * The model's translation is faked through GeminiUtils::fakeResponses(); every prompt it was asked
+ * The model's translation is faked through GeminiClient::fakeResponses(); every prompt it was asked
  * is kept, so a test can say whether, and how, it was asked.
  */
 class SubdomainsCharacterizationTest extends TestCase
@@ -38,14 +38,14 @@ class SubdomainsCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
         parent::tearDown();
     }
 
     /** The model answers every translation with $answer (a string), nothing (null), or by throwing. */
     private function answer(string|\Throwable|null $answer): void
     {
-        GeminiUtils::fakeResponses(function ($prompt) use ($answer) {
+        GeminiClient::fakeResponses(function ($prompt) use ($answer) {
             $this->asked[] = $prompt;
             if ($answer instanceof \Throwable) {
                 throw $answer;

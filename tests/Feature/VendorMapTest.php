@@ -12,6 +12,7 @@ use App\Models\VendorMapDraft;
 use App\Models\VendorMapLandmark;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
+use App\Services\Ai\GeminiClient;
 use App\Services\UsageTrackingService;
 use App\Services\VendorMaps\VendorMapAi;
 use App\Services\VendorMaps\VendorMapClaims;
@@ -19,7 +20,6 @@ use App\Services\VendorMaps\VendorMapImages;
 use App\Services\VendorMaps\VendorMapOccupancy;
 use App\Services\VendorMaps\VendorMapPresenter;
 use App\Services\VendorMaps\VendorMapStructure;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -71,7 +71,7 @@ class VendorMapTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
         parent::tearDown();
     }
 
@@ -495,7 +495,7 @@ class VendorMapTest extends TestCase
         Storage::fake(config('filesystems.default'));
         config(['services.google.gemini_key' => 'test-key', 'services.ai.text_provider' => 'gemini']);
 
-        GeminiUtils::fakeResponses(function ($prompt, $image, $purpose, $options) {
+        GeminiClient::fakeResponses(function ($prompt, $image, $purpose, $options) {
             $this->assertCount(2, $options['images'], 'both photos are sent in one request');
 
             return [[
@@ -570,7 +570,7 @@ class VendorMapTest extends TestCase
         Storage::fake(config('filesystems.default'));
         config(['services.google.gemini_key' => 'test-key', 'services.ai.text_provider' => 'gemini']);
         $calls = [];
-        GeminiUtils::fakeResponses(function ($prompt, $image, $purpose, $options) use (&$calls) {
+        GeminiClient::fakeResponses(function ($prompt, $image, $purpose, $options) use (&$calls) {
             $calls[] = ['images' => count($options['images']), 'prompt' => $prompt];
 
             // Each area numbered from 1 by the AI, as it would be.

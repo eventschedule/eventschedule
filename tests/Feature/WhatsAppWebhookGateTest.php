@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\UsageDaily;
+use App\Services\Ai\GeminiClient;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
-use App\Utils\GeminiUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -50,7 +50,7 @@ class WhatsAppWebhookGateTest extends TestCase
             'services.twilio.sid' => 'ACtest',
             'services.twilio.token' => self::TWILIO_TOKEN,
             'services.twilio.from' => '+14155550100',
-            // A message that gets past both gates reaches GeminiUtils::parseEvent(), which gives
+            // A message that gets past both gates reaches EventParser::parseEvent(), which gives
             // up without a key instead of calling out.
             'services.ai.text_provider' => 'gemini',
             'services.google.gemini_key' => null,
@@ -83,7 +83,7 @@ class WhatsAppWebhookGateTest extends TestCase
         $this->assertNotNull($limit, 'a hosted schedule has a daily parse allowance');
 
         // Seeded exactly the way canMakeAiParseRequest() counts: today's GEMINI_PARSE_EVENT row,
-        // which is what GeminiUtils::parseEvent() increments after every successful parse.
+        // which is what EventParser::parseEvent() increments after every successful parse.
         UsageDaily::create([
             'date' => now()->toDateString(),
             'operation' => UsageTrackingService::GEMINI_PARSE_EVENT,
@@ -139,7 +139,7 @@ class WhatsAppWebhookGateTest extends TestCase
     {
         // The model's answer, stood in for: parseEvent() posts to the provider over raw curl.
         config(['services.google.gemini_key' => 'test-key']);
-        GeminiUtils::fakeResponses(fn () => [[
+        GeminiClient::fakeResponses(fn () => [[
             'event_name' => 'Jazz Night',
             'event_date_time' => '2027-10-22 20:00',
             'event_duration' => 2,
@@ -153,7 +153,7 @@ class WhatsAppWebhookGateTest extends TestCase
 
             $this->sendWhatsApp(self::MESSAGE)->assertOk();
         } finally {
-            GeminiUtils::fakeResponses(null);
+            GeminiClient::fakeResponses(null);
         }
 
         $event = Event::where('name', 'Jazz Night')->sole();
@@ -188,7 +188,7 @@ class WhatsAppWebhookGateTest extends TestCase
         }
         $temp = 'wa_flyer_'.uniqid().'.png';
         file_put_contents($dir.'/'.$temp, 'png-bytes');
-        GeminiUtils::fakeResponses(fn () => [[
+        GeminiClient::fakeResponses(fn () => [[
             'event_name' => 'Pictured Night',
             'event_date_time' => '2027-10-22 20:00',
             'event_duration' => 2,
@@ -199,7 +199,7 @@ class WhatsAppWebhookGateTest extends TestCase
             $this->senderSchedule();
             $this->sendWhatsApp(self::MESSAGE)->assertOk();
         } finally {
-            GeminiUtils::fakeResponses(null);
+            GeminiClient::fakeResponses(null);
             @unlink($dir.'/'.$temp);
         }
 
@@ -214,7 +214,7 @@ class WhatsAppWebhookGateTest extends TestCase
         // turns '' into null, so it used to hand the save category_id = '', which MySQL refuses
         // for an integer column (1366): the sender was told "Could not create event".
         config(['services.google.gemini_key' => 'test-key']);
-        GeminiUtils::fakeResponses(fn () => [[
+        GeminiClient::fakeResponses(fn () => [[
             'event_name' => 'Uncategorised Night',
             'event_date_time' => '2027-10-22 20:00',
             'event_duration' => 2,
@@ -225,7 +225,7 @@ class WhatsAppWebhookGateTest extends TestCase
 
             $this->sendWhatsApp(self::MESSAGE)->assertOk();
         } finally {
-            GeminiUtils::fakeResponses(null);
+            GeminiClient::fakeResponses(null);
         }
 
         $this->assertNotReplied(__('messages.whatsapp_error'));
@@ -239,7 +239,7 @@ class WhatsAppWebhookGateTest extends TestCase
         // The model often names no length either, and the same request handed the save
         // duration = '' for a float column, which MySQL refuses (1265): "Could not create event".
         config(['services.google.gemini_key' => 'test-key']);
-        GeminiUtils::fakeResponses(fn () => [[
+        GeminiClient::fakeResponses(fn () => [[
             'event_name' => 'Open-ended Night',
             'event_date_time' => '2027-10-22 20:00',
         ]]);
@@ -249,7 +249,7 @@ class WhatsAppWebhookGateTest extends TestCase
 
             $this->sendWhatsApp(self::MESSAGE)->assertOk();
         } finally {
-            GeminiUtils::fakeResponses(null);
+            GeminiClient::fakeResponses(null);
         }
 
         $this->assertNotReplied(__('messages.whatsapp_error'));

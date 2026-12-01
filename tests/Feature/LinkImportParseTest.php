@@ -6,10 +6,10 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
+use App\Services\Ai\GeminiClient;
 use App\Services\DemoService;
 use App\Services\LinkImportService;
 use App\Services\UsageTrackingService;
-use App\Utils\GeminiUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -57,7 +57,7 @@ class LinkImportParseTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -105,7 +105,7 @@ class LinkImportParseTest extends TestCase
     private function withAi(array $rows = [['event_name' => 'Jazz Night', 'event_date_time' => '2026-10-20 20:00']]): void
     {
         config(['services.google.gemini_key' => 'test-key']);
-        GeminiUtils::fakeResponses(function ($prompt) use ($rows) {
+        GeminiClient::fakeResponses(function ($prompt) use ($rows) {
             $this->prompts[] = $prompt;
 
             return $rows;

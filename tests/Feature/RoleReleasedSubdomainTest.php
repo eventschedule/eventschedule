@@ -84,7 +84,7 @@ class RoleReleasedSubdomainTest extends TestCase
     }
 
     /**
-     * cleanSubdomain() calls GeminiUtils::translate() for a name Str::slug mangles. Releasing is
+     * cleanSubdomain() calls Translator::translate() for a name Str::slug mangles. Releasing is
      * an admin click, not a naming decision, so it must never reach for the network - and with no
      * API key configured a fallthrough would surface as a random 8-character name instead.
      */

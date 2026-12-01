@@ -7,8 +7,8 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ai\EventParser;
 use App\Services\Outbound\SafeFetch;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -607,7 +607,7 @@ class ImportCuratorEvents extends Command
         }
 
         // Use Gemini to parse event details
-        $parsedEvents = GeminiUtils::parseEvent($curator, $textContent, $file);
+        $parsedEvents = EventParser::parseEvent($curator, $textContent, $file);
 
         if (empty($parsedEvents)) {
             return null;

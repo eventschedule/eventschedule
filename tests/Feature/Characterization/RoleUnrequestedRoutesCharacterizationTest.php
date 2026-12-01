@@ -7,7 +7,7 @@ use App\Models\DismissedTimezoneWarning;
 use App\Models\Role;
 use App\Models\RoleTransfer;
 use App\Models\User;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\GeminiClient;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +25,7 @@ use Tests\TestCase;
  * the curator's merge preview and dismiss, the venue search, back to the free plan, "this is not
  * me", the phone code pair, the link preview, the video search and save, resending an ownership
  * offer, the auto import test and dismissing the timezone notice. Nothing here reaches a
- * provider: the AI answers come from GeminiUtils::fakeResponses(), the image endpoints stop at
+ * provider: the AI answers come from GeminiClient::fakeResponses(), the image endpoints stop at
  * the missing key, the link preview stops at an address it will not fetch, SMS is not set up,
  * and stray HTTP fails.
  */
@@ -51,7 +51,7 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -112,7 +112,7 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
 
     public function test_generating_the_style_returns_what_the_model_chose_and_counts_it(): void
     {
-        GeminiUtils::fakeResponses(fn () => [['accent_color' => '#123456']]);
+        GeminiClient::fakeResponses(fn () => [['accent_color' => '#123456']]);
 
         $this->actingAs($this->owner)
             ->postJson(route('role.generate_style', $this->sub()), ['elements' => ['accent_color'], 'style_instructions' => 'Dark and moody', 'save_instructions' => true])
@@ -121,7 +121,7 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
 
         $this->assertSame('Dark and moody', $this->role->fresh()->ai_style_instructions);
 
-        GeminiUtils::fakeResponses(fn () => null);
+        GeminiClient::fakeResponses(fn () => null);
 
         $this->actingAs($this->owner)
             ->postJson(route('role.generate_style', $this->sub()), ['elements' => ['accent_color']])
@@ -131,7 +131,7 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
 
     public function test_generating_the_details_returns_what_the_model_wrote(): void
     {
-        GeminiUtils::fakeResponses(fn () => [['short_description' => 'Folk from the hills', 'description' => 'Long']]);
+        GeminiClient::fakeResponses(fn () => [['short_description' => 'Folk from the hills', 'description' => 'Long']]);
 
         $this->actingAs($this->owner)
             ->postJson(route('role.generate_schedule_details', $this->sub()), ['elements' => ['short_description'], 'name' => 'The Wanderers'])
@@ -201,7 +201,7 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
     public function test_the_new_schedule_generators_answer_from_the_model(): void
     {
         $admin = $this->createOwner(true);
-        GeminiUtils::fakeResponses(fn () => [['accent_color' => '#654321', 'short_description' => 'Horns', 'description' => 'More horns']]);
+        GeminiClient::fakeResponses(fn () => [['accent_color' => '#654321', 'short_description' => 'Horns', 'description' => 'More horns']]);
 
         $this->actingAs($admin)
             ->postJson(route('role.generate_style_new'), ['name' => 'Brass Night', 'type' => 'venue', 'elements' => ['accent_color']])
@@ -213,7 +213,7 @@ class RoleUnrequestedRoutesCharacterizationTest extends TestCase
             ->assertOk()
             ->assertExactJson(['success' => true, 'description' => 'More horns']);
 
-        GeminiUtils::fakeResponses(fn () => null);
+        GeminiClient::fakeResponses(fn () => null);
 
         $this->actingAs($admin)
             ->postJson(route('role.generate_schedule_details_new'), ['name' => 'Brass Night', 'elements' => ['description']])

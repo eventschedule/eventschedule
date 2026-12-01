@@ -2,11 +2,13 @@
 
 namespace App\Utils;
 
+use App\Services\Ai\ImageGenerator;
+
 class OpenAIUtils
 {
     /**
      * Send a text prompt to OpenAI GPT-4o and return parsed JSON response.
-     * Matches the return format of GeminiUtils::sendRequest().
+     * Matches the return format of GeminiClient::sendRequest().
      *
      * @return array|null Parsed response data or null on failure
      */
@@ -151,7 +153,7 @@ class OpenAIUtils
 
         $parsed = json_decode($text, true);
 
-        // Handle both array and object response formats (match GeminiUtils behavior)
+        // Handle both array and object response formats (match GeminiClient behavior)
         if (is_array($parsed) && isset($parsed[0])) {
             return $parsed;
         }
@@ -169,13 +171,13 @@ class OpenAIUtils
         $imageProvider = config('services.ai.image_provider', 'openai');
 
         if ($imageProvider === 'gemini' && config('services.google.gemini_key')) {
-            return GeminiUtils::sendImageGenerationRequest($prompt, $aspectRatio);
+            return ImageGenerator::sendImageGenerationRequest($prompt, $aspectRatio);
         }
 
         $apiKey = config('services.openai.api_key');
         if (! $apiKey) {
             if (config('services.google.gemini_key')) {
-                return GeminiUtils::sendImageGenerationRequest($prompt, $aspectRatio);
+                return ImageGenerator::sendImageGenerationRequest($prompt, $aspectRatio);
             }
             throw new \Exception('No AI image generation API key is configured');
         }
@@ -240,13 +242,13 @@ class OpenAIUtils
         $imageProvider = config('services.ai.image_provider', 'openai');
 
         if ($imageProvider === 'gemini' && config('services.google.gemini_key')) {
-            return GeminiUtils::prepareImageGenerationRequest($prompt, $aspectRatio);
+            return ImageGenerator::prepareImageGenerationRequest($prompt, $aspectRatio);
         }
 
         $apiKey = config('services.openai.api_key');
         if (! $apiKey) {
             if (config('services.google.gemini_key')) {
-                return GeminiUtils::prepareImageGenerationRequest($prompt, $aspectRatio);
+                return ImageGenerator::prepareImageGenerationRequest($prompt, $aspectRatio);
             }
             throw new \Exception('No AI image generation API key is configured');
         }
@@ -377,11 +379,11 @@ class OpenAIUtils
         $imageProvider = config('services.ai.image_provider', 'openai');
 
         if ($imageProvider === 'gemini' && config('services.google.gemini_key')) {
-            return GeminiUtils::executeParallelImageRequests($requests);
+            return ImageGenerator::executeParallelImageRequests($requests);
         }
 
         if (! config('services.openai.api_key') && config('services.google.gemini_key')) {
-            return GeminiUtils::executeParallelImageRequests($requests);
+            return ImageGenerator::executeParallelImageRequests($requests);
         }
 
         $mh = curl_multi_init();

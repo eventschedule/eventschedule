@@ -20,11 +20,11 @@ use App\Services\Events\Api\ExternalIds;
 use App\Services\Events\EventFlyer;
 use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\CustomFieldDisplay;
-use App\Utils\GeminiUtils;
 use App\Utils\ImportedTime;
 use App\Utils\RemoteImage;
 use App\Utils\UrlUtils;
@@ -1619,12 +1619,12 @@ class ApiEventController extends Controller
         // name compared equal to every other and the first one always won - the API answered 201
         // with the event filed under a category the caller never asked for.
         if ($request->has('category') && ! $request->has('category_id')) {
-            $wanted = GeminiUtils::normalizeForMatch($request->category);
+            $wanted = NameMatch::normalizeForMatch($request->category);
 
             // An input that normalizes away entirely must not match anything.
             if ($wanted !== '') {
                 foreach ((new ScheduleCategories($role))->getEventCategories() as $entry) {
-                    if (GeminiUtils::normalizeForMatch($entry['name']) === $wanted) {
+                    if (NameMatch::normalizeForMatch($entry['name']) === $wanted) {
                         $request->merge(['category_id' => $entry['id']]);
                         break;
                     }

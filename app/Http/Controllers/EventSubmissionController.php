@@ -22,13 +22,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
+use App\Services\Ai\EventParser;
 use App\Services\Blocklist;
 use App\Services\GuestAccountService;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
-use App\Utils\GeminiUtils;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -287,7 +287,7 @@ class EventSubmissionController extends Controller
         }
 
         try {
-            $parsed = GeminiUtils::parseEvent($role, $details, $file);
+            $parsed = EventParser::parseEvent($role, $details, $file);
 
             return response()->json($parsed);
         } catch (\Exception $e) {

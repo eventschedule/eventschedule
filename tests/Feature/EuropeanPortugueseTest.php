@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\Translator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
@@ -207,23 +207,23 @@ class EuropeanPortugueseTest extends TestCase
 
     public function test_the_ai_prompt_names_european_portuguese_and_leaves_pt_unchanged(): void
     {
-        $european = GeminiUtils::buildTranslatePrompt('Weekly jazz night', 'en', 'pt-PT', [], ['kind' => 'name']);
+        $european = Translator::buildTranslatePrompt('Weekly jazz night', 'en', 'pt-PT', [], ['kind' => 'name']);
 
         $this->assertStringContainsString('from English into European Portuguese (Portugal).', $european);
         $this->assertStringContainsString('not Brazilian Portuguese', $european);
         $this->assertStringContainsString('"bilhete" (not "ingresso")', $european);
 
-        $brazilian = GeminiUtils::buildTranslatePrompt('Weekly jazz night', 'en', 'pt', [], ['kind' => 'name']);
+        $brazilian = Translator::buildTranslatePrompt('Weekly jazz night', 'en', 'pt', [], ['kind' => 'name']);
 
         $this->assertStringContainsString('from English into Portuguese. The text is a NAME', $brazilian);
         $this->assertStringNotContainsString('European', $brazilian);
         $this->assertStringNotContainsString('Brazilian', $brazilian);
 
         // A pt-PT source is named as such too.
-        $this->assertStringContainsString('from European Portuguese (Portugal) into English.', GeminiUtils::buildTranslatePrompt('Noite de jazz', 'pt-PT', 'en'));
+        $this->assertStringContainsString('from European Portuguese (Portugal) into English.', Translator::buildTranslatePrompt('Noite de jazz', 'pt-PT', 'en'));
 
-        $this->assertSame('', GeminiUtils::languageVariantInstruction('pt'));
-        $this->assertSame('', GeminiUtils::languageVariantInstruction('en'));
+        $this->assertSame('', Translator::languageVariantInstruction('pt'));
+        $this->assertSame('', Translator::languageVariantInstruction('en'));
     }
 
     public function test_a_schedule_can_be_saved_with_european_portuguese_as_either_language(): void

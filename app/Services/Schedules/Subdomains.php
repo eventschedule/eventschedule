@@ -3,7 +3,7 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\Translator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -317,7 +317,7 @@ final class Subdomains
             //    lossy) and falls through to transliteration.
             if (! $resolved) {
                 try {
-                    $translated = GeminiUtils::translate($name, 'auto', 'en', [], ['kind' => 'name']);
+                    $translated = Translator::translate($name, 'auto', 'en', [], ['kind' => 'name']);
                     if ($translated) {
                         $translatedSlug = Str::slug($translated);
                         if (strlen($translatedSlug) > 2 && ! self::isLossySlug($translated, $translatedSlug)) {
@@ -506,7 +506,7 @@ final class Subdomains
      *     the id is here to provide;
      *   - it replaces anything <= 2 characters with Str::random(8), turning a recognizable name
      *     into noise;
-     *   - for a name Str::slug mangles it calls GeminiUtils::translate(), so releasing a
+     *   - for a name Str::slug mangles it calls Translator::translate(), so releasing a
      *     Hebrew-named schedule would fire a live AI request on an admin's click.
      */
     public function releasedSubdomain(): string

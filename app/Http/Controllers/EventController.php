@@ -32,6 +32,8 @@ use App\Models\User;
 use App\Notifications\DeletedEventNotification;
 use App\Queries\Events\EventStock;
 use App\Queries\Events\PendingRequests;
+use App\Services\Ai\DetailsWriter;
+use App\Services\Ai\ImageGenerator;
 use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
@@ -48,7 +50,6 @@ use App\Services\TicketPresets;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
 use App\Utils\GalleryUtils;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
@@ -1326,7 +1327,7 @@ class EventController extends Controller
             set_time_limit(120);
 
             try {
-                $imageData = GeminiUtils::generateEventFlyer($event, $styleInstructions, $role, $customPrompt);
+                $imageData = ImageGenerator::generateEventFlyer($event, $styleInstructions, $role, $customPrompt);
 
                 if (! $imageData) {
                     \Log::warning('AI flyer generation returned no image data', [
@@ -1414,7 +1415,7 @@ class EventController extends Controller
         $textElements = array_values(array_filter($elements, fn ($el) => $el !== 'flyer_image'));
 
         $prompt = ! empty($textElements)
-            ? GeminiUtils::buildEventDetailsPrompt(
+            ? DetailsWriter::buildEventDetailsPrompt(
                 $request->input('name'),
                 $request->input('short_description'),
                 $request->input('schedule_name', $role->name),
@@ -1445,8 +1446,8 @@ class EventController extends Controller
                 $event->setRelation('roles', collect([$venueRole]));
             }
 
-            $styleDescription = GeminiUtils::buildStyleContext($role);
-            $flyerPrompt = GeminiUtils::buildFlyerPrompt($event, $request->input('style_instructions'), $styleDescription, $role);
+            $styleDescription = ImageGenerator::buildStyleContext($role);
+            $flyerPrompt = ImageGenerator::buildFlyerPrompt($event, $request->input('style_instructions'), $styleDescription, $role);
             $response['image_prompts'] = ['flyer_image' => $flyerPrompt];
         }
 
@@ -1485,7 +1486,7 @@ class EventController extends Controller
         $elements = $request->input('elements');
 
         try {
-            $results = GeminiUtils::generateEventDetails(
+            $results = DetailsWriter::generateEventDetails(
                 $request->input('name'),
                 $request->input('short_description'),
                 $request->input('schedule_name', $role->name),

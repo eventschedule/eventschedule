@@ -5,7 +5,14 @@ namespace Tests\Feature\Characterization;
 use App\Exceptions\ContentModerationException;
 use App\Models\Role;
 use App\Models\UsageDaily;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\DetailsWriter;
+use App\Services\Ai\EventParser;
+use App\Services\Ai\GeminiClient;
+use App\Services\Ai\ImageGenerator;
+use App\Services\Ai\ScheduleStyle;
+use App\Services\Ai\Translator;
+use App\Services\Outbound\YouTubeSearch;
+use App\Services\Schedules\NameMatch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Log\Events\MessageLogged;
@@ -16,13 +23,15 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * GeminiUtils's answers pinned before lane 18b files its groups into classes of their own: the
+ * The answers of what was App\Utils\GeminiUtils, pinned before lane 18b filed its groups into
+ * App\Services\Ai (GeminiClient, EventParser, Translator, ImageGenerator, DetailsWriter,
+ * ScheduleStyle), App\Services\Outbound\YouTubeSearch and App\Services\Schedules\NameMatch: the
  * name matcher, the generation config, the prompts each AI feature builds (details, style, the
  * images and the flyer), what each feature does with the model's answer, the batch translations,
  * the part list, the structured answer, and the image request and response. The values are
  * today's, read off the code, not a judgement of them.
  *
- * Nothing here reaches Google or OpenAI: text answers come from GeminiUtils::fakeResponses(), the
+ * Nothing here reaches Google or OpenAI: text answers come from GeminiClient::fakeResponses(), the
  * keys are pinned empty (phpunit.xml), and an image request is built and never sent.
  *
  * The prompts are built from config/ai_prompts.php with every string replaced by a marker that
@@ -67,7 +76,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
         Events::listen(MessageLogged::class, function (MessageLogged $e) {
             $this->logs[] = [$e->level, $e->message, $e->context];
         });
-        GeminiUtils::fakeResponses(function ($prompt, $imageData, $purpose, $options) {
+        GeminiClient::fakeResponses(function ($prompt, $imageData, $purpose, $options) {
             $this->calls[] = ['prompt' => $prompt, 'image' => $imageData, 'purpose' => $purpose, 'options' => $options];
 
             return array_shift($this->answers);
@@ -76,7 +85,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -184,7 +193,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
 
         $out = [];
         foreach ($inputs as $in) {
-            $out[] = [$in, GeminiUtils::normalizeForMatch($in)];
+            $out[] = [$in, NameMatch::normalizeForMatch($in)];
         }
 
         $this->pin('normalizeForMatch', $out);
@@ -195,17 +204,17 @@ class GeminiUtilsCharacterizationTest extends TestCase
         $gen = ['temperature' => 0.2, 'top_p' => 0.9, 'topP' => 1, 'top_k' => 3, 'topK' => 4, 'response_schema' => ['type' => 'object']];
 
         $this->pin('generationConfigFor', [
-            GeminiUtils::generationConfigFor('gemini-2.5-flash', $gen, 'content'),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen, 'content'),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen, 'translation'),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen, 'other'),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen, 'content', 'high'),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen, 'content', GeminiUtils::THINKING_MODEL_DEFAULT),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen + ['thinkingConfig' => ['x' => 1]], 'content'),
-            GeminiUtils::generationConfigFor('gemini-3.5-flash', $gen + ['thinking_config' => ['x' => 1]], 'content'),
-            GeminiUtils::generationConfigFor('gpt-4o', $gen, 'content'),
-            GeminiUtils::generationConfigFor('gemini-10-pro', [], 'content'),
-            GeminiUtils::DEFAULT_MODEL,
+            GeminiClient::generationConfigFor('gemini-2.5-flash', $gen, 'content'),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen, 'content'),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen, 'translation'),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen, 'other'),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen, 'content', 'high'),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen, 'content', GeminiClient::THINKING_MODEL_DEFAULT),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen + ['thinkingConfig' => ['x' => 1]], 'content'),
+            GeminiClient::generationConfigFor('gemini-3.5-flash', $gen + ['thinking_config' => ['x' => 1]], 'content'),
+            GeminiClient::generationConfigFor('gpt-4o', $gen, 'content'),
+            GeminiClient::generationConfigFor('gemini-10-pro', [], 'content'),
+            GeminiClient::DEFAULT_MODEL,
         ]);
     }
 
@@ -214,10 +223,10 @@ class GeminiUtilsCharacterizationTest extends TestCase
         $out = [];
         foreach (['venue', 'talent', 'curator'] as $type) {
             foreach ([['description', 'short_description'], ['description'], ['short_description']] as $elements) {
-                $out[] = GeminiUtils::buildScheduleDetailsPrompt('Harbour Hall', $type, null, $elements, null);
-                $out[] = GeminiUtils::buildScheduleDetailsPrompt('Harbour Hall', $type, 'Short', $elements, 'Existing words');
-                $out[] = GeminiUtils::buildEventDetailsPrompt('Late Set', null, 'Harbour Hall', $type, $elements + [5 => 'category_id'], null);
-                $out[] = GeminiUtils::buildEventDetailsPrompt('Late Set', 'Short', 'Harbour Hall', $type, $elements, 'Existing words');
+                $out[] = DetailsWriter::buildScheduleDetailsPrompt('Harbour Hall', $type, null, $elements, null);
+                $out[] = DetailsWriter::buildScheduleDetailsPrompt('Harbour Hall', $type, 'Short', $elements, 'Existing words');
+                $out[] = DetailsWriter::buildEventDetailsPrompt('Late Set', null, 'Harbour Hall', $type, $elements + [5 => 'category_id'], null);
+                $out[] = DetailsWriter::buildEventDetailsPrompt('Late Set', 'Short', 'Harbour Hall', $type, $elements, 'Existing words');
             }
         }
         $this->pin('detailsPrompts', $out);
@@ -237,17 +246,17 @@ class GeminiUtilsCharacterizationTest extends TestCase
             [['short_description' => 'S4', 'description' => 'not asked']],
         ];
         $results = [
-            GeminiUtils::generateScheduleDetails('Harbour Hall', 'venue', 'Short', ['short_description', 'description'], 'Old', null, 'Keep it warm'),
-            GeminiUtils::generateScheduleDetails('Harbour Hall', 'talent', null, ['short_description', 'description']),
-            GeminiUtils::generateScheduleDetails('Harbour Hall', 'venue', null, ['description']),
-            GeminiUtils::generateScheduleDetails('Harbour Hall', 'venue', null, ['description'], null, 'My own prompt'),
-            GeminiUtils::generateScheduleDetails('Harbour Hall', 'venue', null, ['short_description']),
-            GeminiUtils::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['short_description', 'description', 'category_id'], null, null, 'Mention the view'),
-            GeminiUtils::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['category_id']),
-            GeminiUtils::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['category_id', 'description'], null, 'Custom event prompt'),
-            GeminiUtils::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['description']),
-            GeminiUtils::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['short_description', 'description']),
-            GeminiUtils::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['short_description']),
+            DetailsWriter::generateScheduleDetails('Harbour Hall', 'venue', 'Short', ['short_description', 'description'], 'Old', null, 'Keep it warm'),
+            DetailsWriter::generateScheduleDetails('Harbour Hall', 'talent', null, ['short_description', 'description']),
+            DetailsWriter::generateScheduleDetails('Harbour Hall', 'venue', null, ['description']),
+            DetailsWriter::generateScheduleDetails('Harbour Hall', 'venue', null, ['description'], null, 'My own prompt'),
+            DetailsWriter::generateScheduleDetails('Harbour Hall', 'venue', null, ['short_description']),
+            DetailsWriter::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['short_description', 'description', 'category_id'], null, null, 'Mention the view'),
+            DetailsWriter::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['category_id']),
+            DetailsWriter::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['category_id', 'description'], null, 'Custom event prompt'),
+            DetailsWriter::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['description']),
+            DetailsWriter::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['short_description', 'description']),
+            DetailsWriter::generateEventDetails('Late Set', null, 'Harbour Hall', 'venue', ['short_description']),
         ];
         $this->pin('detailsAnswers', ['results' => $results, 'calls' => $this->takeCalls()]);
     }
@@ -261,10 +270,10 @@ class GeminiUtilsCharacterizationTest extends TestCase
 
         $prompts = [];
         foreach ([$role, $plain] as $r) {
-            $prompts[] = GeminiUtils::buildScheduleStylePrompt($r, ['accent_color', 'font'], 'moody', []);
-            $prompts[] = GeminiUtils::buildScheduleStylePrompt($r, ['accent_color'], null, ['accent_color' => '#111111', 'font_family' => 'Lato']);
-            $prompts[] = GeminiUtils::buildScheduleStylePrompt($r, ['font'], null, ['accent_color' => '#111111', 'font_family' => 'Lato']);
-            $prompts[] = GeminiUtils::buildScheduleStylePrompt($r, [], null, []);
+            $prompts[] = ScheduleStyle::buildScheduleStylePrompt($r, ['accent_color', 'font'], 'moody', []);
+            $prompts[] = ScheduleStyle::buildScheduleStylePrompt($r, ['accent_color'], null, ['accent_color' => '#111111', 'font_family' => 'Lato']);
+            $prompts[] = ScheduleStyle::buildScheduleStylePrompt($r, ['font'], null, ['accent_color' => '#111111', 'font_family' => 'Lato']);
+            $prompts[] = ScheduleStyle::buildScheduleStylePrompt($r, [], null, []);
         }
         // The font list is long and is the same in each: pinned by its length and ends.
         $prompts = array_map(fn ($p) => preg_replace_callback('/:font_list|(?<=font_family )([^>]{200,})/', fn ($m) => strlen($m[0]).':'.substr($m[0], 0, 40).'...'.substr($m[0], -40), $p), $prompts);
@@ -278,14 +287,14 @@ class GeminiUtilsCharacterizationTest extends TestCase
             [['accent_color' => '#654321', 'font_family' => 'Roboto']],
         ];
         $results = [
-            GeminiUtils::generateScheduleStyle($role, ['accent_color', 'font'], 'moody', []),
-            GeminiUtils::generateScheduleStyle($role, ['accent_color', 'font'], null, ['accent_color' => '#000000']),
-            GeminiUtils::generateScheduleStyle($role, ['accent_color'], null, [], 'Custom style prompt'),
-            GeminiUtils::generateScheduleStyle($plain, ['accent_color'], null, []),
+            ScheduleStyle::generateScheduleStyle($role, ['accent_color', 'font'], 'moody', []),
+            ScheduleStyle::generateScheduleStyle($role, ['accent_color', 'font'], null, ['accent_color' => '#000000']),
+            ScheduleStyle::generateScheduleStyle($role, ['accent_color'], null, [], 'Custom style prompt'),
+            ScheduleStyle::generateScheduleStyle($plain, ['accent_color'], null, []),
             // No image key: the image step fails as a whole and says so.
-            GeminiUtils::generateScheduleStyle($role, ['header_image'], null, []),
-            GeminiUtils::generateScheduleStyle($role, [], null, []),
-            GeminiUtils::generateScheduleStyle($role, ['font'], null, []),
+            ScheduleStyle::generateScheduleStyle($role, ['header_image'], null, []),
+            ScheduleStyle::generateScheduleStyle($role, [], null, []),
+            ScheduleStyle::generateScheduleStyle($role, ['font'], null, []),
         ];
         // The prompts are pinned above; here by length and hash, with what went with them.
         $calls = array_map(function ($c) {
@@ -311,16 +320,16 @@ class GeminiUtilsCharacterizationTest extends TestCase
 
         $out = [];
         foreach ([$role, $talent, $curator, $every] as $r) {
-            $out[] = GeminiUtils::buildProfileImagePrompt($r, '#336699', 'neon');
-            $out[] = GeminiUtils::buildProfileImagePrompt($r, '', null);
-            $out[] = GeminiUtils::buildHeaderImagePrompt($r, '#336699', 'neon', 'Accent color: red.');
-            $out[] = GeminiUtils::buildHeaderImagePrompt($r, '#336699', null);
-            $out[] = GeminiUtils::buildBackgroundImagePrompt($r, '#336699', 'neon', 'Accent color: red.');
-            $out[] = GeminiUtils::buildBackgroundImagePrompt($r, '#336699', null);
-            $out[] = GeminiUtils::buildStyleContext($r);
+            $out[] = ImageGenerator::buildProfileImagePrompt($r, '#336699', 'neon');
+            $out[] = ImageGenerator::buildProfileImagePrompt($r, '', null);
+            $out[] = ImageGenerator::buildHeaderImagePrompt($r, '#336699', 'neon', 'Accent color: red.');
+            $out[] = ImageGenerator::buildHeaderImagePrompt($r, '#336699', null);
+            $out[] = ImageGenerator::buildBackgroundImagePrompt($r, '#336699', 'neon', 'Accent color: red.');
+            $out[] = ImageGenerator::buildBackgroundImagePrompt($r, '#336699', null);
+            $out[] = ImageGenerator::buildStyleContext($r);
         }
-        $out[] = GeminiUtils::buildStyleContext($this->venue(['accent_color' => '']));
-        $out[] = GeminiUtils::buildStyleContext($this->venue(['font_family' => '']));
+        $out[] = ImageGenerator::buildStyleContext($this->venue(['accent_color' => '']));
+        $out[] = ImageGenerator::buildStyleContext($this->venue(['font_family' => '']));
         $this->pin('imagePrompts', $out);
     }
 
@@ -341,17 +350,17 @@ class GeminiUtilsCharacterizationTest extends TestCase
         $multiDay = $this->createEvent($role, ['name' => 'Fest 3', 'starts_at' => '2027-06-10 09:00:00', 'duration' => 30, 'creator_role_id' => $role->id]);
 
         $this->pin('flyerPrompts', [
-            GeminiUtils::buildFlyerPrompt($event, 'bold', 'Accent color: red.', $role),
-            GeminiUtils::buildFlyerPrompt($event, null, null, $other),
-            GeminiUtils::buildFlyerPrompt($event, null, null, $talent),
-            GeminiUtils::buildFlyerPrompt($bare, null, null),
-            GeminiUtils::buildFlyerPrompt($multi->fresh(), null, null),
-            GeminiUtils::buildFlyerPrompt($multiMonth->fresh(), null, null),
-            GeminiUtils::buildFlyerPrompt($multiDay->fresh(), null, null),
+            ImageGenerator::buildFlyerPrompt($event, 'bold', 'Accent color: red.', $role),
+            ImageGenerator::buildFlyerPrompt($event, null, null, $other),
+            ImageGenerator::buildFlyerPrompt($event, null, null, $talent),
+            ImageGenerator::buildFlyerPrompt($bare, null, null),
+            ImageGenerator::buildFlyerPrompt($multi->fresh(), null, null),
+            ImageGenerator::buildFlyerPrompt($multiMonth->fresh(), null, null),
+            ImageGenerator::buildFlyerPrompt($multiDay->fresh(), null, null),
         ]);
 
         $this->expectExceptionMessage('No AI image generation API key is configured');
-        GeminiUtils::generateEventFlyer($event, 'bold');
+        ImageGenerator::generateEventFlyer($event, 'bold');
     }
 
     public function test_the_image_generators_need_a_key(): void
@@ -359,10 +368,10 @@ class GeminiUtilsCharacterizationTest extends TestCase
         $role = $this->venue();
         $out = [];
         foreach ([
-            fn () => GeminiUtils::generateEventFlyer($this->createEvent($role), null, null, 'A custom flyer'),
-            fn () => GeminiUtils::generateScheduleProfileImage($role, '#336699', null),
-            fn () => GeminiUtils::generateScheduleHeaderImage($role, '#336699', null),
-            fn () => GeminiUtils::generateScheduleBackgroundImage($role, '#336699', null),
+            fn () => ImageGenerator::generateEventFlyer($this->createEvent($role), null, null, 'A custom flyer'),
+            fn () => ImageGenerator::generateScheduleProfileImage($role, '#336699', null),
+            fn () => ImageGenerator::generateScheduleHeaderImage($role, '#336699', null),
+            fn () => ImageGenerator::generateScheduleBackgroundImage($role, '#336699', null),
         ] as $call) {
             try {
                 $out[] = $call();
@@ -377,38 +386,38 @@ class GeminiUtilsCharacterizationTest extends TestCase
     {
         config(['services.google.gemini_key' => 'test-key', 'services.google.gemini_image_model' => 'imagen-test']);
 
-        [$ch, $prompt] = GeminiUtils::prepareImageGenerationRequest('A poster', '16:9');
+        [$ch, $prompt] = ImageGenerator::prepareImageGenerationRequest('A poster', '16:9');
         $this->assertSame('A poster', $prompt);
         $this->pin('preparedImageRequest', [curl_getinfo($ch, CURLINFO_EFFECTIVE_URL), $this->takeLogs()]);
         curl_close($ch);
         $google = config('services.google');
         unset($google['gemini_image_model']);
         config(['services.google' => $google]);
-        [$ch] = GeminiUtils::prepareImageGenerationRequest('A poster');
+        [$ch] = ImageGenerator::prepareImageGenerationRequest('A poster');
         $this->pin('preparedImageRequestDefaultModel', [curl_getinfo($ch, CURLINFO_EFFECTIVE_URL), $this->takeLogs()]);
         curl_close($ch);
 
         $png = base64_encode('PNGBYTES');
         $out = [
-            GeminiUtils::processImageGenerationResponse(json_encode(['predictions' => [['bytesBase64Encoded' => $png]]]), 200, 'p'),
-            GeminiUtils::processImageGenerationResponse(json_encode(['predictions' => [[]]]), 200, 'p'),
-            GeminiUtils::processImageGenerationResponse('not json', 200, 'p'),
-            GeminiUtils::processImageGenerationResponse(json_encode(['error' => ['message' => 'Quota exceeded for x']]), 429, 'p'),
-            GeminiUtils::processImageGenerationResponse(json_encode(['error' => ['message' => 'The model is overloaded']]), 500, 'p'),
-            GeminiUtils::processImageGenerationResponse(json_encode(['error' => ['message' => 'x', 'status' => 'UNAVAILABLE']]), 500, 'p'),
-            GeminiUtils::processImageGenerationResponse(json_encode(['error' => ['message' => 'x']]), 503, 'p'),
-            GeminiUtils::processImageGenerationResponse('oops', 500, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['predictions' => [['bytesBase64Encoded' => $png]]]), 200, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['predictions' => [[]]]), 200, 'p'),
+            ImageGenerator::processImageGenerationResponse('not json', 200, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'Quota exceeded for x']]), 429, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'The model is overloaded']]), 500, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'x', 'status' => 'UNAVAILABLE']]), 500, 'p'),
+            ImageGenerator::processImageGenerationResponse(json_encode(['error' => ['message' => 'x']]), 503, 'p'),
+            ImageGenerator::processImageGenerationResponse('oops', 500, 'p'),
         ];
         $this->pin('processedImageResponses', [$out, $this->takeLogs()]);
 
         try {
-            GeminiUtils::processImageGenerationResponse(json_encode(['predictions' => [['raiFilteredReason' => 'unsafe']]]), 200, 'p');
+            ImageGenerator::processImageGenerationResponse(json_encode(['predictions' => [['raiFilteredReason' => 'unsafe']]]), 200, 'p');
             $this->fail('a filtered image throws');
         } catch (ContentModerationException $e) {
             $this->assertSame('unsafe', $e->getMessage());
         }
 
-        $this->assertSame([], GeminiUtils::executeParallelImageRequests([]));
+        $this->assertSame([], ImageGenerator::executeParallelImageRequests([]));
     }
 
     public function test_can_read_several_images_answers_as_it_does_today(): void
@@ -416,7 +425,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
         $out = [];
         foreach ([['gemini', 'k'], ['gemini', ''], ['openai', 'k'], [null, 'k']] as [$provider, $key]) {
             config(['services.ai.text_provider' => $provider, 'services.google.gemini_key' => $key]);
-            $out[] = GeminiUtils::canReadSeveralImages();
+            $out[] = GeminiClient::canReadSeveralImages();
         }
         $this->pin('canReadSeveralImages', $out);
     }
@@ -433,18 +442,18 @@ class GeminiUtilsCharacterizationTest extends TestCase
             [['ok' => true]],
         ];
         $out = [
-            GeminiUtils::sendPrompt('Hello', 'translation', ['x' => 1]),
-            GeminiUtils::structured('Shape it', ['system' => '  Be terse  ', 'schema' => ['type' => 'object'], 'temperature' => '0.4', 'model' => 'm', 'timeout' => '7', 'stage' => 'brief', 'thinking_level' => 'low', 'images' => [['data' => 'abc', 'mime' => 'image/png']]]),
-            GeminiUtils::structured('Empty'),
-            GeminiUtils::structured('Null', ['system' => '   ']),
-            GeminiUtils::structured('String'),
-            GeminiUtils::structured('Blank row'),
-            GeminiUtils::structured('Plain', ['temperature' => 0]),
+            GeminiClient::sendPrompt('Hello', 'translation', ['x' => 1]),
+            GeminiClient::structured('Shape it', ['system' => '  Be terse  ', 'schema' => ['type' => 'object'], 'temperature' => '0.4', 'model' => 'm', 'timeout' => '7', 'stage' => 'brief', 'thinking_level' => 'low', 'images' => [['data' => 'abc', 'mime' => 'image/png']]]),
+            GeminiClient::structured('Empty'),
+            GeminiClient::structured('Null', ['system' => '   ']),
+            GeminiClient::structured('String'),
+            GeminiClient::structured('Blank row'),
+            GeminiClient::structured('Plain', ['temperature' => 0]),
         ];
         $this->pin('textRequests', ['results' => $out, 'calls' => $this->takeCalls()]);
 
-        GeminiUtils::fakeResponses(fn () => throw new \RuntimeException('boom'));
-        $this->assertNull(GeminiUtils::structured('Throws'));
+        GeminiClient::fakeResponses(fn () => throw new \RuntimeException('boom'));
+        $this->assertNull(GeminiClient::structured('Throws'));
     }
 
     public function test_the_part_list_is_read_as_it_is_today(): void
@@ -458,12 +467,12 @@ class GeminiUtilsCharacterizationTest extends TestCase
             [['other' => 1], ['name' => 'Second']],
         ];
         $out = [
-            GeminiUtils::parseEventParts(null, 'Doors at 7, set at 8', 'Only the music', 5),
-            GeminiUtils::parseEventParts('IMAGEBYTES', 'And text'),
-            GeminiUtils::parseEventParts('IMAGEBYTES'),
-            GeminiUtils::parseEventParts(null, 'x'),
-            GeminiUtils::parseEventParts(null, 'y'),
-            GeminiUtils::parseEventParts(null, 'z'),
+            EventParser::parseEventParts(null, 'Doors at 7, set at 8', 'Only the music', 5),
+            EventParser::parseEventParts('IMAGEBYTES', 'And text'),
+            EventParser::parseEventParts('IMAGEBYTES'),
+            EventParser::parseEventParts(null, 'x'),
+            EventParser::parseEventParts(null, 'y'),
+            EventParser::parseEventParts(null, 'z'),
         ];
         $this->pin('eventParts', ['results' => $out, 'calls' => $this->takeCalls()]);
     }
@@ -485,29 +494,29 @@ class GeminiUtilsCharacterizationTest extends TestCase
         ];
         $glossary = ['Harbour Hall' => 'Harbour Hall', 'Jazz' => 'Jazz'];
         $out = [
-            GeminiUtils::translateGroupNames(['Rock', 'Long', 'Num'], 'he', 'en', $glossary),
-            GeminiUtils::translateGroupNames(['Rock'], 'auto', 'en'),
-            GeminiUtils::translateCustomFieldNames(['Size'], 'de', 'fr', $glossary),
-            GeminiUtils::translateCustomFieldNames(['Size'], 'de', 'en'),
-            GeminiUtils::translateCustomFieldOptions(['S', 'M'], 'de', 'en', $glossary),
-            GeminiUtils::translateCustomFieldOptions(['S'], 'de', 'en'),
-            GeminiUtils::translateGroupNames(['Rock'], 'en', 'pt-PT'),
-            GeminiUtils::translateCustomFieldNames(['Size'], 'en', 'pt-PT'),
-            GeminiUtils::translateCustomFieldOptions(['S'], 'en', 'pt-PT'),
-            GeminiUtils::translateGroupNames([], 'en', 'he'),
-            GeminiUtils::translateCustomFieldNames([], 'en', 'he'),
-            GeminiUtils::translateCustomFieldOptions([], 'en', 'he'),
+            Translator::translateGroupNames(['Rock', 'Long', 'Num'], 'he', 'en', $glossary),
+            Translator::translateGroupNames(['Rock'], 'auto', 'en'),
+            Translator::translateCustomFieldNames(['Size'], 'de', 'fr', $glossary),
+            Translator::translateCustomFieldNames(['Size'], 'de', 'en'),
+            Translator::translateCustomFieldOptions(['S', 'M'], 'de', 'en', $glossary),
+            Translator::translateCustomFieldOptions(['S'], 'de', 'en'),
+            Translator::translateGroupNames(['Rock'], 'en', 'pt-PT'),
+            Translator::translateCustomFieldNames(['Size'], 'en', 'pt-PT'),
+            Translator::translateCustomFieldOptions(['S'], 'en', 'pt-PT'),
+            Translator::translateGroupNames([], 'en', 'he'),
+            Translator::translateCustomFieldNames([], 'en', 'he'),
+            Translator::translateCustomFieldOptions([], 'en', 'he'),
         ];
         $this->pin('batchTranslations', ['results' => $out, 'calls' => $this->takeCalls()]);
 
         $this->answers = [[], [], [], [5], [5], [5]];
         $out = [
-            GeminiUtils::translateGroupNames(['A'], 'en', 'he'),
-            GeminiUtils::translateCustomFieldNames(['A'], 'en', 'he'),
-            GeminiUtils::translateCustomFieldOptions(['A'], 'en', 'he'),
-            GeminiUtils::translateGroupNames(['A'], 'en', 'he'),
-            GeminiUtils::translateCustomFieldNames(['A'], 'en', 'he'),
-            GeminiUtils::translateCustomFieldOptions(['A'], 'en', 'he'),
+            Translator::translateGroupNames(['A'], 'en', 'he'),
+            Translator::translateCustomFieldNames(['A'], 'en', 'he'),
+            Translator::translateCustomFieldOptions(['A'], 'en', 'he'),
+            Translator::translateGroupNames(['A'], 'en', 'he'),
+            Translator::translateCustomFieldNames(['A'], 'en', 'he'),
+            Translator::translateCustomFieldOptions(['A'], 'en', 'he'),
         ];
         $this->pin('batchTranslationsEmpty', [$out, UsageDaily::query()->orderBy('operation')->pluck('operation')->all(), $this->takeLogs()]);
     }
@@ -524,31 +533,31 @@ class GeminiUtilsCharacterizationTest extends TestCase
             ['plain'],
         ];
         $out = [
-            GeminiUtils::translate('Hello', 'en', 'fr', ['Hall' => 'Salle']),
-            GeminiUtils::translate('Hello', 'en', 'fr'),
-            GeminiUtils::translate('Hello', 'en', 'fr'),
-            GeminiUtils::translate('Hello', 'en', 'fr'),
-            GeminiUtils::translate('Hi', 'en', 'de', [], ['max_length' => 40]),
-            GeminiUtils::translate('Hello', 'auto', 'pt-PT'),
-            GeminiUtils::translate('', 'en', 'fr'),
-            GeminiUtils::translate(null, 'en', 'fr'),
+            Translator::translate('Hello', 'en', 'fr', ['Hall' => 'Salle']),
+            Translator::translate('Hello', 'en', 'fr'),
+            Translator::translate('Hello', 'en', 'fr'),
+            Translator::translate('Hello', 'en', 'fr'),
+            Translator::translate('Hi', 'en', 'de', [], ['max_length' => 40]),
+            Translator::translate('Hello', 'auto', 'pt-PT'),
+            Translator::translate('', 'en', 'fr'),
+            Translator::translate(null, 'en', 'fr'),
         ];
         $this->pin('translate', ['results' => $out, 'calls' => $this->takeCalls(), 'logs' => $this->takeLogs(),
             'usage' => UsageDaily::query()->orderBy('operation')->pluck('operation')->all()]);
 
         $languages = array_keys(config('app.supported_languages'));
         $this->pin('extractTranslation', [
-            GeminiUtils::extractTranslation(['translation' => ['text' => ['value' => 'too deep']]], 'fr', $languages),
-            GeminiUtils::extractTranslation(['translation' => ['text' => 'one deep']], 'fr', $languages),
-            GeminiUtils::extractTranslation(['translation' => '  ', 'fr' => 'by code'], 'fr', $languages),
-            GeminiUtils::extractTranslation(['zz' => 'one', 'nl' => 'Dutch'], 'fr', $languages),
-            GeminiUtils::extractTranslation(['zz' => 'one', 'yy' => 'two'], 'fr', $languages),
-            GeminiUtils::extractTranslation(['zz' => ' padded '], 'fr', $languages),
-            GeminiUtils::extractTranslation(['text' => null, 'result' => 'later key'], 'fr', $languages),
-            GeminiUtils::extractTranslation(['text' => '', 'result' => 'after empty'], 'fr', $languages),
-            GeminiUtils::extractTranslation(['a' => ['b' => 'nested only']], 'fr', $languages),
-            GeminiUtils::extractTranslation('0', 'fr', $languages),
-            GeminiUtils::extractTranslation(7, 'fr', $languages),
+            Translator::extractTranslation(['translation' => ['text' => ['value' => 'too deep']]], 'fr', $languages),
+            Translator::extractTranslation(['translation' => ['text' => 'one deep']], 'fr', $languages),
+            Translator::extractTranslation(['translation' => '  ', 'fr' => 'by code'], 'fr', $languages),
+            Translator::extractTranslation(['zz' => 'one', 'nl' => 'Dutch'], 'fr', $languages),
+            Translator::extractTranslation(['zz' => 'one', 'yy' => 'two'], 'fr', $languages),
+            Translator::extractTranslation(['zz' => ' padded '], 'fr', $languages),
+            Translator::extractTranslation(['text' => null, 'result' => 'later key'], 'fr', $languages),
+            Translator::extractTranslation(['text' => '', 'result' => 'after empty'], 'fr', $languages),
+            Translator::extractTranslation(['a' => ['b' => 'nested only']], 'fr', $languages),
+            Translator::extractTranslation('0', 'fr', $languages),
+            Translator::extractTranslation(7, 'fr', $languages),
         ]);
     }
 
@@ -562,11 +571,11 @@ class GeminiUtilsCharacterizationTest extends TestCase
             ['status' => ['x' => 1]],
         ];
         $this->pin('rejectUnplayableVideos', [
-            GeminiUtils::rejectUnplayableVideos($videos, $status),
-            GeminiUtils::rejectUnplayableVideos(['ok' => 1], []),
-            GeminiUtils::searchYouTube('anything'),
-            GeminiUtils::searchYouTube(''),
-            GeminiUtils::searchYouTube(str_repeat('q', 101)),
+            YouTubeSearch::rejectUnplayableVideos($videos, $status),
+            YouTubeSearch::rejectUnplayableVideos(['ok' => 1], []),
+            YouTubeSearch::searchYouTube('anything'),
+            YouTubeSearch::searchYouTube(''),
+            YouTubeSearch::searchYouTube(str_repeat('q', 101)),
         ]);
     }
 
@@ -583,7 +592,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
             'many' => ['name' => 'Many', 'type' => 'multiselect', 'options' => 'One, Two', 'options_en' => 'Uno, Dos'],
         ]]);
 
-        $parseSchema = new \ReflectionMethod(GeminiUtils::class, 'parseSchema');
+        $parseSchema = new \ReflectionMethod(EventParser::class, 'parseSchema');
         $schema = $parseSchema->invoke(null, $role);
         $this->pin('parseSchema', $schema);
 
@@ -602,9 +611,9 @@ class GeminiUtilsCharacterizationTest extends TestCase
             $rows[] = $row;
         }
 
-        $enriched = GeminiUtils::enrichParsedEvents($role, $rows);
+        $enriched = EventParser::enrichParsedEvents($role, $rows);
         $this->pin('enrichCustomFields', array_map(fn ($r) => $r['custom_field_values'] ?? null, $enriched));
-        $this->assertSame($enriched, GeminiUtils::enrichParsedEvents($role, $rows, ['schema' => $schema]));
+        $this->assertSame($enriched, EventParser::enrichParsedEvents($role, $rows, ['schema' => $schema]));
     }
 
     public function test_parse_event_reads_a_picture_as_it_does_today(): void
@@ -619,7 +628,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
             $this->answers = [[['event_name' => 'Pictured']]];
             // A real upload is moved with move_uploaded_file(), which a test's file is not: pinned as it fails.
             try {
-                $result = count(GeminiUtils::parseEvent($role, 'From a picture', new UploadedFile($path, $name, 'image/png', null, true)));
+                $result = count(EventParser::parseEvent($role, 'From a picture', new UploadedFile($path, $name, 'image/png', null, true)));
             } catch (\Throwable $e) {
                 $result = get_class($e).': '.$e->getMessage();
             }
@@ -631,14 +640,14 @@ class GeminiUtilsCharacterizationTest extends TestCase
             $path = tempnam(sys_get_temp_dir(), 'l18b');
             file_put_contents($path, $bytes);
             $this->answers = [[['event_name' => 'Not pictured']]];
-            GeminiUtils::parseEvent($role, 'From bytes', new UploadedFile($path, $name, 'image/png', null, true));
+            EventParser::parseEvent($role, 'From bytes', new UploadedFile($path, $name, 'image/png', null, true));
             $out['bad '.$name] = $this->takeCalls()[0]['image'] ?? 'no call';
         }
 
         $this->answers = [[['event_name' => 'Kept'], ['event_name' => ''], ['other' => 1], 'x']];
-        $out['drop_empty_rows'] = array_column(GeminiUtils::parseEvent($role, 'Rows', null, ['drop_empty_rows' => true]), 'event_name');
+        $out['drop_empty_rows'] = array_column(EventParser::parseEvent($role, 'Rows', null, ['drop_empty_rows' => true]), 'event_name');
         $this->answers = [[['event_name' => 'Kept'], ['event_name' => '']]];
-        $out['keep_empty_rows'] = array_column(GeminiUtils::parseEvent($role, 'Rows'), 'event_name');
+        $out['keep_empty_rows'] = array_column(EventParser::parseEvent($role, 'Rows'), 'event_name');
         $this->takeCalls();
 
         $this->pin('parseEventPictures', $out);

@@ -5,10 +5,10 @@ namespace App\Services\Concerns;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\MeetingLinkVenues;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
 use App\Utils\CalendarPrivacy;
-use App\Utils\GeminiUtils;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
  * free-text location into a venue Role.
  *
  * Matching reuses the same normalized columns the rest of the app dedupes on
- * (GeminiUtils::normalizeForMatch + roles.*_normalized), scoped to the importing
+ * (NameMatch::normalizeForMatch + roles.*_normalized), scoped to the importing
  * user's own venues, so string variants ("Patrick's Caesarea" vs "Patrick's,
  * Caesarea") no longer each spawn a new venue and events land on the user's real
  * (owned) venue instead of an auto-created stub.
@@ -122,9 +122,9 @@ trait ConvertsLocationToVenue
         }
 
         return DB::transaction(function () use ($role, $location) {
-            $normFull = GeminiUtils::normalizeForMatch($location);
+            $normFull = NameMatch::normalizeForMatch($location);
             // The first comma segment bridges "Patrick's, Caesarea" to a venue named "Patrick's".
-            $normFirst = GeminiUtils::normalizeForMatch(trim(explode(',', $location)[0]));
+            $normFirst = NameMatch::normalizeForMatch(trim(explode(',', $location)[0]));
             $names = array_values(array_unique(array_filter(
                 [$normFull, $normFirst],
                 fn ($n) => strlen($n) >= 2

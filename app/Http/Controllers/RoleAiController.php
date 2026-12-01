@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ContentModerationException;
 use App\Models\Role;
+use App\Services\Ai\DetailsWriter;
+use App\Services\Ai\ImageGenerator;
+use App\Services\Ai\ScheduleStyle;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\OpenAIUtils;
 use Illuminate\Database\QueryException;
@@ -70,7 +72,7 @@ class RoleAiController extends Controller
         ];
 
         try {
-            $results = GeminiUtils::generateScheduleStyle(
+            $results = ScheduleStyle::generateScheduleStyle(
                 $role,
                 $request->input('elements'),
                 $request->input('style_instructions'),
@@ -159,7 +161,7 @@ class RoleAiController extends Controller
             'font_family' => $request->input('font_family'),
         ];
 
-        $prompt = GeminiUtils::buildScheduleStylePrompt(
+        $prompt = ScheduleStyle::buildScheduleStylePrompt(
             $role,
             $textElements,
             $request->input('style_instructions'),
@@ -172,11 +174,11 @@ class RoleAiController extends Controller
 
         foreach ($imageElements as $imageEl) {
             if ($imageEl === 'profile_image') {
-                $imagePrompts['profile_image'] = GeminiUtils::buildProfileImagePrompt($role, $accentColor, $styleInstructions);
+                $imagePrompts['profile_image'] = ImageGenerator::buildProfileImagePrompt($role, $accentColor, $styleInstructions);
             } elseif ($imageEl === 'header_image') {
-                $imagePrompts['header_image'] = GeminiUtils::buildHeaderImagePrompt($role, $accentColor, $styleInstructions);
+                $imagePrompts['header_image'] = ImageGenerator::buildHeaderImagePrompt($role, $accentColor, $styleInstructions);
             } elseif ($imageEl === 'background_image') {
-                $imagePrompts['background_image'] = GeminiUtils::buildBackgroundImagePrompt($role, $accentColor, $styleInstructions);
+                $imagePrompts['background_image'] = ImageGenerator::buildBackgroundImagePrompt($role, $accentColor, $styleInstructions);
             }
         }
 
@@ -214,7 +216,7 @@ class RoleAiController extends Controller
             'font_family' => $request->input('font_family'),
         ];
 
-        $prompt = GeminiUtils::buildScheduleStylePrompt(
+        $prompt = ScheduleStyle::buildScheduleStylePrompt(
             $tempRole,
             $textElements,
             $request->input('style_instructions'),
@@ -227,11 +229,11 @@ class RoleAiController extends Controller
 
         foreach ($imageElements as $imageEl) {
             if ($imageEl === 'profile_image') {
-                $imagePrompts['profile_image'] = GeminiUtils::buildProfileImagePrompt($tempRole, $accentColor, $styleInstructions);
+                $imagePrompts['profile_image'] = ImageGenerator::buildProfileImagePrompt($tempRole, $accentColor, $styleInstructions);
             } elseif ($imageEl === 'header_image') {
-                $imagePrompts['header_image'] = GeminiUtils::buildHeaderImagePrompt($tempRole, $accentColor, $styleInstructions);
+                $imagePrompts['header_image'] = ImageGenerator::buildHeaderImagePrompt($tempRole, $accentColor, $styleInstructions);
             } elseif ($imageEl === 'background_image') {
-                $imagePrompts['background_image'] = GeminiUtils::buildBackgroundImagePrompt($tempRole, $accentColor, $styleInstructions);
+                $imagePrompts['background_image'] = ImageGenerator::buildBackgroundImagePrompt($tempRole, $accentColor, $styleInstructions);
             }
         }
 
@@ -256,7 +258,7 @@ class RoleAiController extends Controller
             'name' => 'required|string',
         ]);
 
-        $prompt = GeminiUtils::buildScheduleDetailsPrompt(
+        $prompt = DetailsWriter::buildScheduleDetailsPrompt(
             $request->input('name'),
             $request->input('type') ?: $role->type,
             $request->input('short_description'),
@@ -283,7 +285,7 @@ class RoleAiController extends Controller
             'elements.*' => 'in:short_description,description',
         ]);
 
-        $prompt = GeminiUtils::buildScheduleDetailsPrompt(
+        $prompt = DetailsWriter::buildScheduleDetailsPrompt(
             $request->input('name'),
             $request->input('type', 'talent'),
             $request->input('short_description'),
@@ -344,11 +346,11 @@ class RoleAiController extends Controller
                     $aspectRatio = $imageType === 'profile_image' ? '1:1' : '16:9';
                     $imageData = OpenAIUtils::sendImageGenerationRequest($customPrompt, $aspectRatio);
                 } elseif ($imageType === 'profile_image') {
-                    $imageData = GeminiUtils::generateScheduleProfileImage($role, $accentColor, $styleInstructions);
+                    $imageData = ImageGenerator::generateScheduleProfileImage($role, $accentColor, $styleInstructions);
                 } elseif ($imageType === 'header_image') {
-                    $imageData = GeminiUtils::generateScheduleHeaderImage($role, $accentColor, $styleInstructions);
+                    $imageData = ImageGenerator::generateScheduleHeaderImage($role, $accentColor, $styleInstructions);
                 } else {
-                    $imageData = GeminiUtils::generateScheduleBackgroundImage($role, $accentColor, $styleInstructions);
+                    $imageData = ImageGenerator::generateScheduleBackgroundImage($role, $accentColor, $styleInstructions);
                 }
 
                 if (! $imageData) {
@@ -441,11 +443,11 @@ class RoleAiController extends Controller
                     $aspectRatio = $imageType === 'profile_image' ? '1:1' : '16:9';
                     $imageData = OpenAIUtils::sendImageGenerationRequest($customPrompt, $aspectRatio);
                 } elseif ($imageType === 'profile_image') {
-                    $imageData = GeminiUtils::generateScheduleProfileImage($tempRole, $accentColor, $styleInstructions);
+                    $imageData = ImageGenerator::generateScheduleProfileImage($tempRole, $accentColor, $styleInstructions);
                 } elseif ($imageType === 'header_image') {
-                    $imageData = GeminiUtils::generateScheduleHeaderImage($tempRole, $accentColor, $styleInstructions);
+                    $imageData = ImageGenerator::generateScheduleHeaderImage($tempRole, $accentColor, $styleInstructions);
                 } else {
-                    $imageData = GeminiUtils::generateScheduleBackgroundImage($tempRole, $accentColor, $styleInstructions);
+                    $imageData = ImageGenerator::generateScheduleBackgroundImage($tempRole, $accentColor, $styleInstructions);
                 }
 
                 if (! $imageData) {
@@ -519,7 +521,7 @@ class RoleAiController extends Controller
         ]);
 
         try {
-            $results = GeminiUtils::generateScheduleDetails(
+            $results = DetailsWriter::generateScheduleDetails(
                 $request->input('name'),
                 $request->input('type') ?: $role->type,
                 $request->input('short_description'),
@@ -589,7 +591,7 @@ class RoleAiController extends Controller
         ];
 
         try {
-            $results = GeminiUtils::generateScheduleStyle(
+            $results = ScheduleStyle::generateScheduleStyle(
                 $tempRole,
                 $request->input('elements'),
                 $request->input('style_instructions'),
@@ -655,7 +657,7 @@ class RoleAiController extends Controller
         ]);
 
         try {
-            $results = GeminiUtils::generateScheduleDetails(
+            $results = DetailsWriter::generateScheduleDetails(
                 $request->input('name'),
                 $request->input('type', 'talent'),
                 $request->input('short_description'),

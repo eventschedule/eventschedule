@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Utils\GeminiUtils;
+use App\Services\Ai\EventParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * GeminiUtils::PARSED_MAX_LENGTH has to keep matching the columns it is protecting.
+ * EventParser::PARSED_MAX_LENGTH has to keep matching the columns it is protecting.
  *
  * parseEvent() output goes straight into events and roles from the curator import cron, the
  * WhatsApp webhook and the AI import screens, and most of those columns are varchar under a strict
@@ -17,7 +17,7 @@ use Tests\TestCase;
  * make it silently wrong.
  *
  * The clamp loop itself is driven by ParseEventCharacterizationTest, through
- * GeminiUtils::fakeResponses(): parseEvent() reaches the provider over raw curl, which no HTTP fake
+ * GeminiClient::fakeResponses(): parseEvent() reaches the provider over raw curl, which no HTTP fake
  * can see.
  */
 class AiParsedFieldLengthTest extends TestCase
@@ -50,7 +50,7 @@ class AiParsedFieldLengthTest extends TestCase
 
     public function test_every_declared_ceiling_matches_the_column_it_protects(): void
     {
-        $declared = (new \ReflectionClass(GeminiUtils::class))->getConstant('PARSED_MAX_LENGTH');
+        $declared = (new \ReflectionClass(EventParser::class))->getConstant('PARSED_MAX_LENGTH');
 
         $this->assertNotEmpty($declared);
         $this->assertSame(
@@ -84,7 +84,7 @@ class AiParsedFieldLengthTest extends TestCase
      */
     public function test_the_free_text_fields_declare_no_ceiling(): void
     {
-        $declared = (new \ReflectionClass(GeminiUtils::class))->getConstant('PARSED_MAX_LENGTH');
+        $declared = (new \ReflectionClass(EventParser::class))->getConstant('PARSED_MAX_LENGTH');
 
         foreach (['event_details', 'short_description', 'short_description_en', 'registration_url'] as $field) {
             $this->assertArrayNotHasKey($field, $declared, "{$field} targets a TEXT column");

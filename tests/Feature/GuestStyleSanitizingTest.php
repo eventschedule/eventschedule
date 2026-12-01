@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\ScheduleStyle;
 use App\Utils\GuestTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -232,7 +232,7 @@ class GuestStyleSanitizingTest extends TestCase
         config(['services.openai.api_key' => null, 'services.google.gemini_key' => null]);
         $role = $this->createRole($this->createOwner(), 'venue', ['accent_color' => '']);
 
-        $this->assertSame(['image_error' => true], GeminiUtils::generateScheduleStyle($role, ['profile_image'], null, []));
+        $this->assertSame(['image_error' => true], ScheduleStyle::generateScheduleStyle($role, ['profile_image'], null, []));
     }
 
     public function test_valid_values_render_exactly_as_before(): void

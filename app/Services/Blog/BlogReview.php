@@ -3,7 +3,7 @@
 namespace App\Services\Blog;
 
 use App\Models\BlogPost;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\GeminiClient;
 use Illuminate\Support\Collection;
 
 /**
@@ -170,11 +170,11 @@ class BlogReview
             .'A sentence about events in general is not a claim about the product. '
             .'Then say whether the product, as PRODUCT FACTS describes it, can do anything useful for the subject the post is about.';
 
-        $answer = GeminiUtils::structured($prompt, [
+        $answer = GeminiClient::structured($prompt, [
             'stage' => 'claims',
             'system' => $system,
             'temperature' => 0.1,
-            'thinking_level' => GeminiUtils::THINKING_MODEL_DEFAULT,
+            'thinking_level' => GeminiClient::THINKING_MODEL_DEFAULT,
             'model' => config('services.google.gemini_blog_model'),
             'timeout' => 60,
             'schema' => [

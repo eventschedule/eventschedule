@@ -334,14 +334,14 @@ class BlogPagesTest extends TestCase
         BlogReview::run();
         $before = $post->fresh();
 
-        \App\Utils\GeminiUtils::fakeResponses(fn ($prompt, $image, $purpose, $options) => ($options['stage'] ?? '') === 'claims'
+        \App\Services\Ai\GeminiClient::fakeResponses(fn ($prompt, $image, $purpose, $options) => ($options['stage'] ?? '') === 'claims'
             ? [['unsupported' => ['Event Schedule manages speaker contracts.'], 'product_can_help' => false]]
             : null);
 
         try {
             $this->assertTrue(BlogReview::checkClaims($post->fresh()));
         } finally {
-            \App\Utils\GeminiUtils::fakeResponses(null);
+            \App\Services\Ai\GeminiClient::fakeResponses(null);
         }
 
         $after = $post->fresh();

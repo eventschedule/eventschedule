@@ -17,7 +17,7 @@ use Sabre\VObject\TimeZoneUtil;
  * Pure: it is handed the feed's text and returns arrays. Fetching the feed, dropping what is
  * already on the schedule and capping how many are offered are the caller's job.
  *
- * Each row is in the flat shape GeminiUtils::enrichParsedEvents() takes (event_name,
+ * Each row is in the flat shape EventParser::enrichParsedEvents() takes (event_name,
  * event_date_time, venue_name ...), plus what only a feed knows:
  *
  *  - is_all_day: the entry had a date and no time.

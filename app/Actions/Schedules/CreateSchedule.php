@@ -5,6 +5,7 @@ namespace App\Actions\Schedules;
 use App\Models\Group;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
+use App\Services\Ai\Translator;
 use App\Services\AuditService;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleCalendarSync;
@@ -13,7 +14,6 @@ use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
-use App\Utils\GeminiUtils;
 use App\Utils\SetupGuide;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -267,7 +267,7 @@ final class CreateSchedule
             $translations = [];
             if (! empty($groupNames) && $role->language_code !== $role->translation_language_code) {
                 try {
-                    $translations = GeminiUtils::translateGroupNames($groupNames, $role->language_code, $role->translation_language_code);
+                    $translations = Translator::translateGroupNames($groupNames, $role->language_code, $role->translation_language_code);
                 } catch (\Exception $e) {
                     \Log::error('Failed to translate group names: '.$e->getMessage());
                     // Continue without translations if API fails

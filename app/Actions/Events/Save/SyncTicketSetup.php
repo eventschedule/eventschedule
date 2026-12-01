@@ -6,11 +6,11 @@ use App\Models\Event;
 use App\Models\PromoCode;
 use App\Models\SeatingPlan;
 use App\Models\Ticket;
+use App\Services\Ai\Translator;
 use App\Services\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
 use App\Services\TranslationGlossary;
-use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;
 
@@ -160,7 +160,7 @@ final class SyncTicketSetup
 
             if (! empty($fieldsNeedingTranslation)) {
                 try {
-                    $translations = GeminiUtils::translateCustomFieldNames(
+                    $translations = Translator::translateCustomFieldNames(
                         array_values($fieldsNeedingTranslation),
                         $currentRole->language_code,
                         $currentRole->translation_language_code,

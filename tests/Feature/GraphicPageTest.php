@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Http\Controllers\GraphicController;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ai\GeminiClient;
 use App\Utils\EventTextGenerator;
-use App\Utils\GeminiUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -431,7 +431,7 @@ class GraphicPageTest extends TestCase
         $this->createEvent($role->fresh(), ['name' => 'Night', 'custom_field_values' => ['fieldprivate' => 'zebra-seven', 'fieldpublic' => 'cellar']]);
 
         $prompts = [];
-        GeminiUtils::fakeResponses(function ($prompt) use (&$prompts) {
+        GeminiClient::fakeResponses(function ($prompt) use (&$prompts) {
             $prompts[] = $prompt;
 
             return [['text' => 'rewritten']];
@@ -443,7 +443,7 @@ class GraphicPageTest extends TestCase
                 'ai_prompt' => 'Add emoji.',
             ])->assertOk();
         } finally {
-            GeminiUtils::fakeResponses(null);
+            GeminiClient::fakeResponses(null);
         }
 
         $this->assertCount(1, $prompts, 'the rewrite asked the model once');

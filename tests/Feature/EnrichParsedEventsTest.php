@@ -4,7 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\EventParser;
+use App\Services\Ai\GeminiClient;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,7 +15,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * GeminiUtils::enrichParsedEvents() for rows that did NOT come from the model: a calendar feed,
+ * EventParser::enrichParsedEvents() for rows that did NOT come from the model: a calendar feed,
  * a page's own event data, a connected calendar.
  *
  * Those rows get the same matching, clamps and already-on-the-schedule hints as a parsed flyer,
@@ -43,7 +44,7 @@ class EnrichParsedEventsTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }
@@ -58,7 +59,7 @@ class EnrichParsedEventsTest extends TestCase
 
     private function feed(Role $role, array $rows, array $options = []): array
     {
-        return GeminiUtils::enrichParsedEvents($role, $rows, ['source' => 'ics'] + $options);
+        return EventParser::enrichParsedEvents($role, $rows, ['source' => 'ics'] + $options);
     }
 
     private function placeholderVenue(array $attrs): Role
@@ -87,7 +88,7 @@ class EnrichParsedEventsTest extends TestCase
         $this->assertSame([], $fromFeed[0]['performers']);
 
         // The same rows as the model's are one event: it splits a bill into a row per performer.
-        $this->assertCount(1, GeminiUtils::enrichParsedEvents($role, $rows));
+        $this->assertCount(1, EventParser::enrichParsedEvents($role, $rows));
     }
 
     public function test_feed_text_is_kept_as_written(): void
@@ -116,7 +117,7 @@ class EnrichParsedEventsTest extends TestCase
         $this->assertSame('2026-10-05 10:00', $fromFeed['event_date_time']);
 
         // From the model, a date more than three days back is blanked.
-        [$fromModel] = GeminiUtils::enrichParsedEvents($role, [$festival]);
+        [$fromModel] = EventParser::enrichParsedEvents($role, [$festival]);
         $this->assertNull($fromModel['event_date_time']);
     }
 
@@ -195,15 +196,15 @@ class EnrichParsedEventsTest extends TestCase
     {
         $role = $this->createRole($this->owner, 'curator');
         $prompts = [];
-        GeminiUtils::fakeResponses(function ($prompt) use (&$prompts) {
+        GeminiClient::fakeResponses(function ($prompt) use (&$prompts) {
             $prompts[] = $prompt;
 
             return [['event_name' => 'Tour Stop', 'event_date_time' => '2027-03-01 20:00']];
         });
 
-        GeminiUtils::parseEvent($role, 'tour dates');
-        GeminiUtils::parseEvent($role, 'page text', null, ['prompt_footer' => 'footer_page']);
-        GeminiUtils::parseEvent($role, 'tour dates', null, ['prompt_footer' => 'no_such_footer']);
+        EventParser::parseEvent($role, 'tour dates');
+        EventParser::parseEvent($role, 'page text', null, ['prompt_footer' => 'footer_page']);
+        EventParser::parseEvent($role, 'tour dates', null, ['prompt_footer' => 'no_such_footer']);
 
         $this->assertStringContainsString('The event date is either Oct 2026 or Nov 2026.', $prompts[0]);
         // A page lists a season, so it is not told the dates are this month or next.
@@ -221,21 +222,21 @@ class EnrichParsedEventsTest extends TestCase
         $role = $this->createRole($this->owner, 'curator');
         $options = ['default_registration_url' => 'https://93.184.216.34/show'];
 
-        GeminiUtils::fakeResponses(fn () => [['event_name' => 'One Show', 'event_date_time' => '2026-10-20 20:00']]);
-        [$single] = GeminiUtils::parseEvent($role, 'page text', null, $options);
+        GeminiClient::fakeResponses(fn () => [['event_name' => 'One Show', 'event_date_time' => '2026-10-20 20:00']]);
+        [$single] = EventParser::parseEvent($role, 'page text', null, $options);
         $this->assertSame('https://93.184.216.34/show', $single['registration_url']);
 
         // A listing page is not any one event's link.
-        GeminiUtils::fakeResponses(fn () => [
+        GeminiClient::fakeResponses(fn () => [
             ['event_name' => 'First', 'event_date_time' => '2026-10-20 20:00'],
             ['event_name' => 'Second', 'event_date_time' => '2026-10-21 20:00'],
         ]);
-        $listing = GeminiUtils::parseEvent($role, 'page text', null, $options);
+        $listing = EventParser::parseEvent($role, 'page text', null, $options);
         $this->assertSame(['', ''], array_column($listing, 'registration_url'));
 
         // A link the event names itself wins.
-        GeminiUtils::fakeResponses(fn () => [['event_name' => 'One Show', 'event_date_time' => '2026-10-20 20:00', 'registration_url' => 'https://93.184.216.34/own']]);
-        [$own] = GeminiUtils::parseEvent($role, 'page text', null, $options);
+        GeminiClient::fakeResponses(fn () => [['event_name' => 'One Show', 'event_date_time' => '2026-10-20 20:00', 'registration_url' => 'https://93.184.216.34/own']]);
+        [$own] = EventParser::parseEvent($role, 'page text', null, $options);
         $this->assertSame('https://93.184.216.34/own', $own['registration_url']);
     }
 
@@ -243,11 +244,11 @@ class EnrichParsedEventsTest extends TestCase
     {
         $role = $this->createRole($this->owner, 'curator');
         // What "[]" from the model arrives as: one empty row.
-        GeminiUtils::fakeResponses(fn () => [[]]);
+        GeminiClient::fakeResponses(fn () => [[]]);
 
-        $this->assertSame([], GeminiUtils::parseEvent($role, 'page text', null, ['drop_empty_rows' => true]));
+        $this->assertSame([], EventParser::parseEvent($role, 'page text', null, ['drop_empty_rows' => true]));
         // Without the option the caller gets a blank event to fill in, as before.
-        $this->assertCount(1, GeminiUtils::parseEvent($role, 'page text'));
+        $this->assertCount(1, EventParser::parseEvent($role, 'page text'));
     }
 
     public function test_a_ticket_link_is_opened_once_however_many_rows_share_it_and_only_so_many(): void
@@ -260,7 +261,7 @@ class EnrichParsedEventsTest extends TestCase
         foreach (['One', 'Two', 'Three'] as $index => $name) {
             $rows[] = $this->row(['event_name' => $name, 'event_date_time' => '2026-10-2'.$index.' 20:00', 'registration_url' => 'https://93.184.216.34/tickets']);
         }
-        $out = GeminiUtils::enrichParsedEvents($role, $rows);
+        $out = EventParser::enrichParsedEvents($role, $rows);
 
         $this->assertSame(array_fill(0, 3, 'https://93.184.216.34/tickets'), array_column($out, 'registration_url'));
         Http::assertSentCount(1);
@@ -271,7 +272,7 @@ class EnrichParsedEventsTest extends TestCase
         for ($n = 0; $n < 25; $n++) {
             $rows[] = $this->row(['event_name' => 'Show '.$n, 'event_date_time' => '2026-11-'.str_pad((string) ($n + 1), 2, '0', STR_PAD_LEFT).' 20:00', 'registration_url' => 'https://93.184.216.34/show/'.$n]);
         }
-        $out = GeminiUtils::enrichParsedEvents($role, $rows);
+        $out = EventParser::enrichParsedEvents($role, $rows);
 
         $this->assertCount(25, $out);
         $this->assertSame('https://93.184.216.34/show/24', $out[24]['registration_url']);

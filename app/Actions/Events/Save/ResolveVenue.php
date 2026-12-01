@@ -5,7 +5,7 @@ namespace App\Actions\Events\Save;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\NewVenue;
-use App\Utils\GeminiUtils;
+use App\Services\Schedules\NameMatch;
 use App\Utils\UrlUtils;
 
 /**
@@ -56,8 +56,8 @@ final class ResolveVenue
             // request arrived (AI import, manual create, guest import).
             $matchedExisting = false;
             if (! $venue && $choice->venue_name) {
-                $normName = GeminiUtils::normalizeForMatch($choice->venue_name);
-                $normCity = GeminiUtils::normalizeForMatch($choice->venue_city);
+                $normName = NameMatch::normalizeForMatch($choice->venue_name);
+                $normCity = NameMatch::normalizeForMatch($choice->venue_city);
                 $countryCode = $choice->venue_country_code
                     ? strtolower($choice->venue_country_code)
                     : ($currentRole && $currentRole->country_code ? strtolower($currentRole->country_code) : null);

@@ -7,9 +7,10 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\TranslationGlossaryEntry;
 use App\Models\User;
+use App\Services\Ai\GeminiClient;
+use App\Services\Ai\Translator;
 use App\Services\BackupService;
 use App\Services\TranslationGlossary;
-use App\Utils\GeminiUtils;
 use App\Utils\TranslationTargets;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -43,7 +44,7 @@ class TranslationGlossaryTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
         TranslationGlossary::forget();
 
         parent::tearDown();
@@ -52,7 +53,7 @@ class TranslationGlossaryTest extends TestCase
     /** Answer every prompt with $answer($prompt), recording what was asked. */
     private function fakeProvider(\Closure $answer): void
     {
-        GeminiUtils::fakeResponses(function ($prompt) use ($answer) {
+        GeminiClient::fakeResponses(function ($prompt) use ($answer) {
             $this->prompts[] = $prompt;
 
             return [$answer($prompt)];
@@ -178,7 +179,7 @@ class TranslationGlossaryTest extends TestCase
 
     public function test_terms_kept_as_written_have_a_rule_of_their_own_in_the_prompt(): void
     {
-        $prompt = GeminiUtils::buildTranslatePrompt('Join Drinx tonight for open mic.', 'en', 'pt', ['open mic' => 'microfone aberto', 'Drinx' => null]);
+        $prompt = Translator::buildTranslatePrompt('Join Drinx tonight for open mic.', 'en', 'pt', ['open mic' => 'microfone aberto', 'Drinx' => null]);
 
         $this->assertStringContainsString('- "open mic" => "microfone aberto"', $prompt);
         $this->assertStringContainsString('Keep these names and terms exactly as written', $prompt);
@@ -243,7 +244,7 @@ class TranslationGlossaryTest extends TestCase
         $this->glossary($venue, [['Drinx', null]]);
 
         $this->fakeProvider(fn ($prompt) => ['Drinx Sessions' => 'Sessões Drinx']);
-        $translations = GeminiUtils::translateGroupNames(['Drinx Sessions'], 'en', 'pt', TranslationGlossary::relevant(TranslationGlossary::forRole($venue), ['Drinx Sessions']));
+        $translations = Translator::translateGroupNames(['Drinx Sessions'], 'en', 'pt', TranslationGlossary::relevant(TranslationGlossary::forRole($venue), ['Drinx Sessions']));
 
         $this->assertSame('Sessões Drinx', $translations['Drinx Sessions']);
         $this->assertStringStartsWith('Keep these names and terms exactly as written', $this->prompts[0]);
@@ -473,7 +474,7 @@ class TranslationGlossaryTest extends TestCase
         $this->assertFalse(TranslationGlossary::needsRedo('DRINX LATE', 'DRINX À NOITE', $change, true), 'the term is there, in capitals as the source has it');
         $this->assertTrue(TranslationGlossary::needsRedo('Drinx late', 'Bebidas à noite', $change, true));
 
-        $prompt = GeminiUtils::glossaryInstruction(['Say "hi" now' => null, 'a "b"' => 'c']);
+        $prompt = Translator::glossaryInstruction(['Say "hi" now' => null, 'a "b"' => 'c']);
         $this->assertStringContainsString('- "Say \"hi\" now"', $prompt);
         $this->assertStringContainsString('- "a \"b\"" => "c"', $prompt);
     }

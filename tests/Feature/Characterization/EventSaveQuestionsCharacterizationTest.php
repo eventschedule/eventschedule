@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\GeminiClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +21,7 @@ use Tests\TestCase;
  * the model for, the same for a ticket type's own questions, and the schedule-level answers
  * (custom_field_values) a form that had nothing to say about leaves alone.
  *
- * The model is stood in for by GeminiUtils::fakeResponses(), so no request leaves.
+ * The model is stood in for by GeminiClient::fakeResponses(), so no request leaves.
  */
 class EventSaveQuestionsCharacterizationTest extends TestCase
 {
@@ -35,7 +35,7 @@ class EventSaveQuestionsCharacterizationTest extends TestCase
     {
         parent::setUp();
 
-        GeminiUtils::fakeResponses(function ($prompt) {
+        GeminiClient::fakeResponses(function ($prompt) {
             preg_match('/\[[^\[\]]*\]/', $prompt, $m);
             $names = json_decode($m[0] ?? '[]', true) ?: [];
             $this->asked[] = $names;
@@ -46,7 +46,7 @@ class EventSaveQuestionsCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }

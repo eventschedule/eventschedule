@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Role;
+use App\Services\Schedules\NameMatch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * be left with one they could neither choose nor clean up.
  *
  * Deliberately NOT the matcher used when resolving an incoming venue name onto an existing
- * record - SaveEvent, ConvertsLocationToVenue and GeminiUtils each do that in SQL,
+ * record - SaveEvent, ConvertsLocationToVenue and EventParser each do that in SQL,
  * with their own ranking, and folding them in here would be an unrelated change.
  */
 class VenueUtils
@@ -74,7 +75,7 @@ class VenueUtils
      */
     public static function groupKey(Role $venue): ?string
     {
-        $normName = GeminiUtils::normalizeForMatch(self::leadingSegment($venue->name));
+        $normName = NameMatch::normalizeForMatch(self::leadingSegment($venue->name));
 
         if ($normName === '') {
             return null;
@@ -101,13 +102,13 @@ class VenueUtils
      */
     public static function collapseKey(Role $venue): ?string
     {
-        $normName = GeminiUtils::normalizeForMatch($venue->name);
+        $normName = NameMatch::normalizeForMatch($venue->name);
 
         if ($normName === '') {
             return null;
         }
 
-        $normCity = GeminiUtils::normalizeForMatch($venue->city);
+        $normCity = NameMatch::normalizeForMatch($venue->city);
         $country = $venue->country_code ? strtolower($venue->country_code) : '';
 
         return $normName.'|'.$normCity.'|'.$country;
@@ -122,7 +123,7 @@ class VenueUtils
         $name = (string) $name;
         $first = trim(explode(',', $name)[0]);
 
-        return GeminiUtils::normalizeForMatch($first) !== '' ? $first : $name;
+        return NameMatch::normalizeForMatch($first) !== '' ? $first : $name;
     }
 
     /**
@@ -287,7 +288,7 @@ class VenueUtils
             return false;
         }
 
-        $survivorAddress = GeminiUtils::normalizeForMatch($survivor->address1);
+        $survivorAddress = NameMatch::normalizeForMatch($survivor->address1);
 
         foreach ($group as $venue) {
             if ($venue->id === $survivor->id) {
@@ -298,14 +299,14 @@ class VenueUtils
                 return false;
             }
 
-            $address = GeminiUtils::normalizeForMatch($venue->address1);
+            $address = NameMatch::normalizeForMatch($venue->address1);
 
             // An address that merely restates the venue's own name carries nothing the name does
             // not already say, so it is not "information that would vanish". This is the exact
             // shape ConvertsLocationToVenue writes - it stamps the inbound location string into
             // BOTH name and address1 - and treating it as a real address meant the picker could
             // never collapse the duplicates calendar sync creates, which is the whole feature.
-            if ($address !== '' && $address === GeminiUtils::normalizeForMatch($venue->name)) {
+            if ($address !== '' && $address === NameMatch::normalizeForMatch($venue->name)) {
                 continue;
             }
 

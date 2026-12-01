@@ -17,13 +17,13 @@ use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
+use App\Services\Ai\EventParser;
 use App\Services\Events\EventUrls;
 use App\Services\LinkImportService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Utils\AiImageIssuance;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ImportRun;
 use App\Utils\MoneyUtils;
@@ -273,7 +273,7 @@ class EventImportController extends Controller
         }
 
         try {
-            $parsed = GeminiUtils::parseEvent($role, $details, $file);
+            $parsed = EventParser::parseEvent($role, $details, $file);
 
             return response()->json($parsed);
         } catch (\Exception $e) {
@@ -376,7 +376,7 @@ class EventImportController extends Controller
                 $event->save();
             }
 
-            $parts = GeminiUtils::parseEventParts($imageData, $textDescription, $aiPrompt, $role->id);
+            $parts = EventParser::parseEventParts($imageData, $textDescription, $aiPrompt, $role->id);
 
             $agendaImageUrl = null;
             $agendaImageFullUrl = null;

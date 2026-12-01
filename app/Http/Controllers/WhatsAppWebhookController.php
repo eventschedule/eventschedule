@@ -7,10 +7,10 @@ use App\Actions\Events\SaveEventInput;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ai\EventParser;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Services\WhatsAppService;
-use App\Utils\GeminiUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -76,7 +76,7 @@ class WhatsAppWebhookController extends Controller
         }
 
         // The same daily AI parse allowance the import screen checks in EventImportController. Usage is
-        // recorded inside GeminiUtils::parseEvent(), so a message sent here counts against it too.
+        // recorded inside EventParser::parseEvent(), so a message sent here counts against it too.
         // Checked before the image download so an exhausted allowance costs no Twilio fetch.
         if (! (new ScheduleLimits($role))->canMakeAiParseRequest()) {
             WhatsAppService::sendMessage($phone, __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiParseDailyLimit()]));
@@ -121,10 +121,10 @@ class WhatsAppWebhookController extends Controller
                 return response($twiml, 200)->header('Content-Type', 'text/xml');
             }
 
-            // Set user for auth context (needed by GeminiUtils and SaveEvent)
+            // Set user for auth context (needed by EventParser and SaveEvent)
             Auth::setUser($user);
 
-            $parsed = GeminiUtils::parseEvent($role, $body ?: '', $file);
+            $parsed = EventParser::parseEvent($role, $body ?: '', $file);
 
             if (empty($parsed) || empty($parsed[0])) {
                 WhatsAppService::sendMessage($phone, __('messages.whatsapp_parse_failed'));
@@ -233,7 +233,7 @@ class WhatsAppWebhookController extends Controller
         }
 
         // Duration
-        // GeminiUtils::parseEvent() fills a field the model left out with '', and this request
+        // EventParser::parseEvent() fills a field the model left out with '', and this request
         // skips ConvertEmptyStringsToNull: '' (or "two hours") in the float column is a 1265.
         $duration = $eventData['event_duration'] ?? null;
         $data['duration'] = is_numeric($duration) ? $duration : null;

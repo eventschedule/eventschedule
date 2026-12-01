@@ -12,8 +12,8 @@ use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\TranslationGlossaryEntry;
 use App\Models\User;
+use App\Services\Ai\GeminiClient;
 use App\Services\TranslationGlossary;
-use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -57,7 +57,7 @@ class SyncTicketSetupStepsCharacterizationTest extends TestCase
         parent::setUp();
 
         $this->prompts = [];
-        GeminiUtils::fakeResponses(function ($prompt) {
+        GeminiClient::fakeResponses(function ($prompt) {
             $this->prompts[] = $prompt;
 
             return [$this->answer];
@@ -66,7 +66,7 @@ class SyncTicketSetupStepsCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
 
         parent::tearDown();
     }

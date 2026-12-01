@@ -13,7 +13,7 @@ use Tests\TestCase;
  * SecurityHeaders runs after the controller, and must not read the request's files there.
  *
  * The flyer parse takes a FormRequest, a copy of the request with its own file cache, and
- * GeminiUtils::parseEvent() moves the upload out of /tmp. Asking the ORIGINAL request has('embed')
+ * EventParser::parseEvent() moves the upload out of /tmp. Asking the ORIGINAL request has('embed')
  * afterwards converted the upload for the first time, the temp file was gone, and the guest's
  * parse came back a 500 (EVENTSCHEDULE-PHP-4K). It hid behind CaptureUtmParameters, which converts
  * the files early unless the visitor's session already holds UTM params.

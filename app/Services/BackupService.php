@@ -50,6 +50,7 @@ use App\Services\Events\EventTranslations;
 use App\Services\Links\WebAddresses;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
@@ -57,7 +58,6 @@ use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\GalleryUtils;
-use App\Utils\GeminiUtils;
 use App\Utils\JsonUtils;
 use App\Utils\MarkdownUtils;
 use App\Utils\TextUtils;
@@ -2059,7 +2059,7 @@ class BackupService
         // *_normalized columns the venue lookups and Role::withOwnName() read are kept.
         $role->fillNameFromAddress();
         foreach (['name', 'name_en', 'city', 'address1', 'address1_en'] as $source) {
-            $normalized = GeminiUtils::normalizeForMatch($role->{$source});
+            $normalized = NameMatch::normalizeForMatch($role->{$source});
             $role->{$source.'_normalized'} = $normalized === '' ? null : $normalized;
         }
 

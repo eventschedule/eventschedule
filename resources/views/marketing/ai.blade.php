@@ -529,7 +529,7 @@
 
     @php
         // A plausible near date: the parser is told the event falls in this month
-        // or the next, and GeminiUtils::parseEvent then nulls any parsed date more
+        // or the next, and EventParser::parseEvent then nulls any parsed date more
         // than three days in the past or more than two months out rather than
         // letting a guessed year through.
         $demo = \Illuminate\Support\Carbon::now()->addDays(18)->setTime(20, 0);
@@ -553,7 +553,7 @@
             ['registration_url', 'bluenote.example/tix'],
         ];
 
-        // The full manifest: every field GeminiUtils::parseEvent asks Gemini for,
+        // The full manifest: every field EventParser::parseEvent asks Gemini for,
         // grouped, with what actually lands in it.
         $manifest = [
             ['The event itself', [
@@ -590,7 +590,7 @@
         ];
 
         // The venue resolution ladder, in the order the code tries it. Rungs 1 to 3
-        // are GeminiUtils::parseEvent; rung 4 is the safety-net lookup in
+        // are EventParser::parseEvent; rung 4 is the safety-net lookup in
         // EventRepo::saveEvent that runs however the event was submitted.
         $ladder = [
             ['01', 'A venue you already own with this name', 'Owning it is the strongest possible signal, so no city and no country are needed. Matched on the normalised name or the normalised translated name.', 0],
@@ -681,7 +681,7 @@
                 'a' => 'Yes. The parser returns a list, not a single record, and it is told to split distinct performers into separate events. A month grid or a festival line-up comes back as one row per event, each with its own date, venue and performer, and you save them one at a time or all together.',
             ],
             [
-                // EventController::guestParse: the same GeminiUtils::parseEvent call, on the
+                // EventController::guestParse: the same EventParser::parseEvent call, on the
                 // public submission route, metered against the RECEIVING schedule's allowance.
                 'q' => 'Do the people submitting events to me get the parser too?',
                 'a' => 'Yes, and it is the same parser. Somebody filling in your public submission form can paste the text or drop the flyer exactly as you would, and the fields come back filled for them to check before they send it. Nobody needs an account to use it. The one thing their form does not take is a link: reading a web page or a calendar is on your own import screen only. It draws on your schedule\'s daily parse allowance rather than theirs, which is the trade: your form is far easier to fill in, and a busy day of submissions spends the same budget your own imports do.',

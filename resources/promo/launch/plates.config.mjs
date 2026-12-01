@@ -245,7 +245,7 @@ const main = (id, url, extra = {}) => ({ id, state: 'onsale', auth: true, viewpo
 /* ---------------------------------------------------------------- the import, with its AI answered here */
 
 // What the app's own parser returns for the poster, in the shape event/import.blade.php reads
-// (GeminiUtils::parseEvent). The request never reaches the copy's server, and no key is used.
+// (EventParser::parseEvent). The request never reaches the copy's server, and no key is used.
 const todayNY = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 const PARSED = f => ({ parsed: [{
   event_name: 'Jazz Night', short_description: 'Two sets from The Indigo Quartet.', event_date_time: `${todayNY()} 20:00`, event_duration: 3,

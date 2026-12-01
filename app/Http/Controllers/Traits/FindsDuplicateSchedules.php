@@ -6,7 +6,7 @@ use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\GeminiUtils;
+use App\Services\Schedules\NameMatch;
 use App\Utils\VenueUtils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -241,7 +241,7 @@ trait FindsDuplicateSchedules
         $grouped = [];
 
         foreach ($roles as $role) {
-            $name = GeminiUtils::normalizeForMatch($role->name);
+            $name = NameMatch::normalizeForMatch($role->name);
 
             if ($name === '') {
                 continue;

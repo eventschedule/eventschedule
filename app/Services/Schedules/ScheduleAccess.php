@@ -37,7 +37,7 @@ final class ScheduleAccess
      *
      * - **Unclaimed is the security clause, not tidiness.** isEditableBy() ends with
      *   "! $this->role->isClaimed() && $user->isFollowing($this->role->subdomain)", and the same rule is
-     *   repeated in RoleFollowController::following(), VenueUtils and GeminiUtils' venue_is_editable. The
+     *   repeated in RoleFollowController::following(), VenueUtils and EventParser's venue_is_editable. The
      *   bar for edit rights was "be signed in and press a button"; creating the account here would
      *   make it "type any address into a public form and click the link in the resulting email".
      *   Skipping costs nothing: an unclaimed schedule has no owner to write a newsletter, and
@@ -276,7 +276,7 @@ final class ScheduleAccess
         }
 
         // Unclaimed roles can be cleaned up by anyone who follows them.
-        // Mirrors the rule already used in GeminiUtils for venue_is_editable.
+        // Mirrors the rule already used in EventParser for venue_is_editable.
         //
         // "Unclaimed" here has to mean that NOBODY runs it. isClaimed() also asks for a verified
         // contact, and on hosted every change of email clears that stamp, so an owned schedule

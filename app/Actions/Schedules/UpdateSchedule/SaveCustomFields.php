@@ -4,10 +4,10 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Ai\Translator;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\TranslationGlossary;
 use App\Utils\CustomFieldUtils;
-use App\Utils\GeminiUtils;
 
 /** A step of UpdateSchedule: the event custom fields a Pro schedule asks of its events, with their translations. */
 final class SaveCustomFields
@@ -126,7 +126,7 @@ final class SaveCustomFields
             if (! empty($fieldsNeedingTranslation)) {
                 $translations = [];
                 try {
-                    $translations = GeminiUtils::translateCustomFieldNames(
+                    $translations = Translator::translateCustomFieldNames(
                         array_values($fieldsNeedingTranslation),
                         $role->language_code,
                         $role->translation_language_code,

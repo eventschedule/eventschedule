@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\GeminiUtils;
+use App\Services\Ai\GeminiClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -14,7 +14,7 @@ use Tests\TestCase;
  * What app:import-curator-events saves: a curator reads the pages it is configured with, and each
  * event page the model reads becomes an event on the curator, linked back to its page, at the venue
  * and with the performers the model named, which the curator's owner then follows (the save's
- * followNewRoles). The pages are faked, and so is the model (GeminiUtils::fakeResponses()).
+ * followNewRoles). The pages are faked, and so is the model (GeminiClient::fakeResponses()).
  */
 class ImportCuratorEventsTest extends TestCase
 {
@@ -33,7 +33,7 @@ class ImportCuratorEventsTest extends TestCase
             '93.184.216.34/whats-on' => Http::response('<html><body><a href="/events/spring-gala">Spring gala</a></body></html>'),
             '93.184.216.34/events/spring-gala' => Http::response('<html><head><title>Spring Gala</title></head><body><h1>Spring Gala</h1><p>At the Riverside Hall, with the Lantern Trio.</p></body></html>'),
         ]);
-        GeminiUtils::fakeResponses(fn () => [[
+        GeminiClient::fakeResponses(fn () => [[
             'event_name' => 'Spring Gala',
             'event_date_time' => now()->addMonths(3)->format('Y-m-d').' 19:00',
             'event_details' => 'An evening of music.',
@@ -47,7 +47,7 @@ class ImportCuratorEventsTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
         parent::tearDown();
     }
 

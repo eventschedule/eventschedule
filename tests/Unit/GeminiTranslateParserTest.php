@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\GeminiUtils;
+use App\Services\Ai\Translator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,7 +20,7 @@ class GeminiTranslateParserTest extends TestCase
 {
     private function extract(mixed $response, string $to = 'en', array $languageCodes = []): ?string
     {
-        return GeminiUtils::extractTranslation($response, $to, $languageCodes);
+        return Translator::extractTranslation($response, $to, $languageCodes);
     }
 
     public function test_a_bare_string_is_the_translation(): void

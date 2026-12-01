@@ -17,9 +17,9 @@ use App\Services\EventChangeNotifier;
 use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventFlyer;
 use App\Services\Links\WebAddresses;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\CalendarPrivacy;
-use App\Utils\GeminiUtils;
 use App\Utils\RemoteImage;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -517,11 +517,11 @@ class FeedEventWriter
 
     private function categoryFor(EventFeed $feed, Role $role, string $name): ?int
     {
-        $wanted = GeminiUtils::normalizeForMatch($name);
+        $wanted = NameMatch::normalizeForMatch($name);
 
         if ($wanted !== '') {
             foreach ((new ScheduleCategories($role))->getEventCategories() as $entry) {
-                if (GeminiUtils::normalizeForMatch((string) $entry['name']) === $wanted) {
+                if (NameMatch::normalizeForMatch((string) $entry['name']) === $wanted) {
                     return (int) $entry['id'];
                 }
             }

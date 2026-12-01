@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * Covers subdomain romanization for non-Latin names (Role::cleanSubdomain / transliterateToAscii).
  * A personal name like "רותם רם" used to fall back to a random hash; it now transliterates to a
- * readable slug. The AI keys are nulled so GeminiUtils::translate() returns null with no network
+ * readable slug. The AI keys are nulled so Translator::translate() returns null with no network
  * (sendRequest bails when neither key is set), exercising the translate -> transliterate -> random
  * fall-through exactly as it behaves when Gemini is unavailable.
  */

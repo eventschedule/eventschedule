@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Http\Controllers\GraphicController;
 use App\Mail\GraphicEmail;
 use App\Models\Role;
+use App\Services\Ai\GeminiClient;
 use App\Utils\EventTextGenerator;
-use App\Utils\GeminiUtils;
 use App\Utils\OpenAIUtils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -225,7 +225,7 @@ class GraphicEmailService
             if ($provider === 'openai') {
                 $response = OpenAIUtils::sendTextRequest($prompt, null, 'content', ['model' => $model, 'timeout' => 55]);
             } else {
-                $response = GeminiUtils::sendPrompt($prompt, 'content', ['model' => $model, 'timeout' => 55]);
+                $response = GeminiClient::sendPrompt($prompt, 'content', ['model' => $model, 'timeout' => 55]);
             }
 
             if ($response && isset($response[0]['text'])) {

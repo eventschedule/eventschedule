@@ -15,12 +15,12 @@ use App\Services\GeocodingService;
 use App\Services\Links\WebAddresses;
 use App\Services\MetaAdsService;
 use App\Services\Participants\ParticipantFiles;
+use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
 use App\Utils\GalleryUtils;
-use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\MarkdownUtils;
 use App\Utils\PhoneUtils;
@@ -110,7 +110,7 @@ class RoleObserver
         // whenever the source field changes (or on initial create).
         foreach (['name', 'name_en', 'city', 'address1', 'address1_en'] as $source) {
             if (! $model->exists || $model->isDirty($source)) {
-                $normalized = GeminiUtils::normalizeForMatch($model->{$source});
+                $normalized = NameMatch::normalizeForMatch($model->{$source});
                 $model->{$source.'_normalized'} = $normalized === '' ? null : $normalized;
             }
         }

@@ -5,11 +5,11 @@ namespace Tests\Feature;
 use App\Models\BlogPost;
 use App\Models\User;
 use App\Services\AdminAlertService;
+use App\Services\Ai\GeminiClient;
 use App\Services\Blog\BlogFacts;
 use App\Services\Blog\BlogGate;
 use App\Services\Blog\BlogLinks;
 use App\Services\Blog\BlogWriter;
-use App\Utils\GeminiUtils;
 use App\Utils\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ use Tests\TestCase;
  * carried the em dashes the prompt forbade, and several described features that do not exist.
  * A post the check rejected was thrown away.
  *
- * The model is stood in for by GeminiUtils::fakeResponses(), keyed on the stage each call names.
+ * The model is stood in for by GeminiClient::fakeResponses(), keyed on the stage each call names.
  */
 class BlogWriterTest extends TestCase
 {
@@ -36,7 +36,7 @@ class BlogWriterTest extends TestCase
 
     protected function tearDown(): void
     {
-        GeminiUtils::fakeResponses(null);
+        GeminiClient::fakeResponses(null);
         BlogWriter::release();
 
         parent::tearDown();
@@ -47,7 +47,7 @@ class BlogWriterTest extends TestCase
     {
         $this->asked = [];
 
-        GeminiUtils::fakeResponses(function ($prompt, $image, $purpose, $options) use ($answers) {
+        GeminiClient::fakeResponses(function ($prompt, $image, $purpose, $options) use ($answers) {
             $stage = $options['stage'] ?? 'other';
             $this->asked[$stage][] = ['prompt' => $prompt, 'options' => $options];
             $answer = $answers[$stage] ?? null;
@@ -299,7 +299,7 @@ class BlogWriterTest extends TestCase
         $this->assertSame('OBJECT', $draft['options']['generation_config']['response_schema']['type']);
         $this->assertSame(0.7, $draft['options']['generation_config']['temperature']);
         // Every other content call thinks at "low" on Gemini 3+; the blog keeps the model's own depth.
-        $this->assertSame(GeminiUtils::THINKING_MODEL_DEFAULT, $draft['options']['thinking_level']);
+        $this->assertSame(GeminiClient::THINKING_MODEL_DEFAULT, $draft['options']['thinking_level']);
         $this->assertStringContainsString('when in doubt, cut', $this->asked['edit'][0]['options']['system_instruction']);
     }
 

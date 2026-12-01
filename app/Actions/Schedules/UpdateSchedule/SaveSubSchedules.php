@@ -5,8 +5,8 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Group;
 use App\Models\Role;
+use App\Services\Ai\Translator;
 use App\Services\TranslationGlossary;
-use App\Utils\GeminiUtils;
 
 /** A step of UpdateSchedule: the schedule's sub-schedules, kept, renamed, added and removed as the form listed them, with their translations. */
 final class SaveSubSchedules
@@ -30,7 +30,7 @@ final class SaveSubSchedules
         $translations = [];
         if (! empty($newGroupNames) && $role->language_code !== $role->translation_language_code) {
             try {
-                $translations = GeminiUtils::translateGroupNames($newGroupNames, $role->language_code, $role->translation_language_code, TranslationGlossary::relevant(TranslationGlossary::forRole($role), $newGroupNames));
+                $translations = Translator::translateGroupNames($newGroupNames, $role->language_code, $role->translation_language_code, TranslationGlossary::relevant(TranslationGlossary::forRole($role), $newGroupNames));
             } catch (\Exception $e) {
                 \Log::error('Failed to translate group names: '.$e->getMessage());
                 // Continue without translations if API fails
