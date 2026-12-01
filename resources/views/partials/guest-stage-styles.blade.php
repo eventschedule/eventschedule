@@ -700,6 +700,23 @@
         .gk-stage .gk-days .gk-row-more { position: static; align-self: flex-start; margin-top: .625rem; transform: none; }
         .gk-stage .gk-days .gk-row:not(.gk-row-bare) { grid-template-columns: 4.5rem 10rem minmax(0, 1fr); }
     }
+    {{-- A row's way in reads as something to press (a customer, 2026-12: a quiet grey pill and a
+         faint outline read as a label). Details is an outline at full strength in the accent's
+         readable ink, on a phone too, where it was a grey well. Where the row leads to tickets or
+         a sign-up (rowAction(), .gk-row-more-buy) it is the accent filled, as Load more under the
+         list is: the owner's own accent with accent_contrast_color() on it (--es-contrast, set
+         on the calendar's wrapper beside the same --es-accent), never --es-accent-text, which
+         GuestTheme made for a fill of its own choosing. The edge is the readable ink, so a fill
+         as dark as the page (a black accent on a dark sheet) still has a shape. A renamed label
+         stays inside the room the row keeps for it. --}}
+    .gk-stage .gk-days .gk-row-more, .gk-few .gk-row-more { max-width: 100%; border: 1px solid var(--es-accent-readable); background: transparent; color: var(--es-accent-readable); font-weight: 700; }
+    .gk-stage .gk-days .gk-row-more { align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gk-stage .gk-days .gk-row-more.gk-row-more-buy, .gk-few .gk-row-more.gk-row-more-buy { background: var(--es-accent); color: var(--es-contrast, #ffffff); border-color: var(--es-accent-readable); }
+    .gk-stage .gk-days .gk-row-item:hover .gk-row-more:not(.gk-row-more-buy) { background: color-mix(in srgb, var(--gk-ink) 8%, transparent); }
+    .gk-stage .gk-days .gk-row-item:hover .gk-row-more-buy, .gk-few .gk-row-item:hover .gk-row-more-buy { filter: brightness(1.08); }
+    @media (min-width: 64rem) {
+        .gk-stage .gk-days .gk-row-more { display: block; max-width: 7rem; line-height: 2.125rem; }
+    }
     {{-- The month runs the page's column, as the list does (the panel kept 4rem of its own each
          side from a laptop up), and its quick filters take a row of their own under the month's
          name and arrows instead of squeezing between them. --}}
