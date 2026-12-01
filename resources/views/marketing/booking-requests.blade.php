@@ -7,7 +7,7 @@
          - The form, its required-field choices, the Online option, the phone field, Request Terms,
            Require Approval, Approved Schedules and the Requests tab are free on every plan. Asking
            your own questions is the Pro custom fields feature: EventController::bookingRequest()
-           reads $role->getRequestFormCustomFields() only when $role->isPro().
+           reads ScheduleCustomFields::getRequestFormCustomFields() only when $role->isPro().
          - A talent schedule ALWAYS uses the Booking Form (BookingForm::usesBookingForm()) and always
            reviews requests (Role::getRequireApprovalAttribute() is forced true), and its form never
            forces an account (BookingForm::bookingFormRequiresAccount()). A venue or curator can switch

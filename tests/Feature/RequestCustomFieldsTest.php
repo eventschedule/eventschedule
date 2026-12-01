@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -302,7 +303,7 @@ class RequestCustomFieldsTest extends TestCase
             ],
         ])->assertSessionHasNoErrors();
 
-        $fields = $role->fresh()->getEventCustomFields();
+        $fields = (new ScheduleCustomFields($role->fresh()))->getEventCustomFields();
         $this->assertTrue($fields['new_1']['show_on_request']);
         $this->assertSame('[A-Z]{3}', $fields['new_1']['regex']);
         $this->assertSame('Three capitals', $fields['new_1']['regex_hint']);
@@ -325,7 +326,7 @@ class RequestCustomFieldsTest extends TestCase
             ],
         ])->assertSessionHasErrors('event_custom_fields.new_1.regex');
 
-        $this->assertEmpty($role->fresh()->getEventCustomFields());
+        $this->assertEmpty((new ScheduleCustomFields($role->fresh()))->getEventCustomFields());
     }
 
     public function test_a_pattern_is_dropped_when_the_type_no_longer_accepts_one(): void
@@ -344,7 +345,7 @@ class RequestCustomFieldsTest extends TestCase
             ],
         ])->assertSessionHasNoErrors();
 
-        $field = $role->fresh()->getEventCustomFields()['new_1'];
+        $field = (new ScheduleCustomFields($role->fresh()))->getEventCustomFields()['new_1'];
         $this->assertSame('', $field['regex']);
         $this->assertSame('', $field['regex_hint']);
     }

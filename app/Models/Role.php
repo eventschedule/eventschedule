@@ -8,7 +8,6 @@ use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
-use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\SchedulePlan;
@@ -2369,83 +2368,11 @@ class Role extends Model implements MustVerifyEmail
         ]);
     }
 
-    /** See App\Services\Schedules\ScheduleCustomFields::getEventCustomFields(). */
-    public function getEventCustomFields(): array
-    {
-        return (new ScheduleCustomFields($this))->getEventCustomFields();
-    }
-
     /**
      * The custom field types a guest can filter the schedule by: short free text and the two
      * option lists. Multiline text, dates and switches would make useless filters.
      */
     public const FILTERABLE_CUSTOM_FIELD_TYPES = ['string', 'dropdown', 'multiselect'];
-
-    /** See App\Services\Schedules\ScheduleCustomFields::customFieldFilterDefault(). */
-    public static function customFieldFilterDefault(string $type): bool
-    {
-        return ScheduleCustomFields::customFieldFilterDefault($type);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldFilter(). */
-    public static function isEventCustomFieldFilter(array $field): bool
-    {
-        return ScheduleCustomFields::isEventCustomFieldFilter($field);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldOnEventPage(). */
-    public static function isEventCustomFieldOnEventPage(array $field): bool
-    {
-        return ScheduleCustomFields::isEventCustomFieldOnEventPage($field);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::filterPublicCustomFieldValues(). */
-    public function filterPublicCustomFieldValues(?array $values): array
-    {
-        return (new ScheduleCustomFields($this))->filterPublicCustomFieldValues($values);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::getRequestFormCustomFields(). */
-    public function getRequestFormCustomFields(): array
-    {
-        return (new ScheduleCustomFields($this))->getRequestFormCustomFields();
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::customFieldOptions(). */
-    public static function customFieldOptions(array $field): array
-    {
-        return ScheduleCustomFields::customFieldOptions($field);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::customFieldLabel(). */
-    public function customFieldLabel(array $field, ?string $fallback = null, bool $forGuest = false): string
-    {
-        return (new ScheduleCustomFields($this))->customFieldLabel($field, $fallback, $forGuest);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::normalizeCustomFieldValues(). */
-    public function normalizeCustomFieldValues($values, ?array $fields = null): array
-    {
-        return (new ScheduleCustomFields($this))->normalizeCustomFieldValues($values, $fields);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::sanitizeCustomFieldValues(). */
-    public function sanitizeCustomFieldValues($values, ?array $fields = null): array
-    {
-        return (new ScheduleCustomFields($this))->sanitizeCustomFieldValues($values, $fields);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::getEventCustomFieldValidationRules(). */
-    public function getEventCustomFieldValidationRules(?array $fields = null): array
-    {
-        return (new ScheduleCustomFields($this))->getEventCustomFieldValidationRules($fields);
-    }
-
-    /** See App\Services\Schedules\ScheduleCustomFields::getEventCustomFieldValidationAttributes(). */
-    public function getEventCustomFieldValidationAttributes(?array $fields = null, bool $forGuest = false): array
-    {
-        return (new ScheduleCustomFields($this))->getEventCustomFieldValidationAttributes($fields, $forGuest);
-    }
 
     /**
      * Get the import configuration as an array

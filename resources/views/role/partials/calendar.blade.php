@@ -310,7 +310,7 @@
     // and the payload's custom_field_values are empty for a schedule that is not
     // (CustomFieldDisplay::publicCustomFieldValuesFor()), so a filter here would only ever offer nothing.
     //
-    // $filterCustomFields are the "Show as filter" fields (Role::isEventCustomFieldFilter()).
+    // $filterCustomFields are the "Show as filter" fields (ScheduleCustomFields::isEventCustomFieldFilter()).
     // `index` is the stable {custom_N} number and names the ?custom_N= URL param; a field saved
     // before indices existed has none and simply gets no URL param - never its position, which
     // shifts when fields are reordered and would silently repoint a printed link.
@@ -333,13 +333,13 @@
     $urlCustomFilters = \App\Utils\CustomFieldUtils::filterParams(request()->query());
     if (isset($role) && $role->event_custom_fields && $role->isPro()) {
         $showFieldTranslation = ($isAdminRoute && auth()->check()) ? (app()->getLocale() === 'en') : showing_translation($role ?? null);
-        foreach ($role->getEventCustomFields() as $key => $field) {
+        foreach ((new \App\Services\Schedules\ScheduleCustomFields($role))->getEventCustomFields() as $key => $field) {
             $type = $field['type'] ?? 'string';
             if (!empty($field['private']) || !in_array($type, ['string', 'multiline_string', 'dropdown', 'multiselect'], true)) {
                 continue;
             }
 
-            $originalOptions = \App\Models\Role::customFieldOptions($field);
+            $originalOptions = \App\Services\Schedules\ScheduleCustomFields::customFieldOptions($field);
             $optionsMap = new \stdClass();
             if ($showFieldTranslation && !empty($field['options_en'])) {
                 $translatedOptions = array_values(array_filter(array_map('trim', explode(',', $field['options_en']))));
@@ -350,7 +350,7 @@
 
             $searchableCustomFields[(string) $key] = ['optionsMap' => $optionsMap];
 
-            if (! \App\Models\Role::isEventCustomFieldFilter($field)) {
+            if (! \App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldFilter($field)) {
                 continue;
             }
 

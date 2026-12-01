@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use Illuminate\Validation\Rule;
 use Tests\TestCase;
 
@@ -36,7 +37,7 @@ class ScheduleCustomFieldsCharacterizationTest extends TestCase
             'custom_field_values.pick.*' => ['string', Rule::in(['a', 'b'])],
             'custom_field_values.pick' => ['nullable', 'array'],
             'custom_field_values.open' => ['nullable', 'array'],
-        ], $role->getEventCustomFieldValidationRules());
+        ], (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules());
     }
 
     public function test_a_subset_of_fields_is_all_the_rules_and_names_cover(): void
@@ -44,8 +45,8 @@ class ScheduleCustomFieldsCharacterizationTest extends TestCase
         $role = $this->role(['stored' => ['name' => 'Stored', 'type' => 'date']]);
         $subset = ['asked' => ['name' => 'Asked', 'type' => 'switch']];
 
-        $this->assertSame(['custom_field_values.asked' => ['nullable', 'in:0,1']], $role->getEventCustomFieldValidationRules($subset));
-        $this->assertSame(['custom_field_values.asked' => 'Asked'], $role->getEventCustomFieldValidationAttributes($subset));
+        $this->assertSame(['custom_field_values.asked' => ['nullable', 'in:0,1']], (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($subset));
+        $this->assertSame(['custom_field_values.asked' => 'Asked'], (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($subset));
     }
 
     public function test_the_names_validation_messages_use(): void
@@ -58,29 +59,29 @@ class ScheduleCustomFieldsCharacterizationTest extends TestCase
 
         // In the admin portal the English name follows the UI locale; on a guest form it follows
         // the translate toggle, which is off here.
-        $this->assertSame(['custom_field_values.named' => 'Place', 'custom_field_values.unnamed' => 'unnamed'], $role->getEventCustomFieldValidationAttributes());
-        $this->assertSame(['custom_field_values.named' => 'Ort', 'custom_field_values.unnamed' => 'unnamed'], $role->getEventCustomFieldValidationAttributes(null, true));
+        $this->assertSame(['custom_field_values.named' => 'Place', 'custom_field_values.unnamed' => 'unnamed'], (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes());
+        $this->assertSame(['custom_field_values.named' => 'Ort', 'custom_field_values.unnamed' => 'unnamed'], (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes(null, true));
 
-        $this->assertSame('fallback', $role->customFieldLabel(['type' => 'string'], 'fallback'));
-        $this->assertSame('', $role->customFieldLabel(['type' => 'string']));
+        $this->assertSame('fallback', (new ScheduleCustomFields($role))->customFieldLabel(['type' => 'string'], 'fallback'));
+        $this->assertSame('', (new ScheduleCustomFields($role))->customFieldLabel(['type' => 'string']));
     }
 
     public function test_only_the_filterable_types_are_filters(): void
     {
         // Given options and the flag, so only the type can say no.
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'date', 'options' => 'a', 'filter' => true]));
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'switch', 'options' => 'a', 'filter' => true]));
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'multiline_string', 'options' => 'a', 'filter' => true]));
-        $this->assertTrue(Role::isEventCustomFieldFilter(['type' => 'string', 'filter' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'date', 'options' => 'a', 'filter' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'switch', 'options' => 'a', 'filter' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'multiline_string', 'options' => 'a', 'filter' => true]));
+        $this->assertTrue(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'string', 'filter' => true]));
     }
 
     public function test_option_lists_and_public_answers(): void
     {
-        $this->assertSame(['a', 'b'], Role::customFieldOptions(['options' => 'a, , b,']));
-        $this->assertSame([], Role::customFieldOptions([]));
+        $this->assertSame(['a', 'b'], ScheduleCustomFields::customFieldOptions(['options' => 'a, , b,']));
+        $this->assertSame([], ScheduleCustomFields::customFieldOptions([]));
 
-        $this->assertSame([], $this->role()->filterPublicCustomFieldValues(null));
-        $this->assertSame([], $this->role()->filterPublicCustomFieldValues([]));
+        $this->assertSame([], (new ScheduleCustomFields($this->role()))->filterPublicCustomFieldValues(null));
+        $this->assertSame([], (new ScheduleCustomFields($this->role()))->filterPublicCustomFieldValues([]));
     }
 
     public function test_answers_are_reshaped_for_the_fields_the_caller_names(): void
@@ -93,9 +94,9 @@ class ScheduleCustomFieldsCharacterizationTest extends TestCase
 
         $this->assertSame(
             ['size' => '', 'gear' => ['y'], 'stored' => 'kept'],
-            $role->normalizeCustomFieldValues(['size' => ['S'], 'gear' => 'bogus, y', 'stored' => 'kept'], $subset)
+            (new ScheduleCustomFields($role))->normalizeCustomFieldValues(['size' => ['S'], 'gear' => 'bogus, y', 'stored' => 'kept'], $subset)
         );
-        $this->assertSame(['size' => 'S'], $role->normalizeCustomFieldValues(['size' => 'S'], $subset));
+        $this->assertSame(['size' => 'S'], (new ScheduleCustomFields($role))->normalizeCustomFieldValues(['size' => 'S'], $subset));
     }
 
     public function test_answers_are_cleaned_for_the_fields_the_caller_names(): void
@@ -106,7 +107,7 @@ class ScheduleCustomFieldsCharacterizationTest extends TestCase
             'gear' => ['type' => 'multiselect', 'options' => 'x, y'],
         ];
 
-        $this->assertSame(['gear' => 'x, y'], $role->sanitizeCustomFieldValues(['size' => 'L', 'gear' => [' x ', 'y '], 'stored' => 'dropped'], $subset));
-        $this->assertSame(['gear' => null], $role->sanitizeCustomFieldValues(['gear' => ['z']], $subset));
+        $this->assertSame(['gear' => 'x, y'], (new ScheduleCustomFields($role))->sanitizeCustomFieldValues(['size' => 'L', 'gear' => [' x ', 'y '], 'stored' => 'dropped'], $subset));
+        $this->assertSame(['gear' => null], (new ScheduleCustomFields($role))->sanitizeCustomFieldValues(['gear' => ['z']], $subset));
     }
 }

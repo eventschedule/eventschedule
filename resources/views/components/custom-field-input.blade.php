@@ -6,7 +6,7 @@
     'namePrefix' => 'custom_field_values',
     'idPrefix' => 'custom_field',
     // Guest request forms follow the translate toggle for the label; the AP follows the admin's
-    // UI locale. See Role::customFieldLabel().
+    // UI locale. See ScheduleCustomFields::customFieldLabel().
     'forGuest' => false,
 ])
 
@@ -27,7 +27,7 @@
      here is a Vue directive (`:value` below is a Blade prop, resolved server-side). --}}
 <div class="mb-6" v-pre>
     <x-input-label :for="$inputId">
-        {{ $role->customFieldLabel($field, $fieldKey, $forGuest) }}{{ $isRequired ? ' *' : '' }}
+        {{ (new \App\Services\Schedules\ScheduleCustomFields($role))->customFieldLabel($field, $fieldKey, $forGuest) }}{{ $isRequired ? ' *' : '' }}
         @if (! empty($field['private']))
             <span class="ms-1 inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400" title="{{ __('messages.field_private_help') }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -35,7 +35,7 @@
                 </svg>
                 {{ __('messages.field_private') }}
             </span>
-        @elseif (\App\Models\Role::isEventCustomFieldOnEventPage($field))
+        @elseif (\App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldOnEventPage($field))
             {{-- The opposite of the lock: whoever fills this in is writing on the public event page. --}}
             <span class="ms-1 inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400" title="{{ __('messages.field_show_on_event_help') }}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -94,7 +94,7 @@
         class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm"
         {{ $isRequired ? 'required' : '' }}>
         <option value="">{{ __('messages.select') }}...</option>
-        @foreach (\App\Models\Role::customFieldOptions($field) as $option)
+        @foreach (\App\Services\Schedules\ScheduleCustomFields::customFieldOptions($field) as $option)
         <option value="{{ $option }}" {{ $current === $option ? 'selected' : '' }}>
             {{ $option }}
         </option>
@@ -109,7 +109,7 @@
          (see booking-request.blade.php) on top of the server rule. --}}
     <div class="mt-1 space-y-1"
         @if ($isRequired) data-required-group="{{ $errorKey }}" @endif>
-        @foreach (\App\Models\Role::customFieldOptions($field) as $option)
+        @foreach (\App\Services\Schedules\ScheduleCustomFields::customFieldOptions($field) as $option)
         <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
             <input type="checkbox"
                 name="{{ $inputName }}[]"

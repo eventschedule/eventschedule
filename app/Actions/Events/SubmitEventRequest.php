@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Services\DemoService;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\GuestAccountService;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Storage\StoredFiles;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
@@ -125,9 +126,9 @@ final class SubmitEventRequest
         // The answers belong to the CURATOR's fields, but saveEvent() below runs against the
         // talent schedule and would whitelist them against the talent's own field definitions -
         // dropping them. Sanitize here and reapply after the save instead.
-        $curatorCustomFields = $role->isPro() ? $role->getRequestFormCustomFields() : [];
+        $curatorCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
         $curatorCustomFieldValues = $curatorCustomFields
-            ? $role->sanitizeCustomFieldValues($fields->input('custom_field_values', []), $curatorCustomFields)
+            ? (new ScheduleCustomFields($role))->sanitizeCustomFieldValues($fields->input('custom_field_values', []), $curatorCustomFields)
             : [];
 
         // Same two-bag removal as in guestImport(): this endpoint receives JSON, so the json bag is

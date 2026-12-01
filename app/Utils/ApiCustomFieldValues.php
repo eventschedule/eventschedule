@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Validator;
  *
  * Writing changes only the fields named: an API update carries over what it was not sent (see
  * ApiEventController), so a request that sets "Room" leaves "Age limit" as it was, and null or ''
- * clears one. A value is checked as the event form checks it (Role::getEventCustomFieldValidationRules():
+ * clears one. A value is checked as the event form checks it (ScheduleCustomFields::getEventCustomFieldValidationRules():
  * an option of a dropdown, a date, a pattern the owner set), except that a field marked required is
  * not demanded: an integration that never knew about a field must not start failing when the owner
  * adds one.
@@ -39,7 +40,7 @@ class ApiCustomFieldValues
             return [$stored, ['custom_field_values' => ['Must be an object keyed by the custom field\'s name.']]];
         }
 
-        $fields = $role->getEventCustomFields();
+        $fields = (new ScheduleCustomFields($role))->getEventCustomFields();
         $byName = [];
         foreach ($fields as $key => $field) {
             if (is_array($field) && filled($field['name'] ?? null)) {
@@ -68,7 +69,7 @@ class ApiCustomFieldValues
         }
 
         $rules = [];
-        foreach ($role->getEventCustomFieldValidationRules(array_intersect_key($fields, $values)) as $attribute => $fieldRules) {
+        foreach ((new ScheduleCustomFields($role))->getEventCustomFieldValidationRules(array_intersect_key($fields, $values)) as $attribute => $fieldRules) {
             $rules[$attribute] = array_map(fn ($rule) => $rule === 'required' ? 'nullable' : $rule, (array) $fieldRules);
         }
 
@@ -112,7 +113,7 @@ class ApiCustomFieldValues
         }
 
         $out = [];
-        foreach ($owner->getEventCustomFields() as $key => $field) {
+        foreach ((new ScheduleCustomFields($owner))->getEventCustomFields() as $key => $field) {
             $value = $values[$key] ?? null;
             if (! is_array($field) || ! empty($field['private']) || ! is_scalar($value) || trim((string) $value) === '') {
                 continue;

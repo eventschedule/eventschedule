@@ -6,6 +6,7 @@ use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\BackupService;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,7 +77,7 @@ class CustomFieldFilterTest extends TestCase
             'new_5' => ['name' => 'Notes', 'type' => 'string'],
         ])->assertSessionHasNoErrors();
 
-        $fields = $role->fresh()->getEventCustomFields();
+        $fields = (new ScheduleCustomFields($role->fresh()))->getEventCustomFields();
         $this->assertTrue($fields['new_1']['filter'], 'a text field the owner opted in');
         $this->assertFalse($fields['new_2']['filter'], 'a dropdown the owner opted out');
         $this->assertFalse($fields['new_3']['filter'], 'a switch cannot filter, whatever was posted');

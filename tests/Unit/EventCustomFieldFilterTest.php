@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\CustomFieldUtils;
 use Tests\TestCase;
 
@@ -15,37 +15,37 @@ class EventCustomFieldFilterTest extends TestCase
 {
     public function test_an_absent_flag_keeps_option_lists_on_and_text_off(): void
     {
-        $this->assertTrue(Role::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => 'A,B']));
-        $this->assertTrue(Role::isEventCustomFieldFilter(['type' => 'multiselect', 'options' => 'A,B']));
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'string']));
+        $this->assertTrue(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => 'A,B']));
+        $this->assertTrue(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'multiselect', 'options' => 'A,B']));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'string']));
         // A field with no type at all is text, which is what the editor saves by default.
-        $this->assertFalse(Role::isEventCustomFieldFilter([]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter([]));
     }
 
     public function test_the_flag_overrides_the_default_either_way(): void
     {
-        $this->assertTrue(Role::isEventCustomFieldFilter(['type' => 'string', 'filter' => true]));
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => 'A,B', 'filter' => false]));
+        $this->assertTrue(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'string', 'filter' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => 'A,B', 'filter' => false]));
     }
 
     public function test_a_private_field_is_never_a_filter(): void
     {
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'string', 'filter' => true, 'private' => true]));
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => 'A,B', 'private' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'string', 'filter' => true, 'private' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => 'A,B', 'private' => true]));
     }
 
     public function test_types_that_cannot_filter_ignore_the_flag(): void
     {
         foreach (['multiline_string', 'switch', 'date'] as $type) {
-            $this->assertFalse(Role::isEventCustomFieldFilter(['type' => $type, 'filter' => true]), $type);
+            $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => $type, 'filter' => true]), $type);
         }
     }
 
     public function test_an_option_list_with_no_options_is_not_a_filter(): void
     {
-        $this->assertFalse(Role::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => ' , ', 'filter' => true]));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'dropdown', 'options' => ' , ', 'filter' => true]));
         // Text has no options by nature, so the same check must not apply to it.
-        $this->assertTrue(Role::isEventCustomFieldFilter(['type' => 'string', 'options' => '', 'filter' => true]));
+        $this->assertTrue(ScheduleCustomFields::isEventCustomFieldFilter(['type' => 'string', 'options' => '', 'filter' => true]));
     }
 
     public function test_filter_params_keep_only_well_formed_custom_n_strings(): void

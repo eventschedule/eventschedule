@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\CustomFieldDisplay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -398,7 +399,7 @@ class CustomFieldEventPageTest extends TestCase
     {
         $owner = $this->createOwner();
         $venue = $this->createRole($owner, 'venue', ['name' => 'Student House', 'event_custom_fields' => ['new_0' => ['name' => 'Room', 'type' => 'string', 'index' => 1]]]);
-        $this->assertFalse(Role::isEventCustomFieldOnEventPage($venue->event_custom_fields['new_0']));
+        $this->assertFalse(ScheduleCustomFields::isEventCustomFieldOnEventPage($venue->event_custom_fields['new_0']));
 
         $this->actingAs($owner)->put(route('role.update', ['subdomain' => $venue->subdomain]), [
             'name' => $venue->name,
@@ -410,7 +411,7 @@ class CustomFieldEventPageTest extends TestCase
             'event_custom_fields' => ['new_0' => ['name' => 'Room', 'type' => 'string', 'show_on_request' => '1', 'show_on_event' => '1', 'index' => '1']],
         ])->assertSessionHasNoErrors();
 
-        $this->assertTrue(Role::isEventCustomFieldOnEventPage($venue->fresh()->event_custom_fields['new_0']));
+        $this->assertTrue(ScheduleCustomFields::isEventCustomFieldOnEventPage($venue->fresh()->event_custom_fields['new_0']));
 
         $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $venue->subdomain]))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="event_custom_fields\[new_0\]\[show_on_event\]"[^>]*\bchecked\b/s', $html);

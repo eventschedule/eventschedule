@@ -4048,7 +4048,7 @@
                                     </div>
                                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                                         {{-- Off unless ticked, so no hidden twin: an absent flag and an unticked box
-                                             mean the same thing (Role::isEventCustomFieldOnEventPage()). Dimmed, not
+                                             mean the same thing (ScheduleCustomFields::isEventCustomFieldOnEventPage()). Dimmed, not
                                              disabled, while the field is private, as the filter box beside it is. --}}
                                         <div class="flex items-center event-field-on-event-container transition-opacity duration-200" title="{{ __('messages.field_show_on_event_help') }}">
                                             <input type="checkbox" name="event_custom_fields[{{ $fieldKey }}][show_on_event]"
@@ -4073,9 +4073,9 @@
                                             <input type="checkbox" name="event_custom_fields[{{ $fieldKey }}][filter]"
                                                 id="event_field_filter_{{ $fieldKey }}"
                                                 data-action="custom-field-filter-toggle"
-                                                @if (array_key_exists('filter', $field) && (bool) $field['filter'] !== \App\Models\Role::customFieldFilterDefault($fieldTypeForFilter)) data-touched="1" @endif
+                                                @if (array_key_exists('filter', $field) && (bool) $field['filter'] !== \App\Services\Schedules\ScheduleCustomFields::customFieldFilterDefault($fieldTypeForFilter)) data-touched="1" @endif
                                                 value="1"
-                                                {{ ($field['filter'] ?? \App\Models\Role::customFieldFilterDefault($fieldTypeForFilter)) ? 'checked' : '' }}
+                                                {{ ($field['filter'] ?? \App\Services\Schedules\ScheduleCustomFields::customFieldFilterDefault($fieldTypeForFilter)) ? 'checked' : '' }}
                                                 class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded event-field-filter-input">
                                             <label for="event_field_filter_{{ $fieldKey }}" class="ms-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">{{ __('messages.field_show_as_filter') }}</label>
                                         </div>

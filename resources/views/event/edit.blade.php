@@ -3661,9 +3661,9 @@
                             <x-input-error class="mt-2" :messages="$errors->get('description')" />
                         </div>
 
-                            @if ($role->isPro() && count($role->getEventCustomFields()) > 0)
+                            @if ($role->isPro() && count((new \App\Services\Schedules\ScheduleCustomFields($role))->getEventCustomFields()) > 0)
                             @php
-                                $eventCustomFields = $role->getEventCustomFields();
+                                $eventCustomFields = (new \App\Services\Schedules\ScheduleCustomFields($role))->getEventCustomFields();
                                 // Only this schedule's own answers: values another schedule saved are keyed by
                                 // ITS fields, and prefilling them here would show a talent's private "Fee" in
                                 // this venue's "Notes" and save it as this schedule's answer.

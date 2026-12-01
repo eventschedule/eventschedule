@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
  * the calendar by or read on the event page, which the request forms ask, their option lists and
  * labels, and how answers are reshaped, cleaned and validated. FILTERABLE_CUSTOM_FIELD_TYPES stays on
  * the model, which the schedule form and SaveCustomFields read. Moved verbatim from App\Models\Role
- * (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * (REFACTOR_PLAN.md P-B); callers build it with the schedule, or call its statics.
  */
 final class ScheduleCustomFields
 {

@@ -16,18 +16,18 @@
   $requestCustomFields = [];
   $requestCustomFieldValues = [];
   if ($role->isPro()) {
-      foreach ($role->getRequestFormCustomFields() as $fieldKey => $field) {
+      foreach ((new \App\Services\Schedules\ScheduleCustomFields($role))->getRequestFormCustomFields() as $fieldKey => $field) {
           $requestCustomFields[] = [
               'key' => $fieldKey,
-              'label' => $role->customFieldLabel($field, $fieldKey, true),
+              'label' => (new \App\Services\Schedules\ScheduleCustomFields($role))->customFieldLabel($field, $fieldKey, true),
               'type' => $field['type'] ?? 'string',
-              'options' => \App\Models\Role::customFieldOptions($field),
+              'options' => \App\Services\Schedules\ScheduleCustomFields::customFieldOptions($field),
               'required' => ! empty($field['required']),
               'regex' => $field['regex'] ?? '',
               'regex_hint' => $field['regex_hint'] ?? '',
               // The schedule prints this answer on the event's public page once it accepts the
               // event. The person typing it is the one who should know.
-              'on_event' => \App\Models\Role::isEventCustomFieldOnEventPage($field),
+              'on_event' => \App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldOnEventPage($field),
           ];
           $requestCustomFieldValues[$fieldKey] = ($field['type'] ?? 'string') === 'multiselect'
               ? []

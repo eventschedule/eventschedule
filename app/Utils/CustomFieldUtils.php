@@ -39,7 +39,7 @@ class CustomFieldUtils
 
     /**
      * Longest custom field filter value read from a URL. The text field's own validation max
-     * (Role::getEventCustomFieldValidationRules()), so any value an event can hold still matches
+     * (ScheduleCustomFields::getEventCustomFieldValidationRules()), so any value an event can hold still matches
      * after a reload - a shorter cap would truncate it into a value no event has.
      */
     public const FILTER_PARAM_MAX_LENGTH = 5000;

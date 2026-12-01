@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\Subdomains;
 use App\Services\UsageTrackingService;
 use App\Utils\ColorUtils;
@@ -145,7 +146,7 @@ final class SubmitBookingRequest
         // This path builds the Event by hand instead of going through SaveEvent, so it
         // has to run the same option whitelist itself.
         if ($input->requestFields) {
-            $customFieldValues = $role->sanitizeCustomFieldValues(
+            $customFieldValues = (new ScheduleCustomFields($role))->sanitizeCustomFieldValues(
                 $input->customFieldValues,
                 $input->requestFields
             );

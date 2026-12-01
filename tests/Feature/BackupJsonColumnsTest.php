@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\BackupService;
 use App\Services\GraphicLink;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleCustomFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -97,7 +98,7 @@ class BackupJsonColumnsTest extends TestCase
 
         $restored = $this->import($owner, $this->export($owner, $role), $role);
 
-        $this->assertSame(self::CUSTOM_FIELDS, $restored->getEventCustomFields());
+        $this->assertSame(self::CUSTOM_FIELDS, (new ScheduleCustomFields($restored))->getEventCustomFields());
         $this->assertSame('Our Friends', $restored->customLabel('our_sponsors'));
         $this->assertEquals([25, 50], $restored->gift_card_amounts);
         $this->assertTrue((new BookingForm($restored))->bookingFormRequires('description'));
@@ -123,7 +124,7 @@ class BackupJsonColumnsTest extends TestCase
 
         $this->assertNull($restored->getRawOriginal('booking_form_config'));
         $this->assertTrue((new BookingForm($restored))->bookingFormAllowsOnline());
-        $this->assertSame([], $restored->getEventCustomFields());
+        $this->assertSame([], (new ScheduleCustomFields($restored))->getEventCustomFields());
     }
 
     public function test_a_backup_holding_an_already_double_encoded_value_restores_cleanly(): void
@@ -137,7 +138,7 @@ class BackupJsonColumnsTest extends TestCase
 
         $restored = $this->import($owner, $data, $role);
 
-        $this->assertSame(self::CUSTOM_FIELDS, $restored->getEventCustomFields());
+        $this->assertSame(self::CUSTOM_FIELDS, (new ScheduleCustomFields($restored))->getEventCustomFields());
     }
 
     public function test_unreadable_json_restores_as_empty_instead_of_failing_the_import(): void
@@ -152,7 +153,7 @@ class BackupJsonColumnsTest extends TestCase
 
         $this->assertNull($restored->custom_labels);
         $this->assertSame(__('messages.our_sponsors'), $restored->customLabel('our_sponsors'));
-        $this->assertSame(self::CUSTOM_FIELDS, $restored->getEventCustomFields());
+        $this->assertSame(self::CUSTOM_FIELDS, (new ScheduleCustomFields($restored))->getEventCustomFields());
     }
 
     public function test_the_repair_migration_unwraps_what_an_older_restore_stored(): void
@@ -183,7 +184,7 @@ class BackupJsonColumnsTest extends TestCase
         $migration->up();
 
         $broken = $broken->fresh();
-        $this->assertSame(self::CUSTOM_FIELDS, $broken->getEventCustomFields());
+        $this->assertSame(self::CUSTOM_FIELDS, (new ScheduleCustomFields($broken))->getEventCustomFields());
         $this->assertSame('Friends', $broken->customLabel('our_sponsors'));
         $this->assertEquals([25, 50], $broken->gift_card_amounts);
 

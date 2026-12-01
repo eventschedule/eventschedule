@@ -17,6 +17,7 @@ use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Events\Occurrences;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
@@ -1232,9 +1233,9 @@ class NewsletterService
             return $choices;
         }
 
-        foreach ($role->getEventCustomFields() as $key => $field) {
-            if (is_array($field) && Role::isEventCustomFieldOnEventPage($field) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) $key) === 1) {
-                $choices[] = ['value' => 'field:'.$key, 'label' => $role->customFieldLabel($field, (string) $key)];
+        foreach ((new ScheduleCustomFields($role))->getEventCustomFields() as $key => $field) {
+            if (is_array($field) && ScheduleCustomFields::isEventCustomFieldOnEventPage($field) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) $key) === 1) {
+                $choices[] = ['value' => 'field:'.$key, 'label' => (new ScheduleCustomFields($role))->customFieldLabel($field, (string) $key)];
             }
         }
 

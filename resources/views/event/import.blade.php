@@ -1014,8 +1014,8 @@
                             // form; the admin import page still shows every field.
                             $isGuestImport = isset($isGuest) && $isGuest;
                             $eventCustomFields = $isGuestImport
-                                ? $role->getRequestFormCustomFields()
-                                : $role->getEventCustomFields();
+                                ? (new \App\Services\Schedules\ScheduleCustomFields($role))->getRequestFormCustomFields()
+                                : (new \App\Services\Schedules\ScheduleCustomFields($role))->getEventCustomFields();
                         @endphp
                         @if ($role->isPro() && count($eventCustomFields) > 0)
                         <div class="mt-6">
@@ -1029,7 +1029,7 @@
                                      a text node: this view is included by guest-import.blade.php, so
                                      Vue would compile a mustache in a field label, option or hint
                                      and run it in the visitor's browser. --}}
-                                <x-input-label v-pre for="custom_field_{{ $fieldKey }}_@{{ idx }}" :value="$role->customFieldLabel($field, $fieldKey, $isGuestImport) . (!empty($field['required']) ? ' *' : '')" />
+                                <x-input-label v-pre for="custom_field_{{ $fieldKey }}_@{{ idx }}" :value="(new \App\Services\Schedules\ScheduleCustomFields($role))->customFieldLabel($field, $fieldKey, $isGuestImport) . (!empty($field['required']) ? ' *' : '')" />
 
                                 @if(($field['type'] ?? 'string') === 'string')
                                 <x-text-input
@@ -1109,7 +1109,7 @@
                                 {{-- An answer to a field the schedule prints on its event pages is
                                      public: say so where it is typed. The owner's own import page
                                      too, where the answer may be one the AI guessed. --}}
-                                @if (\App\Models\Role::isEventCustomFieldOnEventPage($field))
+                                @if (\App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldOnEventPage($field))
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-answer-on-event>{{ __('messages.request_answer_on_event') }}</p>
                                 @endif
                             </div>
@@ -3041,8 +3041,8 @@
                             // that block sits inside the preview card, so its scope is not
                             // guaranteed to have run by the time this script renders.
                             $seedCustomFields = (isset($isGuest) && $isGuest)
-                                ? $role->getRequestFormCustomFields()
-                                : $role->getEventCustomFields();
+                                ? (new \App\Services\Schedules\ScheduleCustomFields($role))->getRequestFormCustomFields()
+                                : (new \App\Services\Schedules\ScheduleCustomFields($role))->getEventCustomFields();
                         @endphp
                         const roleCustomFields = @json($seedCustomFields);
                         Object.keys(roleCustomFields).forEach(fieldKey => {

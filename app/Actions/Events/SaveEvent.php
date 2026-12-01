@@ -45,6 +45,7 @@ use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
@@ -709,14 +710,14 @@ final class SaveEvent
     {
         // Handle custom_field_values (event metadata fields defined at schedule level).
         // Note input() returns null - not the default - when the key is present but null, which
-        // guest JSON payloads do send; Role::sanitizeCustomFieldValues() casts before filtering.
+        // guest JSON payloads do send; ScheduleCustomFields::sanitizeCustomFieldValues() casts before filtering.
         //
         // A form that had nothing to say about ANOTHER schedule's answers leaves them alone: the
         // venue editing a talent's event is shown blank inputs for its own fields (see
         // customFieldValuesBelongTo()), and saving those blanks must not wipe the talent's values.
         $keepOtherScheduleCustomFieldValues = false;
         if ($fields->has('custom_field_values')) {
-            $customFieldValues = $currentRole->sanitizeCustomFieldValues($fields->input('custom_field_values', []));
+            $customFieldValues = (new ScheduleCustomFields($currentRole))->sanitizeCustomFieldValues($fields->input('custom_field_values', []));
 
             $keepOtherScheduleCustomFieldValues = empty($customFieldValues)
                 && $event->exists

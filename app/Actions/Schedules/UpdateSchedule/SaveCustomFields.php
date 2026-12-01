@@ -4,6 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\TranslationGlossary;
 use App\Utils\CustomFieldUtils;
 use App\Utils\GeminiUtils;
@@ -84,7 +85,7 @@ final class SaveCustomFields
                     // multiselect was a filter before the flag existed); the editor posts a paired
                     // hidden 0. Stored false for types that cannot filter, whatever was posted.
                     'filter' => in_array($fieldType, Role::FILTERABLE_CUSTOM_FIELD_TYPES, true)
-                        && (bool) ($fieldData['filter'] ?? Role::customFieldFilterDefault($fieldType)),
+                        && (bool) ($fieldData['filter'] ?? ScheduleCustomFields::customFieldFilterDefault($fieldType)),
                     'regex' => $acceptsRegex ? trim($fieldData['regex'] ?? '') : '',
                     'regex_hint' => $acceptsRegex ? trim($fieldData['regex_hint'] ?? '') : '',
                     'options' => implode(',', array_map('trim', explode(',', $fieldData['options'] ?? ''))),

@@ -17,6 +17,7 @@ use App\Services\Marketing\ComparisonData;
 use App\Services\Marketing\DocSearchIndex;
 use App\Services\Marketing\PlanFigures;
 use App\Services\Marketing\ReplacementData;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\AdminReauthUtils;
 use App\Utils\BrowseWall;
 use App\Utils\DiscoveryUtils;
@@ -1510,7 +1511,7 @@ class MarketingController extends Controller
 
             foreach ($roles as $role) {
                 if ($role->isPro()) {
-                    $fields = $role->getEventCustomFields();
+                    $fields = (new ScheduleCustomFields($role))->getEventCustomFields();
                     if (! empty($fields)) {
                         $customFieldsData[] = [
                             'role_name' => $role->name,
@@ -1611,7 +1612,7 @@ class MarketingController extends Controller
 
             foreach ($roles as $role) {
                 if ($role->isPro()) {
-                    $fields = $role->getEventCustomFields();
+                    $fields = (new ScheduleCustomFields($role))->getEventCustomFields();
                     if (! empty($fields)) {
                         $customFieldsData[] = [
                             'role_name' => $role->name,

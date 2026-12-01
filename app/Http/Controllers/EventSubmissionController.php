@@ -25,6 +25,7 @@ use App\Rules\NotBlocklisted;
 use App\Services\Blocklist;
 use App\Services\GuestAccountService;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\GeminiUtils;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
@@ -385,21 +386,21 @@ class EventSubmissionController extends Controller
         // run reconciles the two shapes the request pages send (the AI import page posts a
         // multiselect as one comma-joined string) and clears AI-guessed values that are not on the
         // option list, which would otherwise fail on a field the guest sees as blank.
-        $requestCustomFields = $role->isPro() ? $role->getRequestFormCustomFields() : [];
+        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
         $customFieldValues = $requestCustomFields
             // Keep only keys for fields actually on the form, so a crafted post cannot set the rest.
             ? array_intersect_key((array) $request->input('custom_field_values', []), $requestCustomFields)
             : [];
         // Merge [] rather than null: input() returns a present null as-is, not the default.
         $request->merge([
-            'custom_field_values' => $role->normalizeCustomFieldValues($customFieldValues, $requestCustomFields),
+            'custom_field_values' => (new ScheduleCustomFields($role))->normalizeCustomFieldValues($customFieldValues, $requestCustomFields),
         ]);
 
         if ($requestCustomFields) {
             $request->validate(
-                $role->getEventCustomFieldValidationRules($requestCustomFields),
+                (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields),
                 [],
-                $role->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true)
+                (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true)
             );
         }
 
@@ -880,11 +881,11 @@ class EventSubmissionController extends Controller
 
         // Custom fields the schedule opted to ask here. The page posts JSON (and once posted
         // FormData): either way a multiselect already arrives as an array and needs no normalizing.
-        $requestCustomFields = $role->isPro() ? $role->getRequestFormCustomFields() : [];
+        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
         $customFieldAttributes = [];
         if ($requestCustomFields) {
-            $rules = array_merge($rules, $role->getEventCustomFieldValidationRules($requestCustomFields));
-            $customFieldAttributes = $role->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true);
+            $rules = array_merge($rules, (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields));
+            $customFieldAttributes = (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true);
         }
 
         $validator = validator($request->all(), $rules, [

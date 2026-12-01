@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\UsageTrackingService;
 use App\View\Events\EventCategory;
 use Carbon\Carbon;
@@ -606,7 +607,7 @@ class GeminiUtils
         ];
 
         // Add custom fields defined at the schedule level
-        $eventCustomFields = $role->getEventCustomFields();
+        $eventCustomFields = (new ScheduleCustomFields($role))->getEventCustomFields();
         $customFieldKeys = [];
         foreach ($eventCustomFields as $fieldKey => $fieldConfig) {
             $customFieldKey = 'custom_field_'.$fieldKey;

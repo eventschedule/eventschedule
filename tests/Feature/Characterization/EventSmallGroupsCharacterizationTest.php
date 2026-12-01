@@ -328,13 +328,9 @@ class EventSmallGroupsCharacterizationTest extends TestCase
             {
                 return $this->pro;
             }
-
-            public function filterPublicCustomFieldValues(?array $values): array
-            {
-                return array_diff_key((array) $values, ['secret' => true]);
-            }
         };
         $role->id = 3;
+        $role->event_custom_fields = ['room' => ['name' => 'Room'], 'secret' => ['name' => 'Secret', 'private' => true]];
 
         $event = new Event;
         $event->creator_role_id = 3;

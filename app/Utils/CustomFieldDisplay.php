@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -104,8 +105,8 @@ class CustomFieldDisplay
     private static function eventPageFields(Role $owner): array
     {
         return array_filter(
-            $owner->getEventCustomFields(),
-            fn ($field) => is_array($field) && Role::isEventCustomFieldOnEventPage($field)
+            (new ScheduleCustomFields($owner))->getEventCustomFields(),
+            fn ($field) => is_array($field) && ScheduleCustomFields::isEventCustomFieldOnEventPage($field)
         );
     }
 
@@ -160,7 +161,7 @@ class CustomFieldDisplay
             return [];
         }
 
-        return $role->filterPublicCustomFieldValues($event->custom_field_values);
+        return (new ScheduleCustomFields($role))->filterPublicCustomFieldValues($event->custom_field_values);
     }
 
     /**
@@ -193,7 +194,7 @@ class CustomFieldDisplay
             return [];
         }
 
-        return self::rows($role, $role->getRequestFormCustomFields(), $event->getCustomFieldValues(), forGuest: false, limit: $limit);
+        return self::rows($role, (new ScheduleCustomFields($role))->getRequestFormCustomFields(), $event->getCustomFieldValues(), forGuest: false, limit: $limit);
     }
 
     /**
@@ -241,10 +242,10 @@ class CustomFieldDisplay
             }
 
             // A guest's label follows the page being read (see forEventPage()); an owner's follows
-            // their own language, which is Role::customFieldLabel()'s rule for the admin side.
+            // their own language, which is ScheduleCustomFields::customFieldLabel()'s rule for the admin side.
             $label = $forGuest
                 ? (($translated && filled($field['name_en'] ?? null)) ? $field['name_en'] : ($field['name'] ?? (string) $key))
-                : $role->customFieldLabel($field, (string) $key);
+                : (new ScheduleCustomFields($role))->customFieldLabel($field, (string) $key);
 
             $rows[] = [
                 'key' => (string) $key,
@@ -254,7 +255,7 @@ class CustomFieldDisplay
                 'values' => $parts,
                 // Whether this answer is one the event page prints (once the schedule has
                 // accepted the event): for the owner reading a stranger's answer before they do.
-                'public' => Role::isEventCustomFieldOnEventPage($field) && ($type !== 'switch' || filter_var($answer, FILTER_VALIDATE_BOOLEAN)),
+                'public' => ScheduleCustomFields::isEventCustomFieldOnEventPage($field) && ($type !== 'switch' || filter_var($answer, FILTER_VALIDATE_BOOLEAN)),
             ];
         }
 
@@ -291,7 +292,7 @@ class CustomFieldDisplay
             return [];
         }
 
-        $options = Role::customFieldOptions($field);
+        $options = ScheduleCustomFields::customFieldOptions($field);
         $translated = array_values(array_filter(array_map('trim', explode(',', (string) $field['options_en']))));
 
         return count($options) === count($translated) ? array_combine($options, $translated) : [];

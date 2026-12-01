@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleCustomFields;
 use Tests\TestCase;
 
 /**
@@ -26,7 +27,7 @@ class CustomFieldNormalizeTest extends TestCase
     public function test_a_comma_joined_multiselect_string_becomes_an_array(): void
     {
         // This is what the AI import page posts.
-        $values = $this->role()->normalizeCustomFieldValues(['gear' => 'projector, tablesoccer']);
+        $values = (new ScheduleCustomFields($this->role()))->normalizeCustomFieldValues(['gear' => 'projector, tablesoccer']);
 
         $this->assertSame(['projector', 'tablesoccer'], $values['gear']);
     }
@@ -34,14 +35,14 @@ class CustomFieldNormalizeTest extends TestCase
     public function test_an_array_multiselect_passes_through(): void
     {
         // This is what the booking form and the guest submit page post.
-        $values = $this->role()->normalizeCustomFieldValues(['gear' => ['projector', 'dj controller']]);
+        $values = (new ScheduleCustomFields($this->role()))->normalizeCustomFieldValues(['gear' => ['projector', 'dj controller']]);
 
         $this->assertSame(['projector', 'dj controller'], $values['gear']);
     }
 
     public function test_multiselect_values_outside_the_option_list_are_dropped(): void
     {
-        $values = $this->role()->normalizeCustomFieldValues(['gear' => ['projector', 'smoke machine']]);
+        $values = (new ScheduleCustomFields($this->role()))->normalizeCustomFieldValues(['gear' => ['projector', 'smoke machine']]);
 
         $this->assertSame(['projector'], $values['gear']);
     }
@@ -50,14 +51,14 @@ class CustomFieldNormalizeTest extends TestCase
     {
         // Vue renders such a select blank while keeping the value, so leaving it would reject a
         // field the guest sees as empty.
-        $values = $this->role()->normalizeCustomFieldValues(['size' => 'XL']);
+        $values = (new ScheduleCustomFields($this->role()))->normalizeCustomFieldValues(['size' => 'XL']);
 
         $this->assertSame('', $values['size']);
     }
 
     public function test_a_valid_dropdown_value_and_free_text_are_untouched(): void
     {
-        $values = $this->role()->normalizeCustomFieldValues(['size' => 'M', 'note' => 'Anything, really']);
+        $values = (new ScheduleCustomFields($this->role()))->normalizeCustomFieldValues(['size' => 'M', 'note' => 'Anything, really']);
 
         $this->assertSame('M', $values['size']);
         $this->assertSame('Anything, really', $values['note']);
@@ -67,14 +68,14 @@ class CustomFieldNormalizeTest extends TestCase
     {
         // guestImport() intersects against the request-form fields before calling this, so an
         // unknown key here is not the normalizer's problem to police.
-        $values = $this->role()->normalizeCustomFieldValues(['unknown' => 'x']);
+        $values = (new ScheduleCustomFields($this->role()))->normalizeCustomFieldValues(['unknown' => 'x']);
 
         $this->assertSame(['unknown' => 'x'], $values);
     }
 
     public function test_sanitize_collapses_a_multiselect_to_the_stored_string(): void
     {
-        $values = $this->role()->sanitizeCustomFieldValues([
+        $values = (new ScheduleCustomFields($this->role()))->sanitizeCustomFieldValues([
             'gear' => ['projector', 'smoke machine'],
             'size' => 'XL',
             'note' => '',
@@ -87,7 +88,7 @@ class CustomFieldNormalizeTest extends TestCase
     public function test_sanitize_tolerates_a_non_array_input(): void
     {
         // input() returns a present-but-null key as null rather than the default.
-        $this->assertSame([], $this->role()->sanitizeCustomFieldValues(null));
+        $this->assertSame([], (new ScheduleCustomFields($this->role()))->sanitizeCustomFieldValues(null));
     }
 
     public function test_a_subset_drops_values_for_fields_outside_it(): void
@@ -95,9 +96,9 @@ class CustomFieldNormalizeTest extends TestCase
         // The request forms pass the request-form subset, so a crafted post cannot set a field the
         // owner deliberately kept off the form.
         $role = $this->role();
-        $subset = ['note' => $role->getEventCustomFields()['note']];
+        $subset = ['note' => (new ScheduleCustomFields($role))->getEventCustomFields()['note']];
 
-        $values = $role->sanitizeCustomFieldValues(['size' => 'M', 'note' => 'kept'], $subset);
+        $values = (new ScheduleCustomFields($role))->sanitizeCustomFieldValues(['size' => 'M', 'note' => 'kept'], $subset);
 
         $this->assertSame(['note' => 'kept'], $values);
     }
@@ -105,7 +106,7 @@ class CustomFieldNormalizeTest extends TestCase
     public function test_no_subset_keeps_the_historic_pass_through(): void
     {
         // The admin save path (SaveEvent) passes null and must keep behaving as before.
-        $values = $this->role()->sanitizeCustomFieldValues(['unknown' => 'kept']);
+        $values = (new ScheduleCustomFields($this->role()))->sanitizeCustomFieldValues(['unknown' => 'kept']);
 
         $this->assertSame(['unknown' => 'kept'], $values);
     }
@@ -122,8 +123,8 @@ class CustomFieldNormalizeTest extends TestCase
         session()->put('translate', true);
         app()->setLocale('de');
 
-        $this->assertSame('Ausstattung', $role->customFieldLabel($field));
-        $this->assertSame('Gear', $role->customFieldLabel($field, null, forGuest: true));
+        $this->assertSame('Ausstattung', (new ScheduleCustomFields($role))->customFieldLabel($field));
+        $this->assertSame('Gear', (new ScheduleCustomFields($role))->customFieldLabel($field, null, forGuest: true));
     }
 
     public function test_the_admin_label_follows_the_admin_ui_locale(): void
@@ -134,13 +135,13 @@ class CustomFieldNormalizeTest extends TestCase
         session()->forget('translate');
 
         app()->setLocale('en');
-        $this->assertSame('Gear', $role->customFieldLabel($field));
+        $this->assertSame('Gear', (new ScheduleCustomFields($role))->customFieldLabel($field));
 
         app()->setLocale('de');
-        $this->assertSame('Ausstattung', $role->customFieldLabel($field));
+        $this->assertSame('Ausstattung', (new ScheduleCustomFields($role))->customFieldLabel($field));
 
         // The guest rule is the toggle, not the admin's locale.
-        $this->assertSame('Ausstattung', $role->customFieldLabel($field, null, forGuest: true));
+        $this->assertSame('Ausstattung', (new ScheduleCustomFields($role))->customFieldLabel($field, null, forGuest: true));
     }
 
     public function test_request_form_fields_default_to_shown_when_the_flag_is_absent(): void
@@ -153,6 +154,6 @@ class CustomFieldNormalizeTest extends TestCase
             ],
         ]);
 
-        $this->assertSame(['legacy', 'shown'], array_keys($role->getRequestFormCustomFields()));
+        $this->assertSame(['legacy', 'shown'], array_keys((new ScheduleCustomFields($role))->getRequestFormCustomFields()));
     }
 }
