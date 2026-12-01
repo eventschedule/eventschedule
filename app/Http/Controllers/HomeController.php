@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Schedules\FollowSchedule;
 use App\Models\BlogPost;
 use App\Models\BoostCampaign;
 use App\Models\DismissedNextStep;
@@ -167,7 +168,7 @@ class HomeController extends Controller
 
             // Done here, not by sending the browser to the follow address: that address no longer
             // follows when it is merely opened.
-            return app(RoleFollowController::class)->follow($request, $subdomain);
+            return app(RoleFollowController::class)->follow($request, $subdomain, app(FollowSchedule::class));
         }
 
         $user = $request->user();

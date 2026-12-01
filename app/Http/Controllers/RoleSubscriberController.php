@@ -522,7 +522,7 @@ class RoleSubscriberController extends Controller
             }
 
             // isConnected() is any role_user row at any level, which is the guard
-            // RoleFollowController::follow() uses - so an owner or admin who subscribes to their own
+            // FollowSchedule uses - so an owner or admin who subscribes to their own
             // schedule does not get a second pivot, and does not get demoted to follower.
             if (! $user->isConnected($role->subdomain)) {
                 try {

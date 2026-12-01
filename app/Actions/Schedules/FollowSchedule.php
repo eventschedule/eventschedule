@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Actions\Schedules;
+
+use App\Models\Role;
+use App\Models\User;
+
+/**
+ * A person follows a schedule (RoleFollowController::follow(), which HomeController::home() also
+ * runs for a follow begun before signing up): their choice about the consent step is kept, and
+ * they become a follower unless they are already on the schedule at any level, so an owner or a
+ * team member is never demoted. The door decides who may follow, and counts the follow.
+ */
+final class FollowSchedule
+{
+    /**
+     * @param  bool  $consentDismissed  the visitor ticked "don't show this again" on the consent step
+     * @return bool whether they became a follower now
+     */
+    public function handle(User $user, Role $role, bool $consentDismissed): bool
+    {
+        if ($consentDismissed && ! $user->follow_consent_dismissed) {
+            $user->update(['follow_consent_dismissed' => true]);
+        }
+
+        if (! $user->isConnected($role->subdomain)) {
+            $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
+
+            return true;
+        }
+
+        return false;
+    }
+}

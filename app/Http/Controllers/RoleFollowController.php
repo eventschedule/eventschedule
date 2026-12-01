@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Schedules\FollowSchedule;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
@@ -29,7 +30,7 @@ class RoleFollowController extends Controller
         return redirect(ScheduleAccess::findForGuestOrFail($subdomain)->getGuestUrl());
     }
 
-    public function follow(Request $request, $subdomain)
+    public function follow(Request $request, $subdomain, FollowSchedule $followSchedule)
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does. This used to redirect, which told anybody who asked that it was there.
@@ -68,13 +69,7 @@ class RoleFollowController extends Controller
                 ->with('error', __('messages.demo_mode_restriction'));
         }
 
-        if ($request->boolean('follow_consent_dismissed') && ! $user->follow_consent_dismissed) {
-            $user->update(['follow_consent_dismissed' => true]);
-        }
-
-        if (! $user->isConnected($role->subdomain)) {
-            $user->roles()->attach($role->id, ['level' => 'follower', 'created_at' => now()]);
-
+        if ($followSchedule->handle($user, $role, $request->boolean('follow_consent_dismissed'))) {
             // Not when this is the stop on the way to a booking request (HomeController sends
             // pending_request through here): that visitor asked to book, not to follow.
             if (! session()->has('pending_request')) {
@@ -85,43 +80,51 @@ class RoleFollowController extends Controller
         session()->forget('pending_follow');
 
         if ($subdomain = session('pending_request')) {
-            $pendingRole = Role::whereSubdomain($subdomain)->first();
-
-            $pendingData = [
-                'pending_request' => $subdomain,
-                'pending_request_allow_guest' => session('pending_request_allow_guest', $pendingRole ? ! (new BookingForm($pendingRole))->bookingFormRequiresAccount() : false),
-                'pending_request_form' => session('pending_request_form', 'import'),
-            ];
-
-            if ($pendingRole && $pendingRole->isTalent()) {
-                // Requesting a talent - need a venue schedule
-                if ($user->venues()->count() == 0) {
-                    return redirect_with_pending_action(
-                        app_url(route('new', ['type' => 'venue'], false)),
-                        $pendingData
-                    );
-                }
-                $redirectRole = $user->venues()->first();
-            } else {
-                // Requesting a venue/curator - need a talent schedule
-                if ($user->talents()->count() == 0) {
-                    return redirect_with_pending_action(
-                        app_url(route('new', ['type' => 'talent'], false)),
-                        $pendingData
-                    );
-                }
-                $redirectRole = $user->talents()->first();
-            }
-
-            return redirect_with_pending_action(
-                app_url(route('event.create', ['subdomain' => $redirectRole->subdomain], false)),
-                $pendingData
-            );
-
-        } else {
-            return redirect(app_url(route('following', [], false)))
-                ->with('message', str_replace(':name', $role->name, __('messages.followed_role')));
+            return $this->toBookingRequest($user, $subdomain);
         }
+
+        return redirect(app_url(route('following', [], false)))
+            ->with('message', str_replace(':name', $role->name, __('messages.followed_role')));
+    }
+
+    /**
+     * The stop on the way to a booking request: on to the event form of a schedule the person can
+     * book with (a venue to book a performer, a performer to book a venue or a curator), or to make one.
+     */
+    private function toBookingRequest($user, $subdomain)
+    {
+        $pendingRole = Role::whereSubdomain($subdomain)->first();
+
+        $pendingData = [
+            'pending_request' => $subdomain,
+            'pending_request_allow_guest' => session('pending_request_allow_guest', $pendingRole ? ! (new BookingForm($pendingRole))->bookingFormRequiresAccount() : false),
+            'pending_request_form' => session('pending_request_form', 'import'),
+        ];
+
+        if ($pendingRole && $pendingRole->isTalent()) {
+            // Requesting a talent - need a venue schedule
+            if ($user->venues()->count() == 0) {
+                return redirect_with_pending_action(
+                    app_url(route('new', ['type' => 'venue'], false)),
+                    $pendingData
+                );
+            }
+            $redirectRole = $user->venues()->first();
+        } else {
+            // Requesting a venue/curator - need a talent schedule
+            if ($user->talents()->count() == 0) {
+                return redirect_with_pending_action(
+                    app_url(route('new', ['type' => 'talent'], false)),
+                    $pendingData
+                );
+            }
+            $redirectRole = $user->talents()->first();
+        }
+
+        return redirect_with_pending_action(
+            app_url(route('event.create', ['subdomain' => $redirectRole->subdomain], false)),
+            $pendingData
+        );
     }
 
     public function unfollow(Request $request, $subdomain)
