@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Queries\Events\PendingRequests;
 use App\Services\CalendarArrival;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\DB;
 
@@ -165,7 +166,7 @@ final class PendingActions
         // dashboard already avoids elsewhere.
         if (config('app.hosted')) {
             foreach ($rolesById as $role) {
-                if ($role->user_id !== auth()->id() || $role->canSellPaidTickets() || is_demo_role($role)) {
+                if ($role->user_id !== auth()->id() || (new SchedulePlan($role))->canSellPaidTickets() || is_demo_role($role)) {
                     continue;
                 }
 

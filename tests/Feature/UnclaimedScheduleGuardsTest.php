@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -48,9 +49,9 @@ class UnclaimedScheduleGuardsTest extends TestCase
         $free = $this->createRole($owner, 'venue', ['plan_type' => 'free', 'plan_expires' => null]);
 
         // The control: without this the assertion below could pass for any reason at all.
-        $this->assertTrue($free->fresh()->showAds(), 'a real free schedule is the ad-eligible case');
+        $this->assertTrue((new SchedulePlan($free->fresh()))->showAds(), 'a real free schedule is the ad-eligible case');
 
-        $this->assertFalse($this->placeholder()->showAds());
+        $this->assertFalse((new SchedulePlan($this->placeholder()))->showAds());
     }
 
     public function test_a_placeholder_carrying_the_creators_user_id_never_carries_ads(): void
@@ -63,7 +64,7 @@ class UnclaimedScheduleGuardsTest extends TestCase
         $placeholder->save();
         $placeholder->users()->attach($curator->id, ['level' => 'follower']);
 
-        $this->assertFalse($placeholder->fresh()->showAds());
+        $this->assertFalse((new SchedulePlan($placeholder->fresh()))->showAds());
     }
 
     public function test_a_stranger_cannot_follow_a_placeholder(): void

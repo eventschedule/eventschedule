@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GoogleImportUtils;
 use Carbon\Carbon;
@@ -628,7 +629,7 @@ class CalendarArrival
             return ['state' => 'public', 'hold' => null, 'would_be' => null];
         }
 
-        $state = self::publishes($role, $provider) ? $role->defaultEventVisibility() : 'draft';
+        $state = self::publishes($role, $provider) ? (new SchedulePlan($role))->defaultEventVisibility() : 'draft';
 
         if ($reason = CalendarPrivacy::holdReason($findings)) {
             return ['state' => 'draft', 'hold' => $reason, 'would_be' => $state === 'draft' ? null : $state];

@@ -89,7 +89,7 @@ final class ScheduleLimits
         // is the free plan's (decided 2026-11-18, after a trial account mailed a phishing list
         // through the platform's sender). Ending the trial early (SubscriptionController::
         // endTrial()) lifts it.
-        if ($this->role->onSubscriptionTrial()) {
+        if ((new SchedulePlan($this->role))->onSubscriptionTrial()) {
             return Role::FREE_NEWSLETTER_LIMIT;
         }
 
@@ -103,7 +103,7 @@ final class ScheduleLimits
             return null;
         }
 
-        $tier = $this->role->actualPlanTier();
+        $tier = (new SchedulePlan($this->role))->actualPlanTier();
 
         if ($tier === 'enterprise') {
             return 1000;
@@ -153,7 +153,7 @@ final class ScheduleLimits
             return null;
         }
 
-        if ($this->role->isOnTrial()) {
+        if ((new SchedulePlan($this->role))->isOnTrial()) {
             return config('usage.ai_image_daily_limit_trial');
         }
 
@@ -220,7 +220,7 @@ final class ScheduleLimits
             return null;
         }
 
-        if ($this->role->isOnTrial()) {
+        if ((new SchedulePlan($this->role))->isOnTrial()) {
             return config('usage.event_create_daily_limit_trial');
         }
 
@@ -237,7 +237,7 @@ final class ScheduleLimits
             return null;
         }
 
-        if ($this->role->isOnTrial()) {
+        if ((new SchedulePlan($this->role))->isOnTrial()) {
             return config('usage.event_create_user_daily_limit_trial');
         }
 

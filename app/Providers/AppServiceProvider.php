@@ -19,6 +19,7 @@ use App\Services\AppUpdateService;
 use App\Services\GeoIpService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\ScheduledTaskRecorder;
+use App\Services\Schedules\SchedulePlan;
 use App\Support\BladeJson;
 use App\Support\LocalDate;
 use App\Support\PluralSelector;
@@ -279,7 +280,7 @@ class AppServiceProvider extends ServiceProvider
             $allRoles = app('userRoles');
             $upgradeRole = $allRoles
                 ->where('pivot.level', 'owner')
-                ->first(fn ($role) => $role->actualPlanTier() === 'free');
+                ->first(fn ($role) => (new SchedulePlan($role))->actualPlanTier() === 'free');
             $view->with([
                 'upgradeSubdomain' => $upgradeRole?->subdomain,
                 'githubStars' => GitHubUtils::getStars(),

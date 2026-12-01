@@ -10,7 +10,7 @@ they are written down together. Keep it in sync when any of those sites change.
 |---|---|---|
 | `config('app.hosted')` | `IS_HOSTED`, `config/app.php` | A multi-tenant platform with live plan tiers and Stripe |
 | `config('app.is_nexus')` | `IS_NEXUS`, `config/app.php` | This install *is* eventschedule.com. Independent of `hosted` |
-| `Role::actualPlanTier()` | `app/Models/Role.php` | `'free' \| 'pro' \| 'enterprise'`; short-circuits to `'enterprise'` when not hosted |
+| `SchedulePlan::actualPlanTier()` | `app/Services/Schedules/SchedulePlan.php` | `'free' \| 'pro' \| 'enterprise'`; short-circuits to `'enterprise'` when not hosted |
 | `ScheduleUrls::servesOnCustomDomain()` | `app/Services/Schedules/ScheduleUrls.php` | The schedule *is* the site: `custom_domain` + `direct` + `active`. Head metadata only |
 
 The three deployment modes those combine into:
@@ -24,8 +24,8 @@ The three deployment modes those combine into:
 ## The two predicates
 
 ```php
-Role::showBranding()      // false on selfhost; else actualPlanTier() === 'free'
-Role::creditChipReason()  // 'selfhost' | 'saas' | 'free_plan' | 'granted_plan' | null
+SchedulePlan::showBranding()      // false on selfhost; else actualPlanTier() === 'free'
+SchedulePlan::creditChipReason()  // 'selfhost' | 'saas' | 'free_plan' | 'granted_plan' | null
 ```
 
 `showBranding()` is the free-tier fact. Every free-tier surface other than the page credit reads it
@@ -91,12 +91,12 @@ the head, and `servesOnCustomDomain()` removes that one too.
 
 | Surface | File | Gate |
 |---|---|---|
-| Page credit at the foot | `resources/views/layouts/app-guest.blade.php` | `! request()->embed && $role->creditChipReason()`; its tooltip is `Role::creditChipTitle()` |
-| Event-page card, at the foot of the page | `resources/views/event/show-guest.blade.php` | `$role->showBranding() && ! $embedEvent`; its mark is ES on the nexus, the operator's own `APP_LOGO_*` elsewhere, or none |
-| Ads / promo slot | `resources/views/partials/promo-slot.blade.php` via `AppGuestLayout::$adSlot` | `Role::showAds()` + `AdsService::isEligible()` |
-| Embed snippet line | `resources/views/components/embed-modal.blade.php`, `components/embed-ticket-modal.blade.php` | `$role->showBranding()` |
-| Ticket embed frame | `resources/views/event/show-guest-ticket-embed.blade.php` | `$role->showBranding()` |
-| Newsletter footer | `resources/views/emails/newsletter.blade.php` via `NewsletterService` | `$role->showBranding()` |
+| Page credit at the foot | `resources/views/layouts/app-guest.blade.php` | `! request()->embed && SchedulePlan::creditChipReason()`; its tooltip is `SchedulePlan::creditChipTitle()` |
+| Event-page card, at the foot of the page | `resources/views/event/show-guest.blade.php` | `SchedulePlan::showBranding() && ! $embedEvent`; its mark is ES on the nexus, the operator's own `APP_LOGO_*` elsewhere, or none |
+| Ads / promo slot | `resources/views/partials/promo-slot.blade.php` via `AppGuestLayout::$adSlot` | `SchedulePlan::showAds()` + `AdsService::isEligible()` |
+| Embed snippet line | `resources/views/components/embed-modal.blade.php`, `components/embed-ticket-modal.blade.php` | `SchedulePlan::showBranding()` |
+| Ticket embed frame | `resources/views/event/show-guest-ticket-embed.blade.php` | `SchedulePlan::showBranding()` |
+| Newsletter footer | `resources/views/emails/newsletter.blade.php` via `NewsletterService` | `SchedulePlan::showBranding()` |
 | `<title>` | `App\View\Components\AppGuestLayout::guestTitle()`, built by `App\Utils\GuestSeo` | none - never branded |
 | `og:site_name` | `resources/views/layouts/app-guest.blade.php` (4 branches) | none - never branded |
 | `twitter:site` | `resources/views/layouts/marketing.blade.php` only | never on a guest page; the marketing layout keeps it (`GuestBrandingTest` renders every branch of the guest layout's head and scans its source) |
@@ -116,7 +116,7 @@ the head, and `servesOnCustomDomain()` removes that one too.
 2. **Off the nexus, upgrading never touches the chip.** It is owed by the deployment rather than
    the tier, so an operator's free and paid tenants both carry it, and no plan there removes it.
    On eventschedule.com the opposite holds: a free schedule carries the chip, and upgrading
-   *removes* it. Its tooltip goes through `Role::creditChipTitle()`, which falls back to English
+   *removes* it. Its tooltip goes through `SchedulePlan::creditChipTitle()`, which falls back to English
    when a translation override drops the name: an operator once renamed it to their own brand at
    `/admin/translations` while the link still went to eventschedule.com.
 3. **`request()->embed` suppresses the chip on the calendar.** Embeds carry attribution through

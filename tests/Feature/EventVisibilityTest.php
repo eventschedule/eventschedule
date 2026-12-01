@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\User;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -64,13 +65,13 @@ class EventVisibilityTest extends TestCase
         ]);
         $this->assertFalse($free->isEnterprise());
         // Internal clamps to draft (stays hidden) for non-Enterprise.
-        $this->assertSame('draft', $free->defaultEventVisibility());
+        $this->assertSame('draft', (new SchedulePlan($free))->defaultEventVisibility());
 
         $free->default_event_visibility = 'unlisted';
-        $this->assertSame('public', $free->defaultEventVisibility());
+        $this->assertSame('public', (new SchedulePlan($free))->defaultEventVisibility());
 
         $free->default_event_visibility = 'draft';
-        $this->assertSame('draft', $free->defaultEventVisibility());
+        $this->assertSame('draft', (new SchedulePlan($free))->defaultEventVisibility());
     }
 
     public function test_default_event_visibility_passthrough_for_enterprise(): void
@@ -80,7 +81,7 @@ class EventVisibilityTest extends TestCase
         $role = $this->createRole($owner, 'talent', ['default_event_visibility' => 'internal']);
 
         $this->assertTrue($role->isEnterprise());
-        $this->assertSame('internal', $role->defaultEventVisibility());
+        $this->assertSame('internal', (new SchedulePlan($role))->defaultEventVisibility());
     }
 
     public function test_saving_internal_event_forces_draft_and_clears_private(): void

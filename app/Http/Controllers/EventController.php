@@ -37,6 +37,7 @@ use App\Services\Events\Occurrences;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
@@ -709,7 +710,7 @@ class EventController extends Controller
         $event->unsetRelation('creatorRole');
         $selling = (new EventSelling($event))->ticketingRole();
 
-        if (! $selling || $selling->user_id !== $request->user()->id || $selling->canSellPaidTickets() || is_demo_role($selling)) {
+        if (! $selling || $selling->user_id !== $request->user()->id || (new SchedulePlan($selling))->canSellPaidTickets() || is_demo_role($selling)) {
             return null;
         }
 

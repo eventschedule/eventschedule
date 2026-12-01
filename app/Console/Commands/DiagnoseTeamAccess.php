@@ -6,9 +6,11 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\PlanPriceUtils;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Why can a team member not see a schedule's ticket sales?
@@ -109,7 +111,7 @@ class DiagnoseTeamAccess extends Command
         $this->line('hasActiveEnterpriseSubscription(): '.var_export($role->hasActiveEnterpriseSubscription(), true));
         $this->line('legacy plan_type/plan_expires: '.($role->plan_type ?: 'null').' / '.($role->plan_expires ?: 'null'));
         $this->line('isEnterprise(): '.var_export($role->isEnterprise(), true));
-        $this->line('actualPlanTier(): '.$role->actualPlanTier());
+        $this->line('actualPlanTier(): '.(new SchedulePlan($role))->actualPlanTier());
         $this->newLine();
     }
 
@@ -180,7 +182,7 @@ class DiagnoseTeamAccess extends Command
 
             $rows[] = [
                 $event->id,
-                \Illuminate\Support\Str::limit($event->name, 24),
+                Str::limit($event->name, 24),
                 $event->user_id,
                 $event->creator_role_id ?: 'NULL',
                 $pivot ? 'yes' : 'MISSING',

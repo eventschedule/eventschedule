@@ -27,6 +27,7 @@ use App\Services\BackupService;
 use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\NewsletterService;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\SpamWatch;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -928,7 +929,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $this->actingAs($owner)->post(route('subscription.end_trial', ['subdomain' => $role->subdomain]))
             ->assertSessionHas('error', __('messages.subscription_end_trial_declined'));
 
-        $this->assertTrue($role->fresh()->onSubscriptionTrial());
+        $this->assertTrue((new SchedulePlan($role->fresh()))->onSubscriptionTrial());
         $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $role->fresh()->newsletterLimit());
     }
 
@@ -1070,7 +1071,7 @@ class NewsletterAntiAbuseTest extends TestCase
 
         $this->assertFalse($role->hasActiveEnterpriseSubscription());
         $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $role->newsletterLimit());
-        $this->assertFalse($role->canEndTrial());
+        $this->assertFalse((new SchedulePlan($role))->canEndTrial());
     }
 
     public function test_review_adds_up_what_an_untrusted_owner_sent_in_thirty_days(): void

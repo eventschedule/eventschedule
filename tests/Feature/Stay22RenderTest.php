@@ -183,7 +183,7 @@ class Stay22RenderTest extends TestCase
 
     public function test_absent_on_the_demo_schedule(): void
     {
-        // The demo schedule is a sales surface, matching Role::showAds(). Identified by its
+        // The demo schedule is a sales surface, matching SchedulePlan::showAds(). Identified by its
         // subdomain constant rather than a config value.
         config(['app.hosted' => true]);
 
@@ -196,7 +196,7 @@ class Stay22RenderTest extends TestCase
 
     /**
      * The explicit inverse of the ads tier expectations. Unlike AdSense this is NOT
-     * free-tier-only, so pin it before someone "fixes" it into matching Role::showAds().
+     * free-tier-only, so pin it before someone "fixes" it into matching SchedulePlan::showAds().
      */
     public function test_present_for_a_paid_schedule(): void
     {

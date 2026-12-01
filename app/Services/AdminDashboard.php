@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Events\EventUrls;
 use App\Services\Events\ScheduleForEvent;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\CountryUtils;
 use App\Utils\ImageUtils;
 use App\Utils\PublicPageUrl;
@@ -604,7 +605,7 @@ class AdminDashboard
             'total' => (int) $totals->total,
             'new_30d' => (int) $totals->new_30d,
             'rows' => $roles->map(function (Role $role) use ($eventCounts, $hosted) {
-                $tier = $hosted ? $role->actualPlanTier() : 'free';
+                $tier = $hosted ? (new SchedulePlan($role))->actualPlanTier() : 'free';
 
                 return [
                     'name' => $role->name,
@@ -613,7 +614,7 @@ class AdminDashboard
                     'owner' => $role->user?->name ?: $role->user?->email,
                     'events' => (int) ($eventCounts[$role->id] ?? 0),
                     // A plan is only a fact on hosted: a selfhost schedule reads "enterprise".
-                    'plan' => $tier === 'free' ? null : ($role->isOnTrial() ? 'trial' : $tier),
+                    'plan' => $tier === 'free' ? null : ((new SchedulePlan($role))->isOnTrial() ? 'trial' : $tier),
                     // The name opens the schedule in the admin, the arrow its guest page.
                     'admin_url' => route('admin.schedules.edit', ['role' => UrlUtils::encodeId($role->id)]),
                     'url' => PublicPageUrl::schedule($role),

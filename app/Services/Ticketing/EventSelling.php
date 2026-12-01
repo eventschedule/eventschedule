@@ -5,6 +5,7 @@ namespace App\Services\Ticketing;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventStock;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 
@@ -311,7 +312,7 @@ final class EventSelling
 
     /**
      * Whether a PAID ticket on this event may be sold right now. Pro/Enterprise, or a schedule
-     * on the selling trial (Role::onTicketTrial()).
+     * on the selling trial (SchedulePlan::onTicketTrial()).
      *
      * Separate from canOfferTickets() on purpose: an event that keeps selling because it has a free
      * tier must not carry its paid tiers through with it.
@@ -337,10 +338,10 @@ final class EventSelling
         // Column reads, no query - canSellTickets() runs about seven times per guest render and
         // Ticket::isSellable() calls it once per row. The grandfather is a one-time stamp (see the
         // 2026_09_20 migration) rather than a live "has this event sold?" lookup, because a
-        // restored backup carries paid sales. Role::canSellPaidTickets() is isPro() or a running
+        // restored backup carries paid sales. SchedulePlan::canSellPaidTickets() is isPro() or a running
         // selling trial; an event that sold during a trial is NOT grandfathered when it ends,
         // or a seven-day trial would be permanent free selling on that event.
-        if ($role?->canSellPaidTickets() || $this->event->tickets_grandfathered_at !== null) {
+        if (($role && (new SchedulePlan($role))->canSellPaidTickets()) || $this->event->tickets_grandfathered_at !== null) {
             return true;
         }
 

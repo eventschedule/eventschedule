@@ -9,7 +9,7 @@
     $mailGuardPaused = \App\Services\AudienceMailGuard::mailPausedForDisplay($role, $mailGuardUser);
     $mailGuardMine = $mailGuardPaused && \App\Services\AudienceMailGuard::wouldBePaused($mailGuardUser);
     $mailGuardImports = ($showImportRule ?? false) && \App\Services\AudienceMailGuard::applies($role) && ! $role->mayMailUnsolicitedAudience();
-    $mailGuardTrial = $role->newsletterLimit() !== null && $role->onSubscriptionTrial();
+    $mailGuardTrial = $role->newsletterLimit() !== null && (new \App\Services\Schedules\SchedulePlan($role))->onSubscriptionTrial();
 @endphp
 
 @if ($mailGuardPaused)
@@ -46,7 +46,7 @@
 @if ($mailGuardTrial)
 <x-page-notice tone="info" class="news-notice">
     {{ __('messages.newsletter_trial_limit', ['limit' => number_format($role->newsletterLimit()), 'plan_limit' => number_format($role->planNewsletterLimit())]) }}
-    @if ((int) $role->user_id === (int) $mailGuardUser->id && $role->canEndTrial())
+    @if ((int) $role->user_id === (int) $mailGuardUser->id && (new \App\Services\Schedules\SchedulePlan($role))->canEndTrial())
     <x-slot name="action">
         <form method="POST" action="{{ route('subscription.end_trial', ['subdomain' => $role->subdomain]) }}" data-confirm="{{ __('messages.end_trial_confirm') }}">
             @csrf

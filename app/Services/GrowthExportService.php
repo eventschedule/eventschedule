@@ -12,6 +12,7 @@ use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\HeroExperiment;
 use App\Utils\RealtimeTracker;
 use App\Utils\ReleaseHistory;
@@ -1834,7 +1835,7 @@ class GrowthExportService
                 $this->hashId('u', $r->user_id),
                 $r->created_at?->format('Y-m'),
                 $r->type,
-                $r->actualPlanTier(),
+                (new SchedulePlan($r))->actualPlanTier(),
                 $r->plan_source,
                 isset($billing[$r->id]),
                 $subAt !== null,
@@ -1885,7 +1886,7 @@ class GrowthExportService
                 (int) ($selling->paid ?? 0),
                 // Paid rows a guest cannot buy: the plan says no and the event was never
                 // grandfathered - the same two questions Event::canSellPaidTickets() asks.
-                $r->canSellPaidTickets() ? 0 : (int) ($selling->paid_open ?? 0),
+                (new SchedulePlan($r))->canSellPaidTickets() ? 0 : (int) ($selling->paid_open ?? 0),
                 (int) ($selling->orders ?? 0),
                 [
                     'unpaid' => (int) ($unpaidOrders[$r->id]->unpaid ?? 0),
@@ -1975,7 +1976,7 @@ class GrowthExportService
         // new events stops with it.
         // The tier lasts as long as the later of the two keeps it up.
         $planEnds = null;
-        if (config('app.hosted') && $role->actualPlanTier() !== 'free' && ! $role->hasActiveSubscription()) {
+        if (config('app.hosted') && (new SchedulePlan($role))->actualPlanTier() !== 'free' && ! $role->hasActiveSubscription()) {
             $ends = array_filter([
                 $role->onGenericTrial() ? Carbon::parse($role->trial_ends_at) : null,
                 in_array($role->plan_type, ['pro', 'enterprise'], true) && $role->plan_expires
@@ -2766,7 +2767,7 @@ class GrowthExportService
                 $daysToUpgrade[] = max(0, $role->created_at->diffInDays(Carbon::parse($first)));
             }
 
-            $tier = $role->actualPlanTier();
+            $tier = (new SchedulePlan($role))->actualPlanTier();
             $tiers[$tier] = ($tiers[$tier] ?? 0) + 1;
             if ($tier === 'free') {
                 continue;

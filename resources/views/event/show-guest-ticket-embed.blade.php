@@ -116,10 +116,10 @@
             </div>
 
             {{-- Powered by footer --}}
-            @if ($role->showBranding())
+            @if ((new \App\Services\Schedules\SchedulePlan($role))->showBranding())
             <div class="gk-tembed-foot">
                 <a href="https://eventschedule.com" target="_blank" rel="noopener noreferrer">
-                    {{ \App\Models\Role::creditChipTitle() }}
+                    {{ \App\Services\Schedules\SchedulePlan::creditChipTitle() }}
                 </a>
             </div>
             @endif

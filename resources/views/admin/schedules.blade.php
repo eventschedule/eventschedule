@@ -243,7 +243,7 @@
                                 <td class="c-quiet">{{ \App\Utils\ScheduleTypeLabel::for($role->type) }}</td>
                                 @if ($hosted)
                                 @php
-                                    $planType = $role->actualPlanTier();
+                                    $planType = (new \App\Services\Schedules\SchedulePlan($role))->actualPlanTier();
                                     $status = $role->subscriptionStatusLabel();
                                     $onTrial = $role->trial_ends_at && $role->onGenericTrial();
                                 @endphp

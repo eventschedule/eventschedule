@@ -11,7 +11,8 @@ use App\Services\AdsService;
  * priced tickets, the visibility new events start with, and what its public pages carry for it
  * (the free-tier branding, the credit chip and its reason, ads). isPro() stays on the model: it is
  * the hot predicate the rest build on, and the open-source page quotes it from Role.php. Moved
- * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule, except for
+ * isEnterprise(), which some forty-five files ask and keeps its delegate.
  */
 final class SchedulePlan
 {

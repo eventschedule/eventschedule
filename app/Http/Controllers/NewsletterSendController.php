@@ -17,6 +17,7 @@ use App\Models\Role;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterSendGates;
 use App\Services\NewsletterService;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
@@ -244,7 +245,7 @@ class NewsletterSendController extends Controller
         } elseif (! $role->canSendNewsletter()) {
             $refusal = [
                 'message' => __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]),
-                'links' => config('cashier.key') && $role->actualPlanTier() !== 'enterprise'
+                'links' => config('cashier.key') && (new SchedulePlan($role))->actualPlanTier() !== 'enterprise'
                     ? [['label' => __('messages.newsletter_upgrade_plan'), 'url' => route('role.subscribe', ['subdomain' => $role->subdomain])]]
                     : [],
             ];
@@ -275,9 +276,9 @@ class NewsletterSendController extends Controller
         $notices = [];
         // On a trial the allowance is the free plan's (Role::newsletterLimit()): said, with the
         // way to start paying, which is on the Plan tab.
-        if ($limit !== null && $role->onSubscriptionTrial()) {
+        if ($limit !== null && (new SchedulePlan($role))->onSubscriptionTrial()) {
             $notices[] = __('messages.newsletter_trial_limit', ['limit' => number_format($limit), 'plan_limit' => number_format((int) $role->planNewsletterLimit())]);
-            if ($refusal && (int) $role->user_id === (int) auth()->id() && $role->canEndTrial()) {
+            if ($refusal && (int) $role->user_id === (int) auth()->id() && (new SchedulePlan($role))->canEndTrial()) {
                 $refusal['links'][] = ['label' => __('messages.end_trial_now'), 'url' => route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'plan'])];
             }
         }

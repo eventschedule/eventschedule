@@ -3,8 +3,12 @@
 namespace App\Traits;
 
 use App\Actions\Schedules\CancelBillingForDeletion;
+use App\Models\User;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\PlanPriceUtils;
+use Carbon\Carbon;
 use Laravel\Cashier\Billable;
+use Laravel\Cashier\Cashier;
 
 trait RoleBillable
 {
@@ -93,7 +97,7 @@ trait RoleBillable
             return 0;
         }
 
-        $expiresAt = \Carbon\Carbon::parse($this->plan_expires);
+        $expiresAt = Carbon::parse($this->plan_expires);
         $daysRemaining = now()->startOfDay()->diffInDays($expiresAt->startOfDay(), false);
 
         return max(0, $daysRemaining);
@@ -129,7 +133,7 @@ trait RoleBillable
         }
 
         // Memoized per instance: the plan gate asks several times on one page.
-        return $this->trialUnusedMemo[$this->user_id] ??= ! \App\Models\User::whereKey($this->user_id)
+        return $this->trialUnusedMemo[$this->user_id] ??= ! User::whereKey($this->user_id)
             ->where(fn ($q) => $q->whereNotNull('trial_used_at')->orWhereNotNull('ticket_trial_used_at'))
             ->exists();
     }
@@ -147,9 +151,9 @@ trait RoleBillable
      * - A legacy plan_expires with days left: those days, as before.
      * - A login that has not had a trial: config('app.trial_days').
      */
-    public function checkoutTrialEnd(): ?\Carbon\Carbon
+    public function checkoutTrialEnd(): ?Carbon
     {
-        if ($this->onTicketTrial()) {
+        if ((new SchedulePlan($this))->onTicketTrial()) {
             return $this->ticket_trial_ends_at->copy();
         }
 
@@ -325,7 +329,7 @@ trait RoleBillable
     public static function stripeSubscriptionIsOver(string $stripeSubscriptionId): bool
     {
         try {
-            $remote = \Laravel\Cashier\Cashier::stripe()->subscriptions->retrieve($stripeSubscriptionId);
+            $remote = Cashier::stripe()->subscriptions->retrieve($stripeSubscriptionId);
         } catch (\Throwable $e) {
             return false;
         }

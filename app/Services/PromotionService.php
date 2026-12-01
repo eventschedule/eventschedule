@@ -37,7 +37,7 @@ class PromotionService
      * Whether this install can run the promotions network at all.
      *
      * The hosted and nexus checks are not redundant with the operator toggle - they mirror
-     * Role::showAds(), which is what decides whether any page can carry a promotion:
+     * SchedulePlan::showAds(), which is what decides whether any page can carry a promotion:
      *
      *   - off-hosted, actualPlanTier() returns 'enterprise', so there is no free tier and
      *     therefore no inventory;

@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\ScheduleCustomFields;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
@@ -1038,7 +1039,7 @@ class NewsletterService
             'unsubscribeUrl' => $unsubscribeUrl,
             'manageUrl' => $manageUrl,
             'recipient' => $recipient,
-            'showBranding' => $role ? $role->showBranding() : false,
+            'showBranding' => $role ? (new SchedulePlan($role))->showBranding() : false,
             'isRtl' => $isRtl,
             'markBlocks' => $markBlocks,
         ])->render());

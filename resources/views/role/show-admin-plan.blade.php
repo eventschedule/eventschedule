@@ -173,12 +173,12 @@
         </div>
         @endif
 
-        @php $planTier = $role->actualPlanTier(); @endphp
+        @php $planTier = (new \App\Services\Schedules\SchedulePlan($role))->actualPlanTier(); @endphp
 
         {{-- The upgrade case for ads, shown only where it is actually true: this instance
              runs ads, and this schedule is on the tier that carries them. Removing them is a
              concrete Pro benefit alongside removing the free-tier branding. --}}
-        @if ($planTier === 'free' && $role->showAds())
+        @if ($planTier === 'free' && (new \App\Services\Schedules\SchedulePlan($role))->showAds())
         <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20">
             <p class="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200">
                 <svg class="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -410,14 +410,14 @@
         @endif
     </div>
 
-    {{-- The card-free selling trial (Role::onTicketTrial()) is not a plan, so nothing above
+    {{-- The card-free selling trial (SchedulePlan::onTicketTrial()) is not a plan, so nothing above
          mentions it: the tier still reads Free. Say it is running and when it stops. --}}
-    @if ($role->onTicketTrial())
+    @if ((new \App\Services\Schedules\SchedulePlan($role))->onTicketTrial())
     <div class="mt-4 ap-card rounded-xl p-6 flex flex-col sm:flex-row sm:items-center gap-4">
         <div class="min-w-0 flex-1">
             <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ __('messages.ticket_trial_title') }}</h3>
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                {{ trans_choice('messages.ticket_trial_days_left', $role->ticketTrialDaysRemaining(), ['count' => $role->ticketTrialDaysRemaining()]) }}
+                {{ trans_choice('messages.ticket_trial_days_left', (new \App\Services\Schedules\SchedulePlan($role))->ticketTrialDaysRemaining(), ['count' => (new \App\Services\Schedules\SchedulePlan($role))->ticketTrialDaysRemaining()]) }}
             </p>
         </div>
         @if ($isOwner && config('cashier.key'))

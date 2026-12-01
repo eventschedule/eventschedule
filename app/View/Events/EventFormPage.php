@@ -13,6 +13,7 @@ use App\Services\EventChangeNotifier;
 use App\Services\Events\DefaultCategory;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Utils\ImportOptions;
@@ -55,7 +56,7 @@ final class EventFormPage
 
         $event = new Event;
         $event->user_id = $user->id;
-        $event->setVisibilityState($role->defaultEventVisibility());
+        $event->setVisibilityState((new SchedulePlan($role))->defaultEventVisibility());
         $selectedMembers = [];
         $clonedFlyerImage = null;
         $clonedFlyerImageUrl = null;
@@ -134,7 +135,7 @@ final class EventFormPage
         $event->creator_role_id = $role->id;
         // A clone starts at the schedule's default visibility (same as a fresh event),
         // rather than inheriting the source event's visibility from the cloned payload.
-        $event->setVisibilityState($role->defaultEventVisibility());
+        $event->setVisibilityState((new SchedulePlan($role))->defaultEventVisibility());
 
         // Set cloned tickets
         $event->tickets = collect(array_map(function ($ticketData) {

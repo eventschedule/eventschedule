@@ -115,8 +115,8 @@
         </p>
         @endif
 
-        {{-- The credit a schedule's own page carries, where it carries one (Role::creditChipUrl()). --}}
-        @if ($authSchedule && ($authCreditUrl = $authSchedule->creditChipUrl()))
+        {{-- The credit a schedule's own page carries, where it carries one (SchedulePlan::creditChipUrl()). --}}
+        @if ($authSchedule && ($authCreditUrl = (new \App\Services\Schedules\SchedulePlan($authSchedule))->creditChipUrl()))
         {{-- The look of .es-foot-credit (partials/guest-stage-styles), in this layout's inks. --}}
         <style {!! nonce_attr() !!}>
             .es-foot-credit { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: rgb(var(--ap-ink-2)); font-size: .8125rem; line-height: 1.3; text-decoration: none; }

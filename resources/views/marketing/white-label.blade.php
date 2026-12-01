@@ -40,7 +40,7 @@
            EVERY ROW IS CODE-CHECKED:
              - The credit at the foot ("Made with Event Schedule", beside
                the privacy link): layouts/app-guest.blade.php, gated on
-               Role::creditChipReason(), which answers 'free_plan' on
+               SchedulePlan::creditChipReason(), which answers 'free_plan' on
                the nexus wherever $role->showBranding() is true. The
                nexus has run no footer strip since 2026-09-11, and the
                strip's "Supported by Invoice Ninja" credit went with it.
@@ -68,7 +68,7 @@
                showBranding into emails/newsletter.blade.php.
              - The tab icon: app-guest.blade.php uses profile_image_url
                as rel=icon when $role->isPro().
-             - Monetization: Role::showAds() is false above free.
+             - Monetization: SchedulePlan::showAds() is false above free.
            WHAT STAYS, and the page says all of it. One line of head
            metadata: the BreadcrumbList JSON-LD in app-guest.blade.php
            names marketing_url() as the site root - and even that roots
@@ -79,7 +79,7 @@
            AppGuestLayout::guestTitle(). The foot keeps its privacy link,
            which opens OUR policy here (policy_url()), and section 03's
            closing line and the FAQ say so. Then the credit, whose
-           cases live in Role::creditChipReason(). On the nexus it is
+           cases live in SchedulePlan::creditChipReason(). On the nexus it is
            register row 1 ('free_plan'), and the one plan above free
            that keeps it is an admin-granted Enterprise plan
            ('granted_plan'); row 1's after cell, section 03's granted

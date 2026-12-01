@@ -26,7 +26,7 @@
     $embedTicketHeight = 420;
     $embedTicketSnippet = '<iframe src="'.$embedTicketUrl.'" title="'.e($event->name).'" width="100%" height="'.$embedTicketHeight.'" frameborder="0" style="border: none;"></iframe>'
         ."\n".'<script src="'.$embedScriptUrl.'" async></script>'
-        .($role->showBranding() ? "\n".'<p style="font-size: 12px; text-align: right; margin-top: 4px; opacity: 0.6;"><a href="https://eventschedule.com" target="_blank" rel="noopener" style="color: inherit; text-decoration: none;">Powered by Event Schedule</a></p>' : '');
+        .((new \App\Services\Schedules\SchedulePlan($role))->showBranding() ? "\n".'<p style="font-size: 12px; text-align: right; margin-top: 4px; opacity: 0.6;"><a href="https://eventschedule.com" target="_blank" rel="noopener" style="color: inherit; text-decoration: none;">Powered by Event Schedule</a></p>' : '');
 @endphp
 <div id="embed-ticket-modal" class="fixed inset-0 z-50 hidden" aria-labelledby="embed-ticket-modal-title" role="dialog" aria-modal="true">
     <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 transition-opacity"></div>

@@ -2750,7 +2750,7 @@
            disagree. It used to read
            `! $event->isPro()`, which is true when any schedule on the bill is paid - so a
            free curator's page dropped this card while still carrying the free-tier credit. --}}
-    @if ($role->showBranding() && ! $embedEvent)
+    @if ((new \App\Services\Schedules\SchedulePlan($role))->showBranding() && ! $embedEvent)
     <div class="gk-event-foot">
       {{-- The platform's own ask, not the schedule's: the mark, a question and one line, and the
            button beside them. The mark is whose sign-up page the button opens: ours on

@@ -14,7 +14,7 @@ use Tests\TestCase;
  * Each kind of install sees the /admin it can act on.
  *
  * A plain selfhost (IS_HOSTED=false) has no plans, no subscriptions and no boost billing: every
- * schedule is enterprise whatever roles.plan_type says (Role::actualPlanTier()), and a boost
+ * schedule is enterprise whatever roles.plan_type says (SchedulePlan::actualPlanTier()), and a boost
  * charges nothing. So the plan cards, columns and forms, the plan funnel stages, and the boost
  * markup, credit, limit and billing cards are hosted only, and the actions behind the forms 404.
  *

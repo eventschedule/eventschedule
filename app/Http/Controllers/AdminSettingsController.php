@@ -153,7 +153,7 @@ class AdminSettingsController extends Controller
 
             // Monetization is off unless the deploy opted in via ADS_ENABLED, so the card
             // stays hidden entirely rather than offering a switch that does nothing.
-            // Hosted-only, and not on the nexus - the same two conditions Role::showAds() uses
+            // Hosted-only, and not on the nexus - the same two conditions SchedulePlan::showAds() uses
             // to decide whether any page can carry an ad. Off-hosted, actualPlanTier() returns
             // 'enterprise' for every schedule, so there is no free tier and nothing can ever
             // render; the card previously accepted a publisher ID, saved it successfully, and

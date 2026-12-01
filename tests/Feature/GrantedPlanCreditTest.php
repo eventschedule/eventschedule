@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Referral;
 use App\Models\Role;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -170,7 +171,7 @@ class GrantedPlanCreditTest extends TestCase
         ]);
 
         $this->assertSame('admin', $role->plan_source);
-        $this->assertSame('free_plan', $role->creditChipReason());
+        $this->assertSame('free_plan', (new SchedulePlan($role))->creditChipReason());
 
         $content = $this->get('/'.$role->subdomain)->assertOk()->getContent();
 

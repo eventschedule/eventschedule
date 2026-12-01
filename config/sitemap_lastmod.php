@@ -192,7 +192,7 @@ return [
     '/privacy' => '2026-12-01',
     '/qr-code-generator-replacement' => '2026-11-28',
     '/replace' => '2026-11-23',
-    '/saas' => '2026-11-28',
+    '/saas' => '2026-12-01',
     '/sched-alternative' => '2026-11-28',
     '/search' => '2026-11-20',
     '/self-hosting-terms-of-service' => '2026-10-08',

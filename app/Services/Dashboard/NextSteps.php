@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
 use App\Services\CalendarArrival;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\DB;
@@ -276,7 +277,7 @@ final class NextSteps
             // takes registrations has answered it (see $withRegistration); a schedule that can
             // sell is still asked for a ticket type, as its email is.
             if (isset($publicUpcoming[$role->id]) && ! isset($withTicketType[$role->id])
-                && ! (isset($withRegistration[$role->id]) && ! $role->canSellPaidTickets())) {
+                && ! (isset($withRegistration[$role->id]) && ! (new SchedulePlan($role))->canSellPaidTickets())) {
                 // A dismissal suppresses the row and the schedule keeps its slot: the continue
                 // below still runs. Falling through would replace a dismissed suggestion with
                 // the next-best one on the same schedule, which reads as the button not working.
@@ -296,7 +297,7 @@ final class NextSteps
                         // ticket: on Free the ask is registration or a $0 row, both unlimited.
                         'title' => $waiting > 0
                             ? trans_choice('messages.next_step_add_ticket_type_waiting', $waiting, ['count' => $waiting])
-                            : ($role->canSellPaidTickets()
+                            : ((new SchedulePlan($role))->canSellPaidTickets()
                                 ? __('messages.next_step_add_ticket_type')
                                 : __('messages.next_step_add_registration')),
                         'subtitle' => $role->name,
@@ -323,7 +324,7 @@ final class NextSteps
             // says those same tickets cannot be sold, was two contradictory messages at once.
             // A grandfathered event still sells on a free schedule, so it still counts.
             if (isset($withPaidTicketType[$role->id]) && ! $hasGateway
-                && ($role->canSellPaidTickets() || isset($grandfatheredSellers[$role->id]))) {
+                && ((new SchedulePlan($role))->canSellPaidTickets() || isset($grandfatheredSellers[$role->id]))) {
                 // Account-wide, not per schedule: $hasGateway is one gateway for the whole
                 // account, so turning this down on any schedule answers it for all of them.
                 // Otherwise an owner with five schedules selling tickets says no five times.

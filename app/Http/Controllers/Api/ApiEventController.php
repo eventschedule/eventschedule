@@ -21,6 +21,7 @@ use App\Services\Events\EventFlyer;
 use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
 use App\Services\Schedules\ScheduleCategories;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\GeminiUtils;
@@ -527,7 +528,7 @@ class ApiEventController extends Controller
         // apply the full default state. If they sent some flag but omitted is_draft, still seed
         // is_draft from the default's hide-bit so a drafts-by-default schedule never silently
         // publishes (a present-but-false is_private must not defeat the draft default).
-        $defaultVisibility = $role->defaultEventVisibility();
+        $defaultVisibility = (new SchedulePlan($role))->defaultEventVisibility();
         if (! $request->has('is_draft') && ! $request->has('is_private') && ! $request->has('is_internal')) {
             $request->merge([
                 'is_draft' => in_array($defaultVisibility, ['draft', 'internal']),

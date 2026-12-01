@@ -8,7 +8,7 @@
     $embedLayoutDefaultLabel = __('messages.embed_layout_default', ['layout' => __('messages.' . $role->eventLayout())]);
     // Built here and handed to the script below so the server-rendered snippet and the one
     // the Layout picker rebuilds cannot drift apart.
-    $embedBrandingLine = $role->showBranding()
+    $embedBrandingLine = (new \App\Services\Schedules\SchedulePlan($role))->showBranding()
         ? "\n".'<p style="font-size: 12px; text-align: right; margin-top: 4px; opacity: 0.6;"><a href="https://eventschedule.com" target="_blank" rel="noopener" style="color: inherit; text-decoration: none;">Powered by Event Schedule</a></p>'
         : '';
 

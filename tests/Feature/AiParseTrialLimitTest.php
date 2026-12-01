@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -30,7 +31,7 @@ class AiParseTrialLimitTest extends TestCase
             'trial_ends_at' => now()->addDays(7),
         ]);
 
-        $this->assertTrue($role->isOnTrial(), 'sanity check: the schedule is on a trial');
+        $this->assertTrue((new SchedulePlan($role))->isOnTrial(), 'sanity check: the schedule is on a trial');
         $this->assertSame(50, $role->aiParseDailyLimit());
     }
 
@@ -42,7 +43,7 @@ class AiParseTrialLimitTest extends TestCase
             'trial_ends_at' => now()->addDays(7),
         ]);
 
-        $this->assertTrue($role->isOnTrial(), 'sanity check: the schedule is on a trial');
+        $this->assertTrue((new SchedulePlan($role))->isOnTrial(), 'sanity check: the schedule is on a trial');
         $this->assertSame(100, $role->aiParseDailyLimit());
     }
 
@@ -59,7 +60,7 @@ class AiParseTrialLimitTest extends TestCase
             'trial_ends_at' => now()->addDays(7),
         ]);
 
-        $this->assertFalse($free->isOnTrial());
+        $this->assertFalse((new SchedulePlan($free))->isOnTrial());
         $this->assertGreaterThanOrEqual($free->aiParseDailyLimit(), $trial->aiParseDailyLimit());
     }
 }

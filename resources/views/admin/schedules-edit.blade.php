@@ -44,7 +44,7 @@
             <x-page-flash :keys="['success' => 'success', 'error' => 'error']" />
 
             {{-- The subscription card and the plan form are hosted only. On a plain selfhost every
-                 schedule is enterprise whatever plan_type says (Role::actualPlanTier()), so the form
+                 schedule is enterprise whatever plan_type says (SchedulePlan::actualPlanTier()), so the form
                  saved values nothing read, and updateSchedule() 404s there. --}}
             @if ($hosted)
             <x-page-card :title="__('messages.current_subscription_status')">

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use Illuminate\Http\Request;
 
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
  *   2. Which AdSense identifiers should the unit use?         (setting / adSenseConfigured)
  *   3. What, if anything, should this specific request see?   (resolveSlot)
  *
- * Tier logic lives on Role::showAds(); everything request-scoped lives here, so the model
+ * Tier logic lives on SchedulePlan::showAds(); everything request-scoped lives here, so the model
  * stays free of request state and remains safe to call from a queued context.
  */
 class AdsService
@@ -182,7 +183,7 @@ class AdsService
      */
     public function isEligible(Role $role, Request $request, bool $passwordGate = false): bool
     {
-        if (! $role->showAds()) {
+        if (! (new SchedulePlan($role))->showAds()) {
             return false;
         }
 

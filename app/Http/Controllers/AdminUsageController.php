@@ -9,6 +9,7 @@ use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Services\DemoService;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\TranslationQueue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -178,7 +179,7 @@ class AdminUsageController extends Controller
                 'subdomain' => $role?->subdomain ?? 'unknown',
                 'total' => $row->total,
                 'has_smtp' => $role?->hasEmailSettings() ?? false,
-                'plan_tier' => $role?->actualPlanTier() ?? 'free',
+                'plan_tier' => ($role ? (new SchedulePlan($role))->actualPlanTier() : null) ?? 'free',
             ];
         });
 

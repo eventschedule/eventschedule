@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CalendarArrival;
+use App\Services\Schedules\SchedulePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -816,7 +817,7 @@ class SetupGuide
             // Asked while the step is skipped too: the row still names itself ("Tickets or free
             // entry?" or the sign-up wording), and Undo reopens the question in the same words.
             'can_sell' => $asksTickets && ! $hasTickets
-                ? $role->canSellPaidTickets()
+                ? (new SchedulePlan($role))->canSellPaidTickets()
                 : false,
             'urls' => [
                 'endpoint' => route('home.setup_guide'),

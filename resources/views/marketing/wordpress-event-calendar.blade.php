@@ -11,7 +11,7 @@
          - The schedule snippet is components/embed-modal.blade.php: Actions > Embed Schedule, a
            Layout picker, and '<iframe src="...?embed=true" width="100%" height="800"
            frameborder="0" style="border: none;"></iframe>', plus a "Powered by Event Schedule"
-           line OUTSIDE the frame when Role::showBranding() (a Free hosted schedule).
+           line OUTSIDE the frame when SchedulePlan::showBranding() (a Free hosted schedule).
          - The event snippet is components/embed-ticket-modal.blade.php: the event URL plus
            ?tickets=true&embed=true or ?rsvp=true&embed=true. The editor's link to it is Pro-only
            (event/edit.blade.php), so Free users type the RSVP URL themselves (docs/tickets

@@ -11,6 +11,7 @@ use App\Services\AdminPlanCounts;
 use App\Services\AuditService;
 use App\Services\DemoService;
 use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\Subdomains;
 use App\Services\SubdomainUnavailableException;
 use App\Utils\UrlUtils;
@@ -58,7 +59,7 @@ class AdminScheduleController extends Controller
         $enterpriseCount = 0;
         $proCount = 0;
         foreach ($potentiallyPaidRoles as $role) {
-            $tier = $role->actualPlanTier();
+            $tier = (new SchedulePlan($role))->actualPlanTier();
             if ($tier === 'enterprise') {
                 $enterpriseCount++;
             } elseif ($tier === 'pro') {

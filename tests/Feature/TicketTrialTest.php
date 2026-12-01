@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\TicketTrialEnding;
 use App\Models\Role;
+use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,9 +71,9 @@ class TicketTrialTest extends TestCase
         $this->start($role);
 
         $role->refresh();
-        $this->assertTrue($role->onTicketTrial());
-        $this->assertSame(7, $role->ticketTrialDaysRemaining());
-        $this->assertTrue($role->canSellPaidTickets());
+        $this->assertTrue((new SchedulePlan($role))->onTicketTrial());
+        $this->assertSame(7, (new SchedulePlan($role))->ticketTrialDaysRemaining());
+        $this->assertTrue((new SchedulePlan($role))->canSellPaidTickets());
         $this->assertTrue($event->fresh()->canSellPaidTickets());
         // isSellable() is what both the web checkout and POST /api/sales ask per row.
         $this->assertTrue($ticket->fresh()->isSellable());
@@ -91,7 +92,7 @@ class TicketTrialTest extends TestCase
         $this->assertFalse($role->isPro(), 'passes, installments, add-ons and the rest stay on isPro()');
         $this->assertFalse($role->onGenericTrial(), 'roles.trial_ends_at is Cashier\'s Pro trial and must stay untouched');
         $this->assertFalse((new EventSelling($event->fresh()))->hasProTicketingPlan());
-        $this->assertSame('free', $role->actualPlanTier());
+        $this->assertSame('free', (new SchedulePlan($role))->actualPlanTier());
     }
 
     public function test_the_trial_ends_and_selling_stops(): void
@@ -104,7 +105,7 @@ class TicketTrialTest extends TestCase
 
         $this->travel(8)->days();
 
-        $this->assertFalse($role->fresh()->onTicketTrial());
+        $this->assertFalse((new SchedulePlan($role->fresh()))->onTicketTrial());
         $this->assertFalse($ticket->fresh()->isSellable(),
             'no grandfathering: a seven-day trial must not become permanent selling on the event');
     }
@@ -156,8 +157,8 @@ class TicketTrialTest extends TestCase
         $role = $this->createRole($owner); // Pro
         $role->forceFill(['ticket_trial_ends_at' => now()->addDays(5)])->save();
 
-        $this->assertFalse($role->fresh()->onTicketTrial());
-        $this->assertTrue($role->fresh()->canSellPaidTickets());
+        $this->assertFalse((new SchedulePlan($role->fresh()))->onTicketTrial());
+        $this->assertTrue((new SchedulePlan($role->fresh()))->canSellPaidTickets());
 
         $this->actingAs($owner)
             ->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'plan']))

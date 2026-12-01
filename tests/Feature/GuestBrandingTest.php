@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -13,7 +14,7 @@ use Tests\TestCase;
  * Three inputs decide what a guest page credits us with (IS_HOSTED, IS_NEXUS and the schedule's
  * plan tier) and they are independent, so the interesting cases are combinations rather than
  * single flags. GrantedPlanCreditTest covers the nexus granted-plan case in depth; this covers
- * the grid, including the selfhost row that carried nothing at all until Role::creditChipReason()
+ * the grid, including the selfhost row that carried nothing at all until SchedulePlan::creditChipReason()
  * existed.
  *
  * The page credit is the corner chip and nothing else. Off eventschedule.com it is on every page,
@@ -181,11 +182,11 @@ class GuestBrandingTest extends TestCase
         $content = $this->guestPage($role);
         $this->assertStringContainsString('title="Powered by Event Schedule"', $content);
         $this->assertStringNotContainsString('Another Brand', $content);
-        $this->assertSame('Powered by Event Schedule', Role::creditChipTitle());
+        $this->assertSame('Powered by Event Schedule', SchedulePlan::creditChipTitle());
 
         // A translation that keeps the name is used as it is.
         app('translator')->addLines(['messages.powered_by_event_schedule' => 'Unterstützt von Event Schedule'], 'en');
-        $this->assertSame('Unterstützt von Event Schedule', Role::creditChipTitle());
+        $this->assertSame('Unterstützt von Event Schedule', SchedulePlan::creditChipTitle());
     }
 
     // ------------------------------------------------------------- selfhost
@@ -220,8 +221,8 @@ class GuestBrandingTest extends TestCase
         // deploy() cannot express this combination, so it is set directly.
         config(['app.hosted' => false, 'app.is_nexus' => true]);
 
-        $this->assertSame('selfhost', $this->paidRole()->creditChipReason());
-        $this->assertSame('selfhost', $this->freeRole()->creditChipReason());
+        $this->assertSame('selfhost', (new SchedulePlan($this->paidRole()))->creditChipReason());
+        $this->assertSame('selfhost', (new SchedulePlan($this->freeRole()))->creditChipReason());
 
         // A stale plan_source from a database that used to live on a hosted install must not
         // rewrite this into the granted-plan case and mistag the traffic report.
@@ -229,7 +230,7 @@ class GuestBrandingTest extends TestCase
             'name' => 'Migrated Venue',
             'plan_source' => 'admin',
         ]);
-        $this->assertSame('selfhost', $stale->creditChipReason());
+        $this->assertSame('selfhost', (new SchedulePlan($stale))->creditChipReason());
     }
 
     public function test_selfhost_chip_is_absent_from_embeds(): void
@@ -486,18 +487,18 @@ class GuestBrandingTest extends TestCase
         $paid = $this->paidRole();
 
         $this->deploy('nexus');
-        $this->assertTrue($free->showBranding());
-        $this->assertFalse($paid->showBranding());
+        $this->assertTrue((new SchedulePlan($free))->showBranding());
+        $this->assertFalse((new SchedulePlan($paid))->showBranding());
 
         $this->deploy('saas');
-        $this->assertTrue($free->showBranding());
-        $this->assertFalse($paid->showBranding());
+        $this->assertTrue((new SchedulePlan($free))->showBranding());
+        $this->assertFalse((new SchedulePlan($paid))->showBranding());
 
         // Not the inverse of isWhiteLabeled(): both schedules are white-labeled here, and
         // neither carries the free-tier surfaces, because those are a hosted platform's CTAs.
         $this->deploy('selfhost');
-        $this->assertFalse($free->showBranding());
-        $this->assertFalse($paid->showBranding());
+        $this->assertFalse((new SchedulePlan($free))->showBranding());
+        $this->assertFalse((new SchedulePlan($paid))->showBranding());
     }
 
     public function test_the_footer_strip_predicate_is_gone(): void
@@ -518,21 +519,21 @@ class GuestBrandingTest extends TestCase
         // eventschedule.com has no strip, so its free tier is named here too. A paid plan takes
         // the chip off unless an admin granted it by hand.
         $this->deploy('nexus');
-        $this->assertSame('free_plan', $free->creditChipReason());
-        $this->assertNull($paid->creditChipReason());
-        $this->assertSame('granted_plan', $granted->creditChipReason());
+        $this->assertSame('free_plan', (new SchedulePlan($free))->creditChipReason());
+        $this->assertNull((new SchedulePlan($paid))->creditChipReason());
+        $this->assertSame('granted_plan', (new SchedulePlan($granted))->creditChipReason());
 
         // Off the nexus the tier stops deciding anything, and plan_source still means nothing -
         // that column only counts on the one install that hands plans out.
         $this->deploy('saas');
-        $this->assertSame('saas', $free->creditChipReason());
-        $this->assertSame('saas', $paid->creditChipReason());
-        $this->assertSame('saas', $granted->creditChipReason());
+        $this->assertSame('saas', (new SchedulePlan($free))->creditChipReason());
+        $this->assertSame('saas', (new SchedulePlan($paid))->creditChipReason());
+        $this->assertSame('saas', (new SchedulePlan($granted))->creditChipReason());
 
         // Nor on a selfhost.
         $this->deploy('selfhost');
-        $this->assertSame('selfhost', $free->creditChipReason());
-        $this->assertSame('selfhost', $paid->creditChipReason());
-        $this->assertSame('selfhost', $granted->creditChipReason());
+        $this->assertSame('selfhost', (new SchedulePlan($free))->creditChipReason());
+        $this->assertSame('selfhost', (new SchedulePlan($paid))->creditChipReason());
+        $this->assertSame('selfhost', (new SchedulePlan($granted))->creditChipReason());
     }
 }

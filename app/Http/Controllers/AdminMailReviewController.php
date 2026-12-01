@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AudienceMailGuard;
 use App\Services\AuditService;
 use App\Services\NewsletterService;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
@@ -56,8 +57,8 @@ class AdminMailReviewController extends Controller
                     ? $newsletter->review_mix + ['opted_in' => 0, 'imported' => 0, 'sends_to' => 0]
                     : ($role ? $service->audienceMix($role, $newsletter->segment_ids ?? []) : ['opted_in' => 0, 'imported' => 0, 'sends_to' => 0]),
                 'word' => AudienceMailGuard::watchedWordIn($newsletter),
-                'plan' => $role ? $role->actualPlanTier() : 'free',
-                'trial' => $role ? $role->isOnTrial() : false,
+                'plan' => $role ? (new SchedulePlan($role))->actualPlanTier() : 'free',
+                'trial' => $role ? (new SchedulePlan($role))->isOnTrial() : false,
                 'paid' => AudienceMailGuard::ownerHasPaid($owner),
             ];
         });

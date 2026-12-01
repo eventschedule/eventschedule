@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\BlocklistEntry;
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\SupportConversation;
 use App\Models\User;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\PublicPageUrl;
 use App\Utils\RealtimeRows;
 use App\Utils\RealtimeTracker;
@@ -730,7 +732,7 @@ class RealtimeDashboard
         if (config('app.hosted')) {
             Role::whereIn('user_id', $userIds)->where('is_deleted', false)->with('subscriptions')->get()
                 ->each(function ($role) use (&$plans) {
-                    $tier = $role->actualPlanTier();
+                    $tier = (new SchedulePlan($role))->actualPlanTier();
                     $rank = ['free' => 0, 'pro' => 1, 'enterprise' => 2][$tier] ?? 0;
                     if ($rank > ($plans[$role->user_id]['rank'] ?? -1)) {
                         $plans[$role->user_id] = ['tier' => $tier, 'rank' => $rank];
@@ -1097,7 +1099,7 @@ class RealtimeDashboard
 
     private function justEnabled(): bool
     {
-        $enabledAt = (int) \App\Models\Setting::get('realtime_enabled_at', 0);
+        $enabledAt = (int) Setting::get('realtime_enabled_at', 0);
 
         return $enabledAt > 0 && $this->nowTs - $enabledAt < self::WINDOW_MINUTES * 60;
     }
@@ -1239,7 +1241,7 @@ class RealtimeDashboard
             $schedules = Role::where('user_id', $user->id)->where('is_deleted', false)->with('subscriptions')->orderBy('id')->limit(10)->get()
                 ->map(fn ($role) => [
                     'name' => $role->name,
-                    'plan' => config('app.hosted') ? __('messages.'.$role->actualPlanTier()) : null,
+                    'plan' => config('app.hosted') ? __('messages.'.(new SchedulePlan($role))->actualPlanTier()) : null,
                     'admin_url' => route('admin.schedules.edit', ['role' => UrlUtils::encodeId($role->id)]),
                     'public_url' => PublicPageUrl::schedule($role),
                 ])->all();

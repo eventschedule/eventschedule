@@ -3894,9 +3894,9 @@
                                 @php
                                     $sellingRole = ($event->exists ? (new \App\Services\Ticketing\EventSelling($event))->ticketingRole() : null) ?? $role;
                                 @endphp
-                                @if ($sellingRole->onTicketTrial())
+                                @if ((new \App\Services\Schedules\SchedulePlan($sellingRole))->onTicketTrial())
                                 <p v-cloak v-show="ticketChoice === 'tickets'" class="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                                    {{ trans_choice('messages.ticket_trial_days_left', $sellingRole->ticketTrialDaysRemaining(), ['count' => $sellingRole->ticketTrialDaysRemaining()]) }}
+                                    {{ trans_choice('messages.ticket_trial_days_left', (new \App\Services\Schedules\SchedulePlan($sellingRole))->ticketTrialDaysRemaining(), ['count' => (new \App\Services\Schedules\SchedulePlan($sellingRole))->ticketTrialDaysRemaining()]) }}
                                     @if ($sellingRole->user_id === $user->id)
                                     <x-link href="{{ route('role.view_admin', ['subdomain' => $sellingRole->subdomain, 'tab' => 'plan']) }}">{{ __('messages.plan') }}</x-link>
                                     @endif
@@ -4014,7 +4014,7 @@
                                     // is null and the event-level call would warn every schedule,
                                     // Pro and Enterprise included.
                                     $cannotSellPaid = config('app.hosted')
-                                        && ($event->exists ? ! $event->canSellPaidTickets() : ! $role->canSellPaidTickets());
+                                        && ($event->exists ? ! $event->canSellPaidTickets() : ! (new \App\Services\Schedules\SchedulePlan($role))->canSellPaidTickets());
                                     $ticketsNeedProOnLoad = $cannotSellPaid
                                         && $event->tickets_enabled
                                         && $event->tickets->contains(fn ($t) => ! $t->is_addon && (float) $t->price > 0);

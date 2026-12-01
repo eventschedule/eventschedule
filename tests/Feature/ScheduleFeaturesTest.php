@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\Occurrences;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -814,8 +815,8 @@ class ScheduleFeaturesTest extends TestCase
         $proRole = $this->createRole($owner); // enterprise by default
 
         // Free tier shows the "Powered by" branding; Pro/Enterprise is white-labeled.
-        $this->assertTrue($freeRole->showBranding());
-        $this->assertFalse($proRole->showBranding());
+        $this->assertTrue((new SchedulePlan($freeRole))->showBranding());
+        $this->assertFalse((new SchedulePlan($proRole))->showBranding());
 
         // The guest event page carries the free tier's credit chip only for the free schedule.
         $freeEvent = $this->createEvent($freeRole);

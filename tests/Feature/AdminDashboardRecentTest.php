@@ -74,7 +74,7 @@ class AdminDashboardRecentTest extends TestCase
 
     /**
      * A plan is only a fact where there is billing. On a selfhost every schedule reads
-     * "enterprise" (Role::actualPlanTier()), and a chip saying so on every row says nothing.
+     * "enterprise" (SchedulePlan::actualPlanTier()), and a chip saying so on every row says nothing.
      * Mutation: read the tier whatever the install is.
      */
     public function test_a_plan_is_shown_only_where_there_are_plans(): void

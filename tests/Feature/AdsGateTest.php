@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Services\AdsService;
+use App\Services\DemoService;
+use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -108,7 +110,7 @@ class AdsGateTest extends TestCase
 
     public function test_a_free_schedule_is_monetized(): void
     {
-        $this->assertTrue($this->freeRole()->showAds());
+        $this->assertTrue((new SchedulePlan($this->freeRole()))->showAds());
         $this->assertTrue(app(AdsService::class)->isEligible($this->freeRole(), $this->visitorRequest()));
     }
 
@@ -122,7 +124,7 @@ class AdsGateTest extends TestCase
                 'plan_expires' => now()->addYear()->format('Y-m-d'),
             ]);
 
-            $this->assertFalse($role->showAds(), "A {$tier} schedule must not show ads - that is the whole upgrade incentive.");
+            $this->assertFalse((new SchedulePlan($role))->showAds(), "A {$tier} schedule must not show ads - that is the whole upgrade incentive.");
         }
     }
 
@@ -132,14 +134,14 @@ class AdsGateTest extends TestCase
         // no free tier and therefore no inventory.
         config(['app.hosted' => false]);
 
-        $this->assertFalse($this->freeRole()->showAds());
+        $this->assertFalse((new SchedulePlan($this->freeRole()))->showAds());
     }
 
     public function test_the_nexus_stays_ad_free(): void
     {
         config(['app.is_nexus' => true]);
 
-        $this->assertFalse($this->freeRole()->showAds());
+        $this->assertFalse((new SchedulePlan($this->freeRole()))->showAds());
     }
 
     public function test_nothing_is_monetized_without_the_env_gate(): void
@@ -147,7 +149,7 @@ class AdsGateTest extends TestCase
         // The database toggles are all on; only ADS_ENABLED is not.
         config(['ads.enabled' => false]);
 
-        $this->assertFalse($this->freeRole()->showAds());
+        $this->assertFalse((new SchedulePlan($this->freeRole()))->showAds());
         $this->assertFalse(AdsService::adSenseConfigured());
     }
 
@@ -232,12 +234,12 @@ class AdsGateTest extends TestCase
     public function test_the_demo_schedule_stays_ad_free(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue', [
-            'subdomain' => \App\Services\DemoService::DEMO_ROLE_SUBDOMAIN,
+            'subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN,
             'plan_type' => 'free',
             'plan_expires' => now()->subDay()->format('Y-m-d'),
         ]);
 
-        $this->assertFalse($role->showAds(), 'The demo schedule is a sales surface.');
+        $this->assertFalse((new SchedulePlan($role))->showAds(), 'The demo schedule is a sales surface.');
     }
 
     public function test_boolean_settings_stored_as_zero_beat_a_truthy_env_default(): void

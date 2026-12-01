@@ -1442,7 +1442,7 @@
                             </div>
                             {{-- The real attribution shown on public schedule pages (see
                                  layouts/app-guest.blade.php), drawn with that layout's own sizes.
-                                 On an operator's platform Role::creditChipReason() answers
+                                 On an operator's platform SchedulePlan::creditChipReason() answers
                                  'saas' for every tenant, whatever its tier, so this corner is
                                  the truth for any customer. --}}
                             <div class="sk-corner-foot"><div class="sk-foot"><span>Privacy Policy</span><span class="sk-credit" data-sk-chip><i><b>E</b>S</i><span>Made with <b>Event Schedule</b></span></span></div></div>
@@ -2039,7 +2039,7 @@
     @php
         // Every "here" line is checked against docs/saas/setup, docs/saas/custom-domains,
         // docs/account-settings#backup and docs/FEATURES.md; the eventschedule.com path against
-        // Role::creditChipReason() (Pro on the nexus carries no credit; any other install always does).
+        // SchedulePlan::creditChipReason() (Pro on the nexus carries no credit; any other install always does).
         $gdKinds = [
             [
                 'Your brand on a hosted service',

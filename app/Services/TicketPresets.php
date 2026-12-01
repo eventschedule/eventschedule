@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Models\TicketPresetSetting;
 use App\Models\User;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Collection;
@@ -611,7 +612,7 @@ class TicketPresets
             'instructionMethods' => array_values(array_filter(payment_gateways()->selectableKeys(), fn ($key) => payment_gateways()->usesPaymentInstructions($key))),
             'symbols' => $currencies->mapWithKeys(fn ($currency) => [$currency['code'] => MoneyUtils::symbol($currency['code'])])->all(),
             'zeroDecimal' => $currencies->pluck('code')->filter(fn ($code) => MoneyUtils::decimalsFor($code) === 0)->values()->all(),
-            'planNote' => config('app.hosted') && ! $role->canSellPaidTickets() ? __('messages.ticket_preset_plan_note') : '',
+            'planNote' => config('app.hosted') && ! (new SchedulePlan($role))->canSellPaidTickets() ? __('messages.ticket_preset_plan_note') : '',
             // While it is on, the owner keeps it even after a plan that no longer offers it (a
             // hosted downgrade), or it could never be turned off; only off is taken then.
             'switchOffered' => (int) $role->user_id === (int) $user->id && (self::teamSwitchOffered($role) || self::teamUsesPresets($role)),

@@ -116,7 +116,7 @@ class Stay22Service
             return null;
         }
 
-        // The demo schedule is a sales surface, matching Role::showAds().
+        // The demo schedule is a sales surface, matching SchedulePlan::showAds().
         if (is_demo_role($role)) {
             return null;
         }

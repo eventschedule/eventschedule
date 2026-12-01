@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Services\Schedules\SchedulePlan;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -99,7 +100,7 @@ class GuestEventSidebarLinkTest extends TestCase
         $this->assertTrue($side < $main && $main < $after && $after < $here, 'under both columns');
         // The foot holds only the free tier's "create your own", and is not drawn without it:
         // empty, it was a blank block at the end of every paid schedule's event page.
-        $this->assertFalse($role->fresh()->showBranding(), 'fixture: a paid schedule');
+        $this->assertFalse((new SchedulePlan($role->fresh()))->showBranding(), 'fixture: a paid schedule');
         $this->assertStringNotContainsString('class="gk-event-foot"', $html);
 
         $free = $this->createFreeRole(null, 'venue');

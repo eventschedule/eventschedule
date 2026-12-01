@@ -15,7 +15,7 @@
         $newsletterLimit = $role->newsletterLimit();
         $newsletterUsed = $role->newslettersSentThisMonth();
         $showUpgrade = config('cashier.key')
-            && $role->actualPlanTier() !== 'enterprise'
+            && (new \App\Services\Schedules\SchedulePlan($role))->actualPlanTier() !== 'enterprise'
             && $newsletterLimit < 1000;
     @endphp
     @php

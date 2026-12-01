@@ -6,6 +6,7 @@ use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -56,15 +57,15 @@ class GuestMailLinkPagesTest extends TestCase
 
         // A selfhost install: every schedule's page carries the attribution.
         config(['app.hosted' => false]);
-        $this->assertSame('https://eventschedule.com?utm_source=selfhost&utm_medium=footer', $role->fresh()->creditChipUrl());
+        $this->assertSame('https://eventschedule.com?utm_source=selfhost&utm_medium=footer', (new SchedulePlan($role->fresh()))->creditChipUrl());
         $html = $this->get($path)->assertOk()->getContent();
         $this->assertStringContainsString('href="https://eventschedule.com?utm_source=selfhost&amp;utm_medium=footer"', $html);
         $this->assertStringContainsString('<span>Made with <b class="es-foot-name">Event Schedule</b></span>', $html, 'in the words of the page\'s own foot');
 
         // A paying schedule on eventschedule.com: none on its page, so none here.
         config(['app.hosted' => true, 'app.is_nexus' => true]);
-        $this->assertNull($role->fresh()->creditChipReason(), 'fixture: a paid plan, not a granted one');
-        $this->assertNull($role->fresh()->creditChipUrl());
+        $this->assertNull((new SchedulePlan($role->fresh()))->creditChipReason(), 'fixture: a paid plan, not a granted one');
+        $this->assertNull((new SchedulePlan($role->fresh()))->creditChipUrl());
         $html = $this->get($path)->assertOk()->getContent();
         $this->assertStringNotContainsString('https://eventschedule.com', $html);
         $this->assertStringNotContainsString('utm_medium=footer', $html);

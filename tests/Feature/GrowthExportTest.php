@@ -30,7 +30,7 @@ use Tests\TestCase;
  * The /admin/growth export.
  *
  * Every test forces app.hosted=true. phpunit leaves IS_HOSTED unset, and off-hosted
- * Role::actualPlanTier() short-circuits to 'enterprise' - so without this the free-tier
+ * SchedulePlan::actualPlanTier() short-circuits to 'enterprise' - so without this the free-tier
  * sections come back empty and the assertions pass while proving nothing.
  */
 class GrowthExportTest extends TestCase

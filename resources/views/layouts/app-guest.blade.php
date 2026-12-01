@@ -781,11 +781,11 @@
 
     @php
         // Which of the chip's jobs applies here, or null for none - see
-        // Role::creditChipReason(). Off the nexus it is unconditional, whatever the tenant's
+        // SchedulePlan::creditChipReason(). Off the nexus it is unconditional, whatever the tenant's
         // plan; on the nexus it is the free tier's credit and an admin-granted plan's. hosted
         // and is_nexus are independent env vars, so the reasons are ordered there rather than
         // unpicked here.
-        $creditReason = $role->creditChipReason();
+        $creditReason = (new \App\Services\Schedules\SchedulePlan($role))->creditChipReason();
 
         // Tagged per reason so the /admin traffic sources report can tell an operator's own
         // platform apart from a selfhost install apart from our own free tier apart from a
@@ -793,8 +793,8 @@
         // query string self-canonicalizes away. The chip always points at eventschedule.com
         // rather than marketing_url(): it is the license attribution, and that is not the
         // operator's to rebrand.
-        // (Role::creditChipUrl(), which the pages a schedule's mail links to print too.)
-        $creditUrl = $role->creditChipUrl() ?? 'https://eventschedule.com';
+        // (SchedulePlan::creditChipUrl(), which the pages a schedule's mail links to print too.)
+        $creditUrl = (new \App\Services\Schedules\SchedulePlan($role))->creditChipUrl() ?? 'https://eventschedule.com';
     @endphp
 
     {{-- The privacy policy that covers this page, and the way back into the cookie banner (GDPR

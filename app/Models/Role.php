@@ -1527,24 +1527,6 @@ class Role extends Model implements MustVerifyEmail
         });
     }
 
-    /** See App\Services\Schedules\SchedulePlan::onTicketTrial(). */
-    public function onTicketTrial(): bool
-    {
-        return (new SchedulePlan($this))->onTicketTrial();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::ticketTrialDaysRemaining(). */
-    public function ticketTrialDaysRemaining(): ?int
-    {
-        return (new SchedulePlan($this))->ticketTrialDaysRemaining();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::canSellPaidTickets(). */
-    public function canSellPaidTickets(): bool
-    {
-        return (new SchedulePlan($this))->canSellPaidTickets();
-    }
-
     /** The query form of canSellPaidTickets(). */
     public function scopeWhereCanSellPaidTickets($query)
     {
@@ -1556,58 +1538,16 @@ class Role extends Model implements MustVerifyEmail
             ->orWhere('ticket_trial_ends_at', '>', now()));
     }
 
-    /** See App\Services\Schedules\SchedulePlan::defaultEventVisibility(). */
-    public function defaultEventVisibility(): string
-    {
-        return (new SchedulePlan($this))->defaultEventVisibility();
-    }
-
     /** See App\Services\Schedules\SchedulePlan::isEnterprise(). */
     public function isEnterprise()
     {
         return (new SchedulePlan($this))->isEnterprise();
     }
 
-    /** See App\Services\Schedules\SchedulePlan::isWhiteLabeled(). */
-    public function isWhiteLabeled()
-    {
-        return (new SchedulePlan($this))->isWhiteLabeled();
-    }
-
     /** See App\View\Schedules\ScheduleLook::manifestThemeColor(). */
     public function manifestThemeColor(): ?string
     {
         return (new ScheduleLook($this))->manifestThemeColor();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::showBranding(). */
-    public function showBranding()
-    {
-        return (new SchedulePlan($this))->showBranding();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::creditChipUrl(). */
-    public function creditChipUrl(): ?string
-    {
-        return (new SchedulePlan($this))->creditChipUrl();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::creditChipTitle(). */
-    public static function creditChipTitle(): string
-    {
-        return SchedulePlan::creditChipTitle();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::creditChipReason(). */
-    public function creditChipReason(): ?string
-    {
-        return (new SchedulePlan($this))->creditChipReason();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::showAds(). */
-    public function showAds(): bool
-    {
-        return (new SchedulePlan($this))->showAds();
     }
 
     public function isRtl()
@@ -1792,7 +1732,7 @@ class Role extends Model implements MustVerifyEmail
             return true;
         }
 
-        return $this->actualPlanTier() !== 'free' && ! $this->isOnTrial();
+        return (new SchedulePlan($this))->actualPlanTier() !== 'free' && ! (new SchedulePlan($this))->isOnTrial();
     }
 
     /**
@@ -1978,12 +1918,6 @@ class Role extends Model implements MustVerifyEmail
         return $this->hasMany(BoostCampaign::class);
     }
 
-    /** See App\Services\Schedules\SchedulePlan::actualPlanTier(). */
-    public function actualPlanTier(): string
-    {
-        return (new SchedulePlan($this))->actualPlanTier();
-    }
-
     /** See App\Services\Schedules\ScheduleLimits::canSendAudienceMail(). */
     public function canSendAudienceMail(int $recipients = 0, ?User $actor = null): bool
     {
@@ -2011,18 +1945,6 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleLimits($this))->planNewsletterLimit();
     }
 
-    /** See App\Services\Schedules\SchedulePlan::onSubscriptionTrial(). */
-    public function onSubscriptionTrial(): bool
-    {
-        return (new SchedulePlan($this))->onSubscriptionTrial();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::canEndTrial(). */
-    public function canEndTrial(): bool
-    {
-        return (new SchedulePlan($this))->canEndTrial();
-    }
-
     /** See App\Services\Schedules\ScheduleLimits::newslettersSentThisMonth(). */
     public function newslettersSentThisMonth(): int
     {
@@ -2033,12 +1955,6 @@ class Role extends Model implements MustVerifyEmail
     public function canSendNewsletter(): bool
     {
         return (new ScheduleLimits($this))->canSendNewsletter();
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::isOnTrial(). */
-    public function isOnTrial(): bool
-    {
-        return (new SchedulePlan($this))->isOnTrial();
     }
 
     /** See App\Services\Schedules\ScheduleLimits::aiImageDailyLimit(). */
