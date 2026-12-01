@@ -15,6 +15,7 @@ use App\Services\Events\Faq\FaqAnchors;
 use App\Services\Events\Faq\FaqMarkdown;
 use App\Services\Feeds\FeedEventWriter;
 use App\Services\TranslationQueue;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -290,5 +291,85 @@ class EventFaqTest extends TestCase
         $faq->update(['answer' => 'Yes, free']);
 
         $this->assertSame([null, 'Parken?', null], [$faq->answer_en, $faq->question_en, $faq->fresh()->answer_html_en]);
+    }
+
+    /** The island's `faq` as the page's script reads it. */
+    private function faqIsland(string $html): ?array
+    {
+        $this->assertSame(1, preg_match('/^\s*faq: (.*),\s*$/m', $html, $seed), 'the FAQ seed was not found on the page');
+
+        return json_decode($seed[1], true);
+    }
+
+    private function editPage(User $owner, Role $role, Event $event): string
+    {
+        return $this->actingAs($owner)->get(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))->assertOk()->getContent();
+    }
+
+    public function test_the_form_hands_the_questions_to_its_script_and_nowhere_else(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Is it {{ 7*7 }}?', 'answer' => '<b>Bold</b>', 'anchor' => 'is-it-7-7', 'sort_order' => 0]);
+
+        $html = $this->editPage($owner, $role, $event);
+        $faq = $this->faqIsland($html);
+
+        $this->assertSame('Is it {{ 7*7 }}?', $faq['items'][0]['q']);
+        $this->assertSame('is-it-7-7', $faq['items'][0]['anchor']);
+        $this->assertTrue($faq['hasSaved']);
+        // Only through the island, never as a text node of the Vue template.
+        $this->assertStringNotContainsString('7*7', preg_replace('#<script\b[^>]*>.*?</script>#s', '', $html));
+        $this->assertStringNotContainsString('<b>Bold</b>', $html);
+        // The marker is Vue's to render: without a running script, no list is posted.
+        $this->assertStringNotContainsString('name="faqs_submitted"', $html);
+        $this->assertStringContainsString(':name="faqMounted ? \'faqs_submitted\' : null"', $html);
+        $this->assertStringContainsString('id="event-faq"', $html);
+    }
+
+    public function test_a_refused_save_comes_back_with_what_was_typed(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        $kept = EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Parking?', 'answer' => 'Yes', 'anchor' => 'parking', 'sort_order' => 0]);
+
+        $this->from(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))
+            ->save($owner, $role, $event, [
+                ['id' => $kept->id, 'question' => 'Parking?', 'answer' => 'Lot B'],
+                ['question' => '', 'answer' => 'An answer to nothing'],
+            ])->assertSessionHasErrors('faqs.1.question');
+
+        $faq = $this->faqIsland($this->editPage($owner, $role, $event));
+
+        $this->assertTrue($faq['open'], 'the row opens on the message');
+        $this->assertSame(['Lot B', 'An answer to nothing'], array_column($faq['items'], 'a'));
+        $this->assertSame($kept->id, $faq['items'][0]['id']);
+        $this->assertSame('Yes', $faq['items'][0]['savedA']);
+        $this->assertSame(__('messages.faq_question_needed'), $faq['items'][1]['err']);
+    }
+
+    public function test_a_duplicate_starts_with_the_questions_of_its_source(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Parking?', 'answer' => 'Lot A', 'anchor' => 'parking', 'sort_order' => 0]);
+
+        $this->actingAs($owner)->get(route('event.clone', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))->assertRedirect();
+        $faq = $this->faqIsland($this->actingAs($owner)->get(route('event.create', ['subdomain' => $role->subdomain]))->assertOk()->getContent());
+
+        $this->assertSame([['Parking?', 'Lot A', null]], array_map(fn ($it) => [$it['q'], $it['a'], $it['id']], $faq['items']));
+        $this->assertFalse($faq['hasSaved']);
+    }
+
+    public function test_the_row_names_the_events_its_answer_also_stands_on(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        $faq = EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Refunds?', 'answer' => 'No.', 'anchor' => 'refunds', 'sort_order' => 0]);
+        foreach (['Spring Gala', 'May Meetup', 'June Jam', 'July Jam'] as $i => $name) {
+            $other = $this->createEvent($role, ['creator_role_id' => $role->id, 'name' => $name, 'starts_at' => now()->addDays(10 + $i)->setTime(12, 0)->format('Y-m-d H:i:s')]);
+            EventFaq::forceCreate(['event_id' => $other->id, 'question' => 'Refunds?', 'answer' => 'No.', 'anchor' => 'refunds', 'sort_order' => 0]);
+        }
+
+        $island = $this->faqIsland($this->editPage($owner, $role, $event));
+
+        $this->assertSame(__('messages.faq_names_and_more', ['names' => 'Spring Gala, May Meetup', 'count' => 2]), $island['alsoOn'][$faq->id]);
+        $this->assertSame('July Jam', $island['source']['name'], 'the latest event with questions');
     }
 }

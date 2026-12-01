@@ -46,6 +46,7 @@ use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\EventbriteController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFanContentController;
+use App\Http\Controllers\EventFaqController;
 use App\Http\Controllers\EventFeedController;
 use App\Http\Controllers\EventImportController;
 use App\Http\Controllers\EventPollController;
@@ -405,6 +406,10 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/resend-invite/{hash}', [RoleTeamController::class, 'resendInvite'])->name('role.resend_invite')->middleware('throttle:5,1');
     Route::post('/{subdomain}/store-event', [EventController::class, 'store'])->name('event.store')->middleware('throttle:60,1');
     Route::get('/{subdomain}/edit-event/{hash}', [EventController::class, 'edit'])->name('event.edit');
+    // The FAQ row of the event form (EventFaqController): read only, nothing is saved until the form is.
+    Route::get('/{subdomain}/add-event/faq-sources', [EventFaqController::class, 'sources'])->name('event.faq_sources');
+    Route::get('/{subdomain}/edit-event/{hash}/faqs', [EventFaqController::class, 'faqs'])->name('event.faqs');
+    Route::post('/{subdomain}/edit-event/faq-suggestions', [EventFaqController::class, 'suggestions'])->name('event.faq_suggestions')->middleware('throttle:10,1');
     Route::get('/{subdomain}/clone-event/{hash}', [EventController::class, 'clone'])->name('event.clone');
     Route::post('/{subdomain}/save-as-template/{hash}', [EventTemplateController::class, 'store'])->name('event_template.store');
     Route::get('/{subdomain}/templates/{hash}/apply', [EventTemplateController::class, 'apply'])->name('event_template.apply');

@@ -14,6 +14,11 @@ return [
         'short_description_first' => "\nSince no short description exists yet, generate the short_description first and use it as context when writing the description.",
     ],
 
+    // "Suggest questions" on the event form's FAQ row (App\Services\Ai\FaqWriter).
+    'event_faqs' => [
+        'base' => "You help an event organizer write the FAQ for one event page, so guests find answers before they ask. Event details:\n\n- Event name: :event_name\n- Short description: :short_description\n- Description: :description\n- Venue: :venue\n- Format: :format\n- Sells tickets: :tickets\n- Questions the FAQ already has: :existing\n\nWrite up to 6 questions a guest would really ask about THIS event, in :language, each with an answer of one to three short sentences.\n\nRules:\n- Answer ONLY from the details above. Never invent a fact, a time, a price, a place or a policy.\n- Do not ask what the event page already shows: the date, the start time, the venue's name and address, or the price.\n- A question about the organizer's own rules (refunds, an age limit, giving a ticket to someone else, a dress code, bringing food, re-entry) gets an EMPTY answer unless the details state the rule.\n- Skip any question the FAQ already has.\n- Plain text. No markdown headings. Do not use em dashes.\n\nCRITICAL: Return ONLY raw JSON in exactly this shape, with no markdown block: {\"faqs\": [{\"question\": \"...\", \"answer\": \"...\"}]}",
+    ],
+
     'schedule_details' => [
         'base' => "You are an expert conversion copywriter for Event Schedule, an open-source event management platform. Generate the requested fields for a schedule with these details:\n\n- Schedule name: :name\n- Schedule type: :schedule_type (talent = the standard event schedule: a person, act, business or vendor whose events happen in various places; venue = location/place; curator = event organizer)\n- Existing short description: :short_description",
         'existing_description_line' => '- Existing description: :description',

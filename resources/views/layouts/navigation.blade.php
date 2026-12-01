@@ -493,6 +493,11 @@
                 updateHelpLinks(anchorMap['event-translation']);
             }
 
+            // The event form's FAQ row under About.
+            if (e.target.closest('#event-faq, #event-faq-body') && anchorMap['event-faq']) {
+                updateHelpLinks(anchorMap['event-faq']);
+            }
+
             var integrationTab = e.target.closest('.integration-tab');
             if (integrationTab) {
                 var tabKey = 'integration-tab-' + integrationTab.getAttribute('data-tab');

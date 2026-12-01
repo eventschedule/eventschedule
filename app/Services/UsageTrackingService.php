@@ -46,6 +46,8 @@ class UsageTrackingService
 
     const GEMINI_GENERATE_EVENT_DETAILS = 'gemini_generate_event_details';
 
+    const GEMINI_SUGGEST_EVENT_FAQS = 'gemini_suggest_event_faqs';
+
     // YouTube
     const YOUTUBE_SEARCH = 'youtube_search';
 

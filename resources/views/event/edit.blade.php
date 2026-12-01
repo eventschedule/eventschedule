@@ -1588,6 +1588,7 @@
     .shake {
       animation: shake 0.4s ease-in-out;
     }
+    @include('event.partials.faq-editor-styles')
   </style>
   <script {!! nonce_attr() !!}>
     if ('scrollRestoration' in history) {
@@ -2813,6 +2814,9 @@
                             @endif
                             </div>
                             </div>
+                            @if (! empty($faqEditor))
+                            @include('event.partials.faq-editor')
+                            @endif
                         </div>
 
                         @if ($translationRow)
@@ -6744,6 +6748,8 @@
     flyerOpen: @json($flyerOpenOnLoad),
     translationOpen: @json($translationOpenOnLoad),
     translation: @json($translationRow),
+    // The FAQ row (event/partials/faq-editor, resources/js/pages/event-faq-editor.js).
+    faq: @json($faqEditor ?? null),
     showVenueContact: @json($venueContactOpenOnLoad),
     showVenueMore: @json($venueMoreOpenOnLoad),
     sectionErrors: @json($errorSectionIds),

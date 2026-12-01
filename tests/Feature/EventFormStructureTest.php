@@ -236,6 +236,8 @@ class EventFormStructureTest extends TestCase
             ['#section-calendar-sync', '', 'section-listing', '', '', 'listing-calendar-sync'],
             ['#section-google-calendar', '', 'section-listing', '', '', 'listing-calendar-sync'],
             ['#section-microsoft-calendar', '?engagement=polls', 'section-listing', 'polls', '', 'listing-calendar-sync'],
+            // The FAQ, a row of the About card (2026-12): the Event tab, with the row in view.
+            ['#section-faq', '', 'section-details', '', '', 'event-faq'],
         ];
 
         $script = 'const window = {}; const EventEditConfig = {};'.$block[1]

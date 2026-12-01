@@ -85,9 +85,12 @@ class EventFormHelpTest extends TestCase
         preg_match_all('/class="event-subrow page-tab" data-tab="([a-z_]+)"/', $html, $pageRows);
         preg_match_all('/class="event-subrow agenda-tab" data-tab="([a-z_]+)"/', $html, $agendaRows);
         preg_match_all('/class="event-tile ticket-mode-radio" id="ticket_choice_[a-z]+" value="([a-z]+)"/', $html, $tiles);
+        // The rows of the About card that carry their own Help place (the FAQ).
+        preg_match_all('/class="event-row faq-row" id="(event-faq)"/', $html, $aboutRows);
 
         return array_values(array_unique(array_merge(
             $tabs[1],
+            $aboutRows[1],
             array_map(fn ($row) => 'ticket-tab-'.$row, $ticketRows[1]),
             array_map(fn ($row) => 'engagement-tab-'.$row, $engagementRows[1]),
             array_map(fn ($row) => 'page-tab-'.$row, $pageRows[1]),
@@ -126,7 +129,7 @@ class EventFormHelpTest extends TestCase
             foreach (['section-details', 'section-tickets', 'section-participants', 'section-agenda', 'section-page', 'section-listing', 'section-engagement'] as $tab) {
                 $this->assertContains($tab, $keys, "{$tab} is a tab of the {$name} page");
             }
-            foreach (['ticket-tab-payment', 'ticket-tab-checkout', 'ticket-tab-sales_rules', 'ticket-tab-promo_codes', 'ticket-tab-add_ons', 'engagement-tab-polls', 'engagement-tab-fan_content', 'engagement-tab-feedback', 'engagement-tab-carpool', 'page-tab-gallery', 'page-tab-sponsors', 'agenda-tab-import', 'ticket-mode-rsvp', 'ticket-mode-tickets', 'ticket-mode-external'] as $row) {
+            foreach (['ticket-tab-payment', 'ticket-tab-checkout', 'ticket-tab-sales_rules', 'ticket-tab-promo_codes', 'ticket-tab-add_ons', 'engagement-tab-polls', 'engagement-tab-fan_content', 'engagement-tab-feedback', 'engagement-tab-carpool', 'page-tab-gallery', 'page-tab-sponsors', 'agenda-tab-import', 'ticket-mode-rsvp', 'ticket-mode-tickets', 'ticket-mode-external', 'event-faq'] as $row) {
                 $this->assertContains($row, $keys, "{$row} is on the {$name} page");
             }
 
@@ -173,6 +176,7 @@ class EventFormHelpTest extends TestCase
             "e.target.closest('.page-tab, .agenda-tab')",
             "e.target.closest('.ticket-mode-radio')",
             "e.target.closest('#ticket_choice_none')",
+            "e.target.closest('#event-faq, #event-faq-body')",
         ] as $branch) {
             $this->assertStringContainsString($branch, $html);
         }

@@ -109,6 +109,8 @@ final class EventFormPage
             'event_categories' => get_translated_categories($role ?? null),
             'isCloned' => $clonedData !== null,
             'clonedParts' => $clonedParts,
+            // The FAQ row (event/partials/faq-editor): a copy's questions, or none.
+            'faqEditor' => (new FaqEditor($user, $role, $event, $isFirstEventRun))->state($clonedData['faqs'] ?? null),
             'clonedFlyerImage' => $clonedFlyerImage,
             'clonedFlyerImageUrl' => $clonedFlyerImageUrl,
             'polls' => collect(),
@@ -355,6 +357,8 @@ final class EventFormPage
             'interestedCount' => EventChangeNotifier::interestedCount($event),
             'scheduleHasEmailSettings' => EventChangeNotifier::canMailBuyers($event),
             'attendeesNotifiedAt' => optional($event->attendees_notified_at)->toIso8601String(),
+            // The FAQ row (event/partials/faq-editor); a booking has none.
+            'faqEditor' => $event->isAppointment() ? null : (new FaqEditor($user, $role, $event))->state(),
         ];
     }
 

@@ -94,6 +94,9 @@ class HelpUtils
                 'section-details' => '/docs/creating-events#details',
                 // The Translation row under About (#event-translation).
                 'event-translation' => '/docs/creating-events#translation',
+                // The FAQ row under About (#event-faq), and its address (#section-faq).
+                'event-faq' => '/docs/creating-events#faq',
+                'section-faq' => '/docs/creating-events#faq',
                 'section-listing' => '/docs/creating-events#listing',
                 'section-calendar-sync' => '/docs/creating-events#google-calendar',
                 'section-venue' => '/docs/creating-events#venue',
@@ -140,6 +143,9 @@ class HelpUtils
                 'section-details' => '/docs/creating-events#details',
                 // The Translation row under About (#event-translation).
                 'event-translation' => '/docs/creating-events#translation',
+                // The FAQ row under About (#event-faq), and its address (#section-faq).
+                'event-faq' => '/docs/creating-events#faq',
+                'section-faq' => '/docs/creating-events#faq',
                 'section-listing' => '/docs/creating-events#listing',
                 'section-calendar-sync' => '/docs/creating-events#google-calendar',
                 'section-venue' => '/docs/creating-events#venue',

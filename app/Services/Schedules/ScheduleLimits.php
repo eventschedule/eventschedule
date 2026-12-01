@@ -384,6 +384,7 @@ final class ScheduleLimits
                 UsageTrackingService::GEMINI_GENERATE_STYLE,
                 UsageTrackingService::GEMINI_GENERATE_SCHEDULE_DETAILS,
                 UsageTrackingService::GEMINI_GENERATE_EVENT_DETAILS,
+                UsageTrackingService::GEMINI_SUGGEST_EVENT_FAQS,
             ])
             ->sum('count');
 

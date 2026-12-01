@@ -17,6 +17,7 @@
             <x-doc-nav-link href="#venue">Location</x-doc-nav-link>
             <x-doc-nav-link href="#ai-details-generator">AI Details Generator</x-doc-nav-link>
             <x-doc-nav-link href="#custom-fields">Custom Fields</x-doc-nav-link>
+            <x-doc-nav-link href="#faq">FAQ</x-doc-nav-link>
             <x-doc-nav-link href="#translation">Translation</x-doc-nav-link>
         </x-doc-nav-group>
         <x-doc-nav-link href="#tickets">Tickets</x-doc-nav-link>
@@ -479,6 +480,26 @@
             </div>
         </div>
         <p class="text-gray-600 dark:text-gray-300 mb-6">Typical uses are age restrictions, dress codes, support acts and door times. Each field's number is shown next to it on the schedule form as <code class="doc-inline-code">{custom_N}</code>, for use in <a href="{{ route('marketing.docs.event_graphics') }}#variables" class="doc-link">event graphics text templates</a> and slug patterns.</p>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="doc-section">
+        <h2 class="doc-heading">
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 text-gray-500 dark:text-gray-400 flex-shrink-0">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+            </svg>
+            FAQ
+        </h2>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Answer the questions people would otherwise message you about, once, on the event page. The <strong class="text-gray-900 dark:text-white">FAQ</strong> row is on the Event tab, under <strong class="text-gray-900 dark:text-white">About</strong>, on every event. Each answer gets its own link, so when someone asks anyway you can send them straight to it. Available on all plans.</p>
+        <ul class="doc-list mb-6">
+            <li><strong class="text-gray-900 dark:text-white">Add a question.</strong> Press <strong class="text-gray-900 dark:text-white">+ Add question</strong>, or one of the common questions offered while the event has none (parking and access appear once the event has a place, giving a ticket away once it sells tickets). Write the answer under it. Answers can have links, line breaks and lists. An event can have up to 30 questions.</li>
+            <li><strong class="text-gray-900 dark:text-white">A question without an answer</strong> is saved and kept for you, but not shown on the event page until you answer it. The folded row names it first: <strong class="text-gray-900 dark:text-white">No answer yet: Is there parking?</strong></li>
+            <li><strong class="text-gray-900 dark:text-white">Copy questions from another event.</strong> Shows the questions of another of your events with questions, each ticked except the ones this event already has. Untick what does not fit and press <strong class="text-gray-900 dark:text-white">Add</strong>. A duplicate of an event, and an event made from a template, start with its questions.</li>
+            <li><strong class="text-gray-900 dark:text-white">Suggest questions</strong> (Enterprise) drafts questions from the event's own name and description, ticked for you to check. Answers come only from what you wrote; a question about your own rules, such as refunds or an age limit, comes without an answer for you to write.</li>
+            <li><strong class="text-gray-900 dark:text-white">Change an answer on several events.</strong> When you rewrite a saved answer and your other upcoming events have the same question with the same answer, <strong class="text-gray-900 dark:text-white">Also change it on ...</strong> names them. Switch it on and the save changes them too.</li>
+            <li><strong class="text-gray-900 dark:text-white">Link to one answer.</strong> Open a saved question and press <strong class="text-gray-900 dark:text-white">Copy link</strong> (<strong class="text-gray-900 dark:text-white">Share</strong> on a phone). The link opens the event page at that answer, highlighted. A link keeps working when you reword the question.</li>
+        </ul>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Details meant for ticket holders only, such as a door code, belong in <strong class="text-gray-900 dark:text-white">Ticket notes</strong> on the Tickets tab, which only buyers see. Over the <a href="{{ route('marketing.docs.developer.api') }}#create-event" class="doc-link">API</a> an event's questions are <code class="doc-inline-code">faqs</code>.</p>
     </section>
 
     <!-- Translation -->

@@ -16,6 +16,8 @@
 // A module is strict mode and its top-level names are its own: anything another script or an
 // inline handler reads is put on window explicitly.
 
+import { faqEditorMixin } from './event-faq-editor.js';
+
 const EventEditConfig = window.EventEditConfig;
 
 // The shared helpers: the time pickers, the date pickers' setup, the address check and the
@@ -927,6 +929,9 @@ if (EventEditConfig.saveAsTemplate) {
     'section-calendar-sync': ['section-listing', '', '', 'listing-calendar-sync'],
     'section-google-calendar': ['section-listing', '', '', 'listing-calendar-sync'],
     'section-microsoft-calendar': ['section-listing', '', '', 'listing-calendar-sync'],
+    // The FAQ is a row of the About card on the Event tab; the row opens itself on this address
+    // (faqOpen in event-faq-editor.js).
+    'section-faq': ['section-details', '', '', 'event-faq'],
   };
   // Sections folded behind "More options" on a first event. showSection() opens the fold when
   // something has to reach one of them.
@@ -972,6 +977,8 @@ if (EventEditConfig.saveAsTemplate) {
   });
 
   window.app = createApp({
+    // The FAQ row under About (event/partials/faq-editor).
+    mixins: [faqEditorMixin],
     data() {
       return {
         event: {
@@ -1676,6 +1683,7 @@ if (EventEditConfig.saveAsTemplate) {
         if (! el || ! el.closest) { return; }
         if (el.closest('#event-about-body')) { this.aboutOpen = true; }
         if (el.closest('#event-translation-body')) { this.translationOpen = true; }
+        if (el.closest('#event-faq-body')) { this.faqReveal(el); }
         // A row of the Tickets tab that is closed: open it. The ticket types themselves are
         // always showing ("tickets" is the name for no row open).
         var pane = el.closest('[data-ticket-pane]');
@@ -4607,6 +4615,9 @@ if (EventEditConfig.saveAsTemplate) {
         if (this.translationResets) {
           removes.push(this.translationResets);
         }
+        if (this.faqRemoves) {
+          removes.push(this.faqRemoves);
+        }
         // Its own sponsors go when the tiles leave them. They also go on ANY save while neither
         // schedule's plan has sponsors (EventRepo::saveEvent() clears them then, as it always has):
         // that is no change of anybody's, so it is a standing note beside whatever the bar says
@@ -4619,7 +4630,7 @@ if (EventEditConfig.saveAsTemplate) {
           removes.push(L.saving_removes_sponsors);
         }
         // Not a removal: a correction kept while its original changes (translationStays).
-        standing = [standing, this.translationStays].filter(Boolean).join(' ');
+        standing = [standing, this.translationStays, this.faqStanding].filter(Boolean).join(' ');
         var withStanding = function (text) { return [text, standing].filter(Boolean).join(' '); };
         if (removes.length) {
           return { kind: 'text', text: withStanding(removes.join(' ')), strong: true };
@@ -5271,7 +5282,7 @@ if (EventEditConfig.saveAsTemplate) {
         eventCustomFields: 'section-tickets', 'event.installments_enabled': 'section-tickets',
         selectedMembers: 'section-participants', eventParts: 'section-agenda', eventSponsors: 'section-page',
         selectedVenue: 'section-details', isInPerson: 'section-details', isOnline: 'section-details', isRecurring: 'section-details',
-        visibility: 'section-listing',
+        visibility: 'section-listing', faqPosted: 'section-details',
       };
       Object.keys(listTabs).forEach((key) => {
         this.$watch(key, () => this.markTabDirty(listTabs[key]), { deep: true });

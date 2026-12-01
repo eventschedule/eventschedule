@@ -384,12 +384,14 @@ class ScheduleLimitsCharacterizationTest extends TestCase
 
         $this->usage($role, UsageTrackingService::GEMINI_GENERATE_STYLE, 10);
         $this->usage($role, UsageTrackingService::GEMINI_GENERATE_SCHEDULE_DETAILS, 20);
-        $this->usage($role, UsageTrackingService::GEMINI_GENERATE_EVENT_DETAILS, 19);
+        $this->usage($role, UsageTrackingService::GEMINI_GENERATE_EVENT_DETAILS, 18);
+        // The FAQ's "Suggest questions" counts against the same daily allowance.
+        $this->usage($role, UsageTrackingService::GEMINI_SUGGEST_EVENT_FAQS, 1);
         $this->usage($role, UsageTrackingService::GEMINI_GENERATE_FLYER, 40);
         $this->usage($role, UsageTrackingService::GEMINI_GENERATE_STYLE, 40, now()->subDay()->toDateString());
         $this->usage($this->schedule('enterprise'), UsageTrackingService::GEMINI_GENERATE_STYLE, 40);
         $this->assertTrue((new ScheduleLimits($role))->canMakeAiContentRequest());
-        foreach ([UsageTrackingService::GEMINI_GENERATE_STYLE, UsageTrackingService::GEMINI_GENERATE_SCHEDULE_DETAILS, UsageTrackingService::GEMINI_GENERATE_EVENT_DETAILS] as $operation) {
+        foreach ([UsageTrackingService::GEMINI_GENERATE_STYLE, UsageTrackingService::GEMINI_GENERATE_SCHEDULE_DETAILS, UsageTrackingService::GEMINI_GENERATE_EVENT_DETAILS, UsageTrackingService::GEMINI_SUGGEST_EVENT_FAQS] as $operation) {
             $row = UsageDaily::where('role_id', $role->id)->where('operation', $operation)->where('date', now()->toDateString())->first();
             $row->increment('count');
             $this->assertFalse((new ScheduleLimits($role))->canMakeAiContentRequest(), $operation);
