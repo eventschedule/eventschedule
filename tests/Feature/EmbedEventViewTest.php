@@ -260,7 +260,8 @@ class EmbedEventViewTest extends TestCase
      */
     public function test_every_click_path_goes_through_the_one_opener(): void
     {
-        $calendar = File::get(resource_path('views/role/partials/calendar.blade.php'));
+        // The calendar's script is the Vite module the partial loads (F3).
+        $calendar = File::get(resource_path('js/pages/schedule-calendar.js'));
         $script = File::get(resource_path('views/role/partials/month-script.blade.php'));
         $peek = File::get(resource_path('views/role/partials/month-peek.blade.php'));
 

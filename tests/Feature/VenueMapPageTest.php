@@ -8,10 +8,12 @@ use App\Models\VenueMapSetting;
 use App\Services\AdminAlertService;
 use App\Services\PlaceLookupService;
 use App\Services\VenueMap;
+use App\Utils\HelpUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -156,7 +158,8 @@ class VenueMapPageTest extends TestCase
      */
     public function test_the_list_still_has_what_the_map_reads(): void
     {
-        $calendar = file_get_contents(resource_path('views/role/partials/calendar.blade.php'));
+        // The list's script is the Vite module the calendar partial loads (F3).
+        $calendar = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
 
         foreach ([
             "selectedVenue: ''," => 'the venue filter the Venue select is bound to',
@@ -171,7 +174,7 @@ class VenueMapPageTest extends TestCase
         }
 
         $component = file_get_contents(resource_path('js/components/VenueMap.vue'));
-        $this->assertStringNotContainsString('showVenue', $calendar.$component, 'nothing was added to the list for the map');
+        $this->assertStringNotContainsString('showVenue', $calendar.$component.file_get_contents(resource_path('views/role/partials/calendar.blade.php')), 'nothing was added to the list for the map');
 
         // The venue filter is the only one the map sets. The visitor's category, Free, Online,
         // search and custom fields are theirs: the first version cleared four of them to avoid an
@@ -244,7 +247,7 @@ class VenueMapPageTest extends TestCase
 
     public function test_the_row_has_a_help_link_into_the_guide(): void
     {
-        $anchor = \App\Utils\HelpUtils::class;
+        $anchor = HelpUtils::class;
         $source = file_get_contents(app_path('Utils/HelpUtils.php'));
         $this->assertStringContainsString("'page-tab-map' => '/docs/creating-schedules#venue-map'", $source);
         $this->assertStringContainsString('id="venue-map"', file_get_contents(resource_path('views/marketing/docs/creating-schedules.blade.php')));
@@ -304,7 +307,7 @@ class VenueMapPageTest extends TestCase
     {
         $this->assertNotContains('show_venues_map', (new Role)->getFillable());
         $this->assertNotContains('venues_map_open', (new Role)->getFillable());
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('roles', 'show_venues_map'), 'roles is at MySQL\'s row-size limit: the map has a table of its own');
+        $this->assertFalse(Schema::hasColumn('roles', 'show_venues_map'), 'roles is at MySQL\'s row-size limit: the map has a table of its own');
     }
 
     public function test_a_venue_schedule_cannot_switch_a_map_on_by_posting_the_field(): void

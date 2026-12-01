@@ -100,6 +100,8 @@ class GuestListRowsTest extends TestCase
      */
     public function test_one_or_two_coming_events_are_large_cards_and_three_are_the_list(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $html = $this->get('/'.$this->role->subdomain)->assertOk()->getContent();
 
         // The large cards stand in front of the list and are chosen in the browser, from what
@@ -107,9 +109,9 @@ class GuestListRowsTest extends TestCase
         // embed (his call, 2026-11-22: three stay a list).
         $this->assertStringContainsString('<ul v-if="fewCount" class="gk-few"', $html);
         $this->assertStringContainsString('<div v-else-if="allListGroups.length > 0" class="gk-days">', $html);
-        $this->assertStringContainsString('++n > 2) return 0;', $html);
-        $this->assertStringContainsString('if (e._isPast) return 0;', $html);
-        $this->assertStringContainsString('this.hasMoreListRows || this.listTruncated) return 0;', $html);
+        $this->assertStringContainsString('++n > 2) return 0;', $script);
+        $this->assertStringContainsString('if (e._isPast) return 0;', $script);
+        $this->assertStringContainsString('this.hasMoreListRows || this.listTruncated) return 0;', $script);
         // A card says its own day, shows its picture whole over a blurred copy, and stands a
         // day in for a picture it does not have.
         $this->assertStringContainsString('class="gk-row-day"', $html);
@@ -117,7 +119,9 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString('gk-row-media gk-row-media-day', $html);
 
         $embed = $this->get('/'.$this->role->subdomain.'?embed=true')->getContent();
-        $this->assertStringContainsString('if (true || this.hasMoreListRows', $embed, 'an embed keeps the list');
+        $this->assertStringContainsString('if (ScheduleCalendarConfig.notGuestList || this.hasMoreListRows', $script);
+        $this->assertStringContainsString('get notGuestList() { return false; },', $html);
+        $this->assertStringContainsString('get notGuestList() { return true; },', $embed, 'an embed keeps the list');
     }
 
     public function test_the_first_large_cards_flyer_is_asked_for_in_the_head(): void
@@ -163,12 +167,14 @@ class GuestListRowsTest extends TestCase
 
     public function test_the_wide_list_is_the_rows_and_a_row_says_what_tickets_cost(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $html = $this->get('/'.$this->role->subdomain.'?layout=list')->assertOk()->getContent();
 
         // The rows at every width (the 2026-11 redesign replaced the wide cards, whose date tile,
         // performers and fan buttons are on the event's own page): what it costs, as chips.
-        $this->assertStringNotContainsString("'list-d-' + group.date", $html);
-        $this->assertStringNotContainsString('data-card-tickets', $html);
+        $this->assertStringNotContainsString("'list-d-' + group.date", $html.$script);
+        $this->assertStringNotContainsString('data-card-tickets', $html.$script);
         $row = file_get_contents(resource_path('views/role/partials/guest-row.blade.php'));
         $this->assertStringContainsString('<span v-if="rowSoldOut(event)" class="gk-chip gk-chip-out">', $row);
         $this->assertStringContainsString('<span v-else-if="rowPrice(event)" class="gk-chip"><bdi v-text="rowPrice(event)"></bdi></span>', $row);
@@ -191,7 +197,7 @@ class GuestListRowsTest extends TestCase
         // on today and what comes next itself. Hidden, its picture is not
         // fetched (a picture that is not lazy is, display:none or not).
         $this->assertStringContainsString('[data-lead-wrap][data-view="list"] { display: none; }', $html);
-        $this->assertStringContainsString('leadWrap.dataset.view = view;', $html);
+        $this->assertStringContainsString('leadWrap.dataset.view = view;', $script);
         $event = $this->event(['name' => 'Coming Up']);
         $this->assertSame(1, preg_match('/data-lead-wrap data-view="list"/', $this->get('/'.$this->role->subdomain.'?layout=list')->assertOk()->getContent()));
         $this->assertSame(1, preg_match('/data-lead-wrap data-view="calendar"/', $this->get('/'.$this->role->subdomain.'?layout=calendar')->assertOk()->getContent()));
@@ -351,6 +357,8 @@ class GuestListRowsTest extends TestCase
 
     public function test_the_filter_most_visitors_want_is_a_row_of_chips_above_the_list(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $html = $this->get('/'.$this->role->subdomain)->assertOk()->getContent();
 
         $start = strpos($html, '<div v-if="quickChips.length > 1"');
@@ -363,15 +371,15 @@ class GuestListRowsTest extends TestCase
         // A name is the owner's text and this is inside the list's Vue mount: drawn from data.
         $this->assertStringContainsString('<span v-text="chip.name"></span>', $row);
         $this->assertStringNotContainsString('{{ chip.name }}', $row);
-        $this->assertStringContainsString("if (this.groups && this.groups.length > 1) return 'group';", $html);
+        $this->assertStringContainsString("if (this.groups && this.groups.length > 1) return 'group';", $script);
 
         // The next event steps aside by WHAT is chosen: one sub-schedule to another keeps the
         // number of filters at one.
-        $this->assertStringContainsString("(lead.closest('[data-lead-wrap]') || lead).hidden = key !== this.leadFilterKeyAtLoad;", $html);
+        $this->assertStringContainsString("(lead.closest('[data-lead-wrap]') || lead).hidden = key !== this.leadFilterKeyAtLoad;", $script);
         // "As it loaded" is read when the app starts, never on the first change: read then, a
         // page that loads already filtered took the filtered state for the unfiltered one and
         // hid the card exactly when nothing was chosen.
-        $this->assertSame(1, preg_match('/created\(\) \{\s*this\.leadFilterKeyAtLoad = this\.leadFilterKey;\s*\}/', $html));
+        $this->assertSame(1, preg_match('/created\(\) \{\s*this\.leadFilterKeyAtLoad = this\.leadFilterKey;\s*\}/', $script));
         $this->assertStringContainsString('data-lead-wrap', file_get_contents(resource_path('views/role/show-guest.blade.php')));
 
         // An embed is the list alone.
@@ -380,6 +388,8 @@ class GuestListRowsTest extends TestCase
 
     public function test_a_phone_gets_a_month_it_can_pick_a_day_from(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $html = $this->get('/'.$this->role->subdomain.'?layout=calendar')->assertOk()->getContent();
 
         $start = strpos($html, 'data-phone-month');
@@ -398,29 +408,29 @@ class GuestListRowsTest extends TestCase
         // Picked, the month folds to a line that opens it again, and focus goes with it both
         // ways: the pressed day is removed with the month it was in.
         $this->assertStringContainsString('class="gk-month-fold" ref="phoneFold" @click="unfoldPhoneMonth"', $month);
-        $this->assertStringContainsString('this.$refs.phoneFold.focus({ preventScroll: true });', $html);
-        $this->assertStringContainsString("document.querySelector('[data-phone-month] [data-day=\"' + date + '\"]')", $html);
+        $this->assertStringContainsString('this.$refs.phoneFold.focus({ preventScroll: true });', $script);
+        $this->assertStringContainsString("document.querySelector('[data-phone-month] [data-day=\"' + date + '\"]')", $script);
 
         // Its rows are the list's own row, and the old phone list (#mobileEventsList) is the
         // admin's and the dashboard's now. Only the view on screen is in the page (v-if).
         $this->assertSame(3, substr_count($html, 'class="gk-row gk-row-press"'), 'the list, its large cards and the phone month draw the same row');
-        $this->assertStringNotContainsString('id="mobileEventsList"', $html);
+        $this->assertStringNotContainsString('id="mobileEventsList"', $html.$script);
         // v-cloak: before the script starts it is not drawn (a laptop showed its "No events").
         $this->assertStringContainsString('<div v-if="isNarrow && currentView === \'calendar\' && !isLoadingEvents" v-cloak class="gk-list" data-phone-month>', $html);
 
         // It reads the month as the laptop's grid does, from the server's map of it: the list
         // of UPCOMING occurrences it used to read has no day that is over, no earlier month,
         // and a series for six months only.
-        $this->assertSame(1, preg_match('/phoneMonthByDay\(\) \{.{0,400}Object\.keys\(this\.eventsMap \|\| \{\}\)\.filter\(date => date\.startsWith\(prefix\)\)\.forEach\(date => \{\s*const rows = this\.getEventsForDate\(date\)/s', $html));
-        $this->assertStringNotContainsString('this.allMobileOccurrences.forEach(event => {', $html);
+        $this->assertSame(1, preg_match('/phoneMonthByDay\(\) \{.{0,400}Object\.keys\(this\.eventsMap \|\| \{\}\)\.filter\(date => date\.startsWith\(prefix\)\)\.forEach\(date => \{\s*const rows = this\.getEventsForDate\(date\)/s', $script));
+        $this->assertStringNotContainsString('this.allMobileOccurrences.forEach(event => {', $html.$script);
         // So the filters count the month it draws, and say so when nothing in it matches.
-        $this->assertStringContainsString("return this.currentView === 'calendar' && (!this.isNarrow || this.phoneMonth);", $html);
+        $this->assertStringContainsString("return this.currentView === 'calendar' && (!this.isNarrow || this.phoneMonth);", $script);
         $this->assertStringContainsString('phoneMonth: true,', $html);
         $this->assertSame(1, preg_match('/narrowingFilterCount > 0 && monthMatchCount === 0"\s*class="flex mb-4/', $html), 'the "nothing matches this month" notice is a phone\'s too');
         // A month with nothing on is not an empty schedule: the next one is a press away.
         $this->assertSame(1, preg_match('/gk-month-none[^>]*>\s*<span>'.preg_quote(e(__('messages.no_events')), '/').'<\/span>\s*<button type="button" class="gk-pill" @click="navigateMonth\(1\)">/', $html));
         // Back to another month inside the page leaves no folded day from the month that was left.
-        $this->assertSame(1, preg_match('/this\.pageYear = year;\s*this\.phoneDay = \'\';\s*this\.phoneShowPast = false;/', $html));
+        $this->assertSame(1, preg_match('/this\.pageYear = year;\s*this\.phoneDay = \'\';\s*this\.phoneShowPast = false;/', $script));
 
         // An embed in a narrow frame is not a phone: every upcoming day, as it always was
         // there, with its way on and no month to page through.
@@ -434,37 +444,42 @@ class GuestListRowsTest extends TestCase
 
     public function test_the_list_is_put_back_as_it_was_left_when_a_visitor_comes_back(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $html = $this->get('/'.$this->role->subdomain)->assertOk()->getContent();
 
         // Noted as the page is put away, under this page's own address, for this tab only.
-        $this->assertStringContainsString("window.addEventListener('pagehide', () => this.rememberList());", $html);
-        $this->assertStringContainsString("return 'es_list_' + window.location.pathname + window.location.search;", $html);
-        $this->assertStringContainsString('y: Math.round(window.scrollY), limit: this.listRowLimit, pastLimit: Number.isFinite(this.pastRowLimit) ? this.pastRowLimit : 0, day: this.phoneDay, past: this.phoneShowPast, at: Date.now(),', $html);
+        $this->assertStringContainsString("window.addEventListener('pagehide', () => this.rememberList());", $script);
+        $this->assertStringContainsString("return 'es_list_' + window.location.pathname + window.location.search;", $script);
+        $this->assertStringContainsString('y: Math.round(window.scrollY), limit: this.listRowLimit, pastLimit: Number.isFinite(this.pastRowLimit) ? this.pastRowLimit : 0, day: this.phoneDay, past: this.phoneShowPast, at: Date.now(),', $script);
         // Put back only on the browser's Back or Forward, never on a fresh visit or a reload.
-        $this->assertStringContainsString("entry.type === 'back_forward' && left && Date.now() - left.at < 30 * 60 * 1000", $html);
+        $this->assertStringContainsString("entry.type === 'back_forward' && left && Date.now() - left.at < 30 * 60 * 1000", $script);
         // And only once the rows are in: before that there is nothing to scroll to.
-        $this->assertSame(1, preg_match('/isLoadingEvents\(loading\) \{\s*if \(loading \|\| !this\.listToRestore\) \{ return; \}/', $html));
-        $this->assertStringContainsString('this.listRowLimit = Math.max(this.listRowLimit, left.limit || 0);', $html);
+        $this->assertSame(1, preg_match('/isLoadingEvents\(loading\) \{\s*if \(loading \|\| !this\.listToRestore\) \{ return; \}/', $script));
+        $this->assertStringContainsString('this.listRowLimit = Math.max(this.listRowLimit, left.limit || 0);', $script);
         // As far as the past rows had grown, too: the page would come back shorter than it was left.
-        $this->assertStringContainsString('this.pastRowLimit = Math.max(this.pastRowLimit, left.pastLimit || 0);', $html);
+        $this->assertStringContainsString('this.pastRowLimit = Math.max(this.pastRowLimit, left.pastLimit || 0);', $script);
 
         // A venue, Free, Online and a search are not in the address: Back returns the list
         // without them, so a place measured in the narrowed list is not kept.
-        $this->assertSame(1, preg_match('/if \(this\.selectedVenue \|\| this\.showFreeOnly \|\| this\.showOnlineOnly \|\| this\.isSearching\) \{\s*sessionStorage\.removeItem\(this\.listMemoryKey\(\)\);\s*return;/', $html));
+        $this->assertSame(1, preg_match('/if \(this\.selectedVenue \|\| this\.showFreeOnly \|\| this\.showOnlineOnly \|\| this\.isSearching\) \{\s*sessionStorage\.removeItem\(this\.listMemoryKey\(\)\);\s*return;/', $script));
 
         // The admin's list and the dashboard's are not the visitor's to come back to.
-        $this->assertStringContainsString("if (this.route === 'guest') {\n            this.recallList();", $html);
+        $this->assertStringContainsString("if (this.route === 'guest') {\n            this.recallList();", $script);
     }
 
     public function test_today_and_tomorrow_are_the_schedules_not_the_visitors(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $role = $this->createRole($this->createOwner(), 'venue', ['timezone' => 'Asia/Tokyo']);
         $html = $this->get('/'.$role->subdomain)->assertOk()->getContent();
 
         // The clock the headings read is the one the rows are put into days by.
         $this->assertStringContainsString("userTimezone: 'Asia/Tokyo',", $html);
-        $this->assertStringContainsString('dayWords: { today: '.json_encode(__('messages.today')).', tomorrow: '.json_encode(__('messages.tomorrow')).' }', $html);
-        $this->assertSame(1, preg_match('/scheduleDay\(offset\) \{\s*const there = this\.userTimezone \? new Date\(new Date\(\)\.toLocaleString\(\'en-US\', \{ timeZone: this\.userTimezone \}\)\)/', $html));
+        $this->assertStringContainsString('dayWords: { today: ScheduleCalendarConfig.t.today, tomorrow: ScheduleCalendarConfig.t.tomorrow }', $script);
+        $this->assertStringContainsString('        today: '.json_encode(__('messages.today')).",\n        tomorrow: ".json_encode(__('messages.tomorrow')).',', $html);
+        $this->assertSame(1, preg_match('/scheduleDay\(offset\) \{\s*const there = this\.userTimezone \? new Date\(new Date\(\)\.toLocaleString\(\'en-US\', \{ timeZone: this\.userTimezone \}\)\)/', $script));
         $this->assertStringContainsString('<span v-if="dayWord(group.date)" class="gk-dayhead-word" v-text="dayWord(group.date)"></span>', $html);
     }
 
@@ -612,6 +627,8 @@ class GuestListRowsTest extends TestCase
      */
     public function test_the_lists_clock_is_the_events_own_and_its_rule_the_servers(): void
     {
+        // The calendar's script is the Vite module the partial loads (F3); its values are in the page's island.
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
         $la = $this->createRole($this->createOwner(), 'venue', ['timezone' => 'America/Los_Angeles']);
         $show = $this->createEvent($la, [
             'name' => 'West Coast Show', 'creator_role_id' => $la->id, 'tickets_enabled' => true, 'ticket_currency_code' => 'USD',
@@ -623,16 +640,16 @@ class GuestListRowsTest extends TestCase
 
         $html = $this->get('/'.$this->role->subdomain)->assertOk()->getContent();
         // The clock: the row's own zone, the page's only where a row has none.
-        $this->assertStringContainsString('const where = zone || this.userTimezone;', $html);
-        $this->assertStringContainsString('const now = this.scheduleNow(event.zone);', $html);
+        $this->assertStringContainsString('const where = zone || this.userTimezone;', $script);
+        $this->assertStringContainsString('const now = this.scheduleNow(event.zone);', $script);
         // The rule. Until it starts: a series whatever its length, and anything on one date
         // that is not over several days. Otherwise until it ends, and an event with no length
         // ends two hours in (Event::getEndDateTime()).
-        $this->assertStringContainsString("if (!event.sells_after_start && (series || !event.is_multi_day)) { return now >= date + ' ' + time; }", $html);
-        $this->assertStringContainsString('const hours = event.duration > 0 ? event.duration : 2;', $html);
+        $this->assertStringContainsString("if (!event.sells_after_start && (series || !event.is_multi_day)) { return now >= date + ' ' + time; }", $script);
+        $this->assertStringContainsString('const hours = event.duration > 0 ? event.duration : 2;', $script);
         // The day tickets are sold under is the event's, not the day a running event is listed on.
-        $this->assertSame(1, preg_match('/rowDate\(event\) \{\s*if \(event\.days_of_week && event\.days_of_week\.length\) \{\s*return event\._originalOccurrenceDate \|\| event\.occurrenceDate \|\| null;\s*\}\s*return event\.local_date \|\| null;/', $html));
-        $this->assertStringContainsString('return event.ticket_from && !this.rowSalesOver(event) ? event.ticket_from : null;', $html);
+        $this->assertSame(1, preg_match('/rowDate\(event\) \{\s*if \(event\.days_of_week && event\.days_of_week\.length\) \{\s*return event\._originalOccurrenceDate \|\| event\.occurrenceDate \|\| null;\s*\}\s*return event\.local_date \|\| null;/', $script));
+        $this->assertStringContainsString('return event.ticket_from && !this.rowSalesOver(event) ? event.ticket_from : null;', $script);
 
         // The server half of the same rule, so the two cannot drift unseen: a series sells
         // until its occurrence starts even when it runs over several days.

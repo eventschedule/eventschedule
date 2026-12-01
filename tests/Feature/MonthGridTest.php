@@ -296,11 +296,16 @@ class MonthGridTest extends TestCase
             foreach (['event-link-popup', 'class="event-popup"', 'initPopups', 'calendar-day-navigate', 'has-tooltip', 'id="tooltip"'] as $gone) {
                 $this->assertStringNotContainsString($gone, $html, $query.': '.$gone.' went with the old grid');
             }
-            // The kit, and the script as a mixin of the calendar's app with its directive.
+            // The kit, and the script as a mixin of the calendar's app with its directive. The app
+            // is the Vite module resources/js/pages/schedule-calendar.js (F3), which the page asks
+            // for, with its data island beside it.
             $this->assertStringContainsString('.gk-cal-week {', $html);
-            $this->assertStringContainsString('mixins: [window.monthMixin],', $html);
-            $this->assertStringContainsString("calendarApp.directive('clamp', window.monthClamp);", $html);
+            $this->assertStringContainsString('window.ScheduleCalendarConfig = {', $html, $query.': the island');
+            $this->assertContains('resources/js/pages/schedule-calendar.js', app('request')->attributes->get('page_vite_entries', []), $query.': the module');
         }
+        $module = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+        $this->assertStringContainsString('mixins: [window.monthMixin],', $module);
+        $this->assertStringContainsString("calendarApp.directive('clamp', window.monthClamp);", $module);
 
         auth()->logout();
         // What an embed's card may not offer: its guide tells owners that adding to a calendar

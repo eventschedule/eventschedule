@@ -14,8 +14,9 @@ use Tests\TestCase;
  * roles.list_animation: the "Event animation" an owner picks on Style > Branding, which the guest
  * page's event lists play as cards scroll into view (resources/css/list-reveal.css).
  *
- * The guest-page assertions target `activeListAnimation: listRevealMotionOk ? "<design>"`, the Vue
- * data key in role/partials/calendar.blade.php that every list root binds data-list-anim from.
+ * The guest-page assertions target `listAnimation: "<design>"` in the calendar's data island
+ * (role/partials/calendar.blade.php), which resources/js/pages/schedule-calendar.js reads into
+ * `activeListAnimation`, the Vue data key every list root binds data-list-anim from.
  * NULL (every existing schedule) must stay "none": no live page starts animating on deploy.
  */
 class ListAnimationSettingTest extends TestCase
@@ -40,7 +41,9 @@ class ListAnimationSettingTest extends TestCase
     {
         $this->get($url)
             ->assertOk()
-            ->assertSee('activeListAnimation: listRevealMotionOk ? "'.$design.'"', false);
+            ->assertSee('    listAnimation: "'.$design.'",', false);
+        // The calendar's script is the Vite module the partial loads (F3), and reads it off the island.
+        $this->assertStringContainsString("activeListAnimation: listRevealMotionOk ? ScheduleCalendarConfig.listAnimation : 'none',", file_get_contents(resource_path('js/pages/schedule-calendar.js')));
     }
 
     public function test_every_design_saves_and_an_unknown_one_is_rejected(): void
@@ -102,7 +105,7 @@ class ListAnimationSettingTest extends TestCase
         $this->actingAs($owner)
             ->get(route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']))
             ->assertOk()
-            ->assertSee('activeListAnimation: listRevealMotionOk ? "none"', false);
+            ->assertSee('    listAnimation: "none",', false);
 
         // The dashboard includes the same partial with no schedule at all.
         $this->actingAs($owner)->get(route('home'))->assertOk();
@@ -170,6 +173,8 @@ class ListAnimationSettingTest extends TestCase
         $this->assertStringNotContainsString('data-list-anim', $html);
         $this->assertStringNotContainsString('activeListAnimation', $html);
         $this->assertStringNotContainsString('listRevealMotionOk', $html);
+        // The calendar's script is a Vite module now (F3): no island, no calendar.
+        $this->assertStringNotContainsString('ScheduleCalendarConfig', $html);
     }
 
     public function test_choosing_a_new_design_flashes_the_share_card(): void

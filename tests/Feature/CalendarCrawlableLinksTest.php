@@ -33,6 +33,12 @@ class CalendarCrawlableLinksTest extends TestCase
         return File::get(resource_path('views/'.$view));
     }
 
+    /** The calendar's script: the Vite module role/partials/calendar loads (F3). */
+    private function script(): string
+    {
+        return File::get(resource_path('js/pages/schedule-calendar.js'));
+    }
+
     public function test_the_mobile_card_title_is_a_real_link(): void
     {
         $card = $this->source('role/partials/mobile-event-card.blade.php');
@@ -71,7 +77,7 @@ class CalendarCrawlableLinksTest extends TestCase
             'A title in the list wording links the name, as the standard title does'
         );
         $this->assertStringNotContainsString('<span v-html="commaBreak(event.name)"></span>', $calendar);
-        $this->assertMatchesRegularExpression('/commaBreak\(text\) \{\s*if \(!text\) return \'\';\s*const div = document\.createElement\(\'div\'\);\s*div\.textContent = text;/', $calendar);
+        $this->assertMatchesRegularExpression('/commaBreak\(text\) \{\s*if \(!text\) return \'\';\s*const div = document\.createElement\(\'div\'\);\s*div\.textContent = text;/', $this->script());
     }
 
     /**
@@ -102,7 +108,7 @@ class CalendarCrawlableLinksTest extends TestCase
      */
     public function test_the_link_handler_keeps_the_card_behaviour_and_the_browsers(): void
     {
-        $calendar = $this->source('role/partials/calendar.blade.php');
+        $calendar = $this->script();
 
         $this->assertSame(1, preg_match('/eventLinkTarget\(\) \{(.*?)\n        \},/s', $calendar, $target));
         $this->assertStringContainsString("(this.embed || this.route === 'admin') ? '_blank' : null", $target[1]);
@@ -131,7 +137,8 @@ class CalendarCrawlableLinksTest extends TestCase
      */
     public function test_direct_registration_opens_only_a_web_link_without_an_opener(): void
     {
-        $calendar = $this->source('role/partials/calendar.blade.php');
+        $calendar = $this->script();
+        $this->assertStringNotContainsString('window.open(event.registration_url', $this->source('role/partials/calendar.blade.php'), 'nothing left in the partial opens it');
 
         $this->assertSame(1, preg_match('/navigateToEvent\(event, e\) \{(.*?)\n        \},/s', $calendar, $navigate));
         $this->assertStringContainsString(self::DIRECT_REGISTRATION_TEST, $navigate[1]);
@@ -151,7 +158,7 @@ class CalendarCrawlableLinksTest extends TestCase
         $calendar = $this->source('role/partials/calendar.blade.php');
 
         $this->assertSame(3, substr_count($calendar, '@click="navigateToEvent(event, $event)"'), 'The agenda, the desktop list and the mobile list cards');
-        $this->assertSame(1, preg_match('/navigateToEvent\(event, e\) \{(.*?)\n        \},/s', $calendar, $navigate));
+        $this->assertSame(1, preg_match('/navigateToEvent\(event, e\) \{(.*?)\n        \},/s', $this->script(), $navigate));
         $this->assertStringContainsString("e.target?.closest('a')", $navigate[1]);
     }
 }

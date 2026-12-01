@@ -67,8 +67,10 @@ class GuestListEndsTest extends TestCase
     public function test_the_list_offers_the_rest_instead_of_stopping_at_two_hundred(): void
     {
         $html = $this->listPage();
+        // The calendar's script is the Vite module the partial loads (F3).
+        $module = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
 
-        $this->assertStringNotContainsString('this.maxEvents || 200', $html, 'a fixed cut with nothing after it');
+        $this->assertStringNotContainsString('this.maxEvents || 200', $module, 'a fixed cut with nothing after it');
 
         // At both places a guest page's list can end (one list at every width since the
         // 2026-11 redesign, the rows; the old cards from a tablet up are the admin's alone):
@@ -87,7 +89,7 @@ class GuestListEndsTest extends TestCase
         $this->assertSame(3, substr_count($embed, 'data-list-truncated'));
 
         $this->assertStringContainsString(__('messages.later_events_not_listed'), $html);
-        $this->assertStringContainsString('this.listTruncated = !!data.truncated', $html);
+        $this->assertStringContainsString('this.listTruncated = !!data.truncated', $module);
     }
 
     public function test_a_failed_load_is_not_reported_as_an_empty_schedule(): void
@@ -103,7 +105,7 @@ class GuestListEndsTest extends TestCase
 
         // fetch() resolves on a 500 or a 404, and response.json() of an error page throws only if
         // it is not JSON: both loaders and "load more past events" have to look at the status.
-        $this->assertSame(3, substr_count($html, "throw new Error('HTTP ' + response.status)"));
+        $this->assertSame(3, substr_count(file_get_contents(resource_path('js/pages/schedule-calendar.js')), "throw new Error('HTTP ' + response.status)"));
 
         // No empty state may be drawn while the load has failed: every one is a statement about
         // the schedule ("No scheduled events", "No events found").

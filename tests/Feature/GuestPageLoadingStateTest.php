@@ -102,8 +102,10 @@ class GuestPageLoadingStateTest extends TestCase
         $url = route('role.calendar_events', ['subdomain' => $list->subdomain]).'?list=1&lang='.$list->displayLanguageCode();
 
         $this->assertStringContainsString('<link rel="preload" as="fetch" href="'.e($url).'" crossorigin>', $html);
-        // The script's own request, built the same way: a mismatch would fetch twice.
-        $this->assertStringContainsString("url += separator + 'list=1';", $html);
+        // The script's own request, built the same way: a mismatch would fetch twice. The script
+        // is the Vite module the partial loads (F3), its base address a getter of the page's island.
+        $this->assertStringContainsString("url += separator + 'list=1';", file_get_contents(resource_path('js/pages/schedule-calendar.js')));
+        $this->assertStringContainsString("get guestEventsUrl() { return '".route('role.calendar_events', ['subdomain' => $list->subdomain])."'; },", $html);
 
         $calendar = $this->createRole($this->createOwner(), 'venue', ['event_layout' => 'calendar']);
         $this->assertMatchesRegularExpression('~<link rel="preload" as="fetch" href="[^"]*\?month=\d{1,2}&amp;year=\d{4}&amp;lang=[a-zA-Z-]+" crossorigin>~', $this->page($calendar));
@@ -117,10 +119,10 @@ class GuestPageLoadingStateTest extends TestCase
         $this->assertStringContainsString('listRowLimit: 30,', $html);
         $this->assertStringContainsString('listAutoUntil: 200,', $html);
         $this->assertStringContainsString('pastRowLimit: 20,', $html);
-        $this->assertStringContainsString('this.flatPastEvents.slice(0, this.pastRowLimit)', $html);
+        $this->assertStringContainsString('this.flatPastEvents.slice(0, this.pastRowLimit)', file_get_contents(resource_path('js/pages/schedule-calendar.js')));
         $this->assertStringContainsString('data-list-sentinel aria-hidden="true"', $html);
         $this->assertStringContainsString('data-list-sentinel="past" aria-hidden="true"', $html);
         // Never past what it drew at once before: "Show more" takes over from there.
-        $this->assertStringContainsString('this.listRowLimit = Math.min(this.listAutoUntil, this.listRowLimit + 40);', $html);
+        $this->assertStringContainsString('this.listRowLimit = Math.min(this.listAutoUntil, this.listRowLimit + 40);', file_get_contents(resource_path('js/pages/schedule-calendar.js')));
     }
 }
