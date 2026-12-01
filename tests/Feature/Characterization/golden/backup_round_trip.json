@@ -722,6 +722,7 @@
                                     "sort_order": 1
                                 }
                             ],
+                            "faqs": [],
                             "polls": [
                                 {
                                     "_ref_id": "id#0",
@@ -1020,6 +1021,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -1112,6 +1114,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -1204,6 +1207,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -4756,6 +4760,7 @@
                                     "sort_order": 1
                                 }
                             ],
+                            "faqs": [],
                             "polls": [
                                 {
                                     "_ref_id": "id#0",
@@ -5054,6 +5059,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -5146,6 +5152,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -5238,6 +5245,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -8567,6 +8575,7 @@
                                     "sort_order": 1
                                 }
                             ],
+                            "faqs": [],
                             "polls": [
                                 {
                                     "_ref_id": "id#0",
@@ -8865,6 +8874,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -8957,6 +8967,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],
@@ -9049,6 +9060,7 @@
                             "promo_codes": [],
                             "sales": [],
                             "parts": [],
+                            "faqs": [],
                             "polls": [],
                             "comments": [],
                             "videos": [],

@@ -6,6 +6,7 @@ use App\Models\AppointmentType;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventComment;
+use App\Models\EventFaq;
 use App\Models\EventFeedback;
 use App\Models\EventInterest;
 use App\Models\EventPart;
@@ -632,6 +633,7 @@ final class BackupExporter
         $eventData['promo_codes'] = $this->exportPromoCodes($event);
         $eventData['sales'] = $this->exportSales($event);
         $eventData['parts'] = $this->exportParts($event);
+        $eventData['faqs'] = $this->exportFaqs($event);
         $eventData['polls'] = $this->exportPolls($event);
         $eventData['comments'] = $this->exportComments($event);
         $eventData['videos'] = $this->exportVideos($event);
@@ -821,6 +823,19 @@ final class BackupExporter
                 'sort_order' => $part->sort_order,
             ];
         })->toArray();
+    }
+
+    /** The event's FAQ with its anchors, which links already sent point at. */
+    private function exportFaqs(Event $event): array
+    {
+        return EventFaq::where('event_id', $event->id)->orderBy('sort_order')->orderBy('id')->get()->map(fn (EventFaq $faq) => [
+            'question' => $faq->question,
+            'question_en' => $faq->question_en,
+            'answer' => $faq->answer,
+            'answer_en' => $faq->answer_en,
+            'anchor' => $faq->anchor,
+            'sort_order' => $faq->sort_order,
+        ])->toArray();
     }
 
     private function exportPolls(Event $event): array

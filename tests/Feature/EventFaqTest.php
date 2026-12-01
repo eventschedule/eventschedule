@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Actions\Events\Save\EventFields;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
+use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventFaq;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\Faq\FaqAnchors;
 use App\Services\Events\Faq\FaqMarkdown;
@@ -371,5 +374,35 @@ class EventFaqTest extends TestCase
 
         $this->assertSame(__('messages.faq_names_and_more', ['names' => 'Spring Gala, May Meetup', 'count' => 2]), $island['alsoOn'][$faq->id]);
         $this->assertSame('July Jam', $island['source']['name'], 'the latest event with questions');
+    }
+
+    public function test_a_backup_brings_the_questions_back_with_their_addresses(): void
+    {
+        [$owner, $role, $event] = $this->ownEvent();
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Parking?', 'answer' => 'See [the map](https://example.com/map)', 'anchor' => 'parking', 'sort_order' => 0]);
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'יש חניה?', 'answer' => 'כן', 'anchor' => 'q4', 'sort_order' => 1]);
+
+        $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $rows = &$data['schedules'][0]['events'][0]['faqs'];
+        $this->assertSame(['parking', 'q4'], array_column($rows, 'anchor'));
+
+        // A hand-edited archive: a bad anchor, a clash, an answer with no question, too long a question.
+        $rows[] = ['question' => 'Bad?', 'answer' => 'x', 'anchor' => 'x" onclick="1'];
+        $rows[] = ['question' => 'Clash?', 'answer' => 'y', 'anchor' => 'parking'];
+        $rows[] = ['question' => '', 'answer' => 'No question'];
+        $rows[] = ['question' => str_repeat('L', 400), 'answer' => 'z', 'anchor' => 'long'];
+        unset($rows);
+
+        $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
+
+        $copy = Event::where('id', '!=', $event->id)->where('name', $event->name)->latest('id')->firstOrFail();
+        $restored = EventFaq::where('event_id', $copy->id)->orderBy('sort_order')->get();
+
+        $this->assertSame(['parking', 'q4', 'bad', 'clash', 'long'], $restored->pluck('anchor')->all());
+        $this->assertStringContainsString('rel="nofollow noreferrer noopener"', $restored[0]->answer_html);
+        $this->assertSame(255, mb_strlen($restored[4]->question));
+        $this->assertSame(4, (int) DB::table('events')->where('id', $copy->id)->value('faq_anchor_seq'), 'a later q<n> never takes q4');
     }
 }

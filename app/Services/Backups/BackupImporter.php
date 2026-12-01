@@ -464,6 +464,9 @@ final class BackupImporter
             }
         }
 
+        // The FAQ, as a step of its own (FaqRestore).
+        FaqRestore::import($eventData['faqs'] ?? [], $event);
+
         // Import polls
         foreach ($eventData['polls'] ?? [] as $pollData) {
             try {
@@ -1013,7 +1016,7 @@ final class BackupImporter
 
         $excludeFields = array_merge(BackupFields::EVENT_EXPORT_EXCLUDE, [
             '_ref_id', '_group_ref_id', '_order_ref_id', '_is_accepted', '_flyer_image',
-            'tickets', 'promo_codes', 'sales', 'parts', 'polls',
+            'tickets', 'promo_codes', 'sales', 'parts', 'faqs', 'polls',
             'comments', 'videos', 'feedbacks', 'waitlists', 'interests', 'photos',
             'days_of_week', 'recurring_include_dates', 'recurring_exclude_dates',
         ]);
