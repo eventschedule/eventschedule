@@ -9,11 +9,11 @@ use App\Actions\Schedules\DeleteSchedule;
 use App\Actions\Schedules\DeleteScheduleInput;
 use App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleRefused;
+use App\Actions\Schedules\ValidateAddress;
 use App\Http\Requests\RoleCreateRequest;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\GeocodingService;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;
@@ -30,7 +30,6 @@ use App\View\Schedules\NewSchedulePage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -330,74 +329,23 @@ class RoleController extends Controller
         return array_values(array_unique($taken));
     }
 
-    public function validateAddress(Request $request)
+    public function validateAddress(Request $request, ValidateAddress $validateAddress)
     {
         $role = new Role;
         $role->fill($request->all());
 
-        if ($address = (new ScheduleAddress($role))->fullAddress()) {
-            // Through the shared cache, like the saving hook, so an address already resolved is
-            // not paid for twice. Anything but a hit is asked again: someone is waiting on this.
-            $geocode = GeocodingService::lookup($address, fresh: true);
+        $result = $validateAddress->handle((new ScheduleAddress($role))->fullAddress());
 
-            if ($geocode['status'] === GeocodingService::NOT_CONFIGURED) {
-                return response()->json(['error' => 'Geocoding service not configured'], 500);
-            }
-
-            // Only Google saying "no such address" is a verdict on what was typed. A timeout, an
-            // exhausted quota or a rejected key is ours, and must not read as a wrong address.
-            if (GeocodingService::isDefinitiveMiss($geocode)) {
-                return response()->json(['error' => 'Address validation failed'], 400);
-            }
-
-            if (! GeocodingService::isResolved($geocode)) {
-                return response()->json(['error' => 'Failed to validate address'], 500);
-            }
-
-            $addressComponents = $geocode['address_components'];
-
-            $addressParts = [
-                'street_number' => '',
-                'route' => '',
-                'sublocality_level_1' => '',
-                'locality' => '',
-                'administrative_area_level_1' => '',
-                'postal_code' => '',
-                'country' => '',
-            ];
-
-            foreach ($addressComponents as $component) {
-                foreach ($component['types'] as $type) {
-                    if (array_key_exists($type, $addressParts)) {
-                        $addressParts[$type] = $type == 'country' ? $component['short_name'] : $component['long_name'];
-                    }
-                }
-            }
-
-            $address1 = trim($addressParts['street_number'].' '.$addressParts['route']);
-            $address2 = $addressParts['sublocality_level_1'];
-            $city = $addressParts['locality'] ?: $addressParts['sublocality_level_1'];
-            $state = $addressParts['administrative_area_level_1'];
-            $postal_code = $addressParts['postal_code'];
-            $country = $addressParts['country'];
-
-            return response()->json([
+        return match ($result) {
+            ValidateAddress::NO_ADDRESS => response()->json(['error' => 'No address provided'], 400),
+            ValidateAddress::NOT_CONFIGURED => response()->json(['error' => 'Geocoding service not configured'], 500),
+            ValidateAddress::NOT_FOUND => response()->json(['error' => 'Address validation failed'], 400),
+            ValidateAddress::FAILED => response()->json(['error' => 'Failed to validate address'], 500),
+            default => response()->json([
                 'success' => true,
-                'data' => [
-                    'address1' => $address1,
-                    'address2' => $address2,
-                    'city' => $city,
-                    'state' => $state,
-                    'postal_code' => $postal_code,
-                    'country' => $country,
-                    'formatted_address' => $address1.' '.$city.' '.$state.' '.$postal_code,
-                    'lat' => $geocode['lat'],
-                    'lng' => $geocode['lng'],
-                ],
-            ]);
-        }
-
-        return response()->json(['error' => 'No address provided'], 400);
+                'data' => $result,
+            ]),
+        };
     }
 
     public function changePlan($subdomain, $plan_type)
