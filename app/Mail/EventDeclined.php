@@ -21,7 +21,7 @@ class EventDeclined extends Mailable
     protected $role;
 
     /**
-     * The person being told - EventController::requestDecisionRecipient(). Carried so the footer
+     * The person being told - RequestDecisionNotice::recipient(). Carried so the footer
      * and the List-Unsubscribe header can sign THEIR address: the old footer linked to the creator
      * schedule's email, unsigned, and unsubscribed nobody.
      */

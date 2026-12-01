@@ -17,7 +17,7 @@ use Tests\TestCase;
 /**
  * The accept half of EventDeclineNotificationTest. accept() used to carry its own recipient rule -
  * "has an email and is not on our team" - while decline() had been narrowed to the three shapes
- * where events.user_id is not a requester at all. Both now share requestDecisionRecipient(), and
+ * where events.user_id is not a requester at all. Both now share RequestDecisionNotice::recipient(), and
  * these pin that they agree.
  *
  * Also pins the delivery bug the sibling was fixed for and this one was not: a null creator_role_id

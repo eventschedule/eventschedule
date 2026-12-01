@@ -995,7 +995,7 @@ class EventSubmissionController extends Controller
             // live: on the schedule now. pending: waiting for the schedule's answer.
             'status' => $filed->isAccepted ? 'live' : 'pending',
             // Whether an answer will be emailed by the app (EventAccepted / EventDeclined go to an
-            // account, never to a typed contact address: see requestDecisionRecipient()).
+            // account, never to a typed contact address: see RequestDecisionNotice::recipient()).
             'emails_you' => ! $filed->isGuestSubmission,
             'message' => __('messages.booking_request_submitted'),
             // For a page loaded before this answer had a status: it still goes somewhere.

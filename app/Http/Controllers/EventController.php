@@ -2,21 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\AcceptEventRequest;
+use App\Actions\Events\AcceptEventRequestInput;
+use App\Actions\Events\AcceptEventRequestRefused;
+use App\Actions\Events\CurateEvent;
+use App\Actions\Events\CurateEventInput;
+use App\Actions\Events\CurateEventRefused;
+use App\Actions\Events\DeclineEventRequest;
+use App\Actions\Events\DeclineEventRequestInput;
 use App\Actions\Events\DeleteEvent;
 use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
 use App\Actions\Events\SaveEvent;
+use App\Actions\Events\UncurateEvent;
+use App\Actions\Events\UncurateEventInput;
+use App\Actions\Media\RemovePicture;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Exceptions\ContentModerationException;
 use App\Http\Requests\EventCreateRequest;
 use App\Http\Requests\EventUpdateRequest;
-use App\Jobs\SendQueuedEmail;
-use App\Mail\EventAccepted;
 use App\Mail\EventChanged;
-use App\Mail\EventDeclined;
-use App\Models\AnalyticsEventsDaily;
-use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\EventPoll;
 use App\Models\Role;
@@ -26,20 +32,18 @@ use App\Models\User;
 use App\Notifications\DeletedEventNotification;
 use App\Queries\Events\EventStock;
 use App\Queries\Events\PendingRequests;
-use App\Services\AppointmentService;
 use App\Services\AuditService;
-use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
-use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
+use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Services\UsageTrackingService;
@@ -55,16 +59,20 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class EventController extends Controller
 {
-    public function deleteImage(Request $request, $subdomain)
+    /** The pictures deleteImage() removes, by the name the edit page gives them, in the order it asks. */
+    private const PICTURES = [
+        'flyer' => 'flyer_image_url',
+        'agenda' => 'agenda_image_url',
+    ];
+
+    public function deleteImage(Request $request, $subdomain, RemovePicture $removePicture)
     {
         $event_id = UrlUtils::decodeId($request->hash);
         $event = Event::findOrFail($event_id);
@@ -73,29 +81,11 @@ class EventController extends Controller
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        if ($request->image_type == 'flyer') {
-            if ($event->flyer_image_url) {
-                $path = $event->getAttributes()['flyer_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-
-                $event->flyer_image_url = null;
-                $event->save();
-            }
-        }
-
-        if ($request->image_type == 'agenda') {
-            if ($event->agenda_image_url) {
-                $path = $event->getAttributes()['agenda_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-
-                $event->agenda_image_url = null;
-                $event->save();
+        // Every picture whose name the request gives, compared loosely as the two separate checks
+        // this replaces did, so a JSON `true` (equal to both names) still removes both.
+        foreach (self::PICTURES as $type => $column) {
+            if ($request->image_type == $type) {
+                $removePicture->handle($event, $column);
             }
         }
 
@@ -772,7 +762,7 @@ class EventController extends Controller
         ]);
     }
 
-    public function accept(Request $request, $subdomain, $hash)
+    public function accept(Request $request, $subdomain, $hash, AcceptEventRequest $acceptRequest)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -784,54 +774,19 @@ class EventController extends Controller
         // Scoped to the schedule, not looked up by id alone: isEditor() only answers "do you run
         // THIS schedule", so an unscoped lookup let an editor act on any event whose hash they
         // could produce. Harmless while the only write was updateExistingPivot() (0 rows when the
-        // event is not attached), but the appointment block below resolves the sale by event_id.
+        // event is not attached), but AcceptEventRequest's appointment block resolves the sale by
+        // event_id.
         $event = Event::with(['creatorRole', 'curators'])
             ->whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
             ->findOrFail($event_id);
 
-        // Approving a booking whose time has already passed would mail the guest "You're booked!"
-        // for a slot in the past. cancelBooking() has always guarded this; accept() did not, and the
-        // one-click Approve on the bookings list makes it easy to hit.
-        if ($event->appointment_type_id && $event->getStartDateTime()->isPast()) {
+        if ($acceptRequest->handle(new AcceptEventRequestInput($event, $role)) instanceof AcceptEventRequestRefused) {
             return $this->redirectAfterRequestDecision($request, $subdomain)
                 ->with('error', __('messages.appointments_cannot_approve_past'));
         }
 
-        if ($user->isEditor($subdomain)) {
-            $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
-            $role->last_notified_request_count = 0;
-            $role->save();
-
-            $this->acceptThePlaceThatCameWith($event);
-        }
-
-        // Appointment bookings confirm on acceptance: calendar sync + guest AppointmentConfirmed.
-        // Unpaid online payments (AppointmentType::paysOnline()) defer confirmation to the payment so
-        // the guest never gets "Confirmed" for a booking that can still expire unpaid.
-        if ($event->appointment_type_id) {
-            // A sale the organizer deleted is not confirmed, as in acceptAll().
-            $sale = Sale::where('event_id', $event->id)
-                ->where('is_deleted', false)
-                ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
-                ->first();
-            if ($sale && ($sale->status === 'paid' || ! AppointmentType::paysOnline($sale->payment_method))) {
-                app(AppointmentService::class)->confirm($sale);
-            }
-        }
-
-        // Tell whoever asked this schedule for a listing - if anybody actually did. Same rule as
-        // decline(): events.user_id is the creator, not a record of who requested THIS schedule.
-        if ($recipient = $this->requestDecisionRecipient($event, $role)) {
-            $this->mailRequestDecision(new EventAccepted($event, $role, $recipient), $recipient);
-
-            OneSignalService::pushToUser($recipient, [
-                'title_key' => 'messages.push_event_accepted_title',
-                'body_key' => 'messages.push_event_accepted_body',
-                'body_params' => ['event' => $event->name],
-                'url' => $event->getGuestUrl(false, null, true),
-                'options' => ['icon' => $role->profile_image_url],
-            ], $role);
-        }
+        $role->last_notified_request_count = 0;
+        $role->save();
 
         AuditService::log(AuditService::EVENT_ACCEPT, $user->id, 'Event', $event->id, null, null, $role->name);
 
@@ -866,7 +821,7 @@ class EventController extends Controller
         };
     }
 
-    public function decline(Request $request, $subdomain, $hash)
+    public function decline(Request $request, $subdomain, $hash, DeclineEventRequest $declineRequest)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -882,134 +837,15 @@ class EventController extends Controller
             ->whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
             ->findOrFail($event_id);
 
-        if ($user->isEditor($subdomain)) {
-            $event->roles()->updateExistingPivot($role->id, ['is_accepted' => false]);
-            $role->last_notified_request_count = 0;
-            $role->save();
-        }
+        $declineRequest->handle(new DeclineEventRequestInput($event, $role));
 
-        // Appointment bookings: declining cancels the sale (frees the slot) and emails the guest.
-        if ($event->appointment_type_id) {
-            $sale = Sale::where('event_id', $event->id)
-                ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
-                ->first();
-            if ($sale) {
-                $wasPaid = $sale->status === 'paid';
-                $wasPaidMoney = $wasPaid && (float) $sale->payment_amount > 0;
-                $sale->status = 'cancelled';
-                $sale->save();
-                if ($wasPaid) {
-                    AnalyticsEventsDaily::decrementSale($event->id, (float) $sale->payment_amount, $sale->created_at->toDateString());
-                }
-                app(EmailService::class)->sendAppointmentDeclinedEmail($sale);
-                if ($wasPaidMoney) {
-                    // Remind the owner to refund the paid booking (manual refund via Sales/Stripe).
-                    app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
-                }
-            }
-        }
-
-        // Tell whoever asked this schedule for a listing - if anybody actually did.
-        if ($recipient = $this->requestDecisionRecipient($event, $role)) {
-            $this->mailRequestDecision(new EventDeclined($event, $role, $recipient), $recipient);
-
-            OneSignalService::pushToUser($recipient, [
-                'title_key' => 'messages.push_event_declined_title',
-                'body_key' => 'messages.push_event_declined_body',
-                'body_params' => ['event' => $event->name],
-                'url' => $event->getGuestUrl(false, null, true),
-                'options' => ['icon' => $role->profile_image_url],
-            ], $role);
-        }
+        $role->last_notified_request_count = 0;
+        $role->save();
 
         AuditService::log(AuditService::EVENT_DECLINE, $user->id, 'Event', $event->id, null, null, $role->name);
 
         return $this->redirectAfterRequestDecision($request, $subdomain, 'requests')
             ->with('message', __('messages.request_declined'));
-    }
-
-    /**
-     * Who to tell that $role accepted or declined this event, or null if nobody asked $role for
-     * anything. One rule for both verbs deliberately: the question "did this person request a
-     * listing here" has the same answer either way, and two copies would drift.
-     *
-     * events.user_id is the event's CREATOR, stamped once at creation (SaveEvent, behind
-     * an $isNewEvent guard) and never updated. It is NOT a record of who requested this schedule, so
-     * "your event request at X has been accepted" (or declined) is only true for some of the rows
-     * that reach here. Three shapes put a user in user_id who never made a request; each gets its
-     * own skip.
-     */
-    private function requestDecisionRecipient(Event $event, Role $role): ?User
-    {
-        // The curator pulled this event in themselves via a source, so a decision on it is an edit
-        // to their own listing, not an answer to anybody. uncurate() already makes the identical
-        // pivot write silently - this is what keeps the two routes agreeing.
-        //
-        // Defensive today rather than a live path: CuratorSourceService::linkMissing() inserts
-        // is_accepted = 1, so these rows miss the Requests tab (pending only), and the Schedule
-        // tab's Unscheduled list is populated for non-curators only (RoleAdminController) while
-        // auto-sourced rows exist on curators only. This route is a plain isEditor()-gated POST
-        // though, so it stays reachable outside those two buttons.
-        //
-        // Known trade-off of keying on the flag: a GENUINE request can be adopted as auto-sourced.
-        // SaveEvent's roles()->sync() detaches curators absent from the posted list, and the next
-        // CuratorSourceService::linkMissing() pass re-inserts them with is_accepted, is_auto_sourced
-        // = 1, 1 (SaveEvent notes the same adoption path where it repairs those rows). Such a row
-        // would be suppressed here. Exposure is small - it comes back accepted, so it leaves the
-        // Requests queue - but it is a real edge, not an impossible one.
-        $isAutoSourced = $event->roles()
-            ->wherePivot('role_id', $role->id)
-            ->wherePivot('is_auto_sourced', true)
-            ->exists();
-
-        if ($isAutoSourced) {
-            return null;
-        }
-
-        // An appointment booking: the guest already got AppointmentConfirmed or AppointmentDeclined
-        // from the branch above, and user_id here is the schedule's own owner (AppointmentService
-        // sets it that way), so this would be a second mail with the wrong wording to the wrong
-        // person. acceptAll() skips bookings before reaching here for the same reason.
-        if ($event->appointment_type_id) {
-            return null;
-        }
-
-        // An anonymous submission borrowed the receiving schedule owner's id to satisfy a NOT NULL
-        // column. They are a stand-in, never a submitter.
-        if ($event->is_guest_submission) {
-            return null;
-        }
-
-        $user = $event->user;
-
-        if (! $user || ! $user->email || is_demo_mode()) {
-            return null;
-        }
-
-        // Somebody on the deciding schedule's own team: they can see the outcome in the UI.
-        if ($user->isMember($role->subdomain)) {
-            return null;
-        }
-
-        return $user;
-    }
-
-    /**
-     * The email half of telling a submitter about a decision. The push that follows it at each
-     * call site is gated separately, by push_settings inside OneSignalService.
-     *
-     * users.is_subscribed is the account-wide opt-out that the signed link in this email's footer
-     * sets. A loose check, never `=== false`: the column has no cast, so MySQL hands back int 0 and
-     * a strict comparison would never fire - which is the bug that kept these arriving after
-     * somebody unsubscribed.
-     */
-    private function mailRequestDecision(Mailable $mail, User $recipient): void
-    {
-        if (! $recipient->is_subscribed) {
-            return;
-        }
-
-        SendQueuedEmail::dispatch($mail, $recipient->email, null, $recipient->language_code);
     }
 
     public function publish(Request $request, $subdomain, $hash)
@@ -1057,20 +893,7 @@ class EventController extends Controller
         return redirect()->back()->with('message', __('messages.event_published'));
     }
 
-    /**
-     * A booking-form request brings its place with it: a venue nobody owns, attached as waiting so
-     * that the request is not public before it is answered (see bookingRequest()). Nobody could
-     * ever accept on that venue's behalf (ScheduleAccess::autoAcceptsEventFrom(), rule 2), so accepting the
-     * request is what lists the event there. Venues only, and only ones with no owner: a waiting
-     * link to a schedule somebody runs is theirs to answer.
-     */
-    private function acceptThePlaceThatCameWith(Event $event): void
-    {
-        $event->roles()->where('roles.type', 'venue')->whereNull('roles.user_id')->wherePivotNull('is_accepted')->get()
-            ->each(fn (Role $place) => $event->roles()->updateExistingPivot($place->id, ['is_accepted' => true]));
-    }
-
-    public function acceptAll(Request $request, $subdomain)
+    public function acceptAll(Request $request, $subdomain, AcceptEventRequest $acceptRequest)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -1079,7 +902,7 @@ class EventController extends Controller
         $user = $request->user();
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        // Get all pending events for this role, with their makers: requestDecisionRecipient() asks
+        // Get all pending events for this role, with their makers: RequestDecisionNotice asks
         // for each one's, which was one query per event.
         $pendingEvents = PendingRequests::events($role)
             ->with(['creatorRole', 'user'])
@@ -1089,48 +912,16 @@ class EventController extends Controller
         $skippedPastCount = 0;
 
         foreach ($pendingEvents as $event) {
-            if ($user->isEditor($subdomain)) {
-                // Same guard accept() carries, and it has to be here too: a booking that returned to
-                // pending (a guest move on an approval-required type does that) can go stale in this
-                // list, and confirming it would mail the guest "You're booked!" for a slot in the past
-                // and create a calendar entry at that past time. Skip it rather than aborting the batch.
-                if ($event->appointment_type_id && $event->getStartDateTime()->isPast()) {
-                    $skippedPastCount++;
+            // A booking whose time has passed is skipped rather than aborting the batch: one that
+            // returned to pending (a guest move on an approval-required type does that) can go
+            // stale in this list.
+            if ($acceptRequest->handle(new AcceptEventRequestInput($event, $role)) instanceof AcceptEventRequestRefused) {
+                $skippedPastCount++;
 
-                    continue;
-                }
-
-                $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
-                $this->acceptThePlaceThatCameWith($event);
-                $acceptedCount++;
-
-                // Appointment bookings confirm on acceptance (same branch as accept()): calendar
-                // sync + guest AppointmentConfirmed. Unpaid online payments defer to the webhook.
-                if ($event->appointment_type_id) {
-                    $sale = Sale::where('event_id', $event->id)
-                        ->where('is_deleted', false)
-                        ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
-                        ->first();
-                    if ($sale && ($sale->status === 'paid' || ! AppointmentType::paysOnline($sale->payment_method))) {
-                        app(AppointmentService::class)->confirm($sale);
-                    }
-
-                    continue; // the generic submitter email below never applies to bookings
-                }
-
-                // Same recipient rule as accept() and decline() - see requestDecisionRecipient().
-                if ($recipient = $this->requestDecisionRecipient($event, $role)) {
-                    $this->mailRequestDecision(new EventAccepted($event, $role, $recipient), $recipient);
-
-                    OneSignalService::pushToUser($recipient, [
-                        'title_key' => 'messages.push_event_accepted_title',
-                        'body_key' => 'messages.push_event_accepted_body',
-                        'body_params' => ['event' => $event->name],
-                        'url' => $event->getGuestUrl(false, null, true),
-                        'options' => ['icon' => $role->profile_image_url],
-                    ], $role);
-                }
+                continue;
             }
+
+            $acceptedCount++;
         }
 
         $role->last_notified_request_count = 0;
@@ -1361,7 +1152,7 @@ class EventController extends Controller
         return $redirect->with('message', __('messages.event_created'));
     }
 
-    public function curate(Request $request, $subdomain, $hash)
+    public function curate(Request $request, $subdomain, $hash, CurateEvent $curateEvent)
     {
         $event_id = UrlUtils::decodeId($hash);
         $event = Event::findOrFail($event_id);
@@ -1393,17 +1184,6 @@ class EventController extends Controller
             }
         }
 
-        // Only a curator lists somebody else's event. A venue and a performer are put on an event
-        // by the event's own people, in its form: attached here, any schedule could name itself
-        // the venue or a performer of a stranger's event, and be treated as one from then on.
-        if (! $role->isCurator()) {
-            if ($request->ajax()) {
-                return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
-            }
-
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-
         // Check if the user is authorized to curate events for this role
         if ((! auth()->user() || ! auth()->user()->isEditor($subdomain)) && ! (new ScheduleAccess($role))->acceptEventRequests()) {
             if ($request->ajax()) {
@@ -1416,8 +1196,22 @@ class EventController extends Controller
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        // Check if the event is already curated by this role
-        if ($role->events()->where('event_id', $event->id)->exists()) {
+        $refused = $curateEvent->handle(new CurateEventInput(
+            event: $event,
+            role: $role,
+            byEditor: auth()->user() && auth()->user()->isEditor($subdomain),
+        ));
+
+        // A venue or an event schedule is answered as a caller who may not add to it is, above.
+        if ($refused?->code === CurateEventRefused::NOT_A_CURATOR) {
+            if ($request->ajax()) {
+                return response()->json(['success' => false, 'message' => __('messages.not_authorized')], 403);
+            }
+
+            return redirect()->back()->with('error', __('messages.not_authorized'));
+        }
+
+        if ($refused?->code === CurateEventRefused::ALREADY_LISTED) {
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -1427,24 +1221,6 @@ class EventController extends Controller
 
             return redirect()->back()->with('error', __('messages.event_already_curated'));
         }
-
-        // Add the event to the curator's schedule.
-        //
-        // The editor test is kept as the rule for a CLAIMED curator, exactly as before: this
-        // endpoint's own gate only requires acceptEventRequests(), so any signed-in visitor
-        // reaches it, and routing that through autoAcceptsEventFrom() would auto-publish for a
-        // mere `viewer` (isMember counts viewer, isEditor does not) and for any visitor at all
-        // whenever require_approval is off. Those are somebody else's public pages.
-        //
-        // The one case the old inline rule got wrong was an OWNERLESS placeholder: it wrote
-        // is_accepted = null there, and accept() requires isEditor(), which a role with no owner
-        // has nobody to satisfy - a pending row no human could ever clear. An ownerless schedule
-        // has no one to ask, so there is nothing to hold the event back for.
-        $accepted = (auth()->user() && auth()->user()->isEditor($subdomain)) || ! $role->user_id;
-
-        $role->events()->attach($event->id, [
-            'is_accepted' => $accepted ?: null,
-        ]);
 
         if ($request->ajax()) {
             return response()->json([
@@ -1457,7 +1233,7 @@ class EventController extends Controller
         return back()->with('message', __('messages.event_added_to_schedule'));
     }
 
-    public function uncurate(Request $request, $subdomain, $hash)
+    public function uncurate(Request $request, $subdomain, $hash, UncurateEvent $uncurateEvent)
     {
         $event_id = UrlUtils::decodeId($hash);
         $event = Event::findOrFail($event_id);
@@ -1468,27 +1244,7 @@ class EventController extends Controller
 
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        // An auto-sourced row would be relinked by the next app:sync-curator-sources pass, so
-        // record the removal as a decline instead of detaching. is_accepted = false is already
-        // the app's "declined" state and every read site honours it.
-        $isAutoSourced = $role->events()
-            ->wherePivot('event_id', $event->id)
-            ->wherePivot('is_auto_sourced', true)
-            ->exists();
-
-        // Same reasoning for the schedule that CREATED the event. events.creator_role_id is
-        // write-once, so detaching here strands it, and a missing event_role row is the one state
-        // no arm of Event::scopeManagedThrough() can rescue: the schedule's own team silently
-        // loses the event's sales and check-ins while the owner keeps them through
-        // events.user_id. Decline it instead - the guest-side reads honour is_accepted = false,
-        // so the listing still clears.
-        $isCreator = $event->creator_role_id && (int) $event->creator_role_id === (int) $role->id;
-
-        if ($isAutoSourced || $isCreator) {
-            $role->events()->updateExistingPivot($event->id, ['is_accepted' => false]);
-        } else {
-            $role->events()->detach($event->id);
-        }
+        $uncurateEvent->handle(new UncurateEventInput($event, $role));
 
         return back()->with('message', __('messages.uncurate_event'));
     }
@@ -1595,13 +1351,7 @@ class EventController extends Controller
 
                 UsageTrackingService::track(UsageTrackingService::GEMINI_GENERATE_FLYER, $roleId);
 
-                if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                    $flyerUrl = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                    $flyerUrl = url('/storage/'.$filename);
-                } else {
-                    $flyerUrl = $filename;
-                }
+                $flyerUrl = StoredFiles::url($filename);
 
                 $result = [
                     'status' => 'completed',

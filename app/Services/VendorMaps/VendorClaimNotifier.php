@@ -229,7 +229,7 @@ class VendorClaimNotifier
     private function mailVendor(VendorMap $map, Role $vendor, Collection $group): bool
     {
         // Unsubscribed ("Email updates" off) is respected as for the other answers to a request
-        // (EventController::mailRequestDecision()); the vendor's own link still shows the answer.
+        // (RequestDecisionNotice::mail()); the vendor's own link still shows the answer.
         $owners = $vendor->members()->wherePivot('level', 'owner')->get()
             ->filter(fn (User $user) => filled($user->email) && (bool) $user->is_subscribed)
             ->values();

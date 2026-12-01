@@ -27,7 +27,7 @@
          - The sender's name and email, and phone when asked, are stored on the event and shown on
            the Requests tab and in the email that announces the request (RequestNotifier), both
            owner-facing only. Accept and Decline email the sender only when they
-           sent it signed in: requestDecisionRecipient() returns nobody for a guest submission.
+           sent it signed in: RequestDecisionNotice::recipient() returns nobody for a guest submission.
          - Anti-abuse: a honeypot on the form, and on the hosted service a daily cap on new events
            per schedule (ScheduleLimits::canCreateEvent(), null on selfhost). --}}
 
