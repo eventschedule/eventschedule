@@ -809,7 +809,9 @@ class EventController extends Controller
         // Unpaid online payments (AppointmentType::paysOnline()) defer confirmation to the payment so
         // the guest never gets "Confirmed" for a booking that can still expire unpaid.
         if ($event->appointment_type_id) {
+            // A sale the organizer deleted is not confirmed, as in acceptAll().
             $sale = Sale::where('event_id', $event->id)
+                ->where('is_deleted', false)
                 ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
                 ->first();
             if ($sale && ($sale->status === 'paid' || ! AppointmentType::paysOnline($sale->payment_method))) {

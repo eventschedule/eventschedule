@@ -297,18 +297,30 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
         $this->assertSame(0, AuditLog::count());
     }
 
-    public function test_accept_all_leaves_a_deleted_bookings_sale_unconfirmed(): void
+    /**
+     * A sale the organizer deleted is gone from every list, and neither door confirms it: before
+     * 2026-12 Accept asked for the booking's sale without leaving deleted ones out, as Accept all
+     * did, and mailed the guest "You're booked!" for it. Deleting a live sale cancels it first
+     * today, but an older install keeps deleted sales that were never cancelled.
+     */
+    public function test_neither_door_confirms_a_bookings_deleted_sale(): void
     {
-        $owner = $this->createOwner();
-        $role = $this->createRole($owner, 'talent', ['timezone' => 'America/New_York']);
-        $type = $this->createAppointmentType($role, ['requires_approval' => true]);
-        $booking = $this->booking($role, $type, now()->addDays(2)->format('Y-m-d H:i:s'));
-        $sale = $this->createSale($booking, $role, ['status' => 'unpaid', 'payment_method' => 'cash', 'is_deleted' => true]);
+        foreach (['event.accept', 'event.accept_all'] as $route) {
+            $owner = $this->createOwner();
+            $role = $this->createRole($owner, 'talent', ['timezone' => 'America/New_York']);
+            $type = $this->createAppointmentType($role, ['requires_approval' => true]);
+            $booking = $this->booking($role, $type, now()->addDays(2)->format('Y-m-d H:i:s'));
+            $sale = $this->createSale($booking, $role, ['status' => 'unpaid', 'payment_method' => 'cash', 'is_deleted' => true]);
 
-        $this->actingAs($owner)->post(route('event.accept_all', ['subdomain' => $role->subdomain]));
+            if ($route === 'event.accept') {
+                $this->decide($owner, $route, $role, $booking);
+            } else {
+                $this->actingAs($owner)->post(route($route, ['subdomain' => $role->subdomain]));
+            }
 
-        $this->assertSame(1, (int) $this->pivot($booking, $role));
-        $this->assertNull($sale->fresh()->confirmed_at);
+            $this->assertSame(1, (int) $this->pivot($booking, $role), $route);
+            $this->assertNull($sale->fresh()->confirmed_at, $route);
+        }
     }
 
     public function test_accepting_a_booking_paid_by_cash_confirms_it_through_either_door(): void
