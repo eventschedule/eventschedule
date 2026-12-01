@@ -43,6 +43,13 @@ class TestDatabase
      */
     private static $lockHandle = null;
 
+    /**
+     * The connection that holds this run's server-wide lock on its schema (holdServerLock()).
+     * Kept open for the life of the process: MySQL releases a named lock when its session ends,
+     * a kill included, so this cannot go stale either.
+     */
+    private static ?PDO $serverLockConnection = null;
+
     public static function bootstrap(string $basePath): void
     {
         $basePath = rtrim($basePath, DIRECTORY_SEPARATOR);
@@ -59,6 +66,7 @@ class TestDatabase
             $credentials = self::credentials($basePath);
             $connection = self::connect($credentials);
 
+            self::holdServerLock($connection, $database);
             self::createDatabase($connection, $database, $base, $credentials['username']);
             self::pruneStaleDatabases($connection, $basePath, $base, $database);
 
@@ -149,6 +157,55 @@ class TestDatabase
         self::fail(
             'Gave up after '.self::LOCK_TIMEOUT_SECONDS." seconds waiting for the test run holding {$database}."
         );
+    }
+
+    /**
+     * Mark the schema as in use where EVERY run on this MySQL server can see it.
+     *
+     * The lock file above lives in this checkout's storage/, so a run in another worktree (or
+     * another clone) probing it finds no file and reads a schema as unused. During migrate:fresh
+     * a schema has no tables, which pruneStaleDatabases() reads as "died before migrating", so a
+     * run in one worktree dropped another worktree's schema mid-run ("Unknown database"). A MySQL
+     * named lock is server-wide; it waits for a run in another checkout that holds the same
+     * schema, as the file lock does for one in this checkout.
+     */
+    private static function holdServerLock(PDO $connection, string $database): void
+    {
+        try {
+            $statement = $connection->prepare('SELECT GET_LOCK(?, ?)');
+            $statement->execute([self::serverLockName($database), self::LOCK_TIMEOUT_SECONDS]);
+            $held = (int) $statement->fetchColumn() === 1;
+        } catch (Throwable) {
+            self::warn("could not take the server-wide lock on {$database}, so a run in another checkout may reclaim it.");
+
+            return;
+        }
+
+        if (! $held) {
+            self::fail('Gave up after '.self::LOCK_TIMEOUT_SECONDS." seconds waiting for the test run (in another checkout) holding {$database}.");
+        }
+
+        self::$serverLockConnection = $connection;
+    }
+
+    /** Whether any run on this MySQL server holds the schema (holdServerLock()). */
+    private static function isHeldOnServer(PDO $connection, string $database): bool
+    {
+        try {
+            $statement = $connection->prepare('SELECT IS_FREE_LOCK(?)');
+            $statement->execute([self::serverLockName($database)]);
+
+            return (int) $statement->fetchColumn() !== 1;
+        } catch (Throwable) {
+            // Cannot tell: treat it as in use, since dropping a live schema is the worse mistake.
+            return true;
+        }
+    }
+
+    /** MySQL caps a lock name at 64 characters; a schema name here is at most 36. */
+    public static function serverLockName(string $database): string
+    {
+        return 'es_test_schema:'.$database;
     }
 
     private static function lockPath(string $basePath, string $database): string
@@ -276,7 +333,9 @@ class TestDatabase
      *
      * CREATE_TIME only catches up once migrate:fresh runs, a beat after this does, so a schema
      * that another run has just claimed still looks stale. The lock probe is what closes that
-     * window - without it this would drop a schema seconds before its owner migrated it.
+     * window - without it this would drop a schema seconds before its owner migrated it. The file
+     * lock only covers runs in this checkout, so the server-wide lock (holdServerLock()) is probed
+     * as well: a run in another worktree is invisible to the first.
      */
     private static function pruneStaleDatabases(PDO $connection, string $basePath, string $base, string $current): void
     {
@@ -309,7 +368,7 @@ class TestDatabase
                     continue;
                 }
 
-                if (self::isInUse($basePath, $stale)) {
+                if (self::isInUse($basePath, $stale) || self::isHeldOnServer($connection, $stale)) {
                     continue;
                 }
 

@@ -166,7 +166,7 @@ PHPUnit (Feature/Unit) tests are safe to run locally with `php artisan test`, an
 - **Per session.** `eventschedule_test_<token>`, where the token is the first 8 alphanumeric characters of `CLAUDE_CODE_SESSION_ID`. Set `TEST_DB_TOKEN` to choose one yourself (non-alphanumerics are stripped and it is capped at 16 characters, so `my-feature-one` becomes `myfeatureone`).
 - **No token set** (CI, or a plain terminal): the shared `eventschedule_test`, exactly as before. `env -u CLAUDE_CODE_SESSION_ID php artisan test` forces this, which is the escape hatch on a machine where the grant below is not available.
 - **Same schema twice at once**: the second run waits on a lock instead of dropping the first run's tables mid-transaction, which used to hang the suite on a `lock_wait_timeout` measured in years.
-- **Housekeeping.** Schemas unused for 3 days are dropped on the next run; override with `TEST_DB_PRUNE_DAYS`.
+- **Housekeeping.** Schemas unused for 3 days are dropped on the next run; override with `TEST_DB_PRUNE_DAYS`. A schema a run is using is never dropped, even by a run in another worktree: each run also holds a MySQL named lock on its schema (`TestDatabase::holdServerLock()`), because its lock file lives in its own checkout and a schema in the middle of `migrate:fresh` has no tables, which reads as abandoned (`TestDatabasePruneLockTest`).
 
 Creating those schemas needs a one-time grant, already applied on this machine. On a new machine, as MySQL root:
 
