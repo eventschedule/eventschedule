@@ -11,6 +11,7 @@ use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCategories;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
@@ -18,7 +19,6 @@ use App\Services\Schedules\Subdomains;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
 use App\Utils\CalendarPrivacy;
-use App\Utils\CustomFieldUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ScheduleTypeLabel;
@@ -3300,22 +3300,10 @@ class Role extends Model implements MustVerifyEmail
         ]);
     }
 
-    /**
-     * Get event custom fields definition
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::getEventCustomFields(). */
     public function getEventCustomFields(): array
     {
-        return $this->event_custom_fields ?? [];
-    }
-
-    public function isEventCustomFieldPrivate(string $fieldKey): bool
-    {
-        $field = $this->getEventCustomFields()[$fieldKey] ?? null;
-        if (! $field) {
-            return true;
-        }
-
-        return ! empty($field['private']);
+        return (new ScheduleCustomFields($this))->getEventCustomFields();
     }
 
     /**
@@ -3324,250 +3312,70 @@ class Role extends Model implements MustVerifyEmail
      */
     public const FILTERABLE_CUSTOM_FIELD_TYPES = ['string', 'dropdown', 'multiselect'];
 
-    /**
-     * The types that are a filter unless the owner says otherwise - every public dropdown and
-     * multiselect was one before the flag existed, so an absent flag keeps them that way.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::customFieldFilterDefault(). */
     public static function customFieldFilterDefault(string $type): bool
     {
-        return in_array($type, ['dropdown', 'multiselect'], true);
+        return ScheduleCustomFields::customFieldFilterDefault($type);
     }
 
-    /**
-     * Whether a field is offered as a filter on the schedule's calendar ("Show as filter").
-     * A private field never is: its values do not reach the guest at all.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldFilter(). */
     public static function isEventCustomFieldFilter(array $field): bool
     {
-        $type = $field['type'] ?? 'string';
-
-        if (! empty($field['private']) || ! in_array($type, self::FILTERABLE_CUSTOM_FIELD_TYPES, true)) {
-            return false;
-        }
-
-        if ($type !== 'string' && empty(self::customFieldOptions($field))) {
-            return false;
-        }
-
-        return (bool) ($field['filter'] ?? self::customFieldFilterDefault($type));
+        return ScheduleCustomFields::isEventCustomFieldFilter($field);
     }
 
-    /**
-     * Whether a field's answer is printed on the public event page ("On event page").
-     *
-     * Off unless the owner ticked it, and an absent flag is off: until 2026-10 no page printed an
-     * answer, and a request form's answers are somebody else's words, so nothing a schedule
-     * already holds is published by this flag arriving. A private field never is.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::isEventCustomFieldOnEventPage(). */
     public static function isEventCustomFieldOnEventPage(array $field): bool
     {
-        return empty($field['private']) && ! empty($field['show_on_event']);
+        return ScheduleCustomFields::isEventCustomFieldOnEventPage($field);
     }
 
+    /** See App\Services\Schedules\ScheduleCustomFields::filterPublicCustomFieldValues(). */
     public function filterPublicCustomFieldValues(?array $values): array
     {
-        if (empty($values)) {
-            return [];
-        }
-
-        return array_filter(
-            $values,
-            fn ($key) => ! $this->isEventCustomFieldPrivate((string) $key),
-            ARRAY_FILTER_USE_KEY
-        );
+        return (new ScheduleCustomFields($this))->filterPublicCustomFieldValues($values);
     }
 
-    /**
-     * The subset of custom fields shown on the public event request forms.
-     *
-     * The flag is missing on every field defined before it existed, and the AI import request page
-     * has always shown all of them, so an absent value means "shown" - the checkbox is an opt-out.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::getRequestFormCustomFields(). */
     public function getRequestFormCustomFields(): array
     {
-        return array_filter(
-            $this->getEventCustomFields(),
-            fn ($field) => $field['show_on_request'] ?? true
-        );
+        return (new ScheduleCustomFields($this))->getRequestFormCustomFields();
     }
 
-    /**
-     * The allowed values of a dropdown/multiselect field, trimmed and without blanks.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::customFieldOptions(). */
     public static function customFieldOptions(array $field): array
     {
-        return array_values(array_filter(array_map('trim', explode(',', $field['options'] ?? ''))));
+        return ScheduleCustomFields::customFieldOptions($field);
     }
 
-    /**
-     * The label to show for a custom field. The two contexts pick English by different signals and
-     * the caller has to say which it is - do not merge them.
-     *
-     * Guest surfaces follow the translate toggle, like Group::translatedName(). The AP keys off the
-     * admin's UI locale, deliberately NOT the toggle: `session('translate')` is set on guest pages
-     * and survives for the rest of the session, so an owner who viewed their own translated guest
-     * page would otherwise see English labels back in the admin portal.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::customFieldLabel(). */
     public function customFieldLabel(array $field, ?string $fallback = null, bool $forGuest = false): string
     {
-        $nameEn = $field['name_en'] ?? '';
-        $wantsEnglish = $forGuest ? showing_translation($this) : app()->getLocale() === 'en';
-
-        if ($nameEn !== '' && $wantsEnglish) {
-            return $nameEn;
-        }
-
-        return $field['name'] ?? ($fallback ?? '');
+        return (new ScheduleCustomFields($this))->customFieldLabel($field, $fallback, $forGuest);
     }
 
-    /**
-     * Reshape submitted answers into what the validation rules expect. Run this BEFORE validating.
-     *
-     * Two request forms disagree with the rules on their own:
-     * - the AI import page posts a multiselect as one comma-joined string, while the Blade forms
-     *   post an array, and the rule below is `array`;
-     * - AI parsing can prefill a dropdown with a value that is not on the list. Vue renders such a
-     *   select blank while keeping the value, so Rule::in would reject a field the guest sees as
-     *   empty. Clearing it here lets the guest fix (or ignore) a field they can actually see.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::normalizeCustomFieldValues(). */
     public function normalizeCustomFieldValues($values, ?array $fields = null): array
     {
-        $values = (array) $values;
-
-        foreach ($fields ?? $this->getEventCustomFields() as $fieldKey => $field) {
-            if (! array_key_exists($fieldKey, $values)) {
-                continue;
-            }
-
-            $type = $field['type'] ?? '';
-            if (! in_array($type, ['dropdown', 'multiselect'], true)) {
-                continue;
-            }
-
-            $options = self::customFieldOptions($field);
-            $value = $values[$fieldKey];
-
-            if ($type === 'dropdown') {
-                if (is_array($value) || (! in_array((string) $value, $options, true) && (string) $value !== '')) {
-                    $values[$fieldKey] = '';
-                }
-
-                continue;
-            }
-
-            $selected = is_array($value) ? $value : explode(',', (string) $value);
-            $selected = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $selected);
-
-            $values[$fieldKey] = array_values(array_filter(
-                $selected,
-                fn ($v) => is_string($v) && $v !== '' && in_array($v, $options, true)
-            ));
-        }
-
-        return $values;
+        return (new ScheduleCustomFields($this))->normalizeCustomFieldValues($values, $fields);
     }
 
-    /**
-     * Drop empty answers and any dropdown/multiselect value that is not an allowed option, and
-     * collapse a multiselect to the comma-joined string the column stores.
-     *
-     * Every write path shares this: SaveEvent, the booking-request form and the
-     * structured guest submission, which each reach the events table by a different route.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::sanitizeCustomFieldValues(). */
     public function sanitizeCustomFieldValues($values, ?array $fields = null): array
     {
-        $values = array_filter(
-            (array) $values,
-            fn ($value) => $value !== null && $value !== ''
-        );
-
-        // Passing an explicit subset means "only these fields", so keys outside it are dropped -
-        // otherwise a crafted post could set a field the form deliberately does not show. Callers
-        // that pass null (the admin save path) keep the historic pass-through behaviour.
-        if ($fields !== null) {
-            $values = array_intersect_key($values, $fields);
-        }
-
-        foreach ($fields ?? $this->getEventCustomFields() as $fieldKey => $field) {
-            $type = $field['type'] ?? '';
-
-            if ($type === 'dropdown' && isset($values[$fieldKey])) {
-                if (! in_array($values[$fieldKey], self::customFieldOptions($field), true)) {
-                    unset($values[$fieldKey]);
-                }
-            } elseif ($type === 'multiselect' && isset($values[$fieldKey])) {
-                $options = self::customFieldOptions($field);
-                $selected = is_array($values[$fieldKey])
-                    ? array_map('trim', $values[$fieldKey])
-                    : array_map('trim', explode(',', $values[$fieldKey]));
-                $valid = array_filter($selected, fn ($v) => in_array($v, $options, true));
-                $values[$fieldKey] = ! empty($valid) ? implode(', ', $valid) : null;
-            }
-        }
-
-        return $values;
+        return (new ScheduleCustomFields($this))->sanitizeCustomFieldValues($values, $fields);
     }
 
-    /**
-     * @param  array|null  $fields  Restrict the rules to a subset (e.g. the request-form fields).
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::getEventCustomFieldValidationRules(). */
     public function getEventCustomFieldValidationRules(?array $fields = null): array
     {
-        $rules = [];
-        foreach ($fields ?? $this->getEventCustomFields() as $fieldKey => $field) {
-            $type = $field['type'] ?? 'string';
-            $required = ! empty($field['required']);
-            $key = "custom_field_values.{$fieldKey}";
-            $fieldRules = [$required ? 'required' : 'nullable'];
-
-            if (in_array($type, ['string', 'multiline_string'], true)) {
-                $fieldRules[] = 'string';
-                $fieldRules[] = 'max:5000';
-
-                // Optional schedule-authored format check. An uncompilable pattern yields null and
-                // is skipped here; RoleUpdateRequest rejects one before it can be saved.
-                $pattern = CustomFieldUtils::compilePattern($field['regex'] ?? null);
-                if ($pattern) {
-                    $fieldRules[] = 'regex:'.$pattern;
-                }
-            } elseif ($type === 'switch') {
-                $fieldRules[] = 'in:0,1';
-            } elseif ($type === 'date') {
-                $fieldRules[] = 'date';
-            } elseif ($type === 'dropdown') {
-                $options = self::customFieldOptions($field);
-                if (! empty($options)) {
-                    $fieldRules[] = Rule::in($options);
-                }
-            } elseif ($type === 'multiselect') {
-                $fieldRules[] = 'array';
-                $options = self::customFieldOptions($field);
-                if (! empty($options)) {
-                    $rules["{$key}.*"] = ['string', Rule::in($options)];
-                }
-            }
-
-            $rules[$key] = $fieldRules;
-        }
-
-        return $rules;
+        return (new ScheduleCustomFields($this))->getEventCustomFieldValidationRules($fields);
     }
 
-    /**
-     * Names used in validation messages. Called from both the AP form requests (via
-     * ValidatesEventCustomFields) and the public request forms, so the label rule follows the
-     * caller - see customFieldLabel().
-     *
-     * @param  array|null  $fields  Restrict the attributes to the same subset as the rules.
-     */
+    /** See App\Services\Schedules\ScheduleCustomFields::getEventCustomFieldValidationAttributes(). */
     public function getEventCustomFieldValidationAttributes(?array $fields = null, bool $forGuest = false): array
     {
-        $attrs = [];
-        foreach ($fields ?? $this->getEventCustomFields() as $fieldKey => $field) {
-            $attrs["custom_field_values.{$fieldKey}"] = $this->customFieldLabel($field, $fieldKey, $forGuest);
-        }
-
-        return $attrs;
+        return (new ScheduleCustomFields($this))->getEventCustomFieldValidationAttributes($fields, $forGuest);
     }
 
     /**
