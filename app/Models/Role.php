@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
+use App\Queries\Schedules\ScheduleConnections;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\BookingForm;
@@ -668,21 +669,10 @@ class Role extends Model implements MustVerifyEmail
             ->where('roles.type', 'venue');
     }
 
-    /**
-     * IDs of non-deleted roles of the given type that share at least one event with
-     * this schedule (e.g. venues this curator has hosted events at). Includes roles
-     * connected via pending/unaccepted events, matching the AI venue-matching tiers.
-     */
+    /** See App\Queries\Schedules\ScheduleConnections::connectedRoleIds(). */
     public function connectedRoleIds(string $type): Collection
     {
-        return \DB::table('event_role as er1')
-            ->join('event_role as er2', 'er1.event_id', '=', 'er2.event_id')
-            ->join('roles', 'er2.role_id', '=', 'roles.id')
-            ->where('er1.role_id', $this->id)
-            ->where('roles.type', $type)
-            ->where('roles.is_deleted', false)
-            ->distinct()
-            ->pluck('roles.id');
+        return (new ScheduleConnections($this))->connectedRoleIds($type);
     }
 
     /** See App\View\Schedules\ScheduleLook::logoWallRoles(). */
