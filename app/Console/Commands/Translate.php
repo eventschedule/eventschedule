@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
+use App\Services\Events\EventTranslations;
 use App\Services\TranslationGlossary;
 use App\Services\TranslationQueue;
 use App\Services\UsageTrackingService;
@@ -320,7 +321,7 @@ class Translate extends Command
         // Except what somebody corrected by hand: that is a person's wording, not a cached answer.
         $reset = ['translation_attempts' => 0];
         foreach (['name', 'short_description', 'description'] as $field) {
-            if (! $event->translationIsManual($field)) {
+            if (! (new EventTranslations($event))->translationIsManual($field)) {
                 $reset[$field.'_en'] = null;
                 if ($field === 'description') {
                     $reset['description_html_en'] = null;
@@ -425,7 +426,7 @@ class Translate extends Command
         // Events somebody typed in go first. The order below takes never-translated rows before
         // anything else, and a feed's first read is a hundred of those at once: without this, an
         // event added by hand that afternoon waited behind all of them.
-        $query->orderByRaw('(import_source <=> ?) ASC', [\App\Models\Event::IMPORT_FEED]);
+        $query->orderByRaw('(import_source <=> ?) ASC', [Event::IMPORT_FEED]);
 
         $ids = $this->selectIds($query);
 
@@ -457,9 +458,9 @@ class Translate extends Command
                 if ($fromLang == $toLang) {
                     // Source already equals the target: mark it done with empty strings so the row
                     // drops out of the query instead of being re-examined every run.
-                    // Never over a correction somebody made by hand (Event::translationIsManual()).
+                    // Never over a correction somebody made by hand (EventTranslations::translationIsManual()).
                     foreach (['name', 'description', 'short_description'] as $field) {
-                        if (! $event->translationIsManual($field)) {
+                        if (! (new EventTranslations($event))->translationIsManual($field)) {
                             $event->{"{$field}_en"} = '';
                         }
                     }
@@ -479,7 +480,7 @@ class Translate extends Command
 
                 foreach (['name', 'description', 'short_description'] as $field) {
                     // A correction made by hand is a person's, never the model's to replace.
-                    if ($event->{$field} && ! $event->{"{$field}_en"} && ! $event->translationIsManual($field)) {
+                    if ($event->{$field} && ! $event->{"{$field}_en"} && ! (new EventTranslations($event))->translationIsManual($field)) {
                         $value = $this->translateText($event->{$field}, $fromLang, $toLang, $glossary, $calls, $successes, $field);
                         if ($value !== null) {
                             $event->{"{$field}_en"} = $value;
@@ -572,7 +573,7 @@ class Translate extends Command
                         // The owner corrected this field into the curator's own language: that
                         // wording is the translation (Event::textInLanguage() shows it first), so
                         // no second copy is bought.
-                        if ($eventRole->event->translationIsManual($field) && $eventRole->event->getTranslationLanguageCode() === $toLang) {
+                        if ((new EventTranslations($eventRole->event))->translationIsManual($field) && $eventRole->event->getTranslationLanguageCode() === $toLang) {
                             continue;
                         }
                         $value = $this->translateText($eventRole->event->{$field}, $fromLang, $toLang, TranslationGlossary::forCurator($eventRole->role, $eventRole->event, $fromLang, $toLang), $calls, $successes, $field);

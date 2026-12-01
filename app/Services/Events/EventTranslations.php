@@ -9,8 +9,10 @@ use App\Models\Event;
  * columns), and the translations a person corrected by hand, which nothing but that person writes
  * (the saving hook asks holdHandTranslations() and keepsHandTranslation()). The readers that touch the
  * model's raw attributes stay on it (translationOverrides(), stampHandTranslations(), textInLanguage(),
- * readIn(), languageCreator()). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the
- * model keeps one-line delegates for the methods other code calls.
+ * readIn(), languageCreator()). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B). The
+ * model keeps one-line delegates for getLanguageCode() and getTranslationLanguageCode(), an event's
+ * two languages, which some thirty files read; the other methods' callers build this class with the
+ * event (`new EventTranslations($event)`).
  */
 final class EventTranslations
 {

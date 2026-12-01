@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Events\EventTranslations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -68,51 +69,51 @@ class EventTranslationsCharacterizationTest extends TestCase
     public function test_a_translation_is_soon_with_a_key_and_a_real_queue(): void
     {
         config(['services.google.gemini_key' => 'g', 'services.openai.api_key' => null, 'queue.default' => 'database']);
-        $this->assertTrue(Event::translatesSoon());
+        $this->assertTrue(EventTranslations::translatesSoon());
         config(['services.google.gemini_key' => null, 'services.openai.api_key' => 'o']);
-        $this->assertTrue(Event::translatesSoon());
+        $this->assertTrue(EventTranslations::translatesSoon());
         config(['services.openai.api_key' => null]);
-        $this->assertFalse(Event::translatesSoon());
+        $this->assertFalse(EventTranslations::translatesSoon());
         config(['services.openai.api_key' => 'o', 'queue.default' => 'sync']);
-        $this->assertFalse(Event::translatesSoon());
+        $this->assertFalse(EventTranslations::translatesSoon());
     }
 
     public function test_a_correction_is_recorded_dated_and_forgotten(): void
     {
         $this->travelTo(now()->setTime(12, 0));
-        $hash = Event::translationSourceHash('Show');
-        $this->assertSame(sha1("a\nb\nc"), Event::translationSourceHash(" a\r\nb\rc \n"));
+        $hash = EventTranslations::translationSourceHash('Show');
+        $this->assertSame(sha1("a\nb\nc"), EventTranslations::translationSourceHash(" a\r\nb\rc \n"));
 
         $event = $this->event([]);
         $event->forceFill(['translation_overrides' => null, 'description' => 'Words']);
-        $this->assertFalse($event->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('name'));
 
-        $event->markTranslationManual('name', $hash, 'de');
+        (new EventTranslations($event))->markTranslationManual('name', $hash, 'de');
         $this->assertSame(['name' => ['source' => $hash, 'at' => now()->toIso8601String(), 'lang' => 'de']], $event->translationOverrides());
-        $this->assertTrue($event->translationIsManual('name'));
-        $this->assertFalse($event->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsStale('name'));
         $event->name = 'Show, renamed';
-        $this->assertTrue($event->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsStale('name'));
 
-        $event->markTranslationManual('description', 'not-a-hash');
+        (new EventTranslations($event))->markTranslationManual('description', 'not-a-hash');
         $this->assertSame(['source' => null, 'at' => now()->toIso8601String(), 'lang' => null], $event->translationOverrides()['description']);
-        $this->assertFalse($event->translationIsStale('description'), 'not dated yet');
+        $this->assertFalse((new EventTranslations($event))->translationIsStale('description'), 'not dated yet');
         $this->assertNull(json_decode($event->getAttributes()['translation_overrides'], true)['description']['source'], 'not stored either');
 
-        $event->keepTranslationOverride('name');
+        (new EventTranslations($event))->keepTranslationOverride('name');
         $this->assertNull($event->translationOverrides()['name']['source']);
-        $event->keepTranslationOverride('short_description');
+        (new EventTranslations($event))->keepTranslationOverride('short_description');
         $this->assertSame(['name', 'description'], array_keys($event->translationOverrides()));
 
         $event->forceFill(['name_en' => 'Mine', 'description_en' => 'Meine', 'description_html_en' => '<p>Meine</p>', 'translation_attempts' => 3]);
-        $event->useAutomaticTranslation('name');
+        (new EventTranslations($event))->useAutomaticTranslation('name');
         $this->assertNull($event->name_en);
         $this->assertSame('<p>Meine</p>', $event->description_html_en);
         $this->assertSame(0, (int) $event->translation_attempts);
         $this->assertSame(['description'], array_keys($event->translationOverrides()));
 
         $event->translation_attempts = 3;
-        $event->useAutomaticTranslation('description');
+        (new EventTranslations($event))->useAutomaticTranslation('description');
         $this->assertNull($event->description_en);
         $this->assertNull($event->description_html_en);
         $this->assertSame(0, (int) $event->translation_attempts);
@@ -123,20 +124,20 @@ class EventTranslationsCharacterizationTest extends TestCase
     {
         $event = $this->event([]);
         $event->forceFill(['translation_overrides' => null, 'name' => 'Show']);
-        $this->assertFalse($event->keepsHandTranslation('name'), 'nothing corrected');
+        $this->assertFalse((new EventTranslations($event))->keepsHandTranslation('name'), 'nothing corrected');
 
-        $event->markTranslationManual('name');
-        $this->assertTrue($event->keepsHandTranslation('name'));
+        (new EventTranslations($event))->markTranslationManual('name');
+        $this->assertTrue((new EventTranslations($event))->keepsHandTranslation('name'));
         $event->name = '   ';
-        $this->assertFalse($event->keepsHandTranslation('name'));
-        $this->assertFalse($event->translationIsManual('name'), 'and the correction goes');
+        $this->assertFalse((new EventTranslations($event))->keepsHandTranslation('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('name'), 'and the correction goes');
     }
 
     public function test_a_correction_is_not_overwritten_by_anything_but_a_correction(): void
     {
         $venue = $this->createRole($this->createOwner(), 'venue');
         $event = $this->createEvent($venue, ['name_en' => 'Machine']);
-        $event->markTranslationManual('name', Event::translationSourceHash($event->name), 'en');
+        (new EventTranslations($event))->markTranslationManual('name', EventTranslations::translationSourceHash($event->name), 'en');
         $event->name_en = 'Mine';
         $event->save();
         $event = $event->fresh();
@@ -148,7 +149,7 @@ class EventTranslationsCharacterizationTest extends TestCase
 
         $this->travel(5)->minutes();
         $event = $event->fresh();
-        $event->markTranslationManual('name', $event->translationOverrides()['name']['source'], 'en');
+        (new EventTranslations($event))->markTranslationManual('name', $event->translationOverrides()['name']['source'], 'en');
         $event->name_en = 'Mine, again';
         $event->save();
         $this->assertSame('Mine, again', $event->fresh()->name_en, 'a new correction against the same original');
@@ -162,7 +163,7 @@ class EventTranslationsCharacterizationTest extends TestCase
 
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $narrow->holdHandTranslations();
+        (new EventTranslations($narrow))->holdHandTranslations();
         $this->assertSame([], DB::getQueryLog());
         DB::disableQueryLog();
     }
@@ -182,7 +183,7 @@ class EventTranslationsCharacterizationTest extends TestCase
         ]);
         $event = $event->fresh();
 
-        $event->dropCorrectionsInAnotherLanguage();
+        (new EventTranslations($event))->dropCorrectionsInAnotherLanguage();
 
         $row = DB::table('events')->where('id', $event->id)->first();
         $this->assertNull($row->name_en);
@@ -199,7 +200,7 @@ class EventTranslationsCharacterizationTest extends TestCase
         $plain = $this->createEvent($venue)->fresh()->load('roles');
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $plain->dropCorrectionsInAnotherLanguage();
+        (new EventTranslations($plain))->dropCorrectionsInAnotherLanguage();
         $this->assertSame([], DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -207,14 +208,14 @@ class EventTranslationsCharacterizationTest extends TestCase
         $other = $this->createEvent($venue);
         DB::table('events')->where('id', $other->id)->update(['translation_attempts' => 4, 'translation_overrides' => json_encode(['name' => ['source' => null, 'at' => null]])]);
         $other = $other->fresh();
-        $other->dropCorrectionsInAnotherLanguage();
+        (new EventTranslations($other))->dropCorrectionsInAnotherLanguage();
         $this->assertSame(4, (int) DB::table('events')->where('id', $other->id)->value('translation_attempts'));
         $this->assertSame('de', $other->translationOverrides()['name']['lang']);
 
         // The last one dropped: null.
         $last = $this->createEvent($venue);
         DB::table('events')->where('id', $last->id)->update(['translation_overrides' => json_encode(['name' => ['source' => null, 'at' => null, 'lang' => 'fr']])]);
-        $last->fresh()->dropCorrectionsInAnotherLanguage();
+        (new EventTranslations($last->fresh()))->dropCorrectionsInAnotherLanguage();
         $this->assertNull(DB::table('events')->where('id', $last->id)->value('translation_overrides'));
 
         // A venue chosen since: the event's schedules are read again.
@@ -224,7 +225,7 @@ class EventTranslationsCharacterizationTest extends TestCase
         $this->assertSame('de', $moved->getTranslationLanguageCode());
         $moved->roles()->detach($venue->id);
         $moved->roles()->attach($this->createRole($owner, 'venue', ['translation_language_code' => 'it'])->id, ['is_accepted' => true]);
-        $moved->dropCorrectionsInAnotherLanguage();
+        (new EventTranslations($moved))->dropCorrectionsInAnotherLanguage();
         $this->assertSame([], $moved->translationOverrides());
     }
 }

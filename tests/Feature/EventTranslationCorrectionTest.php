@@ -9,6 +9,7 @@ use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\ClonePayload;
+use App\Services\Events\EventTranslations;
 use App\Services\TranslationQueue;
 use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
@@ -107,13 +108,13 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertSame('Noite de Jazz', $event->name_en);
-        $this->assertTrue($event->translationIsManual('name'));
-        $this->assertFalse($event->translationIsStale('name'));
-        $this->assertTrue($event->translationIsManual('description'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('description'));
         // The HTML a guest reads is made from it by the same sanitizing path as the original's.
         $this->assertStringContainsString('<strong>19h</strong>', $event->description_html_en);
         // What nobody touched stays automatic.
-        $this->assertFalse($event->translationIsManual('short_description'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('short_description'));
         $this->assertSame('Música ao vivo junto ao rio', $event->short_description_en);
     }
 
@@ -156,8 +157,8 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertSame('Noite de Jazz', $event->name_en, 'the correction is still what guests read');
-        $this->assertTrue($event->translationIsManual('name'));
-        $this->assertTrue($event->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsStale('name'));
         // A field nobody corrected is emptied and translated again, as it always was.
         $this->assertNull($event->short_description_en);
         $this->assertSame(0, (int) $event->translation_attempts);
@@ -174,14 +175,14 @@ class EventTranslationCorrectionTest extends TestCase
         $event = $this->translatedEvent();
         $this->update($event, ['translations' => ['name' => 'Noite de Jazz']]);
         $this->update($event->fresh(), ['name' => 'Jazz Night by the River']);
-        $this->assertTrue($event->fresh()->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event->fresh()))->translationIsStale('name'));
 
         $this->update($event->fresh(), ['translations_keep' => ['name']])->assertRedirect();
 
         $event->refresh();
         $this->assertSame('Noite de Jazz', $event->name_en);
-        $this->assertTrue($event->translationIsManual('name'));
-        $this->assertFalse($event->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsStale('name'));
     }
 
     public function test_emptying_the_original_takes_the_correction_with_it(): void
@@ -193,7 +194,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertNull($event->short_description_en);
-        $this->assertFalse($event->translationIsManual('short_description'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('short_description'));
     }
 
     public function test_reset_to_automatic_forgets_the_correction_and_queues_the_field(): void
@@ -206,7 +207,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertNull($event->name_en);
-        $this->assertFalse($event->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('name'));
         $this->assertSame(0, (int) $event->translation_attempts);
         $this->assertContains($event->id, TranslationQueue::events($event->id)->pluck('id')->all());
     }
@@ -250,14 +251,14 @@ class EventTranslationCorrectionTest extends TestCase
         $this->putJson($url, ['name' => 'Jazz Night by the River'], $headers)->assertOk();
         $event->refresh();
         $this->assertSame('Noite de Jazz', $event->name_en);
-        $this->assertTrue($event->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsStale('name'));
 
         // And a correction sent over the API.
         $this->putJson($url, ['translations' => ['short_description' => 'Música ao vivo']], $headers)->assertOk();
         $event->refresh();
         $this->assertSame('Música ao vivo', $event->short_description_en);
-        $this->assertTrue($event->translationIsManual('short_description'));
-        $this->assertTrue($event->translationIsManual('name'), 'the other correction is carried over');
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('short_description'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('name'), 'the other correction is carried over');
     }
 
     public function test_a_copy_carries_the_corrections(): void
@@ -290,8 +291,8 @@ class EventTranslationCorrectionTest extends TestCase
 
         $copy = Event::where('id', '!=', $event->id)->latest('id')->firstOrFail();
         $this->assertSame('Noite de Jazz', $copy->name_en);
-        $this->assertTrue($copy->translationIsManual('name'));
-        $this->assertFalse($copy->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($copy))->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($copy))->translationIsStale('name'));
     }
 
     public function test_a_new_target_language_discards_the_corrections(): void
@@ -303,7 +304,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertNull($event->name_en);
-        $this->assertFalse($event->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('name'));
     }
 
     public function test_markup_in_a_translation_is_inert(): void
@@ -351,7 +352,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertSame('Noite de Jazz', $event->name_en);
-        $this->assertTrue($event->translationIsStale('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsStale('name'));
     }
 
     public function test_a_curator_reading_the_target_language_is_shown_the_correction(): void
@@ -434,7 +435,7 @@ class EventTranslationCorrectionTest extends TestCase
         $this->update($event->fresh(), [])->assertRedirect();
 
         $event->refresh();
-        $this->assertFalse($event->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($event))->translationIsManual('name'));
         $this->assertNull($event->name_en);
         $this->assertContains($event->id, TranslationQueue::events($event->id)->pluck('id')->all());
     }
@@ -450,7 +451,7 @@ class EventTranslationCorrectionTest extends TestCase
 
         $event->refresh();
         $this->assertSame('Noite de Jazz', $event->name_en);
-        $this->assertTrue($event->translationIsManual('name'));
+        $this->assertTrue((new EventTranslations($event))->translationIsManual('name'));
         $this->assertSame('NOVA', $event->short_description_en);
     }
 
@@ -462,7 +463,7 @@ class EventTranslationCorrectionTest extends TestCase
         $event->roles()->attach($venue->id, ['is_accepted' => true]);
         $event = $event->fresh();
         $event->name_en = 'Soirée jazz';
-        $event->markTranslationManual('name', null, 'fr');
+        (new EventTranslations($event))->markTranslationManual('name', null, 'fr');
         $event->save();
 
         $this->actingAs($this->owner)->get(route('event.clone', ['subdomain' => $talent->subdomain, 'hash' => UrlUtils::encodeId($event->id)]));

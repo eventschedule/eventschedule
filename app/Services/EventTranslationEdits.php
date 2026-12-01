@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Actions\Events\Save\EventFields;
 use App\Models\Event;
+use App\Services\Events\EventTranslations;
 use Illuminate\Http\Request;
 
 /**
@@ -75,8 +76,8 @@ class EventTranslationEdits
                 if ($text === '') {
                     // Only a translation there is to give back: an event with nothing stored for
                     // the field is already waiting for app:translate.
-                    if ($event->translationIsManual($field) || $event->{$field.'_en'} !== null) {
-                        $event->useAutomaticTranslation($field);
+                    if ((new EventTranslations($event))->translationIsManual($field) || $event->{$field.'_en'} !== null) {
+                        (new EventTranslations($event))->useAutomaticTranslation($field);
                     }
 
                     continue;
@@ -92,18 +93,18 @@ class EventTranslationEdits
                     : mb_substr($text, 0, self::MAX_LENGTH[$field]);
 
                 // Sent back unchanged from a correction that still fits: no new date, no new mark.
-                if ($event->translationIsManual($field) && $text === $event->{$field.'_en'} && ! $event->translationIsStale($field) && ! isset($basis[$field])) {
+                if ((new EventTranslations($event))->translationIsManual($field) && $text === $event->{$field.'_en'} && ! (new EventTranslations($event))->translationIsStale($field) && ! isset($basis[$field])) {
                     continue;
                 }
 
                 $event->{$field.'_en'} = $text;
-                $event->markTranslationManual($field, is_string($basis[$field] ?? null) ? $basis[$field] : null);
+                (new EventTranslations($event))->markTranslationManual($field, is_string($basis[$field] ?? null) ? $basis[$field] : null);
 
                 continue;
             }
 
             if (in_array($field, $keep, true)) {
-                $event->keepTranslationOverride($field);
+                (new EventTranslations($event))->keepTranslationOverride($field);
             }
         }
     }

@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Services\BoostBillingService;
 use App\Services\BoostPartnerService;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Events\EventTranslations;
 use App\Services\MetaAdsService;
 use App\Services\SeatingMapService;
 use App\Services\Storage\StoredFiles;
@@ -145,7 +146,7 @@ class EventObserver
         // it: an import or a feed that fills name_en on an existing event leaves it as it is.
         // Ahead of the HTML below, which is made from description_en, and of the blocks further
         // down that decide what a changed original does to a translation.
-        $model->holdHandTranslations();
+        (new EventTranslations($model))->holdHandTranslations();
 
         $model->description_html = MarkdownUtils::convertToHtml($model->description);
         $model->description_html_en = MarkdownUtils::convertToHtml($model->description_en);
@@ -225,7 +226,7 @@ class EventObserver
         }
 
         if ($model->isDirty('name') && $model->exists) {
-            if (! $model->isDirty('name_en') && ! $model->keepsHandTranslation('name')) {
+            if (! $model->isDirty('name_en') && ! (new EventTranslations($model))->keepsHandTranslation('name')) {
                 $model->name_en = null;
             }
             $model->translation_attempts = 0;
@@ -239,7 +240,7 @@ class EventObserver
         }
 
         if ($model->isDirty('description') && $model->exists) {
-            if (! $model->isDirty('description_en') && ! $model->keepsHandTranslation('description')) {
+            if (! $model->isDirty('description_en') && ! (new EventTranslations($model))->keepsHandTranslation('description')) {
                 $model->description_en = null;
                 $model->description_html_en = null;
             }
@@ -274,7 +275,7 @@ class EventObserver
         }
 
         if ($model->isDirty('short_description') && $model->exists) {
-            if (! $model->isDirty('short_description_en') && ! $model->keepsHandTranslation('short_description')) {
+            if (! $model->isDirty('short_description_en') && ! (new EventTranslations($model))->keepsHandTranslation('short_description')) {
                 $model->short_description_en = null;
             }
             $model->translation_attempts = 0;
@@ -449,7 +450,7 @@ class EventObserver
      */
     private static function queueTranslationSoon(Event $model): void
     {
-        if (! Event::translatesSoon()
+        if (! EventTranslations::translatesSoon()
             || (! $model->wasRecentlyCreated && ! $model->wasChanged(Event::HAND_TRANSLATABLE_FIELDS))) {
             return;
         }

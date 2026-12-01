@@ -7,6 +7,7 @@ use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\TranslationGlossaryEntry;
+use App\Services\Events\EventTranslations;
 use App\Utils\GeminiUtils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
@@ -663,7 +664,7 @@ class TranslationGlossary
      */
     private static function handEdited(string $model, $row, string $field): bool
     {
-        return $model === Event::class && method_exists($row, 'translationIsManual') && $row->translationIsManual($field);
+        return $model === Event::class && (new EventTranslations($row))->translationIsManual($field);
     }
 
     /** The column the event form records hand corrections in, once its migration has run. */

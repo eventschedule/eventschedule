@@ -7,6 +7,7 @@ use App\Jobs\GenerateEventImageVariants;
 use App\Jobs\TranslateEventSoon;
 use App\Models\Event;
 use App\Models\EventRole;
+use App\Services\Events\EventTranslations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -195,7 +196,7 @@ class EventHooksCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'description' => 'First words']);
         $event->forceFill(['description_en' => 'Words corrected'])->save();
         $event = $event->fresh();
-        $event->markTranslationManual('description');
+        (new EventTranslations($event))->markTranslationManual('description');
         $event->save();
 
         $event = $event->fresh();
@@ -241,7 +242,7 @@ class EventHooksCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'description' => 'First words']);
         $event = $event->fresh();
         $event->description_en = 'Words *corrected*';
-        $event->markTranslationManual('description');
+        (new EventTranslations($event))->markTranslationManual('description');
         $event->save();
 
         // An import or a feed fills the translation of an event it updates.

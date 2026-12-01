@@ -290,8 +290,8 @@
               'preview' => $field === 'description'
                   ? \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $event->description_html_en), ENT_QUOTES | ENT_HTML5))), 280)
                   : $saved,
-              'manual' => $event->exists ? $event->translationIsManual($field) : isset($translationCarried[$field]),
-              'stale' => $event->exists && $event->translationIsStale($field),
+              'manual' => $event->exists ? (new \App\Services\Events\EventTranslations($event))->translationIsManual($field) : isset($translationCarried[$field]),
+              'stale' => $event->exists && (new \App\Services\Events\EventTranslations($event))->translationIsStale($field),
               // One line where the original is one line (the name, the short description).
               'multiline' => $field === 'description',
               // No maxlength on the description: its limit is in bytes, which the browser cannot count.
@@ -310,7 +310,7 @@
               'language' => $languageName($translationTargetLang),
               'automatic' => __('messages.automatic'),
               // Saved with nothing translated yet: it is on its way when the quick path runs.
-              'not_yet' => $event->exists && \App\Models\Event::translatesSoon() ? __('messages.translation_on_its_way') : __('messages.translation_not_yet'),
+              'not_yet' => $event->exists && \App\Services\Events\EventTranslations::translatesSoon() ? __('messages.translation_on_its_way') : __('messages.translation_not_yet'),
               'corrected' => __('messages.translation_corrected'),
               'changed' => __('messages.translation_source_changed_short', ['source' => $languageName($translationSourceLang)]),
               'resets' => __('messages.saving_resets_translation'),

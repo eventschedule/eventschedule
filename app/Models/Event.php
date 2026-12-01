@@ -1530,30 +1530,12 @@ class Event extends Model
         return (new EventTranslations($this))->getTranslationLanguageCode();
     }
 
-    /** See App\Services\Events\EventTranslations::translatesSoon(). */
-    public static function translatesSoon(): bool
-    {
-        return EventTranslations::translatesSoon();
-    }
-
     /**
      * The translated fields a person may correct by hand (the Translation row under About on the
      * event form, EventTranslationEdits). Each one's translation is "{$field}_en", in the event's
      * target language whatever its name says.
      */
     public const HAND_TRANSLATABLE_FIELDS = ['name', 'short_description', 'description'];
-
-    /** See App\Services\Events\EventTranslations::translationIsManual(). */
-    public function translationIsManual(string $field): bool
-    {
-        return (new EventTranslations($this))->translationIsManual($field);
-    }
-
-    /** See App\Services\Events\EventTranslations::translationIsStale(). */
-    public function translationIsStale(string $field): bool
-    {
-        return (new EventTranslations($this))->translationIsStale($field);
-    }
 
     /**
      * The corrections, by field: `source` is the hash of the original each was made against.
@@ -1596,54 +1578,6 @@ class Event extends Model
         return $overrides;
     }
 
-    /** See App\Services\Events\EventTranslations::dropCorrectionsInAnotherLanguage(). */
-    public function dropCorrectionsInAnotherLanguage(): void
-    {
-        (new EventTranslations($this))->dropCorrectionsInAnotherLanguage();
-    }
-
-    /** See App\Services\Events\EventTranslations::translationSourceHash(). */
-    public static function translationSourceHash(?string $text): string
-    {
-        return EventTranslations::translationSourceHash($text);
-    }
-
-    /** See App\Services\Events\EventTranslations::markTranslationManual(). */
-    public function markTranslationManual(string $field, ?string $basis = null, ?string $lang = null): void
-    {
-        (new EventTranslations($this))->markTranslationManual($field, $basis, $lang);
-    }
-
-    /** See App\Services\Events\EventTranslations::keepTranslationOverride(). */
-    public function keepTranslationOverride(string $field): void
-    {
-        (new EventTranslations($this))->keepTranslationOverride($field);
-    }
-
-    /** See App\Services\Events\EventTranslations::forgetTranslationOverride(). */
-    public function forgetTranslationOverride(string $field): void
-    {
-        (new EventTranslations($this))->forgetTranslationOverride($field);
-    }
-
-    /** See App\Services\Events\EventTranslations::useAutomaticTranslation(). */
-    public function useAutomaticTranslation(string $field): void
-    {
-        (new EventTranslations($this))->useAutomaticTranslation($field);
-    }
-
-    /** See App\Services\Events\EventTranslations::holdHandTranslations(). */
-    public function holdHandTranslations(): void
-    {
-        (new EventTranslations($this))->holdHandTranslations();
-    }
-
-    /** See App\Services\Events\EventTranslations::keepsHandTranslation(). */
-    public function keepsHandTranslation(string $field): bool
-    {
-        return (new EventTranslations($this))->keepsHandTranslation($field);
-    }
-
     /** Saving hook: date each correction made in this save against the original as it is written. */
     public function stampHandTranslations(): void
     {
@@ -1655,7 +1589,7 @@ class Event extends Model
         $stamped = false;
         foreach ($overrides as $field => $entry) {
             if ($entry['source'] === null) {
-                $overrides[$field]['source'] = self::translationSourceHash($this->{$field});
+                $overrides[$field]['source'] = EventTranslations::translationSourceHash($this->{$field});
                 $stamped = true;
             }
         }
@@ -1998,7 +1932,7 @@ class Event extends Model
             // Asked only of a row that has the column loaded: a calendar's narrowed select would
             // otherwise cost a query per event.
             if ($translated && array_key_exists('translation_overrides', $this->attributes)
-                && $this->translationIsManual($field === 'description_html' ? 'description' : $field)
+                && (new EventTranslations($this))->translationIsManual($field === 'description_html' ? 'description' : $field)
                 && $this->getTranslationLanguageCode() === $want) {
                 return $translated;
             }

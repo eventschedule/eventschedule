@@ -46,6 +46,7 @@ use App\Models\Ticket;
 use App\Models\TicketReminderSetting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
+use App\Services\Events\EventTranslations;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
@@ -2252,7 +2253,7 @@ class BackupService
                 $source = $data['translation_overrides'][$field]['source'] ?? null;
                 if (isset($data['translation_overrides'][$field]) && is_string($source) && filled($event->{$field.'_en'})) {
                     $lang = $data['translation_overrides'][$field]['lang'] ?? null;
-                    $event->markTranslationManual($field, $source, is_string($lang) ? $lang : null);
+                    (new EventTranslations($event))->markTranslationManual($field, $source, is_string($lang) ? $lang : null);
                 }
             }
         }

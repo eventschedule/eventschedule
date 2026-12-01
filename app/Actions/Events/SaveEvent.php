@@ -38,6 +38,7 @@ use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventFlyer;
+use App\Services\Events\EventTranslations;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\SeatingMapService;
@@ -1330,7 +1331,7 @@ final class SaveEvent
 
         // The schedules are settled now: a correction written for another language than the one
         // the event is now translated into (it moved venue) is given back to app:translate.
-        $event->dropCorrectionsInAnotherLanguage();
+        (new EventTranslations($event))->dropCorrectionsInAnotherLanguage();
     }
 
     /**
