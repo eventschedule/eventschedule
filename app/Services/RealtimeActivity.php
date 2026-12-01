@@ -38,11 +38,12 @@ use Illuminate\Support\Facades\Route;
  *    user agent. Inbound calendar sync never audits.
  *  - sale.paid is also written for amount_mismatch, and gift_card.paid likewise, so the new status
  *    decides. Manually marked-paid sales are not audited, so the count says "orders", not revenue.
- *  - A schedule is deleted by four doors with three actions. The owner's delete in the admin
- *    portal (RoleController::delete) writes schedule.delete with model_type 'Role' and the NAME in
- *    metadata, then removes the row, so that metadata is the only place the name survives. The
- *    API's delete, a "not me" takedown and an admin's Mark deleted all go through
- *    ScheduleDeletionService::markDeleted(), which keeps the row; called on a row that was already
+ *  - A schedule is deleted by four doors with three actions. The owner's delete, in the admin
+ *    portal or through the API (App\Actions\Schedules\DeleteSchedule), writes schedule.delete with
+ *    model_type 'Role' and the NAME in metadata, then removes the row, so that metadata is the only
+ *    place the name survives. The API's delete kept the row until 2026-12-01, so older
+ *    schedule.delete rows can still be of the kind below. A "not me" takedown and an admin's Mark
+ *    deleted go through ScheduleDeletionService::markDeleted(), which keeps the row; called on a row that was already
  *    deleted it only releases the name, and says so with old_values.is_deleted = true, which is not
  *    a deletion.
  *  - profile.delete is written just before the account goes, and audit_logs.user_id is

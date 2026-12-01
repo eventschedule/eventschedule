@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\BillingCancellationException;
 use App\Models\Newsletter;
 use App\Models\Role;
 use Illuminate\Database\QueryException;
@@ -40,12 +41,12 @@ class ScheduleDeletionService
      * so there is an existing population holding good names that a transition-only action could
      * never reach.
      *
-     * Sends no mail, unlike an API delete (App\Actions\Schedules\DeleteSchedule), which notifies $role->members().
+     * Sends no mail, unlike an owner's delete (App\Actions\Schedules\DeleteSchedule), which notifies $role->members().
      * An admin takedown should not email the owner, and an ownerless auto-created row - the
      * likeliest squatter - has no members to email anyway.
      *
-     * $auditAction is the caller's to choose: an admin takedown is an admin.* event, but the API
-     * endpoint is an owner deleting their own schedule and must not land in the admin category
+     * $auditAction is the caller's to choose: an admin takedown is an admin.* event, but a
+     * takedown that is not the admin's (a claim's "not me") must not land in the admin category
      * that /admin/audit-log filters on.
      *
      * Cancels the schedule's Stripe subscription immediately, first. A deleted schedule is never
@@ -54,8 +55,8 @@ class ScheduleDeletionService
      *
      * @return string the released subdomain
      *
-     * @throws \App\Exceptions\BillingCancellationException when Stripe will not cancel; nothing
-     *                                                      has been changed
+     * @throws BillingCancellationException when Stripe will not cancel; nothing
+     *                                      has been changed
      */
     public function markDeleted(
         Role $role,

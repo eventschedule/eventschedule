@@ -20,7 +20,6 @@ use App\Services\InstallmentService;
 use App\Services\MetaAdsService;
 use App\Services\MicrosoftCalendarService;
 use App\Services\OneSignalService;
-use App\Services\ScheduleDeletionService;
 use App\Services\Storage\StoredFiles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -31,16 +30,14 @@ use Illuminate\Support\Facades\Notification;
  * (RoleController::delete()) and the API (ApiScheduleController::destroy()). Each door has found
  * the schedule and decided the caller owns it; this holds the teardown both repeated, in the order
  * the form ran it: the subscription first (a Stripe failure refuses, nothing touched), the pictures,
- * the calendar hooks, a performer's events nobody else is on, the analytics, the boosts, then the
- * row, the members' mail and the owner's push.
+ * the sponsor logos, a direct custom domain given back to DigitalOcean, the calendar hooks, a
+ * performer's events nobody else is on, the analytics, the audit row, the boosts, the installment
+ * plans of the schedule's sales, then the row, the members' mail and the owner's push.
  *
- * The doors did not tear down alike, and nothing was unified (docs/REFACTOR_PLAN.md, lane 12): the
- * API keeps the row and releases its address (ScheduleDeletionService::markDeleted(), which writes
- * the audit row), and mails the members before it stops the boosts, while the row still has the
- * address the mail's unsubscribe link names; the form deletes the row and also deletes the sponsor
- * logos, gives a direct custom domain back to DigitalOcean, stops the installment plans of the
- * schedule's sales and pushes to the owner. DeleteScheduleInput carries each difference, so a
- * decision about the API is a change at its door.
+ * Both doors do all of it: the owner decided (2026-12-01) that a delete through the API is the
+ * website's Delete. Until then the API kept the row and released its address
+ * (ScheduleDeletionService::markDeleted()), and left the sponsor logos, the custom domain, the
+ * installment plans and the push alone (docs/REFACTOR_PLAN.md, Campaign Log "L12 API delete").
  *
  * The admin's Mark deleted, a claim's takedown, a block and the meeting-link venue cleanup are a
  * different use case: a reversible takedown with no teardown, ScheduleDeletionService::markDeleted()
@@ -66,62 +63,33 @@ final class DeleteSchedule
         }
 
         $this->deleteImages($role);
-
-        if ($input->deleteSponsorLogos) {
-            $this->deleteSponsorLogos($role);
-        }
+        $this->deleteSponsorLogos($role);
 
         $emails = $role->members()->pluck('email');
 
-        if ($input->giveBackCustomDomain) {
-            $this->giveBackCustomDomain($role);
-        }
+        $this->giveBackCustomDomain($role);
 
         $this->removeGoogleWebhook($role);
         $this->removeOutlookSubscription($role);
         $this->deleteOrphanedEvents($role);
         $this->deleteAnalytics($role);
 
-        if ($input->keepRow) {
-            // Mailed while the row still has its address: the mail's unsubscribe link names it,
-            // and markDeleted() below releases it.
-            $this->mailMembers($role, $user, $emails);
-        } else {
-            AuditService::log(AuditService::SCHEDULE_DELETE, $user->id, 'Role', $role->id, null, null, $role->name);
-        }
+        AuditService::log(AuditService::SCHEDULE_DELETE, $user->id, 'Role', $role->id, null, null, $role->name);
 
         $this->stopBoosts($role);
+        $this->stopInstallments($role);
 
-        if ($input->stopInstallments) {
-            $this->stopInstallments($role);
-        }
+        $role->delete();
 
-        if ($input->keepRow) {
-            // Releases the subdomain as well as setting the flag. Setting is_deleted alone left the
-            // name consumed forever - roles.subdomain is UNIQUE and every availability check ignores
-            // the flag - which made the API the supported way to squat a good subdomain
-            // permanently. Shared with the admin action so "deleted" means one thing.
-            //
-            // Logs SCHEDULE_DELETE, not the admin.* default: this is an owner deleting their own
-            // schedule, and /admin/audit-log filters on the admin. prefix. The service writes that
-            // entry, which is why the audit row above is the form's alone.
-            app(ScheduleDeletionService::class)
-                ->markDeleted($role, $user->id, AuditService::SCHEDULE_DELETE);
-        } else {
-            $role->delete();
+        $this->mailMembers($role, $user, $emails);
 
-            $this->mailMembers($role, $user, $emails);
-        }
-
-        if ($input->pushToOwner) {
-            OneSignalService::pushToUser($user, [
-                'title_key' => 'messages.push_role_deleted_title',
-                'body_key' => 'messages.push_role_deleted_body',
-                'body_params' => ['name' => $role->name],
-                'url' => route('home'),
-                'options' => ['icon' => $role->profile_image_url],
-            ], $role);
-        }
+        OneSignalService::pushToUser($user, [
+            'title_key' => 'messages.push_role_deleted_title',
+            'body_key' => 'messages.push_role_deleted_body',
+            'body_params' => ['name' => $role->name],
+            'url' => route('home'),
+            'options' => ['icon' => $role->profile_image_url],
+        ], $role);
 
         return null;
     }
