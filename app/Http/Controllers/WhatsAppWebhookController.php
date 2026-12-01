@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Storage\StoredFiles;
@@ -11,6 +12,7 @@ use App\Services\WhatsAppService;
 use App\Utils\GeminiUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -107,7 +109,7 @@ class WhatsAppWebhookController extends Controller
                         }
                         file_put_contents($tempPath, $imageData);
                         $tempFiles[] = $tempPath;
-                        $file = new \Illuminate\Http\UploadedFile($tempPath, 'event_image.'.$extension, $mediaContentType, null, true);
+                        $file = new UploadedFile($tempPath, 'event_image.'.$extension, $mediaContentType, null, true);
                     }
                 }
             }
@@ -147,7 +149,7 @@ class WhatsAppWebhookController extends Controller
                 $imagePath = $tempDir.'/'.basename($eventData['social_image']);
                 $realPath = realpath($imagePath);
                 if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
-                    $imageFile = new \Illuminate\Http\UploadedFile($realPath, basename($realPath));
+                    $imageFile = new UploadedFile($realPath, basename($realPath));
                     $filename = strtolower('flyer_'.Str::random(32).'.'.$imageFile->getClientOriginalExtension());
                     StoredFiles::store($imageFile, $filename);
 
@@ -157,7 +159,7 @@ class WhatsAppWebhookController extends Controller
             }
 
             // Auto-curate into default curator schedules
-            $role->autoCurateEvent($event, auth()->user());
+            app(AutoCurateEvent::class)->handle($role, $event, auth()->user());
 
             // Build confirmation message
             $timezone = $role->timezone ?: $user->timezone ?: 'UTC';

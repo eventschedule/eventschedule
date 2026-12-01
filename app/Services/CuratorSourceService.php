@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
  * predicate is hand-written inline at ~35 read sites and there is no shared scope - this
  * writes the event_role rows those queries already read. Rows it writes carry
  * is_auto_sourced = 1, so they can be withdrawn again without touching anything the curator
- * curated by hand. Same idea as the push-side Role::autoCurateEvent().
+ * curated by hand. Same idea as the push-side AutoCurateEvent::handle().
  *
  * The whole thing is two set queries sharing one eligibility rule, so it is idempotent and
  * self-healing: the scheduled app:sync-curator-sources pass is what makes it correct, and the

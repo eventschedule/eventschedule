@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\EventbriteService;
@@ -13,7 +14,9 @@ use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class EventbriteController extends Controller
 {
@@ -113,7 +116,7 @@ class EventbriteController extends Controller
                 if ($startUtc) {
                     $isUpcoming = Carbon::parse($startUtc)->isFuture();
                     if (! $isUpcoming && $duration && $duration >= 24) {
-                        $isUpcoming = Carbon::parse($startUtc)->addMinutes(\App\Models\Event::durationHoursToMinutes($duration))->isFuture();
+                        $isUpcoming = Carbon::parse($startUtc)->addMinutes(Event::durationHoursToMinutes($duration))->isFuture();
                     }
                 }
 
@@ -294,7 +297,7 @@ class EventbriteController extends Controller
                 $realPath = realpath($imagePath);
                 if ($realPath && str_starts_with($realPath, realpath($tempDir).DIRECTORY_SEPARATOR) && file_exists($realPath)) {
                     try {
-                        $file = new \Illuminate\Http\UploadedFile($realPath, basename($realPath));
+                        $file = new UploadedFile($realPath, basename($realPath));
                         $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
                         StoredFiles::store($file, $filename);
 
@@ -306,7 +309,7 @@ class EventbriteController extends Controller
                 }
             }
 
-            $role->autoCurateEvent($event, auth()->user());
+            app(AutoCurateEvent::class)->handle($role, $event, auth()->user());
 
             // Get venue data for deduplication
             $venueData = null;
@@ -323,7 +326,7 @@ class EventbriteController extends Controller
                 ],
                 'venue' => $venueData,
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             // A refusal with a reason the person can act on (the schedule's ticket preset cannot be
             // used, say), not a failure: said as it is, and not reported.
             if ($imageFilename) {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\BackupJob;
 use App\Models\Role;
 use App\Models\RoleSource;
@@ -448,7 +449,7 @@ class CuratorSourcesUiTest extends TestCase
      * A venue that fans its events across with default_curator_ids AND is listed as a source
      * still reports them.
      *
-     * Role::autoCurateEvent() attaches without is_auto_sourced, and linkMissing() never
+     * AutoCurateEvent::handle() attaches without is_auto_sourced, and linkMissing() never
      * overwrites the row the push side wrote first, so not one of those events carries the
      * marker. Counting provenance made this read "No events on your calendar yet" while every
      * one of the venue's events was on the calendar - a working source looking broken.
@@ -463,7 +464,7 @@ class CuratorSourcesUiTest extends TestCase
         $venue->save();
 
         for ($i = 0; $i < 3; $i++) {
-            $venue->autoCurateEvent($this->createEvent($venue, ['name' => 'E'.$i]), $owner);
+            app(AutoCurateEvent::class)->handle($venue, $this->createEvent($venue, ['name' => 'E'.$i]), $owner);
         }
 
         $this->putRole($curator, ['source_schedules' => [$venue->subdomain], 'source_groups' => ['']]);

@@ -7,6 +7,7 @@ use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
 use App\Actions\Events\SaveEvent;
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Exceptions\ContentModerationException;
 use App\Http\Requests\EventCreateRequest;
 use App\Http\Requests\EventUpdateRequest;
@@ -433,7 +434,7 @@ class EventController extends Controller
         // create form to consume.
         //
         // A copy is listed where a new event is: on the schedule's default curators, which store()
-        // adds through autoCurateEvent(), and not on every curator the source happened to be on.
+        // adds through AutoCurateEvent, and not on every curator the source happened to be on.
         // A template keeps its curators, because somebody saved that listing on purpose.
         $payload = ClonePayload::of($event);
         $payload['curators'] = [];
@@ -1263,7 +1264,7 @@ class EventController extends Controller
             $role->save();
         }
 
-        $role->autoCurateEvent($event, $request->user());
+        app(AutoCurateEvent::class)->handle($role, $event, $request->user());
 
         session()->forget('pending_request');
         session()->forget('pending_request_allow_guest');

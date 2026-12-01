@@ -8,6 +8,7 @@ use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Exceptions\LinkImportException;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\EventParseRequest;
@@ -467,7 +468,7 @@ class EventImportController extends Controller
             }
         }
 
-        $role->autoCurateEvent($event, $request->user());
+        app(AutoCurateEvent::class)->handle($role, $event, $request->user());
 
         // Get venue data to return to client for future imports
         $venueData = null;

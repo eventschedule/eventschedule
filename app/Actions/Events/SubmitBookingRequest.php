@@ -2,6 +2,7 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\PendingRequestNotice;
@@ -116,7 +117,7 @@ final class SubmitBookingRequest
 
         // Same stand-in as SaveEvent: user_id is NOT NULL, so an anonymous request has
         // to borrow the schedule owner. This path hand-builds the Event and never reaches
-        // saveEvent(), so it sets the flag itself - autoCurateEvent() below fans the row onto the
+        // saveEvent(), so it sets the flag itself - AutoCurateEvent below fans the row onto the
         // schedule's default curators, and a decline there would otherwise mail the owner about a
         // request a stranger made. Ticking "create an account" logs the submitter in at the door,
         // so they stay false: they really are the submitter.
@@ -181,7 +182,7 @@ final class SubmitBookingRequest
         }
 
         // Auto-curate event
-        $role->autoCurateEvent($event, $input->submitter);
+        app(AutoCurateEvent::class)->handle($role, $event, $input->submitter);
 
         return new SubmitBookingRequestOutcome($event, $isAccepted, $isGuestSubmission);
     }

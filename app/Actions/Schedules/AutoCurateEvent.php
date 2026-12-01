@@ -12,7 +12,7 @@ use App\Models\User;
  * the curator would accept the event from this schedule and this person, pending otherwise. Every
  * door that saves an event for the schedule calls it: the event form, the import, a guest's request
  * and booking, Eventbrite and WhatsApp. Moved verbatim from App\Models\Role::autoCurateEvent()
- * (REFACTOR_PLAN.md P-B); the model keeps a one-line delegate, which those doors still call.
+ * (REFACTOR_PLAN.md P-B); those doors call it directly (`app(AutoCurateEvent::class)->handle($role, ...)`).
  */
 final class AutoCurateEvent
 {

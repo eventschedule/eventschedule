@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Role;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,7 +47,7 @@ class AutoCurateEventCharacterizationTest extends TestCase
         $event = $this->createEvent($venue);
         $event->roles()->attach($alreadyOn->id, ['is_accepted' => false]);
 
-        $venue->fresh()->autoCurateEvent($event, $venueOwner);
+        app(AutoCurateEvent::class)->handle($venue->fresh(), $event, $venueOwner);
 
         $this->assertSame(0, (int) $this->pivot($event, $alreadyOn)->is_accepted);
         $this->assertSame(1, DB::table('event_role')->where('event_id', $event->id)->where('role_id', $alreadyOn->id)->count());
@@ -60,7 +61,7 @@ class AutoCurateEventCharacterizationTest extends TestCase
 
         // The same push with nobody signed in: only what the curators' own settings accept.
         $second = $this->createEvent($venue);
-        $venue->fresh()->autoCurateEvent($second);
+        app(AutoCurateEvent::class)->handle($venue->fresh(), $second);
         $this->assertSame(1, (int) $this->pivot($second, $open)->is_accepted);
         $this->assertNull($this->pivot($second, $mine)->is_accepted);
         $this->assertSame(1, (int) $this->pivot($second, $trusting)->is_accepted);
@@ -75,7 +76,7 @@ class AutoCurateEventCharacterizationTest extends TestCase
         foreach ([null, []] as $picked) {
             $venue = $this->createRole($owner, 'venue', ['default_curator_ids' => $picked]);
             $event = $this->createEvent($venue);
-            $venue->autoCurateEvent($event, $owner);
+            app(AutoCurateEvent::class)->handle($venue, $event, $owner);
             $this->assertNull($this->pivot($event, $curator));
         }
     }

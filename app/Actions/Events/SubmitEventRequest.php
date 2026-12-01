@@ -2,6 +2,7 @@
 
 namespace App\Actions\Events;
 
+use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Group;
 use App\Services\DemoService;
@@ -48,7 +49,7 @@ final class SubmitEventRequest
 
         $this->attachGuestFlyerImage($input->socialImage, $event);
 
-        $role->autoCurateEvent($event, $input->submitter);
+        app(AutoCurateEvent::class)->handle($role, $event, $input->submitter);
 
         // A request still waiting for approval has no public page on this schedule yet: the
         // event's own URL answers 404 to everyone outside it, the person who just sent it included.
@@ -169,7 +170,7 @@ final class SubmitEventRequest
             }
 
             // Cascade to the talent's own default curators, matching the other import paths.
-            $talent->autoCurateEvent($event, $user);
+            app(AutoCurateEvent::class)->handle($talent, $event, $user);
         } catch (QueryException $e) {
             report($e);
 

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Actions\Schedules\AutoCurateEvent;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\DemoService;
@@ -1256,12 +1255,6 @@ class Role extends Model implements MustVerifyEmail
     public function isEditableBy(?User $user): bool
     {
         return (new ScheduleAccess($this))->isEditableBy($user);
-    }
-
-    /** See App\Actions\Schedules\AutoCurateEvent::handle(). */
-    public function autoCurateEvent(Event $event, ?User $actingUser = null): void
-    {
-        app(AutoCurateEvent::class)->handle($this, $event, $actingUser);
     }
 
     public function getHeaderImageUrlAttribute($value)
