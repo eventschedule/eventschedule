@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Accounts\UpdateProfileInput;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
@@ -48,5 +49,30 @@ class ProfileUpdateRequest extends FormRequest
             'is_subscribed' => ['nullable', 'boolean'],
             'default_role_id' => ['nullable', 'integer', 'exists:roles,id'],
         ];
+    }
+
+    /**
+     * A profile save as UpdateProfile takes it (ProfileController::update(), the only door): the
+     * validated fields with the clock switch as the account stores it, the two switches only when
+     * the form posted them (other forms post to the same action without them), the suggestions
+     * switch only when posted, and the picture when one was uploaded.
+     */
+    public function toInput(): UpdateProfileInput
+    {
+        $validated = $this->validated();
+        $validated['use_24_hour_time'] = $this->input('use_24_hour_time') ? true : null;
+        if ($this->has('ask_before_following')) {
+            $validated['follow_consent_dismissed'] = ! $this->boolean('ask_before_following');
+        }
+        if ($this->has('is_subscribed')) {
+            $validated['is_subscribed'] = $this->boolean('is_subscribed');
+        }
+
+        return new UpdateProfileInput(
+            $this->user(),
+            $validated,
+            $this->has('show_suggestions') ? $this->boolean('show_suggestions') : null,
+            $this->hasFile('profile_image') ? $this->file('profile_image') : null,
+        );
     }
 }

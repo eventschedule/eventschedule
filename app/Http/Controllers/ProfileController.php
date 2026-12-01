@@ -5,19 +5,18 @@ namespace App\Http\Controllers;
 use App\Actions\Accounts\DeleteAccount;
 use App\Actions\Accounts\DeleteAccountInput;
 use App\Actions\Accounts\DeleteAccountRefused;
+use App\Actions\Accounts\UpdateProfile;
+use App\Actions\Accounts\UpdateProfileRefused;
 use App\Exceptions\InvoiceNinjaException;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Jobs\ExportPersonalData;
 use App\Models\BackupJob;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\AppUpdateService;
-use App\Services\AuditService;
 use App\Services\PersonalDataExportService;
 use App\Services\Storage\StoredFiles;
 use App\Support\SiteAddress;
 use App\Utils\InvoiceNinja;
-use App\Utils\SetupGuide;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,7 +81,7 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, UpdateProfile $updateProfile): RedirectResponse
     {
         // Demo mode: prevent all profile changes
         if (is_demo_mode()) {
@@ -90,62 +89,10 @@ class ProfileController extends Controller
                 ->with('error', __('messages.demo_mode_restriction'));
         }
 
-        $validated = $request->validated();
-        $validated['use_24_hour_time'] = $request->input('use_24_hour_time') ? true : null;
-        if ($request->has('ask_before_following')) {
-            $validated['follow_consent_dismissed'] = ! $request->boolean('ask_before_following');
+        if ($updateProfile->handle($request->toInput()) instanceof UpdateProfileRefused) {
+            return Redirect::to(route('profile.edit').'#section-profile')
+                ->withErrors(['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
         }
-        if ($request->has('is_subscribed')) {
-            $validated['is_subscribed'] = $request->boolean('is_subscribed');
-        }
-
-        // Validate default_role_id - user must be editor of the selected role
-        if (! empty($validated['default_role_id'])) {
-            $role = Role::where('id', $validated['default_role_id'])->where('is_deleted', false)->first();
-            if (! $role || ! $request->user()->isEditor($role->subdomain)) {
-                unset($validated['default_role_id']);
-            }
-        }
-
-        $request->user()->fill($validated);
-
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->save();
-
-        // The "Suggestions" toggle. Read only when the form posted it (other forms post to this
-        // action without it), and written through the switch's one writer, which is what marks
-        // a guide that went live in the meantime as already celebrated. Here, before the photo
-        // upload below, which can return early.
-        if ($request->has('show_suggestions')) {
-            SetupGuide::suggest($request->user(), $request->boolean('show_suggestions'));
-        }
-
-        if ($request->hasFile('profile_image')) {
-            $user = $request->user();
-            $file = $request->file('profile_image');
-
-            // Validate file extension and MIME type
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-            $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            $extension = strtolower($file->getClientOriginalExtension());
-            if (! in_array($extension, $allowedExtensions) || ! in_array($file->getMimeType(), $allowedMimeTypes)) {
-                return Redirect::to(route('profile.edit').'#section-profile')
-                    ->withErrors(['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
-            }
-
-            StoredFiles::delete($user->getAttributes()['profile_image_url'] ?? null);
-
-            $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            StoredFiles::store($file, $filename);
-
-            $user->profile_image_url = $filename;
-            $user->save();
-        }
-
-        AuditService::log(AuditService::PROFILE_UPDATE, $request->user()->id, 'User', $request->user()->id);
 
         return Redirect::to(route('profile.edit').'#section-profile')->with('status', 'profile-updated');
     }
