@@ -201,10 +201,10 @@ class GrowthExportTest extends TestCase
         // traffic signup_google_starts, 28 since marketing_pages counts each page's readers, 29
         // since hero_test can hold a page round (two homepages, an even split, ended by hand), 30
         // since the setup guide asks for social accounts and dismissed_steps can hold `social`, 31
-        // since `features` can hold `participants` and `participant_bookings`.
+        // since `features` can hold `participants` and `participant_bookings`, 32 since it can hold `faq`.
         // Bumping this is deliberate: a reader diffing two pulls needs to know the shape (or the
         // meaning) moved.
-        $this->assertSame(31, $data['meta']['schema_version']);
+        $this->assertSame(32, $data['meta']['schema_version']);
         $this->assertSame(GrowthExportService::SCHEMA_VERSION, $data['meta']['schema_version']);
         $this->assertSame(now()->format('Y-m'), $data['meta']['partial_month']['month']);
         $this->assertSame(['funnel', 'funnel_trend'], $data['meta']['range_applies_to']);

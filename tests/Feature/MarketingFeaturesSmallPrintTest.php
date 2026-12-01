@@ -63,6 +63,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
         'Schedule ownership transfer' => [self::ROW, 'Schedule transfer'],
         'Claim a page created for you' => [self::ROW, 'Pages for the acts you list'],
         'Venue location maps' => [self::LEFT_OUT, 'part of every event page, described on /event-landing-page'],
+        'Event FAQ' => [self::LEFT_OUT, 'part of every event page, described on /event-landing-page and in the user guide'],
         'Google Calendar sync' => [self::ABOVE, '/features/calendar-sync'],
         'Outlook Calendar sync' => [self::ABOVE, '/features/calendar-sync'],
         'CalDAV sync' => [self::ABOVE, '/features/calendar-sync'],
@@ -154,6 +155,7 @@ class MarketingFeaturesSmallPrintTest extends TestCase
 
         // ---- Enterprise
         'Agenda scanning' => [self::ROW, 'Agenda scanning'],
+        'FAQ suggestions' => [self::LEFT_OUT, 'a helper inside the Free event FAQ, like the AI details generator beside it'],
         'AI flyer generation' => [self::ROW, 'AI flyers and styles'],
         'AI style generation' => [self::ROW, 'AI flyers and styles'],
         'AI schedule details generation' => [self::ROW, 'AI-written descriptions'],
