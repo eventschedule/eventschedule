@@ -990,25 +990,26 @@ class Event extends Model
     /**
      * Events this user may scan tickets for: a subset of EventRights::canScanEvent().
      *
-     * Wider than managedBy() in exactly one way, and narrower in one. Viewers are included,
-     * because a viewer is who you hand the door to. And there is NO curator exception, because
-     * canScanEvent() builds on canEditEvent(), which has none - a curator's staff can already
-     * scan for an event the curator lists. The accepted-pivot rule from managedBy() still applies,
-     * so a declined schedule's staff are not offered the event in the picker - but the same scoped
-     * claim holds as there: canScanEvent() does not read is_accepted either, so the POST at
-     * TicketScanController::scanned() would still admit their ticket holders.
+     * Wider than managedBy() in exactly one way: viewers are included, because a viewer is who you
+     * hand the door to. The rest is managedBy()'s rule, as canScanEvent() applies it to viewers and
+     * canEditEvent() to admins: a curator that only lists an event offers it to nobody on its team,
+     * and somebody else's event counts only once this schedule accepted it, so a declined schedule's
+     * staff are not offered it and the POST at TicketScanController::scanned() refuses them too.
      */
     public function scopeScannableBy(Builder $query, User $user): Builder
     {
-        $roleIds = $user->scannableRoles()->pluck('id')->all();
+        $roles = $user->scannableRoles();
 
-        return $query->managedThrough($user, $roleIds, $roleIds);
+        return $query->managedThrough(
+            $user,
+            $roles->pluck('id')->all(),
+            $roles->where('type', '!=', 'curator')->pluck('id')->all(),
+        );
     }
 
     /**
      * Shared body of managedBy()/scannableBy(). $curatorExemptRoleIds are the roles allowed to
-     * qualify through an accepted pivot on somebody else's event - i.e. every non-curator role
-     * for managedBy(), and every role for scannableBy().
+     * qualify through an accepted pivot on somebody else's event - every non-curator role, for both.
      */
     public function scopeManagedThrough(
         Builder $query,

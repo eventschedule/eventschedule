@@ -210,8 +210,15 @@ class UserEventRightsCharacterizationTest extends TestCase
         $elsewhere = $this->createOwner();
         $this->attachAt($elsewhere, $this->createRole($this->createOwner(), 'venue'), 'viewer');
         $this->assertSame([false, false, false, false, false], $this->rights($elsewhere, $event));
-        // The scan's viewer loop does not ask whether the schedule said no.
-        $this->assertSame([false, false, true, false, false], $this->rights($declinedViewer, $event));
+        // A schedule that said no has no say over the event: its viewers do not scan it.
+        $this->assertSame([false, false, false, false, false], $this->rights($declinedViewer, $event));
+
+        // Nor does a curator that only lists it.
+        $curator = $this->createCurator($this->createOwner());
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+        $curatorViewer = $this->createOwner();
+        $this->attachAt($curatorViewer, $curator, 'viewer');
+        $this->assertSame([false, false, false, false, false], $this->rights($curatorViewer, $event));
     }
 
     public function test_the_owning_schedule_keeps_its_rights_whatever_its_own_answer(): void

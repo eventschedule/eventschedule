@@ -134,8 +134,20 @@ final class EventRights
             return true;
         }
 
-        // Viewers can also scan tickets
+        $owning = $this->owningScheduleId($event);
+
+        // Viewers can also scan tickets, on the schedules whose admins edit the event: never a
+        // curator that only lists it, nor a schedule that said no to it (scanning shows a buyer's
+        // name and admits the ticket).
         foreach ($event->roles as $role) {
+            if ($role->isCurator() && (int) $role->id !== $owning) {
+                continue;
+            }
+
+            if ((int) $role->id !== $owning && self::declined($role)) {
+                continue;
+            }
+
             $pivot = $this->user->roles()
                 ->where('roles.id', $role->id)
                 ->wherePivot('level', 'viewer')
