@@ -29,7 +29,6 @@ use App\Utils\ScheduleTypeLabel;
 use App\Utils\UrlUtils;
 use App\View\Schedules\ScheduleImages;
 use App\View\Schedules\ScheduleLook;
-use App\View\Schedules\ScheduleSchema;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -1802,36 +1801,6 @@ class Role extends Model implements MustVerifyEmail
 
     /** How many upcoming events a schedule's node lists. */
     public const SCHEMA_UPCOMING_LIMIT = 10;
-
-    /** See App\View\Schedules\ScheduleSchema::schemaCanonicalUrl(). */
-    public function schemaCanonicalUrl(): ?string
-    {
-        return (new ScheduleSchema($this))->schemaCanonicalUrl();
-    }
-
-    /** See App\View\Schedules\ScheduleSchema::schemaNode(). */
-    public function schemaNode(string $lang, bool $isUnverified, Collection $upcoming): array
-    {
-        return (new ScheduleSchema($this))->schemaNode($lang, $isUnverified, $upcoming);
-    }
-
-    /** See App\View\Schedules\ScheduleSchema::websiteSchemaNode(). */
-    public function websiteSchemaNode(string $lang): ?array
-    {
-        return (new ScheduleSchema($this))->websiteSchemaNode($lang);
-    }
-
-    /** See App\View\Schedules\ScheduleSchema::schemaAgent(). */
-    public function schemaAgent(string $lang, ?string $type = null): ?array
-    {
-        return (new ScheduleSchema($this))->schemaAgent($lang, $type);
-    }
-
-    /** See App\View\Schedules\ScheduleSchema::schemaPlace(). */
-    public function schemaPlace(string $lang): ?array
-    {
-        return (new ScheduleSchema($this))->schemaPlace($lang);
-    }
 
     /** See App\Services\Schedules\Api\ScheduleApiData::toData(). */
     public function toData()

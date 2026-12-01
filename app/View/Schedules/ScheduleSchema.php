@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 /**
  * A schedule's schema.org nodes: the guest page's main node (with its upcoming events), the
  * WebSite node, and the agent, place, address and geo nodes an event's own node borrows. Moved
- * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for
- * the methods other code calls, and Role::SCHEMA_UPCOMING_LIMIT stays on the model.
+ * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule, and
+ * Role::SCHEMA_UPCOMING_LIMIT stays on the model.
  */
 final class ScheduleSchema
 {

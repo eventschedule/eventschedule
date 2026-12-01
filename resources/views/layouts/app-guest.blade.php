@@ -517,16 +517,16 @@
             {!! \App\Utils\SeoUtils::jsonLd((new \App\View\Events\EventSchema($event))->schemaNode($date ?? null, $role, $guestLang)) !!}
             </script>
         @elseif ($role->exists)
-            {{-- Role::schemaNode(): an EventVenue, Person or Organization with the page's upcoming
+            {{-- ScheduleSchema::schemaNode(): an EventVenue, Person or Organization with the page's upcoming
                  events, and no sameAs for an unverified schedule. $upcoming is only looked up by
                  the schedule page itself; everywhere else the node lists no events. --}}
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd($role->schemaNode($guestLang, $isUnverifiedRole, $upcoming ?? collect())) !!}
+            {!! \App\Utils\SeoUtils::jsonLd((new \App\View\Schedules\ScheduleSchema($role))->schemaNode($guestLang, $isUnverifiedRole, $upcoming ?? collect())) !!}
             </script>
 
             {{-- The site's name is the schedule's, where the schedule is the site: its home, at the
-                 root of its own host (Role::websiteSchemaNode()). --}}
-            @if ($scheduleHome && ($websiteJsonLd = $role->websiteSchemaNode($guestLang)))
+                 root of its own host (ScheduleSchema::websiteSchemaNode()). --}}
+            @if ($scheduleHome && ($websiteJsonLd = (new \App\View\Schedules\ScheduleSchema($role))->websiteSchemaNode($guestLang)))
             <script type="application/ld+json" {!! nonce_attr() !!}>
             {!! \App\Utils\SeoUtils::jsonLd($websiteJsonLd) !!}
             </script>

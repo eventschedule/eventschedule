@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\GalleryImage;
 use App\Models\Role;
+use App\View\Schedules\ScheduleSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -23,13 +24,13 @@ class ScheduleSchemaCharacterizationTest extends TestCase
     public function test_a_deleted_schedule_has_no_canonical_to_link(): void
     {
         $role = $this->createRole($this->createOwner(), 'talent', ['name' => 'Jane Doe']);
-        $this->assertNotNull($role->schemaCanonicalUrl());
+        $this->assertNotNull((new ScheduleSchema($role))->schemaCanonicalUrl());
 
         $role->forceFill(['is_deleted' => true])->saveQuietly();
 
         $this->assertNotSame('', $role->getCanonicalUrl());
-        $this->assertNull($role->schemaCanonicalUrl());
-        $this->assertSame(['@type' => 'Person', 'name' => 'Jane Doe'], $role->schemaAgent('en'));
+        $this->assertNull((new ScheduleSchema($role))->schemaCanonicalUrl());
+        $this->assertSame(['@type' => 'Person', 'name' => 'Jane Doe'], (new ScheduleSchema($role))->schemaAgent('en'));
     }
 
     private function blank(Role $role): Role
@@ -48,19 +49,19 @@ class ScheduleSchemaCharacterizationTest extends TestCase
             'custom_domain_mode' => 'direct',
             'custom_domain_status' => 'active',
         ]);
-        $this->assertNotNull($role->websiteSchemaNode('en'));
+        $this->assertNotNull((new ScheduleSchema($role))->websiteSchemaNode('en'));
 
         $role = $this->blank($role);
 
-        $this->assertNull($role->schemaAgent('en'));
-        $this->assertNull($role->websiteSchemaNode('en'));
+        $this->assertNull((new ScheduleSchema($role))->schemaAgent('en'));
+        $this->assertNull((new ScheduleSchema($role))->websiteSchemaNode('en'));
     }
 
     public function test_an_agent_takes_the_type_it_is_given(): void
     {
         $role = $this->createRole($this->createOwner(), 'talent', ['name' => 'Jane Doe']);
 
-        $this->assertSame('Organization', $role->schemaAgent('en', 'Organization')['@type']);
+        $this->assertSame('Organization', (new ScheduleSchema($role))->schemaAgent('en', 'Organization')['@type']);
     }
 
     public function test_the_gallery_and_the_upcoming_rows_on_the_node(): void
@@ -71,7 +72,7 @@ class ScheduleSchemaCharacterizationTest extends TestCase
         GalleryImage::create(['role_id' => $role->id, 'user_id' => $role->user_id, 'filename' => 'gallery_two.jpg', 'width' => 1200, 'height' => 800, 'sort_order' => 2]);
         $role = Role::find($role->id);
 
-        $node = $role->schemaNode('en', false, collect([['event' => null, 'date' => null], ['date' => '2030-01-01']]));
+        $node = (new ScheduleSchema($role))->schemaNode('en', false, collect([['event' => null, 'date' => null], ['date' => '2030-01-01']]));
 
         $this->assertStringContainsString('gallery_two.jpg', json_encode($node['image'] ?? null));
         $this->assertArrayNotHasKey('event', $node);
@@ -82,7 +83,7 @@ class ScheduleSchemaCharacterizationTest extends TestCase
         $role = $this->blank($this->createRole($this->createOwner(), 'venue', ['name' => 'Blue Room']));
         $role->forceFill(['geo_lat' => 1.5, 'geo_lon' => 2.5])->saveQuietly();
 
-        $place = Role::find($role->id)->schemaPlace('en');
+        $place = (new ScheduleSchema(Role::find($role->id)))->schemaPlace('en');
 
         $this->assertSame(['@type' => 'GeoCoordinates', 'latitude' => 1.5, 'longitude' => 2.5], $place['geo']);
         $this->assertArrayNotHasKey('name', $place);
@@ -92,11 +93,11 @@ class ScheduleSchemaCharacterizationTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['name' => 'Blue Room', 'address1' => '12 Market Street', 'address2' => 'Suite 4', 'city' => 'Springfield']);
 
-        $this->assertSame('12 Market Street, Suite 4', $role->schemaPlace('en')['address']['streetAddress']);
+        $this->assertSame('12 Market Street, Suite 4', (new ScheduleSchema($role))->schemaPlace('en')['address']['streetAddress']);
 
         foreach ([[1.5, null], [0, 0], [95, 10], [10, 190]] as [$lat, $lon]) {
             $role->forceFill(['geo_lat' => $lat, 'geo_lon' => $lon])->saveQuietly();
-            $this->assertArrayNotHasKey('geo', Role::find($role->id)->schemaPlace('en'), json_encode([$lat, $lon]));
+            $this->assertArrayNotHasKey('geo', (new ScheduleSchema(Role::find($role->id)))->schemaPlace('en'), json_encode([$lat, $lon]));
         }
     }
 
@@ -104,7 +105,7 @@ class ScheduleSchemaCharacterizationTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['name' => 'Blue Room', 'short_description' => 'Jazz nights']);
 
-        $this->assertSame('Jazz nights', $role->schemaNode('en', false, collect())['description']);
+        $this->assertSame('Jazz nights', (new ScheduleSchema($role))->schemaNode('en', false, collect())['description']);
     }
 
     public function test_a_long_description_is_cut_and_the_social_links_are_trimmed_and_unique(): void
@@ -115,7 +116,7 @@ class ScheduleSchemaCharacterizationTest extends TestCase
             'social_links' => json_encode([['url' => ' https://social.test/blue '], ['url' => 'https://social.test/blue']]),
         ]);
 
-        $node = $role->schemaNode('en', false, collect());
+        $node = (new ScheduleSchema($role))->schemaNode('en', false, collect());
 
         $this->assertLessThanOrEqual(Event::SCHEMA_DESCRIPTION_MAX, mb_strlen($node['description']));
         $this->assertSame(['https://social.test/blue'], $node['sameAs']);

@@ -8,6 +8,7 @@ use App\Models\Ticket;
 use App\Queries\Events\EventStock;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\SeoUtils;
+use App\View\Schedules\ScheduleSchema;
 use Carbon\Carbon;
 
 /**
@@ -21,7 +22,7 @@ final class EventSchema
 
     /*
      * Structured data: the schema.org Event node on the guest pages (layouts/app-guest.blade.php)
-     * and the entries a schedule's node lists (Role::schemaNode()).
+     * and the entries a schedule's node lists (ScheduleSchema::schemaNode()).
      *
      * Every value describes what the page itself shows and offers, and nothing it does not. A crawl
      * of 1,322 production event pages found an invented price-0 offer on 90% of them (1,057 beside
@@ -157,7 +158,7 @@ final class EventSchema
      */
     public function getSchemaLocation(string $lang, ?Role $viewingRole = null): ?array
     {
-        $place = $this->event->venue?->schemaPlace($lang);
+        $place = $this->event->venue ? (new ScheduleSchema($this->event->venue))->schemaPlace($lang) : null;
         $pageUrl = $this->event->event_url ? $this->schemaUrl($viewingRole, $lang) : '';
         $virtual = $pageUrl !== '' ? ['@type' => 'VirtualLocation', 'url' => $pageUrl] : null;
 
@@ -172,7 +173,7 @@ final class EventSchema
      * In person, online or both, for a caller that needs only the mode (the Meta Pixel's
      * content_category); null for an event with neither. The JSON-LD derives the same mode from
      * the location it actually publishes (schemaAttendanceModeOf()), which also drops a venue that
-     * has nothing at all to say about itself (Role::schemaPlace()).
+     * has nothing at all to say about itself (ScheduleSchema::schemaPlace()).
      */
     public function getSchemaAttendanceMode(): ?string
     {
@@ -200,7 +201,7 @@ final class EventSchema
      * Who organizes the event: the first CLAIMED schedule of its creator, its venue and its
      * performers - a Person for a talent schedule, an Organization otherwise - named in $lang, with
      * its canonical url and "{canonical}#schedule" @id, the @id the schedule's own page gives its
-     * node (Role::schemaNode()), so the two describe one entity.
+     * node (ScheduleSchema::schemaNode()), so the two describe one entity.
      *
      * Null when none of them is claimed. An unclaimed placeholder has no page of its own to point
      * at, and the old last resort - an Organization named after the EVENT - was invented.
@@ -215,11 +216,11 @@ final class EventSchema
         $candidates = collect([$this->event->creatorRole, $this->event->venue])->concat($this->event->members());
 
         foreach ($candidates as $candidate) {
-            if (! $candidate || $candidate->schemaCanonicalUrl() === null) {
+            if (! $candidate || (new ScheduleSchema($candidate))->schemaCanonicalUrl() === null) {
                 continue;
             }
 
-            if (! $agent = $candidate->schemaAgent($lang)) {
+            if (! $agent = (new ScheduleSchema($candidate))->schemaAgent($lang)) {
                 continue;
             }
 
@@ -242,7 +243,7 @@ final class EventSchema
     public function getSchemaPerformers(string $lang): array
     {
         return $this->event->members()
-            ->map(fn (Role $member) => $member->schemaAgent($lang, 'Person'))
+            ->map(fn (Role $member) => (new ScheduleSchema($member))->schemaAgent($lang, 'Person'))
             ->filter()
             ->values()
             ->all();

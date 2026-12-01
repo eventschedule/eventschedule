@@ -9,7 +9,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A schedule page's own node (Role::schemaNode()) and, on its home, the WebSite node.
+ * A schedule page's own node (ScheduleSchema::schemaNode()) and, on its home, the WebSite node.
  *
  * Production emitted every schedule as an Organization or a Person carrying inLanguage - which
  * schema.org defines on creative works and events, not on those - with no logo, no coordinates and

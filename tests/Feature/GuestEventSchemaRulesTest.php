@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Utils\PlatformCurrency;
 use App\Utils\SeoUtils;
 use App\View\Events\EventSchema;
+use App\View\Schedules\ScheduleSchema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -176,7 +177,7 @@ class GuestEventSchemaRulesTest extends TestCase
 
         // A venue a sync made from an address alone has no name: its short address names it.
         $nameless = $this->createRole($owner, 'venue', ['name' => '', 'address1' => '5 Elm St', 'city' => 'Salem']);
-        $this->assertSame('5 Elm St, Salem', $nameless->schemaPlace('en')['name']);
+        $this->assertSame('5 Elm St, Salem', (new ScheduleSchema($nameless))->schemaPlace('en')['name']);
     }
 
     // ---------------------------------------------------------------------------------------
