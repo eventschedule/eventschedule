@@ -88,9 +88,10 @@ class GuestListRowsTest extends TestCase
         $this->assertSame(1, preg_match('/<h2 class="gk-dayhead-title" v-text="formatDateHeader\(group\.date\)"/', $html));
         // The picture's link repeats the name's, so it is out of the tab order and unannounced.
         $this->assertSame(1, preg_match('/data-reveal-media>\s*<a :href="getEventUrl\(event\)"[^>]*tabindex="-1" aria-hidden="true">\s*<img /s', $row));
-        // The short description and the venue's own page are on the row, as they are on a card.
+        // The short description and the venue's own page are on the row, as they are on a card
+        // (in this page's language, and from a curator's list with the way back: scheduleLink()).
         $this->assertStringContainsString('v-text="event.short_description"', $row);
-        $this->assertStringContainsString('<a v-if="event.venue_guest_url" :href="event.venue_guest_url"', $row);
+        $this->assertStringContainsString('<a v-if="event.venue_guest_url" :href="scheduleLink(event.venue_guest_url)"', $row);
     }
 
     /**

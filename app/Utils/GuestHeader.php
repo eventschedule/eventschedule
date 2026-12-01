@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Schedules\ScheduleSelling;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What a schedule's public header says and offers, decided once for the page.
@@ -101,6 +102,45 @@ final class GuestHeader
         }
 
         return trans_choice('messages.upcoming_events_count', $count, ['count' => $shown]);
+    }
+
+    /**
+     * The curator a visitor came from, for the "back to" link at the top of a venue's or a
+     * performer's page (a customer, 2026-12: a visitor who opened a venue from a curator's list
+     * had no way back to it). The curator's list adds ?via=<its subdomain> to those links
+     * (scheduleLink() in resources/js/pages/schedule-calendar.js), and the address is anybody's
+     * to type, so it is believed only for a live, listed curator that has an accepted event of
+     * this schedule on its own list: a link can name no stranger's page, and none that has
+     * nothing to do with this one. The canonical address is the schedule's own
+     * (Role::getCanonicalUrl()), so a ?via= copy is never a page of its own to a search engine.
+     */
+    public static function cameFrom(Role $role, mixed $via): ?Role
+    {
+        $via = is_string($via) ? strtolower(trim($via)) : '';
+        if ($via === '' || strlen($via) > 100 || $via === strtolower((string) $role->subdomain)) {
+            return null;
+        }
+
+        $curator = Role::query()
+            ->where('subdomain', $via)
+            ->where('type', 'curator')
+            ->where('is_deleted', false)
+            ->where('is_unlisted', false)
+            ->first();
+
+        if (! $curator) {
+            return null;
+        }
+
+        $listsOneOfOurs = DB::table('event_role as listed')
+            ->join('event_role as ours', 'ours.event_id', '=', 'listed.event_id')
+            ->where('listed.role_id', $curator->id)
+            ->where('listed.is_accepted', true)
+            ->where('ours.role_id', $role->id)
+            ->where('ours.is_accepted', true)
+            ->exists();
+
+        return $listsOneOfOurs ? $curator : null;
     }
 
     /**

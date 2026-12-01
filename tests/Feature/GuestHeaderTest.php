@@ -96,6 +96,52 @@ class GuestHeaderTest extends TestCase
         $this->assertSame(7, GuestHeader::upcomingCount($role, null, range(1, 7)), 'a list that is not full is its own count');
     }
 
+    /**
+     * A visitor who opens a venue from a curator's list can go back to it (a customer, 2026-12):
+     * the list's links carry ?via=<curator>, and the venue's header offers the way back. The
+     * address is anybody's to type, so the link is drawn only for a live, listed curator that
+     * has an accepted event of this venue on its own list.
+     */
+    public function test_a_venue_opened_from_a_curators_list_offers_the_way_back(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue', ['name' => 'Narbata']);
+        $curator = $this->createRole($owner, 'curator', ['name' => 'Valley Live', 'subdomain' => 'valleylive']);
+        $event = $this->createEvent($venue, ['name' => 'Flora']);
+        $event->roles()->attach($curator->id, ['is_accepted' => true]);
+
+        $header = $this->header($this->page($venue, '?via=valleylive'));
+        $this->assertStringContainsString('<a href="'.$curator->getGuestUrl().'" class="gk-came-from">', $header);
+        $this->assertStringContainsString('<bdi>Valley Live</bdi>', $header);
+        $this->assertSame('Valley Live', GuestHeader::cameFrom($venue, 'ValleyLive ')?->name, 'case and spaces are forgiven');
+
+        // Nothing without the word, for a curator that does not list this venue, for one that
+        // declined its event, for a schedule that is not a curator, an unlisted or a deleted one,
+        // and for the page itself.
+        $this->assertStringNotContainsString('gk-came-from', $this->header($this->page($venue)));
+        $stranger = $this->createRole($this->createOwner(), 'curator', ['subdomain' => 'stranger']);
+        $this->assertNull(GuestHeader::cameFrom($venue, 'stranger'));
+        $this->assertStringNotContainsString('gk-came-from', $this->header($this->page($venue, '?via=stranger')));
+        $declined = $this->createRole($this->createOwner(), 'curator', ['subdomain' => 'declined']);
+        $event->roles()->attach($declined->id, ['is_accepted' => false]);
+        $this->assertNull(GuestHeader::cameFrom($venue, 'declined'));
+        $act = $this->createRole($owner, 'talent', ['subdomain' => 'anact']);
+        $event->roles()->attach($act->id, ['is_accepted' => true]);
+        $this->assertNull(GuestHeader::cameFrom($venue, 'anact'));
+        $curator->forceFill(['is_unlisted' => true])->save();
+        $this->assertNull(GuestHeader::cameFrom($venue, 'valleylive'));
+        $curator->forceFill(['is_unlisted' => false, 'is_deleted' => true])->save();
+        $this->assertNull(GuestHeader::cameFrom($venue, 'valleylive'));
+        $this->assertNull(GuestHeader::cameFrom($venue, $venue->subdomain));
+        $this->assertNull(GuestHeader::cameFrom($venue, ['valleylive']));
+
+        // The curator's own list sends the word; a venue's list does not.
+        $curator->forceFill(['is_deleted' => false])->save();
+        $this->assertStringContainsString('viaFrom: "valleylive",', $this->page($curator));
+        $this->assertStringContainsString('viaFrom: "",', $this->page($venue));
+        $this->assertStringContainsString(':href="scheduleLink(event.venue_guest_url)"', file_get_contents(resource_path('views/role/partials/guest-row.blade.php')));
+    }
+
     public function test_no_follower_figure_is_on_the_page(): void
     {
         // A place and an event, so the facts line is drawn: a schedule with neither has no line

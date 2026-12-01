@@ -47,13 +47,13 @@
             <p v-if="!event.wording && event.short_description && !event.is_password_protected" class="gk-row-desc" :dir="event.description_dir || event.dir || 'auto'" v-text="event.short_description"></p>
             {{-- Not on the venue's own schedule, where every row would say the same place. --}}
             <p v-if="!event.wording && event.venue_name && !event.is_password_protected && event.venue_subdomain !== subdomain" class="gk-row-where" :dir="event.venue_dir || 'auto'">
-                <a v-if="event.venue_guest_url" :href="event.venue_guest_url" :target="eventLinkTarget()" v-text="event.venue_name"></a><template v-else><span v-text="event.venue_name"></span></template>
+                <a v-if="event.venue_guest_url" :href="scheduleLink(event.venue_guest_url)" :target="eventLinkTarget()" v-text="event.venue_name"></a><template v-else><span v-text="event.venue_name"></span></template>
             </p>
             {{-- Who is on, as the wide cards said it: their pictures small, their names as links to
                  their own pages. Names are the owners' text, so v-text inside <bdi>. --}}
             <p v-if="event.talent && event.talent.length && !event.is_password_protected" class="gk-row-who">
                 <span class="gk-row-who-faces" aria-hidden="true"><template v-for="(t, ti) in event.talent.slice(0, 3)" :key="'tf' + ti"><img v-if="t.profile_image" :src="t.profile_image" alt="" loading="lazy" decoding="async"><i v-else v-text="(t.name || '').charAt(0)"></i></template></span>
-                <span class="gk-row-who-names"><template v-for="(t, ti) in event.talent" :key="'tn' + ti"><template v-if="ti > 0">, </template><a v-if="t.guest_url" :href="t.guest_url" :target="eventLinkTarget()" @click.stop><bdi v-text="t.name"></bdi></a><bdi v-else v-text="t.name"></bdi></template></span>
+                <span class="gk-row-who-names"><template v-for="(t, ti) in event.talent" :key="'tn' + ti"><template v-if="ti > 0">, </template><a v-if="t.guest_url" :href="scheduleLink(t.guest_url)" :target="eventLinkTarget()" @click.stop><bdi v-text="t.name"></bdi></a><bdi v-else v-text="t.name"></bdi></template></span>
             </p>
             {{-- What it costs and whether there is any left, said before anybody has to open the
                  event to find out. Never a number of seats, nothing on a day that is over, and

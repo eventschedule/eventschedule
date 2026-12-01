@@ -717,6 +717,15 @@
     @media (min-width: 64rem) {
         .gk-stage .gk-days .gk-row-more { display: block; max-width: 7rem; line-height: 2.125rem; }
     }
+    {{-- The way back to the curator this page was opened from (GuestHeader::cameFrom()): a quiet
+         pill above the header, the arrow turned for a page read from the right. --}}
+    .gk-came-from { display: inline-flex; align-items: center; gap: .5rem; max-width: 100%; min-height: 2.75rem; margin-bottom: .75rem; padding: 0 1rem 0 .75rem; border: 1px solid var(--gk-line); border-radius: 999px; background: var(--gk-solid); color: var(--gk-ink); font-size: .9375rem; font-weight: 650; text-decoration: none; }
+    .gk-came-from:hover { border-color: color-mix(in srgb, var(--gk-ink) 30%, transparent); }
+    .gk-came-from:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 2px; }
+    .gk-came-from bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gk-came-from img { flex: none; width: 1.25rem; height: 1.25rem; border-radius: .3125rem; object-fit: cover; }
+    .gk-came-from-arrow { flex: none; width: 1.125rem; height: 1.125rem; }
+    :where([dir="rtl"], .rtl) .gk-came-from-arrow { transform: scaleX(-1); }
     {{-- From a tablet up a row has the room, so what the event is and where it is are read
          without leaning in (the same customer: 14px Hebrew under a 22px name read small). The
          place takes the description's ink and a little weight, so it reads as a fact, not a

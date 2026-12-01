@@ -30,6 +30,8 @@
     // venue that is only an address is named after its street, so its place is the town.
     $headPlace = trim((string) ($role->isVenue() ? $role->placeBesideName() : $role->translatedCity()));
     $headUpcoming = \App\Utils\GuestHeader::upcomingFact($role, $event ? 0 : \App\Utils\GuestHeader::upcomingCount($role, $selectedGroup ?? null, $upcoming ?? []));
+    // The curator this visitor came from, when the address says so and it really lists us (?via=).
+    $headFrom = $event ? null : \App\Utils\GuestHeader::cameFrom($role, request()->query('via'));
     $headGallery = ($galleryImages ?? collect());
     // The second row: what else a visitor may do. A member's Manage joins it on a phone, so for
     // a member the row is always drawn and, where Manage is all it holds, shown on a phone only.
@@ -111,6 +113,14 @@
           </div>
           {{-- v-pre: nothing here is a Vue template, and the description is the owner's own HTML. --}}
           <header id="schedule-header" class="gk-head-body {{ $isRtl ? 'rtl' : '' }}" v-pre>
+            @if ($headFrom)
+            {{-- The way back to the curator's list this page was opened from (GuestHeader::cameFrom()). --}}
+            <a href="{{ $headFrom->getGuestUrl() }}" class="gk-came-from">
+              <svg class="gk-came-from-arrow" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+              @if ($headFrom->profile_image_url)<img src="{{ $headFrom->getProfileImageUrl() }}" alt="" width="20" height="20" loading="lazy" decoding="async">@endif
+              <bdi>{{ $headFrom->translatedName() }}</bdi>
+            </a>
+            @endif
             {{-- The two ids owners were given for the header's contents, from when it was drawn
                  twice. Both now name this one body, so a rule written for either still lands. --}}
             <div id="gp-header-body-desktop" class="gk-head-wrap"><div id="gp-header-body-mobile" class="gk-head-wrap">

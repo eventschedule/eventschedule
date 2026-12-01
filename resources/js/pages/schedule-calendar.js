@@ -1559,6 +1559,7 @@ const calendarApp = createApp({
                  cross-site iframe follows, so without it every event opened in the authored
                  language. Empty on the authored language, whose links stay clean. */
             carryLang: ScheduleCalendarConfig.carryLang,
+            viaFrom: ScheduleCalendarConfig.viaFrom || '',
             /* The zone the past-event filters resolve "today" in. Must be the same one $today
                  above uses: these compare against occurrenceDate, which is the SCHEDULE's calendar
                  date, so a viewer-anchored today hides an event that is still running. */
@@ -3481,6 +3482,21 @@ const calendarApp = createApp({
             this.rememberList();
             window.location.href = target.toString();
             return true;
+        },
+        // A row's link to a venue's or a performer's own page: in this page's language and, from
+        // a curator's list, saying where the visitor came from (?via=), so that page offers the
+        // way back here (App\Utils\GuestHeader::cameFrom(), which believes it only for a
+        // curator that really lists that schedule).
+        scheduleLink(url) {
+            const withLang = this.withLang(url);
+            if (!withLang || !this.viaFrom) return withLang;
+            try {
+                const u = new URL(withLang, window.location.href);
+                u.searchParams.set('via', this.viaFrom);
+                return u.toString();
+            } catch (e) {
+                return withLang;
+            }
         },
         // A link to another guest page (a venue's) in the language this page is shown in.
         withLang(url) {

@@ -2452,6 +2452,9 @@ window.ScheduleCalendarConfig = {
     directRegistration: {{ isset($role) && $role->direct_registration ? 'true' : 'false' }},
     isRtl: {{ $ownPage ? (auth()->check() && auth()->user()->isRtl() ? 'true' : 'false') : (isset($role) && $role->isRtl() ? 'true' : 'false') }},
     languageCode: '{{ $ownPage && auth()->check() ? app()->getLocale() : (isset($role) ? $role->displayLanguageCode() : 'en') }}',
+    // A curator's guest list sends a visitor to a venue's or a performer's page with ?via=, so
+    // that page offers the way back (App\Utils\GuestHeader::cameFrom()).
+    viaFrom: @json($guestRows && ! $guestEmbed && isset($role) && $role->isCurator() ? (string) $role->subdomain : ''),
     carryLang: @json(! $ownPage && isset($role) && (new \App\Services\Schedules\ScheduleUrls($role))->langQuerySuffix($role->displayLanguageCode()) !== '' ? $role->displayLanguageCode() : ''),
     userTimezone: '{{ $calendarTimezone }}',
     dayEventCounts: @json(collect(range(1, 60))->mapWithKeys(fn ($n) => [$n => trans_choice('messages.day_event_count', $n, ['count' => $n])])),
