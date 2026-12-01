@@ -77,6 +77,11 @@ if (config('app.is_nexus')) {
 }
 
 // Authenticated routes
+// A selfhost install asking itself, at the address without "/public", for a signature only it can
+// make (App\Support\SiteAddress). Read by the install's own scheduler and its admin's browser.
+// It takes no API key, so it sits above the key group (MarketingCountedClaimsTest counts what is below).
+Route::get('/site-address/whoami', [SiteAddressController::class, 'whoami'])->middleware('throttle:30,1,site_address_whoami');
+
 Route::middleware([ApiAuthentication::class])->group(function () {
     // Schedules
     Route::get('/schedules', [ApiScheduleController::class, 'index']);
@@ -133,6 +138,3 @@ Route::middleware([ApiAuthentication::class])->group(function () {
     Route::get('/boost-statements/{period}', [ApiBoostController::class, 'statement']);
 });
 
-// A selfhost install asking itself, at the address without "/public", for a signature only it can
-// make (App\Support\SiteAddress). Read by the install's own scheduler and its admin's browser.
-Route::get('/site-address/whoami', [SiteAddressController::class, 'whoami'])->middleware('throttle:30,1,site_address_whoami');
