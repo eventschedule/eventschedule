@@ -2,6 +2,8 @@
 
 namespace App\Actions\Accounts;
 
+use App\Actions\Promotions\StopBoosts;
+use App\Actions\Promotions\StopBoostsInput;
 use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Exceptions\BillingCancellationException;
 use App\Mail\SupportEmail;
@@ -14,10 +16,7 @@ use App\Models\User;
 use App\Notifications\DeletedUserNotification;
 use App\Services\AccountDeletionService;
 use App\Services\AuditService;
-use App\Services\BoostBillingService;
-use App\Services\BoostPartnerService;
 use App\Services\GoogleCalendarService;
-use App\Services\MetaAdsService;
 use App\Services\MicrosoftCalendarService;
 use App\Services\Storage\StoredFiles;
 use App\Utils\GalleryUtils;
@@ -203,63 +202,11 @@ final class DeleteAccount
     private function stopBoosts(User $user): void
     {
         // Cancel active boost campaigns before deletion (prevents orphaned Meta campaigns)
-        $activeCampaigns = BoostCampaign::where('user_id', $user->id)
-            ->unsettled()
-            ->get();
-
-        foreach ($activeCampaigns as $campaign) {
-            // A partner boost is stopped, never deleted at Meta and never refunded: the platform
-            // holds none of its money, and its spend must stay readable for the statement.
-            if ($campaign->isPartner()) {
-                BoostPartnerService::stopInCascade($campaign);
-
-                continue;
-            }
-
-            try {
-                $cancelled = \DB::transaction(function () use ($campaign) {
-                    $campaign = BoostCampaign::lockForUpdate()->find($campaign->id);
-                    if (! $campaign || ! $campaign->canBeCancelled()) {
-                        return false;
-                    }
-                    $campaign->update([
-                        'status' => 'cancelled',
-                        'meta_status' => $campaign->meta_campaign_id ? 'DELETED' : null,
-                    ]);
-
-                    return true;
-                });
-
-                if ($cancelled) {
-                    if ($campaign->meta_campaign_id) {
-                        (new MetaAdsService)->deleteCampaign($campaign);
-                    }
-
-                    // Gate the STRIPE call, not the refund. settlePayment()'s credit branch
-                    // debits boost_credit regardless of mode, so gating the whole block meant
-                    // deleting on selfhost destroyed the advertiser's wallet balance outright.
-                    // refundOnCancellation() reaches Stripe only when there is an intent, which
-                    // a selfhost campaign never has.
-                    $campaign->refresh();
-                    if (! in_array($campaign->billing_status, ['refunded', 'partially_refunded'])) {
-                        $billingService = new BoostBillingService;
-                        if ($campaign->billing_status === 'pending') {
-                            if (config('app.hosted') && ! config('app.is_testing') && $campaign->stripe_payment_intent_id) {
-                                $billingService->cancelPaymentIntent($campaign);
-                            }
-                        } else {
-                            $billingService->refundOnCancellation($campaign);
-                        }
-                    }
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to cancel boost campaign during user deletion', [
-                    'campaign_id' => $campaign->id,
-                    'user_id' => $user->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
+        app(StopBoosts::class)->handle(new StopBoostsInput(
+            BoostCampaign::where('user_id', $user->id),
+            'Failed to cancel boost campaign during user deletion',
+            ['user_id' => $user->id],
+        ));
     }
 
     /** The gallery files of the schedules and events the cascades take. */
