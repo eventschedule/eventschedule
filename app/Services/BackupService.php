@@ -872,7 +872,7 @@ class BackupService
 
     private function exportSales(Event $event): array
     {
-        return Sale::where('event_id', $event->id)->with('saleTickets', 'refunds', 'installmentPlan.installments')->get()->map(function ($sale) {
+        return Sale::where('event_id', $event->id)->with('saleTickets', 'refunds')->get()->map(function ($sale) {
             $saleData = [
                 '_ref_id' => $sale->id,
                 '_promo_code_ref_id' => $sale->promo_code_id,
