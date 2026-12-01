@@ -142,7 +142,7 @@
                 'id' => \App\Utils\UrlUtils::encodeId($event->id),
                 'group_id' => $groupId ? \App\Utils\UrlUtils::encodeId($groupId) : null,
                 'category_id' => $event->category_id,
-                'category_color' => $event->resolveCategoryColor(),
+                'category_color' => (new \App\View\Events\EventCategory($event))->resolveCategoryColor(),
                 'name' => $eventName,
                 'dir' => content_dir_for_language($eventName, $dirLang),
                 'short_description' => $shortDescription,

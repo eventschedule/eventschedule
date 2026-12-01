@@ -6,6 +6,7 @@ use App\Exceptions\ContentModerationException;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\UsageTrackingService;
+use App\View\Events\EventCategory;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Sentry\Severity;
@@ -2112,7 +2113,7 @@ class GeminiUtils
             $prompt .= "Description: {$event->short_description}\n";
         }
 
-        $categoryName = $event->resolveCategoryName();
+        $categoryName = (new EventCategory($event))->resolveCategoryName();
         if ($categoryName) {
             $prompt .= "Category: {$categoryName}\n";
         }

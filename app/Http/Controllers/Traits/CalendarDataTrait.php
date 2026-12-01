@@ -8,6 +8,7 @@ use App\Utils\DateUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ListWording;
 use App\Utils\UrlUtils;
+use App\View\Events\EventCategory;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -84,8 +85,8 @@ trait CalendarDataTrait
             // Explicit locale, not just app()->getLocale(): Role::getEventCategories() surfaces a
             // CUSTOM category's translated name only when the locale equals that creator's target,
             // which setLocale() alone cannot express for a foreign creator.
-            'category_name' => $event->resolveCategoryName($displayLang),
-            'category_color' => $event->resolveCategoryColor(),
+            'category_name' => (new EventCategory($event))->resolveCategoryName($displayLang),
+            'category_color' => (new EventCategory($event))->resolveCategoryColor(),
             'name' => $eventName,
             'dir' => content_dir_for_language($eventName, $dirLang),
             'short_description' => $shortDescription,
@@ -293,7 +294,7 @@ trait CalendarDataTrait
             ? $user->manageableRoles()->pluck('id')->all()
             : [];
 
-        // Bulk-load creator roles so `Event::resolveCategoryName()` doesn't trigger an N+1
+        // Bulk-load creator roles so `EventCategory::resolveCategoryName()` doesn't trigger an N+1
         // lazy-load per event on curator schedules that surface events from many creators.
         //
         // And, where there are plans to ask about, what a card's ticket line asks each of them

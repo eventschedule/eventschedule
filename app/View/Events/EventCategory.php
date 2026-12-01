@@ -9,8 +9,8 @@ use App\Models\Role;
  * An event's category as a page shows it: its name, from the creator schedule's own list so a
  * rename reaches every event, else the name cached on the event, else the system default
  * (resolveCategoryName()), and the colour the creator schedule gave it (resolveCategoryColor()).
- * Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line delegates
- * for the methods other code calls.
+ * Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); its callers build it with the
+ * event (`new EventCategory($event)`), and the model keeps no delegate for it.
  */
 final class EventCategory
 {

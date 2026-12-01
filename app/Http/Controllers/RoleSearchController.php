@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Utils\PhoneUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\EventCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -207,8 +208,8 @@ class RoleSearchController extends Controller
                 'guest_url' => $event->getGuestUrl($subdomain, ''),
                 'group_id' => $groupId ? UrlUtils::encodeId($groupId) : null,
                 'category_id' => $event->category_id,
-                'category_name' => $event->resolveCategoryName(),
-                'category_color' => $event->resolveCategoryColor(),
+                'category_name' => (new EventCategory($event))->resolveCategoryName(),
+                'category_color' => (new EventCategory($event))->resolveCategoryColor(),
             ];
 
             // Strip sensitive fields from password-protected events

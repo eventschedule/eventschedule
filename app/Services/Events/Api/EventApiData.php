@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\UrlUtils;
+use App\View\Events\EventCategory;
 
 /**
  * An event as the API describes it (the API's event resource, and the webhooks' payload). Moved
@@ -35,8 +36,8 @@ final class EventApiData
         // Derived, never stored: the same fact as duration, for a client that thinks in end times.
         $data->ends_at = $this->event->endsAtUtc();
         $data->category_id = $this->event->category_id;
-        $data->category_name = $this->event->resolveCategoryName();
-        $data->category_color = $this->event->resolveCategoryColor();
+        $data->category_name = (new EventCategory($this->event))->resolveCategoryName();
+        $data->category_color = (new EventCategory($this->event))->resolveCategoryColor();
         $data->is_private = (bool) $this->event->is_private;
         $data->is_draft = (bool) $this->event->is_draft;
         $data->is_internal = (bool) $this->event->is_internal;

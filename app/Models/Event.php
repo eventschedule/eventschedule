@@ -18,7 +18,6 @@ use App\Services\Ticketing\EventSelling;
 use App\Traits\HasImageVariants;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\UrlUtils;
-use App\View\Events\EventCategory;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSchema;
@@ -729,18 +728,6 @@ class Event extends Model
             : $this->roles()->where('roles.id', $this->creator_role_id)->first()?->pivot;
 
         return $pivot && is_null($pivot->is_accepted);
-    }
-
-    /** See App\View\Events\EventCategory::resolveCategoryName(). */
-    public function resolveCategoryName(?string $locale = null): ?string
-    {
-        return (new EventCategory($this))->resolveCategoryName($locale);
-    }
-
-    /** See App\View\Events\EventCategory::resolveCategoryColor(). */
-    public function resolveCategoryColor(): ?string
-    {
-        return (new EventCategory($this))->resolveCategoryColor();
     }
 
     public function curator()

@@ -8,6 +8,7 @@ use App\Utils\DateUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ListWording;
 use App\Utils\UrlUtils;
+use App\View\Events\EventCategory;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -146,8 +147,8 @@ class RoleCalendarController extends Controller
             'id' => UrlUtils::encodeId($event->id),
             'group_id' => $groupId ? UrlUtils::encodeId($groupId) : null,
             'category_id' => $event->category_id,
-            'category_name' => $event->resolveCategoryName(),
-            'category_color' => $event->resolveCategoryColor(),
+            'category_name' => (new EventCategory($event))->resolveCategoryName(),
+            'category_color' => (new EventCategory($event))->resolveCategoryColor(),
             'name' => $eventName,
             'dir' => content_dir_for_language($eventName, $dirLang),
             'venue_name' => $venueName,

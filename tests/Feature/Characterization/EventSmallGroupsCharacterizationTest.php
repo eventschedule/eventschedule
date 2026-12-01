@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
+use App\View\Events\EventCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -237,15 +238,15 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $event->category_id = 100;
         $event->category_name = 'Old name';
 
-        $this->assertSame('Open mic', $event->resolveCategoryName(), 'the owner\'s list, read by id');
-        $this->assertSame('#112233', $event->resolveCategoryColor());
+        $this->assertSame('Open mic', (new EventCategory($event))->resolveCategoryName(), 'the owner\'s list, read by id');
+        $this->assertSame('#112233', (new EventCategory($event))->resolveCategoryColor());
 
         $loaded = $role->replicate();
         $loaded->id = $role->id;
         $loaded->event_categories = [['id' => 100, 'name' => 'As loaded', 'color' => '#445566']];
         $event->setRelation('creatorRole', $loaded);
-        $this->assertSame('As loaded', $event->resolveCategoryName(), 'the loaded owner, not a fresh read');
-        $this->assertSame('#445566', $event->resolveCategoryColor());
+        $this->assertSame('As loaded', (new EventCategory($event))->resolveCategoryName(), 'the loaded owner, not a fresh read');
+        $this->assertSame('#445566', (new EventCategory($event))->resolveCategoryColor());
         $event->setRelation('creatorRole', $role);
 
         // An entry with no id reads as id 0, which an event with no category must not pick up.
@@ -254,26 +255,26 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $uncategorised = new Event;
         $uncategorised->creator_role_id = $role->id;
         $uncategorised->setRelation('creatorRole', $noId);
-        $this->assertNull($uncategorised->resolveCategoryColor(), 'no category id: no colour');
-        $this->assertNull($uncategorised->resolveCategoryName());
+        $this->assertNull((new EventCategory($uncategorised))->resolveCategoryColor(), 'no category id: no colour');
+        $this->assertNull((new EventCategory($uncategorised))->resolveCategoryName());
 
         $event->category_id = 101;
-        $this->assertSame('Old name', $event->resolveCategoryName(), 'not on the owner\'s list: the snapshot');
-        $this->assertNull($event->resolveCategoryColor());
+        $this->assertSame('Old name', (new EventCategory($event))->resolveCategoryName(), 'not on the owner\'s list: the snapshot');
+        $this->assertNull((new EventCategory($event))->resolveCategoryColor());
 
         $orphan = new Event;
         $orphan->category_id = 1;
-        $this->assertSame(config('app.event_categories')[1], $orphan->resolveCategoryName(), 'no owner, no snapshot: the default');
-        $this->assertNull($orphan->resolveCategoryColor());
+        $this->assertSame(config('app.event_categories')[1], (new EventCategory($orphan))->resolveCategoryName(), 'no owner, no snapshot: the default');
+        $this->assertNull((new EventCategory($orphan))->resolveCategoryColor());
 
         $orphan->category_id = 102;
-        $this->assertNull($orphan->resolveCategoryName());
+        $this->assertNull((new EventCategory($orphan))->resolveCategoryName());
 
         $none = new Event;
         $none->category_name = 'Stale';
         $none->creator_role_id = $role->id;
-        $this->assertNull($none->resolveCategoryName(), 'no category id: no name');
-        $this->assertNull($none->resolveCategoryColor());
+        $this->assertNull((new EventCategory($none))->resolveCategoryName(), 'no category id: no name');
+        $this->assertNull((new EventCategory($none))->resolveCategoryColor());
     }
 
     public function test_a_default_category_is_named_in_the_language_asked_for(): void
@@ -283,8 +284,8 @@ class EventSmallGroupsCharacterizationTest extends TestCase
         $event->creator_role_id = $role->id;
         $event->category_id = 1;
 
-        $this->assertNotSame($event->resolveCategoryName('en'), $event->resolveCategoryName('de'));
-        $this->assertSame($role->getCategoryName(1, 'de'), $event->resolveCategoryName('de'));
+        $this->assertNotSame((new EventCategory($event))->resolveCategoryName('en'), (new EventCategory($event))->resolveCategoryName('de'));
+        $this->assertSame($role->getCategoryName(1, 'de'), (new EventCategory($event))->resolveCategoryName('de'));
     }
 
     // -- Whose custom field answers a visitor may read -------------------------------------------
