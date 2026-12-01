@@ -90,6 +90,29 @@ class SupportLogExcerptTest extends TestCase
         $this->assertSame('[ip] and [ip]', $scrubber->scrub('fe80::1 and 2001:db8::1'));
     }
 
+    public function test_a_query_over_several_lines_and_a_logged_response_lose_their_contents(): void
+    {
+        $out = (new LogScrubber)->scrub(implode("\n", [
+            "SQLSTATE[HY000]: General error (Connection: mysql, SQL: select *\n  from `sales`\n  where `email` = buyer@x.org\n  and `name` = Jane Doe) {\"exception\":\"x\"}",
+            'Failed to parse Gemini API response: {"events":[{"name":"Private party at 12 Elm St"}]}',
+            'HTTP request returned status code 422:',
+            '{"message":"The venue Jane Doe House is invalid"}',
+            '#0 /x.php(1): Foo->bar()',
+        ]));
+
+        $this->assertStringNotContainsString('Jane Doe', $out);
+        $this->assertStringNotContainsString('Elm St', $out);
+        $this->assertStringContainsString('from `sales`', $out);
+        $this->assertStringContainsString('where [values removed])', $out);
+        $this->assertStringContainsString('response: [response body removed]', $out);
+        $this->assertStringContainsString('#0 /x.php(1): Foo->bar()', $out);
+
+        $this->assertSame(
+            "HTTP request returned status code 422: [response body removed]\n#0 /x.php(1): Foo->bar()",
+            (new LogScrubber)->scrub("HTTP request returned status code 422:\n{\"message\":\"The venue Jane Doe House is invalid\"}\n#0 /x.php(1): Foo->bar()")
+        );
+    }
+
     public function test_the_scrubber_takes_out_what_it_can_recognise(): void
     {
         config([

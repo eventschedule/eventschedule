@@ -38,7 +38,7 @@ class LogScrubber
     private const MIN_SECRET_LENGTH = 8;
 
     /** JSON context keys whose values are a person's details or a secret. */
-    private const PERSONAL_KEYS = 'name|first_name|last_name|full_name|phone|phone_number|mobile|address|address1|address2|street|email|ip|ip_address|token|password|secret|card|card_number|payload|body|input';
+    private const PERSONAL_KEYS = 'name|first_name|last_name|full_name|mobile|address|address1|address2|street|ip|ip_address|card|card_number|payload|body|input|[\w-]*(?:token|secret|password|key|email|phone)';
 
     /** @var array<string, string>|null */
     private ?array $replacements = null;
@@ -137,6 +137,9 @@ class LogScrubber
     private function shapes(string $text): string
     {
         $rules = [
+            // Email addresses, here as well as in SentryScrubber, whose own failure would pass
+            // the text through unmasked: here a failure is caught by scrub().
+            '/[A-Za-z0-9._%+\-]+@([A-Za-z0-9\-]+\.[A-Za-z0-9.\-]+)/' => '[email]@$1',
             '/\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}/' => '[redacted]',
             '/\bwhsec_[A-Za-z0-9]{8,}/' => '[redacted]',
             '/\bAIza[0-9A-Za-z_\-]{30,}/' => '[redacted]',
@@ -166,7 +169,9 @@ class LogScrubber
     {
         $text = (string) preg_replace('/\b(Host|Port|Database|Username): [^,)\n]+/', '$1: [redacted]', $text);
 
-        $text = (string) preg_replace_callback('/(SQL: )([^\n]*)/', function ($m) {
+        // Across lines: a query written over several lines keeps its values on the later ones.
+        // To the ")" that closes Laravel's "(Connection: ..." note, or to the end.
+        $text = (string) preg_replace_callback('/(SQL: )(.*?)(\)(?= at |\s*\{"|\s*\n#|\s*\n\[stacktrace\])|\z)/s', function ($m) {
             if (preg_match('/^(.*?\b(?:where|values|set|having)\b)/is', $m[2], $head)) {
                 return $m[1].$head[1].' [values removed])';
             }
@@ -197,7 +202,12 @@ class LogScrubber
 
         // An HTTP client's error quotes the other side's response, which can be anything: the
         // body Guzzle quotes runs to three lines at most before its trace.
-        return (string) preg_replace('/(resulted in a `[^`\n]*` response)(:?)[^\n]*(\n(?!#\d|\[stacktrace\]|\[previous exception\]|\[\d{4}-)[^\n]*){0,3}/', '$1 [response body removed]', $text);
+        $text = (string) preg_replace('/(resulted in a `[^`\n]*` response)(:?)[^\n]*(\n(?!#\d|\[stacktrace\]|\[previous exception\]|\[\d{4}-)[^\n]*){0,3}/', '$1 [response body removed]', $text);
+
+        // Laravel's own RequestException ("HTTP request returned status code 422:" and the body),
+        // and a whole response logged after "response:", which is often an AI answer full of
+        // someone's event: the body goes.
+        return (string) preg_replace('/((?:returned status code \d+|[Rr]esponse):)[ \t]*[^\n]*(\n(?!#\d|\[stacktrace\]|\[previous exception\]|\[\d{4}-)[^\n]*){0,3}/', '$1 [response body removed]', $text);
     }
 
     private function blobs(string $text): string

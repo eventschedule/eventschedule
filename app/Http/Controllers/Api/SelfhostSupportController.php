@@ -68,6 +68,12 @@ class SelfhostSupportController extends Controller
     public const MAX_MESSAGES_PER_DAY = 50;
 
     /**
+     * Messages from every install together in a day: the ceiling on what the table can grow by
+     * (each may carry MAX_LOGS of logs), whatever the per-thread limits add up to.
+     */
+    public const MAX_INSTALL_MESSAGES_PER_DAY = 1000;
+
+    /**
      * The machine-readable reason for a refusal, which decides what the install does next:
      * re-register (unknown_install, bad_signature), retry once with the nexus's clock (clock),
      * or stop and point its admin at the support email (blocked). One status for all of them
@@ -218,7 +224,9 @@ class SelfhostSupportController extends Controller
             'body' => ['required', 'string', 'max:'.self::MAX_BODY],
             'logs' => ['nullable', 'string', 'max:'.self::MAX_LOGS],
             'name' => ['nullable', 'string', 'max:191'],
-            'email' => ['nullable', 'email', 'max:191'],
+            // A real address with a dot in its domain: it is a mailto link in the inbox and where
+            // the answer is mailed.
+            'email' => ['nullable', 'email:rfc', 'max:191', 'regex:/^[^@\s"]+@[^@\s]+\.[^@\s]+$/'],
         ]);
         if ($install instanceof JsonResponse) {
             return $install;
@@ -241,8 +249,15 @@ class SelfhostSupportController extends Controller
             return $this->refuse('busy', 429);
         }
 
+        if (SupportMessage::where('is_from_admin', false)
+            ->whereHas('conversation', fn ($q) => $q->whereNotNull('support_install_id'))
+            ->where('created_at', '>=', now()->subDay())
+            ->count() >= self::MAX_INSTALL_MESSAGES_PER_DAY) {
+            return $this->refuse('busy', 429);
+        }
+
         if (! $conversation) {
-            $addressKey = 'selfhost-support-new|'.hash_hmac('sha256', RealtimeTracker::clientIp($request), (string) config('app.key'));
+            $addressKey = 'selfhost-support-new|'.self::senderKey($request);
 
             if (RateLimiter::tooManyAttempts($addressKey, self::MAX_NEW_CONVERSATIONS_PER_ADDRESS)
                 || SupportConversation::whereNotNull('support_install_id')->where('created_at', '>=', now()->subDay())->count() >= self::MAX_NEW_CONVERSATIONS_PER_DAY) {
@@ -403,7 +418,33 @@ class SelfhostSupportController extends Controller
             return false;
         }
 
-        return hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), $header);
+        return hash_equals('sha256='.hash_hmac('sha256', self::signedString($request->getPathInfo(), $request->getContent()), $secret), $header);
+    }
+
+    /**
+     * What the signature covers: the endpoint and the exact body, so a body captured from one
+     * endpoint cannot be replayed to another inside the ts window. The install builds the same
+     * string (App\Services\Support\SelfhostSupport).
+     */
+    public static function signedString(string $path, string $body): string
+    {
+        return 'POST'."\n".'/'.ltrim($path, '/')."\n".$body;
+    }
+
+    /**
+     * Who is sending, for the per-sender limits: the real client address (RealtimeTracker), an
+     * IPv6 one by its /64, HMAC'd so no address sits in the cache.
+     */
+    public static function senderKey(Request $request): string
+    {
+        $ip = RealtimeTracker::clientIp($request);
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $packed = inet_pton($ip);
+            $ip = $packed === false ? $ip : bin2hex(substr($packed, 0, 8)).'::/64';
+        }
+
+        return hash_hmac('sha256', $ip, (string) config('app.key'));
     }
 
     private function fresh(mixed $ts): bool

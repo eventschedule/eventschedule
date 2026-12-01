@@ -22,7 +22,8 @@ class SupportChatSync extends Command
 
     public function handle(SelfhostSupport $support): int
     {
-        if (! SelfhostSupport::switchedOn() || ! SelfhostSupport::registered() || ! SelfhostSupport::active()) {
+        if (! SelfhostSupport::switchedOn() || ! SelfhostSupport::registered() || ! SelfhostSupport::active()
+            || ! SelfhostSupport::worthChecking()) {
             return self::SUCCESS;
         }
 

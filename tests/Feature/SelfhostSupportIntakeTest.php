@@ -59,7 +59,7 @@ class SelfhostSupportIntakeTest extends TestCase
         return $this->call('POST', $path, [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-            'HTTP_'.str_replace('-', '_', strtoupper(SelfhostSupportController::SIGNATURE_HEADER)) => 'sha256='.hash_hmac('sha256', $body, $secret ?? $this->secret),
+            'HTTP_'.str_replace('-', '_', strtoupper(SelfhostSupportController::SIGNATURE_HEADER)) => 'sha256='.hash_hmac('sha256', SelfhostSupportController::signedString($path, $body), $secret ?? $this->secret),
         ], $body);
     }
 
@@ -130,6 +130,18 @@ class SelfhostSupportIntakeTest extends TestCase
     /**
      * The fields come from the signed body alone: a query string rides along unsigned.
      */
+    public function test_a_body_signed_for_one_endpoint_is_refused_by_another(): void
+    {
+        $this->register();
+        $body = json_encode(['instance_id' => $this->instanceId, 'ts' => time(), 'site_url' => 'https://events.example.org']);
+
+        $this->call('POST', '/api/selfhost-support/thread', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_SUPPORT_SIGNATURE' => 'sha256='.hash_hmac('sha256', SelfhostSupportController::signedString('/api/selfhost-support/register', $body), $this->secret),
+        ], $body)->assertStatus(401)->assertJson(['error' => SelfhostSupportController::ERROR_SIGNATURE]);
+    }
+
     public function test_a_field_on_the_query_string_is_not_read(): void
     {
         $this->register();
@@ -144,7 +156,7 @@ class SelfhostSupportIntakeTest extends TestCase
         $this->call('POST', '/api/selfhost-support/messages?body=sneaked', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
-            'HTTP_X_SUPPORT_SIGNATURE' => 'sha256='.hash_hmac('sha256', $body, $this->secret),
+            'HTTP_X_SUPPORT_SIGNATURE' => 'sha256='.hash_hmac('sha256', SelfhostSupportController::signedString('/api/selfhost-support/messages', $body), $this->secret),
         ], $body)->assertStatus(422);
 
         $this->assertSame(0, SupportMessage::count());

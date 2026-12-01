@@ -60,7 +60,9 @@ class SelfhostSupportInstallTest extends TestCase
 
     private function signedWith(Request $request, string $secret): bool
     {
-        return $request->header(SelfhostSupport::SIGNATURE_HEADER)[0] === 'sha256='.hash_hmac('sha256', $request->body(), $secret);
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        return $request->header(SelfhostSupport::SIGNATURE_HEADER)[0] === 'sha256='.hash_hmac('sha256', "POST\n{$path}\n".$request->body(), $secret);
     }
 
     public function test_switched_off_it_is_not_there_and_nothing_is_asked(): void
@@ -166,24 +168,33 @@ class SelfhostSupportInstallTest extends TestCase
         ]);
     }
 
-    public function test_a_lost_identity_is_replaced_once_and_a_block_never(): void
+    public function test_a_send_replaces_a_lost_identity_once_a_read_never_and_a_block_is_final(): void
     {
         $this->registerSettings();
         $old = Setting::get('support_instance_id');
         Http::fake([
             self::NEXUS.'/api/selfhost-support/thread' => Http::sequence()
                 ->push(['error' => 'bad_signature'], 401)
-                ->push(['accepting' => true, 'messages' => [], 'unread' => 0])
                 ->push(['error' => 'blocked'], 403),
+            self::NEXUS.'/api/selfhost-support/messages' => Http::sequence()
+                ->push(['error' => 'bad_signature'], 401)
+                ->push(['message' => ['id' => 'm', 'from' => 'you', 'body' => 'Hi', 'has_logs' => false, 'at' => null]], 201),
             self::NEXUS.'/api/selfhost-support/register' => Http::response(['registered' => true], 201),
         ]);
         $admin = $this->admin();
 
-        $this->as($admin)->getJson(route('admin.selfhost_support.thread'))->assertOk()->assertJson(['messages' => []]);
+        // Reading is a GET: it reports the trouble and changes nothing.
+        $this->as($admin)->getJson(route('admin.selfhost_support.thread'))->assertJson(['code' => SelfhostSupport::UNREACHABLE]);
+        $this->assertSame($old, Setting::get('support_instance_id'));
+
+        $this->as($admin)->postJson(route('admin.selfhost_support.send'), [
+            'client_id' => (string) Str::uuid(), 'body' => 'Hi', 'email' => 'dana@example.org',
+        ])->assertOk()->assertJsonPath('message.body', 'Hi');
         $this->assertNotSame($old, Setting::get('support_instance_id'));
 
         $this->as($admin)->getJson(route('admin.selfhost_support.thread'))->assertJson(['code' => SelfhostSupport::BLOCKED]);
-        Http::assertSentCount(4);
+        $this->assertFalse(SelfhostSupport::worthChecking(), 'the background check stops asking a nexus that blocked it');
+        Http::assertSentCount(5);
     }
 
     public function test_a_clock_refusal_is_retried_once_on_the_nexus_clock(): void

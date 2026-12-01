@@ -2,8 +2,10 @@
 
 namespace App\Services\Support;
 
+use App\Http\Controllers\Api\SelfhostSupportController;
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -55,6 +57,9 @@ class SelfhostSupport
 
     /** Seconds the nexus's clock is ahead of this one, learned from a clock refusal. */
     public const CLOCK_KEY = 'selfhost_support_clock_offset';
+
+    /** Set when the nexus answered that this install is blocked. */
+    public const BLOCKED_KEY = 'selfhost_support_blocked';
 
     /** A lost identity is replaced at most once a day, so a refusal can never become a loop. */
     public const REREGISTER_KEY = 'selfhost_support_reregistered';
@@ -113,10 +118,11 @@ class SelfhostSupport
             return $this->status();
         }
 
+        // A read never mints a new identity (that is a send's to do): reading is a GET.
         $result = $this->call('/api/selfhost-support/thread', array_filter([
             'read' => $read ?: null,
             'looking' => $looking ?: null,
-        ]));
+        ]), mayReregister: false);
 
         if (! $result['ok']) {
             return $result;
@@ -171,6 +177,8 @@ class SelfhostSupport
             $response = Http::connectTimeout(self::CONNECT_TIMEOUT)->timeout(self::TIMEOUT)
                 ->acceptJson()
                 ->get(self::nexus('/api/selfhost-support/status'));
+        } catch (ConnectionException $e) {
+            return ['ok' => false, 'error' => self::UNREACHABLE];
         } catch (\Throwable $e) {
             report($e);
 
@@ -259,11 +267,14 @@ class SelfhostSupport
         try {
             $response = Http::connectTimeout(self::CONNECT_TIMEOUT)->timeout(self::TIMEOUT)
                 ->withHeaders([
-                    self::SIGNATURE_HEADER => 'sha256='.hash_hmac('sha256', $body, $secret),
+                    self::SIGNATURE_HEADER => 'sha256='.hash_hmac('sha256', SelfhostSupportController::signedString($path, $body), $secret),
                     'Accept' => 'application/json',
                 ])
                 ->withBody($body, 'application/json')
                 ->post(self::nexus($path));
+        } catch (ConnectionException $e) {
+            // The network, not a bug: reported, it would land in the very log an admin attaches.
+            return ['ok' => false, 'error' => self::UNREACHABLE];
         } catch (\Throwable $e) {
             report($e);
 
@@ -278,13 +289,27 @@ class SelfhostSupport
 
         return match (true) {
             $response->status() === 404 => $this->closed(),
-            $response->status() === 403 && $code === 'blocked' => ['ok' => false, 'error' => self::BLOCKED],
+            $response->status() === 403 && $code === 'blocked' => $this->blocked(),
             $response->status() === 401 && $code === 'clock' => ['ok' => false, 'error' => self::CLOCK, 'now' => (int) $response->json('now')],
             $response->status() === 401 && in_array($code, ['unknown_install', 'bad_signature'], true) => ['ok' => false, 'error' => 'identity'],
             $response->status() === 429 => ['ok' => false, 'error' => self::BUSY],
             $response->status() === 422 => ['ok' => false, 'error' => self::INVALID],
             default => ['ok' => false, 'error' => self::UNREACHABLE],
         };
+    }
+
+    /** Refused for good: the background check stops asking (the page still says why). */
+    private function blocked(): array
+    {
+        self::remember(self::BLOCKED_KEY, true, now()->addDays(self::ACTIVE_DAYS));
+
+        return ['ok' => false, 'error' => self::BLOCKED];
+    }
+
+    /** Is there any point in the background check asking right now? */
+    public static function worthChecking(): bool
+    {
+        return ! self::cached(self::OFF_KEY) && ! self::cached(self::BLOCKED_KEY);
     }
 
     /** The nexus is not taking questions: hidden for a day, and the page says so. */

@@ -27,6 +27,8 @@ class LogExcerpt
 
     public const MAX_ENTRY = 4000;
 
+    public const MAX_LINE = 600;
+
     /** Beside the nexus's own cap on what it stores (Api\SelfhostSupportController::MAX_LOGS). */
     public const MAX_TOTAL = 19000;
 
@@ -207,7 +209,12 @@ class LogExcerpt
             $text .= "\n".implode("\n", $frames).($more ? "\n(".$more.' more frames)' : '');
         }
 
-        $text = $this->scrubber->scrub($text);
+        // Scrubbed first, then each line held to MAX_LINE: a log line that carries a whole
+        // response or payload says what failed in its first few hundred characters.
+        $text = implode("\n", array_map(
+            fn ($line) => mb_strlen($line) > self::MAX_LINE ? mb_substr($line, 0, self::MAX_LINE).' [cut]' : $line,
+            explode("\n", $this->scrubber->scrub($text))
+        ));
 
         return mb_strlen($text) > self::MAX_ENTRY ? mb_substr($text, 0, self::MAX_ENTRY)."\n[cut]" : $text;
     }

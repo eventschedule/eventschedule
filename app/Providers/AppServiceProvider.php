@@ -409,28 +409,25 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by('ticket-status|'.hash_hmac('sha256', $ip.'|'.$request->route('secret'), (string) config('app.key')));
         });
 
+        // The selfhost support intake (Api\SelfhostSupportController), called by installs' servers.
+        // Per sending address for the reasons above, an IPv6 address by its /64 (one host has a
+        // whole /64 to rotate through); an install reads its thread every 30 seconds while its
+        // admin has the page open, so the thread budget leaves room for a few installs on one
+        // host. First contact is unsigned, so it gets far less.
+        RateLimiter::for('selfhost_support', function ($request) {
+            return Limit::perMinute(60)->by('selfhost-support|'.\App\Http\Controllers\Api\SelfhostSupportController::senderKey($request));
+        });
+
+        RateLimiter::for('selfhost_support_register', function ($request) {
+            return Limit::perHour(10)->by('selfhost-support-register|'.\App\Http\Controllers\Api\SelfhostSupportController::senderKey($request));
+        });
+
         // GET /api/internal/growth (app:pull-growth). Keyed on the real client IP for the same
         // reason as the beacon above: the positional `throttle:N,M,x` form keys on $request->ip(),
         // which on hosted is a Cloudflare edge address, so every caller in the world would share
         // one bucket and anyone could 429 the operator's pulls. The path is public (open source),
         // so that is a real lockout, not a theoretical one. Tight, because each pull is a full
         // build; GrowthDataController also refuses to run two builds at once.
-        // The selfhost support intake (Api\SelfhostSupportController), called by installs' servers.
-        // Per real client address for the reasons above; an install reads its thread every 15
-        // seconds while its admin has the page open, so the thread budget leaves room for a few
-        // installs on one host. First contact is unsigned, so it gets far less.
-        RateLimiter::for('selfhost_support', function ($request) {
-            $ip = RealtimeTracker::clientIp($request);
-
-            return Limit::perMinute(60)->by('selfhost-support|'.hash_hmac('sha256', $ip, (string) config('app.key')));
-        });
-
-        RateLimiter::for('selfhost_support_register', function ($request) {
-            $ip = RealtimeTracker::clientIp($request);
-
-            return Limit::perHour(10)->by('selfhost-support-register|'.hash_hmac('sha256', $ip, (string) config('app.key')));
-        });
-
         RateLimiter::for('growth_data', function ($request) {
             $ip = RealtimeTracker::clientIp($request);
 
