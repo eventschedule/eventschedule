@@ -6,6 +6,7 @@ use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\PendingRequestNotice;
+use App\Services\Schedules\Subdomains;
 use App\Services\UsageTrackingService;
 use App\Utils\ColorUtils;
 use App\Utils\SlugUtils;
@@ -51,7 +52,7 @@ final class SubmitBookingRequest
             // Named after the address when the visitor gave none (Role::fillNameFromAddress()). Its
             // public address stays random then: a booking names a place before anyone accepts it,
             // and that place is often somebody's home.
-            $venue->subdomain = Role::generateSubdomain($input->venueName, $input->venueNameEn, shortest: false);
+            $venue->subdomain = Subdomains::generateSubdomain($input->venueName, $input->venueNameEn, shortest: false);
             $venue->fillNameFromAddress();
             $countryCode = $input->venueCountryCode ?: $role->country_code;
             $venue->country_code = $countryCode ? strtolower($countryCode) : null;

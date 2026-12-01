@@ -2,7 +2,7 @@
 
 namespace App\Utils;
 
-use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Support\Str;
 
 class SlugUtils
@@ -15,7 +15,7 @@ class SlugUtils
      * adds the one missing step: fall back to ICU romanization (הופעות -> hwpwt, 東京 -> dong-jing)
      * before giving up.
      *
-     * The richer generators - Role::cleanSubdomain(), Group::cleanSlug(),
+     * The richer generators - Subdomains::cleanSubdomain(), Group::cleanSlug(),
      * AppointmentType::uniqueSlug() - do this plus an English-name preference, a Gemini
      * translation or a per-schedule uniqueness loop. Use one of those when the result is
      * stored as a unique identifier; this is for the simpler sites, where the caller supplies
@@ -34,7 +34,7 @@ class SlugUtils
         $slug = Str::slug($text);
 
         if ($slug === '') {
-            $slug = Str::slug(Role::transliterateToAscii($text));
+            $slug = Str::slug(Subdomains::transliterateToAscii($text));
         }
 
         return $slug !== '' ? $slug : $fallback;

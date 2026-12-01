@@ -667,7 +667,7 @@ if (config('app.is_nexus')) {
     // segments noted around line 305 they now win over the selfhost /{subdomain}
     // catch-alls below: a pre-existing selfhost schedule literally named 'privacy',
     // 'terms-of-service' or 'cookie-policy' loses its public URL on upgrade.
-    // Role::cleanSubdomain() reserves them, but only when app.hosted is true, so it
+    // Subdomains::cleanSubdomain() reserves them, but only when app.hosted is true, so it
     // does not defend this case - acceptable, and worth knowing.
     Route::get('/privacy', [LegalController::class, 'show'])->defaults('type', 'privacy')->name('marketing.privacy');
     Route::get('/terms-of-service', [LegalController::class, 'show'])->defaults('type', 'terms')->name('marketing.terms');

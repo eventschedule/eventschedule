@@ -20,6 +20,7 @@ use App\Services\GeocodingService;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
+use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\Aurora;
@@ -306,7 +307,7 @@ class RoleController extends Controller
             $role->translation_language_code = $role->language_code ?: 'en';
         }
 
-        $role->subdomain = Role::generateSubdomain($request->name);
+        $role->subdomain = Subdomains::generateSubdomain($request->name);
 
         // The address the homepage's claim box promised ("blue-room.eventschedule.com"), while the
         // name still spells it. generateSubdomain() hands out the shortest free prefix, so "Blue
@@ -325,7 +326,7 @@ class RoleController extends Controller
         $claimed = session('signup_schedule_name') ?? ($firstSchedule ? $user->pending_schedule_name : null);
         if (is_string($claimed)
             && Str::slug((string) $request->name) === $claimed
-            && Role::isCleanSubdomain($claimed)
+            && Subdomains::isCleanSubdomain($claimed)
             && ! Role::where('subdomain', $claimed)->exists()) {
             $role->subdomain = $claimed;
         }

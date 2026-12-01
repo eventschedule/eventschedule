@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -111,7 +113,7 @@ class RoleSaveHookTest extends TestCase
 
         // The instance agrees with the row, and is not left thinking the cursor still needs saving.
         $this->assertSame('cursor-1', $venue->google_sync_token);
-        $this->assertInstanceOf(\Illuminate\Support\Carbon::class, $venue->microsoft_last_sync_at);
+        $this->assertInstanceOf(Carbon::class, $venue->microsoft_last_sync_at);
         $this->assertSame(['name'], array_keys($venue->getDirty()));
     }
 
@@ -181,7 +183,7 @@ class RoleSaveHookTest extends TestCase
             'updated_at' => self::LONG_AGO,
         ]);
 
-        $this->assertSame(1, Role::rewriteApprovedSubdomainReferences('old-name', 'new-name'));
+        $this->assertSame(1, Subdomains::rewriteApprovedSubdomainReferences('old-name', 'new-name'));
 
         $stored = DB::table('roles')->where('id', $curator->id)->first();
         $this->assertSame(['new-name', 'another'], json_decode($stored->approved_subdomains, true));

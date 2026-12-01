@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\AppointmentHostService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -35,7 +37,7 @@ class AppointmentType extends Model
             $base = Str::slug($candidate);
 
             if ($base === '') {
-                $base = Str::slug(Role::transliterateToAscii($candidate));
+                $base = Str::slug(Subdomains::transliterateToAscii($candidate));
             }
 
             if ($base !== '') {
@@ -145,7 +147,7 @@ class AppointmentType extends Model
             return true;
         }
 
-        return $this->hostIsCurrentCache[$hostId] ??= \App\Services\AppointmentHostService::isEligible((int) $this->role_id, $hostId);
+        return $this->hostIsCurrentCache[$hostId] ??= AppointmentHostService::isEligible((int) $this->role_id, $hostId);
     }
 
     /** The host's name as a guest sees it ("with Sam"), or null. Never their address. */

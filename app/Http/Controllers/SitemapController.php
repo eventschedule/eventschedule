@@ -1018,7 +1018,7 @@ class SitemapController extends Controller
      * own host as "URL not allowed" (the robots.txt cross-submission grant covers our own
      * subdomains, but not the customer custom domains getCanonicalUrl() returns for a schedule that
      * servesOnCustomDomain()), and a host with an over-long label as "Invalid URL". The label limit
-     * is not cosmetic - such a host predates the 50-character cap in Role::cleanSubdomain() and
+     * is not cosmetic - such a host predates the 50-character cap in Subdomains::cleanSubdomain() and
      * does not resolve at all, so those URLs are dead links.
      */
     private function isListable(string $loc): bool

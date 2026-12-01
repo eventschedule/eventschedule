@@ -1048,7 +1048,7 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
      * The demo-* schedules a reset deletes: the ones the demo user owns, plus orphans.
      *
      * Never "every demo-% subdomain". Real schedules hold them too: a customer's "Demo Night" was
-     * handed demo-night before Role::cleanSubdomain() reserved the prefix, and the venue or act a
+     * handed demo-night before Subdomains::cleanSubdomain() reserved the prefix, and the venue or act a
      * real event names is auto-created as an ownerless placeholder on the same kind of name.
      * Every demo-* row DemoService itself writes carries both the demo user as its owner and
      * DEMO_EMAIL as its contact address.

@@ -11,7 +11,7 @@ use Tests\TestCase;
  * A schedule's settings save may not move it INTO the demo- namespace, and must never move an
  * existing demo- schedule out of it.
  *
- * Role::cleanSubdomain() rewrites a new demo- name (demo-day becomes demoday). new_subdomain is
+ * Subdomains::cleanSubdomain() rewrites a new demo- name (demo-day becomes demoday). new_subdomain is
  * posted on every save of the settings form, so the rewrite must only ever meet a CHANGED value:
  * an unchanged demo-night reaching it would silently rename a live schedule and break every link
  * to it. RoleUpdateRequest refuses a change into demo- with a message instead.

@@ -13,7 +13,7 @@ use Tests\TestCase;
 
 /**
  * Restore used to generate identifiers with a bare Str::slug(), bypassing the two helpers
- * written to stop exactly that - Role::cleanSubdomain() and the appointment-type slug
+ * written to stop exactly that - Subdomains::cleanSubdomain() and the appointment-type slug
  * generator. Str::slug returns "" for Hebrew and CJK, and `$data['x'] ?? Str::slug(...)`
  * does not even reach the fallback when the exported value is already "".
  */

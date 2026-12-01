@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -108,7 +109,7 @@ class SignupScheduleNameTest extends TestCase
      */
     public function test_the_saved_schedule_gets_the_claimed_subdomain(): void
     {
-        $this->assertSame('blue', Role::generateSubdomain('Blue Room'), 'the fixture no longer shows the prefix rule');
+        $this->assertSame('blue', Subdomains::generateSubdomain('Blue Room'), 'the fixture no longer shows the prefix rule');
 
         $this->actingAs($this->createOwner())->withSession(['signup_schedule_name' => 'blue-room']);
 
@@ -222,7 +223,7 @@ class SignupScheduleNameTest extends TestCase
         $socialUser->shouldReceive('getAvatar')->andReturn(null);
         $socialUser->user = ['locale' => 'en'];
 
-        $provider = Mockery::mock(\Laravel\Socialite\Contracts\Provider::class);
+        $provider = Mockery::mock(Provider::class);
         $provider->shouldReceive('redirectUrl')->andReturnSelf();
         $provider->shouldReceive('user')->andReturn($socialUser);
         Socialite::shouldReceive('driver')->with('google')->andReturn($provider);

@@ -11,6 +11,7 @@ use App\Services\AdminPlanCounts;
 use App\Services\AuditService;
 use App\Services\DemoService;
 use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\Subdomains;
 use App\Services\SubdomainUnavailableException;
 use App\Utils\UrlUtils;
 use Illuminate\Auth\Events\Verified;
@@ -439,7 +440,7 @@ class AdminScheduleController extends Controller
                 // The schedule still exists, it just moved - so approve-list entries follow it
                 // rather than being dropped.
                 if ($renamedFrom !== null) {
-                    Role::rewriteApprovedSubdomainReferences($renamedFrom, $role->subdomain);
+                    Subdomains::rewriteApprovedSubdomainReferences($renamedFrom, $role->subdomain);
                 }
             });
         } catch (QueryException $e) {

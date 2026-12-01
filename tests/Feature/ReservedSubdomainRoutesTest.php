@@ -133,7 +133,7 @@ class ReservedSubdomainRoutesTest extends TestCase
     public function test_a_new_schedule_is_not_named_after_a_route(): void
     {
         foreach (['New' => 'new', 'Feedback' => 'feedback', 'Newsletters' => 'newsletters', 'Update Password' => 'update-password', 'Webhooks' => 'webhooks'] as $name => $word) {
-            $this->assertNotSame($word, Role::generateSubdomain($name), $name);
+            $this->assertNotSame($word, Subdomains::generateSubdomain($name), $name);
         }
     }
 

@@ -620,7 +620,7 @@ class SitemapTest extends TestCase
     /**
      * The scope rule Google enforces, tested at the predicate: a URL off this host is "URL not
      * allowed", and a host whose label exceeds the 63-octet DNS limit is "Invalid URL" (subdomains
-     * predating the 50-character cap in Role::cleanSubdomain() - those hosts do not resolve at all).
+     * predating the 50-character cap in Subdomains::cleanSubdomain() - those hosts do not resolve at all).
      *
      * Not driven through a sitemap request because the suite is path-routed: a subdomain lands in
      * the path there, never in the host, so no fixture can produce an over-long DNS label.

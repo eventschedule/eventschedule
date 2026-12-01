@@ -4,6 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 
 /**
  * A step of UpdateSchedule: the schedule's new address, cleaned and taken only when it is free.
@@ -26,7 +27,7 @@ final class RenameSchedule
         $storedSubdomain = $role->getOriginal('subdomain');
 
         if ($input->newSubdomain !== null && $input->newSubdomain !== $storedSubdomain) {
-            $newSubdomain = Role::cleanSubdomain($input->newSubdomain);
+            $newSubdomain = Subdomains::cleanSubdomain($input->newSubdomain);
             if ($newSubdomain != $storedSubdomain) {
                 if (Role::subdomain($newSubdomain)->first()) {
                     return ['new_subdomain' => __('messages.subdomain_taken')];

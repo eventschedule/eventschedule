@@ -220,7 +220,7 @@ class RoleUpdateRequest extends FormRequest
                 is_demo_mode() ? [] : ['required'],
                 ['string', 'max:50'],
                 [
-                    // demo- belongs to the demo (see Role::cleanSubdomain()). Only a CHANGE is
+                    // demo- belongs to the demo (see Subdomains::cleanSubdomain()). Only a CHANGE is
                     // refused: this field is posted on every save, so a schedule that already
                     // holds demo-night must keep saving, and RoleController::update() leaves an
                     // unchanged value alone.
@@ -559,7 +559,7 @@ class RoleUpdateRequest extends FormRequest
      * Errors land on 'social_links' as a whole because it is one hidden JSON input; the AP
      * reports collisions inline as the owner types, and renders these as the backstop.
      *
-     * Only a CHANGED slug is checked, mirroring Role::cleanSubdomain()'s documented behaviour:
+     * Only a CHANGED slug is checked, mirroring Subdomains::cleanSubdomain()'s documented behaviour:
      * reservedPathSlugs() grows whenever a route is added, and an owner must never find that an
      * unrelated save of their schedule now fails because of a slug they set months ago.
      */

@@ -5,6 +5,7 @@ namespace App\Actions\Events\Save;
 use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\Subdomains;
 use App\Utils\ColorUtils;
 use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
@@ -151,7 +152,7 @@ final class ResolveParticipants
                     $role->name = $member['name'];
                     $role->email = isset($member['email']) && $member['email'] !== '' ? $member['email'] : null;
                     $role->phone = isset($member['phone']) && $member['phone'] !== '' ? $member['phone'] : null;
-                    $role->subdomain = Role::generateSubdomain($member['name'], shortest: false);
+                    $role->subdomain = Subdomains::generateSubdomain($member['name'], shortest: false);
                     $role->type = $choice->role_type ? $choice->role_type : 'talent';
                     $role->timezone = $captureTimezone;
                     $role->language_code = $choice->language_code ? $choice->language_code : $currentRole->language_code;

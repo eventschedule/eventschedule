@@ -48,6 +48,7 @@ use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Services\Events\EventTranslations;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\CountryUtils;
@@ -1959,11 +1960,11 @@ class BackupService
         // a reserved name, which belongs to an app route, and the upper case, the slash or the
         // two letters of a hand-edited file, which no schedule could otherwise be given.
         if (str_starts_with(strtolower($baseSubdomain), 'demo-')) {
-            $baseSubdomain = Role::cleanSubdomain($baseSubdomain);
+            $baseSubdomain = Subdomains::cleanSubdomain($baseSubdomain);
         }
 
-        if (! Role::isCleanSubdomain($baseSubdomain)) {
-            $baseSubdomain = Role::cleanSubdomain($data['name'] ?? '', $data['name_en'] ?? null);
+        if (! Subdomains::isCleanSubdomain($baseSubdomain)) {
+            $baseSubdomain = Subdomains::cleanSubdomain($data['name'] ?? '', $data['name_en'] ?? null);
         }
         $subdomain = $baseSubdomain;
         $counter = 1;

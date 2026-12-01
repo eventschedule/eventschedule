@@ -3,6 +3,7 @@
 namespace App\Services\Events;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use App\Utils\ColorUtils;
 
 /**
@@ -39,7 +40,7 @@ final class NewVenue
         // name rather than from eight random letters, unless there was nothing to name it after.
         $named = trim((string) $venue->name) !== '' || trim((string) $venue->name_en) !== '' || $venue->nameFromAddress() !== null;
         $venue->fillNameFromAddress();
-        $venue->subdomain = Role::generateSubdomain($named ? $venue->name : null, $venue->name_en, shortest: false);
+        $venue->subdomain = Subdomains::generateSubdomain($named ? $venue->name : null, $venue->name_en, shortest: false);
         $venue->country_code = $countryCode ? strtolower($countryCode) : null;
         $venue->language_code = ($details['language_code'] ?? null) ?: $for?->language_code;
         $venue->timezone = $timezone;

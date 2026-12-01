@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Role::generateSubdomain() tries the name's left-to-right prefixes first ("live", "live-music",
+ * Subdomains::generateSubdomain() tries the name's left-to-right prefixes first ("live", "live-music",
  * "live-music-shop") and keeps the first free one. cleanSubdomain() only ever vetted the WHOLE name
  * against Subdomains::RESERVED_SUBDOMAINS, so the prefixes were never checked: "App Night" was handed "app",
  * "Events at the Park" was handed "events", "WWW Fans" was handed "www" - names an app route, a
@@ -37,26 +37,26 @@ class RoleGenerateSubdomainTest extends TestCase
 
     public function test_a_reserved_prefix_is_skipped_for_the_next_free_variation(): void
     {
-        $this->assertSame('app-night', Role::generateSubdomain('App Night'));
-        $this->assertSame('events-at', Role::generateSubdomain('Events at the Park'));
-        $this->assertSame('www-fans', Role::generateSubdomain('WWW Fans'));
+        $this->assertSame('app-night', Subdomains::generateSubdomain('App Night'));
+        $this->assertSame('events-at', Subdomains::generateSubdomain('Events at the Park'));
+        $this->assertSame('www-fans', Subdomains::generateSubdomain('WWW Fans'));
     }
 
     public function test_an_ordinary_prefix_is_still_preferred(): void
     {
         // The shortening itself is deliberate and unchanged: an empty install hands out "blue".
-        $this->assertSame('blue', Role::generateSubdomain('Blue Note'));
+        $this->assertSame('blue', Subdomains::generateSubdomain('Blue Note'));
     }
 
     public function test_a_schedule_made_for_somebody_takes_its_whole_name(): void
     {
         // Issue #139: a participant "Type Of Negative" was handed "type", which its listing read
         // as a link cut at the first space.
-        $this->assertSame('type-of-negative', Role::generateSubdomain('Type Of Negative', shortest: false));
-        $this->assertSame('type', Role::generateSubdomain('Type Of Negative'), 'a schedule a person makes for themselves keeps the shortest');
+        $this->assertSame('type-of-negative', Subdomains::generateSubdomain('Type Of Negative', shortest: false));
+        $this->assertSame('type', Subdomains::generateSubdomain('Type Of Negative'), 'a schedule a person makes for themselves keeps the shortest');
 
         $this->createRole($this->createOwner(), 'talent', ['subdomain' => 'type-of-negative']);
-        $this->assertSame('type-of-negative1', Role::generateSubdomain('Type Of Negative', shortest: false), 'taken: a number, never a shorter start');
+        $this->assertSame('type-of-negative1', Subdomains::generateSubdomain('Type Of Negative', shortest: false), 'taken: a number, never a shorter start');
     }
 
     public function test_a_participant_added_to_an_event_takes_its_whole_name(): void
@@ -75,7 +75,7 @@ class RoleGenerateSubdomainTest extends TestCase
     public function test_no_reserved_name_is_ever_handed_out(): void
     {
         foreach (Subdomains::RESERVED_SUBDOMAINS as $reserved) {
-            $subdomain = Role::generateSubdomain($reserved.' Community Club');
+            $subdomain = Subdomains::generateSubdomain($reserved.' Community Club');
 
             $this->assertNotContains($subdomain, Subdomains::RESERVED_SUBDOMAINS,
                 "'{$reserved} Community Club' was handed the reserved name '{$subdomain}'");
@@ -92,14 +92,14 @@ class RoleGenerateSubdomainTest extends TestCase
      */
     public function test_the_demo_prefix_is_rewritten_rather_than_handed_out(): void
     {
-        $this->assertSame('demoday', Role::generateSubdomain('Demo Day'));
-        $this->assertSame('demonight', Role::generateSubdomain('Demo Night Live'));
+        $this->assertSame('demoday', Subdomains::generateSubdomain('Demo Day'));
+        $this->assertSame('demonight', Subdomains::generateSubdomain('Demo Night Live'));
 
         $this->createRole($this->createOwner(), 'venue', ['subdomain' => 'demoday']);
-        $this->assertSame('demoday1', Role::generateSubdomain('Demo Day'));
+        $this->assertSame('demoday1', Subdomains::generateSubdomain('Demo Day'));
 
         // Only the prefix: a name that merely contains the word is untouched.
-        $this->assertSame('live-demo-night', Role::cleanSubdomain('Live Demo Night'));
+        $this->assertSame('live-demo-night', Subdomains::cleanSubdomain('Live Demo Night'));
     }
 
     public function test_when_every_free_variation_is_taken_the_suffix_fallback_still_applies(): void
@@ -111,6 +111,6 @@ class RoleGenerateSubdomainTest extends TestCase
 
         // "app" is reserved and the other two variations are taken, so the whole name gets a
         // numeric suffix - never the bare reserved prefix.
-        $this->assertSame('app-night-live1', Role::generateSubdomain('App Night Live'));
+        $this->assertSame('app-night-live1', Subdomains::generateSubdomain('App Night Live'));
     }
 }

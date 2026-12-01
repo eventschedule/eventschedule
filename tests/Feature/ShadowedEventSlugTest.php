@@ -418,7 +418,7 @@ class ShadowedEventSlugTest extends TestCase
     public function test_a_schedule_cannot_be_named_map_image(): void
     {
         $this->assertContains('map-image', Subdomains::RESERVED_SUBDOMAINS);
-        $this->assertNotSame('map-image', Role::generateSubdomain('Map Image'));
-        $this->assertNotSame('map-image', Role::cleanSubdomain('map-image'));
+        $this->assertNotSame('map-image', Subdomains::generateSubdomain('Map Image'));
+        $this->assertNotSame('map-image', Subdomains::cleanSubdomain('map-image'));
     }
 }

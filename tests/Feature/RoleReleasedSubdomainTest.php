@@ -3,12 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Role::releasedSubdomain() - the name a schedule takes when it gives its own up.
+ * Subdomains::releasedSubdomain() - the name a schedule takes when it gives its own up.
  *
  * roles.subdomain is UNIQUE, so freeing a name for another schedule is necessarily a rename of
  * the row that holds it. Everything here is about that rename being safe to apply blind: unique
@@ -24,7 +25,7 @@ class RoleReleasedSubdomainTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['subdomain' => 'tel-aviv']);
 
-        $this->assertSame('tel-aviv-deleted-'.$role->id, $role->releasedSubdomain());
+        $this->assertSame('tel-aviv-deleted-'.$role->id, (new Subdomains($role))->releasedSubdomain());
     }
 
     /**
@@ -35,7 +36,7 @@ class RoleReleasedSubdomainTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['subdomain' => 'tel-aviv']);
 
-        $this->assertSame($role->releasedSubdomain(), $role->releasedSubdomain());
+        $this->assertSame((new Subdomains($role))->releasedSubdomain(), (new Subdomains($role))->releasedSubdomain());
     }
 
     /**
@@ -50,7 +51,7 @@ class RoleReleasedSubdomainTest extends TestCase
         $role->subdomain = 'tel-aviv-deleted-'.$role->id;
         $role->save();
 
-        $this->assertSame('tel-aviv-deleted-'.$role->id, $role->releasedSubdomain());
+        $this->assertSame('tel-aviv-deleted-'.$role->id, (new Subdomains($role))->releasedSubdomain());
     }
 
     /**
@@ -65,7 +66,7 @@ class RoleReleasedSubdomainTest extends TestCase
         Role::whereKey($role->id)->update(['subdomain' => $long]);
         $role->refresh();
 
-        $released = $role->releasedSubdomain();
+        $released = (new Subdomains($role))->releasedSubdomain();
 
         $this->assertLessThanOrEqual(50, strlen($released));
         $this->assertStringEndsWith('-deleted-'.$role->id, $released);
@@ -79,7 +80,7 @@ class RoleReleasedSubdomainTest extends TestCase
         $role = $this->createRole($owner, 'venue', ['subdomain' => 'tel-aviv']);
         $this->createRole($owner, 'venue', ['subdomain' => 'tel-aviv-deleted-'.$role->id]);
 
-        $this->assertSame('tel-aviv-deleted-'.$role->id.'-2', $role->releasedSubdomain());
+        $this->assertSame('tel-aviv-deleted-'.$role->id.'-2', (new Subdomains($role))->releasedSubdomain());
     }
 
     /**
@@ -93,6 +94,6 @@ class RoleReleasedSubdomainTest extends TestCase
         $role->name = 'הופעות בגן';
         $role->saveQuietly();
 
-        $this->assertSame('hofaot-bagan-deleted-'.$role->id, $role->releasedSubdomain());
+        $this->assertSame('hofaot-bagan-deleted-'.$role->id, (new Subdomains($role))->releasedSubdomain());
     }
 }

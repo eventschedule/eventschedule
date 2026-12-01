@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Rules\UsableTimezone;
 use App\Services\AuditService;
 use App\Services\Schedules\ScheduleSaveGuard;
+use App\Services\Schedules\Subdomains;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
 use App\Utils\TimezoneUtils;
@@ -155,7 +156,7 @@ class ApiScheduleController extends Controller
             $role->email = $user->email;
         }
 
-        $role->subdomain = Role::generateSubdomain($request->name);
+        $role->subdomain = Subdomains::generateSubdomain($request->name);
         $role->user_id = $user->id;
         $role->background_colors = ColorUtils::randomGradient();
         // An Aurora on a random palette, its accent the palette's, as the new-schedule form makes

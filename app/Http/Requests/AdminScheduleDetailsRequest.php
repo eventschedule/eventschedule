@@ -51,7 +51,7 @@ class AdminScheduleDetailsRequest extends FormRequest
                     'required', 'string', 'min:3', 'max:50',
                     'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/',
                     function ($attribute, $value, $fail) use ($role) {
-                        // demo- is the demo's namespace, reserved in Role::cleanSubdomain(). This
+                        // demo- is the demo's namespace, reserved in Subdomains::cleanSubdomain(). This
                         // branch only runs for a changed value, so an existing demo-night saves.
                         if (in_array($value, Subdomains::RESERVED_SUBDOMAINS, true)
                             || str_starts_with(Str::slug((string) $value), 'demo-')) {

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\BillingCancellationException;
 use App\Models\Newsletter;
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -79,7 +80,7 @@ class ScheduleDeletionService
 
             $original = $locked->subdomain;
             $wasDeleted = (bool) $locked->is_deleted;
-            $released = $locked->releasedSubdomain();
+            $released = (new Subdomains($locked))->releasedSubdomain();
 
             // subdomain and is_deleted move in ONE save. `subdomain` is a FEDERATION_FIELD, and
             // RoleObserver::updated() re-queues the schedule's events for a federation push
@@ -103,7 +104,7 @@ class ScheduleDeletionService
 
             // The name is changing hands, so nobody's auto-accept list may keep pointing at it.
             // See Role::rewriteApprovedSubdomainReferences.
-            Role::rewriteApprovedSubdomainReferences($original, null);
+            Subdomains::rewriteApprovedSubdomainReferences($original, null);
 
             // A newsletter waiting for its hour goes back to a draft, as Cancel on its own page
             // does it. NewsletterService::send() does not ask whether the schedule is still up,

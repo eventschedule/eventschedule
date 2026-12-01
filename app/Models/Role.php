@@ -17,7 +17,6 @@ use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
-use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
@@ -1318,48 +1317,6 @@ class Role extends Model implements MustVerifyEmail
         }
 
         return StoredFiles::url($value);
-    }
-
-    /** See App\Services\Schedules\Subdomains::cleanSubdomain(). */
-    public static function cleanSubdomain($name, $fallbackEnglish = null)
-    {
-        return Subdomains::cleanSubdomain($name, $fallbackEnglish);
-    }
-
-    /** See App\Services\Schedules\Subdomains::isCleanSubdomain(). */
-    public static function isCleanSubdomain(string $subdomain): bool
-    {
-        return Subdomains::isCleanSubdomain($subdomain);
-    }
-
-    /** See App\Services\Schedules\Subdomains::isLossySlug(). */
-    public static function isLossySlug($source, $slug): bool
-    {
-        return Subdomains::isLossySlug($source, $slug);
-    }
-
-    /** See App\Services\Schedules\Subdomains::transliterateToAscii(). */
-    public static function transliterateToAscii(string $name): string
-    {
-        return Subdomains::transliterateToAscii($name);
-    }
-
-    /** See App\Services\Schedules\Subdomains::generateSubdomain(). */
-    public static function generateSubdomain($name = '', $fallbackEnglish = null, bool $shortest = true)
-    {
-        return Subdomains::generateSubdomain($name, $fallbackEnglish, $shortest);
-    }
-
-    /** See App\Services\Schedules\Subdomains::releasedSubdomain(). */
-    public function releasedSubdomain(): string
-    {
-        return (new Subdomains($this))->releasedSubdomain();
-    }
-
-    /** See App\Services\Schedules\Subdomains::rewriteApprovedSubdomainReferences(). */
-    public static function rewriteApprovedSubdomainReferences(string $from, ?string $to): int
-    {
-        return Subdomains::rewriteApprovedSubdomainReferences($from, $to);
     }
 
     public function decodeLinks($field)

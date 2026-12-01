@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ class Group extends Model
      * URL, `unique(['slug','role_id'])` rejects a second empty one outright, and the calendar
      * filter used the slug as its <option> value where "" collides with "Show all".
      *
-     * Mirrors Role::cleanSubdomain()'s fallback chain, minus the Gemini call - every caller
+     * Mirrors Subdomains::cleanSubdomain()'s fallback chain, minus the Gemini call - every caller
      * that can translate already passes $nameEn, and the model should not make network
      * requests. Never returns an empty string.
      */
@@ -42,7 +43,7 @@ class Group extends Model
 
             $attempt = Str::slug($candidate);
 
-            if ($attempt !== '' && ! Role::isLossySlug($candidate, $attempt)) {
+            if ($attempt !== '' && ! Subdomains::isLossySlug($candidate, $attempt)) {
                 $slug = $attempt;
                 break;
             }
@@ -55,7 +56,7 @@ class Group extends Model
                     continue;
                 }
 
-                $slug = Str::slug(Role::transliterateToAscii($candidate));
+                $slug = Str::slug(Subdomains::transliterateToAscii($candidate));
 
                 if ($slug !== '') {
                     break;

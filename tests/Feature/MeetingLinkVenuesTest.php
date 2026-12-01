@@ -11,6 +11,7 @@ use App\Services\AuditService;
 use App\Services\CalendarArrival;
 use App\Services\GoogleCalendarService;
 use App\Services\MeetingLinkVenues;
+use App\Services\Schedules\Subdomains;
 use Carbon\Carbon;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Google\Service\Calendar\EventDateTime;
@@ -48,7 +49,7 @@ class MeetingLinkVenuesTest extends TestCase
         $venue = new Role;
         $venue->type = 'venue';
         $venue->user_id = $user->id;
-        $venue->subdomain = Role::generateSubdomain($location) ?: 'stub-'.Str::lower(Str::random(8));
+        $venue->subdomain = Subdomains::generateSubdomain($location) ?: 'stub-'.Str::lower(Str::random(8));
         $venue->name = $location;
         $venue->address1 = $location;
         $venue->save();

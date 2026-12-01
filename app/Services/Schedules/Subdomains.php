@@ -13,8 +13,8 @@ use Illuminate\Support\Str;
  * then random), whether a name is already clean, the shortest free start a new schedule takes
  * (generateSubdomain()), the name a schedule takes when it gives its own up (releasedSubdomain()),
  * and the approve lists that follow a name changing hands. Moved verbatim from App\Models\Role
- * (REFACTOR_PLAN.md P-B); the model keeps one-line delegates, and every reader of the reserved list
- * reads it here.
+ * (REFACTOR_PLAN.md P-B); callers call its statics, or build it with the schedule for
+ * releasedSubdomain(), and every reader of the reserved list reads it here.
  */
 final class Subdomains
 {

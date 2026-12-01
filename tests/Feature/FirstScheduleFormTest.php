@@ -243,7 +243,7 @@ class FirstScheduleFormTest extends TestCase
 
         $response = $this->post(route('role.store'), $payload);
 
-        // Read the slug rather than predicting it: Role::generateSubdomain() takes the shortest
+        // Read the slug rather than predicting it: Subdomains::generateSubdomain() takes the shortest
         // FREE left-to-right variation, so "First One" becomes "first" on an empty install and
         // "first-one" on a busy one.
         $role = Role::where('user_id', $user->id)->firstOrFail();

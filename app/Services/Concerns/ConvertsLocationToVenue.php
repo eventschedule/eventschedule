@@ -5,6 +5,7 @@ namespace App\Services\Concerns;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\MeetingLinkVenues;
+use App\Services\Schedules\Subdomains;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
 use Illuminate\Support\Facades\DB;
@@ -162,10 +163,10 @@ trait ConvertsLocationToVenue
 
             // Create new venue with a unique subdomain
             // generateSubdomain already handles uniqueness, but retry in case of a race condition
-            $subdomain = Role::generateSubdomain($location, shortest: false);
+            $subdomain = Subdomains::generateSubdomain($location, shortest: false);
             $attempts = 0;
             while (Role::where('subdomain', $subdomain)->exists() && $attempts < 10) {
-                $subdomain = Role::generateSubdomain($location.'-'.++$attempts, shortest: false);
+                $subdomain = Subdomains::generateSubdomain($location.'-'.++$attempts, shortest: false);
             }
 
             $venue = new Role;

@@ -278,7 +278,7 @@ class AdminScheduleLifecycleTest extends TestCase
         $this->assertSame('alpha', $role->fresh()->subdomain);
     }
 
-    /** demo- is the demo's namespace (Role::cleanSubdomain() rewrites it for an owner). */
+    /** demo- is the demo's namespace (Subdomains::cleanSubdomain() rewrites it for an owner). */
     public function test_an_admin_rename_refuses_the_demo_prefix(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['subdomain' => 'alpha']);

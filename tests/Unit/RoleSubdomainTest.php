@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\Schedules\Subdomains;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -31,10 +32,10 @@ class RoleSubdomainTest extends TestCase
             $this->markTestSkipped('ext-intl not installed');
         }
 
-        $this->assertSame('rwtm-rm', Str::slug(Role::transliterateToAscii('רותם רם')));
-        $this->assertSame('brykh-prtyt', Str::slug(Role::transliterateToAscii('בריכה פרטית')));
-        $this->assertSame('dong-jing', Str::slug(Role::transliterateToAscii('東京')));
-        $this->assertSame('', Role::transliterateToAscii(''));
+        $this->assertSame('rwtm-rm', Str::slug(Subdomains::transliterateToAscii('רותם רם')));
+        $this->assertSame('brykh-prtyt', Str::slug(Subdomains::transliterateToAscii('בריכה פרטית')));
+        $this->assertSame('dong-jing', Str::slug(Subdomains::transliterateToAscii('東京')));
+        $this->assertSame('', Subdomains::transliterateToAscii(''));
     }
 
     public function test_clean_subdomain_romanizes_proper_name_instead_of_randomizing(): void
@@ -43,7 +44,7 @@ class RoleSubdomainTest extends TestCase
             $this->markTestSkipped('ext-intl not installed');
         }
 
-        $subdomain = Role::cleanSubdomain('רותם רם');
+        $subdomain = Subdomains::cleanSubdomain('רותם רם');
 
         $this->assertSame('rwtm-rm', $subdomain);
         $this->assertDoesNotMatchRegularExpression('/^[a-z0-9]{8}$/', $subdomain);
@@ -52,19 +53,19 @@ class RoleSubdomainTest extends TestCase
     public function test_clean_subdomain_prefers_fallback_english_without_api(): void
     {
         // The caller-supplied English name resolves the slug with no API and no transliteration.
-        $this->assertSame('private-pool', Role::cleanSubdomain('בריכה פרטית', 'Private Pool'));
+        $this->assertSame('private-pool', Subdomains::cleanSubdomain('בריכה פרטית', 'Private Pool'));
     }
 
     public function test_clean_subdomain_keeps_latin_names_unchanged(): void
     {
-        $this->assertSame('blue-note', Role::cleanSubdomain('Blue Note'));
+        $this->assertSame('blue-note', Subdomains::cleanSubdomain('Blue Note'));
     }
 
     public function test_clean_subdomain_falls_back_to_random_when_unresolvable(): void
     {
         // A single non-Latin letter has no meaningful romanization (<= 2 chars), so the random
         // fallback still applies.
-        $this->assertMatchesRegularExpression('/^[a-z0-9]{8}$/', Role::cleanSubdomain('א'));
+        $this->assertMatchesRegularExpression('/^[a-z0-9]{8}$/', Subdomains::cleanSubdomain('א'));
     }
 
     /**
@@ -86,14 +87,14 @@ class RoleSubdomainTest extends TestCase
             foreach (['schedule-transfer', 'docs', 'checkout'] as $reserved) {
                 $this->assertMatchesRegularExpression(
                     '/^[a-z0-9]{8}$/',
-                    Role::cleanSubdomain($reserved),
+                    Subdomains::cleanSubdomain($reserved),
                     "'{$reserved}' must not be handed out with app.hosted=".var_export($hosted, true),
                 );
             }
 
             // An ordinary name is untouched either way, so the list has not simply swallowed
             // everything.
-            $this->assertSame('blue-note', Role::cleanSubdomain('Blue Note'));
+            $this->assertSame('blue-note', Subdomains::cleanSubdomain('Blue Note'));
         }
     }
 }

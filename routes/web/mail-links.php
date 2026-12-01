@@ -47,7 +47,7 @@ Route::get('/nl/u/{token}', [NewsletterTrackingController::class, 'showUnsubscri
 Route::post('/nl/u/{token}', [NewsletterTrackingController::class, 'unsubscribe'])->name('newsletter.unsubscribe')->middleware('throttle:newsletter_unsubscribe');
 
 // Audience subscription confirm / unsubscribe (public, no auth). Top level for the same reason as
-// the /nl/* block above. 'sub' is reserved in Role::cleanSubdomain() so no schedule can shadow it.
+// the /nl/* block above. 'sub' is reserved in Subdomains::cleanSubdomain() so no schedule can shadow it.
 // Prefixed throttles. An unprefixed one shares its per-IP bucket with every other unprefixed
 // throttled route at this level, including /nl/u/* - so unsubscribing from a newsletter and then
 // from an audience subscription inside two minutes would return 429, and a 429 on an unsubscribe
@@ -108,7 +108,7 @@ Route::post('/ne/u/{role}/{token}', [NotificationEmailController::class, 'unsubs
 // link points at (app_url()) - which on hosted is where the auth session cookie applies. That
 // costs the same theoretical selfhost shadowing the /nl/* routes above already accept: a
 // schedule whose subdomain were literally "schedule-transfer" would lose these paths.
-// Role::generateSubdomain()'s reserved list stops one ever being auto-assigned.
+// Subdomains::generateSubdomain()'s reserved list stops one ever being auto-assigned.
 //
 // The GET is public because the invitee may have no account yet; the token identifies the
 // offer but never authorises it, so accepting is auth-gated and additionally requires being

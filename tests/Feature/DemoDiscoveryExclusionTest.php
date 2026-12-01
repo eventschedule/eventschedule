@@ -180,7 +180,7 @@ class DemoDiscoveryExclusionTest extends TestCase
 
     /**
      * What the dropped `demo-%` arm used to catch as well: a real "Demo Night" named before
-     * Role::cleanSubdomain() reserved the prefix holds demo-night (a new one gets demonight), and
+     * Subdomains::cleanSubdomain() reserved the prefix holds demo-night (a new one gets demonight), and
      * the arm hid it from search - and, now that the same predicate decides indexing, would have
      * de-indexed it.
      */
