@@ -15,6 +15,7 @@ use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
+use App\Services\Schedules\ScheduleSelling;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Schedules\Subdomains;
 use App\Traits\HasImageVariants;
@@ -446,73 +447,34 @@ class Role extends Model implements MustVerifyEmail
 
     protected $appointmentTypeCountCache = null;
 
-    /**
-     * Whether this schedule currently offers bookable appointments - drives the GP
-     * "Book a Time" button and the guest /book pages. Booking is available on every plan; a type
-     * counts when active, not deleted, and either free or priced with both the plan and a working
-     * payment method behind it (see bookableAppointmentTypes()).
-     */
+    /** See App\Services\Schedules\ScheduleSelling::hasBookableAppointments(). */
     public function hasBookableAppointments(): bool
     {
-        return $this->bookableAppointmentTypes()->isNotEmpty();
+        return (new ScheduleSelling($this))->hasBookableAppointments();
     }
 
-    /**
-     * Whether this schedule currently SELLS gift cards (settings on + Pro).
-     */
+    /** See App\Services\Schedules\ScheduleSelling::giftCardsEnabled(). */
     public function giftCardsEnabled(): bool
     {
-        return $this->gift_cards_enabled
-            && ! empty($this->gift_card_amounts)
-            && $this->isPro();
+        return (new ScheduleSelling($this))->giftCardsEnabled();
     }
 
-    /**
-     * Whether this schedule may build and sell from allocated seating plans.
-     *
-     * Enterprise, not Pro: it is aimed at venues and theatres rather than the long tail,
-     * and it is the first ticketing capability to sit in that tier. Selfhost gets it for
-     * free through isEnterprise(), as with every other gate.
-     */
+    /** See App\Services\Schedules\ScheduleSelling::seatingEnabled(). */
     public function seatingEnabled(): bool
     {
-        return $this->isEnterprise();
+        return (new ScheduleSelling($this))->seatingEnabled();
     }
 
-    /**
-     * Whether the configured gift card payment method is usable by the owner.
-     */
+    /** See App\Services\Schedules\ScheduleSelling::giftCardPaymentMethodAvailable(). */
     public function giftCardPaymentMethodAvailable(): bool
     {
-        $user = $this->user;
-        if (! $user) {
-            return false;
-        }
-
-        return match ($this->gift_card_payment_method) {
-            'stripe' => $user->canAcceptStripePayments(),
-            'invoiceninja' => (bool) $user->invoiceninja_api_key,
-            'payment_url' => (bool) ($user->payment_url && $user->payment_secret),
-            default => true, // cash
-        };
+        return (new ScheduleSelling($this))->giftCardPaymentMethodAvailable();
     }
 
-    /**
-     * Full selling gate for the public purchase page and entry buttons:
-     * settings + Pro, a working delivery channel (hosted needs role SMTP -
-     * the recipient email IS the delivery mechanism), and a usable payment method.
-     */
+    /** See App\Services\Schedules\ScheduleSelling::canSellGiftCards(). */
     public function canSellGiftCards(): bool
     {
-        if (! $this->giftCardsEnabled()) {
-            return false;
-        }
-
-        if (config('app.hosted') && ! $this->hasEmailSettings()) {
-            return false;
-        }
-
-        return $this->giftCardPaymentMethodAvailable();
+        return (new ScheduleSelling($this))->canSellGiftCards();
     }
 
     /** Per-request cache for whether this schedule has any redeemable gift card. */
