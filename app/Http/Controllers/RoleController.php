@@ -241,7 +241,7 @@ class RoleController extends Controller
 
         // Prevent orphaned events
         if ($role->isTalent()) {
-            $events = $role->events()->get();
+            $events = $role->events()->with('roles')->get();
             foreach ($events as $event) {
                 if ($event->members()->count() == 1) {
                     $event->delete();
