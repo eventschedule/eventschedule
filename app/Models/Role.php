@@ -3752,14 +3752,6 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
-     * Check if this role has bidirectional sync enabled
-     */
-    public function hasBidirectionalSync()
-    {
-        return $this->sync_direction === 'both';
-    }
-
-    /**
      * Check if this role syncs to Google Calendar
      */
     public function syncsToGoogle()
@@ -3773,19 +3765,6 @@ class Role extends Model implements MustVerifyEmail
     public function syncsFromGoogle()
     {
         return in_array($this->sync_direction, ['from', 'both']);
-    }
-
-    /**
-     * Get the sync direction as a human-readable string
-     */
-    public function getSyncDirectionLabel()
-    {
-        return match ($this->sync_direction) {
-            'to' => 'To Google Calendar',
-            'from' => 'From Google Calendar',
-            'both' => 'Bidirectional Sync',
-            default => 'No Sync'
-        };
     }
 
     /**
@@ -4157,19 +4136,6 @@ class Role extends Model implements MustVerifyEmail
     public function syncsFromCalDAV(): bool
     {
         return in_array($this->caldav_sync_direction, ['from', 'both']);
-    }
-
-    /**
-     * Get the CalDAV sync direction as a human-readable string
-     */
-    public function getCalDAVSyncDirectionLabel()
-    {
-        return match ($this->caldav_sync_direction) {
-            'to' => 'To CalDAV',
-            'from' => 'From CalDAV',
-            'both' => 'Bidirectional Sync',
-            default => 'No Sync'
-        };
     }
 
     /** See App\Services\Schedules\ScheduleLimits::getBoostMaxBudget(). */
