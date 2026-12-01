@@ -231,6 +231,10 @@
     .gk-tk-foot a, .gk-tk-foot span { display: inline-flex; align-items: center; justify-self: start; min-height: 2.75rem; color: var(--tk-ink-2); font-weight: 500; overflow-wrap: anywhere; }
     .gk-tk-foot .gk-tk-foot-addr { min-height: 0; margin-top: -.5rem; padding-bottom: .5rem; font-size: .8125rem; color: var(--tk-ink-3); }
     .gk-tk-foot a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(255 255 255 / .35); }
+    {{-- A contact link that wraps onto a second line at phone width used to have the address under it
+         pulled up into that line by the address's negative margin; a wrapped link takes its own
+         padding and a tighter line instead of the 44px centring. --}}
+    .gk-tk-foot a:has(+ .gk-tk-foot-addr) { padding-block: .5rem .625rem; line-height: 1.35; }
 
     {{-- The ticket's sibling pages (an order of several events, a payment plan): the same ground
          and the same card, without the tear. --}}
