@@ -31,7 +31,7 @@ final class YouTubeLinks
         }
 
         if ($host === 'youtu.be') {
-            $videoId = ltrim($parsedUrl['path'], '/');
+            $videoId = ltrim($parsedUrl['path'] ?? '', '/');
         } else {
             if (isset($parsedUrl['path'])) {
                 $path = ltrim($parsedUrl['path'], '/');
