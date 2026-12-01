@@ -210,6 +210,10 @@
                         <td>Matches event names, short descriptions, venues, performers, categories, agenda parts and public custom field values. On the month grid it searches the month you are viewing and says so; on a phone it searches your upcoming events</td>
                     </tr>
                     <tr>
+                        <td><strong>When</strong></td>
+                        <td>On your public schedule's list only: <strong>Today</strong>, <strong>Tomorrow</strong>, <strong>This weekend</strong> (Thursday to Saturday on a schedule in Hebrew, Friday to Sunday otherwise), <strong>Next 7 days</strong>, or <strong>Choose dates</strong>, a calendar where one day pressed shows that day and a second one ends the range. Days are your schedule's own, whatever the visitor's clock says</td>
+                    </tr>
+                    <tr>
                         <td><strong>Filters</strong></td>
                         <td>Sub-schedule, category, venue, any custom field set to <a href="{{ route('marketing.docs.creating_schedules') }}#customize-custom-fields" class="doc-link">Show as Filter</a> (Pro), and switches for free entry and online events. Only the ones that apply to the events in view are offered</td>
                     </tr>

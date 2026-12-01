@@ -9405,4 +9405,9 @@ return [
     'faq_read' => 'Loe vastuseid',
     'faq_mail_label' => 'Küsimused',
     'next_step_faq' => 'Vasta levinud küsimustele: :event',
+    'filter_when' => 'Millal',
+    'any_time' => 'Igal ajal',
+    'this_weekend' => 'Sel nädalavahetusel',
+    'next_7_days' => 'Järgmised 7 päeva',
+    'choose_dates' => 'Vali kuupäevad',
 ];

@@ -1581,6 +1581,11 @@ const calendarApp = createApp({
             showOnlineOnly: false,
             selectedVenue: '',
             showFreeOnly: false,
+            // The list's date filter (filter-when partial): the first and last day shown, as
+            // the schedule's own Y-m-d, and which button chose them ('' for none).
+            dateFrom: '',
+            dateTo: '',
+            datePreset: '',
             currentView: ScheduleCalendarConfig.currentView,
             pastEvents: ScheduleCalendarConfig.pastEvents,
             hasMorePastEvents: ScheduleCalendarConfig.hasMorePastEvents,
@@ -1623,6 +1628,7 @@ const calendarApp = createApp({
             filterShareBaseUrl: ScheduleCalendarConfig.filterShareBaseUrl,
             filterParamMaxLength: ScheduleCalendarConfig.filterParamMaxLength,
             filterChipLabels: ScheduleCalendarConfig.filterChipLabels,
+            dateLabels: ScheduleCalendarConfig.dateLabels || {},
             eventsLabel: ScheduleCalendarConfig.eventsLabel,
             linkCopied: false,
             linkCopiedTimer: null,
@@ -1706,12 +1712,32 @@ const calendarApp = createApp({
             if (this.showFreeOnly) count++;
             Object.values(this.selectedCustomFields).forEach(v => { if (v) count++; });
             if (this.isSearching) count++;
+            if (this.dateFilterOn) count++;
             return count;
+        },
+        // A date filter is the list's: the month is already laid out by date. Offered on a
+        // guest page (a customer asked for one, 2026-12, with a single day as its narrowest).
+        dateFilterOffered() {
+            return this.route === 'guest' && this.currentView === 'list';
+        },
+        dateFilterOn() {
+            return this.dateFilterOffered && !!this.dateFrom;
+        },
+        datePresets() {
+            const L = this.dateLabels || {};
+            return [
+                { id: '', label: L.any_time },
+                { id: 'today', label: L.today },
+                { id: 'tomorrow', label: L.tomorrow },
+                { id: 'weekend', label: L.this_weekend },
+                { id: 'week', label: L.next_7_days },
+                { id: 'pick', label: L.choose_dates },
+            ];
         },
         // Everything the visitor can choose that changes which events the list shows.
         leadFilterKey() {
             return [this.selectedGroup, this.selectedCategory, this.showOnlineOnly, this.selectedVenue, this.showFreeOnly,
-                this.isSearching, JSON.stringify(this.selectedCustomFields)].join('|');
+                this.isSearching, JSON.stringify(this.selectedCustomFields), this.dateFilterOn ? this.dateFrom + '..' + this.dateTo : ''].join('|');
         },
         // The filters that narrow the page the visitor is on. A sub-schedule is left out: it is
         // the page itself (/schedule/kids), so on its own it gets no chips row and keeps the
@@ -1786,7 +1812,9 @@ const calendarApp = createApp({
         },
         eventsForFilters() {
             if (this.currentView === 'list' || !this.filterScopeIsMonth) {
-                return this.futureEvents;
+                // The panel's counts follow the dates chosen: a one-off by its own days, a series
+                // always (its occurrences are dated only when the list is drawn).
+                return this.dateFilterOn ? this.futureEvents.filter(e => this.eventMayFallInRange(e)) : this.futureEvents;
             }
             return this.allEvents.filter(e => this.eventIdsInViewedMonth.includes(e.id));
         },
@@ -2067,7 +2095,20 @@ const calendarApp = createApp({
             if (this.showOnlineOnly) {
                 chips.push({ id: 'online', text: labels.online || '', clear: () => { this.showOnlineOnly = false; } });
             }
+            if (this.dateFilterOn) {
+                chips.push({ id: 'when', text: this.dateRangeLabel, clear: () => { this.setDatePreset(''); } });
+            }
             return chips;
+        },
+        // What the date filter's chip says: its button's words, or the days chosen.
+        dateRangeLabel() {
+            const preset = this.datePresets.find(p => p.id === this.datePreset && p.id !== 'pick' && p.id !== '');
+            if (preset) return preset.label;
+            const fmt = date => {
+                const [y, m, d] = date.split('-').map(Number);
+                return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(this.languageCode, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+            };
+            return this.dateTo && this.dateTo !== this.dateFrom ? fmt(this.dateFrom) + ' - ' + fmt(this.dateTo) : fmt(this.dateFrom);
         },
         // The count shown beside the filters, with the month when the filters only look at one.
         filteredCountLabel() {
@@ -2349,7 +2390,7 @@ const calendarApp = createApp({
         flatUpcomingEvents() {
             const events = [];
             this.eventsGroupedByDate.forEach(group => {
-                if (!this.isPastEvent(group.date)) {
+                if (!this.isPastEvent(group.date) && this.inDateRange(group.date)) {
                     group.events.forEach(event => {
                         if (this.isEventVisible(event)) {
                             events.push(event);
@@ -2554,10 +2595,12 @@ const calendarApp = createApp({
         showFiltersDrawer(open) {
             document.body.style.overflow = open ? 'hidden' : '';
             this.onFilterPanelToggle(open, false);
+            if (open && this.datePreset === 'pick') this.$nextTick(() => this.mountDatePickers());
         },
         showDesktopFiltersModal(open) {
             document.body.style.overflow = open ? 'hidden' : '';
             this.onFilterPanelToggle(open, true);
+            if (open && this.datePreset === 'pick') this.$nextTick(() => this.mountDatePickers());
         },
     },
     methods: {
@@ -2806,7 +2849,7 @@ const calendarApp = createApp({
                 // A venue, Free, Online and a search are not in the address, so Back returns
                 // the list WITHOUT them: a place measured in the narrowed list would land
                 // somewhere else in the full one. Then nothing is kept and Back opens at the top.
-                if (this.selectedVenue || this.showFreeOnly || this.showOnlineOnly || this.isSearching) {
+                if (this.selectedVenue || this.showFreeOnly || this.showOnlineOnly || this.isSearching || this.dateFilterOn) {
                     sessionStorage.removeItem(this.listMemoryKey());
                     return;
                 }
@@ -2957,6 +3000,77 @@ const calendarApp = createApp({
             this.showFreeOnly = false;
             this.selectedCustomFields = Object.fromEntries(this.filterCustomFields.map(f => [f.key, '']));
             this.clearSearch();
+            this.setDatePreset('');
+        },
+        // A day of the list (the schedule's Y-m-d) inside the dates chosen, or no dates chosen.
+        inDateRange(date) {
+            if (!this.dateFilterOn) return true;
+            return date >= this.dateFrom && date <= (this.dateTo || this.dateFrom);
+        },
+        // Whether an event can have a day in the range: a one-off or a run of days by its own
+        // dates; a series is decided per occurrence (inDateRange()), so it is let through here.
+        eventMayFallInRange(event) {
+            if (event.days_of_week && event.days_of_week.length > 0) return true;
+            const start = event.local_date || event.start_date || '';
+            const end = event.local_end_date || start;
+            return !start || (start <= (this.dateTo || this.dateFrom) && end >= this.dateFrom);
+        },
+        // The Y-m-d of a day counted from today on the schedule's clock.
+        scheduleDayPlus(from, days) {
+            const [y, m, d] = from.split('-').map(Number);
+            const day = new Date(Date.UTC(y, m - 1, d + days));
+            return day.toISOString().slice(0, 10);
+        },
+        // A button of the When section: the days it stands for, on the schedule's clock. The
+        // weekend is Friday to Sunday, and Thursday to Saturday for a Hebrew schedule, as a
+        // weekend's nights out are counted there.
+        setDatePreset(id) {
+            const today = this.scheduleDay(0);
+            this.datePreset = id;
+            if (id === '') {
+                this.dateFrom = ''; this.dateTo = '';
+            } else if (id === 'today') {
+                this.dateFrom = today; this.dateTo = today;
+            } else if (id === 'tomorrow') {
+                this.dateFrom = this.scheduleDayPlus(today, 1); this.dateTo = this.dateFrom;
+            } else if (id === 'week') {
+                this.dateFrom = today; this.dateTo = this.scheduleDayPlus(today, 6);
+            } else if (id === 'weekend') {
+                const days = String(this.languageCode).startsWith('he') ? [4, 5, 6] : [5, 6, 0];
+                const [y, m, d] = today.split('-').map(Number);
+                const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+                const into = days.indexOf(dow);
+                const ahead = into >= 0 ? 0 : (days[0] - dow + 7) % 7;
+                this.dateFrom = this.scheduleDayPlus(today, ahead);
+                this.dateTo = this.scheduleDayPlus(this.dateFrom, days.length - 1 - Math.max(into, 0));
+            } else if (id === 'pick') {
+                this.$nextTick(() => this.mountDatePickers());
+            }
+        },
+        // The calendar of "Choose dates", drawn inside the panel (inline), as a range: one day
+        // pressed is that day, a second one ends the range. One per panel that is open.
+        mountDatePickers() {
+            if (!window.flatpickr) return;
+            const locales = window.flatpickrLocales || {};
+            document.querySelectorAll('[data-date-pick]').forEach(el => {
+                if (el._flatpickr) return;
+                window.flatpickr(el, {
+                    inline: true,
+                    mode: 'range',
+                    // The month's name as text: the page's own rules for a select (padding and an
+                    // arrow of their own) ran it into the year and the arrows.
+                    monthSelectorType: 'static',
+                    dateFormat: 'Y-m-d',
+                    minDate: this.scheduleDay(0),
+                    defaultDate: this.dateFrom ? [this.dateFrom, this.dateTo || this.dateFrom] : null,
+                    locale: locales[this.languageCode] || locales[String(this.languageCode).split('-')[0]] || 'default',
+                    onChange: (dates, str, fp) => {
+                        if (!dates.length) return;
+                        this.dateFrom = fp.formatDate(dates[0], 'Y-m-d');
+                        this.dateTo = fp.formatDate(dates[dates.length - 1], 'Y-m-d');
+                    },
+                });
+            });
         },
         // Cancels a pending debounce too, or the text just cleared would come back 150ms later.
         clearSearch() {

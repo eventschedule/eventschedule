@@ -2130,6 +2130,9 @@
             </div>
             <p v-if="filterScopeIsMonth" class="mt-2 text-xs text-gray-500 dark:text-gray-400"><span v-pre>{{ $label('search_scope_month') }}</span></p>
         </div>
+        @if ($guestRows)
+        @include('role/partials/filter-when', ['whenId' => 'm'])
+        @endif
 
         {{-- Schedule Filter --}}
         @if(isset($role) && $role->groups && $role->groups->count() > 1)
@@ -2292,6 +2295,9 @@
                 </div>
                 <p v-if="filterScopeIsMonth" class="mt-2 text-xs text-gray-500 dark:text-gray-400"><span v-pre>{{ $label('search_scope_month') }}</span></p>
             </div>
+            @if ($guestRows)
+            @include('role/partials/filter-when', ['whenId' => 'd'])
+            @endif
 
             {{-- Schedule Filter --}}
             @if(isset($role) && $role->groups && $role->groups->count() > 1)
@@ -2475,6 +2481,7 @@ window.ScheduleCalendarConfig = {
     filterShareBaseUrl: @json($filterShareBaseUrl),
     filterParamMaxLength: {{ \App\Utils\CustomFieldUtils::FILTER_PARAM_MAX_LENGTH }},
     filterChipLabels: @json($filterChipLabels),
+    dateLabels: @json(['any_time' => __('messages.any_time'), 'today' => __('messages.today'), 'tomorrow' => __('messages.tomorrow'), 'this_weekend' => __('messages.this_weekend'), 'next_7_days' => __('messages.next_7_days'), 'choose_dates' => __('messages.choose_dates')]),
     eventsLabel: @json($label('events')),
     pageMonth: {{ $month }},
     pageYear: {{ $year }},

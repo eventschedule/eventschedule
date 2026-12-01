@@ -9406,4 +9406,9 @@ return [
     'faq_read' => 'Читайте ответы',
     'faq_mail_label' => 'Вопросы',
     'next_step_faq' => 'Ответьте на частые вопросы о «:event»',
+    'filter_when' => 'Когда',
+    'any_time' => 'В любое время',
+    'this_weekend' => 'В эти выходные',
+    'next_7_days' => 'Ближайшие 7 дней',
+    'choose_dates' => 'Выбрать даты',
 ];

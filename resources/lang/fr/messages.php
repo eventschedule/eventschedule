@@ -9409,4 +9409,9 @@ return [
     'faq_read' => 'Lisez les réponses',
     'faq_mail_label' => 'Questions',
     'next_step_faq' => 'Répondez aux questions fréquentes pour :event',
+    'filter_when' => 'Quand',
+    'any_time' => 'N\'importe quand',
+    'this_weekend' => 'Ce week-end',
+    'next_7_days' => '7 prochains jours',
+    'choose_dates' => 'Choisir des dates',
 ];

@@ -461,9 +461,9 @@ class GuestListRowsTest extends TestCase
         // As far as the past rows had grown, too: the page would come back shorter than it was left.
         $this->assertStringContainsString('this.pastRowLimit = Math.max(this.pastRowLimit, left.pastLimit || 0);', $script);
 
-        // A venue, Free, Online and a search are not in the address: Back returns the list
-        // without them, so a place measured in the narrowed list is not kept.
-        $this->assertSame(1, preg_match('/if \(this\.selectedVenue \|\| this\.showFreeOnly \|\| this\.showOnlineOnly \|\| this\.isSearching\) \{\s*sessionStorage\.removeItem\(this\.listMemoryKey\(\)\);\s*return;/', $script));
+        // A venue, Free, Online, a search and dates are not in the address: Back returns the
+        // list without them, so a place measured in the narrowed list is not kept.
+        $this->assertSame(1, preg_match('/if \(this\.selectedVenue \|\| this\.showFreeOnly \|\| this\.showOnlineOnly \|\| this\.isSearching \|\| this\.dateFilterOn\) \{\s*sessionStorage\.removeItem\(this\.listMemoryKey\(\)\);\s*return;/', $script));
 
         // The admin's list and the dashboard's are not the visitor's to come back to.
         $this->assertStringContainsString("if (this.route === 'guest') {\n            this.recallList();", $script);
@@ -846,6 +846,40 @@ class GuestListRowsTest extends TestCase
 
         $admin = $this->actingAs($owner)->get('/'.$role->subdomain.'/schedule')->assertOk()->getContent();
         $this->assertStringNotContainsString('gk-past-toggle', $admin);
+    }
+
+    /**
+     * A guest list can be narrowed to dates (a customer, 2026-12, a single day the narrowest):
+     * Today, Tomorrow, This weekend, Next 7 days, or a range picked on a calendar in the filter
+     * panel. It is the list's: the month is laid out by date already. Days are the schedule's
+     * own, a series is dated per occurrence, it counts as a filter (badge, chip, Clear filters),
+     * and a list left with dates on is not put back by Back, as with a venue or a search.
+     */
+    public function test_a_guest_list_can_be_narrowed_to_dates(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+
+        $this->assertStringContainsString("return this.route === 'guest' && this.currentView === 'list';", $script);
+        $this->assertStringContainsString('if (!this.isPastEvent(group.date) && this.inDateRange(group.date)) {', $script, 'occurrences, by their own day');
+        $this->assertStringContainsString('if (this.dateFilterOn) count++;', $script);
+        $this->assertStringContainsString("chips.push({ id: 'when', text: this.dateRangeLabel, clear: () => { this.setDatePreset(''); } });", $script);
+        $this->assertStringContainsString("this.clearSearch();\n            this.setDatePreset('');", $script);
+        $this->assertStringContainsString('|| this.isSearching || this.dateFilterOn) {', $script);
+        $this->assertStringContainsString("const days = String(this.languageCode).startsWith('he') ? [4, 5, 6] : [5, 6, 0];", $script);
+        $this->assertStringContainsString("mode: 'range',", $script);
+        $this->assertStringContainsString("monthSelectorType: 'static',", $script);
+
+        $guest = $this->get('/'.$role->subdomain)->assertOk()->getContent();
+        // Both panels, the laptop's dialog and the phone's drawer.
+        $this->assertStringContainsString('<p id="filter-when-d" ', $guest);
+        $this->assertStringContainsString('<p id="filter-when-m" ', $guest);
+        $this->assertSame(2, substr_count($guest, '<input type="text" data-date-pick class="hidden" tabindex="-1" aria-hidden="true">'));
+        $this->assertStringContainsString('dateLabels: {"any_time":"Any time","today":"Today","tomorrow":"Tomorrow","this_weekend":"This weekend","next_7_days":"Next 7 days","choose_dates":"Choose dates"},', $guest);
+
+        $admin = $this->actingAs($owner)->get('/'.$role->subdomain.'/schedule')->assertOk()->getContent();
+        $this->assertStringNotContainsString('id="filter-when-d"', $admin, 'the guest list\'s');
     }
 
     public function test_the_past_events_marker_reads_on_any_background(): void

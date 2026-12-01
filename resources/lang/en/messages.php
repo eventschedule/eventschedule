@@ -9477,4 +9477,9 @@ return [
     'faq_read' => 'Read the FAQ',
     'faq_mail_label' => 'Questions',
     'next_step_faq' => 'Answer common questions for :event',
+    'filter_when' => 'When',
+    'any_time' => 'Any time',
+    'this_weekend' => 'This weekend',
+    'next_7_days' => 'Next 7 days',
+    'choose_dates' => 'Choose dates',
 ];

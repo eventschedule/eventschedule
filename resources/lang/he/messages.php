@@ -9403,4 +9403,9 @@ return [
     'faq_read' => 'לתשובות',
     'faq_mail_label' => 'שאלות',
     'next_step_faq' => 'ענו על שאלות נפוצות לגבי :event',
+    'filter_when' => 'מתי',
+    'any_time' => 'בכל זמן',
+    'this_weekend' => 'סוף השבוע',
+    'next_7_days' => '7 הימים הקרובים',
+    'choose_dates' => 'בחירת תאריכים',
 ];

@@ -9424,4 +9424,9 @@ return [
     'faq_read' => 'Citește răspunsurile',
     'faq_mail_label' => 'Întrebări',
     'next_step_faq' => 'Răspunde la întrebările frecvente pentru :event',
+    'filter_when' => 'Când',
+    'any_time' => 'Oricând',
+    'this_weekend' => 'În acest weekend',
+    'next_7_days' => 'Următoarele 7 zile',
+    'choose_dates' => 'Alege datele',
 ];

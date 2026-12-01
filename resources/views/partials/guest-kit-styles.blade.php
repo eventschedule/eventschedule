@@ -285,6 +285,15 @@
     .gk-past-toggle:hover { color: var(--gk-ink); border-color: color-mix(in srgb, var(--gk-ink) 30%, transparent); }
     .gk-past-toggle:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 2px; }
     .gk-past-label svg.gk-past-chev { width: 1.125rem; height: 1.125rem; }
+    {{-- The date filter's calendar (role/partials/filter-when). Flatpickr lays its header out
+         for left to right only (in a right-to-left panel the month's name ran into its arrows),
+         so the calendar is set left to right and, on a page read from the right, its weekdays
+         and days run from the right again, Sunday first, as a Hebrew or Arabic calendar does. --}}
+    .gk-when-pick .flatpickr-calendar { margin-inline: auto; }
+    .gk-when-pick .flatpickr-current-month input.cur-year { min-height: 0; padding: 0 0 0 .5ch !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: inherit !important; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-weekdaycontainer, :where([dir="rtl"], .rtl) .gk-when-pick .dayContainer { direction: rtl; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-day.startRange:not(.endRange) { border-radius: 0 50px 50px 0; box-shadow: none; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-day.endRange:not(.startRange) { border-radius: 50px 0 0 50px; box-shadow: none; }
     {{-- Folded, the divider ends the list: room under it before whatever the page puts next. --}}
     .gk-past-folded { padding-block: 1rem 2rem; }
     {{-- The card. Clipped, so the picture keeps to its corners, and edged with a hairline as the
