@@ -19,11 +19,11 @@ use App\Services\BoostPartnerService;
 use App\Services\GoogleCalendarService;
 use App\Services\MetaAdsService;
 use App\Services\MicrosoftCalendarService;
+use App\Services\Storage\StoredFiles;
 use App\Utils\GalleryUtils;
 use App\Utils\RealtimeTracker;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A person deletes their own account. The settings page (ProfileController::destroy()) is the only
@@ -77,7 +77,7 @@ final class DeleteAccount
 
         $signOut();
 
-        $this->deletePicture($user);
+        StoredFiles::delete($user->getAttributes()['profile_image_url'] ?? null);
         $this->tearDownOwnedSchedules($user);
         $this->stopBoosts($user);
 
@@ -147,21 +147,6 @@ final class DeleteAccount
         }
     }
 
-    /** The person's own picture. */
-    private function deletePicture(User $user): void
-    {
-        if ($user->profile_image_url) {
-            $rawPath = $user->getAttributes()['profile_image_url'];
-            if (! str_starts_with($rawPath, 'http')) {
-                $path = $rawPath;
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-        }
-    }
-
     /** Each owned schedule's Google channel, Outlook subscription and three pictures. */
     private function tearDownOwnedSchedules(User $user): void
     {
@@ -204,29 +189,9 @@ final class DeleteAccount
                 }
             }
 
-            if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-
-            if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-
-            if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
+            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
+            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
         }
     }
 

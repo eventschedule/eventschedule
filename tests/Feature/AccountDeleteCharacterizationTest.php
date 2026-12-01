@@ -276,6 +276,22 @@ class AccountDeleteCharacterizationTest extends TestCase
         Storage::assertExists($this->stored('victim.png'));
     }
 
+    /**
+     * As for the person's own: since the schedule pictures went through StoredFiles (2026-12), an
+     * outside address or a demo seed image is not handed to the disk, which resolves "..".
+     */
+    public function test_an_outside_address_for_a_schedules_picture_is_never_handed_to_the_disk(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        $user = $this->createOwner();
+        $this->createRole($user, 'talent', ['header_image_url' => 'https://x/../../victim.png']);
+        Storage::put($this->stored('victim.png'), 'x');
+
+        $this->deleteAccount($user)->assertRedirect('/');
+
+        Storage::assertExists($this->stored('victim.png'));
+    }
+
     public function test_the_farewell_mail_goes_to_the_accounts_address(): void
     {
         $user = $this->createOwner();

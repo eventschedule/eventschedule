@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\AuditService;
 use App\Services\PersonalDataExportService;
+use App\Services\Storage\StoredFiles;
 use App\Utils\InvoiceNinja;
 use App\Utils\SetupGuide;
 use Codedge\Updater\UpdaterManager;
@@ -134,19 +135,10 @@ class ProfileController extends Controller
                     ->withErrors(['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
             }
 
-            if ($user->profile_image_url) {
-                $rawPath = $user->getAttributes()['profile_image_url'];
-                if (! str_starts_with($rawPath, 'http')) {
-                    $path = $rawPath;
-                    if (config('filesystems.default') == 'local') {
-                        $path = 'public/'.$path;
-                    }
-                    Storage::delete($path);
-                }
-            }
+            StoredFiles::delete($user->getAttributes()['profile_image_url'] ?? null);
 
             $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $user->profile_image_url = $filename;
             $user->save();
@@ -269,16 +261,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if ($user->profile_image_url) {
-            $rawPath = $user->getAttributes()['profile_image_url'];
-            if (! str_starts_with($rawPath, 'http')) {
-                $path = $rawPath;
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
-
-            $user->profile_image_url = null;
+            StoredFiles::forget($user, 'profile_image_url');
             $user->save();
         }
 
