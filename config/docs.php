@@ -27,7 +27,7 @@
  *
  * Per-page keys:
  *   group     - key into 'groups' below
- *   route     - route name, registered in BOTH route blocks in routes/web.php
+ *   route     - route name, registered in BOTH route blocks in routes/web/marketing.php
  *   path      - URL path, used by the sitemap and to cross-check HelpUtils
  *   title     - <h1> and nav label
  *   nav_title - optional shorter label for the left rail

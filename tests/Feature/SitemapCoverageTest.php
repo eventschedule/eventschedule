@@ -89,7 +89,7 @@ class SitemapCoverageTest extends TestCase
                 continue;
             }
 
-            // Both route blocks in routes/web.php register the same names; the first one wins.
+            // Both route blocks in routes/web/marketing.php register the same names; the first one wins.
             $routes['/'.ltrim($route->uri() === '/' ? '' : $route->uri(), '/')] ??= $name;
         }
 
@@ -229,7 +229,7 @@ class SitemapCoverageTest extends TestCase
      *
      * A fixture route, so the test cannot depend on what the guest portal's catch-alls do with an
      * unknown path. Three segments with a hyphenated last one: a route added at runtime is appended
-     * after /{subdomain}/{slug}/{id} in routes/web.php, and {id} is constrained to the encodeId
+     * after /{subdomain}/{slug}/{id} in routes/web/selfhosted-guest.php, and {id} is constrained to the encodeId
      * charset, which has no hyphen.
      */
     public function test_the_404_page_names_no_url_of_its_own(): void

@@ -24,7 +24,7 @@ class LegacyRedirects
         'help-center' => '/docs',
         // NOTE: '/tickets' is a legacy URL too, but it is intentionally absent - it collides with
         // the authenticated "my tickets" route, which is registered first and wins. See the note
-        // above that route group in routes/web.php.
+        // above that route group in routes/web/app.php.
     ];
 
     /** The marketing path a legacy slug should 301 to, or null if it is not a legacy URL. */

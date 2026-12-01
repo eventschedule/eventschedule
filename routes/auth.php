@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 //
 // The prefix is prepended to that signature by the framework (`'key' => $prefix.$signature`), so a
 // distinct string per route is the whole fix. Same reasoning as the /claim and /audience/join
-// routes in routes/web.php - see the comment above Route::get('/claim').
+// routes in routes/web/hosted-guest.php - see the comment above Route::get('/claim').
 //
 // config('app.is_testing') short-circuits the middleware entirely, so no feature test can see any
 // of this. tests/Unit/ThrottleRequestsTest.php drives it with the flag off.

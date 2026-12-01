@@ -412,7 +412,7 @@ class LegalPagesTest extends TestCase
      * (the schedule's own page), and one on app.example.com a hard 404. That is the same
      * "consenting to the wrong document" failure issue #116 exists to fix, one layer up.
      *
-     * phpunit takes the app.is_testing branch of routes/web.php, where these routes are
+     * phpunit takes the app.is_testing branch of routes/web/marketing.php, where these routes are
      * domain-less - so the host distinction does not exist here unless it is put back. Hence
      * the re-registration below: without it this test passes against the broken helper too.
      */
@@ -442,8 +442,8 @@ class LegalPagesTest extends TestCase
 
     /**
      * A multi-tenant install with no marketing site (a self-hosted SaaS): the legal routes are
-     * domain-less, but the Route::domain('{subdomain}...') group is registered ~1500 lines
-     * earlier in routes/web.php, so on a tenant host its /{slug} catch-all still wins. The app
+     * domain-less, but the Route::domain('{subdomain}...') group is registered
+     * earlier (routes/web/hosted-guest.php), so on a tenant host its /{slug} catch-all still wins. The app
      * host is one of the two hosts that group excludes ('(?!(?:www|app)\.).+').
      */
     public function test_on_a_multi_tenant_install_a_written_document_is_linked_on_the_app_host(): void

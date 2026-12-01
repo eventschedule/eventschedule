@@ -428,7 +428,7 @@ class PayfastCheckoutTest extends TestCase
 
     public function test_the_notify_url_stays_on_the_app_host(): void
     {
-        // routes/web.php states the invariant: a notify_url is handed to the provider at checkout and
+        // routes/web/webhooks.php states the invariant: a notify_url is handed to the provider at checkout and
         // "has to keep working no matter which host the buyer arrived on". Binding it to the custom
         // domain broke that - ResolveCustomDomain 404s any host that is not currently direct+active,
         // so a domain removal or DNS repoint before a slow Instant EFT ITN lands would take the

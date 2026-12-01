@@ -497,7 +497,7 @@ class PromotionService
      * install. Asking for it there throws on the missing subdomain parameter.
      *
      * PromotionClickTest::test_the_click_paths_match_the_registered_routes() pins these two
-     * strings against routes/web.php so a path change fails loudly instead of 404ing silently.
+     * strings against the registered routes so a path change fails loudly instead of 404ing silently.
      */
     public function clickUrl(int $campaignId, Role $hostRole): string
     {

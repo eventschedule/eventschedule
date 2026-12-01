@@ -15,7 +15,7 @@ namespace App\Support;
  * public site can be reached on: localhost, a loopback address, or a name under the reserved
  * `.test` and `.localhost` domains (RFC 2606, RFC 6761). Anywhere else the install is not the
  * nexus whatever its environment says, and its marketing addresses send a visitor to the app
- * (the non-nexus branch of routes/web.php).
+ * (the non-nexus branch of routes/web/marketing.php).
  *
  * An operator could edit this file, but the self-updater replaces it on every update, and doing
  * so is a deliberate step around the licence rather than a setting.

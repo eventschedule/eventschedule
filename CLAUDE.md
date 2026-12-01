@@ -251,7 +251,7 @@ https://github.com/eventschedule/eventschedule/releases.
    bullets: the docs describe features, not bug fixes, so a fix has no matching section. (Inline
    issue/PR links like `[#90](...)` are still fine on fixes.) Link each feature to its relevant
    section (e.g. a trailing `[Learn more](...)` or by hyperlinking the feature name): find the page
-   slug from the `marketing.docs.*` routes in `routes/web.php`, and the section anchor from
+   slug from the `marketing.docs.*` routes in `routes/web/marketing.php`, and the section anchor from
    `App\Services\Marketing\DocSearchIndex` or the feature->anchor map in `app/Utils/HelpUtils.php`.
    Take slugs/anchors from those sources - never invent an anchor; if no exact section fits, link the
    closest page (or the docs home, `https://eventschedule.com/docs`). Never ship a feature bullet
@@ -308,7 +308,10 @@ See `docs/FEATURES.md` for the complete reference of which features belong to ea
 - **Hosted mode** (`IS_HOSTED=true`): Uses subdomains (`{subdomain}.eventschedule.com`)
 - **Selfhosted mode** (`IS_HOSTED=false`): Uses path-based routing (`/{subdomain}/...`)
 
-Routes are defined conditionally in `routes/web.php` based on `config('app.hosted')`.
+Routes are defined conditionally on `config('app.hosted')`. `routes/web.php` is the route table in
+registration order, a list of unconditional requires over `routes/web/*.php` (one file per area:
+`hosted-guest`, `app`, `marketing`, `selfhosted-guest` and the rest); order is behaviour, so read
+the note at its top before adding a route or a file.
 
 ### Key Directories
 - `app/Services/` - Business logic (GoogleCalendarService, EmailService, EventGraphicGenerator)

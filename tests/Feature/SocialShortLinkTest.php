@@ -268,7 +268,7 @@ class SocialShortLinkTest extends TestCase
     }
 
     /**
-     * /follow is a real route (routes/web.php), so it never reaches viewGuest at all. Offering it
+     * /follow is a real route (routes/web/hosted-guest.php), so it never reaches viewGuest at all. Offering it
      * as a live address would hand the owner a short link that silently does something else.
      */
     public function test_a_free_slug_is_never_a_reserved_route(): void

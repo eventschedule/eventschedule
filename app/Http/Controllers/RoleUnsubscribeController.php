@@ -70,7 +70,7 @@ class RoleUnsubscribeController extends Controller
 
     /**
      * The account-wide opt-out's confirm page. Renders a button and writes nothing; the POST below
-     * is what acts. See the route in routes/web.php for why a mutating GET is not an option.
+     * is what acts. See the route in routes/web/mail-links.php for why a mutating GET is not an option.
      */
     public function showUnsubscribeUser(Request $request)
     {

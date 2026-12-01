@@ -26,7 +26,7 @@ use Tests\TestCase;
  * - The BlogPosting block was interpolated with {{ }}, which HTML-escapes but does not
  *   JSON-escape, so a double quote in a title invalidated the whole block.
  *
- * In this suite the blog is served path-based at /blog (routes/web.php registers that branch for
+ * In this suite the blog is served path-based at /blog (routes/web/blog.php registers that branch for
  * hosted+testing) rather than on blog.{domain}, so every expected URL is built from
  * route('blog.index') instead of a hardcoded host.
  */

@@ -102,7 +102,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'unsubscribe/one-click',
             // The signup form a schedule embeds on its own website. A cross-site iframe never
             // sends the SameSite=lax session cookie, so no token could match; see the route in
-            // routes/web.php for why exempting it is safe. Both shapes: hosted serves it at the
+            // routes/web/hosted-guest.php for why exempting it is safe. Both shapes: hosted serves it at the
             // root of the schedule's host, selfhost under /{subdomain}/.
             'audience/embed',
             '*/audience/embed',

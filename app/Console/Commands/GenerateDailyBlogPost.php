@@ -32,7 +32,7 @@ class GenerateDailyBlogPost extends Command
      */
     public function handle(BlogWriter $writer)
     {
-        // The blog is the marketing site's, so it exists on the nexus only (see routes/web.php).
+        // The blog is the marketing site's, so it exists on the nexus only (see routes/web/hosted-guest.php and routes/web/blog.php).
         if (! config('app.is_nexus')) {
             $this->info('Daily blog post generation only runs on eventschedule.com.');
 

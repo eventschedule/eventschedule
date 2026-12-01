@@ -27,7 +27,7 @@
          domain group, so route() already yields the absolute tenant URL, while app_url() would
          point it at https://app.<domain>/not-me - a host the tenant group explicitly excludes
          and where no such route exists. app_url() belongs on the app-domain /{subdomain}/...
-         routes, which this is not. Invisible to the suite: routes/web.php gates the hosted
+         routes, which this is not. Invisible to the suite: routes/web/hosted-guest.php gates the hosted
          block on `hosted && ! is_testing`, so only the path copies exist under PHPUnit and
          app_url() degrades to url(). --}}
     <form method="POST" action="{{ route('role.claim.not_me.submit', ['subdomain' => $role->subdomain]) }}"

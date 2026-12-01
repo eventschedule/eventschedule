@@ -41,7 +41,7 @@ class LegalDocument extends Model
      *
      * On a nexus these routes carry a domain (Route::domain(_base_domain())), so
      * route() resolves them onto the marketing host whatever host the visitor is on;
-     * url() would not. Registered under all three branches of routes/web.php, so the
+     * url() would not. Registered under all three branches of routes/web/marketing.php, so the
      * names always exist and route() cannot throw.
      */
     public const ROUTES = [

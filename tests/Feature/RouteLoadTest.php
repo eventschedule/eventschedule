@@ -479,7 +479,7 @@ class RouteLoadTest extends TestCase
         // getenv(), and phpunit.xml's <env name="APP_TESTING" value="true"/> lands in $_ENV, so
         // putenv('APP_TESTING=false') is outranked and config('app.is_testing') stays true.
         // routes/web.php gates the hosted subdomain group on `hosted && ! is_testing`, so the
-        // group was never registered: the domain-less '/' that routes/web.php:1013 registers for
+        // group was never registered: the domain-less '/' that routes/web/marketing.php registers for
         // testing answered instead, and this test asserted against the marketing homepage while
         // claiming to cover the guest portal.
         $this->forceEnv('IS_HOSTED', 'true');

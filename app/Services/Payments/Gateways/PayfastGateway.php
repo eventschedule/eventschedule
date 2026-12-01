@@ -366,7 +366,7 @@ class PayfastGateway extends PaymentGatewayDriver
         //
         // notify_url uses app_url(): it is a machine-to-machine callback Payfast may deliver hours
         // later (Instant EFT clears slowly), so it must not depend on a host the owner can retire.
-        // routes/web.php says exactly this - "it has to keep working no matter which host the buyer
+        // routes/web/webhooks.php says exactly this - "it has to keep working no matter which host the buyer
         // arrived on" - and binding it to a custom domain broke that: ResolveCustomDomain 404s any
         // host that is not currently direct+active, so a domain removal or DNS repoint mid-flight
         // would take the buyer's money and lose the settlement, silently and unrecoverably.

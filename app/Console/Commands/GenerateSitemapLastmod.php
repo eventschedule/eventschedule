@@ -192,7 +192,7 @@ class GenerateSitemapLastmod extends Command
                 continue;
             }
 
-            // Both route blocks in routes/web.php register the same names, so the first wins.
+            // Both route blocks in routes/web/marketing.php register the same names, so the first wins.
             $routes[$name] ??= [
                 'path' => '/'.ltrim($route->uri() === '/' ? '' : $route->uri(), '/'),
                 'action' => $action,

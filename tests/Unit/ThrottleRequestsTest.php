@@ -169,7 +169,7 @@ class ThrottleRequestsTest extends TestCase
      *
      * NOT "every guest route": an earlier version filtered on `in_array('guest', $middleware)`,
      * which only ever matches routes/auth.php's group. The tenant-scoped guest routes in
-     * routes/web.php carry no `guest` alias, so that scan was structurally blind to them while
+     * routes/web/hosted-guest.php carry no `guest` alias, so that scan was structurally blind to them while
      * reading as though it covered everything reachable signed-out.
      *
      * These are the ones prefixed so far: the auth group, plus the guest-portal POSTs that share

@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * generated them.
  *
  * There is one representation per sitemap and it is uncompressed; the CDN negotiates the encoding.
- * The legacy /sitemap*.xml.gz paths redirect here (routes/web.php), and /sitemap.xml is the URL
+ * The legacy /sitemap*.xml.gz paths redirect here (routes/web/sitemap.php), and /sitemap.xml is the URL
  * every robots.txt advertises - which is what authorises the tenant-subdomain and custom-domain
  * URLs the children are made of to be cross-submitted from this host.
  */
@@ -332,7 +332,7 @@ class SitemapController extends Controller
     {
         $sections = [];
 
-        // Blog routes are registered conditionally (routes/web.php), so route() would throw where
+        // Blog routes are registered conditionally (routes/web/hosted-guest.php, routes/web/blog.php), so route() would throw where
         // they are absent.
         if (Route::has('blog.show')) {
             $sections = array_merge($sections, $this->namedRanges(
@@ -1047,7 +1047,7 @@ class SitemapController extends Controller
     /**
      * Whether a <loc> is on a host that serves schedule pages at all.
      *
-     * The platform's own app., www. and blog. hosts never do - routes/web.php keeps the tenant
+     * The platform's own app., www. and blog. hosts never do - routes/web/hosted-guest.php keeps the tenant
      * group off the first two and registers the blog ahead of it - so a schedule holding one of
      * those names from before they were reserved would be listed at a URL that lands on the
      * dashboard, the apex or the blog. Kept apart from isListable(), which asks whether Google

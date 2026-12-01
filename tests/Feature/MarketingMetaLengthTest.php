@@ -85,7 +85,7 @@ class MarketingMetaLengthTest extends TestCase
                 continue;
             }
 
-            // Both route blocks in routes/web.php register the same names; the first one wins.
+            // Both route blocks in routes/web/marketing.php register the same names; the first one wins.
             $routes['/'.ltrim($route->uri() === '/' ? '' : $route->uri(), '/')] ??= $name;
         }
 

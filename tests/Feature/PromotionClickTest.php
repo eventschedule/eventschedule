@@ -357,7 +357,7 @@ class PromotionClickTest extends TestCase
         // PromotionService::clickUrl() writes these paths by hand, because both routes are
         // named 'promo.click' and route() resolves to whichever was registered last (the
         // selfhost one), which then throws on the missing subdomain parameter. That leaves the
-        // path shape written in three places, so pin them: a change in routes/web.php that
+        // path shape written in three places, so pin them: a change in the route files that
         // does not reach clickUrl() would otherwise 404 every promotion click in silence.
         // Only the routes for the mode this test run booted in are registered, so assert the
         // shape of whatever is there rather than a fixed pair.
@@ -371,7 +371,7 @@ class PromotionClickTest extends TestCase
 
         foreach ($uris as $uri) {
             $this->assertContains($uri, ['promo/{hash}', '{subdomain}/promo/{hash}'],
-                'clickUrl() hand-writes these paths - a new shape in routes/web.php must be mirrored there.');
+                'clickUrl() hand-writes these paths - a new shape in routes/web/hosted-guest.php or selfhosted-guest.php must be mirrored there.');
         }
     }
 }
