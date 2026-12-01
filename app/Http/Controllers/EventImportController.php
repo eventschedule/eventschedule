@@ -218,7 +218,7 @@ class EventImportController extends Controller
         $kept = 0;
         $deleteEvent = app(DeleteEvent::class);
         // Deleting one reads its schedules, its parts and its owner for the webhook and the calendars.
-        foreach ($this->importedEvents($role, $request->user(), $batch)->with(['roles', 'parts', 'creatorRole'])->get() as $event) {
+        foreach ($this->importedEvents($role, $request->user(), $batch)->with(['roles', 'parts', 'faqs', 'creatorRole'])->get() as $event) {
             if ($request->user()->cannot('delete', $event)) {
                 $kept++;
 
