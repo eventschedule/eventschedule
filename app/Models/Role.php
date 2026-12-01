@@ -922,8 +922,9 @@ class Role extends Model implements MustVerifyEmail
             $str .= $this->postal_code.', ';
         }
 
+        // The code is stored lowercase ("us"); a reader is shown it as it is written on a letter.
         if ($str && $this->country_code) {
-            $str .= $this->country_code;
+            $str .= strtoupper($this->country_code);
         }
 
         return $str;
