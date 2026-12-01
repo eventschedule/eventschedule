@@ -199,8 +199,8 @@
                 ])->values()->toArray(),
                 'videos' => $event->relationLoaded('approvedVideos') ? $event->approvedVideos->take(3)->map(fn($v) => [
                     'youtube_url' => $v->youtube_url,
-                    'thumbnail_url' => \App\Utils\UrlUtils::getYouTubeThumbnail($v->youtube_url),
-                    'embed_url' => \App\Utils\UrlUtils::getYouTubeEmbed($v->youtube_url) ?: null,
+                    'thumbnail_url' => \App\Services\Links\YouTubeLinks::getYouTubeThumbnail($v->youtube_url),
+                    'embed_url' => \App\Services\Links\YouTubeLinks::getYouTubeEmbed($v->youtube_url) ?: null,
                 ])->values()->toArray() : [],
                 'recent_comments' => $event->relationLoaded('approvedComments') ? $event->approvedComments->take(2)->map(fn($c) => [
                     'author' => $c->submitterName(),

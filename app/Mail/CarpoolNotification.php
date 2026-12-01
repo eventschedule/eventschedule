@@ -7,7 +7,7 @@ use App\Models\CarpoolRequest;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\UrlUtils;
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -84,7 +84,7 @@ class CarpoolNotification extends Mailable
         $encodedEmail = $this->recipient ? base64_encode($this->recipient->email) : '';
         $unsubscribeUrl = $this->recipient ? route('user.unsubscribe', [
             'email' => $encodedEmail,
-            'sig' => UrlUtils::signEmail($encodedEmail),
+            'sig' => UnsubscribeLinks::signEmail($encodedEmail),
         ]) : '';
 
         return new Content(
@@ -108,7 +108,7 @@ class CarpoolNotification extends Mailable
             $encodedEmail = base64_encode($this->recipient->email);
             $unsubscribeUrl = route('user.unsubscribe', [
                 'email' => $encodedEmail,
-                'sig' => UrlUtils::signEmail($encodedEmail),
+                'sig' => UnsubscribeLinks::signEmail($encodedEmail),
             ]);
 
             return new Headers(

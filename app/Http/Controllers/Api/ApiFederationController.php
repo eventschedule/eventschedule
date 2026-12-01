@@ -572,7 +572,7 @@ class ApiFederationController extends Controller
                 ? $item['schedule_url']
                 : null,
             // Only the advertised URL is stored here. The local copy is fetched out of
-            // band through UrlUtils::safeHttpGet(), so an intake request never makes
+            // band through SafeFetch::safeHttpGet(), so an intake request never makes
             // this server fetch an attacker-supplied URL on the request path.
             'image_url' => $item['image_url'] ?? null,
             // A flag, never the joining link itself. Senders on an older release still

@@ -30,7 +30,7 @@
         $tier = in_array($sponsor['tier'] ?? null, ['gold', 'silver', 'bronze'], true) ? $sponsor['tier'] : null;
         // The url is client-built JSON that nothing validates: linked only through safeHref(),
         // and a sponsor without a safe link shows unlinked.
-        $href = \App\Utils\UrlUtils::safeHref($sponsor['url'] ?? null);
+        $href = \App\Services\Links\WebAddresses::safeHref($sponsor['url'] ?? null);
         $host = $href ? preg_replace('/^www\./i', '', (string) parse_url($href, PHP_URL_HOST)) : '';
         $items[] = ['name' => $name, 'logo' => $logo, 'tier' => $tier, 'href' => $href, 'alt' => $name !== '' ? $name : $host, 'rank' => $tierRank[$tier] ?? 3, 'i' => $i];
     }

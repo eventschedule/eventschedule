@@ -18,6 +18,11 @@ use App\Queries\Schedules\ListingTargets;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\AuditService;
 use App\Services\GeocodingService;
+use App\Services\Links\ShortLinks;
+use App\Services\Links\SocialPlatforms;
+use App\Services\Links\WebAddresses;
+use App\Services\Outbound\LinkPreview;
+use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCalendarSync;
@@ -372,7 +377,7 @@ class RoleController extends Controller
             $importConfig = $role->import_config;
             $importUrls = array_map('strtolower', array_filter(array_map('trim', $request->input('import_urls', []))));
             foreach ($importUrls as $importUrl) {
-                if (! UrlUtils::isUrlSafe($importUrl)) {
+                if (! SafeFetch::isUrlSafe($importUrl)) {
                     return redirect()->back()->withInput()->withErrors(['import_urls' => __('messages.invalid_url')]);
                 }
             }
@@ -881,17 +886,17 @@ class RoleController extends Controller
 
         // A link to Instagram, Facebook, LinkedIn or X keeps what makes it an account and loses
         // what the app it was copied from added ("instagram.com/band/?igsh=...").
-        $urlInfo = UrlUtils::getUrlInfo(UrlUtils::tidyAskedLink($request->url));
+        $urlInfo = LinkPreview::getUrlInfo(SocialPlatforms::tidyAskedLink($request->url));
         if ($urlInfo === null) {
             return response()->json(['error' => __('messages.invalid_url')], 422);
         }
 
-        $urlInfo->brand = UrlUtils::getBrand($urlInfo->url);
-        $urlInfo->clean_url = UrlUtils::clean($urlInfo->url);
-        $urlInfo->platform = UrlUtils::detectPlatform($urlInfo->url);
+        $urlInfo->brand = SocialPlatforms::getBrand($urlInfo->url);
+        $urlInfo->clean_url = WebAddresses::clean($urlInfo->url);
+        $urlInfo->platform = SocialPlatforms::detectPlatform($urlInfo->url);
         // Which of the four networks the setup guide asks for this is an account on, if any: the
         // form's buttons for those networks hide by it.
-        $urlInfo->asked_platform = UrlUtils::askedAccountPlatform($urlInfo->url);
+        $urlInfo->asked_platform = SocialPlatforms::askedAccountPlatform($urlInfo->url);
 
         $role = Role::subdomain($subdomain)->first();
         $taken = $role ? $this->takenSlugs($role) : [];
@@ -899,12 +904,12 @@ class RoleController extends Controller
         // The slug this link gets for free the moment it is saved - the same answer
         // Role::shortLinkSlugs() will give it, computed against everything already spoken for.
         // The AP renders it as the row's live address, so the two must not disagree.
-        $urlInfo->auto_slug = UrlUtils::shortLinkSlugs([['url' => $urlInfo->url]], $taken)[0] ?? '';
+        $urlInfo->auto_slug = ShortLinks::shortLinkSlugs([['url' => $urlInfo->url]], $taken)[0] ?? '';
 
         // Offered as a placeholder for the editor, never stored on the owner's behalf. Numbered
         // ("promee-2") where auto_slug gives up, so accepting it cannot fail the validation it is
         // about to be checked against.
-        $urlInfo->suggested_slug = UrlUtils::suggestLinkSlug($urlInfo->url, $taken);
+        $urlInfo->suggested_slug = ShortLinks::suggestLinkSlug($urlInfo->url, $taken);
 
         return response()->json($urlInfo);
     }
@@ -919,7 +924,7 @@ class RoleController extends Controller
     {
         $taken = array_merge(
             $role->groups->pluck('slug')->filter()->map(fn ($s) => strtolower($s))->all(),
-            UrlUtils::reservedPathSlugs(),
+            ShortLinks::reservedPathSlugs(),
             array_filter($role->shortLinkSlugs()),
         );
 
@@ -1204,7 +1209,7 @@ class RoleController extends Controller
 
             // Validate URLs against SSRF
             foreach ($urls as $url) {
-                if (! UrlUtils::isUrlSafe($url)) {
+                if (! SafeFetch::isUrlSafe($url)) {
                     return response()->json([
                         'success' => false,
                         'message' => __('messages.invalid_url'),

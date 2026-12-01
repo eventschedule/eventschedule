@@ -126,7 +126,7 @@ class ClaimRole extends Mailable
 
         return new Headers(
             text: [
-                'List-Unsubscribe' => '<'.\App\Utils\UrlUtils::roleUnsubscribeOneClickUrl($role->email).'>',
+                'List-Unsubscribe' => '<'.\App\Services\Mail\UnsubscribeLinks::roleUnsubscribeOneClickUrl($role->email).'>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ],
         );

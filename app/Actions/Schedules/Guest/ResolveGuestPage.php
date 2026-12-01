@@ -6,6 +6,9 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\GuestEventLookup;
 use App\Services\Events\EventUrls;
+use App\Services\Links\ShortLinks;
+use App\Services\Links\SocialPlatforms;
+use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
@@ -432,13 +435,13 @@ final class ResolveGuestPage
         // also the alias pass - shortLinkSlugs() reports one slug per link, so a facebook.com link
         // carrying a custom /fb is only listed there under "fb".
         //
-        // A link with no safe href (UrlUtils::safeHref() - a javascript: value, free text) is
+        // A link with no safe href (WebAddresses::safeHref() - a javascript: value, free text) is
         // skipped by both passes, so its slug answers as an unknown one does. A scheme-less link
         // redirects to its https:// form rather than to a path on this host.
         if (! $suggested) {
             foreach ($links as $link) {
-                if (is_string($link->url) && UrlUtils::detectPlatform($link->url) === $slug
-                    && ($href = UrlUtils::safeHref($link->url)) !== null) {
+                if (is_string($link->url) && SocialPlatforms::detectPlatform($link->url) === $slug
+                    && ($href = WebAddresses::safeHref($link->url)) !== null) {
                     return ['url' => $href, 'key' => $slug];
                 }
             }
@@ -454,15 +457,15 @@ final class ResolveGuestPage
             // linkSlug() is non-empty exactly for the slugs the schedule owns, so this is the
             // tier test. Skipping rather than returning null keeps a suggested slug resolvable
             // even when an owned slug elsewhere in the map happens to read the same.
-            if ((UrlUtils::linkSlug($link) !== '') === $suggested) {
+            if ((ShortLinks::linkSlug($link) !== '') === $suggested) {
                 continue;
             }
 
-            if (! is_string($link->url) || ($href = UrlUtils::safeHref($link->url)) === null) {
+            if (! is_string($link->url) || ($href = WebAddresses::safeHref($link->url)) === null) {
                 continue;
             }
 
-            $platform = UrlUtils::detectPlatform($link->url);
+            $platform = SocialPlatforms::detectPlatform($link->url);
 
             return ['url' => $href, 'key' => $platform !== 'website' ? $platform : $slug];
         }

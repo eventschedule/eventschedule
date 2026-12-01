@@ -4,6 +4,7 @@ namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Links\SocialPlatforms;
 use App\Utils\UrlUtils;
 
 /**
@@ -80,7 +81,7 @@ final class EventShareLink
         }
 
         foreach ($role->decodeLinks('social_links') as $link) {
-            if (is_string($link->url ?? null) && UrlUtils::detectPlatform($link->url) === $lower) {
+            if (is_string($link->url ?? null) && SocialPlatforms::detectPlatform($link->url) === $lower) {
                 return true;
             }
         }

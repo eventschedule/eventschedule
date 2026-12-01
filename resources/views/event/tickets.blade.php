@@ -2395,7 +2395,7 @@
                  demoteH1(): this form sits on the event page and in the ticket embed, and each has
                  its own <h1>, so the owner's "# Heading" prints as an <h2>. --}}
             <div class="mt-6 custom-content gk-tx-ink2" v-pre>
-                {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($event->payment_instructions_html)) !!}
+                {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($event->payment_instructions_html)) !!}
             </div>
         @endif
 

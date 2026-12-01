@@ -17,7 +17,7 @@
   <div class="container mx-auto px-5">
     <div class="gp-banner text-center text-sm sm:text-base text-blue-800 dark:text-blue-200" dir="auto">
       {{-- demoteH1(): an announcement is never the page's heading, which is the <h1> below it. --}}
-      {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($bannerHtml)) !!}
+      {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($bannerHtml)) !!}
     </div>
   </div>
 </div>

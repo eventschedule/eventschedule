@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Models\Newsletter;
+use App\Services\Links\SocialPlatforms;
 use App\Services\Storage\StoredFiles;
 use App\Utils\NewsletterTheme;
-use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
 trait SanitizesNewsletterContent
@@ -127,7 +127,7 @@ trait SanitizesNewsletterContent
 
             // Validate social link platforms
             if (($block['type'] ?? '') === 'social_links' && isset($block['data']['links'])) {
-                $allowedPlatforms = array_merge(['website'], UrlUtils::getUniquePlatforms());
+                $allowedPlatforms = array_merge(['website'], SocialPlatforms::getUniquePlatforms());
                 $block['data']['links'] = array_values(array_filter($block['data']['links'], fn ($l) => ! empty($l['platform']) && in_array($l['platform'], $allowedPlatforms, true)
                 ));
             }

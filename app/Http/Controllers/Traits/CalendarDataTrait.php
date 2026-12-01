@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Links\YouTubeLinks;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\DateUtils;
@@ -156,8 +157,8 @@ trait CalendarDataTrait
             ])->values()->toArray(),
             'videos' => $event->relationLoaded('approvedVideos') ? $event->approvedVideos->take(3)->map(fn ($v) => [
                 'youtube_url' => $v->youtube_url,
-                'thumbnail_url' => UrlUtils::getYouTubeThumbnail($v->youtube_url),
-                'embed_url' => UrlUtils::getYouTubeEmbed($v->youtube_url) ?: null,
+                'thumbnail_url' => YouTubeLinks::getYouTubeThumbnail($v->youtube_url),
+                'embed_url' => YouTubeLinks::getYouTubeEmbed($v->youtube_url) ?: null,
             ])->values()->toArray() : [],
             'recent_comments' => $event->relationLoaded('approvedComments') ? $event->approvedComments->take(2)->map(fn ($c) => [
                 'author' => $c->submitterName(),

@@ -2,12 +2,12 @@
 
 namespace Tests\Unit;
 
-use App\Utils\UrlUtils;
+use App\Services\Links\WebAddresses;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * UrlUtils::safeHref() and UrlUtils::linkHost(): what an owner-typed link may become on a page
+ * WebAddresses::safeHref() and WebAddresses::linkHost(): what an owner-typed link may become on a page
  * somebody else opens.
  *
  * safeHref() is every guest-facing href built from a stored link - an event's registration and
@@ -66,14 +66,14 @@ class OwnerLinkHrefTest extends TestCase
     #[DataProvider('hrefs')]
     public function test_safe_href(mixed $value, ?string $expected): void
     {
-        $this->assertSame($this->withoutIntl($value, $expected), UrlUtils::safeHref($value));
+        $this->assertSame($this->withoutIntl($value, $expected), WebAddresses::safeHref($value));
     }
 
     /** Whatever goes in, what comes out can only ever open a web page. */
     public function test_every_href_is_an_http_link(): void
     {
         foreach (self::hrefs() as $label => [$value]) {
-            $href = UrlUtils::safeHref($value);
+            $href = WebAddresses::safeHref($value);
 
             if ($href !== null) {
                 $this->assertMatchesRegularExpression('~^https?://~i', $href, $label);
@@ -114,7 +114,7 @@ class OwnerLinkHrefTest extends TestCase
     #[DataProvider('actionHrefs')]
     public function test_safe_action_href(mixed $value, ?string $expected): void
     {
-        $this->assertSame($expected, UrlUtils::safeActionHref($value));
+        $this->assertSame($expected, WebAddresses::safeActionHref($value));
     }
 
     /** @return array<string, array{0: mixed, 1: string}> */
@@ -149,7 +149,7 @@ class OwnerLinkHrefTest extends TestCase
     #[DataProvider('hosts')]
     public function test_link_host(mixed $value, string $expected): void
     {
-        $this->assertSame($this->withoutIntl($value, $expected), UrlUtils::linkHost($value));
+        $this->assertSame($this->withoutIntl($value, $expected), WebAddresses::linkHost($value));
     }
 
     /**

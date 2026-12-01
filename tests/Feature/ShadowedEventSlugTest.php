@@ -58,7 +58,7 @@ class ShadowedEventSlugTest extends TestCase
 
     /**
      * Every word that sends one of an event's id URLs to another route, read from the route table
-     * the way UrlUtils::reservedPathSlugs() reads it: each literal first segment, less the
+     * the way ShortLinks::reservedPathSlugs() reads it: each literal first segment, less the
      * {subdomain}/ prefix selfhost puts in front, is tried as the slug of every idUrlShapes() URL,
      * and kept when the route that answers is not the one an ordinary slug reaches.
      *

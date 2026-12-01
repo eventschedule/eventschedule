@@ -107,7 +107,7 @@
         // address people copy and hand out.
         $scheduleUrl = $role->getGuestUrl(true);
         // Split by hand: parse_url() mangles a non-ASCII host on macOS.
-        $scheduleLinkText = $scheduleUrl ? \App\Utils\UrlUtils::clean($scheduleUrl) : '';
+        $scheduleLinkText = $scheduleUrl ? \App\Services\Links\WebAddresses::clean($scheduleUrl) : '';
         $scheduleLinkSlash = strpos($scheduleLinkText, '/');
         // An address with no path (a subdomain on hosted, a custom domain) is all host, and the kit
         // hides the host on a phone to leave room for the path: there the whole address is the part

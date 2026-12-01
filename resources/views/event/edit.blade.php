@@ -2542,7 +2542,7 @@
       @if ($event->exists && $eventEditUrl)
       @php
           // Split by hand: parse_url() mangles a non-ASCII host on macOS.
-          $eventLinkText = \App\Utils\UrlUtils::clean($eventEditUrl);
+          $eventLinkText = \App\Services\Links\WebAddresses::clean($eventEditUrl);
           $eventLinkSlash = strpos($eventLinkText, '/');
           $eventLinkHost = $eventLinkSlash === false ? $eventLinkText : substr($eventLinkText, 0, $eventLinkSlash);
           $eventLinkPath = $eventLinkSlash === false ? '' : substr($eventLinkText, $eventLinkSlash);
@@ -6317,7 +6317,7 @@
                         @php
                             // The link is under the page's title, with Copy and View. Here it is only what
                             // can be changed about it: its ending.
-                            $cleanEventUrl = \App\Utils\UrlUtils::clean($eventEditUrl);
+                            $cleanEventUrl = \App\Services\Links\WebAddresses::clean($eventEditUrl);
                             $slugEditable = $role->isCurator() || !($event->venue && $event->venue->isClaimed() && $event->role() && $event->role()->isClaimed());
                             $slugPrefix = ($event->slug && str_ends_with($cleanEventUrl, '/'.$event->slug)) ? substr($cleanEventUrl, 0, -strlen($event->slug)) : null;
                         @endphp
@@ -6891,11 +6891,11 @@
                                                  (privacy policy, clause 10). The link is rebuilt from the video id, never
                                                  the submitted URL. --}}
                                             @php
-                                                $moderationVideoId = \App\Utils\UrlUtils::extractYouTubeVideoId($video->youtube_url);
+                                                $moderationVideoId = \App\Services\Links\YouTubeLinks::extractYouTubeVideoId($video->youtube_url);
                                             @endphp
                                             @if (is_string($moderationVideoId) && preg_match('/^[A-Za-z0-9_-]{11}$/', $moderationVideoId))
                                             <a href="https://www.youtube.com/watch?v={{ $moderationVideoId }}" target="_blank" rel="noopener noreferrer" class="group relative block" aria-label="{{ __('messages.consent_embed_video_button') }}">
-                                                <img src="{{ \App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url) }}" alt="" loading="lazy" class="w-full object-cover" style="aspect-ratio:16/9">
+                                                <img src="{{ \App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url) }}" alt="" loading="lazy" class="w-full object-cover" style="aspect-ratio:16/9">
                                                 <span class="absolute inset-0 flex items-center justify-center bg-black/30 transition-all duration-200 group-hover:bg-black/45" aria-hidden="true">
                                                     <svg class="h-10 w-10 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                                                 </span>
@@ -6980,11 +6980,11 @@
                                                  (privacy policy, clause 10). The link is rebuilt from the video id, never
                                                  the submitted URL. --}}
                                             @php
-                                                $moderationVideoId = \App\Utils\UrlUtils::extractYouTubeVideoId($video->youtube_url);
+                                                $moderationVideoId = \App\Services\Links\YouTubeLinks::extractYouTubeVideoId($video->youtube_url);
                                             @endphp
                                             @if (is_string($moderationVideoId) && preg_match('/^[A-Za-z0-9_-]{11}$/', $moderationVideoId))
                                             <a href="https://www.youtube.com/watch?v={{ $moderationVideoId }}" target="_blank" rel="noopener noreferrer" class="group relative block" aria-label="{{ __('messages.consent_embed_video_button') }}">
-                                                <img src="{{ \App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url) }}" alt="" loading="lazy" class="w-full object-cover" style="aspect-ratio:16/9">
+                                                <img src="{{ \App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url) }}" alt="" loading="lazy" class="w-full object-cover" style="aspect-ratio:16/9">
                                                 <span class="absolute inset-0 flex items-center justify-center bg-black/30 transition-all duration-200 group-hover:bg-black/45" aria-hidden="true">
                                                     <svg class="h-10 w-10 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                                                 </span>

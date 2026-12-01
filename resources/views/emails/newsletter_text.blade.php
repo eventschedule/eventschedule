@@ -4,7 +4,7 @@
      purpose: this part is never read as HTML, and escaped it said "What&#039;s on". --}}
 @php
     $line = fn (string $text, string $char) => str_repeat($char, max(3, mb_strwidth($text)));
-    $href = fn ($url) => \App\Utils\UrlUtils::safeActionHref($url);
+    $href = fn ($url) => \App\Services\Links\WebAddresses::safeActionHref($url);
 @endphp
 {!! $subject ?? $newsletter->subject !!}
 {!! $line($subject ?? $newsletter->subject, '=') !!}
@@ -84,8 +84,8 @@
 
 @elseif ($type === 'social_links')
 @foreach ($data['links'] ?? [] as $link)
-@if (\App\Utils\UrlUtils::safeHref($link['url'] ?? null) && filled($link['platform'] ?? null))
-{!! ucfirst($link['platform']) !!}: {!! \App\Utils\UrlUtils::safeHref($link['url']) !!}
+@if (\App\Services\Links\WebAddresses::safeHref($link['url'] ?? null) && filled($link['platform'] ?? null))
+{!! ucfirst($link['platform']) !!}: {!! \App\Services\Links\WebAddresses::safeHref($link['url']) !!}
 @endif
 @endforeach
 

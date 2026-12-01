@@ -99,7 +99,7 @@ class SourceExcerptTest extends TestCase
         $this->assertNull(SourceExcerpt::take('config/self-update.php', '| Version installed', 3));
         $this->assertNotNull(SourceExcerpt::take('config/self-update.php', "'version_installed' =>", 1));
         // The same two characters inside a string are not a comment.
-        $this->assertNotNull(SourceExcerpt::take('app/Utils/UrlUtils.php', 'public static function isBlockedIp(', 3));
+        $this->assertNotNull(SourceExcerpt::take('app/Services/Outbound/SafeFetch.php', 'public static function isBlockedIp(', 3));
     }
 
     public function test_everything_it_prints_is_escaped_and_every_span_is_closed_on_its_line(): void
@@ -107,7 +107,7 @@ class SourceExcerptTest extends TestCase
         $excerpts = [
             SourceExcerpt::view('marketing.open-source', 'source:headline'),
             // A method with markup inside its strings.
-            SourceExcerpt::take('app/Utils/UrlUtils.php', 'public static function convertUrlsToLinks', 30),
+            SourceExcerpt::take('app/Services/Links/TextLinks.php', 'public static function convertUrlsToLinks', 30),
             SourceExcerpt::take('.env.example', '# OneSignal push notifications', 'ONESIGNAL_REST_API_KEY='),
             SourceExcerpt::method(Role::class, 'isPro'),
         ];

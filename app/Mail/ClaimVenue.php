@@ -125,7 +125,7 @@ class ClaimVenue extends Mailable
 
         return new Headers(
             text: [
-                'List-Unsubscribe' => '<'.\App\Utils\UrlUtils::roleUnsubscribeOneClickUrl($venue->email).'>',
+                'List-Unsubscribe' => '<'.\App\Services\Mail\UnsubscribeLinks::roleUnsubscribeOneClickUrl($venue->email).'>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ],
         );

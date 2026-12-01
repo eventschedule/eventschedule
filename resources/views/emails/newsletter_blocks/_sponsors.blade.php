@@ -23,7 +23,7 @@
 @php
     // Client-built JSON that nothing validates, shown in the builder's preview too: linked only
     // through safeHref().
-    $sponsorHref = \App\Utils\UrlUtils::safeHref($sponsor['url'] ?? null);
+    $sponsorHref = \App\Services\Links\WebAddresses::safeHref($sponsor['url'] ?? null);
     $tier = in_array($sponsor['tier'] ?? '', ['gold', 'silver', 'bronze'], true) ? $sponsor['tier'] : null;
 @endphp
 <!--[if mso]><td width="{{ $cell }}" valign="top"><![endif]-->

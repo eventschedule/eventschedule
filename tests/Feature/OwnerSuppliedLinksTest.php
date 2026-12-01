@@ -16,7 +16,7 @@ use Tests\TestCase;
  * javascript: value ran on a visitor's click - on a tenant subdomain, which on hosted shares the
  * session cookie's site with the app, or in the app itself for the pages below.
  *
- * Every such href goes through UrlUtils::safeHref(). A value with no safe link renders as text,
+ * Every such href goes through WebAddresses::safeHref(). A value with no safe link renders as text,
  * or its icon is left out, and the text on the page does not change.
  */
 class OwnerSuppliedLinksTest extends TestCase

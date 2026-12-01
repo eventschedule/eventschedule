@@ -107,7 +107,7 @@
             <div class="text-center pt-10">
                 <div class="flex items-center justify-center gap-4">
                     <p class="text-white dark:text-gray-100 text-2xl font-bold">
-                        {{ \App\Utils\UrlUtils::clean($graphicAddress) }}
+                        {{ \App\Services\Links\WebAddresses::clean($graphicAddress) }}
                     </p>
                 </div>
             </div>

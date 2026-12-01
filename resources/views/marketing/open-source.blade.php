@@ -925,7 +925,7 @@
                 'key' => 'fetches',
                 'title' => 'A typed address cannot reach your network',
                 'plan' => 'free',
-                'excerpt' => $src::take('app/Utils/UrlUtils.php', 'public static function isBlockedIp(', 'return true;', [['FILTER_FLAG_NO_PRIV_RANGE', 2]], 1),
+                'excerpt' => $src::take('app/Services/Outbound/SafeFetch.php', 'public static function isBlockedIp(', 'return true;', [['FILTER_FLAG_NO_PRIV_RANGE', 2]], 1),
                 'note' => 'Private, loopback and link-local ranges, the cloud metadata address among them, are refused before a request leaves.',
                 'body' => [
                     'An address somebody types in (a webhook target, a calendar feed, a page to import an event from) is resolved first, and refused if it points inside your own network.',
@@ -1079,7 +1079,7 @@
                 ['app/Models/Role.php', '#switch', '#4e81fa'],
                 ['routes/api.php', '#api', '#22d3ee'],
                 ['app/Jobs/SendWebhook.php', '#proof-webhooks', '#10b981'],
-                ['app/Utils/UrlUtils.php', '#proof-fetches', '#f97316'],
+                ['app/Services/Outbound/SafeFetch.php', '#proof-fetches', '#f97316'],
                 ['app/Services/BackupService.php', '#proof-data', '#0ea5e9'],
                 ['config/app.php', '#proof-languages', '#14b8a6'],
             ],

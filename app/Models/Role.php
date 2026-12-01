@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\DemoService;
+use App\Services\Links\ShortLinks;
+use App\Services\Links\SocialPlatforms;
+use App\Services\Links\WebAddresses;
 use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
@@ -1022,7 +1025,7 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
-     * Which of the four networks Event Schedule tags people on (UrlUtils::ASKED_PLATFORMS) this
+     * Which of the four networks Event Schedule tags people on (SocialPlatforms::ASKED_PLATFORMS) this
      * schedule has an account on, from its social links and its website (many a band's website
      * IS its Instagram). Reads two columns and asks no query.
      *
@@ -1036,13 +1039,13 @@ class Role extends Model implements MustVerifyEmail
         $urls[] = is_string($this->website) ? $this->website : '';
 
         foreach ($urls as $url) {
-            if ($platform = UrlUtils::askedAccountPlatform($url)) {
+            if ($platform = SocialPlatforms::askedAccountPlatform($url)) {
                 $found[$platform] = true;
             }
         }
 
         return array_values(array_filter(
-            array_keys(UrlUtils::ASKED_PLATFORMS),
+            array_keys(SocialPlatforms::ASKED_PLATFORMS),
             fn ($platform) => isset($found[$platform]),
         ));
     }
@@ -1090,10 +1093,10 @@ class Role extends Model implements MustVerifyEmail
 
         $taken = array_merge(
             $this->groups->pluck('slug')->filter()->map(fn ($s) => strtolower($s))->all(),
-            UrlUtils::reservedPathSlugs(),
+            ShortLinks::reservedPathSlugs(),
         );
 
-        return $this->shortLinkSlugs = UrlUtils::shortLinkSlugs(
+        return $this->shortLinkSlugs = ShortLinks::shortLinkSlugs(
             $this->decodeLinks('social_links'),
             $taken,
         );
@@ -1102,12 +1105,12 @@ class Role extends Model implements MustVerifyEmail
     /**
      * The href of the social link at $index in decodeLinks('social_links'): its short link on this
      * schedule when it has one, else the link itself. Null - leave the icon out - when the link is
-     * not one a browser should open (UrlUtils::safeHref()), since the short-link resolver refuses
+     * not one a browser should open (WebAddresses::safeHref()), since the short-link resolver refuses
      * those and their short address would be a dead end.
      */
     public function socialLinkHref(object $link, int $index): ?string
     {
-        $href = UrlUtils::safeHref($link->url ?? null);
+        $href = WebAddresses::safeHref($link->url ?? null);
         $slug = $this->shortLinkSlugs()[$index] ?? '';
 
         return $href !== null && $slug !== '' ? (new ScheduleUrls($this))->guestPathBase().'/'.$slug : $href;

@@ -98,7 +98,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'sub/u/*',
             'int/u/*',
             'ne/u/*/*',
-            // Signed by UrlUtils::signEmail(); an unsigned or mis-signed POST writes nothing.
+            // Signed by UnsubscribeLinks::signEmail(); an unsigned or mis-signed POST writes nothing.
             'user/unsubscribe',
             'unsubscribe/one-click',
             // The signup form a schedule embeds on its own website. A cross-site iframe never

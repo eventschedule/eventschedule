@@ -66,7 +66,7 @@
                 @if ($hasWebsite)
                 {{-- Another owner's website: linked only through safeHref(), since a
                      javascript: value would run here, in the app. --}}
-                <td class="c-contact">@if ($followingWebsiteHref = \App\Utils\UrlUtils::safeHref($role->website))<a href="{{ $followingWebsiteHref }}" target="_blank" rel="noopener" class="event-link"><bdi>{{ App\Utils\UrlUtils::clean($role->website) }}</bdi></a>@elseif ($role->website)<bdi>{{ App\Utils\UrlUtils::clean($role->website) }}</bdi>@endif</td>
+                <td class="c-contact">@if ($followingWebsiteHref = \App\Services\Links\WebAddresses::safeHref($role->website))<a href="{{ $followingWebsiteHref }}" target="_blank" rel="noopener" class="event-link"><bdi>{{ App\Services\Links\WebAddresses::clean($role->website) }}</bdi></a>@elseif ($role->website)<bdi>{{ App\Services\Links\WebAddresses::clean($role->website) }}</bdi>@endif</td>
                 @endif
                 <td class="c-actions">
                     {{-- One of the layout's shared menus (.popup-toggle[data-popup-target] in

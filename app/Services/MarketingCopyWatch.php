@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\FederatedInstance;
 use App\Models\MarketingCopyHost;
+use App\Services\Outbound\SafeFetch;
 use App\Utils\RealtimeTracker;
-use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -206,7 +206,7 @@ class MarketingCopyWatch
 
         foreach (self::PATHS as $path) {
             $url = 'https://'.$row->host.$path;
-            $html = self::$fetchUsing ? (self::$fetchUsing)($url) : UrlUtils::safeFetch($url, 15);
+            $html = self::$fetchUsing ? (self::$fetchUsing)($url) : SafeFetch::safeFetch($url, 15);
 
             if ($html === null) {
                 continue;

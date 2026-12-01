@@ -6,8 +6,8 @@ use App\Models\Role;
 use App\Rules\NoFakeEmail;
 use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
+use App\Services\Links\WebAddresses;
 use App\Utils\TimezoneUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +20,7 @@ class RoleCreateRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if ($this->has('website')) {
-            $this->merge(['website' => UrlUtils::normalizeWebsiteUrl($this->input('website'))]);
+            $this->merge(['website' => WebAddresses::normalizeWebsiteUrl($this->input('website'))]);
         }
 
         // The first-run form posts the user's own timezone, which the browser reported at sign-up

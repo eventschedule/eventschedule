@@ -26,7 +26,7 @@
         // here, and each address goes to the linker as it was typed (it escapes what it prints;
         // given escaped text it printed "&amp;amp;" into the link).
         $bpPayHtml = collect(preg_split('/((?:https?|ftp):\/\/[^\s<]+)/i', (string) $partner?->payment_instructions, -1, PREG_SPLIT_DELIM_CAPTURE))
-            ->map(fn ($part, $i) => $i % 2 === 1 ? \App\Utils\UrlUtils::convertUrlsToLinks($part) : e($part))
+            ->map(fn ($part, $i) => $i % 2 === 1 ? \App\Services\Links\TextLinks::convertUrlsToLinks($part) : e($part))
             ->implode('');
         $bpTimeFormat = get_use_24_hour_time($campaign->role) ? 'M j, Y H:i' : 'M j, Y g:i A';
 

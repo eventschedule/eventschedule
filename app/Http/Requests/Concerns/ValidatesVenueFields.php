@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Concerns;
 
-use App\Utils\UrlUtils;
+use App\Services\Links\WebAddresses;
 
 /**
  * Bounds the venue fields the AP event form posts, and cleans the pasted website before the
@@ -56,7 +56,7 @@ trait ValidatesVenueFields
         // the stored website of a venue the request never mentioned.
         if ($this->has('venue_website')) {
             $this->merge([
-                'venue_website' => UrlUtils::normalizeWebsiteUrl($this->input('venue_website')),
+                'venue_website' => WebAddresses::normalizeWebsiteUrl($this->input('venue_website')),
             ]);
         }
     }

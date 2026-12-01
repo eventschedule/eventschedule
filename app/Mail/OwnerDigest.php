@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
-use App\Utils\UrlUtils;
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -64,6 +64,6 @@ class OwnerDigest extends Mailable
 
     private function unsubscribeUrl(): string
     {
-        return UrlUtils::userUnsubscribeUrl($this->user->email, app()->getLocale());
+        return UnsubscribeLinks::userUnsubscribeUrl($this->user->email, app()->getLocale());
     }
 }

@@ -5,6 +5,7 @@ namespace App\Actions\Events\Save;
 use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Outbound\LinkPreview;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
 use App\Utils\ColorUtils;
@@ -165,7 +166,7 @@ final class ResolveParticipants
 
                     $links = [];
                     if (! empty($member['youtube_url'])) {
-                        $urlInfo = UrlUtils::getUrlInfo($member['youtube_url']);
+                        $urlInfo = LinkPreview::getUrlInfo($member['youtube_url']);
                         if ($urlInfo !== null) {
                             $links[] = $urlInfo;
                         }
@@ -248,7 +249,7 @@ final class ResolveParticipants
                         $links = $role->youtube_links ? json_decode($role->youtube_links, true) : [];
 
                         if (! empty($member['youtube_url'])) {
-                            $urlInfo = UrlUtils::getUrlInfo($member['youtube_url']);
+                            $urlInfo = LinkPreview::getUrlInfo($member['youtube_url']);
                             if ($urlInfo !== null) {
                                 $links = [$urlInfo];
                             }

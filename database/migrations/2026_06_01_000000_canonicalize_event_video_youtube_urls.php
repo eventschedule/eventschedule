@@ -1,6 +1,6 @@
 <?php
 
-use App\Utils\UrlUtils;
+use App\Services\Links\YouTubeLinks;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -15,7 +15,7 @@ return new class extends Migration
     {
         DB::table('event_videos')->orderBy('id')->chunkById(200, function ($videos) {
             foreach ($videos as $video) {
-                $canonical = UrlUtils::getCanonicalYouTubeUrl($video->youtube_url);
+                $canonical = YouTubeLinks::getCanonicalYouTubeUrl($video->youtube_url);
 
                 if ($canonical && $canonical !== $video->youtube_url) {
                     DB::table('event_videos')

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\LinkImportException;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleLimits;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
@@ -179,20 +180,20 @@ class LinkImportService
     private function fetch(string $url, ?string $rewrittenFrom): array
     {
         try {
-            $followed = UrlUtils::safeHttpGetWithUrl($url, [
+            $followed = SafeFetch::safeHttpGetWithUrl($url, [
                 'User-Agent' => 'EventSchedule/1.0',
                 'Accept' => 'text/calendar,text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
                 'Accept-Language' => 'en-US,en;q=0.5',
             ], self::FETCH_TIMEOUT, 4);
         } catch (ConnectionException|RequestException $e) {
-            $failure = UrlUtils::transferFailure($e);
+            $failure = SafeFetch::transferFailure($e);
 
             if ($failure === null) {
                 throw $this->refusal('unreachable');
             }
 
             // Stopped by the guard's size cap. Anything else is not ours to explain here.
-            if (UrlUtils::stoppedBySizeCap($failure)) {
+            if (SafeFetch::stoppedBySizeCap($failure)) {
                 throw $this->refusal('too_large');
             }
 

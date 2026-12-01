@@ -45,7 +45,7 @@ class NewFanContentNotification extends Notification
         $subject = __('messages.new_fan_content_notification_subject', ['name' => $this->event->name, 'count' => $this->fanContentCount]);
         $actionUrl = route('event.edit', ['subdomain' => $this->subdomain, 'hash' => UrlUtils::encodeId($this->event->id)]).'#section-fan-content';
         $encodedEmail = base64_encode($notifiable->email);
-        $unsubscribeUrl = route('user.unsubscribe', ['email' => $encodedEmail, 'sig' => \App\Utils\UrlUtils::signEmail($encodedEmail)]);
+        $unsubscribeUrl = route('user.unsubscribe', ['email' => $encodedEmail, 'sig' => \App\Services\Mail\UnsubscribeLinks::signEmail($encodedEmail)]);
 
         $data = [
             'event' => $this->event,

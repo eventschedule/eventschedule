@@ -11,7 +11,7 @@
              'event.sign_up' name has no route, so this branch used to throw - and it is reachable,
              since the empty state also renders when the schedule's email is unverified. --}}
         <x-link href="{{ route('role.request', ['subdomain' => $role->subdomain]) }}" target="_blank">
-            {{ \App\Utils\UrlUtils::clean(route('role.request', ['subdomain' => $role->subdomain])) }}
+            {{ \App\Services\Links\WebAddresses::clean(route('role.request', ['subdomain' => $role->subdomain])) }}
         </x-link>
     </div>
 </div>

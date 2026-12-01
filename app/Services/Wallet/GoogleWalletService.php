@@ -5,6 +5,7 @@ namespace App\Services\Wallet;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Outbound\SafeFetch;
 use App\Utils\UrlUtils;
 use App\View\Events\TicketNotes;
 use App\View\Schedules\ScheduleLook;
@@ -771,7 +772,7 @@ class GoogleWalletService
             return false;
         }
 
-        if (filter_var($host, FILTER_VALIDATE_IP) && UrlUtils::isBlockedIp($host)) {
+        if (filter_var($host, FILTER_VALIDATE_IP) && SafeFetch::isBlockedIp($host)) {
             return false;
         }
 

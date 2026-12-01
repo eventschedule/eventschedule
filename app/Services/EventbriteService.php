@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Utils\UrlUtils;
+use App\Services\Outbound\SafeFetch;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -69,12 +69,12 @@ class EventbriteService
         try {
             // SSRF-safe fetch: validates the URL, pins the connection to the vetted
             // IP (defeats DNS rebinding), and re-validates every redirect hop.
-            $body = UrlUtils::safeFetch($imageUrl, 30);
+            $body = SafeFetch::safeFetch($imageUrl, 30);
             if ($body === null) {
                 return null;
             }
 
-            // Validate file size (5MB limit, matching UrlUtils::downloadImageSecurely)
+            // Validate file size (5MB limit, matching LinkPreview::downloadImageSecurely)
             if (strlen($body) > 5 * 1024 * 1024) {
                 return null;
             }

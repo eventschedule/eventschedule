@@ -195,7 +195,7 @@ html[data-es-view="list"] #gp-calendar {
                     $carouselVideoUrl = null;
                     $carouselEmbedUrl = null;
                     foreach ($videoRole->decodeLinks('youtube_links') as $carouselLink) {
-                        $carouselEmbedUrl = \App\Utils\UrlUtils::getYouTubeEmbed($carouselLink->url);
+                        $carouselEmbedUrl = \App\Services\Links\YouTubeLinks::getYouTubeEmbed($carouselLink->url);
                         if ($carouselEmbedUrl) {
                             $carouselVideoUrl = $carouselLink->url;
                             break;
@@ -212,7 +212,7 @@ html[data-es-view="list"] #gp-calendar {
                   @endphp
                   <div class="carousel-item flex-shrink-0 w-full sm:w-80 bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden group/card">
                     <!-- Video, loaded once the visitor wants it (components/consent-embed) -->
-                    <x-consent-embed :src="$carouselEmbedUrl" :title="$videoRole->translatedName().' - YouTube video'" frame-class="w-full h-48 object-cover" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($carouselVideoUrl)" />
+                    <x-consent-embed :src="$carouselEmbedUrl" :title="$videoRole->translatedName().' - YouTube video'" frame-class="w-full h-48 object-cover" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($carouselVideoUrl)" />
 
                     <!-- Event details below video -->
                     <div class="p-4">
@@ -505,7 +505,7 @@ html[data-es-view="list"] #gp-calendar {
           // fails would draw an empty panel.
           $videoLinks = array_values(array_filter(
               $role->decodeLinks('youtube_links'),
-              fn ($l) => (bool) \App\Utils\UrlUtils::getYouTubeEmbed($l->url)
+              fn ($l) => (bool) \App\Services\Links\YouTubeLinks::getYouTubeEmbed($l->url)
           ));
           $videoCount = count($videoLinks);
           $gridCols = min($videoCount, $role->getVideoColumns());
@@ -518,7 +518,7 @@ html[data-es-view="list"] #gp-calendar {
               <div class="grid grid-cols-1 md:grid-cols-{{ $gridCols }} gap-8">
               @foreach ($videoLinks as $link)
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
-                  <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($link->url)" :title="$role->translatedName().' - YouTube video'" frame-class="w-full" :frame-style="'height:'.$role->getVideoHeight().'px'" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($link->url)" />
+                  <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($link->url)" :title="$role->translatedName().' - YouTube video'" frame-class="w-full" :frame-style="'height:'.$role->getVideoHeight().'px'" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($link->url)" />
                   @if ($canRemoveVideos)
                     @include('partials.remove-video-button', [
                       'schedule' => $role,

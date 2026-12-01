@@ -7,6 +7,7 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Outbound\SafeFetch;
 use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
@@ -147,7 +148,7 @@ class ImportCuratorEvents extends Command
             }
 
             // Fetch robots.txt (SSRF-safe: validated + IP-pinned, redirects re-checked)
-            $response = UrlUtils::safeHttpGet($robotsUrl, ['User-Agent' => 'Event Schedule Bot/1.0 (+https://www.eventschedule.com)'], 10);
+            $response = SafeFetch::safeHttpGet($robotsUrl, ['User-Agent' => 'Event Schedule Bot/1.0 (+https://www.eventschedule.com)'], 10);
 
             if ($response === null || ! $response->successful()) {
                 if ($debug) {
@@ -281,7 +282,7 @@ class ImportCuratorEvents extends Command
         }
 
         // Validate URL against SSRF before any outbound request (incl. robots.txt)
-        if (! UrlUtils::isUrlSafe($url)) {
+        if (! SafeFetch::isUrlSafe($url)) {
             if ($debug) {
                 $this->warn("URL blocked by SSRF check: {$url}");
             }
@@ -299,7 +300,7 @@ class ImportCuratorEvents extends Command
         }
 
         // Fetch the webpage content (SSRF-safe: validated + IP-pinned, redirects re-checked)
-        $response = UrlUtils::safeHttpGet($url, ['User-Agent' => 'Event Schedule Bot/1.0 (+https://www.eventschedule.com)'], 30);
+        $response = SafeFetch::safeHttpGet($url, ['User-Agent' => 'Event Schedule Bot/1.0 (+https://www.eventschedule.com)'], 30);
 
         if ($response === null) {
             throw new \Exception('Failed to fetch URL: blocked by SSRF check');
@@ -466,7 +467,7 @@ class ImportCuratorEvents extends Command
 
         // Validate URL against SSRF - event URLs are parsed from scraped HTML and
         // are attacker-influenced, so they must be checked before fetching.
-        if (! UrlUtils::isUrlSafe($eventUrl)) {
+        if (! SafeFetch::isUrlSafe($eventUrl)) {
             if ($debug) {
                 $this->warn("Event URL blocked by SSRF check: {$eventUrl}");
             }
@@ -488,7 +489,7 @@ class ImportCuratorEvents extends Command
         }
 
         // Fetch event page content (SSRF-safe: validated + IP-pinned, redirects re-checked)
-        $response = UrlUtils::safeHttpGet($eventUrl, ['User-Agent' => 'Event Schedule Bot/1.0 (+https://www.eventschedule.com)'], 30);
+        $response = SafeFetch::safeHttpGet($eventUrl, ['User-Agent' => 'Event Schedule Bot/1.0 (+https://www.eventschedule.com)'], 30);
 
         if ($response === null) {
             throw new \Exception('Failed to fetch event URL: blocked by SSRF check');
@@ -518,7 +519,7 @@ class ImportCuratorEvents extends Command
         if ($ogImage) {
             try {
                 // safeFetch validates (SSRF), pins the IP, and re-checks each redirect hop.
-                $imageData = UrlUtils::safeFetch($ogImage);
+                $imageData = SafeFetch::safeFetch($ogImage);
                 if ($imageData !== null) {
                     $imageUrl = $ogImage;
                     $imageFormat = ImageUtils::detectImageFormat($imageData, $ogImage);

@@ -11,13 +11,13 @@ use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\HeroExperiment;
 use App\Utils\RealtimeTracker;
 use App\Utils\ReleaseHistory;
 use App\Utils\SetupGuide;
-use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -1512,11 +1512,11 @@ class GrowthExportService
 
             // The event page's own test (Event::registrationHref()): a value it shows no button
             // for is no link here either, and a scheme-less one it opens with https:// is one.
-            if (UrlUtils::safeHref($event->link) === null) {
+            if (WebAddresses::safeHref($event->link) === null) {
                 continue;
             }
 
-            $host = (string) preg_replace('/^www\./', '', UrlUtils::linkHost($event->link));
+            $host = (string) preg_replace('/^www\./', '', WebAddresses::linkHost($event->link));
             [$platform, $kind] = $classified[$host] ??= $this->ticketPlatformOf($host, $own);
             $priced = (float) $event->ticket_price > 0 ? 1 : 0;
 

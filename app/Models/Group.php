@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Links\ShortLinks;
 use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
@@ -82,7 +83,7 @@ class Group extends Model
         // the name guests know a sub-schedule by (the calendar filters one with ?schedule=), as an
         // event's gets "-event" (EventUrls::storableSlug()). reservedPathSlugs() reads only the route
         // table, so no sub-schedule's own slug is among its words.
-        if (in_array($slug, UrlUtils::reservedPathSlugs(), true)) {
+        if (in_array($slug, ShortLinks::reservedPathSlugs(), true)) {
             $slug .= '-schedule';
         }
 

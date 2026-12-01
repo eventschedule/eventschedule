@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\UrlUtils;
+use App\Services\Links\SocialPlatforms;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -47,7 +47,7 @@ class AskedSocialAccountTest extends TestCase
     #[DataProvider('links')]
     public function test_a_link_is_an_account_only_when_it_names_one(string $url, ?string $platform, string $tidied): void
     {
-        $this->assertSame($platform, UrlUtils::askedAccountPlatform($url));
-        $this->assertSame($tidied, UrlUtils::tidyAskedLink($url));
+        $this->assertSame($platform, SocialPlatforms::askedAccountPlatform($url));
+        $this->assertSame($tidied, SocialPlatforms::tidyAskedLink($url));
     }
 }

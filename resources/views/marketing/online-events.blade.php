@@ -457,7 +457,7 @@
                 'label' => 'On the ticket',
                 'title' => 'The whole link',
                 'body' => 'The ticket page carries the full join link at the top where the address would be, clickable when it is a web link. A free registration produces a ticket too, so people who signed up without paying get it as well.',
-                // What the ticket actually prints: UrlUtils::clean() drops the scheme and any
+                // What the ticket actually prints: WebAddresses::clean() drops the scheme and any
                 // "www.", and the whole URL is the href. So no "https://" in this sample.
                 'sample' => 'meet.google.com/kfr-hxbz-qde',
             ],
@@ -981,7 +981,7 @@
                         <span class="es-golive-muted font-mono text-xs">Thu 8:00 PM</span>
                     </div>
                     <p class="es-golive-tag mb-2">Join here</p>
-                    {{-- Printed the way the real ticket prints it: UrlUtils::clean() strips the
+                    {{-- Printed the way the real ticket prints it: WebAddresses::clean() strips the
                          scheme, and the full URL stays behind it as the href. --}}
                     <p class="es-golive-url mb-5">meet.google.com/kfr-hxbz-qde</p>
                     <p class="es-golive-muted text-xs">

@@ -17,7 +17,7 @@ use Tests\TestCase;
  * (SanitizesNewsletterContent::parseBlocks()), which "java\tscript:" gets past, and which a block
  * restored from a backup never meets. A text block printed any contentHtml it was stored with.
  *
- * Each link now goes through UrlUtils::safeHref(), or safeActionHref() for a call to action, which
+ * Each link now goes through WebAddresses::safeHref(), or safeActionHref() for a call to action, which
  * also keeps a mailto: or tel: link. One with no safe href leaves a social icon out, as the sponsor
  * block does, and leaves a button, offer or image showing unlinked.
  */

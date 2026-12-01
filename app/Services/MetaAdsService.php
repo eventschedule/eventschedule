@@ -6,7 +6,7 @@ use App\Models\BoostAd;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
-use App\Utils\UrlUtils;
+use App\Services\Outbound\SafeFetch;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -296,7 +296,7 @@ class MetaAdsService
         try {
             // SSRF-safe download: validates the URL, pins the connection to the
             // vetted IP (defeats DNS rebinding), and re-validates every redirect hop.
-            $imageContents = UrlUtils::safeFetch($imageUrl, 30);
+            $imageContents = SafeFetch::safeFetch($imageUrl, 30);
             if ($imageContents === null) {
                 Log::error('Meta Ads: Failed to download image', [
                     'image_url' => $imageUrl,

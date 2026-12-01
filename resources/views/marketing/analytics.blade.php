@@ -533,7 +533,7 @@
                 'a' => 'Country only. The lookup file the app ships with resolves an IP to a country, and that is the whole of what gets stored: a schedule, a date, a two-letter country code and a count. There is no city, no region and no map pin.',
             ],
             [
-                // RoleController::handleSocialRedirect / recordSocialClick; UrlUtils::shortLinkSlugs.
+                // RoleController::handleSocialRedirect / recordSocialClick; ShortLinks::shortLinkSlugs.
                 'q' => 'Can I see which links people click on my schedule?',
                 'a' => 'Yes. Every link on your schedule answers at a short address on your own schedule URL: /instagram for Instagram, and the site\'s own name for one the app does not recognise, so a link to merchtable.example answers at /merchtable. A click through that address is counted before the visitor is sent on, behind the same crawler filter and ten-a-day cap as a view, and the Analytics page lists the clicks by platform or site. Your schedule\'s links list also shows the all-time clicks beside each short address. Clicks by you as the owner, or by a team member, are not counted.',
             ],

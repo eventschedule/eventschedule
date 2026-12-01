@@ -89,7 +89,7 @@
             default => null,
         };
 
-        return $platform ? \App\Utils\UrlUtils::getSocialSvgPath($platform) : null;
+        return $platform ? \App\Services\Links\SocialPlatforms::getSocialSvgPath($platform) : null;
     };
     $siteRows = $topReferrers->map(fn ($r) => array_filter([
         'label' => $r['domain'],
@@ -331,7 +331,7 @@
         <x-page-card :title="__('messages.social_link_clicks')" class="an-card {{ $spanOf($i) }}">
             <x-slot:aside><span class="an-card-unit">{{ __('messages.clicks') }}</span></x-slot:aside>
             @include('analytics._list', [
-                'listRows' => $socialClickStats->map(fn ($s) => ['label' => $u::getPlatformBrandName($s['platform']), 'value' => $s['click_count'], 'brand' => $u::getSocialSvgPath($s['platform'])])->values()->all(),
+                'listRows' => $socialClickStats->map(fn ($s) => ['label' => \App\Services\Links\SocialPlatforms::getPlatformBrandName($s['platform']), 'value' => $s['click_count'], 'brand' => \App\Services\Links\SocialPlatforms::getSocialSvgPath($s['platform'])])->values()->all(),
                 'listShare' => false,
                 'listBars' => true,
             ])

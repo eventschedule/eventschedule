@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Services\Links\TextLinks;
 use App\Utils\MarkdownUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -12,7 +12,7 @@ use Tests\TestCase;
  *
  * A description is sanitized HTML, and two things used to reach past the sanitizer:
  *
- *   - UrlUtils::convertUrlsToLinks() rewrote the HTML afterwards. An address inside an attribute
+ *   - TextLinks::convertUrlsToLinks() rewrote the HTML afterwards. An address inside an attribute
  *     (an image's alt text) was wrapped in a link there, the link's quotes ended the attribute, and
  *     the rest of the tag was read as markup nobody had sanitized. It links text only now;
  *   - a description could carry the id of an element a page mounts. Coming first in the page, it
@@ -27,18 +27,18 @@ class MarkdownReservedIdsTest extends TestCase
     public function test_linking_addresses_leaves_the_sanitized_markup_whole(): void
     {
         $sanitized = MarkdownUtils::convertToHtml('![see https://example.com/page for more](https://example.com/a.png)');
-        $linked = UrlUtils::convertUrlsToLinks($sanitized);
+        $linked = TextLinks::convertUrlsToLinks($sanitized);
 
         $this->assertSame($sanitized, $linked, 'an address inside an attribute is not text to link');
     }
 
     public function test_an_address_in_text_is_still_linked_and_a_link_is_left_alone(): void
     {
-        $text = UrlUtils::convertUrlsToLinks(MarkdownUtils::convertToHtml('Tickets: https://example.com/t'));
+        $text = TextLinks::convertUrlsToLinks(MarkdownUtils::convertToHtml('Tickets: https://example.com/t'));
         $this->assertStringContainsString('<a href="https://example.com/t"', $text);
 
         $already = MarkdownUtils::convertToHtml('[tickets](https://example.com/t)');
-        $this->assertSame($already, UrlUtils::convertUrlsToLinks($already));
+        $this->assertSame($already, TextLinks::convertUrlsToLinks($already));
     }
 
     public function test_a_description_cannot_carry_the_id_of_an_element_a_page_mounts(): void
@@ -52,7 +52,7 @@ class MarkdownReservedIdsTest extends TestCase
     {
         foreach (['![a > b https://example.com/x](https://example.com/a.png)', '![say "hi" https://example.com/x y](https://example.com/a.png)', '[t](https://example.com/a "go > https://example.com/b now")'] as $markdown) {
             $sanitized = MarkdownUtils::convertToHtml($markdown);
-            $this->assertSame($sanitized, UrlUtils::convertUrlsToLinks($sanitized), $markdown);
+            $this->assertSame($sanitized, TextLinks::convertUrlsToLinks($sanitized), $markdown);
         }
     }
 

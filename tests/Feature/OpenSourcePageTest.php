@@ -24,7 +24,7 @@ class OpenSourcePageTest extends TestCase
         'app/Models/Role.php' => "if (! config('app.hosted')) {",
         'app/Http/Middleware/ApiAuthentication.php' => 'Hash::check($apiKey, $candidate->api_key_hash)',
         'app/Jobs/SendWebhook.php' => "hash_hmac('sha256', \$jsonBody, \$this->webhook->secret)",
-        'app/Utils/UrlUtils.php' => 'FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE',
+        'app/Services/Outbound/SafeFetch.php' => 'FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE',
         'app/Services/BackupService.php' => "'events' => \$eventsData",
         'config/app.php' => "'he' => 'hebrew'",
         '.env.example' => 'ONESIGNAL_APP_ID=',

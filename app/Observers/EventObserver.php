@@ -14,6 +14,7 @@ use App\Services\BoostPartnerService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\Occurrences;
+use App\Services\Links\WebAddresses;
 use App\Services\MetaAdsService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCategories;
@@ -23,7 +24,6 @@ use App\Utils\GalleryUtils;
 use App\Utils\ImageUtils;
 use App\Utils\MarkdownUtils;
 use App\Utils\TextUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -125,7 +125,7 @@ class EventObserver
         // clamp above, so an untouched legacy value is never rewritten by an unrelated save;
         // registrationHref() covers that row, and a saveQuietly() restore, where it renders.
         if (! $model->exists || $model->isDirty('registration_url')) {
-            $model->registration_url = UrlUtils::safeHref($model->registration_url);
+            $model->registration_url = WebAddresses::safeHref($model->registration_url);
         }
 
         // Re-queue for federation when something a federated listing actually shows

@@ -4,12 +4,12 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\EventTextGenerator;
 use App\Utils\ImageUtils;
-use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -367,7 +367,7 @@ abstract class AbstractEventDesign
         }
 
         // Fetch and measure (own-host assets are read from local disk; external
-        // URLs are validated + IP-pinned via UrlUtils::safeFetch).
+        // URLs are validated + IP-pinned via SafeFetch::safeFetch).
         $imageData = $this->fetchImageData($headerUrl);
         if (! $imageData) {
             return;
@@ -1471,7 +1471,7 @@ abstract class AbstractEventDesign
      * /storage URL, a /images/demo URL, or our own CDN URL. Own-host URLs (and bare
      * relative paths) are read straight from local disk - which also means a
      * selfhost whose APP_URL is a private/LAN address keeps working. Anything that
-     * is a genuinely external URL is fetched via UrlUtils::safeFetch (validated +
+     * is a genuinely external URL is fetched via SafeFetch::safeFetch (validated +
      * IP-pinned + redirect-revalidated, http/https only). Returns binary data or
      * false.
      */
@@ -1498,7 +1498,7 @@ abstract class AbstractEventDesign
         }
 
         // External URL (or own asset not found on disk): SSRF-safe fetch.
-        return UrlUtils::safeFetch($url, $timeout) ?: false;
+        return SafeFetch::safeFetch($url, $timeout) ?: false;
     }
 
     /**

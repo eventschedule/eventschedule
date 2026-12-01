@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
-use App\Utils\UrlUtils;
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -56,7 +56,7 @@ class OnboardingNudge extends Mailable
     {
         return new Headers(
             text: [
-                'List-Unsubscribe' => '<'.UrlUtils::userUnsubscribeUrl($this->user->email).'>',
+                'List-Unsubscribe' => '<'.UnsubscribeLinks::userUnsubscribeUrl($this->user->email).'>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ],
         );
@@ -84,7 +84,7 @@ class OnboardingNudge extends Mailable
                 'examplesUrl' => $nexus && $this->stage < 3 ? marketing_url('/examples') : null,
                 'replyKey' => $nexus && $this->stage > 1 ? 'messages.onboarding_nudge_reply_'.$this->stage : null,
                 'signoff' => $nexus ? __('messages.onboarding_nudge_signoff', ['app' => config('app.name')]) : null,
-                'unsubscribeUrl' => UrlUtils::userUnsubscribeUrl($this->user->email, app()->getLocale()),
+                'unsubscribeUrl' => UnsubscribeLinks::userUnsubscribeUrl($this->user->email, app()->getLocale()),
             ],
         );
     }

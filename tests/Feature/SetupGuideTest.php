@@ -6,6 +6,7 @@ use App\Models\DismissedNextStep;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Links\SocialPlatforms;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -1287,9 +1288,9 @@ class SetupGuideTest extends TestCase
     public function test_a_link_copied_from_one_of_the_apps_keeps_only_the_account(): void
     {
         // Facebook's "Copy link" on a page or a profile is an account; on a post it is not.
-        $this->assertSame('facebook', UrlUtils::askedAccountPlatform('https://www.facebook.com/share/1AbCdEf/?mibextid=wwXIfr'));
-        $this->assertSame('https://www.facebook.com/share/1AbCdEf', UrlUtils::tidyAskedLink('https://www.facebook.com/share/1AbCdEf/?mibextid=wwXIfr'));
-        $this->assertNull(UrlUtils::askedAccountPlatform('https://www.facebook.com/share/p/1AbCdEf/'));
+        $this->assertSame('facebook', SocialPlatforms::askedAccountPlatform('https://www.facebook.com/share/1AbCdEf/?mibextid=wwXIfr'));
+        $this->assertSame('https://www.facebook.com/share/1AbCdEf', SocialPlatforms::tidyAskedLink('https://www.facebook.com/share/1AbCdEf/?mibextid=wwXIfr'));
+        $this->assertNull(SocialPlatforms::askedAccountPlatform('https://www.facebook.com/share/p/1AbCdEf/'));
 
         // A post, a photo, an intent and Facebook's own redirect are not accounts, and keep the
         // query that makes them work.
@@ -1301,21 +1302,21 @@ class SetupGuideTest extends TestCase
             'https://x.com/intent/follow?screen_name=band',
             'https://developers.facebook.com/docs/x',
         ] as $url) {
-            $this->assertNull(UrlUtils::askedAccountPlatform($url), $url);
-            $this->assertSame($url, UrlUtils::tidyAskedLink($url), $url);
+            $this->assertNull(SocialPlatforms::askedAccountPlatform($url), $url);
+            $this->assertSame($url, SocialPlatforms::tidyAskedLink($url), $url);
         }
         foreach (['https://m.facebook.com/theband', 'https://web.facebook.com/theband', 'https://mobile.twitter.com/theband'] as $url) {
-            $this->assertNotNull(UrlUtils::askedAccountPlatform($url), $url);
+            $this->assertNotNull(SocialPlatforms::askedAccountPlatform($url), $url);
         }
         foreach (['r', 'v', 'g'] as $kind) {
-            $this->assertNull(UrlUtils::askedAccountPlatform("https://www.facebook.com/share/{$kind}/1AbC/"), $kind);
+            $this->assertNull(SocialPlatforms::askedAccountPlatform("https://www.facebook.com/share/{$kind}/1AbC/"), $kind);
         }
-        $this->assertSame('linkedin', UrlUtils::askedAccountPlatform('https://uk.linkedin.com/in/someone'));
+        $this->assertSame('linkedin', SocialPlatforms::askedAccountPlatform('https://uk.linkedin.com/in/someone'));
 
-        $this->assertSame('https://www.instagram.com/theband', UrlUtils::tidyAskedLink('https://www.instagram.com/theband/?igsh=abc123'));
-        $this->assertSame('https://x.com/theband', UrlUtils::tidyAskedLink('https://x.com/theband?s=21&t=xyz#top'));
-        $this->assertSame('https://www.facebook.com/profile.php?id=1000123', UrlUtils::tidyAskedLink('https://www.facebook.com/profile.php?id=1000123&mibextid=abc'));
-        $this->assertSame('https://shop.example/?ref=1', UrlUtils::tidyAskedLink('https://shop.example/?ref=1'), 'any other site as given');
+        $this->assertSame('https://www.instagram.com/theband', SocialPlatforms::tidyAskedLink('https://www.instagram.com/theband/?igsh=abc123'));
+        $this->assertSame('https://x.com/theband', SocialPlatforms::tidyAskedLink('https://x.com/theband?s=21&t=xyz#top'));
+        $this->assertSame('https://www.facebook.com/profile.php?id=1000123', SocialPlatforms::tidyAskedLink('https://www.facebook.com/profile.php?id=1000123&mibextid=abc'));
+        $this->assertSame('https://shop.example/?ref=1', SocialPlatforms::tidyAskedLink('https://shop.example/?ref=1'), 'any other site as given');
     }
 
     /**

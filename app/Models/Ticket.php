@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Queries\Events\EventStock;
+use App\Services\Links\TextLinks;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketVolumeDiscount;
@@ -406,7 +407,7 @@ class Ticket extends Model
         $data['max_per_order'] = $this->max_per_order ?: null;
         $data['price'] = $this->price;
         // Never the raw text: a ticket from before description_html has none stored, and this goes to v-html.
-        $data['description'] = $this->description ? UrlUtils::convertUrlsToLinks($this->description_html ?? MarkdownUtils::convertToHtml($this->description)) : null;
+        $data['description'] = $this->description ? TextLinks::convertUrlsToLinks($this->description_html ?? MarkdownUtils::convertToHtml($this->description)) : null;
         $data['image_url'] = $this->image_url ?: null;
         $data['url'] = $this->url ?: null;
         $data['quantity'] = $this->availableQuantity($date);

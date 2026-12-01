@@ -37,7 +37,7 @@
 @php($ticketNotes = (new \App\View\Events\TicketNotes($event))->parsedTicketNotesHtml($sale->event_date, $role))
 @if ($ticketNotes && trim(strip_tags($ticketNotes)) !== '')
 <x-email.section :label="__('messages.important_information')" />
-<x-email.prose>{!! \App\Utils\UrlUtils::convertUrlsToLinks($ticketNotes) !!}</x-email.prose>
+<x-email.prose>{!! \App\Services\Links\TextLinks::convertUrlsToLinks($ticketNotes) !!}</x-email.prose>
 @endif
 
 @if ($canCancel)

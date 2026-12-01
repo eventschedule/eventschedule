@@ -1236,7 +1236,7 @@ written to a log or an audit row, and its path is dropped from Sentry breadcrumb
 spans for a host that is not ours. A feed is claimed for ten minutes before it is read, so a
 read that kills the process is not first in line on every run after it.
 
-**What it fetches.** Every read goes through `UrlUtils::safeHttpGetWithUrl()`: public addresses
+**What it fetches.** Every read goes through `SafeFetch::safeHttpGetWithUrl()`: public addresses
 only, every redirect checked again. Feeds add outbound requests the app did not make before, at
 most one list an hour per feed plus, for a feed of posts, each new post's own page, plus each
 event's picture once. What does not answer is given up on: a post's page after five tries an

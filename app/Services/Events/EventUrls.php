@@ -4,6 +4,7 @@ namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Links\ShortLinks;
 use App\Services\Schedules\ScheduleUrls;
 use App\Utils\GuestSeo;
 use App\Utils\UrlUtils;
@@ -346,7 +347,7 @@ final class EventUrls
 
     /**
      * $slug as an event may store it: "{slug}-event" when a route under a schedule's address owns
-     * the word (UrlUtils::reservedPathSlugs()). The event's short link, /{slug} with no id, is
+     * the word (ShortLinks::reservedPathSlugs()). The event's short link, /{slug} with no id, is
      * looked up by its slug, so an event slugged "book", "request" or "follow" was never reached
      * by it: the appointment booking page, the event submission flow or a follow answered instead.
      *
@@ -356,7 +357,7 @@ final class EventUrls
      */
     public static function storableSlug(string $slug): string
     {
-        return in_array($slug, UrlUtils::reservedPathSlugs(), true) ? $slug.'-event' : $slug;
+        return in_array($slug, ShortLinks::reservedPathSlugs(), true) ? $slug.'-event' : $slug;
     }
 
     /**

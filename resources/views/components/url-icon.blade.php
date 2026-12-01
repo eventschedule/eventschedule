@@ -1,8 +1,8 @@
 @props(['color' => 'white'])
 
 @php
-    $platform = \App\Utils\UrlUtils::detectPlatform(trim($slot));
-    $svgPath = \App\Utils\UrlUtils::getSocialSvgPath($platform);
+    $platform = \App\Services\Links\SocialPlatforms::detectPlatform(trim($slot));
+    $svgPath = \App\Services\Links\SocialPlatforms::getSocialSvgPath($platform);
 @endphp
 
 <svg {{ $attributes->merge(['class' => '']) }} preserveAspectRatio="none"

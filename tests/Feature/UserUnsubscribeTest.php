@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Utils\UrlUtils;
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -30,7 +30,7 @@ class UserUnsubscribeTest extends TestCase
     {
         $user = $this->subscribedUser();
 
-        $html = $this->get(UrlUtils::userUnsubscribeUrl($user->email))
+        $html = $this->get(UnsubscribeLinks::userUnsubscribeUrl($user->email))
             ->assertOk()
             ->assertSee(__('messages.account_unsubscribe_heading'))
             ->assertSee(__('messages.account_unsubscribe_body'))
@@ -44,7 +44,7 @@ class UserUnsubscribeTest extends TestCase
     {
         $user = $this->subscribedUser();
 
-        $html = $this->get(UrlUtils::userUnsubscribeUrl($user->email))->getContent();
+        $html = $this->get(UnsubscribeLinks::userUnsubscribeUrl($user->email))->getContent();
 
         preg_match('~<form method="POST" action="([^"]+)"~', $html, $m);
         $this->assertNotEmpty($m, 'the confirm page must render a form');
@@ -62,7 +62,7 @@ class UserUnsubscribeTest extends TestCase
     {
         $user = $this->subscribedUser();
 
-        $this->post(UrlUtils::userUnsubscribeUrl($user->email), ['List-Unsubscribe' => 'One-Click'])->assertOk();
+        $this->post(UnsubscribeLinks::userUnsubscribeUrl($user->email), ['List-Unsubscribe' => 'One-Click'])->assertOk();
 
         $this->assertFalse((bool) $user->refresh()->is_subscribed);
     }
@@ -120,7 +120,7 @@ class UserUnsubscribeTest extends TestCase
     {
         $user = $this->subscribedUser();
 
-        $this->post(UrlUtils::userUnsubscribeUrl($user->email), ['website' => 'http://spam.example'])
+        $this->post(UnsubscribeLinks::userUnsubscribeUrl($user->email), ['website' => 'http://spam.example'])
             ->assertRedirect(route('role.show_unsubscribe', ['lang' => 'en']));
 
         $this->assertTrue((bool) $user->refresh()->is_subscribed);
@@ -130,7 +130,7 @@ class UserUnsubscribeTest extends TestCase
     {
         $user = $this->subscribedUser();
 
-        $this->get(UrlUtils::userUnsubscribeUrl($user->email, 'he'))
+        $this->get(UnsubscribeLinks::userUnsubscribeUrl($user->email, 'he'))
             ->assertOk()
             ->assertSee(trans('messages.account_unsubscribe_heading', [], 'he'));
     }

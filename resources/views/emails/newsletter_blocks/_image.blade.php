@@ -16,7 +16,7 @@
 
     // A link is client-built JSON that nothing validates as one, shown in the builder's preview
     // too: linked only through safeActionHref(), and without a safe href the image shows unlinked.
-    $images = array_map(fn ($img) => array_merge($img, ['href' => \App\Utils\UrlUtils::safeActionHref($img['link'] ?? null)]), $images);
+    $images = array_map(fn ($img) => array_merge($img, ['href' => \App\Services\Links\WebAddresses::safeActionHref($img['link'] ?? null)]), $images);
 
     if (! preg_match('/^\d+(px|%)?$/', $width)) {
         $width = '100%';

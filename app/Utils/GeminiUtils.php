@@ -6,6 +6,9 @@ use App\Exceptions\ContentModerationException;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
+use App\Services\Links\WebAddresses;
+use App\Services\Links\YouTubeLinks;
+use App\Services\Outbound\LinkPreview;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
@@ -983,13 +986,13 @@ class GeminiUtils
                 // Extract the destination from a Google/Facebook link shim. unwrapRedirect(), not
                 // normalizeWebsiteUrl(): this is a ticket-sales link, where utm_* is the seller's
                 // campaign attribution and stripping it would lose them the source of the sale.
-                $item['registration_url'] = UrlUtils::unwrapRedirect($item['registration_url']);
+                $item['registration_url'] = WebAddresses::unwrapRedirect($item['registration_url']);
 
                 if ($fromModel) {
                     $link = $item['registration_url'];
                     if (! array_key_exists($link, $previews)) {
                         $previews[$link] = count($previews) < self::MAX_PREVIEWS && microtime(true) < $previewsUntil
-                            ? UrlUtils::getUrlMetadata($link)
+                            ? LinkPreview::getUrlMetadata($link)
                             : ['redirect_url' => $link, 'image_path' => null];
                     }
                     $links = $previews[$link];
@@ -1814,7 +1817,7 @@ class GeminiUtils
                         'url' => $watchUrl,
                         // So the matcher can preview the candidate in the same player the guest
                         // pages use, rather than judging it by its thumbnail alone.
-                        'embed_url' => UrlUtils::getYouTubeEmbed($watchUrl),
+                        'embed_url' => YouTubeLinks::getYouTubeEmbed($watchUrl),
                         'publishedAt' => $snippet['publishedAt'] ?? null,
                         'viewCount' => 0,
                         'likeCount' => 0,

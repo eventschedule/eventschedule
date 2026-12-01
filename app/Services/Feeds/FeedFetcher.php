@@ -2,6 +2,7 @@
 
 namespace App\Services\Feeds;
 
+use App\Services\Outbound\SafeFetch;
 use App\Utils\UrlUtils;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\Client\ConnectionException;
@@ -65,16 +66,16 @@ class FeedFetcher
         }
 
         try {
-            $followed = UrlUtils::safeHttpGetWithUrl($url, $headers, $seconds, 4);
+            $followed = SafeFetch::safeHttpGetWithUrl($url, $headers, $seconds, 4);
         } catch (ConnectionException|RequestException $e) {
-            $failure = UrlUtils::transferFailure($e);
+            $failure = SafeFetch::transferFailure($e);
 
             if ($failure === null) {
                 // The other side is down, slow or gone. Routine, and not ours to report.
                 return new FetchResult(self::UNREACHABLE);
             }
 
-            if (UrlUtils::stoppedBySizeCap($failure)) {
+            if (SafeFetch::stoppedBySizeCap($failure)) {
                 return new FetchResult(self::TOO_LARGE);
             }
 

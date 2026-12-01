@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Utils\UrlUtils;
+use App\Services\Links\YouTubeLinks;
 use App\Utils\VideoUtils;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +112,7 @@ class RecheckVideoEmbeds extends Command
             $linksByRole[$role->id] = $links;
 
             foreach ($links as $link) {
-                $videoId = UrlUtils::extractYouTubeVideoId($link->url ?? '');
+                $videoId = YouTubeLinks::extractYouTubeVideoId($link->url ?? '');
 
                 if ($videoId) {
                     $videoIds[$videoId] = true;

@@ -5,6 +5,7 @@ namespace App\Services\Schedules;
 use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\CuratorSourceService;
+use App\Services\Links\ShortLinks;
 use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 
@@ -128,7 +129,7 @@ final class ScheduleFormFields
                 // belt-and-braces pass so no other caller can land an unnormalized slug in the
                 // column. An empty result drops the key rather than storing "", which keeps an
                 // untouched link byte-identical to how it was stored before this feature.
-                $slug = UrlUtils::normalizeLinkSlug(is_string($link->slug) ? $link->slug : null);
+                $slug = ShortLinks::normalizeLinkSlug(is_string($link->slug) ? $link->slug : null);
 
                 if ($slug === '') {
                     unset($link->slug);

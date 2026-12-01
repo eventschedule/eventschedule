@@ -47,6 +47,8 @@ use App\Models\TicketReminderSetting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Services\Events\EventTranslations;
+use App\Services\Links\WebAddresses;
+use App\Services\Links\YouTubeLinks;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
@@ -60,7 +62,6 @@ use App\Utils\JsonUtils;
 use App\Utils\MarkdownUtils;
 use App\Utils\TextUtils;
 use App\Utils\TimezoneUtils;
-use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -2051,7 +2052,7 @@ class BackupService
         // Same reason: the hook is also where roles.website is unwrapped and clamped to its
         // varchar(255). A backup carrying a link-shim URL longer than that would be a 1406 on
         // restore, failing the whole import.
-        $role->website = TextUtils::clamp(UrlUtils::normalizeWebsiteUrl($role->website), 255);
+        $role->website = TextUtils::clamp(WebAddresses::normalizeWebsiteUrl($role->website), 255);
         $role->agenda_ai_prompt = TextUtils::clamp(TextUtils::normalizeNewlines($role->agenda_ai_prompt), 500);
 
         // And the hook is where a schedule with no name is named after its address, and where the
@@ -3046,7 +3047,7 @@ class BackupService
         $partId = $partRefId ? ($idMap['parts'][$partRefId] ?? null) : null;
 
         $youtubeUrl = $data['youtube_url'] ?? '';
-        $youtubeUrl = UrlUtils::getCanonicalYouTubeUrl($youtubeUrl) ?? $youtubeUrl;
+        $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl) ?? $youtubeUrl;
 
         EventVideo::withoutEvents(function () use ($event, $partId, $data, $youtubeUrl) {
             EventVideo::create([

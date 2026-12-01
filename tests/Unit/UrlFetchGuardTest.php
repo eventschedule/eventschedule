@@ -2,11 +2,12 @@
 
 namespace Tests\Unit;
 
-use App\Utils\UrlUtils;
+use App\Services\Outbound\LinkPreview;
+use App\Services\Outbound\SafeFetch;
 use Tests\TestCase;
 
 /**
- * UrlUtils::validatedTarget() decides whether the server may fetch an address somebody else
+ * SafeFetch::validatedTarget() decides whether the server may fetch an address somebody else
  * supplied (a pasted link, a page's preview image, a webhook). It answers with the host and the
  * addresses the request is then pinned to, or null.
  *
@@ -24,11 +25,11 @@ class UrlFetchGuardTest extends TestCase
             'http://example.com%2f@127.0.0.1/',
             'https://93.184.216.34%00.example.test/',
         ] as $url) {
-            $this->assertNull(UrlUtils::validatedTarget($url), $url);
+            $this->assertNull(SafeFetch::validatedTarget($url), $url);
         }
 
         // A percent sign anywhere but the host is ordinary.
-        $target = UrlUtils::validatedTarget('https://93.184.216.34/a%20b?q=50%25');
+        $target = SafeFetch::validatedTarget('https://93.184.216.34/a%20b?q=50%25');
         $this->assertNotNull($target);
         $this->assertSame('93.184.216.34', $target['host']);
     }
@@ -51,18 +52,18 @@ class UrlFetchGuardTest extends TestCase
             // A backslash in the name itself, which curl turns away too ("Bad hostname").
             'http://example.test\\.93.184.216.34/',
         ] as $url) {
-            $this->assertNull(UrlUtils::validatedTarget($url), $url);
+            $this->assertNull(SafeFetch::validatedTarget($url), $url);
         }
 
         // A backslash before an "@" is part of a user name to PHP and to curl alike (checked
         // against curl 8.8): both read the host after it, so the host vetted is the one fetched.
-        $this->assertSame('93.184.216.34', UrlUtils::validatedTarget('http://example.test\\@93.184.216.34/')['host']);
+        $this->assertSame('93.184.216.34', SafeFetch::validatedTarget('http://example.test\\@93.184.216.34/')['host']);
 
         // What a host is really written with is untouched, the ASCII form of such a name too.
         foreach (['https://93.184.216.34/a', 'https://[2606:2800:220:1:248:1893:25c8:1946]/a'] as $url) {
-            $this->assertNotNull(UrlUtils::validatedTarget($url), $url);
+            $this->assertNotNull(SafeFetch::validatedTarget($url), $url);
         }
-        $normalise = new \ReflectionMethod(UrlUtils::class, 'normalizeHost');
+        $normalise = new \ReflectionMethod(SafeFetch::class, 'normalizeHost');
         foreach (['xn--mnchen-3ya.example' => 'xn--mnchen-3ya.example', 'My_Host.Example.COM' => 'my_host.example.com', '[::1]' => '::1', "m\u{00FC}nchen.example" => ''] as $host => $expected) {
             $this->assertSame($expected, $normalise->invoke(null, $host), $host);
         }
@@ -87,12 +88,12 @@ class UrlFetchGuardTest extends TestCase
             "http://user@exa\x85mple.test/",
             "http://a@b@exa\u{00E9}mple.test/",
         ] as $url) {
-            $this->assertNull(UrlUtils::validatedTarget($url), json_encode($url, JSON_INVALID_UTF8_SUBSTITUTE));
+            $this->assertNull(SafeFetch::validatedTarget($url), json_encode($url, JSON_INVALID_UTF8_SUBSTITUTE));
         }
 
         // The same asked of the check itself, which needs no name to resolve: here the tidied
         // names above fail to resolve and would be refused for that alone.
-        $clean = new \ReflectionMethod(UrlUtils::class, 'writtenCleanly');
+        $clean = new \ReflectionMethod(SafeFetch::class, 'writtenCleanly');
         foreach ([
             "http://a\tb.example.test/" => false,
             "http://exa\x85mple.test/" => false,
@@ -120,7 +121,7 @@ class UrlFetchGuardTest extends TestCase
             "https://j\u{00FC}rgen:geheim@93.184.216.34/kalender.ics",
             'https://team kalender:geheim@93.184.216.34/kalender.ics',
         ] as $url) {
-            $this->assertSame('93.184.216.34', UrlUtils::validatedTarget($url)['host'] ?? null, $url);
+            $this->assertSame('93.184.216.34', SafeFetch::validatedTarget($url)['host'] ?? null, $url);
         }
     }
 
@@ -131,18 +132,18 @@ class UrlFetchGuardTest extends TestCase
             'http://169.254.169.254/latest/meta-data/', 'http://[::1]/', 'http://[::ffff:127.0.0.1]/',
             'http://[fe80::1%25eth0]/', 'http://0.0.0.0/', 'http://localhost/', 'http://metadata.google.internal/',
         ] as $url) {
-            $this->assertNull(UrlUtils::validatedTarget($url), $url);
+            $this->assertNull(SafeFetch::validatedTarget($url), $url);
         }
     }
 
     public function test_only_web_addresses_are_taken(): void
     {
         foreach (['file:///etc/passwd', 'gopher://93.184.216.34/', 'ftp://93.184.216.34/', 'javascript:alert(1)', '//93.184.216.34/', 'not a url', ''] as $url) {
-            $this->assertNull(UrlUtils::validatedTarget($url), $url);
+            $this->assertNull(SafeFetch::validatedTarget($url), $url);
         }
 
-        $this->assertNotNull(UrlUtils::validatedTarget('http://93.184.216.34/'));
-        $this->assertNotNull(UrlUtils::validatedTarget('HTTPS://93.184.216.34:8443/path'));
+        $this->assertNotNull(SafeFetch::validatedTarget('http://93.184.216.34/'));
+        $this->assertNotNull(SafeFetch::validatedTarget('HTTPS://93.184.216.34:8443/path'));
     }
 
     public function test_a_compressed_body_is_inflated_only_as_far_as_the_cap(): void
@@ -164,22 +165,22 @@ class UrlFetchGuardTest extends TestCase
         ]);
 
         $before = memory_get_peak_usage();
-        $this->assertNull(UrlUtils::safeHttpGet('https://93.184.216.34/bomb'));
-        $this->assertNull(UrlUtils::safeFetch('https://93.184.216.34/bomb'));
+        $this->assertNull(SafeFetch::safeHttpGet('https://93.184.216.34/bomb'));
+        $this->assertNull(SafeFetch::safeFetch('https://93.184.216.34/bomb'));
 
         // A server that compresses without being asked is still read, and reads as plain.
-        $response = UrlUtils::safeHttpGet('https://93.184.216.34/gzip');
+        $response = SafeFetch::safeHttpGet('https://93.184.216.34/gzip');
         $this->assertSame('<html>fine</html>', $response->body());
         $this->assertSame('text/html', $response->header('Content-Type'));
         $this->assertSame('', $response->header('Content-Encoding'));
-        $this->assertSame('deflated', UrlUtils::safeFetch('https://93.184.216.34/deflate'));
-        $this->assertSame('plain', UrlUtils::safeFetch('https://93.184.216.34/plain'));
+        $this->assertSame('deflated', SafeFetch::safeFetch('https://93.184.216.34/deflate'));
+        $this->assertSame('plain', SafeFetch::safeFetch('https://93.184.216.34/plain'));
         // Not a registered encoding, but one servers send to say there is none.
-        $this->assertSame('as it is', UrlUtils::safeFetch('https://93.184.216.34/none'));
+        $this->assertSame('as it is', SafeFetch::safeFetch('https://93.184.216.34/none'));
 
         // What is not what it says, or is something nobody asked for, is not fetched.
-        $this->assertNull(UrlUtils::safeHttpGet('https://93.184.216.34/lies'));
-        $this->assertNull(UrlUtils::safeHttpGet('https://93.184.216.34/brotli'));
+        $this->assertNull(SafeFetch::safeHttpGet('https://93.184.216.34/lies'));
+        $this->assertNull(SafeFetch::safeHttpGet('https://93.184.216.34/brotli'));
 
         // And no compression is asked for in the first place.
         \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->header('Accept-Encoding') === ['identity']);
@@ -196,7 +197,7 @@ class UrlFetchGuardTest extends TestCase
             return \Illuminate\Support\Facades\Http::response('ok');
         });
 
-        $this->assertSame('ok', UrlUtils::safeFetch('https://93.184.216.34/page'));
+        $this->assertSame('ok', SafeFetch::safeFetch('https://93.184.216.34/page'));
 
         $this->assertCount(1, $seen);
         $this->assertFalse($seen[0]['decode_content']);
@@ -215,7 +216,7 @@ class UrlFetchGuardTest extends TestCase
 
             return \Illuminate\Support\Facades\Http::response('ok');
         });
-        UrlUtils::safeFetch('https://93.184.216.34/page');
+        SafeFetch::safeFetch('https://93.184.216.34/page');
 
         $this->assertInstanceOf(\Psr\Http\Message\StreamInterface::class, $sink);
         $megabyte = str_repeat('x', 1024 * 1024);
@@ -227,7 +228,7 @@ class UrlFetchGuardTest extends TestCase
         $this->assertSame(0, $sink->write('x'));
 
         // The stream itself, at any size: all of a body under the cap, and the cap of one over.
-        $small = UrlUtils::cappedSink(10);
+        $small = SafeFetch::cappedSink(10);
         $this->assertSame(4, $small->write('body'));
         $this->assertSame(6, $small->write('and more than fits'));
         $this->assertSame(0, $small->write('x'));
@@ -236,7 +237,7 @@ class UrlFetchGuardTest extends TestCase
 
     public function test_a_preview_image_is_stopped_at_its_cap_whether_or_not_a_length_is_stated(): void
     {
-        $options = (new \ReflectionMethod(UrlUtils::class, 'imageCurlOptions'))
+        $options = (new \ReflectionMethod(LinkPreview::class, 'imageCurlOptions'))
             ->invoke(null, 'https://93.184.216.34/poster.jpg', ['host' => '93.184.216.34', 'port' => 443, 'ip' => '93.184.216.34']);
 
         // A stated length over the cap is refused up front.
@@ -268,7 +269,7 @@ class UrlFetchGuardTest extends TestCase
             return \Illuminate\Support\Facades\Http::response('there');
         });
 
-        $response = UrlUtils::safeHttpGet('https://93.184.216.34/start', [], 3);
+        $response = SafeFetch::safeHttpGet('https://93.184.216.34/start', [], 3);
 
         $this->assertSame('there', $response->body());
         $this->assertSame(3, $timeouts[0]);

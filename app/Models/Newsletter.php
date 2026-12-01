@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Utils\UrlUtils;
+use App\Services\Links\SocialPlatforms;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -288,7 +288,7 @@ class Newsletter extends Model
 
     public static function detectPlatform(string $url): string
     {
-        return UrlUtils::detectPlatform($url);
+        return SocialPlatforms::detectPlatform($url);
     }
 
     /**

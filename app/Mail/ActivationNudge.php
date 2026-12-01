@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Role;
-use App\Utils\UrlUtils;
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -93,7 +93,7 @@ class ActivationNudge extends Mailable
     {
         return new Headers(
             text: [
-                'List-Unsubscribe' => '<'.UrlUtils::userUnsubscribeUrl($this->role->user->email).'>',
+                'List-Unsubscribe' => '<'.UnsubscribeLinks::userUnsubscribeUrl($this->role->user->email).'>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ],
         );
@@ -120,7 +120,7 @@ class ActivationNudge extends Mailable
                 'greeting' => $user->greetingName()
                     ? __('messages.hello').' '.$user->greetingName().','
                     : __('messages.hello').',',
-                'unsubscribeUrl' => UrlUtils::userUnsubscribeUrl($user->email, app()->getLocale()),
+                'unsubscribeUrl' => UnsubscribeLinks::userUnsubscribeUrl($user->email, app()->getLocale()),
             ],
         );
     }

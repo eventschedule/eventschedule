@@ -457,10 +457,10 @@
                 {{-- demoteH1(): the event name is the page's one <h1>, so the venue's "# Heading" prints as an <h2>. --}}
                 <div x-data="{ expanded: false, needsExpand: false }" x-init="$nextTick(() => { let el = $refs.collapsed; needsExpand = el.scrollHeight > el.clientHeight })">
                   <div x-show="!expanded" x-ref="collapsed" class="text-sm text-gray-700 dark:text-gray-300 line-clamp-3 custom-content {{ $venueDir === 'rtl' ? 'rtl' : '' }}" dir="{{ $venueDir }}">
-                    {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($event->venue->textInLanguage("description_html", $displayLang))) !!}
+                    {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($event->venue->textInLanguage("description_html", $displayLang))) !!}
                   </div>
                   <div x-show="expanded" x-cloak class="text-sm text-gray-700 dark:text-gray-300 custom-content {{ $venueDir === 'rtl' ? 'rtl' : '' }}" dir="{{ $venueDir }}">
-                    {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($event->venue->textInLanguage("description_html", $displayLang))) !!}
+                    {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($event->venue->textInLanguage("description_html", $displayLang))) !!}
                   </div>
                   <button x-show="!expanded && needsExpand" :aria-expanded="expanded" @click="expanded = true" class="text-sm font-medium hover:underline mt-1 text-blue-600 dark:text-blue-400">
                     {{ $role->customLabel('read_more') }}
@@ -501,12 +501,12 @@
                   </svg>
                   {{-- Linked only through safeHref(): the website is free text, and a javascript:
                        value would run on this page. Without a safe link it reads as text. --}}
-                  @if ($venueWebsiteHref = \App\Utils\UrlUtils::safeHref($event->venue->website))
+                  @if ($venueWebsiteHref = \App\Services\Links\WebAddresses::safeHref($event->venue->website))
                   <x-link href="{{ $venueWebsiteHref }}" target="_blank" :nofollow="true" class="text-sm text-gray-700 dark:text-gray-300 min-w-0 break-all">
-                    {{ App\Utils\UrlUtils::shown($event->venue->website) }}
+                    {{ App\Services\Links\WebAddresses::shown($event->venue->website) }}
                   </x-link>
                   @else
-                  <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0 break-all">{{ App\Utils\UrlUtils::shown($event->venue->website) }}</span>
+                  <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0 break-all">{{ App\Services\Links\WebAddresses::shown($event->venue->website) }}</span>
                   @endif
                 </div>
                 @endif
@@ -521,10 +521,10 @@
                   @php
                     // A round icon, as the venue card always had; the platform (or a website's
                     // own domain) is its name for a reader and its tooltip.
-                    $venueLinkPlatform = \App\Utils\UrlUtils::detectPlatform($link->url);
+                    $venueLinkPlatform = \App\Services\Links\SocialPlatforms::detectPlatform($link->url);
                     $venueLinkWord = $venueLinkPlatform === 'website'
-                        ? (\App\Utils\UrlUtils::linkHost($venueLinkHref) ?: \App\Utils\UrlUtils::clean($link->url))
-                        : \App\Utils\UrlUtils::getPlatformBrandName($venueLinkPlatform);
+                        ? (\App\Services\Links\WebAddresses::linkHost($venueLinkHref) ?: \App\Services\Links\WebAddresses::clean($link->url))
+                        : \App\Services\Links\SocialPlatforms::getPlatformBrandName($venueLinkPlatform);
                   @endphp
                   <a
                     href="{{ $venueLinkHref }}" target="_blank" rel="noopener noreferrer nofollow"
@@ -533,7 +533,7 @@
                     aria-label="{{ $venueLinkWord }}"
                     >
                     <x-url-icon class="w-5 h-5" color="currentColor">
-                      {{ \App\Utils\UrlUtils::clean($link->url) }}
+                      {{ \App\Services\Links\WebAddresses::clean($link->url) }}
                     </x-url-icon>
                   </a>
                   @endif
@@ -1596,7 +1596,7 @@
             {{-- demoteH1(): the event name above is the page's one <h1>, so an owner's "# Heading"
                  renders as a marked <h2> that keeps the H1's look (custom-content-styles). --}}
             <div class="gk-story custom-content">
-              {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($descriptionHtml)) !!}
+              {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($descriptionHtml)) !!}
             </div>
           </div>
         </article>
@@ -1814,7 +1814,7 @@
                        x-init="$nextTick(() => { long = $refs.blurb.scrollHeight > $refs.blurb.clientHeight + 1 })"
                        class="text-sm text-gray-700 dark:text-gray-300">
                     <div x-ref="blurb" :class="{ 'line-clamp-3': !expanded }" class="custom-content line-clamp-3 {{ $eachDir === 'rtl' ? 'rtl' : '' }}" dir="{{ $eachDir }}">
-                      {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($each->description_html)) !!}
+                      {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($each->description_html)) !!}
                     </div>
                     <button type="button" x-show="long && !expanded" x-cloak :aria-expanded="expanded" @click="expanded = true" class="font-medium hover:underline whitespace-nowrap mt-1 text-blue-600 dark:text-blue-400">
                       {{ __('messages.show_more') }}
@@ -1831,10 +1831,10 @@
                     $sidebarVideoLinks = $each->decodeLinks('youtube_links');
                   @endphp
                   @foreach ($sidebarVideoLinks as $sLink)
-                      @php $sLinkEmbedUrl = \App\Utils\UrlUtils::getYouTubeEmbed($sLink->url); @endphp
+                      @php $sLinkEmbedUrl = \App\Services\Links\YouTubeLinks::getYouTubeEmbed($sLink->url); @endphp
                       @continue (! $sLinkEmbedUrl)
                       <div class="rounded-lg overflow-hidden">
-                        <x-consent-embed :src="$sLinkEmbedUrl" :title="$each->nameInLanguage($displayLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($sLink->url)" />
+                        <x-consent-embed :src="$sLinkEmbedUrl" :title="$each->nameInLanguage($displayLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($sLink->url)" />
                         @if ($canRemoveVideos)
                           @include('partials.remove-video-button', [
                             'schedule' => $role,
@@ -1949,7 +1949,7 @@
                     @foreach ($partVideos as $video)
                     <div>
                       <div class="rounded-lg overflow-hidden">
-                        <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url)" />
+                        <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url)" />
                       </div>
                       <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ $video->submitterName() }}</p>
                     </div>
@@ -1991,7 +1991,7 @@
                   <div class="mt-2 space-y-2 opacity-60">
                     @foreach ($myPartPendingVideos as $video)
                     <div id="pending-video-{{ $video->id }}" class="rounded-lg overflow-hidden relative">
-                      <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url)" />
+                      <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url)" />
                       <span class="absolute top-2 {{ $role->isRtl() ? 'left-2' : 'right-2' }} inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">{{ __('messages.pending_approval') }}</span>
                     </div>
                     @endforeach
@@ -2143,7 +2143,7 @@
                     @foreach ($partVideos as $video)
                     <div>
                       <div class="rounded-lg overflow-hidden">
-                        <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url)" />
+                        <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url)" />
                       </div>
                       <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ $video->submitterName() }}</p>
                     </div>
@@ -2185,7 +2185,7 @@
                   <div class="mt-2 space-y-2 opacity-60">
                     @foreach ($myPartPendingVideos as $video)
                     <div id="pending-video-{{ $video->id }}" class="rounded-lg overflow-hidden relative">
-                      <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url)" />
+                      <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($video->youtube_url)" :title="$part->nameInLanguage($displayLang, $eventTargetLang).' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url)" />
                       <span class="absolute top-2 {{ $role->isRtl() ? 'left-2' : 'right-2' }} inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">{{ __('messages.pending_approval') }}</span>
                     </div>
                     @endforeach
@@ -2492,7 +2492,7 @@
             @foreach ($eventLevelVideos as $video)
             <div>
               <div class="rounded-lg overflow-hidden">
-                <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($video->youtube_url)" :title="$eventName.' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url)" />
+                <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($video->youtube_url)" :title="$eventName.' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url)" />
               </div>
               <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ $video->submitterName() }}</p>
             </div>
@@ -2535,7 +2535,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 opacity-60">
             @foreach ($myEventLevelPendingVideos as $video)
             <div id="pending-video-{{ $video->id }}" class="rounded-lg overflow-hidden relative">
-              <x-consent-embed :src="\App\Utils\UrlUtils::getYouTubeEmbed($video->youtube_url)" :title="$eventName.' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Utils\UrlUtils::getYouTubeThumbnail($video->youtube_url)" />
+              <x-consent-embed :src="\App\Services\Links\YouTubeLinks::getYouTubeEmbed($video->youtube_url)" :title="$eventName.' - YouTube video'" frame-class="w-full" frame-style="aspect-ratio:16/9" :poster="\App\Services\Links\YouTubeLinks::getYouTubeThumbnail($video->youtube_url)" />
               <span class="absolute top-2 {{ $role->isRtl() ? 'left-2' : 'right-2' }} inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">{{ __('messages.pending_approval') }}</span>
             </div>
             @endforeach

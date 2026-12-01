@@ -3,7 +3,7 @@
     // Client-built JSON that nothing validates as a link, shown in the builder's preview too:
     // linked only through safeActionHref(), and without a safe href the button still reads,
     // unlinked.
-    $url = \App\Utils\UrlUtils::safeActionHref($block['data']['url'] ?? null);
+    $url = \App\Services\Links\WebAddresses::safeActionHref($block['data']['url'] ?? null);
     $align = $block['data']['align'] ?? 'center';
     $align = in_array($align, ['left', 'center', 'right'], true) ? $align : 'center';
 @endphp

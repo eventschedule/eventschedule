@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Group;
-use App\Utils\UrlUtils;
+use App\Services\Links\ShortLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -143,7 +143,7 @@ class SocialShortLinkValidationTest extends TestCase
 
         $slug = json_decode($role->fresh()->social_links, true)[0]['slug'];
 
-        $this->assertSame(UrlUtils::LINK_SLUG_MAX, strlen($slug));
+        $this->assertSame(ShortLinks::LINK_SLUG_MAX, strlen($slug));
     }
 
     /** A link without a slug must round-trip untouched, so nothing is claimed on its behalf. */

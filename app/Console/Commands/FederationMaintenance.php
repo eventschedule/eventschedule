@@ -6,8 +6,8 @@ use App\Jobs\GenerateFederatedImageVariants;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Services\FederationAddressService;
+use App\Services\Outbound\SafeFetch;
 use App\Utils\ImageUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
 
 /**
@@ -82,7 +82,7 @@ class FederationMaintenance extends Command
      * Download and store advertised images locally.
      *
      * Deliberately out of band rather than on the intake request: the URL is
-     * attacker-supplied, so the fetch goes through UrlUtils::safeHttpGet(), which is
+     * attacker-supplied, so the fetch goes through SafeFetch::safeHttpGet(), which is
      * GET-only, pins the resolved IP, re-validates every redirect hop and caps the
      * body size. Hotlinking instead would leak visitor IPs to arbitrary hosts and
      * force img-src open.
@@ -112,7 +112,7 @@ class FederationMaintenance extends Command
         $fetched = 0;
 
         foreach ($rows as $row) {
-            $data = UrlUtils::safeFetch($row->image_url);
+            $data = SafeFetch::safeFetch($row->image_url);
 
             if (! $data) {
                 // Unreachable, blocked by the SSRF guard, or too large. Clear the URL so

@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\UrlUtils;
+use App\Services\Links\ShortLinks;
 use Tests\TestCase;
 
 /**
@@ -15,7 +15,7 @@ class LinkSlugTest extends TestCase
 {
     public function test_a_custom_slug_beats_the_detected_platform(): void
     {
-        $this->assertSame('fb', UrlUtils::linkSlug([
+        $this->assertSame('fb', ShortLinks::linkSlug([
             'url' => 'https://facebook.com/emeklive',
             'slug' => 'fb',
         ]));
@@ -23,12 +23,12 @@ class LinkSlugTest extends TestCase
 
     public function test_a_known_platform_supplies_the_slug_when_none_is_set(): void
     {
-        $this->assertSame('facebook', UrlUtils::linkSlug(['url' => 'https://facebook.com/emeklive']));
+        $this->assertSame('facebook', ShortLinks::linkSlug(['url' => 'https://facebook.com/emeklive']));
     }
 
     public function test_an_unrecognized_domain_has_no_slug_of_its_own(): void
     {
-        $this->assertSame('', UrlUtils::linkSlug(['url' => 'https://promee.co.il/?r=33221']));
+        $this->assertSame('', ShortLinks::linkSlug(['url' => 'https://promee.co.il/?r=33221']));
     }
 
     /** decodeLinks() yields stdClass, the controller yields arrays; both reach this helper. */
@@ -36,8 +36,8 @@ class LinkSlugTest extends TestCase
     {
         $link = (object) ['url' => 'https://facebook.com/x', 'slug' => 'fb'];
 
-        $this->assertSame('fb', UrlUtils::linkSlug($link));
-        $this->assertSame('fb', UrlUtils::linkSlug((array) $link));
+        $this->assertSame('fb', ShortLinks::linkSlug($link));
+        $this->assertSame('fb', ShortLinks::linkSlug((array) $link));
     }
 
     /** @return array<string, array{0: string, 1: string}> */
@@ -56,25 +56,25 @@ class LinkSlugTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('normalizations')]
     public function test_normalize_link_slug(string $input, string $expected): void
     {
-        $this->assertSame($expected, UrlUtils::normalizeLinkSlug($input));
+        $this->assertSame($expected, ShortLinks::normalizeLinkSlug($input));
     }
 
     public function test_normalize_link_slug_accepts_null(): void
     {
-        $this->assertSame('', UrlUtils::normalizeLinkSlug(null));
+        $this->assertSame('', ShortLinks::normalizeLinkSlug(null));
     }
 
     /** The cap is the analytics_social_clicks_daily.platform column width. */
     public function test_a_slug_is_capped_to_the_analytics_column_width(): void
     {
-        $slug = UrlUtils::normalizeLinkSlug(str_repeat('a', 60));
+        $slug = ShortLinks::normalizeLinkSlug(str_repeat('a', 60));
 
-        $this->assertSame(UrlUtils::LINK_SLUG_MAX, strlen($slug));
+        $this->assertSame(ShortLinks::LINK_SLUG_MAX, strlen($slug));
     }
 
     public function test_a_truncated_slug_never_ends_on_a_hyphen(): void
     {
-        $slug = UrlUtils::normalizeLinkSlug(str_repeat('ab-', 20));
+        $slug = ShortLinks::normalizeLinkSlug(str_repeat('ab-', 20));
 
         $this->assertStringEndsNotWith('-', $slug);
     }
@@ -86,24 +86,24 @@ class LinkSlugTest extends TestCase
      */
     public function test_a_suggestion_prefers_the_platform_over_the_brand(): void
     {
-        $this->assertSame('whatsapp', UrlUtils::suggestLinkSlug('https://chat.whatsapp.com/Jq0qET8'));
+        $this->assertSame('whatsapp', ShortLinks::suggestLinkSlug('https://chat.whatsapp.com/Jq0qET8'));
     }
 
     public function test_a_suggestion_falls_back_to_the_brand_for_an_unknown_domain(): void
     {
-        $this->assertSame('promee', UrlUtils::suggestLinkSlug('https://promee.co.il/?r=33221'));
-        $this->assertSame('n99', UrlUtils::suggestLinkSlug('https://n99.co.il/articles/222'));
+        $this->assertSame('promee', ShortLinks::suggestLinkSlug('https://promee.co.il/?r=33221'));
+        $this->assertSame('n99', ShortLinks::suggestLinkSlug('https://n99.co.il/articles/222'));
     }
 
     /** A suggestion that fails validation the instant it is accepted is worse than none. */
     public function test_a_suggestion_avoids_a_slug_already_taken(): void
     {
-        $this->assertSame('promee-2', UrlUtils::suggestLinkSlug('https://promee.co.il/x', ['promee']));
+        $this->assertSame('promee-2', ShortLinks::suggestLinkSlug('https://promee.co.il/x', ['promee']));
     }
 
     public function test_reserved_path_slugs_cover_the_routes_that_would_shadow_a_short_link(): void
     {
-        $reserved = UrlUtils::reservedPathSlugs();
+        $reserved = ShortLinks::reservedPathSlugs();
 
         foreach (['edit', 'follow', 'book', 'request'] as $slug) {
             $this->assertContains($slug, $reserved);
@@ -118,7 +118,7 @@ class LinkSlugTest extends TestCase
     {
         $this->assertSame(
             [0 => 'facebook', 1 => 'promee'],
-            UrlUtils::shortLinkSlugs([
+            ShortLinks::shortLinkSlugs([
                 ['url' => 'https://facebook.com/emeklive'],
                 ['url' => 'https://promee.co.il/?r=33221'],
             ])
@@ -130,7 +130,7 @@ class LinkSlugTest extends TestCase
     {
         $this->assertSame(
             [0 => '', 1 => 'promee'],
-            UrlUtils::shortLinkSlugs([
+            ShortLinks::shortLinkSlugs([
                 ['url' => 'https://promee.co.il/?r=33221'],
                 ['url' => 'https://facebook.com/emeklive', 'slug' => 'promee'],
             ])
@@ -145,7 +145,7 @@ class LinkSlugTest extends TestCase
     {
         $this->assertSame(
             [0 => 'promee', 1 => ''],
-            UrlUtils::shortLinkSlugs([
+            ShortLinks::shortLinkSlugs([
                 ['url' => 'https://promee.co.il/one'],
                 ['url' => 'https://promee.com/two'],
             ])
@@ -156,7 +156,7 @@ class LinkSlugTest extends TestCase
     {
         $this->assertSame(
             [0 => ''],
-            UrlUtils::shortLinkSlugs([['url' => 'https://promee.co.il/x']], ['promee'])
+            ShortLinks::shortLinkSlugs([['url' => 'https://promee.co.il/x']], ['promee'])
         );
     }
 
@@ -168,7 +168,7 @@ class LinkSlugTest extends TestCase
     {
         $this->assertSame(
             [0 => 'promee'],
-            UrlUtils::shortLinkSlugs([['url' => 'https://promee.co.il/x', 'slug' => 'promee']], ['promee'])
+            ShortLinks::shortLinkSlugs([['url' => 'https://promee.co.il/x', 'slug' => 'promee']], ['promee'])
         );
     }
 
@@ -177,7 +177,7 @@ class LinkSlugTest extends TestCase
     {
         $this->assertSame(
             [0 => 'promee'],
-            UrlUtils::shortLinkSlugs(json_decode('[{"url":"https://promee.co.il/x"}]'))
+            ShortLinks::shortLinkSlugs(json_decode('[{"url":"https://promee.co.il/x"}]'))
         );
     }
 }

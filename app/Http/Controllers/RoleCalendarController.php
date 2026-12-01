@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Links\YouTubeLinks;
 use App\Utils\DateUtils;
 use App\Utils\ImageUtils;
 use App\Utils\ListWording;
@@ -193,8 +194,8 @@ class RoleCalendarController extends Controller
             ])->values()->toArray(),
             'videos' => $event->approvedVideos->take(3)->map(fn ($v) => [
                 'youtube_url' => $v->youtube_url,
-                'thumbnail_url' => UrlUtils::getYouTubeThumbnail($v->youtube_url),
-                'embed_url' => UrlUtils::getYouTubeEmbed($v->youtube_url) ?: null,
+                'thumbnail_url' => YouTubeLinks::getYouTubeThumbnail($v->youtube_url),
+                'embed_url' => YouTubeLinks::getYouTubeEmbed($v->youtube_url) ?: null,
             ])->values()->toArray(),
             'recent_comments' => $event->approvedComments->take(2)->map(fn ($c) => [
                 'author' => $c->submitterName(),

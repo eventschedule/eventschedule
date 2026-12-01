@@ -8,12 +8,12 @@ use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
+use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
 use App\Utils\MarkdownUtils;
 use App\Utils\SlugPatternUtils;
-use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -1126,7 +1126,7 @@ class CalDAVService
         // via PROPFIND, not HTTP redirects, so disabling them does not break sync.
         // Every hop funnels through makeRequest() because callers resolve each href
         // before calling it.
-        $curl = UrlUtils::safePinnedCurlOptions($url);
+        $curl = SafeFetch::safePinnedCurlOptions($url);
         if ($curl === null) {
             throw new \RuntimeException('CalDAV target is not an allowed address');
         }

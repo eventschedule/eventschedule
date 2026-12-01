@@ -585,7 +585,7 @@
                     ? ((new \App\View\Events\EventSchema($event))->getSchemaDescription($guestLang, $role) ?? \App\Utils\SeoUtils::cleanText($guestEventName))
                     : null;
                 foreach ($allVideos as $video) {
-                    $videoId = \App\Utils\UrlUtils::extractYouTubeVideoId($video->youtube_url);
+                    $videoId = \App\Services\Links\YouTubeLinks::extractYouTubeVideoId($video->youtube_url);
                     if ($videoId) {
                         $videoSchemaItems[] = [
                             '@type' => 'VideoObject',

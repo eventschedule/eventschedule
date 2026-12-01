@@ -4,7 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
-use App\Utils\UrlUtils;
+use App\Services\Outbound\SafeFetch;
 
 /**
  * A step of UpdateSchedule: the addresses and cities the schedule imports events from, each address
@@ -20,7 +20,7 @@ final class SaveImportLists
             $importConfig = $role->import_config;
             $importUrls = array_map('strtolower', array_filter(array_map('trim', $input->importUrls)));
             foreach ($importUrls as $importUrl) {
-                if (! UrlUtils::isUrlSafe($importUrl)) {
+                if (! SafeFetch::isUrlSafe($importUrl)) {
                     return ['import_urls' => __('messages.invalid_url')];
                 }
             }

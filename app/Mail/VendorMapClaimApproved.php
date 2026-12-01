@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
 use App\Services\Events\EventUrls;
+use App\Services\Mail\UnsubscribeLinks;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Services\VendorMaps\VendorMapPng;
 use App\Services\VendorMaps\VendorMapPresenter;
@@ -143,6 +144,6 @@ class VendorMapClaimApproved extends Mailable
 
     private function unsubscribeUrl(): string
     {
-        return UrlUtils::userUnsubscribeUrl($this->recipient->email, app()->getLocale());
+        return UnsubscribeLinks::userUnsubscribeUrl($this->recipient->email, app()->getLocale());
     }
 }

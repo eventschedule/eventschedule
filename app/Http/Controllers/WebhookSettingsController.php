@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\AuditService;
+use App\Services\Outbound\SafeFetch;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -34,7 +35,7 @@ class WebhookSettingsController extends Controller
                 ->withErrors(['url' => __('messages.webhook_url_is_ours')]);
         }
 
-        if (UrlUtils::validatedTarget($url) === null) {
+        if (SafeFetch::validatedTarget($url) === null) {
             // On the field, with what was typed: it was a toast over an emptied form.
             return redirect()->to(route('profile.edit').'#section-webhooks')
                 ->withInput()
@@ -92,7 +93,7 @@ class WebhookSettingsController extends Controller
                 ->withErrors(['url' => __('messages.webhook_url_is_ours')]);
         }
 
-        if (UrlUtils::validatedTarget($url) === null) {
+        if (SafeFetch::validatedTarget($url) === null) {
             return redirect()->to(route('profile.edit').'#section-webhooks')
                 ->withInput()
                 ->withErrors(['url' => __('messages.webhook_url_not_allowed')]);
@@ -206,7 +207,7 @@ class WebhookSettingsController extends Controller
 
         // Validate + pin the target right before sending (TOCTOU-safe against DNS
         // rebinding); the same vetted IP is used for the request below.
-        $curl = UrlUtils::safePinnedCurlOptions($webhook->url);
+        $curl = SafeFetch::safePinnedCurlOptions($webhook->url);
         if ($curl === null) {
             return redirect()->to(route('profile.edit').'#section-webhooks')
                 ->with('error', __('messages.webhook_url_not_allowed'));

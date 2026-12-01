@@ -12,6 +12,9 @@ use App\Models\TicketReminderSetting;
 use App\Rules\NoFakeEmail;
 use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
+use App\Services\Links\ShortLinks;
+use App\Services\Links\SocialPlatforms;
+use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\ScheduleUrls;
@@ -44,7 +47,7 @@ class RoleUpdateRequest extends FormRequest
         // varchar(255). has(), never unconditional: update() fills from $request->all(), so
         // merging a value for an absent key would null a stored website on any save that omits it.
         if ($this->has('website')) {
-            $this->merge(['website' => UrlUtils::normalizeWebsiteUrl($this->input('website'))]);
+            $this->merge(['website' => WebAddresses::normalizeWebsiteUrl($this->input('website'))]);
         }
 
         // A schedule created before aliases were canonicalized may still hold Asia/Calcutta, and
@@ -73,7 +76,7 @@ class RoleUpdateRequest extends FormRequest
                         continue;
                     }
 
-                    $slug = UrlUtils::normalizeLinkSlug(
+                    $slug = ShortLinks::normalizeLinkSlug(
                         is_string($link['slug']) ? $link['slug'] : null
                     );
 
@@ -581,12 +584,12 @@ class RoleUpdateRequest extends FormRequest
         $stored = [];
 
         foreach ($role->decodeLinks('social_links') as $link) {
-            $stored[(string) $link->url] = UrlUtils::normalizeLinkSlug($link->slug ?? null);
+            $stored[(string) $link->url] = ShortLinks::normalizeLinkSlug($link->slug ?? null);
         }
 
         $groupSlugs = $role->groups->pluck('slug')->filter()->map(fn ($s) => strtolower($s))->all();
-        $platforms = UrlUtils::getUniquePlatforms();
-        $reserved = UrlUtils::reservedPathSlugs();
+        $platforms = SocialPlatforms::getUniquePlatforms();
+        $reserved = ShortLinks::reservedPathSlugs();
         $seen = [];
 
         foreach ($links as $link) {
@@ -623,7 +626,7 @@ class RoleUpdateRequest extends FormRequest
 
             // A slug equal to another platform's name would shadow that platform's short link.
             // Its OWN platform is fine and is a no-op: /facebook already points here.
-            $ownPlatform = $url !== '' ? UrlUtils::detectPlatform($url) : 'website';
+            $ownPlatform = $url !== '' ? SocialPlatforms::detectPlatform($url) : 'website';
 
             if ($slug !== $ownPlatform && (in_array($slug, $platforms, true) || $slug === 'website')) {
                 $add(__('messages.short_link_reserved', ['slug' => $slug]));

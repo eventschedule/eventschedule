@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
+use App\Services\Links\WebAddresses;
 use App\Utils\GeminiUtils;
-use App\Utils\UrlUtils;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -27,7 +27,7 @@ class WebsiteUrlNormalizeTest extends TestCase
     {
         $this->assertSame(390, strlen(self::PRODUCTION_SHIM), 'the fixture must stay the value that actually overflowed');
 
-        $normalized = UrlUtils::normalizeWebsiteUrl(self::PRODUCTION_SHIM);
+        $normalized = WebAddresses::normalizeWebsiteUrl(self::PRODUCTION_SHIM);
 
         $this->assertSame('https://beithadoar.com/', $normalized);
         $this->assertLessThanOrEqual(255, mb_strlen($normalized), 'the whole point is that it now fits roles.website');
@@ -37,14 +37,14 @@ class WebsiteUrlNormalizeTest extends TestCase
     {
         $this->assertSame(
             'https://example.org/page',
-            UrlUtils::normalizeWebsiteUrl('https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fpage&sa=D')
+            WebAddresses::normalizeWebsiteUrl('https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fpage&sa=D')
         );
     }
 
     public function test_google_itself_is_an_ordinary_destination(): void
     {
         // Only the /url path is a shim. Dusk types this exact value into the schedule form.
-        $this->assertSame('https://google.com', UrlUtils::normalizeWebsiteUrl('https://google.com'));
+        $this->assertSame('https://google.com', WebAddresses::normalizeWebsiteUrl('https://google.com'));
     }
 
     public function test_a_double_wrapped_shim_is_followed_and_the_loop_is_bounded(): void
@@ -52,14 +52,14 @@ class WebsiteUrlNormalizeTest extends TestCase
         $inner = 'https://lm.facebook.com/l.php?u='.rawurlencode('https://final.example/x');
         $outer = 'https://l.facebook.com/l.php?u='.rawurlencode($inner);
 
-        $this->assertSame('https://final.example/x', UrlUtils::normalizeWebsiteUrl($outer));
+        $this->assertSame('https://final.example/x', WebAddresses::normalizeWebsiteUrl($outer));
 
         // Deeper than the hop budget: it must stop and return something storable, never spin.
         $deep = 'https://final.example/x';
         for ($i = 0; $i < 6; $i++) {
             $deep = 'https://l.facebook.com/l.php?u='.rawurlencode($deep);
         }
-        $this->assertIsString(UrlUtils::normalizeWebsiteUrl($deep));
+        $this->assertIsString(WebAddresses::normalizeWebsiteUrl($deep));
     }
 
     public function test_a_shim_whose_target_is_not_an_http_url_is_left_wrapped(): void
@@ -72,16 +72,16 @@ class WebsiteUrlNormalizeTest extends TestCase
             'https://l.facebook.com/l.php?u=%2Frelative&h=A',
             'https://l.facebook.com/l.php?h=A',
         ] as $url) {
-            $this->assertSame($url, UrlUtils::normalizeWebsiteUrl($url), "must not unwrap {$url}");
+            $this->assertSame($url, WebAddresses::normalizeWebsiteUrl($url), "must not unwrap {$url}");
         }
     }
 
     public function test_tracking_parameters_are_dropped_and_real_ones_kept(): void
     {
-        $this->assertSame('https://a.com/p?page=2', UrlUtils::normalizeWebsiteUrl('https://a.com/p?utm_source=x&page=2'));
-        $this->assertSame('https://a.com/p', UrlUtils::normalizeWebsiteUrl('https://a.com/p?fbclid=1'));
-        $this->assertSame('https://a.com/p', UrlUtils::normalizeWebsiteUrl('https://a.com/p?FBCLID=1'), 'matched case-insensitively');
-        $this->assertSame('https://a.com/p', UrlUtils::normalizeWebsiteUrl('https://a.com/p?utm_source=x&gclid=y&igshid=z'));
+        $this->assertSame('https://a.com/p?page=2', WebAddresses::normalizeWebsiteUrl('https://a.com/p?utm_source=x&page=2'));
+        $this->assertSame('https://a.com/p', WebAddresses::normalizeWebsiteUrl('https://a.com/p?fbclid=1'));
+        $this->assertSame('https://a.com/p', WebAddresses::normalizeWebsiteUrl('https://a.com/p?FBCLID=1'), 'matched case-insensitively');
+        $this->assertSame('https://a.com/p', WebAddresses::normalizeWebsiteUrl('https://a.com/p?utm_source=x&gclid=y&igshid=z'));
     }
 
     public function test_the_parameters_that_survive_a_strip_are_untouched(): void
@@ -98,7 +98,7 @@ class WebsiteUrlNormalizeTest extends TestCase
             'https://a.com/p?q=a+b&fbclid=x' => 'https://a.com/p?q=a+b',
             'https://a.com/p?q=hello%20world&fbclid=x' => 'https://a.com/p?q=hello%20world',
         ] as $input => $expected) {
-            $this->assertSame($expected, UrlUtils::normalizeWebsiteUrl($input));
+            $this->assertSame($expected, WebAddresses::normalizeWebsiteUrl($input));
         }
     }
 
@@ -116,7 +116,7 @@ class WebsiteUrlNormalizeTest extends TestCase
             'https://a.com:8443/p?page=2',
             'https://user:pw@a.com/p?page=2',
         ] as $url) {
-            $this->assertSame($url, UrlUtils::normalizeWebsiteUrl($url), "must not rewrite {$url}");
+            $this->assertSame($url, WebAddresses::normalizeWebsiteUrl($url), "must not rewrite {$url}");
         }
     }
 
@@ -132,27 +132,27 @@ class WebsiteUrlNormalizeTest extends TestCase
             'tel:+123',
             'not a url at all',
         ] as $value) {
-            $this->assertSame($value, UrlUtils::normalizeWebsiteUrl($value), "must not rewrite {$value}");
+            $this->assertSame($value, WebAddresses::normalizeWebsiteUrl($value), "must not rewrite {$value}");
         }
     }
 
     public function test_blank_becomes_null(): void
     {
-        $this->assertNull(UrlUtils::normalizeWebsiteUrl(null));
-        $this->assertNull(UrlUtils::normalizeWebsiteUrl(''));
-        $this->assertNull(UrlUtils::normalizeWebsiteUrl('   '));
+        $this->assertNull(WebAddresses::normalizeWebsiteUrl(null));
+        $this->assertNull(WebAddresses::normalizeWebsiteUrl(''));
+        $this->assertNull(WebAddresses::normalizeWebsiteUrl('   '));
     }
 
     public function test_surrounding_whitespace_is_trimmed(): void
     {
-        $this->assertSame('https://example.org', UrlUtils::normalizeWebsiteUrl("  https://example.org\n"));
+        $this->assertSame('https://example.org', WebAddresses::normalizeWebsiteUrl("  https://example.org\n"));
     }
 
     public function test_a_fragment_survives_and_a_query_inside_one_is_not_touched(): void
     {
-        $this->assertSame('https://a.com/p#anchor', UrlUtils::normalizeWebsiteUrl('https://a.com/p?fbclid=1#anchor'));
+        $this->assertSame('https://a.com/p#anchor', WebAddresses::normalizeWebsiteUrl('https://a.com/p?fbclid=1#anchor'));
         // The '?' here belongs to the fragment, so there is no query to clean.
-        $this->assertSame('https://a.com/p#f?utm_source=x', UrlUtils::normalizeWebsiteUrl('https://a.com/p#f?utm_source=x'));
+        $this->assertSame('https://a.com/p#f?utm_source=x', WebAddresses::normalizeWebsiteUrl('https://a.com/p#f?utm_source=x'));
     }
 
     public function test_unwrap_redirect_does_not_strip_tracking_parameters(): void
@@ -161,12 +161,12 @@ class WebsiteUrlNormalizeTest extends TestCase
         // GeminiUtils must get the unwrap without the stripping.
         $this->assertSame(
             'https://tickets.example/buy?utm_source=partner',
-            UrlUtils::unwrapRedirect('https://tickets.example/buy?utm_source=partner')
+            WebAddresses::unwrapRedirect('https://tickets.example/buy?utm_source=partner')
         );
 
         $this->assertSame(
             'https://tickets.example/buy?utm_source=partner',
-            UrlUtils::unwrapRedirect('https://l.facebook.com/l.php?u='.rawurlencode('https://tickets.example/buy?utm_source=partner'))
+            WebAddresses::unwrapRedirect('https://l.facebook.com/l.php?u='.rawurlencode('https://tickets.example/buy?utm_source=partner'))
         );
     }
 
@@ -201,7 +201,7 @@ class WebsiteUrlNormalizeTest extends TestCase
         }
 
         $this->assertStringContainsString(
-            'UrlUtils::unwrapRedirect(',
+            'WebAddresses::unwrapRedirect(',
             $code,
             'enrichParsedEvents() must unwrap link shims on registration_url'
         );

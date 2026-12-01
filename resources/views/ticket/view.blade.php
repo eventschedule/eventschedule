@@ -245,7 +245,7 @@
             @if ($ticketNotes && trim(strip_tags($ticketNotes)) !== '')
               <div class="gk-tk-info">
                 <h2 class="gk-tk-label">{{ __('messages.important_information') }}</h2>
-                <div class="custom-content">{!! \App\Utils\UrlUtils::convertUrlsToLinks($ticketNotes) !!}</div>
+                <div class="custom-content">{!! \App\Services\Links\TextLinks::convertUrlsToLinks($ticketNotes) !!}</div>
               </div>
             @endif
           </div>
@@ -317,9 +317,9 @@
                          linked (eventUrlHref()); free-text join instructions read as text. --}}
                     @if ($event->event_url)
                       @if ($joinHref)
-                        <small><a href="{{ $joinHref }}" target="_blank" rel="noopener noreferrer">{{ \App\Utils\UrlUtils::clean($event->event_url) }}</a></small>
+                        <small><a href="{{ $joinHref }}" target="_blank" rel="noopener noreferrer">{{ \App\Services\Links\WebAddresses::clean($event->event_url) }}</a></small>
                       @else
-                        <small>{{ \App\Utils\UrlUtils::clean($event->event_url) }}</small>
+                        <small>{{ \App\Services\Links\WebAddresses::clean($event->event_url) }}</small>
                       @endif
                     @endif
                   </dd>
@@ -565,7 +565,7 @@
                         <bdi>{{ $saleTicket->ticket->type ?: __('messages.add_on') }}</bdi>
                         @if ($saleTicket->ticket->url)
                           {{-- Owner-typed: linked only when it is a web link (safeHref()). --}}
-                          @if ($addonHref = \App\Utils\UrlUtils::safeHref($saleTicket->ticket->url))
+                          @if ($addonHref = \App\Services\Links\WebAddresses::safeHref($saleTicket->ticket->url))
                             <br><a href="{{ $addonHref }}" target="_blank" rel="noopener noreferrer" class="gk-tk-quiet">{{ $saleTicket->ticket->url }}</a>
                           @else
                             <br><span class="gk-tk-quiet">{{ $saleTicket->ticket->url }}</span>
@@ -671,7 +671,7 @@
                   : policy_url('terms', '/self-hosting-terms-of-service'));
                 // The event's own terms link is owner-typed free text: linked only through
                 // safeHref(), and shown as text when it is no web link.
-                $termsHref = $event->terms_url ? \App\Utils\UrlUtils::safeHref($event->terms_url) : $termsUrl;
+                $termsHref = $event->terms_url ? \App\Services\Links\WebAddresses::safeHref($event->terms_url) : $termsUrl;
                 // The mail goes to whoever made the event, so that is who is named: on a ticket
                 // bought from a curator's page the selling schedule is somebody else. The address
                 // is printed too, for paper and for a phone with no mail app.

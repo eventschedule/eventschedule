@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
 use App\Services\Events\EventUrls;
+use App\Services\Links\YouTubeLinks;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
@@ -145,14 +146,14 @@ class EventFanContentController extends Controller
         }
 
         $youtubeUrl = trim($request->input('youtube_url'));
-        $embedUrl = UrlUtils::getYouTubeEmbed($youtubeUrl);
+        $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
 
         if (! $embedUrl) {
             return redirect()->back()->with('error', __('messages.invalid_youtube_url'));
         }
 
         // Store only the canonical watch URL so no guest-controlled query string is persisted
-        $youtubeUrl = UrlUtils::getCanonicalYouTubeUrl($youtubeUrl);
+        $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
 
         $guestAttributes = [];
 
@@ -198,7 +199,7 @@ class EventFanContentController extends Controller
             $query->where('event_date', $eventDate);
         }
         $exists = $query->get()->contains(function ($video) use ($submittedVideoId) {
-            $existingEmbed = UrlUtils::getYouTubeEmbed($video->youtube_url);
+            $existingEmbed = YouTubeLinks::getYouTubeEmbed($video->youtube_url);
 
             return $existingEmbed && basename(parse_url($existingEmbed, PHP_URL_PATH)) === $submittedVideoId;
         });

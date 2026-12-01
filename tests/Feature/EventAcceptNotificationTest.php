@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\EventAccepted;
 use App\Models\Event;
 use App\Services\AppointmentService;
+use App\Services\Mail\UnsubscribeLinks;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -315,7 +316,7 @@ class EventAcceptNotificationTest extends TestCase
         $event = $this->listOnCurator($submitter, $curator, ['is_accepted' => null, 'is_auto_sourced' => false]);
         $mailable = new EventAccepted($event, $curator, $submitter);
 
-        $expected = UrlUtils::userUnsubscribeUrl($submitter->email, 'en');
+        $expected = UnsubscribeLinks::userUnsubscribeUrl($submitter->email, 'en');
 
         $headers = $mailable->headers()->text;
         $this->assertSame('<'.$expected.'>', $headers['List-Unsubscribe']);

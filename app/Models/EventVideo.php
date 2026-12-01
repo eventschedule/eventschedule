@@ -48,7 +48,7 @@ class EventVideo extends Model
     {
         return [
             'youtube_url' => $this->youtube_url,
-            'embed_url' => \App\Utils\UrlUtils::getYouTubeEmbed($this->youtube_url),
+            'embed_url' => \App\Services\Links\YouTubeLinks::getYouTubeEmbed($this->youtube_url),
         ];
     }
 }

@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use App\Utils\UrlUtils;
+use App\Services\Outbound\SafeFetch;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -94,7 +94,7 @@ class SendWebhook implements ShouldQueue
             // SSRF prevention: validate the target and pin DNS to the vetted IP so a
             // private/reserved/metadata address - or a redirect/DNS-rebind to one -
             // cannot be reached. Applied in all modes (hosted and selfhost).
-            $curl = UrlUtils::safePinnedCurlOptions($this->webhook->url);
+            $curl = SafeFetch::safePinnedCurlOptions($this->webhook->url);
             if ($curl === null) {
                 // Not retried: the same address would be refused again.
                 $this->logDelivery(null, 'Blocked: private/reserved or unresolvable address', false, $startTime);

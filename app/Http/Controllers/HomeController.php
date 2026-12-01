@@ -18,6 +18,7 @@ use App\Services\Dashboard\PendingActions;
 use App\Services\Events\EventUrls;
 use App\Services\FederationService;
 use App\Services\HomeDashboard;
+use App\Services\Links\YouTubeLinks;
 use App\Services\ScheduleRealtime;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
@@ -604,13 +605,13 @@ class HomeController extends Controller
 
         if ($pending['type'] === 'video') {
             $youtubeUrl = $pending['youtube_url'] ?? '';
-            $embedUrl = UrlUtils::getYouTubeEmbed($youtubeUrl);
+            $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
             if (! $embedUrl) {
                 return $returnUrl;
             }
 
             // Store only the canonical watch URL so no guest-controlled query string is persisted
-            $youtubeUrl = UrlUtils::getCanonicalYouTubeUrl($youtubeUrl);
+            $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
 
             // Check for duplicate
             $submittedVideoId = basename(parse_url($embedUrl, PHP_URL_PATH));
@@ -624,7 +625,7 @@ class HomeController extends Controller
                 $query->where('event_date', $eventDate);
             }
             $exists = $query->get()->contains(function ($video) use ($submittedVideoId) {
-                $existingEmbed = UrlUtils::getYouTubeEmbed($video->youtube_url);
+                $existingEmbed = YouTubeLinks::getYouTubeEmbed($video->youtube_url);
 
                 return $existingEmbed && basename(parse_url($existingEmbed, PHP_URL_PATH)) === $submittedVideoId;
             });

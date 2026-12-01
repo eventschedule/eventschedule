@@ -2,10 +2,12 @@
 
 namespace App\Utils;
 
+use App\Services\Outbound\SafeFetch;
+
 /**
  * A picture at somebody else's address, fetched and checked before anything is done with it.
  *
- * Fetched through UrlUtils::safeFetch(), so the address is one this server may ask (public,
+ * Fetched through SafeFetch::safeFetch(), so the address is one this server may ask (public,
  * http or https, every redirect hop checked again and pinned to the address that was checked)
  * and the body is cut off at the fetch's own cap. Then it has to BE a picture of a kind the app
  * stores, read from its bytes: the address's file extension and the Content-Type a server states
@@ -33,7 +35,7 @@ class RemoteImage
      */
     public static function read(string $url, int $seconds, int $maxBytes): array
     {
-        $contents = UrlUtils::safeFetch($url, $seconds);
+        $contents = SafeFetch::safeFetch($url, $seconds);
 
         if (! is_string($contents) || $contents === '') {
             return ['reason' => self::UNREACHABLE];

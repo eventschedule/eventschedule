@@ -12,6 +12,7 @@ use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\Events\ScheduleForEvent;
+use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
@@ -1290,25 +1291,25 @@ class Event extends Model
      * the link itself is the private way in (messages.event_url_help). It names the location of
      * an online event on the page, in the calendar feed and in email.
      *
-     * '' unless the link is a web link on a real public domain - see UrlUtils::linkHost(). The web
+     * '' unless the link is a web link on a real public domain - see WebAddresses::linkHost(). The web
      * form validates event_url only as a string, so free text such as "Zoom 884 1234 pw 998877"
      * is stored, and parse_url() handed all of it back as the "domain" that printed on the public
      * page. A caller that needs a label wants getVenueDisplayName(), which says "Online" instead.
      */
     public function getEventUrlDomain()
     {
-        return UrlUtils::linkHost($this->event_url);
+        return WebAddresses::linkHost($this->event_url);
     }
 
     /**
      * The external registration link as an href, or null when there is none a browser should
-     * open (UrlUtils::safeHref()). The saving hook stores that form already, so this only differs
+     * open (WebAddresses::safeHref()). The saving hook stores that form already, so this only differs
      * from registration_url on a row written around the hook - a restore uses saveQuietly() - or
      * before it existed. Every guest surface reads this, never the column.
      */
     public function registrationHref(): ?string
     {
-        return UrlUtils::safeHref($this->registration_url);
+        return WebAddresses::safeHref($this->registration_url);
     }
 
     /**
@@ -1319,7 +1320,7 @@ class Event extends Model
      */
     public function eventUrlHref(): ?string
     {
-        return UrlUtils::safeHref($this->event_url);
+        return WebAddresses::safeHref($this->event_url);
     }
 
     public function isMultiDay()

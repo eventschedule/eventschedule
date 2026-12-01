@@ -14,9 +14,9 @@
 @php
     $hasEmail = $role->email && $role->show_email;
     $hasPhone = $role->showsPhone();
-    // Every owner-typed href goes through UrlUtils::safeHref(): a javascript: value would run on
+    // Every owner-typed href goes through WebAddresses::safeHref(): a javascript: value would run on
     // this page. Without a safe link the icon is left out.
-    $websiteHref = \App\Utils\UrlUtils::safeHref($role->website);
+    $websiteHref = \App\Services\Links\WebAddresses::safeHref($role->website);
     $hasWebsite = $websiteHref !== null;
     $hasSocial = $role->social_links && $role->social_links != '[]';
     $hasPayment = $role->payment_links && $role->payment_links != '[]';
@@ -201,16 +201,16 @@
                     </a>
                     @endif
                     @if ($hasWebsite)
-                    <a href="{{ $websiteHref }}" target="_blank" rel="noopener noreferrer nofollow" class="gk-head-social-link social-tooltip" data-tooltip="{{ __('messages.website') }}: {{ App\Utils\UrlUtils::shown($role->website) }}" aria-label="{{ __('messages.website') }}: {{ App\Utils\UrlUtils::clean($role->website) }}"><span class="gk-head-social-word">{{ __('messages.website') }}</span>
+                    <a href="{{ $websiteHref }}" target="_blank" rel="noopener noreferrer nofollow" class="gk-head-social-link social-tooltip" data-tooltip="{{ __('messages.website') }}: {{ App\Services\Links\WebAddresses::shown($role->website) }}" aria-label="{{ __('messages.website') }}: {{ App\Services\Links\WebAddresses::clean($role->website) }}"><span class="gk-head-social-word">{{ __('messages.website') }}</span>
                         <svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C17.52 2 22 6.48 22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2ZM11 19.93C7.05 19.44 4 16.08 4 12C4 11.38 4.08 10.79 4.21 10.21L9 15V16C9 17.1 9.9 18 11 18V19.93ZM17.9 17.39C17.64 16.58 16.9 16 16 16H15V13C15 12.45 14.55 12 14 12H8V10H10C10.55 10 11 9.55 11 9V7H13C14.1 7 15 6.1 15 5V4.59C17.93 5.78 20 8.65 20 12C20 14.08 19.2 15.97 17.9 17.39Z"/></svg>
                     </a>
                     @endif
                     @if ($hasSocial)
                         @foreach ($role->decodeLinks('social_links') as $link)
                         @if ($gpLinkHref = $role->socialLinkHref($link, $loop->index))
-                        <a href="{{ $gpLinkHref }}" target="_blank" rel="noopener noreferrer nofollow" class="gk-head-social-link social-tooltip" data-tooltip="{{ App\Utils\UrlUtils::getBrand($link->url) }}: {{ App\Utils\UrlUtils::getHandle($link->url) }}" aria-label="{{ App\Utils\UrlUtils::getBrand($link->url) }}: {{ App\Utils\UrlUtils::getHandle($link->url) }}"><span class="gk-head-social-word">{{ App\Utils\UrlUtils::getBrand($link->url) }}</span>
+                        <a href="{{ $gpLinkHref }}" target="_blank" rel="noopener noreferrer nofollow" class="gk-head-social-link social-tooltip" data-tooltip="{{ App\Services\Links\SocialPlatforms::getBrand($link->url) }}: {{ App\Services\Links\SocialPlatforms::getHandle($link->url) }}" aria-label="{{ App\Services\Links\SocialPlatforms::getBrand($link->url) }}: {{ App\Services\Links\SocialPlatforms::getHandle($link->url) }}"><span class="gk-head-social-word">{{ App\Services\Links\SocialPlatforms::getBrand($link->url) }}</span>
                             <x-url-icon class="w-5 h-5" color="currentColor">
-                                {{ \App\Utils\UrlUtils::clean($link->url) }}
+                                {{ \App\Services\Links\WebAddresses::clean($link->url) }}
                             </x-url-icon>
                         </a>
                         @endif
@@ -218,10 +218,10 @@
                     @endif
                     @if ($hasPayment)
                         @foreach ($role->decodeLinks('payment_links') as $link)
-                        @if ($gpPaymentHref = \App\Utils\UrlUtils::safeHref($link->url))
-                        <a href="{{ $gpPaymentHref }}" target="_blank" rel="noopener noreferrer nofollow" class="gk-head-social-link social-tooltip" data-tooltip="{{ App\Utils\UrlUtils::getBrand($link->url) }}: {{ App\Utils\UrlUtils::getHandle($link->url) }}" aria-label="{{ App\Utils\UrlUtils::getBrand($link->url) }}: {{ App\Utils\UrlUtils::getHandle($link->url) }}"><span class="gk-head-social-word">{{ App\Utils\UrlUtils::getBrand($link->url) }}</span>
+                        @if ($gpPaymentHref = \App\Services\Links\WebAddresses::safeHref($link->url))
+                        <a href="{{ $gpPaymentHref }}" target="_blank" rel="noopener noreferrer nofollow" class="gk-head-social-link social-tooltip" data-tooltip="{{ App\Services\Links\SocialPlatforms::getBrand($link->url) }}: {{ App\Services\Links\SocialPlatforms::getHandle($link->url) }}" aria-label="{{ App\Services\Links\SocialPlatforms::getBrand($link->url) }}: {{ App\Services\Links\SocialPlatforms::getHandle($link->url) }}"><span class="gk-head-social-word">{{ App\Services\Links\SocialPlatforms::getBrand($link->url) }}</span>
                             <x-url-icon class="w-5 h-5" color="currentColor">
-                                {{ \App\Utils\UrlUtils::clean($link->url) }}
+                                {{ \App\Services\Links\WebAddresses::clean($link->url) }}
                             </x-url-icon>
                         </a>
                         @endif
@@ -242,7 +242,7 @@
                  schedule's name above is the page's one <h1>. --}}
             <div class="gk-head-about" dir="{{ content_dir($role, false, $role->translatedDescription()) }}" data-head-about>
               <div class="gk-head-about-text custom-content">
-                {!! \App\Utils\UrlUtils::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($role->translatedDescription())) !!}
+                {!! \App\Services\Links\TextLinks::convertUrlsToLinks(\App\Utils\MarkdownUtils::demoteH1($role->translatedDescription())) !!}
               </div>
               <button type="button" class="gk-head-more" hidden aria-expanded="false" data-more="{{ $role->customLabel('show_more') }}" data-less="{{ $role->customLabel('show_less') }}">
                 <span>{{ $role->customLabel('show_more') }}</span>

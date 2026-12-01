@@ -38,7 +38,7 @@ trait SendsToNotificationEmail
         // Signed for the schedule's own address: the unsigned role.unsubscribe form needs a CSRF
         // token a mail client's one-click POST never has.
         if (! $url && $withRoleFallback && $role?->email) {
-            $url = \App\Utils\UrlUtils::roleUnsubscribeOneClickUrl($role->email);
+            $url = \App\Services\Mail\UnsubscribeLinks::roleUnsubscribeOneClickUrl($role->email);
         }
 
         if (! $url) {

@@ -1140,7 +1140,7 @@ class NewsletterService
                 // sends one. The page itself is prefetch-safe - it mutates nothing - but the
                 // tracking hop in front of it is not.
                 // The scheme in any case: a phone's keyboard writes "Mailto:", which the views link
-                // (UrlUtils::safeActionHref()) and the tracking route then refused with a 404.
+                // (WebAddresses::safeActionHref()) and the tracking route then refused with a 404.
                 if (str_contains($url, '/nl/u/') || str_contains($url, '/sub/m/') || preg_match('/^(?:mailto|tel):/i', $url) || $url === '#') {
                     return $matches[0];
                 }

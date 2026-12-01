@@ -926,7 +926,7 @@
         // and everything under it stays under its path.
         $schedulePathBase = $role->exists ? (new \App\Services\Schedules\ScheduleUrls($role))->guestPathBase(true) : '';
         // Split by hand: parse_url() mangles a non-ASCII host on macOS.
-        $scheduleLinkText = $scheduleUrl ? \App\Utils\UrlUtils::clean($scheduleUrl) : '';
+        $scheduleLinkText = $scheduleUrl ? \App\Services\Links\WebAddresses::clean($scheduleUrl) : '';
         $scheduleLinkSlash = strpos($scheduleLinkText, '/');
         // An address with no path (a subdomain on hosted, a custom domain) is all host, and the kit
         // hides the host on a phone: there the whole address is the part to keep.
@@ -3120,26 +3120,26 @@
                                     // editor offers cannot fail the validation it is checked against.
                                     $socialTakenSlugs = array_merge(
                                         $role->groups->pluck('slug')->filter()->map(fn ($s) => strtolower($s))->all(),
-                                        \App\Utils\UrlUtils::reservedPathSlugs(),
+                                        \App\Services\Links\ShortLinks::reservedPathSlugs(),
                                         array_filter($socialLinkSlugs),
                                     );
                                     $socialHostPrefix = preg_replace('/^https?:\/\//', '', $schedulePathBase);
                                 @endphp
                                 @foreach($role->decodeLinks('social_links') as $link)
                                 @php
-                                    $linkPlatform = \App\Utils\UrlUtils::detectPlatform($link->url);
+                                    $linkPlatform = \App\Services\Links\SocialPlatforms::detectPlatform($link->url);
                                     // The address this row answers to right now: what the owner typed,
                                     // else what the domain gives it for free.
                                     $linkSlug = $socialLinkSlugs[$loop->index] ?? '';
-                                    $linkCustom = \App\Utils\UrlUtils::normalizeLinkSlug($link->slug ?? null);
+                                    $linkCustom = \App\Services\Links\ShortLinks::normalizeLinkSlug($link->slug ?? null);
                                     // What it would fall back to if the owner cleared the custom slug.
                                     // Its own two names come out of the taken set first - they are
                                     // exactly what is being given up.
-                                    $linkAuto = \App\Utils\UrlUtils::shortLinkSlugs(
+                                    $linkAuto = \App\Services\Links\ShortLinks::shortLinkSlugs(
                                         [['url' => $link->url]],
                                         array_values(array_diff($socialTakenSlugs, array_filter([$linkSlug, $linkCustom]))),
                                     )[0] ?? '';
-                                    $linkSuggestion = $linkSlug !== '' ? $linkSlug : \App\Utils\UrlUtils::suggestLinkSlug($link->url, $socialTakenSlugs);
+                                    $linkSuggestion = $linkSlug !== '' ? $linkSlug : \App\Services\Links\ShortLinks::suggestLinkSlug($link->url, $socialTakenSlugs);
                                     // Keyed the way recordSocialClick() writes it, so a link with both
                                     // /facebook and a custom /fb reports one total, not a split one.
                                     $linkClickKey = $linkPlatform !== 'website' ? $linkPlatform : $linkSlug;
@@ -3149,19 +3149,19 @@
                                     data-link-custom="{{ $linkCustom }}"
                                     data-link-auto="{{ $linkAuto }}"
                                     data-link-platform="{{ $linkPlatform }}"
-                                    data-asked-platform="{{ \App\Utils\UrlUtils::askedAccountPlatform($link->url) }}"
+                                    data-asked-platform="{{ \App\Services\Links\SocialPlatforms::askedAccountPlatform($link->url) }}"
                                     data-link-suggestion="{{ $linkSuggestion }}"
                                     data-link-clicks="{{ $linkClicks }}">
                                     <div class="flex items-center gap-4">
                                         <div class="flex-shrink-0 text-gray-500 dark:text-gray-400">
                                             <x-url-icon class="w-5 h-5" color="currentColor">
-                                                {{ \App\Utils\UrlUtils::clean($link->url) }}
+                                                {{ \App\Services\Links\WebAddresses::clean($link->url) }}
                                             </x-url-icon>
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer" class="block">
-                                                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ \App\Utils\UrlUtils::getBrand($link->url) }}</h4>
-                                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ \App\Utils\UrlUtils::clean($link->url) }}</p>
+                                                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ \App\Services\Links\SocialPlatforms::getBrand($link->url) }}</h4>
+                                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ \App\Services\Links\WebAddresses::clean($link->url) }}</p>
                                             </a>
                                             {{-- Short link. Nearly every link has a live one - typed,
                                                  or given free by its domain - shown with copy and edit.
@@ -3189,7 +3189,7 @@
                                                     <div class="flex items-center gap-1 min-w-0" dir="ltr">
                                                         <span class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ $socialHostPrefix }}/</span>
                                                         <input type="text" class="link-slug-input w-32 flex-shrink-0 rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 text-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]"
-                                                            maxlength="{{ \App\Utils\UrlUtils::LINK_SLUG_MAX }}" value="{{ $linkCustom }}" placeholder="{{ $linkSuggestion }}" spellcheck="false" autocapitalize="off" />
+                                                            maxlength="{{ \App\Services\Links\ShortLinks::LINK_SLUG_MAX }}" value="{{ $linkCustom }}" placeholder="{{ $linkSuggestion }}" spellcheck="false" autocapitalize="off" />
                                                     </div>
                                                     <button type="button" class="btn-cancel-link-slug flex-shrink-0 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">{{ __('messages.cancel') }}</button>
                                                     <button type="button" class="btn-save-link-slug flex-shrink-0 text-xs font-semibold text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)]">{{ __('messages.save') }}</button>
@@ -3237,18 +3237,18 @@
                              while none of the four is there. A saved website that is one of them
                              counts, as it does for the setup guide (Role::askedPlatforms()). --}}
                         @php
-                            $socialAskWebsite = \App\Utils\UrlUtils::askedAccountPlatform(is_string($role->website) ? $role->website : null);
+                            $socialAskWebsite = \App\Services\Links\SocialPlatforms::askedAccountPlatform(is_string($role->website) ? $role->website : null);
                             $socialAskHave = collect($role->decodeLinks('social_links'))
-                                ->map(fn ($link) => \App\Utils\UrlUtils::askedAccountPlatform($link->url))
+                                ->map(fn ($link) => \App\Services\Links\SocialPlatforms::askedAccountPlatform($link->url))
                                 ->push($socialAskWebsite)
                                 ->filter()->flip()->all();
                         @endphp
-                        <div class="social-ask" data-social-ask data-website-platform="{{ $socialAskWebsite }}" {!! count($socialAskHave) === count(\App\Utils\UrlUtils::ASKED_PLATFORMS) ? 'hidden' : '' !!}>
+                        <div class="social-ask" data-social-ask data-website-platform="{{ $socialAskWebsite }}" {!! count($socialAskHave) === count(\App\Services\Links\SocialPlatforms::ASKED_PLATFORMS) ? 'hidden' : '' !!}>
                             <p class="social-ask-why" {!! $socialAskHave ? 'hidden' : '' !!}>{{ __(config('app.is_nexus') ? 'messages.social_links_ask_tag' : 'messages.social_links_ask_follow') }}</p>
                             <div class="social-ask-buttons">
-                                @foreach (\App\Utils\UrlUtils::ASKED_PLATFORMS as $askPlatform => $askPrefill)
+                                @foreach (\App\Services\Links\SocialPlatforms::ASKED_PLATFORMS as $askPlatform => $askPrefill)
                                     @php
-                                        $askBrand = \App\Utils\UrlUtils::getPlatformBrandName($askPlatform);
+                                        $askBrand = \App\Services\Links\SocialPlatforms::getPlatformBrandName($askPlatform);
                                     @endphp
                                     <button type="button"
                                         class="btn-show-add-link social-ask-button"
@@ -3280,7 +3280,7 @@
                                     <div class="flex items-start gap-4">
                                         <div class="flex-shrink-0 text-gray-500 dark:text-gray-400 pt-1">
                                             <x-url-icon class="w-5 h-5" color="currentColor">
-                                                {{ \App\Utils\UrlUtils::clean($link->url) }}
+                                                {{ \App\Services\Links\WebAddresses::clean($link->url) }}
                                             </x-url-icon>
                                         </div>
                                         <div class="flex-1 min-w-0">
@@ -3711,13 +3711,13 @@
                                     <div class="flex items-center gap-4">
                                         <div class="flex-shrink-0 text-gray-500 dark:text-gray-400">
                                             <x-url-icon class="w-5 h-5" color="currentColor">
-                                                {{ \App\Utils\UrlUtils::clean($link->url) }}
+                                                {{ \App\Services\Links\WebAddresses::clean($link->url) }}
                                             </x-url-icon>
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <a href="{{ $link->url }}" target="_blank" rel="noopener noreferrer" class="block">
-                                                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ \App\Utils\UrlUtils::getBrand($link->url) }}</h4>
-                                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ \App\Utils\UrlUtils::clean($link->url) }}</p>
+                                                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ \App\Services\Links\SocialPlatforms::getBrand($link->url) }}</h4>
+                                                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ \App\Services\Links\WebAddresses::clean($link->url) }}</p>
                                             </a>
                                         </div>
                                         <button type="button"
@@ -3871,7 +3871,7 @@
                                                 </div>
                                                 @if ($groupSlug)
                                                 <div class="sched-sub-url" id="group-url-display-{{ $groupKey }}">
-                                                    <a href="{{ $schedulePathBase }}/{{ $groupSlug }}" target="_blank" rel="noopener" class="sched-sub-link" dir="ltr">{{ \App\Utils\UrlUtils::clean($schedulePathBase) }}/{{ $groupSlug }}</a>
+                                                    <a href="{{ $schedulePathBase }}/{{ $groupSlug }}" target="_blank" rel="noopener" class="sched-sub-link" dir="ltr">{{ \App\Services\Links\WebAddresses::clean($schedulePathBase) }}/{{ $groupSlug }}</a>
                                                     <button type="button" data-action="copy-group-url" data-copy-url="{{ $schedulePathBase }}/{{ $groupSlug }}" class="event-icon-btn" title="{{ __('messages.copy') }}" aria-label="{{ __('messages.copy') }}">
                                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5" aria-hidden="true">
                                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
@@ -3880,7 +3880,7 @@
                                                     <button type="button" data-action="toggle-group-slug" data-group-id="{{ $groupKey }}" id="edit-button-{{ $groupKey }}" class="event-link" title="{{ __('messages.edit') }}: {{ __('messages.slug') }}">{{ __('messages.edit') }}</button>
                                                 </div>
                                                 <div class="sched-sub-url hidden" id="group-slug-edit-{{ $groupKey }}">
-                                                    <span class="event-slug-prefix" dir="ltr">{{ \App\Utils\UrlUtils::clean($schedulePathBase) }}/</span>
+                                                    <span class="event-slug-prefix" dir="ltr">{{ \App\Services\Links\WebAddresses::clean($schedulePathBase) }}/</span>
                                                     <x-text-input id="group_slug_{{ $groupKey }}" name="groups[{{ $groupKey }}][slug]" type="text" class="block w-full" :value="$groupSlug" aria-label="{{ __('messages.slug') }}" />
                                                     <button type="button" data-action="toggle-group-slug" data-group-id="{{ $groupKey }}" id="cancel-button-{{ $groupKey }}" class="event-link hidden">{{ __('messages.cancel') }}</button>
                                                 </div>
@@ -5059,7 +5059,7 @@
                             <x-input-label :value="__('messages.schedule_url')" />
                             <p class="text-sm text-gray-500 flex items-center gap-2 mt-1">
                                 <x-link href="{{ $scheduleUrl }}" target="_blank" class="min-w-0 break-all" dir="ltr">
-                                    {{ \App\Utils\UrlUtils::clean($scheduleUrl) }}
+                                    {{ \App\Services\Links\WebAddresses::clean($scheduleUrl) }}
                                 </x-link>
                                 <button type="button" data-action="copy-role-url" data-setup-share="link" class="event-icon-btn flex-shrink-0" title="{{ __('messages.copy_url') }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
@@ -5088,7 +5088,7 @@
                             {{-- The address above is what Copy, View and the QR code hand out; when the
                                  owner made the subdomain the main address, the domain still works. --}}
                             @if ((new \App\Services\Schedules\ScheduleUrls($role))->servesOnCustomDomain() && ! (new \App\Services\Schedules\ScheduleUrls($role))->mainAddressIsCustomDomain())
-                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.custom_domain_also_at') }} <bdi dir="ltr">{{ \App\Utils\UrlUtils::clean($role->custom_domain) }}</bdi></p>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.custom_domain_also_at') }} <bdi dir="ltr">{{ \App\Services\Links\WebAddresses::clean($role->custom_domain) }}</bdi></p>
                             @endif
                         </div>
                         @if (!is_demo_mode())
@@ -5227,7 +5227,7 @@
                                                     <input type="radio" name="custom_domain_main_address" value="custom" data-main-address {{ $mainAddress !== 'subdomain' ? 'checked' : '' }}
                                                         class="mt-1 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
                                                     <div class="min-w-0">
-                                                        <bdi dir="ltr" class="block text-sm font-medium text-gray-900 dark:text-white break-all" data-domain-typed>{{ \App\Utils\UrlUtils::clean(old('custom_domain', $role->custom_domain)) }}</bdi>
+                                                        <bdi dir="ltr" class="block text-sm font-medium text-gray-900 dark:text-white break-all" data-domain-typed>{{ \App\Services\Links\WebAddresses::clean(old('custom_domain', $role->custom_domain)) }}</bdi>
                                                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('messages.custom_domain_main_address_custom_desc') }}</p>
                                                     </div>
                                                 </label>
@@ -5235,7 +5235,7 @@
                                                     <input type="radio" name="custom_domain_main_address" value="subdomain" data-main-address {{ $mainAddress === 'subdomain' ? 'checked' : '' }}
                                                         class="mt-1 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)]">
                                                     <div class="min-w-0">
-                                                        <bdi dir="ltr" class="block text-sm font-medium text-gray-900 dark:text-white break-all">{{ \App\Utils\UrlUtils::clean(route('role.view_guest', ['subdomain' => $role->subdomain])) }}</bdi>
+                                                        <bdi dir="ltr" class="block text-sm font-medium text-gray-900 dark:text-white break-all">{{ \App\Services\Links\WebAddresses::clean(route('role.view_guest', ['subdomain' => $role->subdomain])) }}</bdi>
                                                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('messages.custom_domain_main_address_subdomain_desc') }}</p>
                                                     </div>
                                                 </label>
@@ -11339,7 +11339,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var slugInput = document.createElement('input');
                 slugInput.type = 'text';
                 slugInput.className = 'link-slug-input w-32 flex-shrink-0 rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 text-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]';
-                slugInput.maxLength = {{ \App\Utils\UrlUtils::LINK_SLUG_MAX }};
+                slugInput.maxLength = {{ \App\Services\Links\ShortLinks::LINK_SLUG_MAX }};
                 slugInput.placeholder = suggestion;
                 slugInput.spellcheck = false;
                 slugInput.setAttribute('autocapitalize', 'off');
@@ -11512,8 +11512,8 @@ document.addEventListener('DOMContentLoaded', function() {
         // Reserved names and sub-schedule slugs are re-checked server-side; this is the immediate
         // feedback, because social_links is one hidden JSON input with nowhere to render a
         // per-field error.
-        var reservedSlugs = @json(\App\Utils\UrlUtils::reservedPathSlugs());
-        var platformSlugs = @json(\App\Utils\UrlUtils::getUniquePlatforms());
+        var reservedSlugs = @json(\App\Services\Links\ShortLinks::reservedPathSlugs());
+        var platformSlugs = @json(\App\Services\Links\SocialPlatforms::getUniquePlatforms());
         var groupSlugs = @json($role->groups->pluck('slug')->filter()->map(fn ($s) => strtolower($s))->values());
 
         function slugRowParts(li) {
@@ -11534,7 +11534,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return (value || '').toString().trim().toLowerCase()
                 .replace(/[^a-z0-9-]+/g, '-')
                 .replace(/-+/g, '-')
-                .substring(0, {{ \App\Utils\UrlUtils::LINK_SLUG_MAX }})
+                .substring(0, {{ \App\Services\Links\ShortLinks::LINK_SLUG_MAX }})
                 .replace(/^-+|-+$/g, '');
         }
 

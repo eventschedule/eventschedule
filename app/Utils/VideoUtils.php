@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Links\YouTubeLinks;
 
 /**
  * Shared rules for the videos stored in `roles.youtube_links`.
@@ -88,7 +89,7 @@ class VideoUtils
      */
     public static function removeByUrl(array $links, string $videoUrl): array
     {
-        $targetId = UrlUtils::extractYouTubeVideoId($videoUrl);
+        $targetId = YouTubeLinks::extractYouTubeVideoId($videoUrl);
 
         return array_values(array_filter($links, function ($link) use ($videoUrl, $targetId) {
             $linkUrl = $link->url ?? '';
@@ -97,7 +98,7 @@ class VideoUtils
                 return false;
             }
 
-            $linkId = UrlUtils::extractYouTubeVideoId($linkUrl);
+            $linkId = YouTubeLinks::extractYouTubeVideoId($linkUrl);
 
             return ! ($targetId && $linkId === $targetId);
         }));
@@ -120,7 +121,7 @@ class VideoUtils
         $videoIds = array_flip($videoIds);
 
         return array_values(array_filter($links, function ($link) use ($videoIds) {
-            $linkId = UrlUtils::extractYouTubeVideoId($link->url ?? '');
+            $linkId = YouTubeLinks::extractYouTubeVideoId($link->url ?? '');
 
             return ! ($linkId && isset($videoIds[$linkId]));
         }));

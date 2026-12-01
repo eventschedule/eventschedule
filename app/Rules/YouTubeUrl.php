@@ -2,14 +2,14 @@
 
 namespace App\Rules;
 
-use App\Utils\UrlUtils;
+use App\Services\Links\YouTubeLinks;
 use Illuminate\Contracts\Validation\Rule;
 
 /**
  * A URL the app can actually turn into a YouTube embed.
  *
  * `youtube_links` had no host check on any of its write paths, so a non-YouTube URL could be
- * stored and would then render as an empty iframe on the guest pages - UrlUtils::getYouTubeEmbed()
+ * stored and would then render as an empty iframe on the guest pages - YouTubeLinks::getYouTubeEmbed()
  * returns false for it and Blade prints that as an empty string.
  */
 class YouTubeUrl implements Rule
@@ -23,7 +23,7 @@ class YouTubeUrl implements Rule
      */
     public function passes($attribute, $value)
     {
-        return is_string($value) && UrlUtils::extractYouTubeVideoId($value) !== null;
+        return is_string($value) && YouTubeLinks::extractYouTubeVideoId($value) !== null;
     }
 
     /**

@@ -4,7 +4,7 @@
     // sponsor block.
     $links = [];
     foreach ($block['data']['links'] ?? [] as $link) {
-        $linkHref = \App\Utils\UrlUtils::safeHref($link['url'] ?? null);
+        $linkHref = \App\Services\Links\WebAddresses::safeHref($link['url'] ?? null);
 
         if ($linkHref && ! empty($link['platform'])) {
             $links[] = ['href' => $linkHref, 'platform' => $link['platform']];

@@ -16,6 +16,7 @@ use App\Services\CalendarExposureWatch;
 use App\Services\EventChangeNotifier;
 use App\Services\Events\EventAnnouncer;
 use App\Services\Events\EventFlyer;
+use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
@@ -82,7 +83,7 @@ class FeedEventWriter
             'duration' => $duration,
             // Never a link that was a calendar entry's LOCATION: that is where a meeting is held,
             // and nobody looks at a feed's event before it is public.
-            'link' => empty($row['link_from_location']) ? UrlUtils::safeHref($row['registration_url'] ?? null) : null,
+            'link' => empty($row['link_from_location']) ? WebAddresses::safeHref($row['registration_url'] ?? null) : null,
             'category_id' => $this->categoryFor($feed, $role, (string) ($row['category_name'] ?? '')),
             'venue_id' => $venue?->id,
             'flyer' => ($row['image_url'] ?? null) ?: null,

@@ -9,7 +9,7 @@
     // Client-built JSON that nothing validates as a link, shown in the builder's preview too:
     // linked only through safeActionHref(), and without a safe href the button still reads,
     // unlinked.
-    $buttonUrl = \App\Utils\UrlUtils::safeActionHref($block['data']['buttonUrl'] ?? null);
+    $buttonUrl = \App\Services\Links\WebAddresses::safeActionHref($block['data']['buttonUrl'] ?? null);
     $align = $block['data']['align'] ?? 'center';
     $align = in_array($align, ['left', 'center', 'right'], true) ? $align : 'center';
     $compact = $nl->design === 'compact';

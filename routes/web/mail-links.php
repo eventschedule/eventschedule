@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/unsubscribe', [RoleUnsubscribeController::class, 'showUnsubscribe'])->name('role.show_unsubscribe');
 Route::post('/unsubscribe', [RoleUnsubscribeController::class, 'unsubscribe'])->name('role.unsubscribe')->middleware('throttle:2,2');
-// RFC 8058 one-click, signed (UrlUtils::roleUnsubscribeOneClickUrl). CSRF-exempt in bootstrap/app.php.
+// RFC 8058 one-click, signed (UnsubscribeLinks::roleUnsubscribeOneClickUrl). CSRF-exempt in bootstrap/app.php.
 Route::post('/unsubscribe/one-click', [RoleUnsubscribeController::class, 'unsubscribeOneClick'])->name('role.unsubscribe.one_click')->middleware('throttle:user_unsubscribe');
 // A mail app that opens the same link in a browser sends a GET: hand it to the unsubscribe page.
 Route::get('/unsubscribe/one-click', [RoleUnsubscribeController::class, 'showUnsubscribeOneClick'])->middleware('throttle:user_unsubscribe');

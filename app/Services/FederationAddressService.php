@@ -6,7 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\FederationAddressConfirmed;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
-use App\Utils\UrlUtils;
+use App\Services\Outbound\SafeFetch;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -391,7 +391,7 @@ class FederationAddressService
         $url = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '').($parts['path'] ?? '');
 
         for ($hop = 0; $hop < self::REDIRECT_HOPS; $hop++) {
-            $response = UrlUtils::safeHttpGet($url, [], self::REDIRECT_TIMEOUT, 0);
+            $response = SafeFetch::safeHttpGet($url, [], self::REDIRECT_TIMEOUT, 0);
 
             if (! $response || ! $response->redirect()) {
                 return null;

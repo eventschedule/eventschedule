@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Services\BoostBillingService;
 use App\Services\BoostPartnerService;
 use App\Services\GeocodingService;
+use App\Services\Links\WebAddresses;
 use App\Services\MetaAdsService;
 use App\Services\Participants\ParticipantFiles;
 use App\Services\Schedules\ScheduleAddress;
@@ -24,7 +25,6 @@ use App\Utils\ImageUtils;
 use App\Utils\MarkdownUtils;
 use App\Utils\PhoneUtils;
 use App\Utils\TextUtils;
-use App\Utils\UrlUtils;
 
 /**
  * Role's model hooks, moved verbatim from Role::boot() (REFACTOR_PLAN.md rule 5(f), P16), one
@@ -76,7 +76,7 @@ class RoleObserver
         // data during an unrelated save. saveQuietly() fires no events and so skips this
         // entirely - see BackupService::importRole(), which re-applies it by hand.
         if (! $model->exists || $model->isDirty('website')) {
-            $model->website = TextUtils::clamp(UrlUtils::normalizeWebsiteUrl($model->website), 255);
+            $model->website = TextUtils::clamp(WebAddresses::normalizeWebsiteUrl($model->website), 255);
         }
 
         // roles.agenda_ai_prompt is the same shape as the events column: a varchar(500) fed by

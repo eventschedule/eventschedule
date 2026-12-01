@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Mail\UnsubscribeLinks;
 use App\Utils\HoneypotUtils;
-use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -37,7 +37,7 @@ class RoleUnsubscribeController extends Controller
     {
         if ($request->has('sig')) {
             // Link-based unsubscription (from email) - verify HMAC
-            if (! UrlUtils::verifyEmailSignature($request->email, $request->sig)) {
+            if (! UnsubscribeLinks::verifyEmailSignature($request->email, $request->sig)) {
                 return redirect()->route('role.show_unsubscribe')->with('error', 'Invalid unsubscribe link.');
             }
             $email = base64_decode($request->email);
@@ -156,7 +156,7 @@ class RoleUnsubscribeController extends Controller
         $email = $request->query('email');
         $sig = $request->query('sig');
 
-        if (! is_string($email) || ! is_string($sig) || ! UrlUtils::verifyEmailSignature($email, $sig)) {
+        if (! is_string($email) || ! is_string($sig) || ! UnsubscribeLinks::verifyEmailSignature($email, $sig)) {
             return null;
         }
 

@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Exceptions\InvoiceNinjaException;
+use App\Services\Outbound\SafeFetch;
 use App\Services\UsageTrackingService;
 
 class InvoiceNinja
@@ -261,7 +262,7 @@ class InvoiceNinja
         // the protocol limits above apply there. Checked per request, not at save time,
         // so it stays TOCTOU-safe against DNS rebinding.
         if (config('app.hosted') && ! empty($this->apiUrl)) {
-            $pinned = UrlUtils::safePinnedCurlOptions($url);
+            $pinned = SafeFetch::safePinnedCurlOptions($url);
 
             if ($pinned === null) {
                 throw new InvoiceNinjaException(
