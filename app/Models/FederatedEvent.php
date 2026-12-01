@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use App\Utils\ImageUtils;
 use Illuminate\Database\Eloquent\Model;
@@ -100,7 +101,7 @@ class FederatedEvent extends Model
         }
 
         try {
-            Storage::delete(config('filesystems.default') == 'local' ? '/public/'.$path : '/'.$path);
+            StoredFiles::delete($path);
             // And its light copies (HasImageVariants), named from it, or they outlive it.
             ImageUtils::deleteStoredVariants($path, ImageUtils::VARIANT_WIDTHS);
         } catch (\Throwable $e) {

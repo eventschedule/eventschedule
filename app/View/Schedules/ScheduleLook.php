@@ -4,6 +4,7 @@ namespace App\View\Schedules;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Storage\StoredFiles;
 use App\Utils\ScheduleTypeLabel;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -338,15 +339,7 @@ final class ScheduleLook
             if (! empty($sponsor['logo'])) {
                 $filename = $sponsor['logo'];
 
-                if (str_starts_with($filename, 'demo_')) {
-                    $sponsor['logo_url'] = url('/images/demo/'.$filename);
-                } elseif (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                    $sponsor['logo_url'] = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                    $sponsor['logo_url'] = url('/storage/'.$filename);
-                } else {
-                    $sponsor['logo_url'] = $filename;
-                }
+                $sponsor['logo_url'] = StoredFiles::url($filename);
             } else {
                 $sponsor['logo_url'] = '';
             }

@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\Storage\StoredFiles;
 use App\Traits\HasFanSubmitter;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class EventPhoto extends Model
 {
@@ -28,13 +28,7 @@ class EventPhoto extends Model
     protected static function booted()
     {
         static::deleting(function (EventPhoto $photo) {
-            $path = $photo->getAttributes()['photo_url'];
-            if ($path) {
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($photo->getAttributes()['photo_url']);
         });
     }
 
@@ -44,13 +38,7 @@ class EventPhoto extends Model
             return '';
         }
 
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$value;
-        } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$value);
-        } else {
-            return $value;
-        }
+        return StoredFiles::url($value);
     }
 
     public function event()

@@ -21,6 +21,7 @@ use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Schedules\Subdomains;
+use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
 use App\Utils\CalendarPrivacy;
@@ -1276,18 +1277,7 @@ class Role extends Model implements MustVerifyEmail
             return '';
         }
 
-        // Handle demo images in public/images/demo/
-        if (str_starts_with($value, 'demo_')) {
-            return url('/images/demo/'.$value);
-        }
-
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$value;
-        } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$value);
-        } else {
-            return $value;
-        }
+        return StoredFiles::url($value);
     }
 
     public function imageVariantSourceColumn(): string
@@ -1509,18 +1499,7 @@ class Role extends Model implements MustVerifyEmail
             return '';
         }
 
-        // Handle demo images in public/images/demo/
-        if (str_starts_with($value, 'demo_')) {
-            return url('/images/demo/'.$value);
-        }
-
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$value;
-        } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$value);
-        } else {
-            return $value;
-        }
+        return StoredFiles::url($value);
     }
 
     public function getBackgroundImageUrlAttribute($value)
@@ -1529,18 +1508,7 @@ class Role extends Model implements MustVerifyEmail
             return '';
         }
 
-        // Handle demo images in public/images/demo/
-        if (str_starts_with($value, 'demo_')) {
-            return url('/images/demo/'.$value);
-        }
-
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$value;
-        } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$value);
-        } else {
-            return $value;
-        }
+        return StoredFiles::url($value);
     }
 
     /** See App\Services\Schedules\Subdomains::cleanSubdomain(). */

@@ -2,6 +2,7 @@
 
 namespace App\Utils;
 
+use App\Services\Storage\StoredFiles;
 use Aws\Exception\AwsException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -116,35 +117,12 @@ class ImageUtils
     }
 
     /**
-     * Public URL for a filename produced by saveImageData().
-     *
-     * Where a stored image is served from depends on the configured disk, so a
-     * hardcoded '/storage/...' silently 404s on any deployment using object storage -
-     * which includes the hosted site. This mirrors the resolution in
-     * Event::getFlyerImageUrlAttribute() and Role::getProfileImageUrlAttribute();
-     * those predate this helper and still carry their own copies.
+     * Public URL for a filename produced by saveImageData(). A delegate: the rule is
+     * StoredFiles::url().
      */
     public static function storedUrl(?string $value): string
     {
-        if (! $value) {
-            return '';
-        }
-
-        // Demo seed images ship in the repo rather than in storage.
-        if (str_starts_with($value, 'demo_')) {
-            return url('/images/demo/'.$value);
-        }
-
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$value;
-        }
-
-        if (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$value);
-        }
-
-        // Already an absolute URL from some other source.
-        return $value;
+        return StoredFiles::url($value);
     }
 
     /**
@@ -500,15 +478,13 @@ class ImageUtils
     }
 
     /**
-     * The disk path a stored image filename lives at.
-     *
-     * Mirrors the storeAs() rule every write path uses
-     * (`config('filesystems.default') == 'local' ? '/public' : '/'`), so a derivative written
-     * here is served by exactly the same `/storage/...` or CDN URL as its original.
+     * The disk path a stored image filename lives at. A delegate: the rule is StoredFiles::path(),
+     * the same one every write path stores by, so a derivative written here is served by exactly
+     * the same `/storage/...` or CDN URL as its original.
      */
     public static function storagePathFor(string $filename): string
     {
-        return config('filesystems.default') == 'local' ? 'public/'.$filename : $filename;
+        return StoredFiles::path($filename);
     }
 
     /**
@@ -1239,7 +1215,7 @@ class ImageUtils
             $filename = strtolower($filenamePrefix.Str::random(32).'.'.$extension);
 
             $file = new UploadedFile($tempFile, $filenamePrefix.'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             return $filename;
         } finally {

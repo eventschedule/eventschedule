@@ -13,6 +13,7 @@ use App\Services\BoostBillingService;
 use App\Services\BoostPartnerService;
 use App\Services\MetaAdsService;
 use App\Services\SeatingMapService;
+use App\Services\Storage\StoredFiles;
 use App\Utils\GalleryUtils;
 use App\Utils\ImageUtils;
 use App\Utils\MarkdownUtils;
@@ -407,13 +408,7 @@ class EventObserver
         if ($event->sponsor_logos) {
             $sponsors = json_decode($event->sponsor_logos, true) ?: [];
             foreach ($sponsors as $sponsor) {
-                if (! empty($sponsor['logo']) && ! str_starts_with($sponsor['logo'], 'demo_')) {
-                    $path = $sponsor['logo'];
-                    if (config('filesystems.default') == 'local') {
-                        $path = 'public/'.$path;
-                    }
-                    Storage::delete($path);
-                }
+                StoredFiles::delete($sponsor['logo'] ?? null);
             }
         }
 

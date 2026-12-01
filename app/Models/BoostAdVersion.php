@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Storage\StoredFiles;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -55,15 +56,7 @@ class BoostAdVersion extends Model
         }
 
         // The same resolution Event::getFlyerImageUrlAttribute() uses for an uploaded file.
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$this->image_path;
-        }
-
-        if (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$this->image_path);
-        }
-
-        return $this->image_path;
+        return StoredFiles::url($this->image_path);
     }
 
     /**

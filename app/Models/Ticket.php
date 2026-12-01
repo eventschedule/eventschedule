@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -305,13 +306,7 @@ class Ticket extends Model
             return '';
         }
 
-        if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-            return 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$value;
-        } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-            return url('/storage/'.$value);
-        } else {
-            return $value;
-        }
+        return StoredFiles::url($value);
     }
 
     /**
