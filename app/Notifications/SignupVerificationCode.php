@@ -2,9 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\SerializesModels;
 
@@ -98,18 +100,18 @@ class SignupVerificationCode extends Notification
                 );
             }
 
-            public function headers(): \Illuminate\Mail\Mailables\Headers
+            public function headers(): Headers
             {
                 if ($this->email) {
-                    return new \Illuminate\Mail\Mailables\Headers(
+                    return new Headers(
                         text: [
-                            'List-Unsubscribe' => '<'.route('user.unsubscribe', ['email' => base64_encode($this->email), 'sig' => \App\Services\Mail\UnsubscribeLinks::signEmail(base64_encode($this->email))]).'>',
+                            'List-Unsubscribe' => '<'.UnsubscribeLinks::userUnsubscribeUrl($this->email).'>',
                             'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
                         ],
                     );
                 }
 
-                return new \Illuminate\Mail\Mailables\Headers;
+                return new Headers;
             }
         };
     }

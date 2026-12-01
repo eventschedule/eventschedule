@@ -81,11 +81,7 @@ class CarpoolNotification extends Mailable
 
     public function content(): Content
     {
-        $encodedEmail = $this->recipient ? base64_encode($this->recipient->email) : '';
-        $unsubscribeUrl = $this->recipient ? route('user.unsubscribe', [
-            'email' => $encodedEmail,
-            'sig' => UnsubscribeLinks::signEmail($encodedEmail),
-        ]) : '';
+        $unsubscribeUrl = $this->recipient ? UnsubscribeLinks::userUnsubscribeUrl($this->recipient->email) : '';
 
         return new Content(
             view: 'emails.carpool_notification',
@@ -105,11 +101,7 @@ class CarpoolNotification extends Mailable
     public function headers(): Headers
     {
         if ($this->recipient) {
-            $encodedEmail = base64_encode($this->recipient->email);
-            $unsubscribeUrl = route('user.unsubscribe', [
-                'email' => $encodedEmail,
-                'sig' => UnsubscribeLinks::signEmail($encodedEmail),
-            ]);
+            $unsubscribeUrl = UnsubscribeLinks::userUnsubscribeUrl($this->recipient->email);
 
             return new Headers(
                 text: [

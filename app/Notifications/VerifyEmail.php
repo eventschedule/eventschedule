@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Services\Mail\UnsubscribeLinks;
 use Carbon\Carbon;
 use Config;
 use Illuminate\Auth\Notifications\VerifyEmail as BaseVerifyEmail;
@@ -106,14 +107,14 @@ class VerifyEmail extends BaseVerifyEmail
     {
         if ($this->type == 'role' && $this->subdomain && $this->notifiable?->email) {
             return [
-                'List-Unsubscribe' => '<'.\App\Services\Mail\UnsubscribeLinks::roleUnsubscribeOneClickUrl($this->notifiable->email).'>',
+                'List-Unsubscribe' => '<'.UnsubscribeLinks::roleUnsubscribeOneClickUrl($this->notifiable->email).'>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ];
         }
 
         if ($this->type == 'user' && $this->notifiable) {
             return [
-                'List-Unsubscribe' => '<'.route('user.unsubscribe', ['email' => base64_encode($this->notifiable->email), 'sig' => \App\Services\Mail\UnsubscribeLinks::signEmail(base64_encode($this->notifiable->email))]).'>',
+                'List-Unsubscribe' => '<'.UnsubscribeLinks::userUnsubscribeUrl($this->notifiable->email).'>',
                 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
             ];
         }

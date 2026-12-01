@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Services\Mail\UnsubscribeLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -46,8 +47,7 @@ class DeletedUserNotification extends Notification
                 __('messages.user_has_been_deleted_details'))
             )
             ->withSymfonyMessage(function ($message) use ($notifiable) {
-                $encodedEmail = base64_encode($notifiable->routeNotificationFor('mail'));
-                $unsubscribeUrl = route('user.unsubscribe', ['email' => $encodedEmail, 'sig' => \App\Services\Mail\UnsubscribeLinks::signEmail($encodedEmail)]);
+                $unsubscribeUrl = UnsubscribeLinks::userUnsubscribeUrl($notifiable->routeNotificationFor('mail'));
                 $message->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$unsubscribeUrl.'>');
                 $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
             });
