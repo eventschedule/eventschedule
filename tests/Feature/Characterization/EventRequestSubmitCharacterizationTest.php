@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -201,6 +202,32 @@ class EventRequestSubmitCharacterizationTest extends TestCase
         $open = $this->curator(['require_account' => false]);
         $this->actingAs($user)->submit($open, ['name' => 'Open Night', 'social_image' => $this->flyer()])->assertOk();
         $this->assertNotNull(Event::where('name', 'Open Night')->sole()->getRawOriginal('flyer_image_url'));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function flyerDisks(): array
+    {
+        return [
+            'local' => ['local', 'public/'],
+            's3' => ['s3', ''],
+        ];
+    }
+
+    #[DataProvider('flyerDisks')]
+    public function test_the_flyer_is_copied_to_where_the_default_disk_keeps_stored_files(string $disk, string $prefix): void
+    {
+        config(['filesystems.default' => $disk]);
+        $curator = $this->curator();
+        $user = $this->createOwner();
+        $this->createRole($user, 'talent');
+
+        $this->actingAs($user)->submit($curator, ['social_image' => $this->flyer()])->assertOk();
+
+        $file = Event::where('name', 'Jazz Night')->sole()->getRawOriginal('flyer_image_url');
+        $this->assertMatchesRegularExpression('/^flyer_[a-z0-9]{32}\.png$/', $file);
+        $this->assertSame('png-bytes', Storage::get($prefix.$file));
     }
 
     public function test_a_save_that_fails_in_the_database_answers_500_and_keeps_the_account(): void
