@@ -284,12 +284,6 @@ class Role extends Model implements MustVerifyEmail
      */
     public const LIST_ANIMATIONS = ['none', 'rise', 'focus', 'slide', 'deal', 'shine', 'curtain'];
 
-    /** See App\View\Schedules\ScheduleLook::activeEventLayout(). */
-    public function activeEventLayout(): string
-    {
-        return (new ScheduleLook($this))->activeEventLayout();
-    }
-
     /**
      * The columns fullAddressRaw() composes, in order, ahead of the country. One list, so the
      * saving hook's "were these loaded?" check cannot fall behind the address it guards.
@@ -560,12 +554,6 @@ class Role extends Model implements MustVerifyEmail
     public function scopeSubdomain($query, $subdomain)
     {
         return $query->where('subdomain', $subdomain);
-    }
-
-    /** See App\Services\Schedules\ScheduleAddress::bestAddress(). */
-    public function bestAddress()
-    {
-        return (new ScheduleAddress($this))->bestAddress();
     }
 
     /** The cached static-map images for this schedule, which are drawn from its coordinates. */
@@ -1002,18 +990,6 @@ class Role extends Model implements MustVerifyEmail
      */
     public const HEADER_IMAGE_KEYWORDS = ['none', 'gradient', 'logos'];
 
-    /** See App\View\Schedules\ScheduleImages::headerImageUrl(). */
-    public function headerImageUrl(?int $width = null, bool $pageWidth = false): ?string
-    {
-        return (new ScheduleImages($this))->headerImageUrl($width, $pageWidth);
-    }
-
-    /** See App\View\Schedules\ScheduleImages::getProfileImageUrl(). */
-    public function getProfileImageUrl(?int $width = null): string
-    {
-        return (new ScheduleImages($this))->getProfileImageUrl($width);
-    }
-
     public function getProfileImageUrlAttribute($value)
     {
         if (! $value) {
@@ -1375,24 +1351,6 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /** See App\Services\Schedules\ScheduleUrls::getClaimUrl(). */
-    public function getClaimUrl(): string
-    {
-        return (new ScheduleUrls($this))->getClaimUrl();
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::getGuestUrl(). */
-    public function getGuestUrl($useCustomDomain = false)
-    {
-        return (new ScheduleUrls($this))->getGuestUrl($useCustomDomain);
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::getCanonicalUrl(). */
-    public function getCanonicalUrl()
-    {
-        return (new ScheduleUrls($this))->getCanonicalUrl();
-    }
-
     /**
      * Whether the schedule shows its phone number: given, switched on, and verified. The rule the
      * guest header has always applied, shared with the structured data.
@@ -1410,18 +1368,6 @@ class Role extends Model implements MustVerifyEmail
 
     /** How many upcoming events a schedule's node lists. */
     public const SCHEMA_UPCOMING_LIMIT = 10;
-
-    /** See App\Services\Schedules\Api\ScheduleApiData::toData(). */
-    public function toData()
-    {
-        return (new ScheduleApiData($this))->toData();
-    }
-
-    /** See App\Services\Schedules\Api\ScheduleApiData::toApiData(). */
-    public function toApiData(bool $whateverThePlan = false)
-    {
-        return (new ScheduleApiData($this))->toApiData($whateverThePlan);
-    }
 
     public function isPro()
     {
@@ -1482,12 +1428,6 @@ class Role extends Model implements MustVerifyEmail
 
         return $query->where(fn ($q) => $q->wherePro()
             ->orWhere('ticket_trial_ends_at', '>', now()));
-    }
-
-    /** See App\Services\Schedules\SchedulePlan::isEnterprise(). */
-    public function isEnterprise()
-    {
-        return (new SchedulePlan($this))->isEnterprise();
     }
 
     public function isRtl()
@@ -1702,12 +1642,6 @@ class Role extends Model implements MustVerifyEmail
         return $query->whereExists(fn ($q) => $q->select(DB::raw(1))
             ->from('discovery_hidden_schedules')
             ->whereColumn('discovery_hidden_schedules.role_id', 'roles.id'));
-    }
-
-    /** See App\View\Schedules\ScheduleLook::customLabel(). */
-    public function customLabel(string $key): string
-    {
-        return (new ScheduleLook($this))->customLabel($key);
     }
 
     public function translatedShortDescription()
@@ -2133,12 +2067,6 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /** See App\Services\Schedules\ScheduleMailServer::hasEmailSettings(). */
-    public function hasEmailSettings(): bool
-    {
-        return (new ScheduleMailServer($this))->hasEmailSettings();
-    }
-
     /**
      * Get decrypted email settings as array
      * Uses raw attribute to avoid infinite recursion
@@ -2270,4 +2198,95 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
+    // The delegates the model keeps: the everyday vocabulary that pages, mail and the doors read on a
+    // schedule (REFACTOR_PLAN.md P-B, lane 15). Everything else in these classes is called on the
+    // class, built with the schedule.
+
+    // App\Services\Schedules\ScheduleUrls: the addresses pages and mail print everywhere.
+
+    /** See App\Services\Schedules\ScheduleUrls::getClaimUrl(). */
+    public function getClaimUrl(): string
+    {
+        return (new ScheduleUrls($this))->getClaimUrl();
+    }
+
+    /** See App\Services\Schedules\ScheduleUrls::getGuestUrl(). */
+    public function getGuestUrl($useCustomDomain = false)
+    {
+        return (new ScheduleUrls($this))->getGuestUrl($useCustomDomain);
+    }
+
+    /** See App\Services\Schedules\ScheduleUrls::getCanonicalUrl(). */
+    public function getCanonicalUrl()
+    {
+        return (new ScheduleUrls($this))->getCanonicalUrl();
+    }
+
+    // App\Services\Schedules\SchedulePlan: the plan predicate read beside isPro().
+
+    /** See App\Services\Schedules\SchedulePlan::isEnterprise(). */
+    public function isEnterprise()
+    {
+        return (new SchedulePlan($this))->isEnterprise();
+    }
+
+    // App\Services\Schedules\ScheduleMailServer: whether it sends through a mail server of its own.
+
+    /** See App\Services\Schedules\ScheduleMailServer::hasEmailSettings(). */
+    public function hasEmailSettings(): bool
+    {
+        return (new ScheduleMailServer($this))->hasEmailSettings();
+    }
+
+    // App\View\Schedules\ScheduleImages: the pictures views print.
+
+    /** See App\View\Schedules\ScheduleImages::headerImageUrl(). */
+    public function headerImageUrl(?int $width = null, bool $pageWidth = false): ?string
+    {
+        return (new ScheduleImages($this))->headerImageUrl($width, $pageWidth);
+    }
+
+    /** See App\View\Schedules\ScheduleImages::getProfileImageUrl(). */
+    public function getProfileImageUrl(?int $width = null): string
+    {
+        return (new ScheduleImages($this))->getProfileImageUrl($width);
+    }
+
+    // App\View\Schedules\ScheduleLook: the renamed words and the event list layout the guest pages
+    // read.
+
+    /** See App\View\Schedules\ScheduleLook::activeEventLayout(). */
+    public function activeEventLayout(): string
+    {
+        return (new ScheduleLook($this))->activeEventLayout();
+    }
+
+    /** See App\View\Schedules\ScheduleLook::customLabel(). */
+    public function customLabel(string $key): string
+    {
+        return (new ScheduleLook($this))->customLabel($key);
+    }
+
+    // App\Services\Schedules\ScheduleAddress: the address a page prints.
+
+    /** See App\Services\Schedules\ScheduleAddress::bestAddress(). */
+    public function bestAddress()
+    {
+        return (new ScheduleAddress($this))->bestAddress();
+    }
+
+    // App\Services\Schedules\Api\ScheduleApiData: WebhookService's contract (it calls toApiData() on
+    // every model it sends) and the form payload.
+
+    /** See App\Services\Schedules\Api\ScheduleApiData::toData(). */
+    public function toData()
+    {
+        return (new ScheduleApiData($this))->toData();
+    }
+
+    /** See App\Services\Schedules\Api\ScheduleApiData::toApiData(). */
+    public function toApiData(bool $whateverThePlan = false)
+    {
+        return (new ScheduleApiData($this))->toApiData($whateverThePlan);
+    }
 }
