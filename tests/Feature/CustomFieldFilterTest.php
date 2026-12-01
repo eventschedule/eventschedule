@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\UrlUtils;
@@ -401,7 +401,7 @@ class CustomFieldFilterTest extends TestCase
         ]);
 
         $job = BackupJob::create(['user_id' => $venue->user_id, 'type' => 'export', 'status' => 'processing']);
-        $data = json_decode(json_encode(app(BackupService::class)->exportSchedules([$venue->fresh()], false, $job)['json']), true);
+        $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$venue->fresh()], false, $job)['json']), true);
 
         $exported = collect($data['schedules'][0]['events'])->keyBy('name');
         $this->assertNull($exported['Talent Show']['custom_field_values'], "the talent's answers, keyed by the talent's fields");

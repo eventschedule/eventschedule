@@ -7,7 +7,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -51,9 +52,8 @@ class InstallmentBackupTest extends TestCase
             'status' => 'paid', 'paid_at' => now(), 'transaction_reference' => 'pi_first',
         ]);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         // The export file must not contain the payment credentials or the plan's payment link.
         $encoded = json_encode($data);
@@ -65,7 +65,7 @@ class InstallmentBackupTest extends TestCase
         $this->assertStringContainsString('pi_first', $encoded);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $newEvent = Event::where('creator_role_id', $newRole->id)->firstOrFail();

@@ -279,7 +279,7 @@ class FederationSettingsTest extends TestCase
      */
     public function test_the_backup_allowlist_carries_the_schedule_opt_out(): void
     {
-        $constant = new \ReflectionClassConstant(\App\Services\BackupService::class, 'ROLE_EXPORT_FIELDS');
+        $constant = new \ReflectionClassConstant(\App\Services\Backups\BackupFields::class, 'ROLE_EXPORT_FIELDS');
         $fields = $constant->getValue();
 
         $this->assertContains('federation_enabled', $fields);

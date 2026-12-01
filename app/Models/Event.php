@@ -158,7 +158,7 @@ class Event extends Model
 
     // contact_* are the booking-request submitter's own details and are owner-facing only. Defence
     // in depth, not the guard: $hidden only reaches toArray()/toJson(), so it does NOT cover
-    // BackupService::exportEvent() or ClonePayload::of(), which read attributes
+    // BackupExporter::exportEvent() or ClonePayload::of(), which read attributes
     // directly. Keeping the three columns out of $fillable is what actually protects them.
     protected $hidden = ['event_password', 'contact_name', 'contact_email', 'contact_phone'];
 
@@ -172,7 +172,7 @@ class Event extends Model
         'is_draft' => 'boolean',
         // Written by EventObserver::saving(), read by SendEventAnnouncements. Cast but
         // deliberately NOT fillable: it records what the app observed, not what a caller asked
-        // for, and BackupService walks getFillable() in both directions.
+        // for, and the backup (BackupExporter, BackupImporter) walks getFillable() in both directions.
         'published_at' => 'datetime',
         'is_internal' => 'boolean',
         // Cancellation state is set only via EventController::cancel()/restore() (intentionally NOT in

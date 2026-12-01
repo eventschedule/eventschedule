@@ -6,7 +6,8 @@ use App\Jobs\RegenerateRoleTranslations;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\Schedules\ScheduleCategories;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -208,21 +209,21 @@ class TranslationLanguageTargetTest extends TestCase
         $user = $this->createOwner();
         $role = $this->createRole($user, 'venue', ['language_code' => 'en', 'translation_language_code' => 'fr']);
 
-        $service = app(BackupService::class);
-        $ref = new \ReflectionClass($service);
+        $exporter = app(BackupExporter::class);
+        $importer = app(BackupImporter::class);
 
-        $exportRole = $ref->getMethod('exportRole');
+        $exportRole = (new \ReflectionClass($exporter))->getMethod('exportRole');
         $exportRole->setAccessible(true);
         $imageFiles = [];
         // exportRole's 3rd arg is by-reference; pass a reference and read the nested 'role' payload.
         $args = [$role, false, &$imageFiles];
-        $exported = $exportRole->invokeArgs($service, $args);
+        $exported = $exportRole->invokeArgs($exporter, $args);
 
         $this->assertSame('fr', $exported['role']['translation_language_code'] ?? null, 'target must be exported');
 
-        $importRole = $ref->getMethod('importRole');
+        $importRole = (new \ReflectionClass($importer))->getMethod('importRole');
         $importRole->setAccessible(true);
-        $imported = $importRole->invokeArgs($service, [$exported['role'], $user->id]);
+        $imported = $importRole->invokeArgs($importer, [$exported['role'], $user->id]);
 
         $this->assertSame('fr', $imported->translation_language_code, 'target must survive restore');
     }

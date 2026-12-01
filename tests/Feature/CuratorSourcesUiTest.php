@@ -6,7 +6,8 @@ use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\BackupJob;
 use App\Models\Role;
 use App\Models\RoleSource;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\CuratorSourceService;
 use App\Services\DemoService;
 use App\Utils\UrlUtils;
@@ -282,9 +283,8 @@ class CuratorSourcesUiTest extends TestCase
         RoleSource::create(['role_id' => $curator->id, 'source_role_id' => $venue->id]);
         app(CuratorSourceService::class)->reconcile($curator);
 
-        $backup = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $backup->exportSchedules([$curator->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$curator->fresh()], false, $exportJob)['json'];
 
         $this->assertArrayNotHasKey('event_sources', $data['schedules'][0]);
         $this->assertEqualsCanonicalizing(
@@ -294,7 +294,7 @@ class CuratorSourcesUiTest extends TestCase
         );
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $backup->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('user_id', $owner->id)
             ->where('type', 'curator')

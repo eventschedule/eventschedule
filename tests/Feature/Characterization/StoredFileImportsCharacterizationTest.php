@@ -7,7 +7,8 @@ use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\GalleryImage;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -189,7 +190,7 @@ class StoredFileImportsCharacterizationTest extends TestCase
         EventPhoto::withoutEvents(fn () => EventPhoto::create(['event_id' => $event->id, 'photo_url' => 'photo_e.png', 'is_approved' => true]));
 
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $result = app(BackupService::class)->exportSchedules([$role->fresh()], true, $job);
+        $result = app(BackupExporter::class)->exportSchedules([$role->fresh()], true, $job);
         $json = json_decode(json_encode($result['json']), true);
 
         $this->assertSame(
@@ -213,7 +214,7 @@ class StoredFileImportsCharacterizationTest extends TestCase
 
         $before = Role::max('id');
         $import = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing', 'file_path' => $zipPath]);
-        $report = app(BackupService::class)->importSchedules($json, [0], $owner->id, $import);
+        $report = app(BackupImporter::class)->importSchedules($json, [0], $owner->id, $import);
         $this->assertArrayNotHasKey('error', $report[0], json_encode($report));
         $restored = Role::where('id', '>', $before)->where('user_id', $owner->id)->latest('id')->firstOrFail();
 

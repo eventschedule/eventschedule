@@ -98,7 +98,7 @@ final class SubmitBookingRequest
         // Create the event
         $event = new Event;
         // Every other persisted creation site sets this (SaveEvent, AppointmentService,
-        // the calendar syncs, BackupService); this one did not, so every booking-request event
+        // the calendar syncs, BackupImporter); this one did not, so every booking-request event
         // carried a NULL creator_role_id. That kills arm 1 of Event::scopeManagedThrough(), and
         // with require_approval on the pivot below is attached at is_accepted = null, which kills
         // arm 2 - leaving the event visible to the owner and invisible to the schedule's own

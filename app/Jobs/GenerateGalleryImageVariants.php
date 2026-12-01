@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Model;
  * handling, is in GenerateImageVariants.
  *
  * Dispatched from GalleryImage's created hook. A gallery row's file never changes after upload
- * (a replaced photo is a new row), so there is no updated counterpart. BackupService's restore
- * writes rows without events; `php artisan images:backfill-variants --gallery` covers those.
+ * (a replaced photo is a new row), so there is no updated counterpart. A backup's restore
+ * (BackupImages) writes rows without events; `php artisan images:backfill-variants --gallery` covers those.
  */
 class GenerateGalleryImageVariants extends GenerateImageVariants
 {

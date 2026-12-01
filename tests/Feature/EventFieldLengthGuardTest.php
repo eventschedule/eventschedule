@@ -6,7 +6,8 @@ use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\AppointmentService;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Utils\TextUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -246,17 +247,15 @@ class EventFieldLengthGuardTest extends TestCase
         $role = $this->createRole($owner, 'talent');
         $this->createEvent($role);
 
-        $svc = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $data['schedules'][0]['events'][0]['agenda_ai_prompt'] = str_repeat('p', 900);
         // importRole() is saveQuietly() too, and roles.agenda_ai_prompt is the same varchar(500).
         $data['schedules'][0]['role']['agenda_ai_prompt'] = str_repeat('r', 900);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Event::query()->orderByDesc('id')->firstOrFail();
         $restoredRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();

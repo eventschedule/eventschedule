@@ -6,7 +6,8 @@ use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -64,7 +65,7 @@ class BackupImageFilenameTest extends TestCase
     private function export(User $owner, Role $role, bool $images): array
     {
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $result = app(BackupService::class)->exportSchedules([$role->fresh()], $images, $job);
+        $result = app(BackupExporter::class)->exportSchedules([$role->fresh()], $images, $job);
 
         // Through JSON, exactly as the archive carries it.
         return ['json' => json_decode(json_encode($result['json']), true), 'images' => $result['images']];
@@ -87,7 +88,7 @@ class BackupImageFilenameTest extends TestCase
 
         $before = Role::max('id');
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing', 'file_path' => $zipPath]);
-        $report = app(BackupService::class)->importSchedules($json, [0], $owner->id, $job);
+        $report = app(BackupImporter::class)->importSchedules($json, [0], $owner->id, $job);
 
         $this->assertArrayNotHasKey('error', $report[0], json_encode($report));
 

@@ -364,7 +364,7 @@ class BackupStorageTest extends TestCase
 
     /**
      * The import must never reach the queue, whatever QUEUE_CONNECTION says. A worker on another
-     * container cannot see the uploaded archive, and BackupService opens it via Storage::path(),
+     * container cannot see the uploaded archive, and BackupImporter opens it via Storage::path(),
      * which returns a bucket key rather than a filesystem path on any remote driver.
      *
      * Deliberately NOT Queue::fake(): the fake intercepts dispatchSync() as well as dispatch(), so

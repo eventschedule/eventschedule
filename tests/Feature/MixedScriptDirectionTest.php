@@ -194,7 +194,7 @@ class MixedScriptDirectionTest extends TestCase
             'event_layout' => 'list',
         ]);
         // Every real creation path stamps creator_role_id (SaveEvent, EventController, the
-        // calendar sync services, BackupService); CreatesScheduleData does not, and that column
+        // calendar sync services, BackupImporter); CreatesScheduleData does not, and that column
         // is the only per-event language signal the dashboard has.
         $this->createEvent($role, ['name' => 'להקת LadyD', 'creator_role_id' => $role->id]);
 

@@ -5,7 +5,8 @@ namespace Tests\Feature;
 use App\Models\AppointmentType;
 use App\Models\BackupJob;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -24,18 +25,17 @@ class BackupSlugRestoreTest extends TestCase
 
     private function roundTrip(Role $role, ?callable $mutate = null): Role
     {
-        $backup = app(BackupService::class);
         $owner = $role->user;
 
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $backup->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         if ($mutate) {
             $data = $mutate($data);
         }
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $backup->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         return Role::where('user_id', $owner->id)
             ->where('id', '!=', $role->id)

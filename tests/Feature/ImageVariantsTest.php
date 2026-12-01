@@ -8,7 +8,8 @@ use App\Jobs\GenerateRoleImageVariants;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Utils\ImageUtils;
 use App\View\Events\EventImages;
 use App\View\Schedules\ScheduleImages;
@@ -1525,7 +1526,7 @@ class ImageVariantsTest extends TestCase
 
     /**
      * A restored install holds none of the derivative FILES, so it must hold none of the
-     * filenames either. Both directions of BackupService walk getFillable(), and this column is
+     * filenames either. Both directions of the backup (BackupExporter, BackupImporter) walk getFillable(), and this column is
      * deliberately not fillable - adding it there would make every restored card request a
      * `_w480.webp` that was never in the archive.
      */
@@ -1536,15 +1537,13 @@ class ImageVariantsTest extends TestCase
         $event = $this->createEvent($role, ['name' => 'Autumn Session', 'flyer_image_url' => 'flyer_abc123.png']);
         $event->recordImageVariants(['w480' => 'flyer_abc123_w480.webp']);
 
-        $service = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $service->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $this->assertArrayNotHasKey('image_variants', $data['schedules'][0]['events'][0]);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $service->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Event::where('id', '!=', $event->id)->latest('id')->firstOrFail();
         $this->assertNull($restored->image_variants);
@@ -2017,15 +2016,13 @@ class ImageVariantsTest extends TestCase
         $role = $this->createRole($owner, 'talent', ['name' => 'Blue Room', 'profile_image_url' => 'profile_abc.png']);
         $role->recordImageVariants(['w480' => 'profile_abc_w480.webp', 'w960' => 'profile_abc_w960.webp']);
 
-        $service = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $service->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $this->assertArrayNotHasKey('image_variants', $data['schedules'][0]);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $service->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $this->assertNull($restored->image_variants);
@@ -2428,16 +2425,14 @@ class ImageVariantsTest extends TestCase
         $role->recordImageVariants(['w960' => 'header_abc_w960.webp', 'w1920' => 'header_abc_w1920.webp'], 'header');
         $role->recordImageVariants(['w960' => 'background_abc_w960.webp', 'w1920' => 'background_abc_w1920.webp'], 'background');
 
-        $service = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $service->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $this->assertArrayNotHasKey('header_image_variants', $data['schedules'][0]);
         $this->assertArrayNotHasKey('background_image_variants', $data['schedules'][0]);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $service->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $this->assertNull($restored->header_image_variants);

@@ -7,7 +7,7 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupFields;
 use App\Services\CalDAVService;
 use App\Services\GoogleCalendarService;
 use App\Services\MicrosoftCalendarService;
@@ -274,7 +274,7 @@ class ImportSourceTest extends TestCase
         $this->assertNull($event->fresh()->import_source);
         $this->assertNull($event->fresh()->import_batch);
 
-        $excluded = (new \ReflectionClassConstant(BackupService::class, 'EVENT_EXPORT_EXCLUDE'))->getValue();
+        $excluded = (new \ReflectionClassConstant(BackupFields::class, 'EVENT_EXPORT_EXCLUDE'))->getValue();
         $this->assertContains('import_source', $excluded);
         $this->assertContains('import_batch', $excluded);
     }

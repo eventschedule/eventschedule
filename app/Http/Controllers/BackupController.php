@@ -6,7 +6,7 @@ use App\Jobs\ProcessBackupExport;
 use App\Jobs\ProcessBackupImport;
 use App\Models\BackupJob;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -159,14 +159,14 @@ class BackupController extends Controller
             return response()->json(['error' => __('messages.backup_invalid_file')], 422);
         }
 
-        $service = new BackupService;
+        $service = new BackupValidator;
         $errors = $service->validateBackupJson($data);
         if (! empty($errors)) {
             return response()->json(['error' => $errors[0]], 422);
         }
 
         // Store uploaded file. Stays on 'local' - the import job runs synchronously on this same
-        // container (see confirm() below), and BackupService opens the ZIP through
+        // container (see confirm() below), and BackupImporter opens the ZIP through
         // Storage::path(), which only resolves on a local driver.
         // putFileAs rather than put(file_get_contents(...)): the archive can be a hundred megabytes
         // and there is no reason to pull all of it through PHP's memory limit.
@@ -229,7 +229,7 @@ class BackupController extends Controller
         ]);
 
         // Always inline, whatever the queue driver is. The uploaded ZIP is on this container's
-        // local disk and BackupService opens it with Storage::path(), which returns a bucket key
+        // local disk and BackupImporter opens it with Storage::path(), which returns a bucket key
         // rather than a filesystem path on any remote driver - so a queued import picked up by a
         // worker on another container would fail to open the archive, or silently import no images.
         set_time_limit(0);

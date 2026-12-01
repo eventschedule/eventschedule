@@ -23,7 +23,9 @@ use App\Services\AccountDeletionService;
 use App\Services\AdminAlertService;
 use App\Services\AudienceMailGuard;
 use App\Services\AudienceResolver;
-use App\Services\BackupService;
+use App\Services\Backups\BackupImporter;
+use App\Services\Backups\NewsletterRestore;
+use App\Services\Backups\SaleRestore;
 use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\NewsletterService;
@@ -1040,7 +1042,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $owner = $this->owner();
         $role = $this->createFreeRole($owner);
         $event = $this->createEvent($role);
-        $backup = app(BackupService::class);
+        $backup = app(BackupImporter::class);
         $flag = new \ReflectionProperty($backup, 'restoreUnsolicited');
         $flag->setValue($backup, true);
         $call = function (string $method, array $args) use ($backup) {
@@ -1050,7 +1052,7 @@ class NewsletterAntiAbuseTest extends TestCase
         };
 
         $idMap = ['promo_codes' => [], 'gift_cards' => [], 'promoter_links' => [], 'ab_tests' => [], 'segments' => [], 'events' => []];
-        $sale = $call('importSale', [['name' => 'Buyer', 'email' => 'buyer@mailbox.org', 'status' => 'paid', 'event_date' => '2026-12-01', 'payment_method' => 'stripe', 'payment_amount' => 20, 'discount_amount' => 0], $event, $role, $owner->id, &$idMap]);
+        $sale = SaleRestore::importSale(['name' => 'Buyer', 'email' => 'buyer@mailbox.org', 'status' => 'paid', 'event_date' => '2026-12-01', 'payment_method' => 'stripe', 'payment_amount' => 20, 'discount_amount' => 0], $event, $role, $owner->id, $idMap);
         $this->assertSame('restore', $sale->fresh()->origin);
 
         $call('importWaitlist', [['email' => 'wait@mailbox.org', 'status' => 'waiting', 'event_date' => '2026-12-01'], $event, $role]);
@@ -1059,7 +1061,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $call('importInterest', [['email' => 'interest@mailbox.org', 'confirmed_at' => now()->toDateTimeString()], $event]);
         $this->assertNull(EventInterest::where('email', 'interest@mailbox.org')->value('confirmed_at'));
 
-        $newsletter = $call('importNewsletter', [['subject' => 'Held one', 'status' => 'review', 'type' => 'admin', 'sent_count' => 900], $role, $owner->id, &$idMap]);
+        $newsletter = NewsletterRestore::importNewsletter(['subject' => 'Held one', 'status' => 'review', 'type' => 'admin', 'sent_count' => 900], $role, $owner->id, $idMap);
         $this->assertSame('draft', $newsletter->fresh()->status);
         $this->assertSame('schedule', $newsletter->fresh()->type);
     }

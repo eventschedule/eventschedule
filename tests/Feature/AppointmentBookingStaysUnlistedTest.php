@@ -8,7 +8,8 @@ use App\Models\Role;
 use App\Models\RoleSource;
 use App\Models\User;
 use App\Services\AppointmentService;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\CuratorSourceService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -149,15 +150,14 @@ class AppointmentBookingStaysUnlistedTest extends TestCase
         $booking = $this->book();
         Event::whereKey($booking->id)->update(['is_private' => false]);
 
-        $service = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $service->exportSchedules([$this->role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$this->role->fresh()], false, $exportJob)['json'];
 
         $exported = collect($data['schedules'][0]['events'])->firstWhere('_appointment_type_ref_id', $booking->appointment_type_id);
         $this->assertFalse((bool) $exported['is_private'], 'fixture: the backup carries the booking listed');
 
         $importJob = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'import', 'status' => 'processing']);
-        $service->importSchedules($data, [0], $this->owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $this->owner->id, $importJob);
 
         $restored = Event::whereNotNull('appointment_type_id')->where('id', '!=', $booking->id)->sole();
         $this->assertStringContainsString(self::GUEST, $restored->name);

@@ -697,7 +697,7 @@ class AppointmentHostTest extends TestCase
         $this->book($type, $this->tomorrowSlots($type)[0]);
 
         $job = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $json = json_encode(app(\App\Services\BackupService::class)->exportSchedules([$role->fresh()], false, $job)['json']);
+        $json = json_encode(app(\App\Services\Backups\BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json']);
 
         $this->assertStringNotContainsString('host_user_id', $json);
         $this->assertStringNotContainsString('host_released_at', $json);

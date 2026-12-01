@@ -105,7 +105,7 @@ per-container and wiped on every deploy - so exports must go to shared object st
 > Export keys also carry 32 random characters, so the bucket is not the only thing between an
 > archive and the public: even with the ACL loosened by mistake, the paths are not enumerable.
 
-Backup **imports** stay on the web container's local disk and run inline, because `BackupService`
+Backup **imports** stay on the web container's local disk and run inline, because `BackupImporter`
 opens the archive through `Storage::path()`, which returns a bucket key rather than a filesystem
 path on any remote driver.
 

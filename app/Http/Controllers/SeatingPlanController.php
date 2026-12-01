@@ -313,7 +313,7 @@ class SeatingPlanController extends Controller
         // GETs with no throttle. isOccurrenceDate() alone only proves "2099-01-01" is a real
         // calendar day, not that this event ever happens on it, so without matchesDate() every
         // well-formed string snapshots a house nobody will ever sell from, which then shows up in
-        // the box-office report and in BackupService::exportSeatingMaps().
+        // the box-office report and in BackupExporter::exportSeatingMaps().
         if ($date !== null
             && (! Event::isOccurrenceDate($date) || ! $event->matchesDate($date, $event->scheduleTimezone()))) {
             abort(404);

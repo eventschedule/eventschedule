@@ -13,7 +13,8 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\BoxOfficeSeatingService;
 use App\Services\DemoService;
 use App\Services\SeatingMapService;
@@ -36,11 +37,6 @@ class SeatingBackupTest extends TestCase
 {
     use CreatesScheduleData;
     use RefreshDatabase;
-
-    private function svc(): BackupService
-    {
-        return app(BackupService::class);
-    }
 
     /** Stalls: one row of 6. Circle: one row of 3. */
     private function makePlan(Role $role): SeatingPlan
@@ -91,10 +87,10 @@ class SeatingBackupTest extends TestCase
     {
         $owner = $role->user;
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $this->svc()->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $this->svc()->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         return Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
     }
@@ -307,7 +303,7 @@ class SeatingBackupTest extends TestCase
         app(SeatingMapService::class)->materialize($event);
 
         $job = BackupJob::create(['user_id' => $role->user->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $this->svc()->exportSchedules([$role->fresh()], false, $job)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json'];
 
         $eventData = $data['schedules'][0]['events'][0];
         $this->assertArrayNotHasKey('seating_plan_id', $eventData,
@@ -366,7 +362,7 @@ class SeatingBackupTest extends TestCase
             ->orderBy('position')->limit(1)->update(['status' => 'sold']);
 
         $job = BackupJob::create(['user_id' => $role->user->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $this->svc()->exportSchedules([$role->fresh()], false, $job)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json'];
         $exported = $data['schedules'][0]['events'][0]['seating_maps'];
 
         $this->assertCount(1, $exported, 'only the date carrying something should travel');
@@ -390,7 +386,7 @@ class SeatingBackupTest extends TestCase
         SeatingSeat::where('event_seating_map_id', $map->id)->orderBy('position')->limit(2)->delete();
 
         $job = BackupJob::create(['user_id' => $role->user->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $this->svc()->exportSchedules([$role->fresh()], false, $job)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json'];
 
         $this->assertCount(1, $data['schedules'][0]['events'][0]['seating_maps']);
 

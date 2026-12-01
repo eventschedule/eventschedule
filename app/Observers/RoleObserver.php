@@ -73,7 +73,7 @@ class RoleObserver
         // Guarded on dirty, like the *_normalized block below: the column can only overflow on
         // a fresh assignment, and re-cleaning an untouched legacy value would rewrite stored
         // data during an unrelated save. saveQuietly() fires no events and so skips this
-        // entirely - see BackupService::importRole(), which re-applies it by hand.
+        // entirely - see BackupImporter::importRole(), which re-applies it by hand.
         if (! $model->exists || $model->isDirty('website')) {
             $model->website = TextUtils::clamp(WebAddresses::normalizeWebsiteUrl($model->website), 255);
         }
@@ -82,7 +82,7 @@ class RoleObserver
         // a textarea capped at maxlength="500", which a form submits with CRLF line breaks, so
         // a full-length prompt arrives over the ceiling. Normalizing stores exactly what was
         // typed; the clamp is the last resort. saveQuietly() skips this - see
-        // BackupService::importRole().
+        // BackupImporter::importRole().
         if (! $model->exists || $model->isDirty('agenda_ai_prompt')) {
             $model->agenda_ai_prompt = TextUtils::clamp(
                 TextUtils::normalizeNewlines($model->agenda_ai_prompt), 500

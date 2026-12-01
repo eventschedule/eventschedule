@@ -13,7 +13,8 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -213,9 +214,8 @@ class SeatingArrivalTest extends TestCase
 
         SeatingSeat::whereKey($seats[0])->update(['checked_in_at' => now()]);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $exported = collect($data['schedules'][0]['events'][0]['seating_maps'][0]['seats'] ?? [])
             ->filter(fn ($row) => ! empty($row['checked_in_at']));
@@ -223,7 +223,7 @@ class SeatingArrivalTest extends TestCase
         $this->assertCount(1, $exported, 'exactly the seat that was scanned in must carry a stamp');
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $newEvent = Event::where('creator_role_id', $newRole->id)->latest('id')->firstOrFail();
@@ -253,12 +253,11 @@ class SeatingArrivalTest extends TestCase
         $seatCount = SeatingSeat::where('event_seating_map_id', $map->id)->count();
         $soldCount = SeatingSeat::where('event_seating_map_id', $map->id)->where('status', 'sold')->count();
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = json_decode(json_encode($svc->exportSchedules([$role->fresh()], false, $exportJob)['json']), true);
+        $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json']), true);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $newEvent = Event::where('creator_role_id', $newRole->id)->latest('id')->firstOrFail();

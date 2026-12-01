@@ -6,7 +6,8 @@ use App\Models\BackupJob;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -92,10 +93,10 @@ class GuestNextEventSwitchTest extends TestCase
         GuestPageSetting::store($this->role, ['show_next_event' => false]);
 
         $job = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = json_decode(json_encode(app(BackupService::class)->exportSchedules([$this->role->fresh()], false, $job)['json']), true);
+        $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$this->role->fresh()], false, $job)['json']), true);
 
         $job = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'import', 'status' => 'processing']);
-        app(BackupService::class)->importSchedules($data, [0], $this->owner->id, $job);
+        app(BackupImporter::class)->importSchedules($data, [0], $this->owner->id, $job);
         $restored = Role::where('user_id', $this->owner->id)->where('id', '!=', $this->role->id)->latest('id')->firstOrFail();
 
         $this->assertFalse($restored->guestPageSetting->show_next_event);

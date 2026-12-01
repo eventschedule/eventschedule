@@ -13,7 +13,8 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\SeatingTable;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\SeatingMapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Tests\TestCase;
  *
  * The two that mattered most were both consequences of one decision: events.seating_plan_id is
  * fillable, so that ClonePayload::of() carries it on clone. Everything else that
- * walks getFillable() picked it up too - BackupService on both sides, and the event form's
+ * walks getFillable() picked it up too - BackupExporter and BackupImporter on both sides, and the event form's
  * fill($request->all()).
  */
 class SeatingReviewFixesTest extends TestCase
@@ -181,10 +182,8 @@ class SeatingReviewFixesTest extends TestCase
         $plan = $this->makePlan($role);
         $event = $this->createEvent($role, ['tickets_enabled' => true, 'seating_plan_id' => $plan->id]);
 
-        $svc = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $exported = $data['schedules'][0]['events'][0];
         // The RAW id must never travel. Unfixed, importEvent() writes it straight back and the
@@ -198,7 +197,7 @@ class SeatingReviewFixesTest extends TestCase
         $data['schedules'][0]['seating_plans'] = [];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Event::where('id', '!=', $event->id)->latest('id')->firstOrFail();
         $this->assertNull($restored->seating_plan_id, 'an unresolvable reference must become null');
@@ -211,12 +210,11 @@ class SeatingReviewFixesTest extends TestCase
         $plan = $this->makePlan($role);
         $event = $this->createEvent($role, ['tickets_enabled' => true, 'seating_plan_id' => $plan->id]);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Event::where('id', '!=', $event->id)->latest('id')->firstOrFail();
         $newPlan = SeatingPlan::where('id', '!=', $plan->id)->latest('id')->firstOrFail();

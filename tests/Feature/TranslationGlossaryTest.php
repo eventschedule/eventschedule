@@ -9,7 +9,8 @@ use App\Models\TranslationGlossaryEntry;
 use App\Models\User;
 use App\Services\Ai\GeminiClient;
 use App\Services\Ai\Translator;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\TranslationGlossary;
 use App\Utils\TranslationTargets;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -343,19 +344,19 @@ class TranslationGlossaryTest extends TestCase
         $venue = $this->venue();
         $this->glossary($venue, [['Drinx', null], ['open mic', 'microfone aberto']]);
 
-        $service = app(BackupService::class);
-        $ref = new \ReflectionClass($service);
-        $export = $ref->getMethod('exportRole');
+        $exporter = app(BackupExporter::class);
+        $importer = app(BackupImporter::class);
+        $export = (new \ReflectionClass($exporter))->getMethod('exportRole');
         $export->setAccessible(true);
         $imageFiles = [];
         $args = [$venue->fresh(), false, &$imageFiles];
-        $exported = $export->invokeArgs($service, $args);
+        $exported = $export->invokeArgs($exporter, $args);
 
         $this->assertSame([['term' => 'Drinx', 'translation' => null], ['term' => 'open mic', 'translation' => 'microfone aberto']], $exported['role']['translation_glossary']);
 
-        $import = $ref->getMethod('importRole');
+        $import = (new \ReflectionClass($importer))->getMethod('importRole');
         $import->setAccessible(true);
-        $restored = $import->invokeArgs($service, [$exported['role'], $venue->user_id]);
+        $restored = $import->invokeArgs($importer, [$exported['role'], $venue->user_id]);
 
         $this->assertNotSame($venue->id, $restored->id);
         $this->assertSame([['Drinx', null], ['open mic', 'microfone aberto']], $this->terms($restored));
@@ -392,16 +393,17 @@ class TranslationGlossaryTest extends TestCase
         $this->assertSame([['Straße', null], ['Drinx', null]], $this->terms($role), 'one row each; an invisible character is not part of a term');
 
         // A restore carrying such a pair restores the schedule.
-        $service = app(BackupService::class);
-        $import = (new \ReflectionClass($service))->getMethod('importRole');
+        $exporter = app(BackupExporter::class);
+        $importer = app(BackupImporter::class);
+        $import = (new \ReflectionClass($importer))->getMethod('importRole');
         $import->setAccessible(true);
-        $export = (new \ReflectionClass($service))->getMethod('exportRole');
+        $export = (new \ReflectionClass($exporter))->getMethod('exportRole');
         $export->setAccessible(true);
         $imageFiles = [];
         $args = [$role->fresh(), false, &$imageFiles];
-        $data = $export->invokeArgs($service, $args)['role'];
+        $data = $export->invokeArgs($exporter, $args)['role'];
         $data['translation_glossary'] = [['term' => 'Café', 'translation' => null], ['term' => 'Cafe', 'translation' => null]];
-        $restored = $import->invokeArgs($service, [$data, $role->user_id]);
+        $restored = $import->invokeArgs($importer, [$data, $role->user_id]);
         $this->assertSame([['Café', null]], $this->terms($restored));
     }
 

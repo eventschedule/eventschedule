@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Log;
  * runs them one at a time: it is the schedule page's LCP image on a phone.
  *
  * `--gallery` walks the organizer gallery's committed photos (GalleryImage) instead. Its rows are
- * written without events by BackupService's restore, which is what leaves them to this command.
+ * written without events by a backup's restore (BackupImages), which is what leaves them to this command.
  *
  * `--dimensions` builds nothing. It records the original's size (`src`) on rows that lack one -
  * those built before the pipeline recorded it - reading only the head of each original

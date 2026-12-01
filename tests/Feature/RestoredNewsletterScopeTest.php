@@ -55,16 +55,12 @@ class RestoredNewsletterScopeTest extends TestCase
     public function test_restore_never_writes_a_platform_type(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');
-        $service = app(\App\Services\BackupService::class);
-
-        $importSegment = new \ReflectionMethod($service, 'importSegment');
-        $importSegment->setAccessible(true);
         foreach (['all_users' => 'manual', 'admins' => 'manual', 'all_followers' => 'all_followers'] as $posted => $kept) {
-            $segment = $importSegment->invoke($service, ['name' => 'x', 'type' => $posted], $role, ['events' => [], 'groups' => []]);
+            $segment = \App\Services\Backups\NewsletterRestore::importSegment(['name' => 'x', 'type' => $posted], $role, ['events' => [], 'groups' => []]);
             $this->assertSame($kept, $segment->type, $posted);
         }
 
-        $source = file_get_contents(app_path('Services/BackupService.php'));
+        $source = file_get_contents(app_path('Services/Backups/NewsletterRestore.php'));
         $this->assertStringContainsString("\$newsletter->type = 'schedule';", $source);
         $this->assertStringNotContainsString("\$newsletter->type = \$data['type']", $source);
     }

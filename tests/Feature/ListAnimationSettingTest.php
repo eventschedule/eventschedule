@@ -4,7 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\BackupJob;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -232,10 +233,9 @@ class ListAnimationSettingTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['list_animation' => 'focus']);
-        $svc = app(BackupService::class);
 
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
         $this->assertSame('focus', $data['schedules'][0]['role']['list_animation']);
 
         // A hand-edited backup: an over-long value would fail the INSERT and abort the restore.
@@ -244,7 +244,7 @@ class ListAnimationSettingTest extends TestCase
 
         foreach ([[$data, 'focus'], [$tampered, null]] as [$payload, $expected]) {
             $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-            $svc->importSchedules($payload, [0], $owner->id, $importJob);
+            app(BackupImporter::class)->importSchedules($payload, [0], $owner->id, $importJob);
 
             $restored = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
             $this->assertSame($expected, $restored->list_animation);

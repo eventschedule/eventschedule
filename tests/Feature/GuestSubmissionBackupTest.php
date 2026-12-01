@@ -4,7 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\BackupJob;
 use App\Models\Event;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ use Tests\TestCase;
  *
  * The column marks a user_id that is a stand-in for an anonymous submitter, so
  * EventController::decline() knows not to mail that person about a request they never made. It is
- * deliberately not fillable, and BackupService::exportEvent() iterates getFillable() - so without
+ * deliberately not fillable, and BackupExporter::exportEvent() iterates getFillable() - so without
  * an explicit export it is dropped and comes back false, which is the value that SENDS the mail.
  * That would quietly re-create the bug the column exists to prevent, for every restored schedule.
  */
@@ -25,13 +26,12 @@ class GuestSubmissionBackupTest extends TestCase
 
     private function roundTrip($owner, $role): array
     {
-        $svc = app(BackupService::class);
 
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         return $data;
     }
@@ -112,14 +112,13 @@ class GuestSubmissionBackupTest extends TestCase
         $role = $this->createRole($owner, 'venue');
         $original = $this->createEvent($role, ['name' => 'Very Long Contact']);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $data['schedules'][0]['events'][0]['contact_name'] = str_repeat('a', 400);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Event::where('name', 'Very Long Contact')->where('id', '!=', $original->id)->latest('id')->firstOrFail();
 

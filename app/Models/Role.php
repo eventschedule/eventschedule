@@ -101,7 +101,7 @@ class Role extends Model implements MustVerifyEmail
         // saving hook - and RoleController::store() and update() fill from $request->all(). With
         // them here, posting geo_address equal to the real address plus any coordinates made the
         // hook read the row as already geocoded and keep the forgery: on the map, in the JSON-LD,
-        // on a wallet pass. The one other writer is BackupService::importRole(), which restores
+        // on a wallet pass. The one other writer is BackupImporter::importRole(), which restores
         // them from the archive by direct assignment like every other column: a keyless install
         // has no other way to get coordinates, and an owner who edits their own backup can do no
         // more than type a false address would.
@@ -182,7 +182,7 @@ class Role extends Model implements MustVerifyEmail
         // {"w480": "profile_abc_w480.webp", "w960": ..., "src": {"w": 800, "h": 800}} or
         // {"w480": null, "skipped": "too_large"}. Written only by GenerateRoleImageVariants /
         // `images:backfill-variants --roles` through recordImageVariants(), so deliberately NOT in
-        // $fillable - and not in BackupService::ROLE_EXPORT_FIELDS, since a restore holds none of
+        // $fillable - and not in BackupFields::ROLE_EXPORT_FIELDS, since a restore holds none of
         // the derivative files. The header and background uploads have a column each, for the
         // reason imageVariantSlots() gives.
         'image_variants' => 'array',

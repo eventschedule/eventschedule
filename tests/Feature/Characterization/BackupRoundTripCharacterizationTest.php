@@ -14,7 +14,9 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
+use App\Services\Backups\BackupValidator;
 use App\Services\Events\EventTranslations;
 use App\Services\TranslationGlossary;
 use App\Utils\Aurora;
@@ -181,7 +183,7 @@ class BackupRoundTripCharacterizationTest extends TestCase
 
     public function test_an_uploaded_backup_is_checked_and_summarised(): void
     {
-        $service = new BackupService;
+        $service = new BackupValidator;
         $record = [];
 
         $files = [
@@ -257,7 +259,7 @@ class BackupRoundTripCharacterizationTest extends TestCase
         $role = $this->seedSchedule($owner, $hosted);
 
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $result = (new BackupService)->exportSchedules([$role->fresh()], true, $exportJob);
+        $result = (new BackupExporter)->exportSchedules([$role->fresh()], true, $exportJob);
         $json = json_decode(json_encode($result['json']), true);
         // As an archive written before timezone aliases were canonicalized carries it: the restore
         // canonicalizes it. Never in the database, where a PHP without the alias refuses it (CI's).
@@ -289,7 +291,7 @@ class BackupRoundTripCharacterizationTest extends TestCase
         $before = $this->snapshot();
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing', 'file_path' => $zipPath]);
-        $report = (new BackupService)->importSchedules($json, [0], $owner->id, $importJob);
+        $report = (new BackupImporter)->importSchedules($json, [0], $owner->id, $importJob);
 
         $after = $this->snapshot();
         $this->readKeys($after);

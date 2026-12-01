@@ -6,7 +6,8 @@ use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\GraphicLink;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleCustomFields;
@@ -35,7 +36,7 @@ class BackupJsonColumnsTest extends TestCase
     private function export(User $owner, Role $role): array
     {
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = app(BackupService::class)->exportSchedules([$role->fresh()], false, $job)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json'];
 
         // Through JSON, exactly as the backup file carries it.
         return json_decode(json_encode($data), true);
@@ -44,7 +45,7 @@ class BackupJsonColumnsTest extends TestCase
     private function import(User $owner, array $data, Role $original): Role
     {
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        app(BackupService::class)->importSchedules($data, [0], $owner->id, $job);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $job);
 
         return Role::where('user_id', $owner->id)->where('id', '!=', $original->id)->latest('id')->firstOrFail();
     }

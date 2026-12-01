@@ -8,7 +8,8 @@ use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Participants\ParticipantFiles;
@@ -451,9 +452,9 @@ class ParticipantBookingsTest extends TestCase
         $this->item($booking, ['kind' => 'link', 'label' => 'Rider', 'url' => 'https://files.test/rider']);
 
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = json_decode(json_encode(app(BackupService::class)->exportSchedules([$venue->fresh()], false, $job)['json']), true);
+        $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$venue->fresh()], false, $job)['json']), true);
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        app(BackupService::class)->importSchedules($data, [0], $owner->id, $job);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $job);
 
         $restored = Role::where('user_id', $owner->id)->where('id', '!=', $venue->id)->latest('id')->firstOrFail();
         $copy = ParticipantBooking::where('role_id', $restored->id)->firstOrFail();

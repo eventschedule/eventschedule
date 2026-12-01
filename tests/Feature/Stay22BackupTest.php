@@ -4,7 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\BackupJob;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -12,7 +13,7 @@ use Tests\TestCase;
 /**
  * The Stay22 columns have to survive a backup round trip.
  *
- * BackupService::ROLE_EXPORT_FIELDS is an explicit allowlist, so a new column is silently
+ * BackupFields::ROLE_EXPORT_FIELDS is an explicit allowlist, so a new column is silently
  * dropped on export and comes back as its default on import. Here the consequence is sharper
  * than for promotions_opt_out: losing stay22_aid leaves the accommodation map switched on
  * while the commission silently falls back to the instance operator, which is exactly the
@@ -31,17 +32,15 @@ class Stay22BackupTest extends TestCase
             'stay22_aid' => 'owner-aid',
         ]);
 
-        $svc = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $this->assertArrayHasKey('stay22_enabled', $data['schedules'][0]['role']);
         $this->assertArrayHasKey('stay22_aid', $data['schedules'][0]['role']);
         $this->assertSame('owner-aid', $data['schedules'][0]['role']['stay22_aid']);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
 
@@ -61,12 +60,11 @@ class Stay22BackupTest extends TestCase
         $this->assertFalse((bool) $role->stay22_enabled);
         $this->assertNull($role->stay22_aid);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
 

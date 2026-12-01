@@ -7,7 +7,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Webhook;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -420,28 +421,29 @@ class ApiEventExternalIdTest extends TestCase
         $listed->forceFill(['external_id' => 'theirs'])->save();
         $listed->roles()->attach($role->id, ['is_accepted' => true]);
 
-        $service = app(BackupService::class);
-        $export = new \ReflectionMethod($service, 'exportEvent');
+        $exporter = app(BackupExporter::class);
+        $export = new \ReflectionMethod($exporter, 'exportEvent');
         $export->setAccessible(true);
         $images = [];
 
-        $ownedData = $export->invokeArgs($service, [$owned->fresh(), $role, false, &$images]);
-        $listedData = $export->invokeArgs($service, [$listed->fresh(), $role, false, &$images]);
+        $ownedData = $export->invokeArgs($exporter, [$owned->fresh(), $role, false, &$images]);
+        $listedData = $export->invokeArgs($exporter, [$listed->fresh(), $role, false, &$images]);
 
         $this->assertSame('mine', $ownedData['external_id']);
         $this->assertArrayNotHasKey('external_id', $listedData);
 
         $restoredInto = $this->createRole($owner, 'venue');
-        $import = new \ReflectionMethod($service, 'importEvent');
+        $importer = app(BackupImporter::class);
+        $import = new \ReflectionMethod($importer, 'importEvent');
         $import->setAccessible(true);
         $idMap = [];
-        $restored = $import->invokeArgs($service, [$ownedData, $restoredInto, $owner->id, &$idMap]);
+        $restored = $import->invokeArgs($importer, [$ownedData, $restoredInto, $owner->id, &$idMap]);
 
         $this->assertSame('mine', $restored->fresh()->external_id);
         $this->assertSame($restoredInto->id, $restored->fresh()->creator_role_id);
 
         // An archive that names the id twice restores both events, and the first keeps it.
-        $again = $import->invokeArgs($service, [$ownedData, $restoredInto, $owner->id, &$idMap]);
+        $again = $import->invokeArgs($importer, [$ownedData, $restoredInto, $owner->id, &$idMap]);
         $this->assertNull($again->fresh()->external_id);
         $this->assertSame('mine', $restored->fresh()->external_id);
     }

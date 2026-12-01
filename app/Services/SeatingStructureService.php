@@ -150,7 +150,7 @@ class SeatingStructureService
             // designer cannot see or restore, and the designer is bricked with no way back.
             // removeMissing() below makes that state unreachable through the app today (it deletes
             // a section's seats in the same save that soft-deletes the section, and refuses
-            // outright if any is sold), but BackupService::importSeatingStructure() restores
+            // outright if any is sold), but SeatingRestore::importSeatingStructure() restores
             // sections and seats independently, so an archive can still carry it.
             //
             // whereIn on the keys already fetched, not inLiveSection(): that scope is a correlated

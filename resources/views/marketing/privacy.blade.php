@@ -1035,7 +1035,7 @@
                                                      venue's email and phone, which role/show-guest-unclaimed.blade.php never prints
                                                      and the claim page masks (RoleController::maskContact()). Who can SEE an
                                                      interest-list address is left unsaid on purpose: the event editor shows only a
-                                                     count, but BackupService::exportInterests() puts the addresses in the backup any
+                                                     count, but BackupExporter::exportInterests() puts the addresses in the backup any
                                                      editor of the schedule can export. That is the owner's call, not this page's. --}}
                                                 <p>
                                                     An address left for event updates ("Tell me when tickets go on sale" or "Tell me if anything changes") belongs to that one event and date. It does not create an account and is not a subscription to the schedule. It is used to email you about that event: when its tickets go on sale, a reminder shortly before it starts, a notice if it is cancelled, and any notice the organizer chooses to send if its date or venue changes. Every one of those emails has an unsubscribe link, and unsubscribing deletes the address. It is also deleted along with the event, and 30 days after the event at the latest.

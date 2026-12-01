@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * Dispatched from Event's created/updated hooks rather than from each controller, because the
  * flyer is written from nine different places (web upload, API, guest submit, guest import, AI
  * flyer, Eventbrite, WhatsApp, curator import, clone) and every one of them ends in an Eloquent
- * save(). The one path that does not is BackupService's restore, which uses saveQuietly() on
+ * save(). The one path that does not is a backup's restore (BackupImages), which uses saveQuietly() on
  * purpose; `php artisan images:backfill-variants` covers those rows.
  */
 class GenerateEventImageVariants extends GenerateImageVariants

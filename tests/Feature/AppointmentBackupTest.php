@@ -7,7 +7,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\AppointmentService;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -35,9 +36,8 @@ class AppointmentBackupTest extends TestCase
             'name' => 'Jane', 'email' => 'jane@gmail.com', 'slot' => $slot, 'guest_timezone' => 'Europe/London',
         ]);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $export = $svc->exportSchedules([$role->fresh()], false, $exportJob);
+        $export = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob);
         $data = $export['json'];
 
         // Export captured the type and the pending pivot state.
@@ -49,7 +49,7 @@ class AppointmentBackupTest extends TestCase
 
         // Import as a fresh schedule.
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $newType = $newRole->appointmentTypes()->firstOrFail();
@@ -99,12 +99,11 @@ class AppointmentBackupTest extends TestCase
             'is_active' => true,
         ]);
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $this->assertFalse($newRole->isPro(), 'sanity check: the restored schedule really is free');
@@ -150,12 +149,11 @@ class AppointmentBackupTest extends TestCase
         $paid = $this->createAppointmentType($role, ['name' => 'Consult', 'price' => 50, 'currency_code' => 'USD']);
         $paid->forceFill(['paid_grandfathered_at' => now()])->save();
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $this->assertFalse($newRole->isPro(), 'sanity check: the restored schedule really is free');

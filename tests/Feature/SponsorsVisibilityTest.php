@@ -6,7 +6,8 @@ use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Utils\UrlUtils;
 use App\View\Events\EventSponsors;
 use App\View\Schedules\ScheduleLook;
@@ -218,15 +219,13 @@ class SponsorsVisibilityTest extends TestCase
         // put back on show the sponsors its owner had hidden.
         [$role, , $owner] = $this->sponsoredSchedule(['show_sponsors' => false]);
 
-        $svc = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $this->assertArrayHasKey('show_sponsors', $data['schedules'][0]['role']);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
 

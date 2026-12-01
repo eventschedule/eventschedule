@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\BackupImportComplete;
 use App\Models\BackupJob;
-use App\Services\BackupService;
+use App\Services\Backups\BackupImporter;
 use App\Services\OneSignalService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -95,7 +95,7 @@ class ProcessBackupImport implements ShouldQueue
             // are written in the user's language rather than the queue worker's.
             $locale = is_valid_language_code($job->user?->language_code) ? $job->user->language_code : 'en';
 
-            $service = new BackupService;
+            $service = new BackupImporter;
             $report = $this->withLocale($locale, fn () => $service->importSchedules($data, $this->selectedIndices, $job->user_id, $job));
 
             $job->update([

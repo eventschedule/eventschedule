@@ -58,12 +58,12 @@ class CountryCodeNormalizationTest extends TestCase
     {
         $owner = $this->createOwner();
 
-        // BackupService::importRole() restores via saveQuietly(), which skips the Role saving
+        // BackupImporter::importRole() restores via saveQuietly(), which skips the Role saving
         // hook, so it must normalize country_code itself. An old backup can carry alpha-3.
-        $method = new \ReflectionMethod(\App\Services\BackupService::class, 'importRole');
+        $method = new \ReflectionMethod(\App\Services\Backups\BackupImporter::class, 'importRole');
         $method->setAccessible(true);
 
-        $role = $method->invoke(app(\App\Services\BackupService::class), [
+        $role = $method->invoke(app(\App\Services\Backups\BackupImporter::class), [
             'name' => 'Restored Venue',
             'type' => 'venue',
             'country_code' => 'ISR',

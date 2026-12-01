@@ -168,7 +168,7 @@ class LegalPagesTest extends TestCase
     {
         LegalDocument::create(['type' => 'privacy', 'content' => '## Kept']);
 
-        // How BackupService-style callers and any partial select behave: a model
+        // How BackupExporter-style callers and any partial select behave: a model
         // hydrated without the content column, then saved.
         $partial = LegalDocument::query()->select(['id', 'type', 'url'])->where('type', 'privacy')->firstOrFail();
         $partial->url = null;

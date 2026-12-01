@@ -249,7 +249,7 @@ class SetupGuideTest extends TestCase
         $this->publishedEvent($role, ['name' => 'Unlisted', 'is_private' => true]);
 
         // Event's saving hook makes a booking unlisted, which would hide it here anyway. A quiet
-        // save does not run that hook (BackupService::importEvent() repeats it by hand for this
+        // save does not run that hook (BackupImporter::importEvent() repeats it by hand for this
         // reason), so the booking is also written the way one of those leaves it: listed. The
         // guide's own "not a booking" test is what has to keep that guest's name out.
         $booking = $this->publishedEvent($role, ['name' => '30 Minute Meeting - Dana Guest', 'appointment_type_id' => $type->id]);

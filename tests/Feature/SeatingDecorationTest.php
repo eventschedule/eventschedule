@@ -11,7 +11,8 @@ use App\Models\SeatingDecoration;
 use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSection;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\SeatingMapService;
 use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
@@ -234,7 +235,7 @@ class SeatingDecorationTest extends TestCase
         app(SeatingMapService::class)->materialize($event, $event->saleEventDateFromStartsAt());
 
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $backup = app(BackupService::class)->exportSchedules([$role->fresh()], false, $job)['json'];
+        $backup = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json'];
 
         $planned = $backup['schedules'][0]['seating_plans'][0]['decorations'] ?? [];
         $this->assertCount(1, $planned, 'the template must carry its stage');
@@ -260,9 +261,8 @@ class SeatingDecorationTest extends TestCase
         ]);
         $this->save($role, $plan, $this->payload([]))->assertOk();
 
-        $svc = app(BackupService::class);
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $exported = $data['schedules'][0]['seating_plans'][0];
         $this->assertFalse($exported['orphan_rule_enabled']);
@@ -270,7 +270,7 @@ class SeatingDecorationTest extends TestCase
         $this->assertSame(75, $exported['orphan_rule_lift_pct']);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $restored = SeatingPlan::where('role_id', $newRole->id)->firstOrFail();

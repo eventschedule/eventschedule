@@ -116,7 +116,7 @@ class SeatingSeat extends Model
      * SeatingStructureService::removeMissing() DELETES a section's seats in the same save that
      * soft-deletes the section, and refuses the save outright if any of them is sold. So through
      * the app a soft-deleted section is left with no seats at all. Seats can still outlive one via
-     * BackupService::importSeatingStructure(), which restores sections and seats independently -
+     * SeatingRestore::importSeatingStructure(), which restores sections and seats independently -
      * which is why this scope has to exist regardless.
      */
     public function scopeInLiveSection(Builder $query): Builder

@@ -7,7 +7,8 @@ use App\Models\AuroraSetting;
 use App\Models\BackupJob;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Utils\Aurora;
 use App\Utils\ImageUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -262,10 +263,10 @@ class AuroraBackgroundTest extends TestCase
         $seed = Aurora::for($role)->seed;
 
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = json_decode(json_encode(app(BackupService::class)->exportSchedules([$role->fresh()], false, $job)['json']), true);
+        $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $job)['json']), true);
 
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        app(BackupService::class)->importSchedules($data, [0], $owner->id, $job);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $job);
         $restored = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
 
         $this->assertSame('aurora', $restored->background);
@@ -274,7 +275,7 @@ class AuroraBackgroundTest extends TestCase
         // A background this install does not know restores as a gradient rather than failing.
         $data['schedules'][0]['role']['background'] = 'hologram';
         $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        app(BackupService::class)->importSchedules($data, [0], $owner->id, $job);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $job);
         $this->assertSame('gradient', Role::where('user_id', $owner->id)->latest('id')->firstOrFail()->background);
     }
 }

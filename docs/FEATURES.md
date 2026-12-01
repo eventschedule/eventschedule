@@ -304,11 +304,11 @@ One carve-out:
 - **Already sold.** `events.tickets_grandfathered_at`, stamped once by
   `2026_09_20_000000_add_tickets_grandfathered_at_to_events_table` for every event that had taken a
   genuine paid sale. It is a stored column rather than a live query on purpose:
-  `BackupService::importSale()` takes `status` from a user-supplied backup JSON and a restore always
+  `SaleRestore::importSale()` takes `status` from a user-supplied backup JSON and a restore always
   lands on a new free schedule, so "does this event have a paid sale?" asked at request time would
   let anyone unlock selling for ever by restoring a crafted backup. The column is **not** in
   `Event::$fillable`, which is what keeps it out of both halves of the backup round-trip, and it is
-  listed in `BackupService::EVENT_EXPORT_EXCLUDE` as well.
+  listed in `BackupFields::EVENT_EXPORT_EXCLUDE` as well.
 
 There is deliberately **no** grace window for an imminent event. One existed while the allowance
 did, to stop a monthly CAP killing an event's final push; with no cap it became the only remaining
@@ -353,7 +353,7 @@ offered. `appointment_types.paid_grandfathered_at` is stamped once by the `2026_
 every ACTIVE priced type belonging to a non-Pro schedule - deliberately wider than the ticket rule,
 which needs evidence of a paid sale, because the one-type cap bounds the affected set at roughly one
 row per free schedule and the marketing site had promised paid bookings worked on any plan. The
-stamp cannot be minted afterwards: it is not exported by `BackupService::exportAppointmentTypes()`
+stamp cannot be minted afterwards: it is not exported by `BackupExporter::exportAppointmentTypes()`
 and is excluded from `duplicate()`'s `replicate()`.
 
 **Advanced scheduling.** `buffer_before_minutes`, `buffer_after_minutes`, `min_notice_hours`,

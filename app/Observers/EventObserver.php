@@ -45,7 +45,7 @@ class EventObserver
         // internal either, which would stop its calendar sync and its accept flow (see
         // SaveEvent). First, so everything below sees the state that is written:
         // a listing reverted here is no change for the federation check to act on.
-        // BackupService::importEvent() saves quietly, so it repeats this.
+        // BackupImporter::importEvent() saves quietly, so it repeats this.
         if ($model->appointment_type_id) {
             $model->setVisibilityState('unlisted');
         }
@@ -70,7 +70,7 @@ class EventObserver
         // behaviour - and it stops the column being a landmine: without it, a legacy public
         // event toggled to draft and back would satisfy the isDirty() guard below and stamp
         // today, announcing an event that has been on sale for months.
-        // saveQuietly() fires no events, so a BackupService restore leaves it null and falls
+        // saveQuietly() fires no events, so a BackupImporter restore leaves it null and falls
         // into that same COALESCE - which is right, since the restore date is not a
         // publication date either.
         // The transition, not the state. Without the isDirty() half this is a state test on a
@@ -108,7 +108,7 @@ class EventObserver
         // overflow on a fresh assignment, and re-clamping an untouched legacy value would
         // rewrite stored data during an unrelated save. clamp() is identity below the ceiling,
         // so an in-range password or coupon code is returned byte-for-byte. saveQuietly() fires
-        // no events and so skips all of this - see BackupService::importEvent().
+        // no events and so skips all of this - see BackupImporter::importEvent().
         foreach (Event::CLAMPED_COLUMNS as $column => $width) {
             if ($model->exists && ! $model->isDirty($column)) {
                 continue;
@@ -297,7 +297,7 @@ class EventObserver
     // Every flyer write path in the app ends in an Eloquent save(), so hooking the model
     // covers the web upload, the API, guest submit, guest import, the AI flyer, Eventbrite,
     // WhatsApp, the curator import and clone in one place. The exception is
-    // BackupService::importEventImages(), which uses saveQuietly() by design - restored rows
+    // BackupImages::importEventImages(), which uses saveQuietly() by design - restored rows
     // are picked up by `php artisan images:backfill-variants`.
     public function created(Event $model): void
     {

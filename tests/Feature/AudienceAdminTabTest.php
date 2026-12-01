@@ -241,15 +241,13 @@ class AudienceAdminTabTest extends TestCase
         RoleSubscriber::where('role_id', $role->id)->where('email', 'yes@fans.test')
             ->update(['created_at' => $subscribedOn]);
 
-        $svc = app(\App\Services\BackupService::class);
-
         $exportJob = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(\App\Services\Backups\BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $this->assertCount(2, $data['schedules'][0]['role_subscribers'] ?? []);
 
         $importJob = \App\Models\BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(\App\Services\Backups\BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restored = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $rows = RoleSubscriber::where('role_id', $restored->id)->get()->keyBy('email');

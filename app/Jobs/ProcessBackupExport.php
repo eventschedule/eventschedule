@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Mail\BackupExportComplete;
 use App\Models\BackupJob;
 use App\Models\Role;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
 use App\Services\OneSignalService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -58,7 +58,7 @@ class ProcessBackupExport implements ShouldQueue
                 return;
             }
 
-            $service = new BackupService;
+            $service = new BackupExporter;
             $result = $service->exportSchedules($roles->all(), $job->include_images, $job);
 
             // Create ZIP

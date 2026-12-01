@@ -14,7 +14,8 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
-use App\Services\BackupService;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\Events\ClonePayload;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
@@ -358,17 +359,15 @@ class SeatingEventTest extends TestCase
             'tickets' => $this->bandedTickets($plan),
         ], null, $role);
 
-        $svc = app(BackupService::class);
-
         $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
-        $data = $svc->exportSchedules([$role->fresh()], false, $exportJob)['json'];
+        $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $exportedTickets = collect($data['schedules'][0]['events'][0]['tickets']);
         $this->assertContains('Stalls', $exportedTickets->pluck('seating_band')->all(),
             'exportTickets() is an explicit allowlist - an omitted column is silently dropped');
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
-        $svc->importSchedules($data, [0], $owner->id, $importJob);
+        app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
 
         $restoredRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
         $restoredEvent = Event::whereHas('roles', fn ($q) => $q->where('roles.id', $restoredRole->id))->latest('id')->firstOrFail();

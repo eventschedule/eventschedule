@@ -192,7 +192,7 @@ final class ShortLinks
      * Derived from the router rather than hand-listed: selfhost alone puts over a hundred routes
      * in this space, and a hand-list would drift on the first one added. The admin routes are
      * registered unconditionally under /{subdomain}/..., so both routing modes contribute them
-     * and the answer stays stable across a BackupService move between installs.
+     * and the answer stays stable across a backup's move between installs.
      */
     public static function reservedPathSlugs(): array
     {

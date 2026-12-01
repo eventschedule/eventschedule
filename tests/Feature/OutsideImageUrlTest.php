@@ -14,7 +14,7 @@ use Tests\TestCase;
  * A picture column that holds an outside http(s) address is served as that address.
  *
  * A backup restore keeps an outside address in a schedule's pictures, an event's flyer and the
- * sponsor lists on purpose (BackupService::isExternalImageUrl(): it names no file here), and an
+ * sponsor lists on purpose (BackupImages::isExternalImageUrl(): it names no file here), and an
  * older install could hold one too. The URL rule (StoredFiles::url()) prefixed it like a stored
  * name, so the page drew "/storage/https://..." on a selfhost install and
  * "https://...cdn.digitaloceanspaces.com/https://..." on the hosted one: a broken picture.

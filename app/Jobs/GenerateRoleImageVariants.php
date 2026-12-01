@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * background is the schedule page's LCP image on a phone.
  *
  * Dispatched from Role's created/updated hooks, one job per changed image. Restored schedules
- * (BackupService saves them quietly) and images that predate this job are covered by
+ * (BackupImporter saves them quietly) and images that predate this job are covered by
  * `php artisan images:backfill-variants --roles --slot=all`.
  */
 class GenerateRoleImageVariants extends GenerateImageVariants
