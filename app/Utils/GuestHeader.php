@@ -2,12 +2,13 @@
 
 namespace App\Utils;
 
+use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleSelling;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What a schedule's public header says and offers, decided once for the page.
@@ -108,14 +109,15 @@ final class GuestHeader
     public const FILTER_MIN_EVENTS = 10;
 
     /**
-     * Whether the header offers Filter events. On a small schedule whose events all share one
-     * place, one category and no sub-schedule (a venue's own page, most often), the panel held a
-     * search box and nothing else, and a customer pressed it looking for the filters the
-     * curator's page has (2026-12). So it is offered where the coming events (the page's list,
-     * GuestSchedulePage) differ in place or category, where the schedule has sub-schedules,
-     * where there are enough of them to search, and wherever the address already filters, so a
-     * filter can always be taken off. Decided on the server, so the header never moves when
-     * the list arrives. The list's quick chips and the month are unaffected.
+     * Whether the header offers Filter events: wherever the panel has something to narrow. That
+     * is the coming events (the page's list, GuestSchedulePage) on more than one day (the When
+     * filter, role/partials/filter-when), in more than one place or category, a schedule with
+     * sub-schedules or a "Show as filter" custom field, enough events to search, or a filter
+     * already in the address, so a filter can always be taken off. A schedule with nothing
+     * coming, or one night, gets no button (a customer pressed it on such a page and found a
+     * search box alone, 2026-12). The panel opens from this button only, so whatever it holds
+     * must be reachable from it. Decided on the server, so the header never moves when the
+     * list arrives.
      */
     public static function offersFilters(Role $role, iterable $upcoming, array $query = []): bool
     {
@@ -126,12 +128,20 @@ final class GuestHeader
             }
         }
 
-        $groups = $role->relationLoaded('groups') ? $role->groups : $role->groups()->get();
-        if ($groups->isNotEmpty()) {
+        if ($role->groups->isNotEmpty()) {
             return true;
         }
 
+        if ($role->event_custom_fields && $role->isPro()) {
+            foreach ((new ScheduleCustomFields($role))->getEventCustomFields() as $field) {
+                if (ScheduleCustomFields::isEventCustomFieldFilter($field)) {
+                    return true;
+                }
+            }
+        }
+
         $count = 0;
+        $days = [];
         $venues = [];
         $categories = [];
         foreach ($upcoming as $row) {
@@ -140,22 +150,24 @@ final class GuestHeader
                 continue;
             }
             $count++;
+            $days[(string) (is_array($row) ? ($row['date'] ?? '') : '')] = true;
             $venues[(string) ($event->relationLoaded('roles') ? $event->venue?->id : '')] = true;
             $categories[(string) $event->category_id] = true;
         }
 
-        return $count >= self::FILTER_MIN_EVENTS || count($venues) > 1 || count($categories) > 1;
+        return $count >= self::FILTER_MIN_EVENTS || count($days) > 1 || count($venues) > 1 || count($categories) > 1;
     }
 
     /**
      * The curator a visitor came from, for the "back to" link at the top of a venue's or a
      * performer's page (a customer, 2026-12: a visitor who opened a venue from a curator's list
-     * had no way back to it). The curator's list adds ?via=<its subdomain> to those links
-     * (scheduleLink() in resources/js/pages/schedule-calendar.js), and the address is anybody's
-     * to type, so it is believed only for a live, listed curator that has an accepted event of
-     * this schedule on its own list: a link can name no stranger's page, and none that has
-     * nothing to do with this one. The canonical address is the schedule's own
-     * (Role::getCanonicalUrl()), so a ?via= copy is never a page of its own to a search engine.
+     * had no way back to it). The curator's list adds ?from=<its subdomain> to those links
+     * (scheduleLink() in resources/js/pages/schedule-calendar.js); never ?via=, which is a
+     * promoter's code on the same pages (App\Services\PromoterLinks). The address is anybody's
+     * to type, so it is believed only for a live, listed curator with an accepted event of this
+     * schedule on its own list that a visitor may see (not private, a draft, cancelled or behind
+     * a password, or the link would say a hidden one exists). The canonical address is the
+     * schedule's own (Role::getCanonicalUrl()), so a ?from= copy is never a page of its own.
      */
     public static function cameFrom(Role $role, mixed $via): ?Role
     {
@@ -175,12 +187,18 @@ final class GuestHeader
             return null;
         }
 
-        $listsOneOfOurs = DB::table('event_role as listed')
-            ->join('event_role as ours', 'ours.event_id', '=', 'listed.event_id')
-            ->where('listed.role_id', $curator->id)
-            ->where('listed.is_accepted', true)
-            ->where('ours.role_id', $role->id)
-            ->where('ours.is_accepted', true)
+        $listsOneOfOurs = Event::query()
+            ->where('events.is_draft', false)
+            ->where('events.is_cancelled', false)
+            ->where('events.is_private', false)
+            ->notPasswordProtected()
+            ->whereIn('events.id', fn ($q) => $q->select('listed.event_id')
+                ->from('event_role as listed')
+                ->join('event_role as ours', 'ours.event_id', '=', 'listed.event_id')
+                ->where('listed.role_id', $curator->id)
+                ->where('listed.is_accepted', true)
+                ->where('ours.role_id', $role->id)
+                ->where('ours.is_accepted', true))
             ->exists();
 
         return $listsOneOfOurs ? $curator : null;

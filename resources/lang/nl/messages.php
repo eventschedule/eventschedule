@@ -9407,7 +9407,7 @@ return [
     'faq_mail_label' => 'Vragen',
     'next_step_faq' => 'Beantwoord veelgestelde vragen voor :event',
     'filter_when' => 'Wanneer',
-    'any_time' => 'Altijd',
+    'any_time' => 'Alle datums',
     'this_weekend' => 'Dit weekend',
     'next_7_days' => 'Komende 7 dagen',
     'choose_dates' => 'Datums kiezen',

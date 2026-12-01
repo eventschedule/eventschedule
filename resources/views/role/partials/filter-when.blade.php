@@ -17,6 +17,8 @@
                 v-text="preset.label"></button>
     </div>
     <div v-show="datePreset === 'pick'" class="mt-3 gk-when-pick" dir="ltr">
-        <input type="text" data-date-pick class="hidden" tabindex="-1" aria-hidden="true">
+        {{-- Out of sight, not out of reach: Flatpickr hears the keys on its input, and the arrows
+             move from it into the days. --}}
+        <input type="text" data-date-pick class="sr-only" aria-label="{{ __('messages.choose_dates') }}">
     </div>
 </div>

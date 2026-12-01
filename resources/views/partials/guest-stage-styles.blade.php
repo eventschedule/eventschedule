@@ -710,12 +710,14 @@
          as dark as the page (a black accent on a dark sheet) still has a shape. A renamed label
          stays inside the room the row keeps for it. --}}
     .gk-stage .gk-days .gk-row-more, .gk-few .gk-row-more { max-width: 100%; border: 1px solid var(--es-accent-readable); background: transparent; color: var(--es-accent-readable); font-weight: 700; }
-    .gk-stage .gk-days .gk-row-more { align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gk-stage .gk-days .gk-row-more { align-items: center; justify-content: center; }
+    {{-- The words in a span of their own: an ellipsis is drawn on a block, never on the text of a flex box. --}}
+    .gk-row-more-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gk-stage .gk-days .gk-row-more.gk-row-more-buy, .gk-few .gk-row-more.gk-row-more-buy { background: var(--es-accent); color: var(--es-contrast, #ffffff); border-color: var(--es-accent-readable); }
     .gk-stage .gk-days .gk-row-item:hover .gk-row-more:not(.gk-row-more-buy) { background: color-mix(in srgb, var(--gk-ink) 8%, transparent); }
     .gk-stage .gk-days .gk-row-item:hover .gk-row-more-buy, .gk-few .gk-row-item:hover .gk-row-more-buy { filter: brightness(1.08); }
     @media (min-width: 64rem) {
-        .gk-stage .gk-days .gk-row-more { display: block; max-width: 7rem; line-height: 2.125rem; }
+        .gk-stage .gk-days .gk-row-more { max-width: 7rem; }
     }
     {{-- The way back to the curator this page was opened from (GuestHeader::cameFrom()): a quiet
          pill above the header, the arrow turned for a page read from the right. --}}
@@ -726,6 +728,19 @@
     .gk-came-from img { flex: none; width: 1.25rem; height: 1.25rem; border-radius: .3125rem; object-fit: cover; }
     .gk-came-from-arrow { flex: none; width: 1.125rem; height: 1.125rem; }
     :where([dir="rtl"], .rtl) .gk-came-from-arrow { transform: scaleX(-1); }
+    {{-- The date filter's calendar (role/partials/filter-when). Flatpickr lays its header out
+         for left to right only (in a right-to-left panel the month's name ran into its arrows),
+         so the calendar is set left to right and, on a page read from the right, its weekdays
+         and days run from the right again, Sunday first, as a Hebrew or Arabic calendar does. --}}
+    .gk-when-pick { overflow-x: auto; }
+    .gk-when-pick .flatpickr-calendar { margin-inline: auto; }
+    {{-- The year is an input of type number, which the forms plugin boxes like a field. --}}
+    .gk-when-pick .flatpickr-current-month input.cur-year { min-height: 0; padding: 0 0 0 .5ch; border: 0; background: transparent; box-shadow: none; font-size: inherit; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-weekdaycontainer, :where([dir="rtl"], .rtl) .gk-when-pick .dayContainer { direction: rtl; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-day.startRange:not(.endRange) { border-radius: 0 50px 50px 0; box-shadow: none; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .flatpickr-day.endRange:not(.startRange) { border-radius: 50px 0 0 50px; box-shadow: none; }
+    :where([dir="rtl"], .rtl) .gk-when-pick .dayContainer .flatpickr-day.selected.startRange + .endRange { box-shadow: none; }
+    .gk-past-label svg.gk-past-chev { width: 1.125rem; height: 1.125rem; }
     {{-- From a tablet up a row has the room, so what the event is and where it is are read
          without leaning in (the same customer: 14px Hebrew under a 22px name read small). The
          place takes the description's ink and a little weight, so it reads as a fact, not a

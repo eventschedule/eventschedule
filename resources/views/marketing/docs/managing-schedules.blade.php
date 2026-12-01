@@ -194,7 +194,7 @@
 
         <h3 id="schedule-filters" class="doc-subheading">Filter Events</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
-            <strong class="text-gray-900 dark:text-white">Filter Events</strong> opens a panel that narrows what the calendar shows. The button is always there, even when this month has nothing to filter, and it carries a count while anything is applied.
+            <strong class="text-gray-900 dark:text-white">Filter Events</strong> opens a panel that narrows what the calendar shows. On your admin calendar the button is always there, even when this month has nothing to filter. On your public schedule it is offered where there is something to filter: upcoming events on more than one day or in more than one place or category, sub-schedules, a custom field shown as a filter, or a filter already in the address. Either way it carries a count while anything is applied.
         </p>
         <div class="doc-table-wrap">
             <table class="doc-table">
@@ -211,7 +211,7 @@
                     </tr>
                     <tr>
                         <td><strong>When</strong></td>
-                        <td>On your public schedule's list only: <strong>Today</strong>, <strong>Tomorrow</strong>, <strong>This weekend</strong> (Thursday to Saturday on a schedule in Hebrew, Friday to Sunday otherwise), <strong>Next 7 days</strong>, or <strong>Choose dates</strong>, a calendar where one day pressed shows that day and a second one ends the range. Days are your schedule's own, whatever the visitor's clock says</td>
+                        <td>On your public schedule's list only: <strong>Today</strong>, <strong>Tomorrow</strong>, <strong>This weekend</strong> (Thursday to Saturday on a schedule in Hebrew, Friday and Saturday in Arabic, Friday to Sunday otherwise), <strong>Next 7 days</strong>, or <strong>Choose dates</strong>, a calendar where one day pressed shows that day and a second one ends the range. Days are your schedule's own, whatever the visitor's clock says</td>
                     </tr>
                     <tr>
                         <td><strong>Filters</strong></td>

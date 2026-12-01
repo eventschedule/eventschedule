@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Queries\Events\UpcomingEvents;
 use App\Services\Schedules\ScheduleSelling;
 use App\Utils\GuestHeader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,7 +99,7 @@ class GuestHeaderTest extends TestCase
 
     /**
      * A visitor who opens a venue from a curator's list can go back to it (a customer, 2026-12):
-     * the list's links carry ?via=<curator>, and the venue's header offers the way back. The
+     * the list's links carry ?from=<curator>, and the venue's header offers the way back. The
      * address is anybody's to type, so the link is drawn only for a live, listed curator that
      * has an accepted event of this venue on its own list.
      */
@@ -110,8 +111,8 @@ class GuestHeaderTest extends TestCase
         $event = $this->createEvent($venue, ['name' => 'Flora']);
         $event->roles()->attach($curator->id, ['is_accepted' => true]);
 
-        $header = $this->header($this->page($venue, '?via=valleylive'));
-        $this->assertStringContainsString('<a href="'.$curator->getGuestUrl().'" class="gk-came-from">', $header);
+        $header = $this->header($this->page($venue, '?from=valleylive'));
+        $this->assertStringContainsString('<a href="'.$curator->getGuestUrl().'" class="gk-came-from" v-pre>', $header);
         $this->assertStringContainsString('<bdi>Valley Live</bdi>', $header);
         $this->assertSame('Valley Live', GuestHeader::cameFrom($venue, 'ValleyLive ')?->name, 'case and spaces are forgiven');
 
@@ -121,7 +122,14 @@ class GuestHeaderTest extends TestCase
         $this->assertStringNotContainsString('gk-came-from', $this->header($this->page($venue)));
         $stranger = $this->createRole($this->createOwner(), 'curator', ['subdomain' => 'stranger']);
         $this->assertNull(GuestHeader::cameFrom($venue, 'stranger'));
-        $this->assertStringNotContainsString('gk-came-from', $this->header($this->page($venue, '?via=stranger')));
+        $this->assertStringNotContainsString('gk-came-from', $this->header($this->page($venue, '?from=stranger')));
+        // ?via= is a promoter's code on these pages (PromoterLinks), never the way back.
+        $this->assertStringNotContainsString('gk-came-from', $this->header($this->page($venue, '?via=valleylive')));
+        // An event a visitor may not see does not make the link: it would say the event exists.
+        $hidden = $this->createRole($this->createOwner(), 'curator', ['subdomain' => 'hidden']);
+        $private = $this->createEvent($venue, ['name' => 'Private', 'is_private' => true]);
+        $private->roles()->attach($hidden->id, ['is_accepted' => true]);
+        $this->assertNull(GuestHeader::cameFrom($venue, 'hidden'));
         $declined = $this->createRole($this->createOwner(), 'curator', ['subdomain' => 'declined']);
         $event->roles()->attach($declined->id, ['is_accepted' => false]);
         $this->assertNull(GuestHeader::cameFrom($venue, 'declined'));
@@ -137,8 +145,8 @@ class GuestHeaderTest extends TestCase
 
         // The curator's own list sends the word; a venue's list does not.
         $curator->forceFill(['is_deleted' => false])->save();
-        $this->assertStringContainsString('viaFrom: "valleylive",', $this->page($curator));
-        $this->assertStringContainsString('viaFrom: "",', $this->page($venue));
+        $this->assertStringContainsString('backFrom: "valleylive",', $this->page($curator));
+        $this->assertStringContainsString('backFrom: "",', $this->page($venue));
         $this->assertStringContainsString(':href="scheduleLink(event.venue_guest_url)"', file_get_contents(resource_path('views/role/partials/guest-row.blade.php')));
     }
 
@@ -252,8 +260,14 @@ class GuestHeaderTest extends TestCase
         foreach (range(1, 3) as $i) {
             $this->createEvent($venue, ['name' => 'Night '.$i]);
         }
-        $this->assertStringNotContainsString('id="hero-filters-btn"', $this->header($this->page($venue)), 'three nights in one place');
+        $this->assertStringNotContainsString('id="hero-filters-btn"', $this->header($this->page($venue)), 'three events, one night, one place');
         $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($venue, '?category=jazz')), 'a filter in the address can be taken off');
+
+        // Two nights: the When filter has something to narrow.
+        $twoNights = $this->createRole($owner, 'venue');
+        $this->createEvent($twoNights, ['name' => 'First']);
+        $this->createEvent($twoNights, ['name' => 'Second', 'starts_at' => now()->addDays(8)->setTime(12, 0)->format('Y-m-d H:i:s')]);
+        $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($twoNights)));
 
         // Two categories among the coming events.
         $this->createEvent($venue, ['name' => 'Night 4', 'category_id' => 2]);
@@ -272,8 +286,8 @@ class GuestHeaderTest extends TestCase
         foreach (range(1, GuestHeader::FILTER_MIN_EVENTS) as $i) {
             $this->createEvent($busy, ['name' => 'Busy '.$i]);
         }
-        $this->assertTrue(GuestHeader::offersFilters($busy->fresh('groups'), app(\App\Queries\Events\UpcomingEvents::class)->upcomingForGuest($busy)));
-        $this->assertFalse(GuestHeader::offersFilters($busy->fresh('groups'), app(\App\Queries\Events\UpcomingEvents::class)->upcomingForGuest($busy)->take(GuestHeader::FILTER_MIN_EVENTS - 1)));
+        $this->assertTrue(GuestHeader::offersFilters($busy->fresh('groups'), app(UpcomingEvents::class)->upcomingForGuest($busy)));
+        $this->assertFalse(GuestHeader::offersFilters($busy->fresh('groups'), app(UpcomingEvents::class)->upcomingForGuest($busy)->take(GuestHeader::FILTER_MIN_EVENTS - 1)));
     }
 
     public function test_the_compact_header_has_the_same_buttons_and_tools(): void

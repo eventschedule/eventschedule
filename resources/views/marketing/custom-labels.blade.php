@@ -627,7 +627,7 @@
                     ['Show Past Events', 'Look back'],
                     ['Free entry', 'First class free'],
                     ['Details', 'See the class'],
-                    ['Tickets', 'Book a mat'],
+                    ['Tickets', 'Passes'],
                 ],
             ],
             [

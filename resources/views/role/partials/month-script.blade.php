@@ -22,7 +22,7 @@
         'draft' => __('messages.draft'), 'internal' => __('messages.internal'),
         'more' => __('messages.month_more'), 'earlier' => __('messages.month_earlier'), 'drafts' => __('messages.month_drafts'),
         'events' => __('messages.events'), 'password' => __('messages.password_protected'),
-        'view_event' => __('messages.view_event'), 'edit_event' => __('messages.edit_event'), 'details' => __('messages.details'),
+        'view_event' => __('messages.view_event'), 'edit_event' => __('messages.edit_event'), 'details' => $label('details'),
         'register' => $label('register'), 'get_tickets' => $label('get_tickets'), 'buy_tickets' => $label('buy_tickets'),
         'share' => __('messages.share'), 'copied' => __('messages.link_copied'),
         'online' => __('messages.online'), 'coupon' => __('messages.coupon_code'),

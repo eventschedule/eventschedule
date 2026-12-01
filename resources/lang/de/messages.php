@@ -9408,5 +9408,5 @@ return [
     'any_time' => 'Jederzeit',
     'this_weekend' => 'Dieses Wochenende',
     'next_7_days' => 'Nächste 7 Tage',
-    'choose_dates' => 'Daten wählen',
+    'choose_dates' => 'Zeitraum wählen',
 ];

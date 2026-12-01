@@ -1,0 +1,18 @@
+{{-- The way back to the curator's list this page was opened from (GuestHeader::cameFrom(), from
+     ?from=), in the language the visitor was reading. Both header styles draw it above the name.
+     v-pre: a schedule's name is its owner's text, and a header may stand inside a Vue mount. --}}
+@php
+    $cameFrom = $event ? null : \App\Utils\GuestHeader::cameFrom($role, request()->query('from'));
+    $cameFromHref = $cameFrom ? $cameFrom->getGuestUrl() : null;
+    $cameFromLang = request()->query('lang');
+    if ($cameFromHref && is_string($cameFromLang) && array_key_exists($cameFromLang, config('app.supported_languages'))) {
+        $cameFromHref .= (str_contains($cameFromHref, '?') ? '&' : '?').'lang='.rawurlencode($cameFromLang);
+    }
+@endphp
+@if ($cameFrom)
+<a href="{{ $cameFromHref }}" class="gk-came-from{{ isset($cameFromClass) ? ' '.$cameFromClass : '' }}" v-pre>
+  <svg class="gk-came-from-arrow" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+  @if ($cameFrom->profile_image_url)<img src="{{ $cameFrom->getProfileImageUrl() }}" alt="" width="20" height="20" loading="lazy" decoding="async">@endif
+  <bdi>{{ $cameFrom->translatedName() }}</bdi>
+</a>
+@endif

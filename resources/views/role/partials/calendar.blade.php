@@ -1962,7 +1962,7 @@
                     {{-- Past Events Divider: open, it folds them again (pastFolded()), unless nothing
                          is coming, when they are all the list has. --}}
                     <div v-if="group.events.every(e => e._isPast) && (groupIndex === 0 || !allListGroups[groupIndex - 1].events.every(e => e._isPast))" class="gk-past" role="heading" aria-level="2">
-                        <button v-if="flatUpcomingEvents.length" type="button" class="gk-past-label gk-past-toggle" aria-expanded="true" @click="togglePast()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span><svg class="gk-past-chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.77 12.79a.75.75 0 0 1-1.06-.02L10 8.83l-3.71 3.94a.75.75 0 1 1-1.08-1.04l4.25-4.5a.75.75 0 0 1 1.08 0l4.25 4.5a.75.75 0 0 1-.02 1.06Z" clip-rule="evenodd"/></svg></button>
+                        <button v-if="pastFoldable" type="button" class="gk-past-label gk-past-toggle" aria-expanded="true" @click="togglePast()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span><svg class="gk-past-chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.77 12.79a.75.75 0 0 1-1.06-.02L10 8.83l-3.71 3.94a.75.75 0 1 1-1.08-1.04l4.25-4.5a.75.75 0 0 1 1.08 0l4.25 4.5a.75.75 0 0 1-.02 1.06Z" clip-rule="evenodd"/></svg></button>
                         <span v-else class="gk-past-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span></span>
                     </div>
                     <section v-if="group.events.some(e => isEventVisible(e))" class="gk-day" :class="{ 'gk-day-past': group.events.every(e => e._isPast) }">
@@ -2430,6 +2430,9 @@
      (resources/js/pages/schedule-calendar.js, named on the request at the top of this partial).
      Each include of this partial prints its own, so the partial keeps owning its data. --}}
 <script {!! nonce_attr() !!}>
+@php
+    $weekendDaysForVue = match (isset($role) ? $role->language_code : '') { 'he' => [4, 5, 6], 'ar' => [5, 6], default => [5, 6, 0] };
+@endphp
 window.ScheduleCalendarConfig = {
     templatePicker: @json(! request()->graphic && $headerTemplates->isNotEmpty()),
     selectedGroup: '{{ isset($selectedGroup) ? $selectedGroup->slug : "" }}',
@@ -2458,9 +2461,9 @@ window.ScheduleCalendarConfig = {
     directRegistration: {{ isset($role) && $role->direct_registration ? 'true' : 'false' }},
     isRtl: {{ $ownPage ? (auth()->check() && auth()->user()->isRtl() ? 'true' : 'false') : (isset($role) && $role->isRtl() ? 'true' : 'false') }},
     languageCode: '{{ $ownPage && auth()->check() ? app()->getLocale() : (isset($role) ? $role->displayLanguageCode() : 'en') }}',
-    // A curator's guest list sends a visitor to a venue's or a performer's page with ?via=, so
+    // A curator's guest list sends a visitor to a venue's or a performer's page with ?from=, so
     // that page offers the way back (App\Utils\GuestHeader::cameFrom()).
-    viaFrom: @json($guestRows && ! $guestEmbed && isset($role) && $role->isCurator() ? (string) $role->subdomain : ''),
+    backFrom: @json($guestRows && ! $guestEmbed && isset($role) && $role->isCurator() ? (string) $role->subdomain : ''),
     carryLang: @json(! $ownPage && isset($role) && (new \App\Services\Schedules\ScheduleUrls($role))->langQuerySuffix($role->displayLanguageCode()) !== '' ? $role->displayLanguageCode() : ''),
     userTimezone: '{{ $calendarTimezone }}',
     dayEventCounts: @json(collect(range(1, 60))->mapWithKeys(fn ($n) => [$n => trans_choice('messages.day_event_count', $n, ['count' => $n])])),
@@ -2481,6 +2484,8 @@ window.ScheduleCalendarConfig = {
     filterShareBaseUrl: @json($filterShareBaseUrl),
     filterParamMaxLength: {{ \App\Utils\CustomFieldUtils::FILTER_PARAM_MAX_LENGTH }},
     filterChipLabels: @json($filterChipLabels),
+    // The When filter's weekend, by the schedule's own language (setDatePreset()).
+    weekendDays: @json($weekendDaysForVue),
     dateLabels: @json(['any_time' => __('messages.any_time'), 'today' => __('messages.today'), 'tomorrow' => __('messages.tomorrow'), 'this_weekend' => __('messages.this_weekend'), 'next_7_days' => __('messages.next_7_days'), 'choose_dates' => __('messages.choose_dates')]),
     eventsLabel: @json($label('events')),
     pageMonth: {{ $month }},

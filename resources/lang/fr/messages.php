@@ -9413,5 +9413,5 @@ return [
     'any_time' => 'N\'importe quand',
     'this_weekend' => 'Ce week-end',
     'next_7_days' => '7 prochains jours',
-    'choose_dates' => 'Choisir des dates',
+    'choose_dates' => 'Choisir les dates',
 ];

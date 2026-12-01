@@ -248,7 +248,9 @@ class UpcomingEvents
             ->upcomingOrOngoing(Carbon::now('UTC'))
             ->count();
 
-        return $oneOff + $this->datedSeries($role, $group, $this->guestVisible(Event::query(), $role, $group))->count();
+        // creatorRole: a series' next date is read in its schedule's timezone, which a miss on
+        // upcomingSeriesDates()'s cache would otherwise load once per series.
+        return $oneOff + $this->datedSeries($role, $group, $this->guestVisible(Event::query(), $role, $group)->with('creatorRole'))->count();
     }
 
     /**

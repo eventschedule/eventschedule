@@ -9404,7 +9404,7 @@ return [
     'faq_mail_label' => 'Domande',
     'next_step_faq' => 'Rispondi alle domande frequenti per :event',
     'filter_when' => 'Quando',
-    'any_time' => 'In qualsiasi data',
+    'any_time' => 'Qualsiasi data',
     'this_weekend' => 'Questo fine settimana',
     'next_7_days' => 'Prossimi 7 giorni',
     'choose_dates' => 'Scegli le date',

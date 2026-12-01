@@ -829,7 +829,9 @@ class GuestListRowsTest extends TestCase
         $role = $this->createRole($owner, 'venue');
         $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
 
-        $this->assertStringContainsString('return !ScheduleCalendarConfig.notGuestList && !this.pastOpen && !this.hidePastEvents && this.flatUpcomingEvents.length > 0;', $script);
+        $this->assertStringContainsString('return !ScheduleCalendarConfig.notGuestList && !this.hidePastEvents && this.flatUpcomingEvents.length > 0;', $script, 'never in an embed');
+        $this->assertStringContainsString('return this.pastFoldable && !this.pastOpen;', $script);
+        $this->assertStringContainsString("const twin = document.querySelector('.gk-past-toggle');", $script, 'focus follows the button');
         $this->assertStringContainsString('if (!this.hidePastEvents && !this.pastFolded) {', $script, 'folded, no past row is drawn');
         $this->assertStringContainsString('return !this.hidePastEvents && !this.pastFolded && this.flatPastEvents.length > this.pastRowLimit;', $script, 'folded, the past rows do not grow');
         $this->assertStringContainsString('pastOpen: this.pastOpen,', $script);
@@ -862,12 +864,16 @@ class GuestListRowsTest extends TestCase
         $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
 
         $this->assertStringContainsString("return this.route === 'guest' && this.currentView === 'list';", $script);
-        $this->assertStringContainsString('if (!this.isPastEvent(group.date) && this.inDateRange(group.date)) {', $script, 'occurrences, by their own day');
+        // Before the list's cut, by overlap, a run of days listed under its first day in the range.
+        $this->assertStringContainsString('return this.datedOccurrences.slice(0, this.listRowCap);', $script);
+        $this->assertStringContainsString('return this.datedOccurrences.slice(this.listRowLimit).some(e => this.isEventVisible(e));', $script);
+        $this->assertStringContainsString('if (start > to || end < from) return;', $script);
+        $this->assertStringContainsString('rows.push(start < from ? { ...row, occurrenceDate: from } : row);', $script);
         $this->assertStringContainsString('if (this.dateFilterOn) count++;', $script);
         $this->assertStringContainsString("chips.push({ id: 'when', text: this.dateRangeLabel, clear: () => { this.setDatePreset(''); } });", $script);
         $this->assertStringContainsString("this.clearSearch();\n            this.setDatePreset('');", $script);
         $this->assertStringContainsString('|| this.isSearching || this.dateFilterOn) {', $script);
-        $this->assertStringContainsString("const days = String(this.languageCode).startsWith('he') ? [4, 5, 6] : [5, 6, 0];", $script);
+        $this->assertStringContainsString('const days = this.weekendDays;', $script);
         $this->assertStringContainsString("mode: 'range',", $script);
         $this->assertStringContainsString("monthSelectorType: 'static',", $script);
 
@@ -875,7 +881,11 @@ class GuestListRowsTest extends TestCase
         // Both panels, the laptop's dialog and the phone's drawer.
         $this->assertStringContainsString('<p id="filter-when-d" ', $guest);
         $this->assertStringContainsString('<p id="filter-when-m" ', $guest);
-        $this->assertSame(2, substr_count($guest, '<input type="text" data-date-pick class="hidden" tabindex="-1" aria-hidden="true">'));
+        $this->assertSame(2, substr_count($guest, '<input type="text" data-date-pick class="sr-only" aria-label="Choose dates">'), 'reachable from the keyboard');
+        // The weekend is the schedule's own: Friday to Sunday here, Thursday to Saturday in Hebrew.
+        $this->assertStringContainsString('weekendDays: [5,6,0],', $guest);
+        $role->forceFill(['language_code' => 'he'])->save();
+        $this->assertStringContainsString('weekendDays: [4,5,6],', $this->get('/'.$role->subdomain.'?lang=en')->assertOk()->getContent());
         $this->assertStringContainsString('dateLabels: {"any_time":"Any time","today":"Today","tomorrow":"Tomorrow","this_weekend":"This weekend","next_7_days":"Next 7 days","choose_dates":"Choose dates"},', $guest);
 
         $admin = $this->actingAs($owner)->get('/'.$role->subdomain.'/schedule')->assertOk()->getContent();
@@ -891,7 +901,7 @@ class GuestListRowsTest extends TestCase
         // Once, for the list's rows at every width: a button while anything is coming (it folds
         // the past rows), the marker alone while nothing is; and once more, folded, after the
         // coming rows (test_past_events_are_folded_under_their_divider_while_anything_is_coming).
-        $this->assertSame(1, preg_match_all('~class="gk-past" role="heading" aria-level="2">\s*<button v-if="flatUpcomingEvents.length" type="button" class="gk-past-label gk-past-toggle" aria-expanded="true" @click="togglePast\(\)"><svg ~', $guest));
+        $this->assertSame(1, preg_match_all('~class="gk-past" role="heading" aria-level="2">\s*<button v-if="pastFoldable" type="button" class="gk-past-label gk-past-toggle" aria-expanded="true" @click="togglePast\(\)"><svg ~', $guest));
         $this->assertSame(1, preg_match_all('~<span v-else class="gk-past-label"><svg ~', $guest));
         $this->assertStringNotContainsString('gk-days-past', $guest);
         $this->assertStringNotContainsString('class="flex-1 h-px bg-gray-300 dark:bg-gray-600"', $guest, 'no grey hairline over the owner\'s background');

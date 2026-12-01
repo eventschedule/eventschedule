@@ -1559,7 +1559,7 @@ const calendarApp = createApp({
                  cross-site iframe follows, so without it every event opened in the authored
                  language. Empty on the authored language, whose links stay clean. */
             carryLang: ScheduleCalendarConfig.carryLang,
-            viaFrom: ScheduleCalendarConfig.viaFrom || '',
+            backFrom: ScheduleCalendarConfig.backFrom || '',
             /* The zone the past-event filters resolve "today" in. Must be the same one $today
                  above uses: these compare against occurrenceDate, which is the SCHEDULE's calendar
                  date, so a viewer-anchored today hides an event that is still running. */
@@ -1629,6 +1629,7 @@ const calendarApp = createApp({
             filterParamMaxLength: ScheduleCalendarConfig.filterParamMaxLength,
             filterChipLabels: ScheduleCalendarConfig.filterChipLabels,
             dateLabels: ScheduleCalendarConfig.dateLabels || {},
+            weekendDays: ScheduleCalendarConfig.weekendDays || [5, 6, 0],
             eventsLabel: ScheduleCalendarConfig.eventsLabel,
             linkCopied: false,
             linkCopiedTimer: null,
@@ -2305,7 +2306,25 @@ const calendarApp = createApp({
             return this.listRowLimit;
         },
         mobileEventsList() {
-            return this.allMobileOccurrences.slice(0, this.listRowCap);
+            return this.datedOccurrences.slice(0, this.listRowCap);
+        },
+        // The occurrences the When filter lets through, before the list's cut, so a range past
+        // the first rows is not cut away by them (and "Show more" counts only what it can add).
+        // A run of days is one row: it is in when any of its days is, and it is listed under
+        // the first of its days in the range, never under a day the visitor did not ask for.
+        datedOccurrences() {
+            if (!this.dateFilterOn) return this.allMobileOccurrences;
+            const from = this.dateFrom, to = this.dateTo || this.dateFrom;
+            const rows = [];
+            this.allMobileOccurrences.forEach(row => {
+                const start = row.occurrenceDate;
+                const end = row._multiDayTotal > 1 && row._originalOccurrenceDate
+                    ? this.scheduleDayPlus(row._originalOccurrenceDate, row._multiDayTotal - 1)
+                    : start;
+                if (start > to || end < from) return;
+                rows.push(start < from ? { ...row, occurrenceDate: from } : row);
+            });
+            return rows;
         },
         // Whether "Show more" has anything to show: a visible occurrence past the cut. The list
         // drawn is by construction a PREFIX of allMobileOccurrences, so "more visible than
@@ -2317,28 +2336,31 @@ const calendarApp = createApp({
             return !this.hidePastEvents && !this.pastFolded && this.flatPastEvents.length > this.pastRowLimit;
         },
         hasMoreListRows() {
-            return this.allMobileOccurrences.slice(this.listRowLimit).some(e => this.isEventVisible(e));
+            return this.datedOccurrences.slice(this.listRowLimit).some(e => this.isEventVisible(e));
         },
         // Where the past rows begin in allListGroups (-1: none are drawn). "Show more" belongs at
         // the end of the upcoming rows, which is above the past ones.
         firstPastGroupIndex() {
             return this.allListGroups.findIndex(group => group.events.every(e => e._isPast));
         },
-        /* A guest list of one or two coming events, and nothing else (no past rows, no
-             "Show more", no rows cut by the server): drawn as large cards (.gk-few), so the flyers
-             fill the page instead of standing small in a list built for dozens. 0 otherwise. */
         // A guest list keeps its past rows folded under "Past events" while anything is coming,
         // so the page leads with what a visitor can still go to (a customer, 2026-12: the past
         // nights ran on under the coming ones). Pressing it opens them in place; with nothing
-        // coming they are open, or the page would look empty. Not in an embed, and never where
-        // the owner hides past events altogether (hidePastEvents).
+        // coming they are open, or the page would look empty. Not in an embed, whose divider
+        // stays a marker, and never where the owner hides past events altogether.
+        pastFoldable() {
+            return !ScheduleCalendarConfig.notGuestList && !this.hidePastEvents && this.flatUpcomingEvents.length > 0;
+        },
         pastFolded() {
-            return !ScheduleCalendarConfig.notGuestList && !this.pastOpen && !this.hidePastEvents && this.flatUpcomingEvents.length > 0;
+            return this.pastFoldable && !this.pastOpen;
         },
         // There is something under the fold: rows already here, or older ones still to load.
         hasFoldedPast() {
             return this.pastFolded && this.activeFilterCount === 0 && (this.flatPastEvents.length > 0 || this.hasMorePastEvents);
         },
+        /* A guest list of one or two coming events, and nothing else (no past rows, no
+             "Show more", no rows cut by the server): drawn as large cards (.gk-few), so the flyers
+             fill the page instead of standing small in a list built for dozens. 0 otherwise. */
         fewCount() {
             // A list with past nights keeps the list's shape, folded or open, so opening them
             // never turns two large cards into rows.
@@ -2390,7 +2412,7 @@ const calendarApp = createApp({
         flatUpcomingEvents() {
             const events = [];
             this.eventsGroupedByDate.forEach(group => {
-                if (!this.isPastEvent(group.date) && this.inDateRange(group.date)) {
+                if (!this.isPastEvent(group.date)) {
                     group.events.forEach(event => {
                         if (this.isEventVisible(event)) {
                             events.push(event);
@@ -2816,10 +2838,20 @@ const calendarApp = createApp({
         // grows the list again, until the list runs past the screen or reaches listAutoUntil.
         // "Past events" pressed: open or fold the past rows, and watch the sentinel the open
         // rows bring, so they grow as the end of the list comes near.
+        // The button pressed is replaced by its twin (folded at the end of the coming rows, open
+        // above the past ones), so focus goes to the twin, and a fold brings it into view: the
+        // rows the visitor was reading are gone from under them.
         togglePast() {
             this.pastOpen = !this.pastOpen;
             this.listSentinelSeen = null;
-            this.$nextTick(() => this.watchListSentinel());
+            this.$nextTick(() => {
+                this.watchListSentinel();
+                const twin = document.querySelector('.gk-past-toggle');
+                if (twin) {
+                    twin.focus({ preventScroll: true });
+                    if (!this.pastOpen) twin.scrollIntoView({ block: 'nearest' });
+                }
+            });
         },
         growPastRows() {
             if (this.hasMorePastRows) {
@@ -3022,8 +3054,9 @@ const calendarApp = createApp({
             return day.toISOString().slice(0, 10);
         },
         // A button of the When section: the days it stands for, on the schedule's clock. The
-        // weekend is Friday to Sunday, and Thursday to Saturday for a Hebrew schedule, as a
-        // weekend's nights out are counted there.
+        // weekend is the schedule's (weekendDays, from its own language, not the one a visitor
+        // reads it in): Friday to Sunday, Thursday to Saturday for a Hebrew schedule, as its
+        // nights out are counted there, and Friday and Saturday for an Arabic one.
         setDatePreset(id) {
             const today = this.scheduleDay(0);
             this.datePreset = id;
@@ -3036,7 +3069,7 @@ const calendarApp = createApp({
             } else if (id === 'week') {
                 this.dateFrom = today; this.dateTo = this.scheduleDayPlus(today, 6);
             } else if (id === 'weekend') {
-                const days = String(this.languageCode).startsWith('he') ? [4, 5, 6] : [5, 6, 0];
+                const days = this.weekendDays;
                 const [y, m, d] = today.split('-').map(Number);
                 const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
                 const into = days.indexOf(dow);
@@ -3053,7 +3086,11 @@ const calendarApp = createApp({
             if (!window.flatpickr) return;
             const locales = window.flatpickrLocales || {};
             document.querySelectorAll('[data-date-pick]').forEach(el => {
-                if (el._flatpickr) return;
+                // A panel still open from before shows the days chosen since, not the old range.
+                if (el._flatpickr) {
+                    el._flatpickr.setDate(this.dateFrom ? [this.dateFrom, this.dateTo || this.dateFrom] : [], false);
+                    return;
+                }
                 window.flatpickr(el, {
                     inline: true,
                     mode: 'range',
@@ -3598,15 +3635,17 @@ const calendarApp = createApp({
             return true;
         },
         // A row's link to a venue's or a performer's own page: in this page's language and, from
-        // a curator's list, saying where the visitor came from (?via=), so that page offers the
+        // a curator's list, saying where the visitor came from (?from=), so that page offers the
         // way back here (App\Utils\GuestHeader::cameFrom(), which believes it only for a
-        // curator that really lists that schedule).
+        // curator that really lists that schedule). Never ?via=: that is a promoter's code on
+        // the same pages (App\Services\PromoterLinks), and a curator named like a promoter
+        // would have been credited with their sales.
         scheduleLink(url) {
             const withLang = this.withLang(url);
-            if (!withLang || !this.viaFrom) return withLang;
+            if (!withLang || !this.backFrom) return withLang;
             try {
                 const u = new URL(withLang, window.location.href);
-                u.searchParams.set('via', this.viaFrom);
+                u.searchParams.set('from', this.backFrom);
                 return u.toString();
             } catch (e) {
                 return withLang;
