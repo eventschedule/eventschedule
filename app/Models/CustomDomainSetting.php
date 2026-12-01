@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * domain is asked once per event in every list that shows its events (each event carries its own
  * copy of the schedule), and an eager load at every one of those queries is not a thing anyone
  * would keep up. One query a request answers all of them, and only a schedule served directly on an
- * active domain ever asks (Role::mainAddressIsCustomDomain()).
+ * active domain ever asks (ScheduleUrls::mainAddressIsCustomDomain()).
  */
 class CustomDomainSetting extends Model
 {

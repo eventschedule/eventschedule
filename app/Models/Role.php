@@ -1260,13 +1260,7 @@ class Role extends Model implements MustVerifyEmail
         $href = UrlUtils::safeHref($link->url ?? null);
         $slug = $this->shortLinkSlugs()[$index] ?? '';
 
-        return $href !== null && $slug !== '' ? $this->guestPathBase().'/'.$slug : $href;
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::guestPathBase(). */
-    public function guestPathBase($useCustomDomain = false): string
-    {
-        return (new ScheduleUrls($this))->guestPathBase($useCustomDomain);
+        return $href !== null && $slug !== '' ? (new ScheduleUrls($this))->guestPathBase().'/'.$slug : $href;
     }
 
     public function getFirstVideoUrl()
@@ -1519,34 +1513,10 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleUrls($this))->getGuestUrl($useCustomDomain);
     }
 
-    /** See App\Services\Schedules\ScheduleUrls::handedOutCustomDomain(). */
-    public function handedOutCustomDomain(): ?string
-    {
-        return (new ScheduleUrls($this))->handedOutCustomDomain();
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::servesOnCustomDomain(). */
-    public function servesOnCustomDomain(): bool
-    {
-        return (new ScheduleUrls($this))->servesOnCustomDomain();
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::mainAddressIsCustomDomain(). */
-    public function mainAddressIsCustomDomain(): bool
-    {
-        return (new ScheduleUrls($this))->mainAddressIsCustomDomain();
-    }
-
     /** See App\Services\Schedules\ScheduleUrls::getCanonicalUrl(). */
     public function getCanonicalUrl()
     {
         return (new ScheduleUrls($this))->getCanonicalUrl();
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::langQuerySuffix(). */
-    public function langQuerySuffix(?string $lang): string
-    {
-        return (new ScheduleUrls($this))->langQuerySuffix($lang);
     }
 
     /**
@@ -1742,12 +1712,6 @@ class Role extends Model implements MustVerifyEmail
     public function isContentRtl(): bool
     {
         return in_array($this->language_code, ['ar', 'he']);
-    }
-
-    /** See App\Services\Schedules\ScheduleUrls::isReservedCustomDomainHost(). */
-    public static function isReservedCustomDomainHost(?string $host): bool
-    {
-        return ScheduleUrls::isReservedCustomDomainHost($host);
     }
 
     /**

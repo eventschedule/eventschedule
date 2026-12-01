@@ -106,7 +106,7 @@ class CustomDomainMainAddressTest extends TestCase
      *     canonical, og:url and hreflang are spared the rewrite and name the subdomain.
      *  4. The custom host points crawlers at the global sitemap and has none of its own.
      *
-     * Mutations: return true from Role::mainAddressIsCustomDomain() whenever the schedule is served
+     * Mutations: return true from ScheduleUrls::mainAddressIsCustomDomain() whenever the schedule is served
      * on its domain (2); drop the masking from ResolveCustomDomain (3); make it unconditional (1);
      * drop the custom_domain_subdomain_is_main check from sitemap_url() (4).
      */
@@ -167,7 +167,7 @@ class CustomDomainMainAddressTest extends TestCase
     /**
      * Every link the app hands out (mail, shares, the QR code, the admin's copy button) comes from
      * getGuestUrl(true) and Event::getGuestUrl(..., true), and redirect mode keeps its domain.
-     * Mutation: leave the new rule out of Role::handedOutCustomDomain().
+     * Mutation: leave the new rule out of ScheduleUrls::handedOutCustomDomain().
      */
     public function test_the_links_the_app_hands_out_name_the_main_address(): void
     {

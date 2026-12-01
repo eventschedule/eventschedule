@@ -12,7 +12,8 @@ use App\Support\HomeSchedule;
  * which custom domain it hands out and whether it is served on one, the ?lang= suffix of its second
  * language, the base its short links and sub-schedules hang off, and the hosts no schedule may claim.
  * Moved verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates
- * for the methods other code calls.
+ * for getGuestUrl(), getCanonicalUrl() and getClaimUrl(), which many views read; other callers build
+ * it with the schedule.
  */
 final class ScheduleUrls
 {

@@ -2695,7 +2695,7 @@ const calendarApp = createApp({
                  shows its translation. An embed opens events in a new tab, where no session from a
                  cross-site iframe follows, so without it every event opened in the authored
                  language. Empty on the authored language, whose links stay clean. --}}
-            carryLang: @json(! $ownPage && isset($role) && $role->langQuerySuffix($role->displayLanguageCode()) !== '' ? $role->displayLanguageCode() : ''),
+            carryLang: @json(! $ownPage && isset($role) && (new \App\Services\Schedules\ScheduleUrls($role))->langQuerySuffix($role->displayLanguageCode()) !== '' ? $role->displayLanguageCode() : ''),
             {{-- The zone the past-event filters resolve "today" in. Must be the same one $today
                  above uses: these compare against occurrenceDate, which is the SCHEDULE's calendar
                  date, so a viewer-anchored today hides an event that is still running. --}}
@@ -5455,7 +5455,7 @@ calendarAppInstance.$watch('activeFilterCount', updateHeroFiltersButton);
         {{-- Undated: a series is one page (its canonical), and getGuestUrl() would link it at its
              first date, which may no longer be an occurrence and then only redirects here. --}}
         <li style="margin-bottom: 1rem;">
-            <a href="{{ (new \App\Services\Events\EventUrls($noscriptEvent))->getUndatedGuestUrl($role?->subdomain ?? $noscriptEvent->roles->first()?->subdomain) }}{{ isset($role) ? $role->langQuerySuffix($noscriptLang) : '' }}">
+            <a href="{{ (new \App\Services\Events\EventUrls($noscriptEvent))->getUndatedGuestUrl($role?->subdomain ?? $noscriptEvent->roles->first()?->subdomain) }}{{ isset($role) ? (new \App\Services\Schedules\ScheduleUrls($role))->langQuerySuffix($noscriptLang) : '' }}">
                 <strong dir="{{ content_dir_for_language($noscriptName, $noscriptDirLang) }}">{{ $noscriptName }}</strong>
             </a>
             <br>

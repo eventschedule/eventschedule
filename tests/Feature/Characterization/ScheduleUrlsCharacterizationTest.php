@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleUrls;
 use App\Support\HomeSchedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -37,28 +38,28 @@ class ScheduleUrlsCharacterizationTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue');
 
         $role->forceFill(['custom_domain' => 'https://served.test', 'custom_domain_mode' => 'redirect', 'custom_domain_status' => 'active']);
-        $this->assertFalse($role->servesOnCustomDomain());
+        $this->assertFalse((new ScheduleUrls($role))->servesOnCustomDomain());
 
         $role->forceFill(['custom_domain' => null, 'custom_domain_mode' => 'direct', 'custom_domain_status' => 'active']);
-        $this->assertFalse($role->servesOnCustomDomain());
+        $this->assertFalse((new ScheduleUrls($role))->servesOnCustomDomain());
 
         $role->forceFill(['custom_domain' => 'https://served.test', 'custom_domain_mode' => 'direct', 'custom_domain_status' => 'active']);
-        $this->assertTrue($role->servesOnCustomDomain());
+        $this->assertTrue((new ScheduleUrls($role))->servesOnCustomDomain());
     }
 
     public function test_a_schedule_with_no_second_language_never_carries_lang(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['language_code' => 'en', 'translation_language_code' => 'en']);
 
-        $this->assertSame('', $role->langQuerySuffix('es'));
+        $this->assertSame('', (new ScheduleUrls($role))->langQuerySuffix('es'));
     }
 
     public function test_sub_pages_hang_off_the_handed_out_address(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['custom_domain' => 'https://handed.test', 'custom_domain_mode' => 'redirect']);
 
-        $this->assertSame('https://handed.test', $role->guestPathBase(true));
-        $this->assertSame($role->getGuestUrl(), $role->guestPathBase());
+        $this->assertSame('https://handed.test', (new ScheduleUrls($role))->guestPathBase(true));
+        $this->assertSame($role->getGuestUrl(), (new ScheduleUrls($role))->guestPathBase());
     }
 
     public function test_an_unclaimed_home_schedule_has_no_base(): void
@@ -67,6 +68,6 @@ class ScheduleUrlsCharacterizationTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue', ['email_verified_at' => null]);
         HomeSchedule::set($role->id);
 
-        $this->assertSame('', $role->fresh()->guestPathBase());
+        $this->assertSame('', (new ScheduleUrls($role->fresh()))->guestPathBase());
     }
 }

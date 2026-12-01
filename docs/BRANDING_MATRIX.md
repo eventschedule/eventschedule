@@ -11,7 +11,7 @@ they are written down together. Keep it in sync when any of those sites change.
 | `config('app.hosted')` | `IS_HOSTED`, `config/app.php` | A multi-tenant platform with live plan tiers and Stripe |
 | `config('app.is_nexus')` | `IS_NEXUS`, `config/app.php` | This install *is* eventschedule.com. Independent of `hosted` |
 | `Role::actualPlanTier()` | `app/Models/Role.php` | `'free' \| 'pro' \| 'enterprise'`; short-circuits to `'enterprise'` when not hosted |
-| `Role::servesOnCustomDomain()` | `app/Models/Role.php` | The schedule *is* the site: `custom_domain` + `direct` + `active`. Head metadata only |
+| `ScheduleUrls::servesOnCustomDomain()` | `app/Services/Schedules/ScheduleUrls.php` | The schedule *is* the site: `custom_domain` + `direct` + `active`. Head metadata only |
 
 The three deployment modes those combine into:
 
@@ -100,7 +100,7 @@ the head, and `servesOnCustomDomain()` removes that one too.
 | `<title>` | `App\View\Components\AppGuestLayout::guestTitle()`, built by `App\Utils\GuestSeo` | none - never branded |
 | `og:site_name` | `resources/views/layouts/app-guest.blade.php` (4 branches) | none - never branded |
 | `twitter:site` | `resources/views/layouts/marketing.blade.php` only | never on a guest page; the marketing layout keeps it (`GuestBrandingTest` renders every branch of the guest layout's head and scans its source) |
-| `BreadcrumbList` root | `resources/views/layouts/app-guest.blade.php` (2 branches) | `! $role->servesOnCustomDomain()` |
+| `BreadcrumbList` root | `resources/views/layouts/app-guest.blade.php` (2 branches) | `! ScheduleUrls::servesOnCustomDomain()` |
 | `og:image` / `twitter:image` | `resources/views/layouts/app-guest.blade.php` (5 branches incl. JSON-LD) | none - never branded; omitted entirely when the owner has no image |
 | `og:image` on ticket / order / installment / Payfast | `resources/views/partials/private-page-meta.blade.php` | none - those four set a `meta` slot purely to avoid the shell's default |
 | Web app manifest (tenant) | `AppController::scheduleManifest()` via `resources/views/partials/web-app-manifest.blade.php` | none - never plan-gated, and never installable on Android |

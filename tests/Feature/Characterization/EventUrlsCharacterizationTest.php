@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleUrls;
 use App\Utils\GuestSeo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -190,7 +191,7 @@ class EventUrlsCharacterizationTest extends TestCase
             'custom_domain_mode' => 'direct',
             'custom_domain_status' => 'active',
         ]);
-        $this->assertTrue($curator->fresh()->mainAddressIsCustomDomain(), 'fixture: the curator lives on its own domain');
+        $this->assertTrue((new ScheduleUrls($curator->fresh()))->mainAddressIsCustomDomain(), 'fixture: the curator lives on its own domain');
 
         // No creator, an act nobody claimed: nothing names the URL, so the home does.
         $event = $this->createEvent($act, ['user_id' => $owner->id]);

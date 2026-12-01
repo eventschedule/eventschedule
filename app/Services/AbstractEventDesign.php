@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\EventTextGenerator;
@@ -682,7 +683,7 @@ abstract class AbstractEventDesign
      */
     protected function getFooterRequestUrl(): string
     {
-        if ($domain = $this->role->handedOutCustomDomain()) {
+        if ($domain = (new ScheduleUrls($this->role))->handedOutCustomDomain()) {
             $url = $domain.'/request';
         } else {
             $url = route('role.request', ['subdomain' => $this->role->subdomain]);

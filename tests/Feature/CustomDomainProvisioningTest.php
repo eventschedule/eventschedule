@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Services\DigitalOceanService;
+use App\Services\Schedules\ScheduleUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -355,16 +356,16 @@ class CustomDomainProvisioningTest extends TestCase
     {
         config(['app.url' => 'https://myschedules.io']);
 
-        $this->assertTrue(Role::isReservedCustomDomainHost('myschedules.io'));
-        $this->assertTrue(Role::isReservedCustomDomainHost('MySchedules.IO'), 'case must not matter');
-        $this->assertTrue(Role::isReservedCustomDomainHost('tenant.myschedules.io'));
+        $this->assertTrue(ScheduleUrls::isReservedCustomDomainHost('myschedules.io'));
+        $this->assertTrue(ScheduleUrls::isReservedCustomDomainHost('MySchedules.IO'), 'case must not matter');
+        $this->assertTrue(ScheduleUrls::isReservedCustomDomainHost('tenant.myschedules.io'));
 
         // Still ours, whatever app.url says.
-        $this->assertTrue(Role::isReservedCustomDomainHost('foo.eventschedule.com'));
+        $this->assertTrue(ScheduleUrls::isReservedCustomDomainHost('foo.eventschedule.com'));
 
         // A genuine tenant domain is untouched.
-        $this->assertFalse(Role::isReservedCustomDomainHost('gigs.example.org'));
-        $this->assertFalse(Role::isReservedCustomDomainHost('notmyschedules.io'));
-        $this->assertFalse(Role::isReservedCustomDomainHost(null));
+        $this->assertFalse(ScheduleUrls::isReservedCustomDomainHost('gigs.example.org'));
+        $this->assertFalse(ScheduleUrls::isReservedCustomDomainHost('notmyschedules.io'));
+        $this->assertFalse(ScheduleUrls::isReservedCustomDomainHost(null));
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
+use App\Services\Schedules\ScheduleUrls;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\SeoUtils;
 use App\View\Schedules\ScheduleSchema;
@@ -430,7 +431,7 @@ final class EventSchema
     /**
      * The URL the node names: exactly the page's <link rel="canonical"> - the event's undated URL
      * on its home schedule (canonicalTarget()), plus ?lang= on a page shown in the viewing
-     * schedule's second language (Role::langQuerySuffix()). Empty when the event has no routable
+     * schedule's second language (ScheduleUrls::langQuerySuffix()). Empty when the event has no routable
      * schedule.
      */
     private function schemaUrl(?Role $viewingRole, string $lang): string
@@ -441,7 +442,7 @@ final class EventSchema
             return '';
         }
 
-        return $canonical.($viewingRole ? $viewingRole->langQuerySuffix($lang) : '');
+        return $canonical.($viewingRole ? (new ScheduleUrls($viewingRole))->langQuerySuffix($lang) : '');
     }
 
     /**

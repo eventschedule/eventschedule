@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleUrls;
 use Carbon\Carbon;
 
 class EventTextGenerator
@@ -37,7 +38,7 @@ class EventTextGenerator
             $lang = $forceEnglish ? 'en' : strtolower($role->language_code ?? 'en');
             $message = trans('messages.want_to_see_your_event_here', [], $lang);
 
-            if ($domain = $role->handedOutCustomDomain()) {
+            if ($domain = (new ScheduleUrls($role))->handedOutCustomDomain()) {
                 $url = $domain.'/request';
             } else {
                 $url = route('role.request', ['subdomain' => $role->subdomain]);

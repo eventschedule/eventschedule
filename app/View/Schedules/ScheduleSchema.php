@@ -4,6 +4,7 @@ namespace App\View\Schedules;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleUrls;
 use App\Utils\SeoUtils;
 use App\View\Events\EventSchema;
 use Illuminate\Support\Collection;
@@ -78,7 +79,7 @@ final class ScheduleSchema
         }
 
         if ($canonical) {
-            $node['url'] = $canonical.$this->role->langQuerySuffix($lang);
+            $node['url'] = $canonical.(new ScheduleUrls($this->role))->langQuerySuffix($lang);
         }
 
         if ($type !== 'Person' && ($logo = SeoUtils::schemaImageObject(SeoUtils::imageObject($this->role->profile_image_url ?: null, $this->role->imageSourceDimensions())))) {
@@ -154,7 +155,7 @@ final class ScheduleSchema
     {
         $canonical = $this->schemaCanonicalUrl();
 
-        if (! $canonical || $this->role->langQuerySuffix($lang) !== '') {
+        if (! $canonical || (new ScheduleUrls($this->role))->langQuerySuffix($lang) !== '') {
             return null;
         }
 

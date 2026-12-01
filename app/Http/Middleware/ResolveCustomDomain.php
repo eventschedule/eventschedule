@@ -68,7 +68,7 @@ class ResolveCustomDomain
         $request->attributes->set('custom_domain_host', $host);
         $request->attributes->set('custom_domain_subdomain', $role->subdomain);
 
-        // Whether the owner made the subdomain the main address (Role::mainAddressIsCustomDomain()).
+        // Whether the owner made the subdomain the main address (ScheduleUrls::mainAddressIsCustomDomain()).
         // Asked here rather than kept in the cached lookup above, so a change shows on the next
         // request. sitemap_url() reads it to point this host's crawlers at the global sitemap.
         $subdomainIsMain = CustomDomainSetting::mainAddressOf($role) === CustomDomainSetting::SUBDOMAIN;

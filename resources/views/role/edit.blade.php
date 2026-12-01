@@ -924,7 +924,7 @@
         // What its short links and sub-schedules hang off. The same address, except for a selfhost
         // install's home schedule (App\Support\HomeSchedule): its page is at the site's root,
         // and everything under it stays under its path.
-        $schedulePathBase = $role->exists ? $role->guestPathBase(true) : '';
+        $schedulePathBase = $role->exists ? (new \App\Services\Schedules\ScheduleUrls($role))->guestPathBase(true) : '';
         // Split by hand: parse_url() mangles a non-ASCII host on macOS.
         $scheduleLinkText = $scheduleUrl ? \App\Utils\UrlUtils::clean($scheduleUrl) : '';
         $scheduleLinkSlash = strpos($scheduleLinkText, '/');
@@ -5087,7 +5087,7 @@
                             </p>
                             {{-- The address above is what Copy, View and the QR code hand out; when the
                                  owner made the subdomain the main address, the domain still works. --}}
-                            @if ($role->servesOnCustomDomain() && ! $role->mainAddressIsCustomDomain())
+                            @if ((new \App\Services\Schedules\ScheduleUrls($role))->servesOnCustomDomain() && ! (new \App\Services\Schedules\ScheduleUrls($role))->mainAddressIsCustomDomain())
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.custom_domain_also_at') }} <bdi dir="ltr">{{ \App\Utils\UrlUtils::clean($role->custom_domain) }}</bdi></p>
                             @endif
                         </div>
@@ -5214,7 +5214,7 @@
                                         @endif
 
                                         {{-- Which address is the main one: what search engines, mail and every
-                                             link the app hands out name (Role::mainAddressIsCustomDomain()).
+                                             link the app hands out name (ScheduleUrls::mainAddressIsCustomDomain()).
                                              Both keep serving the pages. --}}
                                         @php
                                             $mainAddress = old('custom_domain_main_address', \App\Models\CustomDomainSetting::mainAddressOf($role));

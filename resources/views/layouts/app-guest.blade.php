@@ -57,9 +57,9 @@
         $guestShownLang = is_valid_language_code($guestRequestedLang)
             ? $guestRequestedLang
             : (session()->has('translate') ? $guestTargetLang : $guestPrimaryLang);
-        // Role::langQuerySuffix() is also what every JSON-LD url below carries, so the structured
+        // ScheduleUrls::langQuerySuffix() is also what every JSON-LD url below carries, so the structured
         // data names exactly the URL the canonical tag does.
-        $guestLangSuffix = $role->langQuerySuffix($guestShownLang);
+        $guestLangSuffix = (new \App\Services\Schedules\ScheduleUrls($role))->langQuerySuffix($guestShownLang);
 
         // The event's canonical: its undated URL on its home schedule (EventUrls::canonicalTarget()).
         // For a recurring event that is the SERIES URL, the same on the undated page and on every
@@ -538,7 +538,7 @@
             // roots at the schedule rather than at marketing_url(). Google discards a breadcrumb
             // whose first item sits on a different domain, which is what the marketing root was on
             // every custom domain. Same predicate the canonical uses, so the two always agree.
-            $breadcrumbRootsAtSchedule = $role->mainAddressIsCustomDomain();
+            $breadcrumbRootsAtSchedule = (new \App\Services\Schedules\ScheduleUrls($role))->mainAddressIsCustomDomain();
             // Crumbs in order; positions are numbered from the list, so dropping the marketing
             // root on a custom domain cannot leave a gap or a duplicate.
             $breadcrumbCrumbs = [];

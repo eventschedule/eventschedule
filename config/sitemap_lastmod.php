@@ -124,7 +124,7 @@ return [
     '/features/ticketing' => '2026-11-20',
     '/features/vendor-map' => '2026-11-26',
     '/features/waitlist' => '2026-11-20',
-    '/features/white-label' => '2026-11-28',
+    '/features/white-label' => '2026-12-01',
     '/for-ai-agents' => '2026-11-28',
     '/for-art-galleries' => '2026-11-20',
     '/for-bars' => '2026-11-20',

@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleUrls;
 
 /**
  * How a schedule's guest pages are coloured: one accent, worked out once into the handful of
@@ -293,7 +294,7 @@ final class GuestTheme
             // Only a domain that draws the page itself reads the fragment: a redirect-mode domain
             // 301s to the subdomain (the cookie's own ground), and is never printed on a page
             // whose canonical is the subdomain (CustomDomainCanonicalTest).
-            if (! $r->exists || ! $r->servesOnCustomDomain()) {
+            if (! $r->exists || ! (new ScheduleUrls($r))->servesOnCustomDomain()) {
                 continue;
             }
             $host = parse_url((string) $r->getGuestUrl(true), PHP_URL_HOST);

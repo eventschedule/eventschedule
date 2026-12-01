@@ -72,7 +72,7 @@
            WHAT STAYS, and the page says all of it. One line of head
            metadata: the BreadcrumbList JSON-LD in app-guest.blade.php
            names marketing_url() as the site root - and even that roots
-           at the schedule once Role::servesOnCustomDomain(), because a
+           at the schedule once ScheduleUrls::servesOnCustomDomain(), because a
            breadcrumb rooted on another domain is discarded anyway. The
            <title> and og:site_name both carry the schedule's own name
            on every plan and every install; see

@@ -14,6 +14,7 @@ use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
+use App\Services\Schedules\ScheduleUrls;
 use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
 use App\Utils\Aurora;
@@ -279,7 +280,7 @@ class RoleUpdateRequest extends FormRequest
                         return;
                     }
 
-                    if (Role::isReservedCustomDomainHost($host)) {
+                    if (ScheduleUrls::isReservedCustomDomainHost($host)) {
                         $fail(__('messages.invalid_custom_domain', ['domain' => $host]));
                     }
                 },

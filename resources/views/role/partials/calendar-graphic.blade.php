@@ -97,10 +97,10 @@
         </div>
 
         @php
-            // The address the schedule hands out (Role::handedOutCustomDomain()), the subdomain when a
+            // The address the schedule hands out (ScheduleUrls::handedOutCustomDomain()), the subdomain when a
             // domain it is served on is not its main address, else its own website.
-            $graphicAddress = $role->handedOutCustomDomain()
-                ?? ($role->servesOnCustomDomain() ? $role->getGuestUrl() : null)
+            $graphicAddress = (new \App\Services\Schedules\ScheduleUrls($role))->handedOutCustomDomain()
+                ?? ((new \App\Services\Schedules\ScheduleUrls($role))->servesOnCustomDomain() ? $role->getGuestUrl() : null)
                 ?? $role->website;
         @endphp
         @if($graphicAddress)

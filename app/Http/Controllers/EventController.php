@@ -36,6 +36,7 @@ use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Schedules\ScheduleUrls;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Services\UsageTrackingService;
@@ -1878,7 +1879,7 @@ class EventController extends Controller
             // Asked from the page's translation (?lang=), the entry links to that translation.
             $pageLang = request()->query('lang');
             if ($page !== '' && is_string($pageLang) && $pageLang === $role->translation_language_code) {
-                $page .= $role->langQuerySuffix($pageLang);
+                $page .= (new ScheduleUrls($role))->langQuerySuffix($pageLang);
             }
             $entryEvent = (is_string($pageLang) && $role->offersTranslation() && $pageLang === $role->translation_language_code) ? $event->readIn($pageLang) : $event;
             $entry = $to === 'google' ? (new EventUrls($entryEvent))->getGoogleCalendarUrl($night, $page) : (new EventUrls($entryEvent))->getMicrosoftCalendarUrl($night, $page);

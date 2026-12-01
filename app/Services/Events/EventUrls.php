@@ -4,6 +4,7 @@ namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleUrls;
 use App\Utils\GuestSeo;
 use App\Utils\UrlUtils;
 
@@ -66,7 +67,7 @@ final class EventUrls
             return $role->subdomain == $data['subdomain'];
         });
 
-        if ($role && $useCustomDomain && ($domain = $role->handedOutCustomDomain())) {
+        if ($role && $useCustomDomain && ($domain = (new ScheduleUrls($role))->handedOutCustomDomain())) {
             return $domain.route($routeName, $data, false);
         }
 
@@ -170,7 +171,7 @@ final class EventUrls
      * rule is exactly what that schedule's own calendar links to; the id resolves it either way.
      *
      * The custom domain is used only when it is the home schedule's main address (served directly
-     * on it, and the owner has not made the subdomain the main one: Role::mainAddressIsCustomDomain());
+     * on it, and the owner has not made the subdomain the main one: ScheduleUrls::mainAddressIsCustomDomain());
      * redirect mode keeps the subdomain canonical. getGuestUrl() is deliberately not
      * this: email, graphics and every in-app link go through it and keep their dates, and one
      * that names its schedule keeps that host. One that names no schedule goes to a schedule
@@ -193,14 +194,14 @@ final class EventUrls
             : null;
 
         if ($picked && self::servesGuestPage($picked)) {
-            return [$this->buildGuestUrl($data, $picked->mainAddressIsCustomDomain()), $picked];
+            return [$this->buildGuestUrl($data, (new ScheduleUrls($picked))->mainAddressIsCustomDomain()), $picked];
         }
 
         $home = $this->servingHome();
 
         if ($home) {
             return [
-                $this->buildGuestUrl($this->getGuestUrlData($home->subdomain, $date), $home->mainAddressIsCustomDomain()),
+                $this->buildGuestUrl($this->getGuestUrlData($home->subdomain, $date), (new ScheduleUrls($home))->mainAddressIsCustomDomain()),
                 $home,
             ];
         }
@@ -209,7 +210,7 @@ final class EventUrls
             return [null, null];
         }
 
-        return [$this->buildGuestUrl($data, $picked && $picked->mainAddressIsCustomDomain()), null];
+        return [$this->buildGuestUrl($data, $picked && (new ScheduleUrls($picked))->mainAddressIsCustomDomain()), null];
     }
 
     /**

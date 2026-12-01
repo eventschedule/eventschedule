@@ -6,6 +6,7 @@ use App\Http\Middleware\ServeHomeSchedule;
 use App\Models\DismissedNextStep;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Services\Schedules\ScheduleUrls;
 use App\Support\HomeSchedule;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,7 +85,7 @@ class HomeScheduleTest extends TestCase
 
         $this->assertNotSame('', $slug, 'fixture: the link has a short address');
         $this->assertSame($path.'/'.$slug, $role->socialLinkHref($link, 0));
-        $this->assertSame($path, $role->guestPathBase());
+        $this->assertSame($path, (new ScheduleUrls($role))->guestPathBase());
         $this->assertSame(url('/'), $role->getGuestUrl());
     }
 
