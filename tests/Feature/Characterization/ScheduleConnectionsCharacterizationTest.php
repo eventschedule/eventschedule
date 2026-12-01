@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Queries\Schedules\ScheduleConnections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -42,9 +43,9 @@ class ScheduleConnectionsCharacterizationTest extends TestCase
         $theirs = $this->createEvent($other);
         $theirs->roles()->attach($elsewhere->id, ['is_accepted' => true]);
 
-        $venues = $curator->connectedRoleIds('venue');
+        $venues = (new ScheduleConnections($curator))->connectedRoleIds('venue');
         $this->assertSame([$venue->id, $pending->id], $venues->sort()->values()->all());
-        $this->assertSame([$talent->id], $curator->connectedRoleIds('talent')->all());
-        $this->assertSame([], $other->connectedRoleIds('talent')->all());
+        $this->assertSame([$talent->id], (new ScheduleConnections($curator))->connectedRoleIds('talent')->all());
+        $this->assertSame([], (new ScheduleConnections($other))->connectedRoleIds('talent')->all());
     }
 }

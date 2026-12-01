@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Exceptions\ContentModerationException;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Schedules\ScheduleConnections;
 use App\Services\UsageTrackingService;
 use App\View\Events\EventCategory;
 use Carbon\Carbon;
@@ -1075,7 +1076,7 @@ class GeminiUtils
 
                 // Fallback: Try connected venues (normalized name or address match)
                 if (! $venue && ($normName !== '' || $normNameEn !== '' || $normAddress !== '' || $normAddressEn !== '')) {
-                    $connectedVenueIds = $role->connectedRoleIds('venue');
+                    $connectedVenueIds = (new ScheduleConnections($role))->connectedRoleIds('venue');
 
                     if ($connectedVenueIds->isNotEmpty()) {
                         $venue = Role::whereIn('id', $connectedVenueIds)
@@ -1139,7 +1140,7 @@ class GeminiUtils
                 $data[$key]['talent_id'] = UrlUtils::encodeId($role->id);
             } elseif (! empty($item['performers'])) {
                 // Get connected talent IDs once for all performers (needed for fallback)
-                $connectedTalentIds = $role->connectedRoleIds('talent');
+                $connectedTalentIds = (new ScheduleConnections($role))->connectedRoleIds('talent');
 
                 foreach ($item['performers'] as $index => $performer) {
                     $talent = null;

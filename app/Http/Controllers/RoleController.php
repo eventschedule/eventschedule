@@ -14,6 +14,7 @@ use App\Models\AuroraSetting;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
+use App\Queries\Schedules\ScheduleConnections;
 use App\Services\AuditService;
 use App\Services\GeocodingService;
 use App\Services\Schedules\ScheduleCalendarSync;
@@ -722,8 +723,8 @@ class RoleController extends Controller
             // Schedules this curator has already shared events with, minus the ones it
             // already pulls from. Same event_role self-join the AI import venue list uses.
             $alreadySourced = $sourceSchedules->pluck('source_role_id')->all();
-            $connectedIds = $role->connectedRoleIds('venue')
-                ->merge($role->connectedRoleIds('talent'))
+            $connectedIds = (new ScheduleConnections($role))->connectedRoleIds('venue')
+                ->merge((new ScheduleConnections($role))->connectedRoleIds('talent'))
                 ->reject(fn ($id) => in_array($id, $alreadySourced));
 
             // The twelve it shares the most events with, and never one with no name: ordered by

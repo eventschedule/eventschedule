@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 /**
  * The schedules of a type that share at least one event with a schedule (the venues a curator has
  * listed events at, say), pending and unaccepted links included, as the AI venue matching reads them.
- * Moved verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps a one-line delegate.
+ * Moved verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule.
  */
 final class ScheduleConnections
 {

@@ -35,7 +35,7 @@ class CuratorSourceService
      * cascade firing: RoleFollowController::unfollow() sets is_deleted on an unclaimed schedule that
      * loses its last follower, as does ApiScheduleController. Without this a retired source
      * keeps feeding events into every curator that lists it. Matches the filter on
-     * Role::connectedRoleIds() and on the add path in ScheduleFormFields::saveEventSources().
+     * ScheduleConnections::connectedRoleIds() and on the add path in ScheduleFormFields::saveEventSources().
      *
      * The curator's type is re-checked for the same reason: RoleController::update() mass-fills
      * from the request and `type` is fillable, so a curator can be flipped to a venue while its

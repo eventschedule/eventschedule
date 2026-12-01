@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
-use App\Queries\Schedules\ScheduleConnections;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\BookingForm;
@@ -668,12 +667,6 @@ class Role extends Model implements MustVerifyEmail
     {
         return $this->belongsToMany(Event::class, 'event_role', 'role_id', 'event_id')
             ->where('roles.type', 'venue');
-    }
-
-    /** See App\Queries\Schedules\ScheduleConnections::connectedRoleIds(). */
-    public function connectedRoleIds(string $type): Collection
-    {
-        return (new ScheduleConnections($this))->connectedRoleIds($type);
     }
 
     /** See App\View\Schedules\ScheduleLook::logoWallRoles(). */

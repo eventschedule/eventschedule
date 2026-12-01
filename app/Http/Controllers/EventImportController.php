@@ -15,6 +15,7 @@ use App\Http\Requests\EventPartsSaveRequest;
 use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
+use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Events\EventUrls;
 use App\Services\LinkImportService;
 use App\Services\Storage\StoredFiles;
@@ -81,7 +82,7 @@ class EventImportController extends Controller
             // accept requests are excluded, mirroring the pivot-list rule above.
             $connectedVenues = collect();
             if (! $role->isVenue()) {
-                $connectedIds = $role->connectedRoleIds('venue')->diff($venueRoles->pluck('id'));
+                $connectedIds = (new ScheduleConnections($role))->connectedRoleIds('venue')->diff($venueRoles->pluck('id'));
                 if ($connectedIds->isNotEmpty()) {
                     $connectedVenues = Role::whereIn('id', $connectedIds)
                         ->get()
