@@ -700,7 +700,7 @@
             ],
             [
                 // EventRepo::saveEvent creates the schedule, RoleController::viewGuestUnclaimed renders
-                // it noindex, User::claimSchedule hands it over and claimNotMeSubmit takes it down.
+                // it noindex, AccountClaims::claimSchedule hands it over and claimNotMeSubmit takes it down.
                 'q' => 'What happens to a performer or venue that is not on Event Schedule?',
                 'a' => 'Saving the event creates a schedule for them, carrying the name and any contact details in the row you saved. Its page is public but kept out of search engines: it says which schedule created it and that it has not been claimed, and credits each date to the schedule that added it. On your event page, a performer\'s name links to it. Whoever signs in with the email address or phone number on it can claim the page and run it from then on, and the dates you already listed stay where they are. Somebody holding that address who says it is not them takes the page down at once; anyone else\'s request is recorded for review. If the address already belongs to an account, the page is theirs from the start.',
             ],

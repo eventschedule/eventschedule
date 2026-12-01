@@ -4354,7 +4354,7 @@
             ['q' => 'Can I selfhost Event Schedule?', 'a' => 'Yes, Event Schedule is 100% open source. Selfhost it on your own server for full control over your data and every paid feature is included, or use the hosted platform at eventschedule.com. Either way your data stays yours: back up a schedule with its events and images on any plan, and restore it on another install.'],
             ['q' => 'Who is Event Schedule for?', 'a' => 'Anyone who keeps a schedule other people need to see: musicians, DJs, comedians, venues, bars, theaters, galleries, studios, markets, libraries and the curators who list them all in one place.'],
             // EventRepo::saveEvent() creates a Role for a typed-in act or venue; RoleController
-            // renders it through role/show-guest-unclaimed (noindex) until User::claimSchedule(),
+            // renders it through role/show-guest-unclaimed (noindex) until AccountClaims::claimSchedule(),
             // which needs a verified email or phone matching the row (userHoldsContactFor()), and
             // preserveExistingListers() keeps the schedules that listed them.
             ['q' => 'Do the performers and venues I list need an account?', 'a' => 'No. Name a performer or venue who is not on Event Schedule and the event page still shows them, and they get a page of their own that says who created it and that they have not claimed it yet. It stays out of search engines until they claim it by signing in with the email address or phone number you entered for them, and the schedules that already list them keep listing them.'],

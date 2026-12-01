@@ -472,7 +472,7 @@
             ],
             [
                 // role/show-guest-unclaimed.blade.php (noindex), RoleController::claimStart/claimConfirm,
-                // User::claimSchedule() + preserveExistingListers(), RoleController::claimNotMeSubmit().
+                // AccountClaims::claimSchedule() + preserveExistingListers(), RoleController::claimNotMeSubmit().
                 'Claim a page made for you',
                 'The page says who created it and that it has not been claimed, and it stays out of search engines. Claim this page asks you to sign in or sign up first.',
                 'Signed in with the address on it, confirming makes the page yours, and the schedules that listed you keep listing you. This is not me takes it down instead.',
@@ -494,7 +494,7 @@
 
         // Door by door: does this need an account? Each answer is the code's, not a policy.
         // Checkout + RSVP: TicketController (sales.user_id null when signed out; the Create Account
-        // box is hosted and not in embeds), User::claimSalesByEmail() on sign-up. Fan content:
+        // box is hosted and not in embeds), AccountClaims::claimSalesByEmail() on sign-up. Fan content:
         // EventController::submitComment() + fan_content_require_account. Polls: docs
         // creating-events "Sign in required". Carpool: CarpoolController::storeOffer() aborts
         // signed out. Appointments and the waitlist validate a name and an email only.

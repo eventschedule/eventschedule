@@ -9,6 +9,7 @@ use App\Models\PageView;
 use App\Models\Referral;
 use App\Models\User;
 use App\Rules\NotBlocklisted;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use App\Services\Blocklist;
 use App\Utils\HeroExperiment;
@@ -396,14 +397,14 @@ class SocialAuthController extends Controller
      */
     private function processPendingClaims(User $user): void
     {
-        $user->claimRolesByEmail();
-        $user->claimSalesByEmail();
+        (new AccountClaims($user))->claimRolesByEmail();
+        (new AccountClaims($user))->claimSalesByEmail();
 
         $smsToken = session()->pull('sms_token');
         if ($smsToken) {
             $smsPhone = Cache::get('sms_signup_'.$smsToken);
             if ($smsPhone) {
-                $user->claimRolesByPhone($smsPhone);
+                (new AccountClaims($user))->claimRolesByPhone($smsPhone);
                 Cache::forget('sms_signup_'.$smsToken);
             }
         }

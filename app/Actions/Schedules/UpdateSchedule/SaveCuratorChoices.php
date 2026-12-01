@@ -16,7 +16,7 @@ final class SaveCuratorChoices
     {
         // Gated on the sentinel, not on the values: role/edit.blade.php renders this list only for
         // a non-talent schedule, so an unconditional write nulled the column on every talent save.
-        // A claim pre-approves the schedules already listing the act (User::preserveExistingListers)
+        // A claim pre-approves the schedules already listing the act (AccountClaims::preserveExistingListers)
         // and the act's first visit to their own settings page used to throw that away silently.
         if ($input->approvedSubdomainsSubmitted) {
             $approvedSubdomains = array_filter(array_map('trim', $input->approvedSubdomains));

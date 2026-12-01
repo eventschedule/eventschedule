@@ -7,7 +7,6 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\UserObserver;
-use App\Services\Accounts\AccountClaims;
 use App\Services\DemoService;
 use App\Services\Events\EventRights;
 use App\Services\Storage\StoredFiles;
@@ -523,30 +522,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Webhook::class);
     }
 
-    /** See App\Services\Accounts\AccountClaims::claimRolesByEmail(). */
-    public function claimRolesByEmail(): bool
-    {
-        return (new AccountClaims($this))->claimRolesByEmail();
-    }
-
-    /** See App\Services\Accounts\AccountClaims::claimSchedule(). */
-    public function claimSchedule(Role $role, string $channel = 'email'): bool
-    {
-        return (new AccountClaims($this))->claimSchedule($role, $channel);
-    }
-
-    /** See App\Services\Accounts\AccountClaims::claimSalesByEmail(). */
-    public function claimSalesByEmail(): bool
-    {
-        return (new AccountClaims($this))->claimSalesByEmail();
-    }
-
-    /** See App\Services\Accounts\AccountClaims::claimRolesByPhone(). */
-    public function claimRolesByPhone(string $phone): bool
-    {
-        return (new AccountClaims($this))->claimRolesByPhone($phone);
-    }
-
     public function isMember($subdomain): bool
     {
         return $this->member()->where('subdomain', $subdomain)->exists();
@@ -695,7 +670,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * no pivot above follower, so the pivot test alone handed whoever could read that mailbox a
      * verified, signed-in INSTANCE ADMIN session in one click.
      *
-     * roles.user_id is not a third axis: every writer (User::claimSchedule(), ScheduleTransferService)
+     * roles.user_id is not a third axis: every writer (AccountClaims::claimSchedule(), ScheduleTransferService)
      * sets the owner pivot alongside it, so the pivot test already covers it.
      */
     public function mayClaimByEmailLink(): bool

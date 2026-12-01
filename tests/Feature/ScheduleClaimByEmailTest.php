@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,7 +122,7 @@ class ScheduleClaimByEmailTest extends TestCase
 
         $follower->email_verified_at = now();
         $follower->save();
-        $this->assertTrue($follower->fresh()->claimRolesByEmail());
+        $this->assertTrue((new AccountClaims($follower->fresh()))->claimRolesByEmail());
 
         $rows = \DB::table('role_user')->where('role_id', $placeholder->id)->where('user_id', $follower->id)->get();
         $this->assertCount(1, $rows);

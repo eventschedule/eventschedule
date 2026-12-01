@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Accounts\AccountClaims;
 use App\Services\DemoService;
 use Closure;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class RedirectIfAuthenticated
                             return redirect(route('home'))->with('warning', __('messages.invite_phone_mismatch'));
                         }
 
-                        $user->claimRolesByPhone($smsPhone);
+                        (new AccountClaims($user))->claimRolesByPhone($smsPhone);
                         Cache::forget('sms_signup_'.$smsToken);
 
                         return redirect(route('home'))->with('message', __('messages.phone_verified'));

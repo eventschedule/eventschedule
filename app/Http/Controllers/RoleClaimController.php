@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use App\Services\ScheduleDeletionService;
 use App\Utils\PhoneUtils;
@@ -55,7 +56,7 @@ class RoleClaimController extends Controller
      *
      * The proof is owning the account the schedule's contact address belongs to, which is the same
      * standard VerifyEmailController has always used and the same one registration now applies -
-     * so a claim that arrives this way is settled by User::claimSchedule() and there is no
+     * so a claim that arrives this way is settled by AccountClaims::claimSchedule() and there is no
      * separate code to issue. A visitor whose account carries a different address is told, in
      * masked form, which one this page answers to; that hint is behind the sign-in wall because
      * the page it sits on is public.
@@ -118,7 +119,7 @@ class RoleClaimController extends Controller
 
         $channel = $role->email && strcasecmp((string) $role->email, (string) $user->email) === 0 ? 'email' : 'phone';
 
-        if (! $user->claimSchedule($role, $channel)) {
+        if (! (new AccountClaims($user))->claimSchedule($role, $channel)) {
             return redirect(app_url())->with('error', __('messages.invalid_request'));
         }
 

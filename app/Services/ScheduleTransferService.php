@@ -357,7 +357,7 @@ class ScheduleTransferService
         }
 
         // Cosmetic, and deliberately out of the transaction: writing `users` while holding
-        // the `roles` lock would invert User::claimRolesByPhone(), which takes users then
+        // the `roles` lock would invert AccountClaims::claimRolesByPhone(), which takes users then
         // roles, and give the pair a deadlock cycle.
         $this->moveDefaultSchedule($role, $previousOwner, $newOwner);
 

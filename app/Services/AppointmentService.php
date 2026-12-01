@@ -214,7 +214,7 @@ class AppointmentService
         return DB::transaction(function () use ($type, $role, $data, $user, $slotUtc, $tz, $start, $hostId, $personId) {
             // A person's time spans schedules, so two schedules booking the same person must queue
             // on that person as well. The user row is taken FIRST and the schedule second: the
-            // order User::claimRolesByPhone() takes them in (users, then roles; see User.php and
+            // order AccountClaims::claimRolesByPhone() takes them in (users, then roles; see AccountClaims.php and
             // ScheduleTransferService), so a booking and a claim never wait on each other in a
             // cycle. reschedule() takes them in the same order.
             if ($personId) {
@@ -394,7 +394,7 @@ class AppointmentService
         $stampedHostId = $event->appointment_host_user_id ? (int) $event->appointment_host_user_id : null;
 
         return DB::transaction(function () use ($sale, $event, $type, $role, $start, $newStartsAt, $initiator, $fromSlotUtc, $guestTimezone, $ownerMode, $stampedHostId) {
-            // Users first, then roles, as book() takes them (and User::claimRolesByPhone()): the
+            // Users first, then roles, as book() takes them (and AccountClaims::claimRolesByPhone()): the
             // host's time spans schedules. Then the same schedule-wide lock as book(), because
             // overlap conflicts span types and no unique index can express them. Then the Sale: a
             // reschedule mutates it, and every transition that races us locks the Sale (guest

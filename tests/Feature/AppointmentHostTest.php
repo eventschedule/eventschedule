@@ -12,6 +12,7 @@ use App\Models\RoleUser;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\AccountDeletionService;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AppointmentService;
 use App\Services\ScheduleTransferService;
 use App\Utils\UrlUtils;
@@ -314,7 +315,7 @@ class AppointmentHostTest extends TestCase
     }
 
     /**
-     * Users first, then the schedule: the order User::claimRolesByPhone() takes them in, so a
+     * Users first, then the schedule: the order AccountClaims::claimRolesByPhone() takes them in, so a
      * booking and a claim can never wait on each other in a cycle. And nothing is read inside the
      * transaction before the user row is locked.
      */
@@ -519,7 +520,7 @@ class AppointmentHostTest extends TestCase
 
     /**
      * A member added by phone is a stub account until somebody verifies that number, and then its
-     * places move to that account (User::claimRolesByPhone()). What it hosted moves with them.
+     * places move to that account (AccountClaims::claimRolesByPhone()). What it hosted moves with them.
      */
     public function test_claiming_a_hosts_phone_moves_the_types_and_bookings_it_hosted(): void
     {
@@ -529,7 +530,7 @@ class AppointmentHostTest extends TestCase
         $sale = $this->book($type, $this->tomorrowSlots($type)[0]);
 
         $person = $this->createOwner();
-        $this->assertTrue($person->claimRolesByPhone('+15555550142'));
+        $this->assertTrue((new AccountClaims($person))->claimRolesByPhone('+15555550142'));
 
         $this->assertSame($person->id, (int) $type->fresh()->host_user_id);
         $this->assertSame($person->id, (int) $sale->event->fresh()->appointment_host_user_id);
@@ -547,7 +548,7 @@ class AppointmentHostTest extends TestCase
         // The person who verifies the number is already on the schedule, as a viewer, who cannot host.
         $person = $this->createOwner();
         $role->users()->attach($person->id, ['level' => 'viewer']);
-        $person->claimRolesByPhone('+15555550143');
+        (new AccountClaims($person))->claimRolesByPhone('+15555550143');
 
         $this->assertNotSame($person->id, (int) $type->fresh()->host_user_id);
         $this->assertFalse((bool) $type->fresh()->is_active);

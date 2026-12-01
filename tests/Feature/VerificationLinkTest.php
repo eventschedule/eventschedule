@@ -17,7 +17,7 @@ use Tests\TestCase;
  * check the account's own id and a hash of its own address, both known to the account, and never
  * the signature the mail already carried: an account verified any address it had typed, and a
  * stranger verified any schedule's. Verifying is what hands over the schedules and the tickets
- * waiting for that address (User::claimRolesByEmail(), claimSalesByEmail()).
+ * waiting for that address (AccountClaims::claimRolesByEmail(), claimSalesByEmail()).
  *
  *   - a link nobody mailed, an altered one and one past its day verify nothing;
  *   - the mailed link verifies, and so does one mailed before the check existed, which is signed

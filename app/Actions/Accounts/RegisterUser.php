@@ -5,6 +5,7 @@ namespace App\Actions\Accounts;
 use App\Http\Middleware\CaptureUtmParameters;
 use App\Models\Referral;
 use App\Models\User;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use App\Services\Blocklist;
 use App\Utils\HeroExperiment;
@@ -209,15 +210,15 @@ final class RegisterUser
         // lines up, so VerifyEmailController - where this used to live - short-circuits on its own
         // hasVerifiedEmail() guard and never runs. Placed before the SMS branch so a signup that
         // carries both settles the email side first; both are idempotent.
-        $user->claimRolesByEmail();
-        $user->claimSalesByEmail();
+        (new AccountClaims($user))->claimRolesByEmail();
+        (new AccountClaims($user))->claimSalesByEmail();
 
         // Process SMS signup token - auto-verify phone and claim matching roles
         $smsToken = $request->sms_token ?? session('sms_token');
         if ($smsToken) {
             $smsPhone = Cache::get('sms_signup_'.$smsToken);
             if ($smsPhone) {
-                $user->claimRolesByPhone($smsPhone);
+                (new AccountClaims($user))->claimRolesByPhone($smsPhone);
                 Cache::forget('sms_signup_'.$smsToken);
             }
             // Clean up session token (stored in create() for Google OAuth flow)

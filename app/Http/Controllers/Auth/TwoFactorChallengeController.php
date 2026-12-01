@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use App\Utils\HoneypotUtils;
 use App\Utils\SocialLoginUtils;
@@ -137,7 +138,7 @@ class TwoFactorChallengeController extends Controller
         if ($smsToken) {
             $smsPhone = Cache::get('sms_signup_'.$smsToken);
             if ($smsPhone) {
-                $user->claimRolesByPhone($smsPhone);
+                (new AccountClaims($user))->claimRolesByPhone($smsPhone);
                 Cache::forget('sms_signup_'.$smsToken);
             }
         }

@@ -293,7 +293,7 @@ final class GuestSchedulePage
                     //
                     // Nor for an address the account has not proved. The link below carries
                     // the sale's secret, so an email match is an authorisation decision: the
-                    // same bar as User::claimSalesByEmail(), and not one to leave to
+                    // same bar as AccountClaims::claimSalesByEmail(), and not one to leave to
                     // EnsureEmailIsVerified, whose redirect happens to keep unverified
                     // accounts off this page today.
                     if (! $demoMode && $viewer->hasVerifiedEmail()) {

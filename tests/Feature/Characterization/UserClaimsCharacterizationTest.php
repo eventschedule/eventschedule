@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Accounts\AccountClaims;
 use App\Services\AuditService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,7 +60,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $placeholder = $this->placeholder();
         $user = $this->account(['email' => 'band@gmail.com', 'email_verified_at' => null]);
 
-        $this->assertFalse($user->claimRolesByEmail());
+        $this->assertFalse((new AccountClaims($user))->claimRolesByEmail());
         $this->assertNull($placeholder->fresh()->user_id);
     }
 
@@ -72,7 +73,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $elsewhere = $this->placeholder(['email' => 'other@gmail.com']);
         $user = $this->account(['email' => 'band@gmail.com']);
 
-        $this->assertTrue($user->claimRolesByEmail());
+        $this->assertTrue((new AccountClaims($user))->claimRolesByEmail());
 
         foreach ([$first, $second] as $role) {
             $fresh = $role->fresh();
@@ -88,7 +89,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $this->assertContains($user->fresh()->default_role_id, [$first->id, $second->id]);
         $this->assertSame(2, DB::table('audit_logs')->where('action', AuditService::SCHEDULE_CLAIM)->where('user_id', $user->id)->count());
 
-        $this->assertFalse($user->fresh()->claimRolesByEmail());
+        $this->assertFalse((new AccountClaims($user->fresh()))->claimRolesByEmail());
     }
 
     public function test_claiming_keeps_an_existing_default_schedule(): void
@@ -99,7 +100,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $user->default_role_id = $mine->id;
         $user->save();
 
-        $this->assertTrue($user->fresh()->claimSchedule($placeholder));
+        $this->assertTrue((new AccountClaims($user->fresh()))->claimSchedule($placeholder));
         $this->assertSame($mine->id, $user->fresh()->default_role_id);
     }
 
@@ -109,7 +110,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $placeholder = $this->placeholder(['phone' => '+15555550120']);
         $user = $this->account();
 
-        $this->assertTrue($user->claimSchedule($placeholder, 'phone'));
+        $this->assertTrue((new AccountClaims($user))->claimSchedule($placeholder, 'phone'));
 
         $fresh = $placeholder->fresh();
         $this->assertSame($user->id, $fresh->user_id);
@@ -124,7 +125,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $placeholder = $this->placeholder(['email_verified_at' => now()]);
         $user = $this->account();
 
-        $this->assertFalse($user->claimSchedule($placeholder));
+        $this->assertFalse((new AccountClaims($user))->claimSchedule($placeholder));
         $this->assertNull($placeholder->fresh()->user_id);
         $this->assertNull($this->level($user, $placeholder));
         $this->assertNull($user->fresh()->default_role_id);
@@ -143,7 +144,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $this->createEvent($placeholder, ['user_id' => $promoter->user_id, 'creator_role_id' => $placeholder->id, 'is_accepted' => true]);
         $user = $this->account();
 
-        $this->assertTrue($user->claimSchedule($placeholder));
+        $this->assertTrue((new AccountClaims($user))->claimSchedule($placeholder));
 
         $this->assertSame(['kept-one', $promoter->subdomain], $placeholder->fresh()->approved_subdomains);
     }
@@ -153,7 +154,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $placeholder = $this->placeholder();
         $user = $this->account();
 
-        $this->assertTrue($user->claimSchedule($placeholder));
+        $this->assertTrue((new AccountClaims($user))->claimSchedule($placeholder));
         $this->assertNull($placeholder->fresh()->approved_subdomains);
     }
 
@@ -162,7 +163,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $placeholder = $this->placeholder(['email' => '']);
         $user = $this->account(['email' => '']);
 
-        $this->assertFalse($user->claimRolesByEmail());
+        $this->assertFalse((new AccountClaims($user))->claimRolesByEmail());
         $this->assertNull($placeholder->fresh()->user_id);
     }
 
@@ -176,23 +177,23 @@ class UserClaimsCharacterizationTest extends TestCase
         $theirs = $this->createSale($event, $schedule, ['email' => 'someone@gmail.com', 'user_id' => null]);
 
         $unverified = $this->account(['email' => 'buyer@gmail.com', 'email_verified_at' => null]);
-        $this->assertFalse($unverified->claimSalesByEmail());
+        $this->assertFalse((new AccountClaims($unverified))->claimSalesByEmail());
         $this->assertNull(Sale::find($mine->id)->user_id);
 
         $unverified->forceFill(['email_verified_at' => now()])->saveQuietly();
-        $this->assertTrue($unverified->fresh()->claimSalesByEmail());
+        $this->assertTrue((new AccountClaims($unverified->fresh()))->claimSalesByEmail());
         $this->assertSame($unverified->id, Sale::find($mine->id)->user_id);
         $this->assertSame($owner->id, Sale::find($taken->id)->user_id);
         $this->assertNull(Sale::find($theirs->id)->user_id);
 
-        $this->assertFalse($unverified->fresh()->claimSalesByEmail());
+        $this->assertFalse((new AccountClaims($unverified->fresh()))->claimSalesByEmail());
     }
 
     public function test_a_phone_that_is_no_number_claims_nothing(): void
     {
         $user = $this->account();
 
-        $this->assertFalse($user->claimRolesByPhone('not a number'));
+        $this->assertFalse((new AccountClaims($user))->claimRolesByPhone('not a number'));
         $this->assertNull($user->fresh()->phone);
         $this->assertNull($user->fresh()->phone_verified_at);
     }
@@ -203,7 +204,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $stub = User::factory()->create(['password' => null, 'phone' => '+15555550170']);
         $this->followRole($stub, $venue, 'admin');
 
-        $this->assertFalse($stub->fresh()->claimRolesByPhone('+15555550170'));
+        $this->assertFalse((new AccountClaims($stub->fresh()))->claimRolesByPhone('+15555550170'));
         $this->assertSame('admin', $this->level($stub, $venue));
     }
 
@@ -214,7 +215,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $google = User::factory()->create(['password' => null, 'google_id' => 'g-123', 'phone' => '+15555550171']);
         $this->followRole($google, $venue, 'admin');
 
-        $this->assertFalse($user->claimRolesByPhone('+15555550171'));
+        $this->assertFalse((new AccountClaims($user))->claimRolesByPhone('+15555550171'));
         $this->assertSame('admin', $this->level($google, $venue));
         $this->assertSame('+15555550171', $google->fresh()->phone);
     }
@@ -236,7 +237,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $real = User::factory()->create(['phone' => '+15555550131']);
         $this->followRole($real, $talent, 'admin');
 
-        $this->assertTrue($user->claimRolesByPhone('+1 (555) 555-0130'));
+        $this->assertTrue((new AccountClaims($user))->claimRolesByPhone('+1 (555) 555-0130'));
 
         $this->assertSame('admin', $this->level($user, $venue));
         $this->assertSame('follower', $this->level($user, $talent));
@@ -253,7 +254,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $this->assertNotNull($user->phone_verified_at);
 
         // An account with a way to sign in is not a stub, whatever its number.
-        $this->assertFalse($user->claimRolesByPhone('+15555550131'));
+        $this->assertFalse((new AccountClaims($user))->claimRolesByPhone('+15555550131'));
         $this->assertSame('admin', $this->level($real, $talent));
         $this->assertSame('+15555550131', $real->fresh()->phone);
     }
@@ -266,7 +267,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $this->followRole($stub, $venue, 'follower');
         $this->followRole($user, $venue, 'follower');
 
-        $this->assertFalse($user->claimRolesByPhone('+15555550132'));
+        $this->assertFalse((new AccountClaims($user))->claimRolesByPhone('+15555550132'));
         $this->assertSame(0, DB::table('role_user')->where('user_id', $stub->id)->count());
         $this->assertSame('+15555550132', $user->fresh()->phone);
     }
@@ -275,12 +276,12 @@ class UserClaimsCharacterizationTest extends TestCase
     {
         $kept = $this->account(['phone' => '+15555550140']);
         $kept->forceFill(['phone_verified_at' => now()])->saveQuietly();
-        $kept->fresh()->claimRolesByPhone('+15555550141');
+        (new AccountClaims($kept->fresh()))->claimRolesByPhone('+15555550141');
         $this->assertSame('+15555550140', $kept->fresh()->phone);
 
         $replaced = $this->account(['phone' => '+15555550142']);
         $replaced->forceFill(['phone_verified_at' => null])->saveQuietly();
-        $replaced->fresh()->claimRolesByPhone('+15555550143');
+        (new AccountClaims($replaced->fresh()))->claimRolesByPhone('+15555550143');
         $this->assertSame('+15555550143', $replaced->fresh()->phone);
         $this->assertNotNull($replaced->fresh()->phone_verified_at);
     }
@@ -294,7 +295,7 @@ class UserClaimsCharacterizationTest extends TestCase
         Role::whereKey($old->id)->update(['created_at' => now()->subYear()->subDay()]);
         $owned = $this->createRole($this->createOwner(), 'talent', ['phone' => '+15555550150']);
 
-        $this->assertTrue($user->claimRolesByPhone('+15555550150'));
+        $this->assertTrue((new AccountClaims($user))->claimRolesByPhone('+15555550150'));
 
         foreach ([$fresh, $second] as $role) {
             $role = $role->fresh();
@@ -315,7 +316,7 @@ class UserClaimsCharacterizationTest extends TestCase
         $user->save();
         $this->placeholder(['phone' => '+15555550160']);
 
-        $this->assertTrue($user->fresh()->claimRolesByPhone('+15555550160'));
+        $this->assertTrue((new AccountClaims($user->fresh()))->claimRolesByPhone('+15555550160'));
         $this->assertSame($mine->id, $user->fresh()->default_role_id);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UserEmailVerificationRequest;
+use App\Services\Accounts\AccountClaims;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 
@@ -26,8 +27,8 @@ class VerifyEmailController extends Controller
             // before: the sign-up marks a new account verified inline once the six-digit code
             // checks out, so this controller's own hasVerifiedEmail() guard above short-circuits
             // and a schedule waiting for the person we invited was never handed over.
-            $user->claimRolesByEmail();
-            $user->claimSalesByEmail();
+            (new AccountClaims($user))->claimRolesByEmail();
+            (new AccountClaims($user))->claimSalesByEmail();
 
             event(new Verified($request->user()));
         }

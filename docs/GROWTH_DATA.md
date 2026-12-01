@@ -297,7 +297,7 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
   - An invitation is narrower still. It is sent only when the organizer ticks the box on the event
     form, and only for a venue or talent that has not unsubscribed.
   - `claimed` is a floor. Two paths take ownership without writing the `schedule.claim` audit row
-    it counts: signing up or in from an SMS invitation link (`User::claimRolesByPhone()`), and the
+    it counts: signing up or in from an SMS invitation link (`AccountClaims::claimRolesByPhone()`), and the
     "I manage this venue" box on an import, which needs no contact on the placeholder at all.
   - `auto_created` counts placeholders that are STILL ownerless, so a claimed one leaves its month.
 - `meta.releases`: `[{version, commit, first_seen_at}]`, when each version first ran here. It is
