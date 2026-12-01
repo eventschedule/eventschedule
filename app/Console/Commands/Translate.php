@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\RegenerateRoleTranslations;
 use App\Models\Event;
+use App\Models\EventFaq;
 use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
@@ -80,6 +81,7 @@ class Translate extends Command
         'city' => 255,
         'state' => 255,
         'sponsor_section_title' => 255,
+        'question' => 255,
     ];
 
     /**
@@ -170,12 +172,14 @@ class Translate extends Command
                 fn () => $this->translateEvents(null, $roleId),
                 fn () => $this->translateCuratorEvents(null, $roleId),
                 fn () => $this->translateEventParts(null, $roleId),
+                fn () => $this->translateEventFaqs(null, $roleId),
             ];
         } elseif ($eventId) {
             $passes = [
                 fn () => $this->translateEvents($eventId),
                 fn () => $this->translateCuratorEvents($eventId),
                 fn () => $this->translateEventParts($eventId),
+                fn () => $this->translateEventFaqs($eventId),
             ];
         } else {
             $passes = [
@@ -183,6 +187,7 @@ class Translate extends Command
                 fn () => $this->translateEvents(),
                 fn () => $this->translateCuratorEvents(),
                 fn () => $this->translateEventParts(),
+                fn () => $this->translateEventFaqs(),
             ];
         }
 
@@ -334,6 +339,13 @@ class Translate extends Command
             'name_en' => null,
             'description_en' => null,
             'description_html_en' => null,
+            'translation_attempts' => 0,
+        ]);
+
+        EventFaq::where('event_id', $event->id)->update([
+            'question_en' => null,
+            'answer_en' => null,
+            'answer_html_en' => null,
             'translation_attempts' => 0,
         ]);
 
@@ -689,6 +701,90 @@ class Translate extends Command
         }
 
         $this->info("Event parts: {$translated} translated, {$skipped} same-language, ".count($ids).' examined.');
+    }
+
+    public function translateEventFaqs($eventId = null, $roleId = null)
+    {
+        $this->info('Starting translation of event FAQs...');
+
+        $query = TranslationQueue::eventFaqs($eventId, $roleId);
+
+        if ($eventId) {
+            $this->info("Filtering for event ID: $eventId");
+        } elseif ($roleId) {
+            $this->info("Filtering for schedule ID: $roleId");
+        }
+
+        $this->applyRetryScope($query);
+
+        $ids = $this->selectIds($query);
+
+        if ($this->dryRun) {
+            $this->reportSelection('event-faqs', $ids);
+
+            return;
+        }
+
+        $translated = 0;
+        $skipped = 0;
+
+        foreach ($ids as $id) {
+            if ($this->outOfTime('event FAQs')) {
+                break;
+            }
+
+            $faq = EventFaq::with(['event.roles', 'event.creatorRole'])->find($id);
+            if (! $faq || ! $faq->event || $this->isCooledDown($faq)) {
+                continue;
+            }
+
+            try {
+                $fromLang = $faq->event->getLanguageCode();
+                $toLang = $faq->event->getTranslationLanguageCode();
+
+                if ($fromLang == $toLang) {
+                    $faq->question_en = '';
+                    $faq->answer_en = '';
+                    $faq->save();
+                    $this->parkedCount++;
+                    $skipped++;
+
+                    continue;
+                }
+
+                $glossary = TranslationGlossary::forEvent($faq->event, $fromLang, $toLang);
+
+                $calls = 0;
+                $successes = 0;
+
+                foreach (['question', 'answer'] as $field) {
+                    if ($faq->{$field} && ! $faq->{"{$field}_en"}) {
+                        $value = $this->translateText($faq->{$field}, $fromLang, $toLang, $glossary, $calls, $successes, $field);
+                        if ($value !== null) {
+                            $faq->{"{$field}_en"} = $value;
+                            $this->debugLine("Event FAQ {$faq->id} {$field} -> '{$value}'");
+                        }
+                    }
+                }
+
+                if ($calls === 0) {
+                    $this->markChecked($faq);
+
+                    continue;
+                }
+
+                $this->recordOutcome($faq, $successes, $faq->event->creator_role_id ?? 0);
+                $faq->save();
+                $translated++;
+                $this->pause();
+            } catch (\Throwable $e) {
+                $this->error("Failed to translate event FAQ ID: {$id} - {$e->getMessage()}");
+                report($e);
+                $this->recordFailure($faq, $faq->event->creator_role_id ?? 0);
+            }
+        }
+
+        $this->info("Event FAQs: {$translated} translated, {$skipped} same-language, ".count($ids).' examined.');
     }
 
     // ------------------------------------------------------------------

@@ -9329,4 +9329,7 @@ return [
     'site_address_check_expired' => 'Cette page est restée ouverte trop longtemps. Rechargez-la et réessayez.',
     'site_address_not_proved' => 'L\'adresse plus courte n\'a pas encore répondu comme ce site. Appuyez d\'abord sur Vérifier à nouveau.',
     'home_schedule_adopted_note' => 'Choisi automatiquement le :date, car ce site a un seul programme. Choisissez Aucun pour afficher de nouveau la page de connexion ici.',
+    'faq' => 'Questions fréquentes',
+    'faq_question_needed' => 'Écrivez la question à laquelle cela répond.',
+    'faq_limit' => 'Un événement peut avoir jusqu\'à :count questions.',
 ];

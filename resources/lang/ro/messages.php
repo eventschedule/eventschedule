@@ -9344,4 +9344,7 @@ return [
     'site_address_check_expired' => 'Pagina a stat deschisă prea mult. Reîncarc-o și încearcă din nou.',
     'site_address_not_proved' => 'Adresa mai scurtă nu a răspuns încă ca acest site. Apasă mai întâi Verifică din nou.',
     'home_schedule_adopted_note' => 'Ales automat pe :date, pentru că acest site are un singur program. Alege Niciunul ca să arăți din nou aici pagina de conectare.',
+    'faq' => 'Întrebări frecvente',
+    'faq_question_needed' => 'Scrie întrebarea la care răspunde.',
+    'faq_limit' => 'Un eveniment poate avea până la :count întrebări.',
 ];

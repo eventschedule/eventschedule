@@ -459,6 +459,12 @@ class Event extends Model
         return $this->hasMany(EventPart::class)->orderBy('sort_order');
     }
 
+    /** The event's FAQ in its order, answered or not (EventFaq::scopeAnswered() for a guest). */
+    public function faqs()
+    {
+        return $this->hasMany(EventFaq::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function videos()
     {
         return $this->hasMany(EventVideo::class);

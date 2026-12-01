@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Events\Save\FaqRows;
 use App\Actions\Events\SaveEventInput;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\Concerns\ValidatesEventCustomFields;
@@ -99,7 +100,12 @@ class EventUpdateRequest extends FormRequest
         ], $this->couponDiscountRules($this->input('coupon_discount_type'), $this->storedCouponDiscountType()),
             $this->venueFieldRules(), $this->eventCustomFieldRules(),
             // A correction to the automatic translation (the Translation row under About).
-            EventTranslationEdits::rules());
+            EventTranslationEdits::rules(), FaqRows::rules());
+    }
+
+    public function messages(): array
+    {
+        return FaqRows::messages();
     }
 
     /**
@@ -184,6 +190,6 @@ class EventUpdateRequest extends FormRequest
      */
     public function toInput(Role $role, Event $event): SaveEventInput
     {
-        return SaveEventInput::fromRequest($role, $this, $event, true, $role->captureTimezone());
+        return SaveEventInput::fromRequest($role, $this, $event, true, $role->captureTimezone(), faqs: FaqRows::fromForm($this));
     }
 }

@@ -358,6 +358,8 @@ class TranslateCommandTest extends TestCase
             ['events', 'short_description', 'short_description_en'],
             ['event_parts', 'name', 'name_en'],
             ['event_parts', 'description', 'description_en'],
+            ['event_faqs', 'question', 'question_en'],
+            ['event_faqs', 'answer', 'answer_en'],
             ['event_role', 'name', 'name_translated'],
             ['event_role', 'description', 'description_translated'],
             ['event_role', 'short_description', 'short_description_translated'],

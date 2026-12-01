@@ -9325,4 +9325,7 @@ return [
     'site_address_check_expired' => 'Esta página ficou aberta por tempo demais. Recarregue-a e tente novamente.',
     'site_address_not_proved' => 'O endereço mais curto ainda não respondeu como este site. Clique primeiro em Verificar novamente.',
     'home_schedule_adopted_note' => 'Escolhida automaticamente em :date, porque este site tem uma só agenda. Escolha Nenhuma para mostrar aqui a página de login de novo.',
+    'faq' => 'Perguntas frequentes',
+    'faq_question_needed' => 'Escreva a pergunta que isto responde.',
+    'faq_limit' => 'Um evento pode ter até :count perguntas.',
 ];

@@ -6,6 +6,7 @@ use App\Actions\Events\DeleteEvent;
 use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
+use App\Actions\Events\Save\FaqRows;
 use App\Actions\Events\Save\StoredRows;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
@@ -80,7 +81,7 @@ class ApiEventController extends Controller
 
         // Each row's URL picks a home schedule and asks its plan (EventUrls::getGuestUrlData(),
         // Role::isPro()), so the schedules' subscriptions and the owning schedule come with the page.
-        $events = Event::with(['roles.subscriptions', 'creatorRole.subscriptions', 'tickets', 'addons', 'parts'])
+        $events = Event::with(['roles.subscriptions', 'creatorRole.subscriptions', 'tickets', 'addons', 'parts', 'faqs'])
             ->whereNull('appointment_type_id') // appointment bookings are not real events
             // What Show answers (User::canEditEvent()). It used to be every event on any schedule
             // the caller is owner or admin of, which listed events a curator only lists, events
@@ -193,7 +194,7 @@ class ApiEventController extends Controller
 
     public function show(Request $request, $id)
     {
-        $event = Event::with(['roles', 'tickets', 'addons', 'parts'])->find(UrlUtils::decodeId($id));
+        $event = Event::with(['roles', 'tickets', 'addons', 'parts', 'faqs'])->find(UrlUtils::decodeId($id));
 
         if (! $event) {
             return response()->json(['error' => 'Event not found'], 404);
@@ -334,7 +335,7 @@ class ApiEventController extends Controller
             $this->rememberFlyerSource($event, $flyerUrl);
         }
 
-        $event->load(['roles', 'tickets', 'addons', 'parts']);
+        $event->load(['roles', 'tickets', 'addons', 'parts', 'faqs']);
 
         return response()->json([
             'data' => $event->toApiData(),
@@ -408,6 +409,7 @@ class ApiEventController extends Controller
                 'addons.*.price' => 'nullable|numeric|min:0',
                 'addons.*.description' => 'nullable|string|max:1000',
                 'addons.*.url' => 'nullable|url|max:2000',
+                ...FaqRows::rules(),
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -438,7 +440,7 @@ class ApiEventController extends Controller
             'schedule_type', 'recurring_frequency', 'recurring_interval',
             'recurring_end_type', 'recurring_end_value', 'days_of_week',
             'venue_id', 'venue_name', 'venue_address1',
-            'members', 'schedule', 'tickets', 'event_parts', 'addons', 'ticket_preset_id',
+            'members', 'schedule', 'tickets', 'event_parts', 'addons', 'ticket_preset_id', 'faqs',
             'translations', 'translations_keep',
             // By field name, already checked and laid over what is stored (takeCustomFieldValues()).
             'custom_field_values',
@@ -461,7 +463,7 @@ class ApiEventController extends Controller
         // a row that is not this event's, and saveEvent() skips a row whose id it cannot find: the
         // ticket type was left out of the event it was posted to, under a 201. Custom fields are
         // the JSON string the form posts, as in update().
-        foreach (['tickets', 'addons', 'event_parts'] as $list) {
+        foreach (['tickets', 'addons', 'event_parts', 'faqs'] as $list) {
             if (! is_array($request->input($list))) {
                 continue;
             }
@@ -548,7 +550,7 @@ class ApiEventController extends Controller
         // Two requests carrying the same new id must not both pass the check above and both
         // create: the second waits for the first, then finds its event. The unique index is the
         // backstop, and it reads as the same conflict.
-        $save = fn () => $this->saveEvent->handle(SaveEventInput::fromRequest($role, $request, null, true, $scheduleTz, externalId: $externalId, flyer: $flyer))->event;
+        $save = fn () => $this->saveEvent->handle(SaveEventInput::fromRequest($role, $request, null, true, $scheduleTz, externalId: $externalId, flyer: $flyer, faqs: FaqRows::fromApi($request)))->event;
 
         $holder = null;
 
@@ -588,7 +590,7 @@ class ApiEventController extends Controller
     public function update(Request $request, $id)
     {
         // roles.subscriptions: canEditEvent() asks each schedule's plan (planAllowsTeamAccess()).
-        $event = Event::with(['roles.subscriptions', 'tickets', 'addons', 'parts'])->find(UrlUtils::decodeId($id));
+        $event = Event::with(['roles.subscriptions', 'tickets', 'addons', 'parts', 'faqs'])->find(UrlUtils::decodeId($id));
 
         if (! $event) {
             return response()->json(['error' => 'Event not found'], 404);
@@ -615,7 +617,7 @@ class ApiEventController extends Controller
      */
     private function applyUpdate(Request $request, Event $event, ?Role $through = null, ?bool $created = null)
     {
-        $event->loadMissing(['roles', 'tickets', 'addons', 'parts']);
+        $event->loadMissing(['roles', 'tickets', 'addons', 'parts', 'faqs']);
 
         if (! $event->isPro()) {
             return response()->json(['error' => 'API usage is limited to Pro accounts'], 403);
@@ -724,7 +726,7 @@ class ApiEventController extends Controller
         }
 
         try {
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep))->event;
+            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep, faqs: FaqRows::fromApi($request)))->event;
         } catch (QueryException $e) {
             if (! ExternalIds::isDuplicateExternalId($e)) {
                 throw $e;
@@ -749,7 +751,7 @@ class ApiEventController extends Controller
 
         $this->putBackPassEvents($event, $passEventsKept);
 
-        $event->load(['roles', 'tickets', 'addons', 'parts']);
+        $event->load(['roles', 'tickets', 'addons', 'parts', 'faqs']);
 
         return response()->json([
             'data' => $event->toApiData(),
@@ -828,6 +830,7 @@ class ApiEventController extends Controller
                 'addons.*.price' => 'nullable|numeric|min:0',
                 'addons.*.description' => 'nullable|string|max:1000',
                 'addons.*.url' => 'nullable|url|max:2000',
+                ...FaqRows::rules(),
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -891,7 +894,7 @@ class ApiEventController extends Controller
             'schedule_type', 'recurring_frequency', 'recurring_interval',
             'recurring_end_type', 'recurring_end_value', 'days_of_week',
             'venue_id', 'venue_name', 'venue_address1',
-            'members', 'schedule', 'tickets', 'event_parts', 'addons', 'ticket_preset_id', 'ticket_preset_apply',
+            'members', 'schedule', 'tickets', 'event_parts', 'addons', 'ticket_preset_id', 'ticket_preset_apply', 'faqs',
             'translations', 'translations_keep',
             // By field name, already checked and laid over what is stored (takeCustomFieldValues()).
             'custom_field_values',
@@ -1015,7 +1018,7 @@ class ApiEventController extends Controller
         // nor created, and every stored row was then retired for not being in the list.
         $passEventsSent = [];
 
-        foreach (['tickets' => $event->tickets, 'addons' => $event->addons, 'event_parts' => $event->parts] as $list => $stored) {
+        foreach (['tickets' => $event->tickets, 'addons' => $event->addons, 'event_parts' => $event->parts, 'faqs' => $event->faqs] as $list => $stored) {
             if (! is_array($request->input($list))) {
                 continue;
             }
@@ -1231,7 +1234,7 @@ class ApiEventController extends Controller
 
     private function lifecycleReply(Event $event, string $message)
     {
-        $event = $event->fresh(['roles', 'tickets', 'addons', 'parts']);
+        $event = $event->fresh(['roles', 'tickets', 'addons', 'parts', 'faqs']);
 
         return response()->json([
             'data' => $event->toApiData(),
@@ -1536,7 +1539,7 @@ class ApiEventController extends Controller
 
     public function flyer(Request $request, $event_id)
     {
-        $event = Event::with(['roles', 'tickets', 'addons', 'parts'])->find(UrlUtils::decodeId($event_id));
+        $event = Event::with(['roles', 'tickets', 'addons', 'parts', 'faqs'])->find(UrlUtils::decodeId($event_id));
 
         if (! $event) {
             return response()->json(['error' => 'Event not found'], 404);

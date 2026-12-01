@@ -11,6 +11,7 @@ use App\Actions\Events\Save\RecurrenceChoice;
 use App\Actions\Events\Save\ResolveParticipants;
 use App\Actions\Events\Save\ResolveVenue;
 use App\Actions\Events\Save\StoredRows;
+use App\Actions\Events\Save\SyncFaqs;
 use App\Actions\Events\Save\SyncListings;
 use App\Actions\Events\Save\SyncTicketSetup;
 use App\Actions\Events\Save\TicketSetup;
@@ -592,7 +593,7 @@ final class SaveEvent
             }
         }
 
-        $this->syncParts($fields, $event);
+        $this->syncParts($fields, $event, $input);
 
         $this->afterSave($fields, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
 
@@ -1199,8 +1200,13 @@ final class SaveEvent
         }
     }
 
-    private function syncParts(EventFields $fields, Event $event): void
+    private function syncParts(EventFields $fields, Event $event, SaveEventInput $input): void
     {
+        // The FAQ is the agenda's neighbour: written only when a door sent it (Save\FaqRows).
+        if ($input->faqs !== null) {
+            app(SyncFaqs::class)->handle($input->faqs, $event, $input->actor);
+        }
+
         // Save event parts
         $partsData = StoredRows::layOver($fields->input('event_parts', []), fn () => $event->parts()->get(), fn (EventPart $row) => StoredRows::part($row));
         $partIds = [];

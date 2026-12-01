@@ -430,7 +430,7 @@ class FeedEventWriter
             }
         }
 
-        foreach (['event_photos', 'event_videos', 'event_comments', 'event_polls', 'gallery_images', 'ticket_waitlists', 'event_feedbacks', 'promo_codes', 'event_parts', 'event_seating_maps', 'tickets'] as $table) {
+        foreach (['event_photos', 'event_videos', 'event_comments', 'event_polls', 'gallery_images', 'ticket_waitlists', 'event_feedbacks', 'promo_codes', 'event_parts', 'event_faqs', 'event_seating_maps', 'tickets'] as $table) {
             if (DB::table($table)->where('event_id', $event->id)->exists()) {
                 return true;
             }

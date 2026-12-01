@@ -9397,4 +9397,7 @@ return [
     'site_address_check_expired' => 'This page was open too long. Reload it and try again.',
     'site_address_not_proved' => 'The shorter address hasn\'t answered as this site yet. Press Check again first.',
     'home_schedule_adopted_note' => 'Chosen automatically on :date, since this site has one schedule. Choose None to show the sign-in page here again.',
+    'faq' => 'FAQ',
+    'faq_question_needed' => 'Write the question this answers.',
+    'faq_limit' => 'An event can have up to :count questions.',
 ];

@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Actions\Events\Save\FaqRows;
 use App\Actions\Events\SaveEventInput;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
 use App\Models\Role;
+use App\Services\EventTranslationEdits;
 use App\Utils\MoneyUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -74,7 +76,12 @@ class EventCreateRequest extends FormRequest
         ], $this->couponDiscountRules($this->input('coupon_discount_type')),
             $this->venueFieldRules(), $this->eventCustomFieldRules(),
             // A correction to the automatic translation (the Translation row under About).
-            \App\Services\EventTranslationEdits::rules());
+            EventTranslationEdits::rules(), FaqRows::rules());
+    }
+
+    public function messages(): array
+    {
+        return FaqRows::messages();
     }
 
     public function attributes(): array
@@ -89,6 +96,6 @@ class EventCreateRequest extends FormRequest
      */
     public function toInput(Role $role): SaveEventInput
     {
-        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone());
+        return SaveEventInput::fromRequest($role, $this, null, true, $role->captureTimezone(), faqs: FaqRows::fromForm($this));
     }
 }

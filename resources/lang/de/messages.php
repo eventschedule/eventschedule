@@ -9324,4 +9324,7 @@ return [
     'site_address_check_expired' => 'Diese Seite war zu lange geöffnet. Lade sie neu und versuche es erneut.',
     'site_address_not_proved' => 'Die kürzere Adresse hat noch nicht als diese Website geantwortet. Drücke zuerst „Erneut prüfen“.',
     'home_schedule_adopted_note' => 'Am :date automatisch gewählt, weil diese Website einen Zeitplan hat. Wähle „Keiner“, um hier wieder die Anmeldeseite zu zeigen.',
+    'faq' => 'Häufige Fragen',
+    'faq_question_needed' => 'Schreib die Frage, auf die das die Antwort ist.',
+    'faq_limit' => 'Eine Veranstaltung kann bis zu :count Fragen haben.',
 ];

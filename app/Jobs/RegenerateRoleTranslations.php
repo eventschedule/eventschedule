@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Event;
+use App\Models\EventFaq;
 use App\Models\EventPart;
 use App\Models\Group;
 use App\Models\Role;
@@ -181,6 +182,15 @@ class RegenerateRoleTranslations implements ShouldQueue
                 'name_en' => null,
                 'description_en' => null,
                 'description_html_en' => null,
+                'translation_attempts' => 0,
+            ]);
+
+        EventFaq::whereHas('event.roles', fn ($q) => $q->where('roles.id', $this->role->id))
+            ->whereHas('event', fn ($q) => $this->scopeToGovernedEvents($q))
+            ->update([
+                'question_en' => null,
+                'answer_en' => null,
+                'answer_html_en' => null,
                 'translation_attempts' => 0,
             ]);
     }

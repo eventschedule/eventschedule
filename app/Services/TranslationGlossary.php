@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Models\EventFaq;
 use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
@@ -543,6 +544,13 @@ class TranslationGlossary
             EventPart::class, $partFields, $changes, fn (?Event $event) => $pairOf($event)
         );
 
+        $faqFields = ['question' => 'question_en', 'answer' => 'answer_en'];
+        $counts['faqs'] = self::requeueRows(
+            EventFaq::query()->whereIn('event_id', (clone $events)->select('events.id'))
+                ->where(fn ($q) => self::likeAny($q, array_keys($faqFields), $terms)),
+            EventFaq::class, $faqFields, $changes, fn (?Event $event) => $pairOf($event)
+        );
+
         // A curator's copies of the events it lists, in its own authored language, so only its
         // keep-as-is terms apply there.
         if ($role->isCurator()) {
@@ -613,7 +621,8 @@ class TranslationGlossary
         $fixedChange = (bool) array_filter($changes, fn ($c) => ($c['before']['translation'] ?? null) !== null || ($c['after']['translation'] ?? null) !== null);
 
         $columns = ['id'];
-        if ($model === EventPart::class) {
+        $ofEvent = in_array($model, [EventPart::class, EventFaq::class], true);
+        if ($ofEvent) {
             $columns[] = 'event_id';
         }
         foreach ($fields as $source => $target) {
@@ -626,12 +635,12 @@ class TranslationGlossary
 
         $byField = array_fill_keys(array_keys($fields), []);
 
-        $query->select($columns)->chunkById(500, function ($rows) use ($fields, $changes, $pairOf, $fixedChange, $model, &$byField) {
+        $query->select($columns)->chunkById(500, function ($rows) use ($fields, $changes, $pairOf, $fixedChange, $model, $ofEvent, &$byField) {
             if ($fixedChange) {
-                $rows->load($model === EventPart::class ? 'event.roles' : 'roles');
+                $rows->load($ofEvent ? 'event.roles' : 'roles');
             }
             foreach ($rows as $row) {
-                $pairApplies = $fixedChange && $pairOf($model === EventPart::class ? $row->event : $row);
+                $pairApplies = $fixedChange && $pairOf($ofEvent ? $row->event : $row);
                 foreach ($fields as $source => $target) {
                     if (! self::handEdited($model, $row, $source) && self::needsRedo($row->{$source}, $row->{$target}, $changes, $pairApplies)) {
                         $byField[$source][] = $row->id;
@@ -644,8 +653,8 @@ class TranslationGlossary
         foreach ($byField as $source => $ids) {
             foreach (array_chunk($ids, 500) as $chunk) {
                 $values = [$fields[$source] => null, 'translation_attempts' => 0];
-                if ($source === 'description') {
-                    $values['description_html_en'] = null;
+                if ($source === 'description' || $source === 'answer') {
+                    $values[$source.'_html_en'] = null;
                 }
                 $model::whereIn('id', $chunk)->update($values);
                 foreach ($chunk as $id) {

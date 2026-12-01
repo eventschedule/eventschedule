@@ -9325,4 +9325,7 @@ return [
     'site_address_check_expired' => 'See leht oli liiga kaua avatud. Laadi see uuesti ja proovi veel kord.',
     'site_address_not_proved' => 'Lühem aadress pole veel selle saidina vastanud. Vajuta enne nuppu Kontrolli uuesti.',
     'home_schedule_adopted_note' => 'Valitud automaatselt :date, sest sellel saidil on üks ajakava. Vali Puudub, et siin taas sisselogimislehte näidata.',
+    'faq' => 'Korduma kippuvad küsimused',
+    'faq_question_needed' => 'Kirjuta küsimus, millele see vastab.',
+    'faq_limit' => 'Üritusel võib olla kuni :count küsimust.',
 ];

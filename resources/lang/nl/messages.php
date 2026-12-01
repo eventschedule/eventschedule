@@ -9326,4 +9326,7 @@ return [
     'site_address_check_expired' => 'Deze pagina stond te lang open. Laad haar opnieuw en probeer het nog eens.',
     'site_address_not_proved' => 'Het kortere adres heeft nog niet als deze site geantwoord. Druk eerst op Opnieuw controleren.',
     'home_schedule_adopted_note' => 'Automatisch gekozen op :date, omdat deze site één agenda heeft. Kies Geen om hier weer de inlogpagina te tonen.',
+    'faq' => 'Veelgestelde vragen',
+    'faq_question_needed' => 'Schrijf de vraag waarop dit het antwoord is.',
+    'faq_limit' => 'Een evenement kan tot :count vragen hebben.',
 ];

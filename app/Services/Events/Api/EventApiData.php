@@ -9,6 +9,7 @@ use App\Services\TicketVolumeDiscount;
 use App\Utils\ApiCustomFieldValues;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
+use Illuminate\Support\Collection;
 
 /**
  * An event as the API describes it (the API's event resource, and the webhooks' payload). Moved
@@ -145,15 +146,7 @@ final class EventApiData
             ]];
         });
 
-        $data->event_parts = $this->event->parts->map(function ($part) {
-            return [
-                'id' => UrlUtils::encodeId($part->id),
-                'name' => $part->name,
-                'description' => $part->description,
-                'start_time' => $part->start_time,
-                'end_time' => $part->end_time,
-            ];
-        })->values();
+        [$data->event_parts, $data->faqs] = $this->rows();
 
         $data->ticket_currency_code = $this->event->ticket_currency_code;
         $data->payment_method = $this->event->payment_method;
@@ -194,5 +187,32 @@ final class EventApiData
         $data->updated_at = $this->event->updated_at ? $this->event->updated_at->toIso8601String() : null;
 
         return $data;
+    }
+
+    /**
+     * The agenda and the FAQ as the API lists them. An FAQ row is its words and its address
+     * (`anchor`, the page's `#faq-<anchor>`), never the rendered HTML; unanswered questions are
+     * included, since an API client writes them too.
+     *
+     * @return array{0: Collection, 1: Collection}
+     */
+    private function rows(): array
+    {
+        $parts = $this->event->parts->map(fn ($part) => [
+            'id' => UrlUtils::encodeId($part->id),
+            'name' => $part->name,
+            'description' => $part->description,
+            'start_time' => $part->start_time,
+            'end_time' => $part->end_time,
+        ])->values();
+
+        $faqs = $this->event->faqs->map(fn ($faq) => [
+            'id' => UrlUtils::encodeId($faq->id),
+            'question' => $faq->question,
+            'answer' => $faq->answer,
+            'anchor' => $faq->anchor,
+        ])->values();
+
+        return [$parts, $faqs];
     }
 }

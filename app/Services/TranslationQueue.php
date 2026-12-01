@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Models\EventFaq;
 use App\Models\EventPart;
 use App\Models\EventRole;
 use App\Models\Role;
@@ -57,7 +58,7 @@ class TranslationQueue
      * ends up promising a queue will drain in six hours while the command has quietly parked half
      * of it for a day.
      *
-     * @return array{0: int, 1: ?\Illuminate\Support\Carbon} threshold (0 = no ceiling), cutoff
+     * @return array{0: int, 1: ?Carbon} threshold (0 = no ceiling), cutoff
      */
     public static function retryLimits(): array
     {
@@ -270,6 +271,29 @@ class TranslationQueue
     }
 
     /**
+     * FAQ questions missing a translation: answered ones only, since an unanswered question is never
+     * shown to a guest. Gated as eventParts() is.
+     */
+    public static function eventFaqs(?int $eventId = null, ?int $roleId = null): Builder
+    {
+        $query = EventFaq::query()
+            ->whereNotNull('answer')->where('answer', '!=', '')
+            ->where(fn ($q) => $q->whereNull('question_en')->orWhereNull('answer_en'));
+
+        if ($eventId) {
+            return $query->where('event_id', $eventId);
+        }
+
+        $query->whereHas('event', fn ($q) => self::restrictToLiveEvents($q));
+
+        if ($roleId) {
+            return $query->whereHas('event.roles', fn ($q) => $q->where('roles.id', $roleId));
+        }
+
+        return $query->whereHas('event.roles', fn ($q) => $q->whereColumn('roles.language_code', '!=', 'roles.translation_language_code'));
+    }
+
+    /**
      * What the cron still has to get through, per pass.
      *
      * The stuck-records panel only surfaces rows that failed repeatedly. A row sitting at zero
@@ -304,6 +328,7 @@ class TranslationQueue
             'events' => ['label' => __('messages.events'), 'query' => fn () => self::events()],
             'curator_events' => ['label' => __('messages.curator').' / '.__('messages.events'), 'query' => fn () => self::curatorEvents()],
             'event_parts' => ['label' => __('messages.agenda'), 'query' => fn () => self::eventParts()],
+            'event_faqs' => ['label' => __('messages.faq'), 'query' => fn () => self::eventFaqs()],
         ];
 
         $backlog = [];

@@ -63,7 +63,7 @@ class EventApiDataCharacterizationTest extends TestCase
             'event_url', 'registration_url', 'venue_id', 'venue_name', 'venue_address1', 'venue_subdomain',
             'flyer_image_url', 'schedule_type', 'recurring_frequency', 'recurring_interval', 'days_of_week',
             'recurring_end_type', 'recurring_end_value', 'rsvp_enabled', 'rsvp_limit', 'tickets_enabled',
-            'ticket_preset_id', 'seating_plan_id', 'tickets', 'addons', 'members', 'event_parts',
+            'ticket_preset_id', 'seating_plan_id', 'tickets', 'addons', 'members', 'event_parts', 'faqs',
             'ticket_currency_code', 'payment_method', 'terms_url', 'schedules', 'created_at', 'updated_at',
         ], array_keys($data));
 

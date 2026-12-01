@@ -19,7 +19,7 @@ final class ClonePayload
      */
     public static function of(Event $event): array
     {
-        $event->loadMissing(['tickets', 'addons', 'roles', 'curators', 'parts']);
+        $event->loadMissing(['tickets', 'addons', 'roles', 'curators', 'parts', 'faqs']);
 
         // Copy fillable fields (skip id/slug)
         $clonedEventData = [];
@@ -129,6 +129,9 @@ final class ClonePayload
             'curators' => $curatorIds,
             'curator_groups' => $curatorGroups,
             'parts' => $clonedParts,
+            // The FAQ without ids or anchors: the copy's questions are new, and get addresses of
+            // their own at its first save.
+            'faqs' => $event->faqs->map(fn ($faq) => ['question' => $faq->question, 'answer' => $faq->answer])->values()->all(),
             'flyer_image_filename' => $clonedFlyer,
         ];
     }

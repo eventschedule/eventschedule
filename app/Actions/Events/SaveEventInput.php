@@ -3,6 +3,7 @@
 namespace App\Actions\Events;
 
 use App\Actions\Events\Save\EventFields;
+use App\Actions\Events\Save\FaqRows;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
 use App\Actions\Events\Save\RecurrenceChoice;
@@ -39,6 +40,8 @@ final readonly class SaveEventInput
         public ?RecurrenceChoice $recurrence = null,
         /** @var list<string>|null The sections the door did not send (Save\KeepUnsent::SECTIONS); null for a door that sends them all. */
         public ?array $keep = null,
+        /** The event's FAQ as the event form or the API sent it; null leaves it as stored. */
+        public ?FaqRows $faqs = null,
     ) {}
 
     /**
