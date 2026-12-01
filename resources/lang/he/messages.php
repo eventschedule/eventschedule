@@ -364,7 +364,7 @@ return [
     'price' => 'מחיר',
     'coupon_code' => 'קוד קופון',
     'coupon_discount_help' => 'אופציונלי. מוצג לצד קוד הקופון כדי שהאורחים יראו את שוויו.',
-    'discount_off' => 'הנחה של :amount',
+    'discount_off' => ':amount הנחה',
     'quantity' => 'כמות',
     'unlimited' => 'ללא הגבלה',
     'free' => 'חינם',

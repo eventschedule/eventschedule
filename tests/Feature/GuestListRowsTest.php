@@ -542,6 +542,21 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString('<h2 class="gk-head-tools-title">Coming shows</h2>', $html);
     }
 
+    /**
+     * A coupon code is what a visitor types, so it stands apart from its label, and what it
+     * takes off is a chip of its own that wraps, not the code (a customer, 2026-12). Hebrew says
+     * the amount first, as it is said aloud ("12 ₪ הנחה").
+     */
+    public function test_a_coupon_code_stands_apart_from_its_label_and_its_discount(): void
+    {
+        $row = file_get_contents(resource_path('views/role/partials/guest-row.blade.php'));
+        $this->assertStringContainsString('<bdi class="gk-coupon-code" dir="ltr" v-text="event.coupon_code"></bdi>', $row);
+        $this->assertStringContainsString('class="gk-chip gk-chip-accent"><bdi v-text="event.coupon_discount_label"></bdi></span>', $row);
+        $this->assertStringNotContainsString('(<bdi v-text="event.coupon_discount_label"></bdi>)', $row);
+
+        $this->assertSame(':amount הנחה', trans('messages.discount_off', [], 'he'));
+    }
+
     public function test_a_row_says_sold_out_and_few_left_by_day_and_never_how_many(): void
     {
         $date = now()->addDays(7)->format('Y-m-d');

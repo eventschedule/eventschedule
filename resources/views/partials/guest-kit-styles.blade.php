@@ -90,6 +90,9 @@
     .gk-chip-few { background: var(--gk-warn-bg); color: var(--gk-warn); border-color: var(--gk-warn-line); }
     .gk-chip-out { background: var(--gk-bad-bg); color: var(--gk-bad); border-color: var(--gk-bad-line); }
     .gk-chip-accent { background: var(--es-accent-tint); color: var(--es-accent-readable); }
+    {{-- A coupon code, inside its chip: the letters a visitor copies, in a face where 0 and O
+         differ, on the card's own ground behind a dashed edge in the chip's ink. --}}
+    .gk-coupon-code { padding: 0 .375rem; border: 1px dashed currentColor; border-radius: .3125rem; background: var(--gk-solid); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; font-weight: 700; letter-spacing: .03em; }
 
     {{-- A notice: something the visitor is told. A tinted ground and a full hairline, never a stripe down one side. --}}
     .gk-note { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem; border: 1px solid var(--gk-line); border-radius: .75rem; background: var(--gk-well); color: var(--gk-ink); font-size: .90625rem; line-height: 1.4; }
