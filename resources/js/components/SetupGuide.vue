@@ -3100,6 +3100,13 @@ a.sg-slot-empty:hover {
   border-bottom: 1px solid rgb(var(--ap-border));
 }
 
+/* The name and status take a line of their own before they give up room: Tailwind's flex-1 is a
+   basis of 0, so on a phone the count beside them never wrapped below, and "Two more to go" was
+   squeezed to one word a line. */
+.sg-section-head-bar > .flex-1 {
+  flex-basis: 14rem;
+}
+
 .sg-section-kicker {
   display: block;
   font-size: 14px;
