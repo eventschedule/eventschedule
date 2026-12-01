@@ -232,7 +232,10 @@
     </script>
     <script type="text/javascript" src="{{ asset('js/toastify-js.js') }}" {!! nonce_attr() !!}></script>
     <script {!! nonce_attr() !!}>window._ssI18n={noResults:@json(__('messages.no_results_found'))};</script>
-    <script src="{{ asset('js/searchable-select.js') }}" defer {!! nonce_attr() !!}></script>
+    {{-- A page whose own script is a Vite module that must run where its inline script ran, ahead
+         of the deferred scripts below and of resources/js/app.js, names it on the request before
+         this head is drawn (the event form: resources/js/pages/event-edit.js). Written on the
+         line it precedes, so a page that names none is printed exactly as before. --}}@if ($pageViteEntries = request()->attributes->get('page_vite_entries'))@vite($pageViteEntries)@endif<script src="{{ asset('js/searchable-select.js') }}" defer {!! nonce_attr() !!}></script>
     <link rel="stylesheet" type="text/css" href="{{ asset('css/toastify.min.css') }}">
 
     @include('partials.consent-state')

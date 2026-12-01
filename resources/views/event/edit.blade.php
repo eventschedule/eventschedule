@@ -770,6 +770,9 @@
           }
       }
   }
+  // The form's script is a Vite module that must run ahead of resources/js/app.js; layouts/app
+  // lists it before that entry (resources/js/pages/event-edit.js).
+  request()->attributes->set('page_vite_entries', ['resources/js/pages/event-edit.js']);
 @endphp
 
 <x-slot name="head">
@@ -2817,32 +2820,6 @@
           </div>
       </div>
   </div>
-  <script {!! nonce_attr() !!}>
-      // Capture-phase delegation: the trigger buttons live inside .pop-up-menu (whose bubble-phase
-      // handler calls stopPropagation) and inside the Vue #app (which re-renders the nodes), so a
-      // document-level capture listener is the only robust, CSP-compliant option.
-      (function () {
-          function openModal() {
-              var modal = document.getElementById('save-as-template-modal');
-              if (! modal) return;
-              modal.classList.remove('hidden');
-              var input = document.getElementById('save-as-template-input');
-              if (input) { input.focus(); input.select(); }
-          }
-          function closeModal() {
-              var modal = document.getElementById('save-as-template-modal');
-              if (modal) modal.classList.add('hidden');
-          }
-          document.addEventListener('click', function (e) {
-              if (! e.target.closest) return;
-              if (e.target.closest('.js-save-as-template-open')) { openModal(); }
-              else if (e.target.closest('.js-save-as-template-close')) { closeModal(); }
-          }, true);
-          document.addEventListener('keydown', function (e) {
-              if (e.key === 'Escape') closeModal();
-          });
-      })();
-  </script>
   @endif
 
   {{-- A first event on a schedule with none: the places events can be brought in from, ahead of
@@ -7425,6 +7402,24 @@
 </div>
 
 @include('partials.gallery-editor')
+
+{{-- The one data island of the form's script (resources/js/pages/event-edit.js, which the layout
+     loads ahead of resources/js/app.js: `page_vite_entries` at the top of this page). Every value
+     the server writes into that script is here, in the form it had there, so the module reads
+     what the inline code read. A module is deferred, so this runs before it wherever it sits. --}}
+<script {!! nonce_attr() !!}>
+  window.EventEditConfig = {
+    saveAsTemplate: @json($event->exists && $role->isPro()),
+@if ((config('services.google.gemini_key') || config('services.openai.api_key')) && !is_demo_mode() && $role->isEnterprise())
+    ai: {
+      scheduleName: @json($role->name),
+      scheduleType: @json($role->type),
+      eventHash: @json($event->exists ? \App\Utils\UrlUtils::encodeId($event->id) : ''),
+      flyerImageAlt: @json(__('messages.flyer_image')),
+    },
+@endif
+  };
+</script>
 
 <script {!! nonce_attr() !!}>
   const { createApp, ref } = Vue
@@ -12628,124 +12623,6 @@ function deleteFlyer(url, hash, token, element) {
     ]"
     :categoryMap="$event_categories"
 />
-
-<script {!! nonce_attr() !!}>
-window.getEventDetailsExtraData = function() {
-    var descTextarea = document.getElementById('description');
-    var descValue = descTextarea && descTextarea._easyMDE ? descTextarea._easyMDE.value() : (descTextarea ? descTextarea.value : '');
-    var startsAt = document.getElementById('starts_at');
-    var duration = document.getElementById('duration');
-    var categoryId = document.getElementById('category_id');
-    return {
-        name: document.getElementById('event_name').value,
-        short_description: document.getElementById('short_description').value,
-        schedule_name: @json($role->name),
-        schedule_type: @json($role->type),
-        description: descValue,
-        event_id: @json($event->exists ? \App\Utils\UrlUtils::encodeId($event->id) : ''),
-        starts_at: startsAt ? startsAt.value : '',
-        duration: duration ? duration.value : '',
-        category_id: categoryId ? categoryId.value : '',
-        venue_name: document.querySelector('input[name="venue_name"]')?.value || '',
-        venue_address1: document.querySelector('input[name="venue_address1"]')?.value || '',
-        venue_city: document.querySelector('input[name="venue_city"]')?.value || ''
-    };
-};
-
-window.getEventDetailsCurrentValues = function() {
-    var values = [];
-    var categorySelect = document.getElementById('category_id');
-    if (categorySelect && categorySelect.value) values.push('category_id');
-    var shortDesc = document.getElementById('short_description');
-    if (shortDesc && shortDesc.value.trim()) values.push('short_description');
-    var descTextarea = document.getElementById('description');
-    var descValue = descTextarea && descTextarea._easyMDE ? descTextarea._easyMDE.value() : (descTextarea ? descTextarea.value : '');
-    if (descValue.trim()) values.push('description');
-    var flyerExisting = document.getElementById('flyer_image_existing');
-    var flyerFileInput = document.getElementById('flyer_image');
-    if (flyerExisting || (flyerFileInput && flyerFileInput.files && flyerFileInput.files.length > 0)) values.push('flyer_image');
-    return values;
-};
-
-window.handleAiEventDetailsResults = function(data) {
-    if (data.category_id) {
-        var select = document.getElementById('category_id');
-        select.value = data.category_id;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    if (data.short_description) {
-        var el = document.getElementById('short_description');
-        el.value = data.short_description;
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    if (data.description) {
-        var textarea = document.getElementById('description');
-        if (textarea._easyMDE) {
-            textarea._easyMDE.value(data.description);
-        } else {
-            textarea.value = data.description;
-        }
-    }
-    if (data.flyer_image_url) {
-        var existingDiv = document.getElementById('flyer_image_existing');
-        if (existingDiv) {
-            var img = document.getElementById('flyer_preview');
-            if (img) {
-                if (!img.dataset.originalSrc) {
-                    img.dataset.originalSrc = img.src;
-                    img.dataset.originalLightboxSrc = img.getAttribute('data-lightbox-src') || '';
-                }
-                img.src = data.flyer_image_url;
-                img.setAttribute('data-lightbox-src', data.flyer_image_url);
-            }
-        } else {
-            var container = document.createElement('div');
-            container.id = 'flyer_image_existing';
-            container.className = 'relative inline-block mt-4 pt-1';
-
-            var img = document.createElement('img');
-            img.src = data.flyer_image_url;
-            img.alt = @json(__('messages.flyer_image'));
-            img.style.maxHeight = '120px';
-            img.className = 'rounded-lg border border-gray-200 dark:border-gray-600';
-            img.id = 'flyer_preview';
-            container.appendChild(img);
-
-            var deleteBtn = document.createElement('button');
-            deleteBtn.type = 'button';
-            deleteBtn.id = 'delete-flyer-btn';
-            deleteBtn.dataset.url = data.delete_url;
-            deleteBtn.dataset.hash = @json($event->exists ? \App\Utils\UrlUtils::encodeId($event->id) : '');
-            deleteBtn.dataset.token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            deleteBtn.style.cssText = 'width: 20px; height: 20px; min-width: 20px; min-height: 20px;';
-            deleteBtn.className = 'absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center';
-            deleteBtn.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
-            deleteBtn.addEventListener('click', function() {
-                deleteFlyer(this.dataset.url, this.dataset.hash, this.dataset.token, this.parentElement);
-            });
-            container.appendChild(deleteBtn);
-
-            var flyerSection = document.getElementById('flyer_image_choose');
-            if (flyerSection) {
-                flyerSection.parentNode.insertBefore(container, flyerSection.nextSibling);
-            }
-        }
-        var chooseDiv = document.getElementById('flyer_image_choose');
-        if (chooseDiv) chooseDiv.style.display = 'none';
-
-        if (data.flyer_image_filename) {
-            var existingInput = document.getElementById('ai_flyer_image');
-            if (existingInput) existingInput.remove();
-            var input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'ai_flyer_image';
-            input.id = 'ai_flyer_image';
-            input.value = data.flyer_image_filename;
-            document.getElementById('edit-form').appendChild(input);
-        }
-    }
-};
-</script>
 @endif
 
 @if(config('app.hosted'))
