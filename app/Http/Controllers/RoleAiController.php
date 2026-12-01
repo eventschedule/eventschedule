@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ContentModerationException;
 use App\Models\Role;
+use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
 use App\Utils\GeminiUtils;
@@ -101,13 +102,7 @@ class RoleAiController extends Controller
                     // So update() stores this name for this schedule, and no other name.
                     AiImageIssuance::record($filename, $role->id, auth()->id());
 
-                    if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                        $response[$imageField.'_url'] = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                    } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                        $response[$imageField.'_url'] = url('/storage/'.$filename);
-                    } else {
-                        $response[$imageField.'_url'] = $filename;
-                    }
+                    $response[$imageField.'_url'] = StoredFiles::url($filename);
                     $response[$imageField.'_filename'] = $filename;
                 }
             }
@@ -368,13 +363,7 @@ class RoleAiController extends Controller
                 AiImageIssuance::record($filename, $roleId, $userId);
 
                 $result = ['status' => 'completed', 'success' => true];
-                if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                    $result[$imageType.'_url'] = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                    $result[$imageType.'_url'] = url('/storage/'.$filename);
-                } else {
-                    $result[$imageType.'_url'] = $filename;
-                }
+                $result[$imageType.'_url'] = StoredFiles::url($filename);
                 $result[$imageType.'_filename'] = $filename;
 
                 UsageTrackingService::track(UsageTrackingService::GEMINI_GENERATE_STYLE_IMAGE, $roleId);
@@ -468,13 +457,7 @@ class RoleAiController extends Controller
                 $filename = ImageUtils::saveImageData($imageData, 'generated_style.png', $prefix);
 
                 $result = ['status' => 'completed', 'success' => true];
-                if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                    $result[$imageType.'_url'] = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                    $result[$imageType.'_url'] = url('/storage/'.$filename);
-                } else {
-                    $result[$imageType.'_url'] = $filename;
-                }
+                $result[$imageType.'_url'] = StoredFiles::url($filename);
                 $result[$imageType.'_filename'] = $filename;
 
                 Cache::put("ai_style_image_{$requestId}", $result, 300);
@@ -622,13 +605,7 @@ class RoleAiController extends Controller
             foreach (['profile_image', 'header_image', 'background_image'] as $imageField) {
                 if (isset($results[$imageField])) {
                     $filename = $results[$imageField];
-                    if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                        $response[$imageField.'_url'] = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                    } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                        $response[$imageField.'_url'] = url('/storage/'.$filename);
-                    } else {
-                        $response[$imageField.'_url'] = $filename;
-                    }
+                    $response[$imageField.'_url'] = StoredFiles::url($filename);
                     $response[$imageField.'_filename'] = $filename;
                 }
             }

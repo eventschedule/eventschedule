@@ -6,6 +6,7 @@ use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Storage\StoredFiles;
 use App\Services\WhatsAppService;
 use App\Utils\GeminiUtils;
 use Carbon\Carbon;
@@ -148,7 +149,7 @@ class WhatsAppWebhookController extends Controller
                 if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
                     $imageFile = new \Illuminate\Http\UploadedFile($realPath, basename($realPath));
                     $filename = strtolower('flyer_'.Str::random(32).'.'.$imageFile->getClientOriginalExtension());
-                    $imageFile->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+                    StoredFiles::store($imageFile, $filename);
 
                     $event->flyer_image_url = $filename;
                     $event->save();

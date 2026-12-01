@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Models\Newsletter;
+use App\Services\Storage\StoredFiles;
 use App\Utils\NewsletterTheme;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
@@ -222,13 +223,9 @@ trait SanitizesNewsletterContent
         }
 
         $filename = strtolower('newsletter_image_'.\Illuminate\Support\Str::random(32).'.'.$extension);
-        $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+        StoredFiles::store($file, $filename);
 
-        if (config('filesystems.default') == 'local') {
-            $url = url('/storage/'.$filename);
-        } else {
-            $url = \Illuminate\Support\Facades\Storage::url($filename);
-        }
+        $url = StoredFiles::diskUrl($filename);
 
         return response()->json([
             'success' => true,

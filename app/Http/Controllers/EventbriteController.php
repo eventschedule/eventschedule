@@ -7,6 +7,7 @@ use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\EventbriteService;
+use App\Services\Storage\StoredFiles;
 use App\Utils\ImportRun;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
@@ -296,7 +297,7 @@ class EventbriteController extends Controller
                     try {
                         $file = new \Illuminate\Http\UploadedFile($realPath, basename($realPath));
                         $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
-                        $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+                        StoredFiles::store($file, $filename);
 
                         $event->flyer_image_url = $filename;
                         $event->save();

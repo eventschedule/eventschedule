@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\EventTextGenerator;
 use App\Utils\ImageUtils;
@@ -361,11 +362,7 @@ abstract class AbstractEventDesign
 
         // Build full URL/path for the image
         if (! filter_var($headerUrl, FILTER_VALIDATE_URL)) {
-            if (config('filesystems.default') == 'local') {
-                $headerUrl = url('/storage/'.$headerUrl);
-            } else {
-                $headerUrl = \Storage::url($headerUrl);
-            }
+            $headerUrl = StoredFiles::diskUrl($headerUrl);
         }
 
         // Fetch and measure (own-host assets are read from local disk; external

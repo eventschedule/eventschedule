@@ -47,6 +47,7 @@ use App\Models\TicketReminderSetting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
@@ -1143,7 +1144,7 @@ class BackupService
         foreach (['profile_image_url', 'header_image_url', 'background_image_url'] as $field) {
             $rawValue = $role->getAttributes()[$field] ?? null;
             if ($rawValue && ! str_starts_with($rawValue, 'http')) {
-                $storagePath = config('filesystems.default') == 'local' ? 'public/'.$rawValue : $rawValue;
+                $storagePath = StoredFiles::path($rawValue);
                 if (Storage::exists($storagePath)) {
                     $imageKey = 'images/'.$rawValue;
                     $imageFiles[$imageKey] = $storagePath;
@@ -1159,7 +1160,7 @@ class BackupService
         foreach ($sponsorLogos as $i => $logo) {
             $logoFile = is_array($logo) ? ($logo['logo'] ?? null) : null;
             if (is_string($logoFile) && $logoFile !== '' && ! str_starts_with($logoFile, 'http')) {
-                $storagePath = config('filesystems.default') == 'local' ? 'public/'.$logoFile : $logoFile;
+                $storagePath = StoredFiles::path($logoFile);
                 if (Storage::exists($storagePath)) {
                     $imageKey = 'images/'.$logoFile;
                     $imageFiles[$imageKey] = $storagePath;
@@ -1189,7 +1190,7 @@ class BackupService
                 continue;
             }
 
-            $storagePath = config('filesystems.default') == 'local' ? 'public/'.$raw : $raw;
+            $storagePath = StoredFiles::path($raw);
             if (! Storage::exists($storagePath)) {
                 continue;
             }
@@ -1213,7 +1214,7 @@ class BackupService
     {
         $rawFlyer = $event->getAttributes()['flyer_image_url'] ?? null;
         if ($rawFlyer && ! str_starts_with($rawFlyer, 'http')) {
-            $storagePath = config('filesystems.default') == 'local' ? 'public/'.$rawFlyer : $rawFlyer;
+            $storagePath = StoredFiles::path($rawFlyer);
             if (Storage::exists($storagePath)) {
                 $imageKey = 'images/'.$rawFlyer;
                 $imageFiles[$imageKey] = $storagePath;
@@ -1226,7 +1227,7 @@ class BackupService
         foreach ($eventSponsorLogos as $i => $logo) {
             $logoFile = $logo['logo'] ?? null;
             if ($logoFile && ! str_starts_with($logoFile, 'http')) {
-                $storagePath = config('filesystems.default') == 'local' ? 'public/'.$logoFile : $logoFile;
+                $storagePath = StoredFiles::path($logoFile);
                 if (Storage::exists($storagePath)) {
                     $imageKey = 'images/'.$logoFile;
                     $imageFiles[$imageKey] = $storagePath;
@@ -1240,7 +1241,7 @@ class BackupService
         foreach ($photos as $photo) {
             $rawPhoto = $photo->getAttributes()['photo_url'] ?? null;
             if ($rawPhoto && ! str_starts_with($rawPhoto, 'http')) {
-                $storagePath = config('filesystems.default') == 'local' ? 'public/'.$rawPhoto : $rawPhoto;
+                $storagePath = StoredFiles::path($rawPhoto);
                 if (Storage::exists($storagePath)) {
                     $imageKey = 'images/'.$rawPhoto;
                     $imageFiles[$imageKey] = $storagePath;
@@ -3303,11 +3304,7 @@ class BackupService
             $extension = $this->safeImageExtension($imageKey);
             $filename = strtolower(Str::random(32).'.'.$extension);
 
-            if (config('filesystems.default') == 'local') {
-                Storage::put('public/'.$filename, $imageData);
-            } else {
-                Storage::put($filename, $imageData);
-            }
+            StoredFiles::put($filename, $imageData);
 
             $role->$field = $filename;
         }
@@ -3330,11 +3327,7 @@ class BackupService
             $extension = $this->safeImageExtension($imageKey);
             $filename = strtolower(Str::random(32).'.'.$extension);
 
-            if (config('filesystems.default') == 'local') {
-                Storage::put('public/'.$filename, $imageData);
-            } else {
-                Storage::put($filename, $imageData);
-            }
+            StoredFiles::put($filename, $imageData);
 
             $logo['logo'] = $filename;
             $updated = true;
@@ -3376,7 +3369,7 @@ class BackupService
             $extension = $this->safeImageExtension($imageKey);
             $filename = strtolower('gallery_'.Str::random(32).'.'.$extension);
 
-            Storage::put(config('filesystems.default') == 'local' ? 'public/'.$filename : $filename, $imageData);
+            StoredFiles::put($filename, $imageData);
 
             $text = fn ($value, $max) => is_string($value) && trim($value) !== '' ? mb_substr(trim($value), 0, $max) : null;
             $color = is_string($item['color'] ?? null) && preg_match('/^#[0-9a-f]{6}$/i', $item['color']) ? strtolower($item['color']) : null;
@@ -3407,11 +3400,7 @@ class BackupService
                 $extension = $this->safeImageExtension($flyerKey);
                 $filename = strtolower(Str::random(32).'.'.$extension);
 
-                if (config('filesystems.default') == 'local') {
-                    Storage::put('public/'.$filename, $imageData);
-                } else {
-                    Storage::put($filename, $imageData);
-                }
+                StoredFiles::put($filename, $imageData);
 
                 $event->flyer_image_url = $filename;
                 $event->saveQuietly();
@@ -3436,11 +3425,7 @@ class BackupService
                 $extension = $this->safeImageExtension($imageKey);
                 $filename = strtolower(Str::random(32).'.'.$extension);
 
-                if (config('filesystems.default') == 'local') {
-                    Storage::put('public/'.$filename, $imageData);
-                } else {
-                    Storage::put($filename, $imageData);
-                }
+                StoredFiles::put($filename, $imageData);
 
                 $logo['logo'] = $filename;
                 $updated = true;
@@ -3467,11 +3452,7 @@ class BackupService
             $extension = $this->safeImageExtension($photoKey);
             $filename = strtolower(Str::random(32).'.'.$extension);
 
-            if (config('filesystems.default') == 'local') {
-                Storage::put('public/'.$filename, $imageData);
-            } else {
-                Storage::put($filename, $imageData);
-            }
+            StoredFiles::put($filename, $imageData);
 
             $partRefId = $photoData['_event_part_ref_id'] ?? null;
             $partId = $partRefId ? ($idMap['parts'][$partRefId] ?? null) : null;

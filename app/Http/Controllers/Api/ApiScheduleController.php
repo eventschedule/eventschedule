@@ -23,12 +23,12 @@ use App\Services\MetaAdsService;
 use App\Services\MicrosoftCalendarService;
 use App\Services\ScheduleDeletionService;
 use App\Services\Schedules\ScheduleSaveGuard;
+use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
 use App\Utils\TimezoneUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ApiScheduleController extends Controller
@@ -329,13 +329,7 @@ class ApiScheduleController extends Controller
 
         // Clean up images
         foreach (['profile_image_url', 'header_image_url', 'background_image_url'] as $imageField) {
-            if ($role->$imageField) {
-                $path = $role->getAttributes()[$imageField];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()[$imageField] ?? null);
         }
 
         $emails = $role->members()->pluck('email');

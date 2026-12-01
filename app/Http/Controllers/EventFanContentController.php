@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
+use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
@@ -476,11 +477,7 @@ class EventFanContentController extends Controller
         $eventDate = $event->days_of_week ? $request->input('event_date') : null;
 
         $filename = 'photo_'.Str::random(32).'.'.$extension;
-        if (config('filesystems.default') == 'local') {
-            $file->storeAs('public', $filename);
-        } else {
-            $file->storeAs('/', $filename);
-        }
+        StoredFiles::store($file, $filename);
 
         $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
 
@@ -592,7 +589,7 @@ class EventFanContentController extends Controller
                 continue;
             }
 
-            $storagePath = config('filesystems.default') == 'local' ? 'public/'.$rawPath : $rawPath;
+            $storagePath = StoredFiles::path($rawPath);
 
             try {
                 $contents = Storage::get($storagePath);

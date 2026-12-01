@@ -16,6 +16,7 @@ use App\Models\Event;
 use App\Models\EventPart;
 use App\Models\Role;
 use App\Services\LinkImportService;
+use App\Services\Storage\StoredFiles;
 use App\Utils\AiImageIssuance;
 use App\Utils\GeminiUtils;
 use App\Utils\ImageUtils;
@@ -26,7 +27,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -387,26 +387,13 @@ class EventImportController extends Controller
 
                 if (isset($event)) {
                     // Delete old agenda image
-                    $oldPath = $event->getAttributes()['agenda_image_url'];
-                    if ($oldPath) {
-                        $deletePath = $oldPath;
-                        if (config('filesystems.default') == 'local') {
-                            $deletePath = 'public/'.$deletePath;
-                        }
-                        Storage::delete($deletePath);
-                    }
+                    StoredFiles::delete($event->getAttributes()['agenda_image_url']);
                 }
 
-                $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+                StoredFiles::store($file, $filename);
                 $agendaImageUrl = $filename;
 
-                if (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                    $agendaImageFullUrl = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$filename;
-                } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                    $agendaImageFullUrl = url('/storage/'.$filename);
-                } else {
-                    $agendaImageFullUrl = $filename;
-                }
+                $agendaImageFullUrl = StoredFiles::url($filename);
 
                 if (isset($event)) {
                     $event->agenda_image_url = $filename;
@@ -471,7 +458,7 @@ class EventImportController extends Controller
             if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
                 $file = new UploadedFile($realPath, basename($realPath));
                 $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
-                $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+                StoredFiles::store($file, $filename);
 
                 $event->flyer_image_url = $filename;
                 $event->save();

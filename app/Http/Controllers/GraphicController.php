@@ -8,6 +8,7 @@ use App\Queries\Events\UpcomingEvents;
 use App\Services\EventGraphicGenerator;
 use App\Services\GraphicEmailService;
 use App\Services\GraphicLink;
+use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
 use App\Utils\EventTextGenerator;
 use App\Utils\GeminiUtils;
@@ -18,7 +19,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class GraphicController extends Controller
@@ -55,11 +55,7 @@ class GraphicController extends Controller
 
         $headerImagePreviewUrl = null;
         if (! empty($graphicSettings['header_image_url'])) {
-            if (config('filesystems.default') == 'local') {
-                $headerImagePreviewUrl = url('/storage/'.$graphicSettings['header_image_url']);
-            } else {
-                $headerImagePreviewUrl = Storage::url($graphicSettings['header_image_url']);
-            }
+            $headerImagePreviewUrl = StoredFiles::diskUrl($graphicSettings['header_image_url']);
         }
 
         // Warn if any event that will appear in the graphic is anchored to a different timezone
@@ -970,16 +966,12 @@ class GraphicController extends Controller
 
         // Delete existing header image if present
         if (! empty($settings['header_image_url'])) {
-            $path = $settings['header_image_url'];
-            if (config('filesystems.default') == 'local') {
-                $path = 'public/'.$path;
-            }
-            Storage::delete($path);
+            StoredFiles::delete($settings['header_image_url']);
         }
 
         // Store new image
         $filename = strtolower('graphic_header_'.Str::random(32).'.'.$extension);
-        $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+        StoredFiles::store($file, $filename);
 
         // Update graphic settings
         $settings['header_image_url'] = $filename;
@@ -988,11 +980,7 @@ class GraphicController extends Controller
         $this->redrawLink($role);
 
         // Build URL for preview
-        if (config('filesystems.default') == 'local') {
-            $url = url('/storage/'.$filename);
-        } else {
-            $url = Storage::url($filename);
-        }
+        $url = StoredFiles::diskUrl($filename);
 
         return response()->json([
             'success' => true,
@@ -1014,11 +1002,7 @@ class GraphicController extends Controller
 
         // Delete the header image if present
         if (! empty($settings['header_image_url'])) {
-            $path = $settings['header_image_url'];
-            if (config('filesystems.default') == 'local') {
-                $path = 'public/'.$path;
-            }
-            Storage::delete($path);
+            StoredFiles::delete($settings['header_image_url']);
 
             // Clear from settings
             unset($settings['header_image_url']);
