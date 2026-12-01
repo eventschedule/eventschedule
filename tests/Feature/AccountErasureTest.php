@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Deleting an account erases the person and leaves everyone else's records alone
- * (App\Services\AccountDeletionService, ProfileController::destroy()).
+ * (App\Services\AccountDeletionService, App\Actions\Accounts\DeleteAccount).
  */
 class AccountErasureTest extends TestCase
 {

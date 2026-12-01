@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Notification;
  * The admin's Mark deleted, a claim's takedown, a block and the meeting-link venue cleanup are a
  * different use case: a reversible takedown with no teardown, ScheduleDeletionService::markDeleted()
  * alone. Deleting an account takes its schedules by the roles.user_id cascade
- * (ProfileController::destroy()).
+ * (App\Actions\Accounts\DeleteAccount).
  */
 final class DeleteSchedule
 {

@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * What deleting an account does to everything AROUND the user row, before ProfileController::
- * destroy() deletes it and the database cascades take the rest (roles.user_id, events.user_id,
+ * What deleting an account does to everything AROUND the user row, before
+ * App\Actions\Accounts\DeleteAccount deletes it and the database cascades take the rest (roles.user_id, events.user_id,
  * events.creator_role_id, event_photos.user_id, ...).
  *
  * Erasure (GDPR Art. 17) has two halves, and the cascades got both wrong:
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * Two entry points, in this order:
  *
- *  - handOver() re-keys the contributions, in one transaction, and THROWS. ProfileController
+ *  - handOver() re-keys the contributions, in one transaction, and THROWS. DeleteAccount
  *    runs it before anything irreversible and stops the deletion if it fails: going on would let
  *    the cascades take other people's events with the account.
  *
@@ -246,7 +246,7 @@ class AccountDeletionService
     }
 
     /**
-     * The owned schedules' image variants and sponsor logos. ProfileController::destroy() deletes
+     * The owned schedules' image variants and sponsor logos. DeleteAccount deletes
      * the three original images itself; Role's `deleted` hook, which would take the variants, does
      * not run for a cascaded row.
      *

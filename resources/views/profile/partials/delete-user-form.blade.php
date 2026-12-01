@@ -3,7 +3,7 @@
     <p class="form-kit-lead">{{ __('messages.once_your_account_is_deleted') }}</p>
 
     @php
-        // roles.user_id, matching what ProfileController::destroy() cancels.
+        // roles.user_id, matching what App\Actions\Accounts\DeleteAccount cancels.
         $hasPaidPlan = \App\Models\Role::where('user_id', auth()->id())
             ->whereNotNull('stripe_id')
             ->get()

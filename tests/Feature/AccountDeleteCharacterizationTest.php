@@ -28,8 +28,8 @@ use Tests\TestCase;
 
 /**
  * Deleting an account from the settings page (ProfileController::destroy(), the only door that
- * deletes one), pinned step by step before it became a door over one Action (docs/REFACTOR_PLAN.md,
- * lane 13c): the refusals, the password, the feedback mail, the audit row, signing out, the
+ * deletes one, over App\Actions\Accounts\DeleteAccount), pinned step by step before the move
+ * (docs/REFACTOR_PLAN.md, lane 13c): the refusals, the password, the feedback mail, the audit row, signing out, the
  * pictures, the calendar hooks, the boosts and the farewell mail. What AccountDeletionService
  * erases is AccountErasureTest's, billing DeletingCancelsBillingTest's, the Outlook subscription
  * MicrosoftCalendarReviewFixesTest's, the galleries GalleryImageTest's and the realtime rows

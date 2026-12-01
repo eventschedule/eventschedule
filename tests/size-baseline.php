@@ -48,7 +48,6 @@ return [
     'App\\Http\\Controllers\\InstallmentController::pay' => 158,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 205,
-    'App\\Http\\Controllers\\ProfileController::destroy' => 253,
     'App\\Http\\Controllers\\PromotionController::store' => 219,
     'App\\Http\\Controllers\\RoleController::create' => 172,
     'App\\Http\\Controllers\\RoleController::edit' => 225,
