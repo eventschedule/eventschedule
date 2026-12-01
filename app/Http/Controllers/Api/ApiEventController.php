@@ -261,6 +261,85 @@ class ApiEventController extends Controller
         // loses the race for its id further down is answered from this.
         $sent = $request->all();
 
+        if ($refusal = $this->validateNewEvent($request, $role)) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->refuseCancelledInBody($request, false)) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->takeEndsAt($request, null)) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->takeCustomFieldValues($request, $role, null)) {
+            return $refusal;
+        }
+
+        [$flyerUrl, , $refusal] = $this->flyerAddressFrom($request, null);
+        if ($refusal) {
+            return $refusal;
+        }
+
+        $this->narrowToNewEventFields($request);
+
+        $this->newRowsOnly($request);
+
+        $this->seedPaymentMethod($request);
+
+        $scheduleTz = $this->newEventStart($request, $role);
+
+        // Convert days_of_week string to individual checkbox params for saveEvent()
+        $this->convertDaysOfWeek($request);
+
+        $this->seedVisibility($request, $role);
+
+        // Pre-processing: venue, members, group, category
+        $errorResponse = $this->preprocessEventRequest($request, $role, $encodedRoleId);
+        if ($errorResponse) {
+            return $errorResponse;
+        }
+
+        // The flyer, fetched before anything is saved and before the lock below is taken: a
+        // picture that cannot be had refuses the request with nothing made, and nobody waits on
+        // somebody else's server.
+        [$flyer, $refusal] = $this->fetchFlyer($flyerUrl);
+        if ($refusal) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->createEvent($request, $role, $externalId, $scheduleTz, $flyer, $event, $holder)) {
+            return $refusal;
+        }
+
+        // Another request made the event while this one waited. Without upsert that is the
+        // conflict; with it, this request is the update it would have been a moment later, from
+        // what was sent rather than from what the steps above turned it into.
+        if ($holder) {
+            if (! $upsert) {
+                return ExternalIds::externalIdConflict($holder);
+            }
+
+            $request->replace($sent);
+
+            return $this->applyUpdate($request, $holder, $role, false);
+        }
+
+        if ($flyer) {
+            $this->rememberFlyerSource($event, $flyerUrl);
+        }
+
+        $event->load(['roles', 'tickets', 'addons', 'parts']);
+
+        return response()->json([
+            'data' => $event->toApiData(),
+            'meta' => ['message' => 'Event created successfully'] + ($upsert ? ['created' => true] : []),
+        ], 201, [], JSON_PRETTY_PRINT);
+    }
+
+    private function validateNewEvent(Request $request, Role $role): ?JsonResponse
+    {
         $allowedCategoryIds = collect($role->getEventCategories())->pluck('id')->all();
 
         // From the gateway registry, so a new gateway is accepted here without touching this file.
@@ -333,23 +412,11 @@ class ApiEventController extends Controller
             ], 422);
         }
 
-        if ($refusal = $this->refuseCancelledInBody($request, false)) {
-            return $refusal;
-        }
+        return null;
+    }
 
-        if ($refusal = $this->takeEndsAt($request, null)) {
-            return $refusal;
-        }
-
-        if ($refusal = $this->takeCustomFieldValues($request, $role, null)) {
-            return $refusal;
-        }
-
-        [$flyerUrl, , $refusal] = $this->flyerAddressFrom($request, null);
-        if ($refusal) {
-            return $refusal;
-        }
-
+    private function narrowToNewEventFields(Request $request): void
+    {
         // 'manual' is a documented alias the API has always accepted, but events.payment_method is a
         // MySQL enum that has never contained it, so it could only ever fail on write. Normalise it
         // to the value it plainly means rather than leaving a rule that accepts an unstorable input.
@@ -382,7 +449,10 @@ class ApiEventController extends Controller
             $request->request->remove('ticket_preset_id');
             $request->json()->remove('ticket_preset_id');
         }
+    }
 
+    private function newRowsOnly(Request $request): void
+    {
         // On a new event every row is a new row. An id copied from a read of another event names
         // a row that is not this event's, and saveEvent() skips a row whose id it cannot find: the
         // ticket type was left out of the event it was posted to, under a 201. Custom fields are
@@ -406,7 +476,10 @@ class ApiEventController extends Controller
                 return $row;
             }, $request->input($list))]);
         }
+    }
 
+    private function seedPaymentMethod(Request $request): void
+    {
         // Honour DEFAULT_PAYMENT_METHOD when the caller said nothing, the same as the event form
         // does. Only on create: an update that omits the field must leave the stored value alone.
         // saveEvent() builds the row with fill($request->all()), so an absent key would otherwise
@@ -427,7 +500,10 @@ class ApiEventController extends Controller
                 $request->merge(['payment_method' => $default]);
             }
         }
+    }
 
+    private function newEventStart(Request $request, Role $role): string
+    {
         // Convert the incoming UTC starts_at to the SCHEDULE's local time, because saveEvent()
         // interprets the submitted wall-clock in the schedule's timezone (not the user's account tz).
         // The same zone is handed to saveEvent() below as its $timezoneOverride, so the wall-clock
@@ -439,9 +515,11 @@ class ApiEventController extends Controller
             $request->merge(['starts_at' => $localTime]);
         }
 
-        // Convert days_of_week string to individual checkbox params for saveEvent()
-        $this->convertDaysOfWeek($request);
+        return $scheduleTz;
+    }
 
+    private function seedVisibility(Request $request, Role $role): void
+    {
         // Seed visibility from the schedule's default. If the caller sent NO visibility flag at all,
         // apply the full default state. If they sent some flag but omitted is_draft, still seed
         // is_draft from the default's hide-bit so a drafts-by-default schedule never silently
@@ -459,21 +537,10 @@ class ApiEventController extends Controller
             // An explicit is_private/is_internal choice is left untouched (no incoherent draft+private).
             $request->merge(['is_draft' => in_array($defaultVisibility, ['draft', 'internal'])]);
         }
+    }
 
-        // Pre-processing: venue, members, group, category
-        $errorResponse = $this->preprocessEventRequest($request, $role, $encodedRoleId);
-        if ($errorResponse) {
-            return $errorResponse;
-        }
-
-        // The flyer, fetched before anything is saved and before the lock below is taken: a
-        // picture that cannot be had refuses the request with nothing made, and nobody waits on
-        // somebody else's server.
-        [$flyer, $refusal] = $this->fetchFlyer($flyerUrl);
-        if ($refusal) {
-            return $refusal;
-        }
-
+    private function createEvent(Request $request, Role $role, $externalId, string $scheduleTz, ?UploadedFile $flyer, ?Event &$event, ?Event &$holder): ?JsonResponse
+    {
         // Two requests carrying the same new id must not both pass the check above and both
         // create: the second waits for the first, then finds its event. The unique index is the
         // backstop, and it reads as the same conflict.
@@ -511,29 +578,7 @@ class ApiEventController extends Controller
             $this->forgetFlyer($flyer);
         }
 
-        // Another request made the event while this one waited. Without upsert that is the
-        // conflict; with it, this request is the update it would have been a moment later, from
-        // what was sent rather than from what the steps above turned it into.
-        if ($holder) {
-            if (! $upsert) {
-                return ExternalIds::externalIdConflict($holder);
-            }
-
-            $request->replace($sent);
-
-            return $this->applyUpdate($request, $holder, $role, false);
-        }
-
-        if ($flyer) {
-            $this->rememberFlyerSource($event, $flyerUrl);
-        }
-
-        $event->load(['roles', 'tickets', 'addons', 'parts']);
-
-        return response()->json([
-            'data' => $event->toApiData(),
-            'meta' => ['message' => 'Event created successfully'] + ($upsert ? ['created' => true] : []),
-        ], 201, [], JSON_PRETTY_PRINT);
+        return null;
     }
 
     public function update(Request $request, $id)
@@ -572,6 +617,144 @@ class ApiEventController extends Controller
             return response()->json(['error' => 'API usage is limited to Pro accounts'], 403);
         }
 
+        if ($refusal = $this->validateUpdate($request, $event)) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->refuseCurrencyChange($request, $event)) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->refuseCancelledInBody($request, (bool) $event->is_cancelled)) {
+            return $refusal;
+        }
+
+        if ($refusal = ExternalIds::takeExternalId($request, $event)) {
+            return $refusal;
+        }
+
+        if ($refusal = $this->takeEndsAt($request, $event)) {
+            return $refusal;
+        }
+
+        [$flyerUrl, $removeFlyer, $refusal] = $this->flyerAddressFrom($request, $event);
+        if ($refusal) {
+            return $refusal;
+        }
+
+        $this->narrowToUpdateFields($request, $event);
+
+        // What the caller named, read before the blocks below start carrying over what it did
+        // not. SaveEvent was written for the event form, which posts every section
+        // on every save, so a section that is absent there means "emptied". Everything this
+        // method does not carry over is therefore REMOVED by a request that never mentioned it.
+        // ApiEventUpdateProtectionTest.
+        //
+        // filled(), not has(): a client that reads an event and writes the object back sends
+        // "venue_id": null for an event that has no venue, and that names nothing.
+        $sentVenue = $request->filled('venue_id') || $request->filled('venue_name') || $request->filled('venue_address1');
+
+        $currentRole = $this->scheduleToSaveThrough($event, $through);
+
+        if (! $currentRole) {
+            return response()->json(['error' => 'No schedule found for this event that you have access to'], 422);
+        }
+
+        // The answers are keyed by the fields of the schedule the save runs through, as on the form.
+        if ($refusal = $this->takeCustomFieldValues($request, $currentRole, $event)) {
+            return $refusal;
+        }
+
+        // On a talent schedule the schedule itself is the performer and preprocessEventRequest()
+        // sets the sent list aside, so it is not the caller replacing the performers.
+        $sentMembers = $request->has('members') && ! $currentRole->isTalent();
+
+        $encodedRoleId = UrlUtils::encodeId($currentRole->id);
+
+        $this->keepRecurrence($request, $event);
+
+        $scheduleTz = $this->updatedStart($request, $event, $currentRole);
+
+        // Preserve tickets_enabled if not being changed
+        if (! $request->has('tickets_enabled')) {
+            $request->merge(['tickets_enabled' => $event->tickets_enabled]);
+        }
+
+        if ($refusal = $this->takeSentRows($request, $event, $passEventsSent)) {
+            return $refusal;
+        }
+
+        // What this request did not send is kept as stored, by the save (Save\KeepUnsent): the
+        // lists it left out, the promo codes (the API has no field for them), and the venue,
+        // performers and curator schedules it did not name.
+        $keep = array_values(array_filter([
+            $request->has('tickets') ? null : 'tickets',
+            $request->has('addons') ? null : 'addons',
+            $request->has('event_parts') ? null : 'event_parts',
+            'promo_codes',
+            'listing',
+        ]));
+
+        if ($refusal = $this->refusePerDatePass($request, $event)) {
+            return $refusal;
+        }
+
+        $passEventsKept = $this->passEventsToKeep($event, $passEventsSent);
+
+        // Convert days_of_week string to individual checkbox params for saveEvent()
+        $this->convertDaysOfWeek($request);
+
+        // Pre-processing: venue, members, group, category
+        $currentRole->loadMissing('groups');
+        $errorResponse = $this->preprocessEventRequest($request, $currentRole, $encodedRoleId);
+        if ($errorResponse) {
+            return $errorResponse;
+        }
+
+        $keep = array_merge($keep, $sentVenue ? [] : ['venue'], $sentMembers ? [] : ['members']);
+
+        // Last, when nothing above can still refuse the request, and before anything is saved.
+        [$flyer, $refusal] = $this->fetchFlyer($flyerUrl);
+        if ($refusal) {
+            return $refusal;
+        }
+
+        try {
+            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep))->event;
+        } catch (QueryException $e) {
+            if (! ExternalIds::isDuplicateExternalId($e)) {
+                throw $e;
+            }
+
+            return response()->json([
+                'error' => 'Validation failed',
+                'errors' => ['external_id' => ['Another event on the same schedule already has this external_id.']],
+            ], 422);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => 'Validation failed', 'errors' => $e->errors()], 422);
+        } finally {
+            $this->forgetFlyer($flyer);
+        }
+
+        if ($removeFlyer) {
+            $this->flyers->remove($event);
+        }
+        if ($flyer) {
+            $this->rememberFlyerSource($event->fresh() ?? $event, $flyerUrl);
+        }
+
+        $this->putBackPassEvents($event, $passEventsKept);
+
+        $event->load(['roles', 'tickets', 'addons', 'parts']);
+
+        return response()->json([
+            'data' => $event->toApiData(),
+            'meta' => ['message' => 'Event updated successfully'] + ($created === null ? [] : ['created' => $created]),
+        ], 200, [], JSON_PRETTY_PRINT);
+    }
+
+    private function validateUpdate(Request $request, Event $event): ?JsonResponse
+    {
         $currentRoleForUpdate = $event->creatorRole ?? $event->roles->first();
         $allowedCategoryIdsForUpdate = $currentRoleForUpdate
             ? collect($currentRoleForUpdate->getEventCategories())->pluck('id')->all()
@@ -649,6 +832,11 @@ class ApiEventController extends Controller
             ], 422);
         }
 
+        return null;
+    }
+
+    private function refuseCurrencyChange(Request $request, Event $event): ?JsonResponse
+    {
         // An event that has taken money is DENOMINATED, and its currency stops being editable.
         //
         // events.ticket_currency_code is the only record of what a sale was taken in - `sales` has
@@ -677,23 +865,11 @@ class ApiEventController extends Controller
             }
         }
 
-        if ($refusal = $this->refuseCancelledInBody($request, (bool) $event->is_cancelled)) {
-            return $refusal;
-        }
+        return null;
+    }
 
-        if ($refusal = ExternalIds::takeExternalId($request, $event)) {
-            return $refusal;
-        }
-
-        if ($refusal = $this->takeEndsAt($request, $event)) {
-            return $refusal;
-        }
-
-        [$flyerUrl, $removeFlyer, $refusal] = $this->flyerAddressFrom($request, $event);
-        if ($refusal) {
-            return $refusal;
-        }
-
+    private function narrowToUpdateFields(Request $request, Event $event): void
+    {
         // 'manual' is a documented alias the API has always accepted, but events.payment_method is a
         // MySQL enum that has never contained it, so it could only ever fail on write. Normalise it
         // to the value it plainly means rather than leaving a rule that accepts an unstorable input.
@@ -733,17 +909,10 @@ class ApiEventController extends Controller
                 $request->json()->remove($field);
             }
         }
+    }
 
-        // What the caller named, read before the blocks below start carrying over what it did
-        // not. SaveEvent was written for the event form, which posts every section
-        // on every save, so a section that is absent there means "emptied". Everything this
-        // method does not carry over is therefore REMOVED by a request that never mentioned it.
-        // ApiEventUpdateProtectionTest.
-        //
-        // filled(), not has(): a client that reads an event and writes the object back sends
-        // "venue_id": null for an event that has no venue, and that names nothing.
-        $sentVenue = $request->filled('venue_id') || $request->filled('venue_name') || $request->filled('venue_address1');
-
+    private function scheduleToSaveThrough(Event $event, ?Role $through): ?Role
+    {
         // The schedule the save runs through: the one the caller named, when the event is on it
         // (store() has already checked the caller runs it), else the first of the event's
         // schedules the caller runs under the rule canEditEvent() asks: owner or admin on a plan
@@ -772,21 +941,11 @@ class ApiEventController extends Controller
             }
         }
 
-        if (! $currentRole) {
-            return response()->json(['error' => 'No schedule found for this event that you have access to'], 422);
-        }
+        return $currentRole;
+    }
 
-        // The answers are keyed by the fields of the schedule the save runs through, as on the form.
-        if ($refusal = $this->takeCustomFieldValues($request, $currentRole, $event)) {
-            return $refusal;
-        }
-
-        // On a talent schedule the schedule itself is the performer and preprocessEventRequest()
-        // sets the sent list aside, so it is not the caller replacing the performers.
-        $sentMembers = $request->has('members') && ! $currentRole->isTalent();
-
-        $encodedRoleId = UrlUtils::encodeId($currentRole->id);
-
+    private function keepRecurrence(Request $request, Event $event): void
+    {
         // Preserve recurring config if not explicitly being changed
         if (! $request->has('schedule_type') && $event->recurring_frequency) {
             $request->merge([
@@ -812,7 +971,10 @@ class ApiEventController extends Controller
                 'recurring_exclude_dates' => $event->recurring_exclude_dates ?? [],
             ]);
         }
+    }
 
+    private function updatedStart(Request $request, Event $event, Role $currentRole): string
+    {
         // Express starts_at in the SCHEDULE's local time, because saveEvent() interprets the
         // submitted wall-clock in the schedule's timezone (not the user's account tz). Using the
         // schedule tz here makes the round-trip identity, so an update that doesn't change the time
@@ -835,11 +997,11 @@ class ApiEventController extends Controller
             $request->merge(['starts_at' => $localTime]);
         }
 
-        // Preserve tickets_enabled if not being changed
-        if (! $request->has('tickets_enabled')) {
-            $request->merge(['tickets_enabled' => $event->tickets_enabled]);
-        }
+        return $scheduleTz;
+    }
 
+    private function takeSentRows(Request $request, Event $event, ?array &$passEventsSent): ?JsonResponse
+    {
         // Rows the caller sent back. Each one that carries an id is laid over the stored row that
         // id names by the save (Save\StoredRows), so a row keeps what it did not send; a row with no
         // id is a new one; a stored row the list leaves out is retired by the save, as on the form.
@@ -897,17 +1059,11 @@ class ApiEventController extends Controller
             $request->merge([$list => $rows]);
         }
 
-        // What this request did not send is kept as stored, by the save (Save\KeepUnsent): the
-        // lists it left out, the promo codes (the API has no field for them), and the venue,
-        // performers and curator schedules it did not name.
-        $keep = array_values(array_filter([
-            $request->has('tickets') ? null : 'tickets',
-            $request->has('addons') ? null : 'addons',
-            $request->has('event_parts') ? null : 'event_parts',
-            'promo_codes',
-            'listing',
-        ]));
+        return null;
+    }
 
+    private function refusePerDatePass(Request $request, Event $event): ?JsonResponse
+    {
         // A pass counted per date only exists on a recurring event. saveEvent() turns one on any
         // other event into a pass with a number of visits and NO number, which its own
         // validatePassConfiguration() then refuses on every later save: making a series single
@@ -932,6 +1088,11 @@ class ApiEventController extends Controller
             }
         }
 
+        return null;
+    }
+
+    private function passEventsToKeep(Event $event, array $passEventsSent): array
+    {
         // saveEvent() keeps only the covered events that belong to the schedule the save runs
         // through, which is right for what a person picks on the form and wrong for a list this
         // request never sent: an update through another of the event's schedules emptied the
@@ -944,48 +1105,11 @@ class ApiEventController extends Controller
             }
         }
 
-        // Convert days_of_week string to individual checkbox params for saveEvent()
-        $this->convertDaysOfWeek($request);
+        return $passEventsKept;
+    }
 
-        // Pre-processing: venue, members, group, category
-        $currentRole->loadMissing('groups');
-        $errorResponse = $this->preprocessEventRequest($request, $currentRole, $encodedRoleId);
-        if ($errorResponse) {
-            return $errorResponse;
-        }
-
-        $keep = array_merge($keep, $sentVenue ? [] : ['venue'], $sentMembers ? [] : ['members']);
-
-        // Last, when nothing above can still refuse the request, and before anything is saved.
-        [$flyer, $refusal] = $this->fetchFlyer($flyerUrl);
-        if ($refusal) {
-            return $refusal;
-        }
-
-        try {
-            $event = $this->saveEvent->handle(SaveEventInput::fromRequest($currentRole, $request, $event, true, $scheduleTz, flyer: $flyer, keep: $keep))->event;
-        } catch (QueryException $e) {
-            if (! ExternalIds::isDuplicateExternalId($e)) {
-                throw $e;
-            }
-
-            return response()->json([
-                'error' => 'Validation failed',
-                'errors' => ['external_id' => ['Another event on the same schedule already has this external_id.']],
-            ], 422);
-        } catch (ValidationException $e) {
-            return response()->json(['error' => 'Validation failed', 'errors' => $e->errors()], 422);
-        } finally {
-            $this->forgetFlyer($flyer);
-        }
-
-        if ($removeFlyer) {
-            $this->flyers->remove($event);
-        }
-        if ($flyer) {
-            $this->rememberFlyerSource($event->fresh() ?? $event, $flyerUrl);
-        }
-
+    private function putBackPassEvents(Event $event, array $passEventsKept): void
+    {
         foreach ($passEventsKept as $ticketId => $ids) {
             $ticket = Ticket::where('event_id', $event->id)->where('is_deleted', false)->find($ticketId);
 
@@ -994,13 +1118,6 @@ class ApiEventController extends Controller
                 Ticket::whereKey($ticketId)->update(['pass_event_ids' => json_encode($ids)]);
             }
         }
-
-        $event->load(['roles', 'tickets', 'addons', 'parts']);
-
-        return response()->json([
-            'data' => $event->toApiData(),
-            'meta' => ['message' => 'Event updated successfully'] + ($created === null ? [] : ['created' => $created]),
-        ], 200, [], JSON_PRETTY_PRINT);
     }
 
     /**

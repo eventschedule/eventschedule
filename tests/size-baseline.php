@@ -29,8 +29,6 @@ return [
     'App\\Http\\Controllers\\AdminUsageController::usage' => 270,
     'App\\Http\\Controllers\\AdminUserController::users' => 229,
     'App\\Http\\Controllers\\AnalyticsController::index' => 436,
-    'App\\Http\\Controllers\\Api\\ApiEventController::applyUpdate' => 438,
-    'App\\Http\\Controllers\\Api\\ApiEventController::store' => 326,
     'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 175,
     'App\\Http\\Controllers\\AppController::translateData' => 650,
