@@ -220,6 +220,9 @@ class GuestHeaderTest extends TestCase
     {
         $list = $this->createRole($this->createOwner(), 'venue', ['event_layout' => 'list']);
         $calendar = $this->createRole($this->createOwner(), 'venue', ['event_layout' => 'calendar']);
+        // A sub-schedule each, so there is something to filter (GuestHeader::offersFilters()).
+        $this->createGroup($list);
+        $this->createGroup($calendar);
 
         foreach ([[$list, '', 'list'], [$calendar, '', 'calendar'], [$list, '?layout=calendar', 'calendar']] as [$role, $query, $on]) {
             $header = $this->header($this->page($role, $query));
@@ -236,9 +239,47 @@ class GuestHeaderTest extends TestCase
         }
     }
 
+    /**
+     * Filter events is offered where there is something to filter: events in more than one
+     * place or category, sub-schedules, enough events to search, or a filter already in the
+     * address. A venue's own small page held a search box and nothing else behind it, and a
+     * customer pressed it looking for the filters the curator's page has (2026-12).
+     */
+    public function test_filter_events_is_offered_only_where_there_is_something_to_filter(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        foreach (range(1, 3) as $i) {
+            $this->createEvent($venue, ['name' => 'Night '.$i]);
+        }
+        $this->assertStringNotContainsString('id="hero-filters-btn"', $this->header($this->page($venue)), 'three nights in one place');
+        $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($venue, '?category=jazz')), 'a filter in the address can be taken off');
+
+        // Two categories among the coming events.
+        $this->createEvent($venue, ['name' => 'Night 4', 'category_id' => 2]);
+        $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($venue)));
+
+        // Two places, on a curator's list.
+        $curator = $this->createRole($owner, 'curator');
+        foreach ([$this->createRole($owner, 'venue'), $this->createRole($owner, 'venue')] as $place) {
+            $event = $this->createEvent($curator, ['name' => 'At '.$place->subdomain]);
+            $event->roles()->attach($place->id, ['is_accepted' => true]);
+        }
+        $this->assertStringContainsString('id="hero-filters-btn-mobile"', $this->header($this->page($curator)));
+
+        // Enough to search, all in one place and one category.
+        $busy = $this->createRole($owner, 'venue');
+        foreach (range(1, GuestHeader::FILTER_MIN_EVENTS) as $i) {
+            $this->createEvent($busy, ['name' => 'Busy '.$i]);
+        }
+        $this->assertTrue(GuestHeader::offersFilters($busy->fresh('groups'), app(\App\Queries\Events\UpcomingEvents::class)->upcomingForGuest($busy)));
+        $this->assertFalse(GuestHeader::offersFilters($busy->fresh('groups'), app(\App\Queries\Events\UpcomingEvents::class)->upcomingForGuest($busy)->take(GuestHeader::FILTER_MIN_EVENTS - 1)));
+    }
+
     public function test_the_compact_header_has_the_same_buttons_and_tools(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['header_style' => 'compact', 'accept_requests' => true]);
+        $this->createGroup($role);
 
         $html = $this->page($role);
 

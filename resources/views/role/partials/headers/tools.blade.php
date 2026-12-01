@@ -10,11 +10,16 @@
     Expects $role and $event.
 --}}
 @if (! $event)
-@php $toolsLayout = $role->activeEventLayout(); @endphp
+@php
+    $toolsLayout = $role->activeEventLayout();
+    // Offered where there is something to filter (GuestHeader::offersFilters()).
+    $toolsFilters = \App\Utils\GuestHeader::offersFilters($role, $upcoming ?? [], request()->query());
+@endphp
 <div class="gk-head-tools">
     {{-- A phone's header ends on the list's own heading, with the filter beside it (the owner's
          pick, profile design 1a); from a tablet up the tools sit in the header's meta row. --}}
     <h2 class="gk-head-tools-title">{{ $role->customLabel('upcoming_events') }}</h2>
+    @if ($toolsFilters)
     <button type="button" id="hero-filters-btn" class="gk-head-tool gk-head-tool-desk">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14,12V19.88C14.04,20.18 13.94,20.5 13.71,20.71C13.32,21.1 12.69,21.1 12.3,20.71L10.29,18.7C10.06,18.47 9.96,18.16 10,17.87V12H9.97L4.21,4.62C3.87,4.19 3.95,3.56 4.38,3.22C4.57,3.08 4.78,3 5,3H19C19.22,3 19.43,3.08 19.62,3.22C20.05,3.56 20.13,4.19 19.79,4.62L14.03,12H14Z"/></svg>
         <span>{{ $role->customLabel('filters') }}</span>
@@ -25,6 +30,7 @@
         <span>{{ $role->customLabel('filters') }}</span>
         <span id="hero-filters-badge-mobile" class="gk-head-badge" hidden></span>
     </button>
+    @endif
     <div class="gk-head-seg" role="group" aria-label="{{ __('messages.view') }}">
         <button type="button" id="toggle-list-btn" class="gk-head-seg-btn" aria-pressed="{{ $toolsLayout === 'list' ? 'true' : 'false' }}" aria-label="{{ __('messages.list') }}" title="{{ __('messages.list') }}">
             <span class="gk-head-seg-word">{{ __('messages.list') }}</span>

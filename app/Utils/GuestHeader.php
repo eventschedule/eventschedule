@@ -104,6 +104,49 @@ final class GuestHeader
         return trans_choice('messages.upcoming_events_count', $count, ['count' => $shown]);
     }
 
+    /** A schedule with this many coming events has a list worth searching, whatever else it holds. */
+    public const FILTER_MIN_EVENTS = 10;
+
+    /**
+     * Whether the header offers Filter events. On a small schedule whose events all share one
+     * place, one category and no sub-schedule (a venue's own page, most often), the panel held a
+     * search box and nothing else, and a customer pressed it looking for the filters the
+     * curator's page has (2026-12). So it is offered where the coming events (the page's list,
+     * GuestSchedulePage) differ in place or category, where the schedule has sub-schedules,
+     * where there are enough of them to search, and wherever the address already filters, so a
+     * filter can always be taken off. Decided on the server, so the header never moves when
+     * the list arrives. The list's quick chips and the month are unaffected.
+     */
+    public static function offersFilters(Role $role, iterable $upcoming, array $query = []): bool
+    {
+        // The filters an address can carry (shareableFilterUrl() in schedule-calendar.js).
+        foreach ($query as $key => $value) {
+            if ($value !== null && $value !== '' && ($key === 'category' || str_starts_with((string) $key, 'custom_'))) {
+                return true;
+            }
+        }
+
+        $groups = $role->relationLoaded('groups') ? $role->groups : $role->groups()->get();
+        if ($groups->isNotEmpty()) {
+            return true;
+        }
+
+        $count = 0;
+        $venues = [];
+        $categories = [];
+        foreach ($upcoming as $row) {
+            $event = is_array($row) ? ($row['event'] ?? null) : $row;
+            if (! $event) {
+                continue;
+            }
+            $count++;
+            $venues[(string) ($event->relationLoaded('roles') ? $event->venue?->id : '')] = true;
+            $categories[(string) $event->category_id] = true;
+        }
+
+        return $count >= self::FILTER_MIN_EVENTS || count($venues) > 1 || count($categories) > 1;
+    }
+
     /**
      * The curator a visitor came from, for the "back to" link at the top of a venue's or a
      * performer's page (a customer, 2026-12: a visitor who opened a venue from a curator's list
