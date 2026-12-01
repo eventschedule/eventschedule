@@ -67,7 +67,6 @@ return [
     'App\\Actions\\Events\\SaveEvent::handle' => 280, // S2.7(b): SaveEvent (293) moved verbatim; +3 lines read the input into the old parameter names
     'App\\Actions\\Events\\Save\\ResolveVenue::handle' => 174, // S2.7(a), a step since S2.7(b)2: the venue section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Actions\\Events\\Save\\SyncListings::handle' => 247, // S2.7(a), a step since S2.7(b)5: the schedules and curators section of saveEvent() (2149), moved out verbatim, not new code
-    'App\\Actions\\Events\\Save\\SyncTicketSetup::syncTickets' => 340, // S2.7(a), in the ticket collaborator since S2.7(b)4: the ticket types section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Services\\AdminAlertService::items' => 338,
     'App\\Services\\AnalyticsService::getCheckinStats' => 197,
     'App\\Services\\AppointmentService::reschedule' => 183,
