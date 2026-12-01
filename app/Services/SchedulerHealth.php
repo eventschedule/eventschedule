@@ -60,6 +60,8 @@ class SchedulerHealth
         'app-generate-daily-blog-post' => 'nexus',
         'app-check-marketing-copies' => 'nexus',
         'app-import-curator-events' => 'not_hosted',
+        // Support chat for selfhost admins: there is no Event Schedule to ask on hosted.
+        'support-chat-sync' => 'not_hosted',
         // Gated inside the command.
         'app-check-github-stars' => 'nexus',
         'federation-maintain' => 'nexus',
