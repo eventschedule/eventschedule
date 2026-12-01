@@ -238,7 +238,7 @@
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Video</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Email clients cannot play video, so this block shows the YouTube thumbnail with a play badge and links out to the video. Standard watch links, youtu.be links and Shorts links are all recognised.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Email clients cannot play video, so this block shows the YouTube thumbnail with a play badge and links out to the video. Standard watch links, youtu.be links, Shorts, live stream links and YouTube Music links are all recognised.</p>
                 <p class="text-sm text-gray-500 dark:text-gray-400"><strong class="text-gray-900 dark:text-white">Fields:</strong> YouTube URL</p>
             </div>
             <div class="doc-field">

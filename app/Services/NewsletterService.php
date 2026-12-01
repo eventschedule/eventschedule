@@ -17,6 +17,7 @@ use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Events\Occurrences;
+use App\Services\Links\YouTubeLinks;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
@@ -930,18 +931,19 @@ class NewsletterService
                 $block['data']['scheduleUrl'] = $role?->getGuestUrl(true);
             }
 
-            // Everything the block prints comes from the video id read out of its YouTube link:
-            // the link it opens, which is rebuilt, and the thumbnail. The id is matched anywhere in
-            // the stored url, so "javascript:...//youtu.be/<id>" used to be linked as it was, and a
-            // videoId or thumbnailUrl stored with the block was printed beside whatever url it held.
+            // Everything the block prints comes from the video id YouTubeLinks reads out of its
+            // link: the link it opens, which is rebuilt, and the thumbnail. A url that is no YouTube
+            // link prints nothing, and a videoId or thumbnailUrl stored with the block is never
+            // printed beside whatever url it held.
             if ($type === 'video') {
                 $videoUrl = $block['data']['url'] ?? '';
                 unset($block['data']['videoId'], $block['data']['thumbnailUrl']);
                 $block['data']['url'] = '';
-                if (is_string($videoUrl) && preg_match('/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/', $videoUrl, $m)) {
-                    $block['data']['videoId'] = $m[1];
-                    $block['data']['url'] = 'https://www.youtube.com/watch?v='.$m[1];
-                    $block['data']['thumbnailUrl'] = route('youtube.thumbnail', ['id' => $m[1], 'q' => 'hq']);
+                $videoId = is_string($videoUrl) ? YouTubeLinks::extractYouTubeVideoId(trim($videoUrl)) : null;
+                if ($videoId) {
+                    $block['data']['videoId'] = $videoId;
+                    $block['data']['url'] = 'https://www.youtube.com/watch?v='.$videoId;
+                    $block['data']['thumbnailUrl'] = route('youtube.thumbnail', ['id' => $videoId, 'q' => 'hq']);
                 }
             }
 

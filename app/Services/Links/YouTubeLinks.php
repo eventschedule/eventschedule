@@ -25,13 +25,21 @@ final class YouTubeLinks
     {
         $parsedUrl = parse_url($url);
 
+        // An address typed without its scheme ("youtu.be/<id>") is read as a browser's address
+        // bar reads it.
+        if (is_array($parsedUrl) && ! isset($parsedUrl['scheme']) && ! isset($parsedUrl['host'])) {
+            $parsedUrl = parse_url('https://'.$url);
+        }
+
+        // YouTube Music and the old YouTube Gaming play the same videos, under the same ids.
         $host = isset($parsedUrl['host']) ? strtolower($parsedUrl['host']) : '';
-        if (! in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'])) {
+        if (! in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'gaming.youtube.com', 'youtu.be'])) {
             return null;
         }
 
         if ($host === 'youtu.be') {
-            $videoId = ltrim($parsedUrl['path'] ?? '', '/');
+            // A slash after the id ("youtu.be/<id>/") still plays it.
+            $videoId = trim($parsedUrl['path'] ?? '', '/');
         } else {
             if (isset($parsedUrl['path'])) {
                 $path = ltrim($parsedUrl['path'], '/');

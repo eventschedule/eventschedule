@@ -608,7 +608,8 @@ class UrlUtilsCharacterizationTest extends TestCase
         $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail('https://www.youtube.com/embed/dQw4w9WgXcQ'));
         $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail('https://www.youtube.com/watch?v=short'));
         $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail('https://www.youtube.com/watch?v=dQw4w9WgXcQextra'));
-        $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
+        // YouTube Music plays the same videos under the same ids (NewsletterVideoLinkTest).
+        $this->assertSame('https://eventschedule.test/yt-thumb/dQw4w9WgXcQ', YouTubeLinks::getYouTubeThumbnail('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
         $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail('https://vimeo.com/123'));
         $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail('not a url'));
         $this->assertSame(null, YouTubeLinks::getYouTubeThumbnail(''));
@@ -632,7 +633,7 @@ class UrlUtilsCharacterizationTest extends TestCase
         $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId('https://www.youtube.com/embed/dQw4w9WgXcQ'));
         $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId('https://www.youtube.com/watch?v=short'));
         $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQextra'));
-        $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
+        $this->assertSame('dQw4w9WgXcQ', YouTubeLinks::extractYouTubeVideoId('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
         $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId('https://vimeo.com/123'));
         $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId('not a url'));
         $this->assertSame(null, YouTubeLinks::extractYouTubeVideoId(''));
@@ -656,7 +657,7 @@ class UrlUtilsCharacterizationTest extends TestCase
         $this->assertSame(false, YouTubeLinks::getYouTubeEmbed('https://www.youtube.com/embed/dQw4w9WgXcQ'));
         $this->assertSame(false, YouTubeLinks::getYouTubeEmbed('https://www.youtube.com/watch?v=short'));
         $this->assertSame(false, YouTubeLinks::getYouTubeEmbed('https://www.youtube.com/watch?v=dQw4w9WgXcQextra'));
-        $this->assertSame(false, YouTubeLinks::getYouTubeEmbed('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
+        $this->assertSame('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', YouTubeLinks::getYouTubeEmbed('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
         $this->assertSame(false, YouTubeLinks::getYouTubeEmbed('https://vimeo.com/123'));
         $this->assertSame(false, YouTubeLinks::getYouTubeEmbed('not a url'));
         $this->assertSame(false, YouTubeLinks::getYouTubeEmbed(''));
@@ -680,7 +681,7 @@ class UrlUtilsCharacterizationTest extends TestCase
         $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl('https://www.youtube.com/embed/dQw4w9WgXcQ'));
         $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl('https://www.youtube.com/watch?v=short'));
         $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQextra'));
-        $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
+        $this->assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', YouTubeLinks::getCanonicalYouTubeUrl('https://music.youtube.com/watch?v=dQw4w9WgXcQ'));
         $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl('https://vimeo.com/123'));
         $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl('not a url'));
         $this->assertSame(null, YouTubeLinks::getCanonicalYouTubeUrl(''));

@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Newsletter;
 use App\Services\Links\SocialPlatforms;
+use App\Services\Links\YouTubeLinks;
 use App\Services\Storage\StoredFiles;
 use App\Utils\NewsletterTheme;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 trait SanitizesNewsletterContent
 {
@@ -180,14 +183,11 @@ trait SanitizesNewsletterContent
                     ? $block['data']['source'] : 'schedule';
             }
 
-            // Validate YouTube URL for video blocks
+            // A video block keeps the canonical watch link of the video its link names, read by
+            // YouTubeLinks as every other video in the app is, or nothing.
             if (($block['type'] ?? '') === 'video') {
                 $videoUrl = trim($block['data']['url'] ?? '');
-                $videoId = null;
-                if (preg_match('/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/', $videoUrl, $m)) {
-                    $videoId = $m[1];
-                }
-                $block['data']['url'] = $videoId ? 'https://www.youtube.com/watch?v='.$videoId : '';
+                $block['data']['url'] = YouTubeLinks::getCanonicalYouTubeUrl($videoUrl) ?? '';
             }
         }
         unset($block);
@@ -195,7 +195,7 @@ trait SanitizesNewsletterContent
         return $blocks;
     }
 
-    protected function handleNewsletterImageUpload(Request $request): \Illuminate\Http\JsonResponse
+    protected function handleNewsletterImageUpload(Request $request): JsonResponse
     {
         if (! $request->hasFile('image')) {
             return response()->json(['error' => __('messages.no_file_uploaded')], 400);
@@ -222,7 +222,7 @@ trait SanitizesNewsletterContent
             return response()->json(['error' => __('messages.file_too_large')], 400);
         }
 
-        $filename = strtolower('newsletter_image_'.\Illuminate\Support\Str::random(32).'.'.$extension);
+        $filename = strtolower('newsletter_image_'.Str::random(32).'.'.$extension);
         StoredFiles::store($file, $filename);
 
         $url = StoredFiles::diskUrl($filename);

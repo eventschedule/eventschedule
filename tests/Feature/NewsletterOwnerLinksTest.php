@@ -155,8 +155,9 @@ class NewsletterOwnerLinksTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue');
 
         $html = $this->render($role, [
-            // The id is found inside the scripted url, and only the id is kept.
-            ['id' => 'v1', 'type' => 'video', 'data' => ['url' => 'javascript:alert(1)//youtu.be/dQw4w9WgXcQ']],
+            // A scripted url that carries an id is no YouTube link (YouTubeLinks), so it prints nothing.
+            ['id' => 'v0', 'type' => 'video', 'data' => ['url' => 'javascript:alert(1)//youtu.be/dQw4w9WgXcQ']],
+            ['id' => 'v1', 'type' => 'video', 'data' => ['url' => 'https://youtu.be/dQw4w9WgXcQ']],
             // No YouTube link at all, with an id and a thumbnail of its own.
             ['id' => 'v2', 'type' => 'video', 'data' => ['url' => 'javascript:alert(2)', 'videoId' => 'aaaaaaaaaaa', 'thumbnailUrl' => 'https://tracker.example.com/pixel.png']],
         ]);
@@ -168,6 +169,9 @@ class NewsletterOwnerLinksTest extends TestCase
         $this->assertStringContainsString('/yt-thumb/dQw4w9WgXcQ?q=hq', $html);
         $this->assertStringNotContainsString('img.youtube.com', $html);
         $this->assertStringNotContainsString('tracker.example.com', $html, 'a video with no YouTube link is left out');
+
+        $scripted = $this->render($role, [['id' => 'v0', 'type' => 'video', 'data' => ['url' => 'javascript:alert(1)//youtu.be/dQw4w9WgXcQ']]]);
+        $this->assertStringNotContainsString('dQw4w9WgXcQ', $scripted, 'a scripted url is no video');
     }
 
     public function test_a_text_block_prints_only_the_html_its_markdown_renders(): void
