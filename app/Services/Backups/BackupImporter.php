@@ -204,117 +204,11 @@ final class BackupImporter
             $report['schedules']['success'] = 1;
             $report['subdomain'] = $role->subdomain;
 
-            foreach ($scheduleData['groups'] ?? [] as $groupData) {
-                try {
-                    $group = $this->importGroup($groupData, $role);
-                    if (isset($groupData['_ref_id'])) {
-                        $idMap['groups'][$groupData['_ref_id']] = $group->id;
-                    }
-                    $report['sub_schedules']['success']++;
-                } catch (\Exception $e) {
-                    report($e);
-                    $report['sub_schedules']['failed']++;
-                    $report['sub_schedules']['failures'][] = __('messages.backup_import_item_failed', ['name' => $groupData['name'] ?? __('messages.unknown')]);
-                }
-            }
+            $this->importGroups($scheduleData, $role, $report, $idMap);
 
-            // Seating plans before events: importEvent() resolves seating_plan_id through this map,
-            // and a map's snapshot points its seats back at the template they were copied from.
-            foreach ($scheduleData['seating_plans'] ?? [] as $planData) {
-                try {
-                    $plan = SeatingRestore::importSeatingPlan($planData, $role, $idMap);
-                    if (isset($planData['_ref_id'])) {
-                        $idMap['seating_plans'][$planData['_ref_id']] = $plan->id;
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
+            $this->importWhatEventsReference($scheduleData, $role, $idMap);
 
-            // Promoter links before events, too: sales reference them by promoter_link_id. A code
-            // that does not fit is left out rather than failing the restore.
-            foreach ($scheduleData['promoter_links'] ?? [] as $linkData) {
-                try {
-                    $code = PromoterLinks::cleanCode($linkData['code'] ?? null);
-                    $name = trim((string) ($linkData['name'] ?? ''));
-                    if ($code === null || $name === '' || PromoterLinks::codeTaken($role, $code)) {
-                        continue;
-                    }
-                    $link = new PromoterLink([
-                        'role_id' => $role->id,
-                        'name' => mb_substr($name, 0, 100),
-                        'code' => $code,
-                        'commission_percent' => is_numeric($linkData['commission_percent'] ?? null) ? max(0, min(100, (float) $linkData['commission_percent'])) : null,
-                    ]);
-                    $link->clicks = max(0, (int) ($linkData['clicks'] ?? 0));
-                    $link->first_click_at = ! empty($linkData['first_click_at']) ? Carbon::parse($linkData['first_click_at']) : null;
-                    $link->archived_at = ! empty($linkData['archived_at']) ? Carbon::parse($linkData['archived_at']) : null;
-                    $link->save();
-                    if (isset($linkData['_ref_id'])) {
-                        $idMap['promoter_links'][$linkData['_ref_id']] = $link->id;
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Booking details, unlinked: the backup carries no participants to point them at.
-            foreach ($scheduleData['participant_bookings'] ?? [] as $bookingData) {
-                try {
-                    $this->importParticipantBooking($role, (array) $bookingData);
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Import gift cards before events - sales reference them by gift_card_id
-            foreach ($scheduleData['gift_cards'] ?? [] as $giftCardData) {
-                try {
-                    $giftCard = $this->importGiftCard($giftCardData, $role);
-                    if (isset($giftCardData['_ref_id'])) {
-                        $idMap['gift_cards'][$giftCardData['_ref_id']] = $giftCard->id;
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Import appointment types before events - appointment events reference them.
-            foreach ($scheduleData['appointment_types'] ?? [] as $typeData) {
-                try {
-                    $type = $this->importAppointmentType($typeData, $role);
-                    if (isset($typeData['_ref_id'])) {
-                        $idMap['appointment_types'][$typeData['_ref_id']] = $type->id;
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Import AB Tests first (newsletters reference them)
-            foreach ($scheduleData['newsletter_ab_tests'] ?? [] as $abTestData) {
-                try {
-                    $abTest = NewsletterRestore::importAbTest($abTestData, $role);
-                    if (isset($abTestData['_ref_id'])) {
-                        $idMap['ab_tests'][$abTestData['_ref_id']] = $abTest->id;
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Open ZIP once for all image imports
-            $zip = null;
-            if ($includesImages) {
-                $zipPath = $job->file_path;
-                if ($zipPath && Storage::disk('local')->exists($zipPath)) {
-                    $zipFullPath = Storage::disk('local')->path($zipPath);
-                    $zip = new \ZipArchive;
-                    if ($zip->open($zipFullPath) !== true) {
-                        $zip = null;
-                    }
-                }
-            }
+            $zip = $this->openArchive($includesImages, $job);
 
             // Import events
             $events = $scheduleData['events'] ?? [];
@@ -323,354 +217,19 @@ final class BackupImporter
                 $events = array_slice($events, 0, self::MAX_EVENTS_PER_SCHEDULE);
             }
 
-            $salesCount = 0;
-            $salesTruncated = false;
-            foreach ($events as $eventData) {
-                try {
-                    $event = $this->importEvent($eventData, $role, $userId, $idMap);
-                    if (isset($eventData['_ref_id'])) {
-                        $idMap['events'][$eventData['_ref_id']] = $event->id;
-                    }
-                    $report['events']['success']++;
+            $this->importEvents($events, $role, $userId, $includesImages, $zip, $report, $idMap);
 
-                    // Import tickets
-                    $tickets = $eventData['tickets'] ?? [];
-                    if (count($tickets) > self::MAX_TICKETS_PER_EVENT) {
-                        $report['warnings'][] = __('messages.backup_truncated_tickets', ['limit' => self::MAX_TICKETS_PER_EVENT, 'total' => count($tickets), 'event' => $eventData['name'] ?? '']);
-                        $tickets = array_slice($tickets, 0, self::MAX_TICKETS_PER_EVENT);
-                    }
-                    foreach ($tickets as $ticketData) {
-                        try {
-                            $ticket = $this->importTicket($ticketData, $event);
-                            if (isset($ticketData['_ref_id'])) {
-                                $idMap['tickets'][$ticketData['_ref_id']] = $ticket->id;
-                            }
-                            $report['tickets']['success']++;
-                        } catch (\Exception $e) {
-                            report($e);
-                            $report['tickets']['failed']++;
-                            $report['tickets']['failures'][] = __('messages.backup_import_item_failed', ['name' => $ticketData['type'] ?? __('messages.unknown')]);
-                        }
-                    }
+            $this->recountTicketsSold($idMap);
 
-                    // Import promo codes
-                    foreach ($eventData['promo_codes'] ?? [] as $promoData) {
-                        try {
-                            $promo = $this->importPromoCode($promoData, $event, $idMap);
+            $this->relinkSaleOrders($events, $idMap);
 
-                            if (isset($promoData['_ref_id'])) {
-                                $idMap['promo_codes'][$promoData['_ref_id']] = $promo->id;
-                            }
-                            $report['promo_codes']['success']++;
-                        } catch (\Exception $e) {
-                            report($e);
-                            $report['promo_codes']['failed']++;
-                            $report['promo_codes']['failures'][] = __('messages.backup_import_item_failed', ['name' => $promoData['code'] ?? __('messages.unknown')]);
-                        }
-                    }
+            $this->importSegments($scheduleData, $role, $idMap);
 
-                    // Import sales
-                    $sales = $eventData['sales'] ?? [];
-                    if (! $salesTruncated) {
-                        foreach ($sales as $saleData) {
-                            if ($salesCount >= self::MAX_SALES_PER_SCHEDULE) {
-                                $salesTruncated = true;
-                                break;
-                            }
-                            try {
-                                $sale = SaleRestore::importSale($saleData, $event, $role, $userId, $idMap);
-                                if (isset($saleData['_ref_id'])) {
-                                    $idMap['sales'][$saleData['_ref_id']] = $sale->id;
-                                }
-                                $report['sales']['success']++;
-                                $salesCount++;
+            $this->importNewsletters($scheduleData, $role, $userId, $report, $idMap);
 
-                                // Import sale tickets
-                                foreach ($saleData['sale_tickets'] ?? [] as $stData) {
-                                    try {
-                                        $line = SaleRestore::importSaleTicket($stData, $sale, $idMap);
-                                        // Seats bind to the LINE, not just the sale, so the
-                                        // snapshot below needs this remap too.
-                                        if ($line && isset($stData['_ref_id'])) {
-                                            $idMap['sale_tickets'][$stData['_ref_id']] = $line->id;
-                                        }
-                                    } catch (\Exception $e) {
-                                        report($e);
-                                    }
-                                }
-                            } catch (\Exception $e) {
-                                report($e);
-                                $report['sales']['failed']++;
-                                $report['sales']['failures'][] = __('messages.backup_import_item_failed', ['name' => $saleData['name'] ?? __('messages.unknown')]);
-                            }
-                        }
-                    }
+            $this->relinkSaleNewsletters($events, $idMap);
 
-                    // Import parts
-                    foreach ($eventData['parts'] ?? [] as $partData) {
-                        try {
-                            $part = $this->importPart($partData, $event);
-                            if (isset($partData['_ref_id'])) {
-                                $idMap['parts'][$partData['_ref_id']] = $part->id;
-                            }
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import polls
-                    foreach ($eventData['polls'] ?? [] as $pollData) {
-                        try {
-                            $poll = $this->importPoll($pollData, $event);
-                            if (isset($pollData['_ref_id'])) {
-                                $idMap['polls'][$pollData['_ref_id']] = $poll->id;
-                            }
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import comments
-                    foreach ($eventData['comments'] ?? [] as $commentData) {
-                        try {
-                            $this->importComment($commentData, $event, $idMap);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import videos
-                    foreach ($eventData['videos'] ?? [] as $videoData) {
-                        try {
-                            $this->importVideo($videoData, $event, $idMap);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import feedbacks
-                    foreach ($eventData['feedbacks'] ?? [] as $feedbackData) {
-                        try {
-                            $this->importFeedback($feedbackData, $event, $idMap);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import waitlists
-                    foreach ($eventData['waitlists'] ?? [] as $wlData) {
-                        try {
-                            $this->importWaitlist($wlData, $event, $role);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import event-interest rows
-                    foreach ($eventData['interests'] ?? [] as $interestData) {
-                        try {
-                            $this->importInterest($interestData, $event);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Seating snapshots LAST: every seat resolves a ticket, a sale and a sale line,
-                    // so all three have to be in the map already.
-                    foreach ($eventData['seating_maps'] ?? [] as $mapData) {
-                        try {
-                            SeatingRestore::importSeatingMap($mapData, $event, $idMap);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-
-                    // Import images if included
-                    if ($includesImages && $zip) {
-                        BackupImages::importEventImages($eventData, $event, $zip, $idMap);
-                    }
-
-                } catch (\Exception $e) {
-                    report($e);
-                    $report['events']['failed']++;
-                    $report['events']['failures'][] = __('messages.backup_import_item_failed', ['name' => $eventData['name'] ?? __('messages.unknown')]);
-                }
-            }
-
-            if ($salesTruncated) {
-                $report['warnings'][] = __('messages.backup_truncated_sales', ['limit' => number_format(self::MAX_SALES_PER_SCHEDULE)]);
-            }
-
-            // Recalculate ticket sold counts from actual imported SaleTickets
-            foreach ($idMap['tickets'] as $newTicketId) {
-                $saleTickets = SaleTicket::where('ticket_id', $newTicketId)
-                    ->whereHas('sale', function ($q) {
-                        $q->whereIn('status', ['paid', 'unpaid', 'amount_mismatch']);
-                    })
-                    ->with('sale:id,event_date')
-                    ->get();
-                $sold = [];
-                foreach ($saleTickets as $st) {
-                    $date = $st->sale->event_date;
-                    if ($date) {
-                        $sold[$date] = ($sold[$date] ?? 0) + $st->quantity;
-                    }
-                }
-                Ticket::where('id', $newTicketId)->update([
-                    'sold' => ! empty($sold) ? json_encode($sold) : null,
-                ]);
-            }
-
-            // Second pass: fix the Sale group_id and order_id self-references.
-            //
-            // order_id points at a sale that may live under a DIFFERENT event, and for a cart
-            // spanning two schedules under a different schedule node entirely. Remapping only when
-            // the target made it into $idMap is what stops a restored order pointing at a stale or
-            // foreign id; a leg whose order primary was not in this archive is simply left
-            // standalone, which is the same fallback group_id already takes.
-            foreach ($events as $eventData) {
-                foreach ($eventData['sales'] ?? [] as $saleData) {
-                    if (! isset($idMap['sales'][$saleData['_ref_id'] ?? null])) {
-                        continue;
-                    }
-
-                    $newSaleId = $idMap['sales'][$saleData['_ref_id']];
-                    $updates = [];
-
-                    $groupRefId = $saleData['_group_ref_id'] ?? null;
-                    if ($groupRefId && ($newGroupId = $idMap['sales'][$groupRefId] ?? null)) {
-                        $updates['group_id'] = $newGroupId;
-                    }
-
-                    $orderRefId = $saleData['_order_ref_id'] ?? null;
-                    if ($orderRefId && ($newOrderId = $idMap['sales'][$orderRefId] ?? null)) {
-                        $updates['order_id'] = $newOrderId;
-                    }
-
-                    if ($updates) {
-                        Sale::where('id', $newSaleId)->update($updates);
-                    }
-                }
-            }
-
-            // Import segments (before newsletters, so segment_ids can be remapped)
-            foreach ($scheduleData['newsletter_segments'] ?? [] as $segmentData) {
-                try {
-                    $segment = NewsletterRestore::importSegment($segmentData, $role, $idMap);
-                    if (isset($segmentData['_ref_id'])) {
-                        $idMap['segments'][$segmentData['_ref_id']] = $segment->id;
-                    }
-
-                    foreach ($segmentData['segment_users'] ?? [] as $userData) {
-                        try {
-                            NewsletterRestore::importSegmentUser($userData, $segment);
-                        } catch (\Exception $e) {
-                            report($e);
-                        }
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Import newsletters
-            $recipientCount = 0;
-            $recipientsTruncated = false;
-            foreach ($scheduleData['newsletters'] ?? [] as $nlData) {
-                try {
-                    $newsletter = NewsletterRestore::importNewsletter($nlData, $role, $userId, $idMap);
-                    if (isset($nlData['_ref_id'])) {
-                        $idMap['newsletters'][$nlData['_ref_id']] = $newsletter->id;
-                    }
-                    $report['newsletters']['success']++;
-
-                    // Import recipients
-                    if (! $recipientsTruncated) {
-                        foreach ($nlData['recipients'] ?? [] as $recipientData) {
-                            if ($recipientCount >= self::MAX_RECIPIENTS_PER_SCHEDULE) {
-                                $recipientsTruncated = true;
-                                break;
-                            }
-                            try {
-                                NewsletterRestore::importRecipient($recipientData, $newsletter);
-                                $recipientCount++;
-                            } catch (\Exception $e) {
-                                report($e);
-                            }
-                        }
-                    }
-                } catch (\Exception $e) {
-                    report($e);
-                    $report['newsletters']['failed']++;
-                    $report['newsletters']['failures'][] = __('messages.backup_import_item_failed', ['name' => $nlData['subject'] ?? __('messages.unknown')]);
-                }
-            }
-
-            if ($recipientsTruncated) {
-                $report['warnings'][] = __('messages.backup_truncated_recipients', ['limit' => number_format(self::MAX_RECIPIENTS_PER_SCHEDULE)]);
-            }
-
-            // Second pass: fix Sale newsletter_id references
-            foreach ($events as $eventData) {
-                foreach ($eventData['sales'] ?? [] as $saleData) {
-                    $nlRefId = $saleData['_newsletter_ref_id'] ?? null;
-                    if ($nlRefId && isset($idMap['sales'][$saleData['_ref_id'] ?? null]) && isset($idMap['newsletters'][$nlRefId])) {
-                        $newSaleId = $idMap['sales'][$saleData['_ref_id']];
-                        Sale::where('id', $newSaleId)->update(['newsletter_id' => $idMap['newsletters'][$nlRefId]]);
-                    }
-                }
-            }
-
-            // Import unsubscribes
-            foreach ($scheduleData['newsletter_unsubscribes'] ?? [] as $unsubData) {
-                try {
-                    NewsletterUnsubscribe::withoutEvents(function () use ($role, $unsubData) {
-                        NewsletterUnsubscribe::create([
-                            'role_id' => $role->id,
-                            'email' => $unsubData['email'],
-                            'unsubscribed_at' => $unsubData['unsubscribed_at'] ?? now(),
-                        ]);
-                    });
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
-
-            // Import account-less subscribers. A fresh token per row: the exported one may still
-            // be live in somebody's inbox pointing at the original schedule.
-            foreach ($scheduleData['role_subscribers'] ?? [] as $subData) {
-                try {
-                    RoleSubscriber::withoutEvents(function () use ($role, $subData) {
-                        // forceFill, not create(): created_at is not in $fillable, so create()
-                        // dropped it silently and every restored subscriber came back dated the
-                        // restore - while exportRole() has always written it, and the followers
-                        // tab renders it as that subscriber's "Date". An explicitly set
-                        // created_at survives updateTimestamps(), which only stamps when the
-                        // column is not already dirty. The mutator on email still runs, because
-                        // forceFill() goes through fill() and so through setAttribute().
-                        (new RoleSubscriber)->forceFill([
-                            'role_id' => $role->id,
-                            'email' => $subData['email'],
-                            'name' => $subData['name'] ?? null,
-                            'locale' => $subData['locale'] ?? null,
-                            'source' => $subData['source'] ?? 'import',
-                            'confirmed_at' => $subData['confirmed_at'] ?? null,
-                            // Kept confirmed, so a migrating schedule keeps its list, and marked:
-                            // a backup is a file its owner can edit, so a restored subscriber is
-                            // mailed only once the owner has paid (AudienceMailGuard, rule A),
-                            // and not by the automatic announcements before then either.
-                            'origin' => 'restore',
-                            'token' => RoleSubscriber::newToken(),
-                            // ?? then ?:, not either alone: ?? misses an empty string (which a
-                            // hand-edited backup can carry, and which Carbon would choke on),
-                            // and a bare ?: warns on the absent key.
-                            'created_at' => ($subData['created_at'] ?? null) ?: now(),
-                        ])->save();
-                    });
-                } catch (\Exception $e) {
-                    report($e);
-                }
-            }
+            $this->importAudience($scheduleData, $role);
 
             // Import role images if included
             if ($includesImages && $zip) {
@@ -684,6 +243,519 @@ final class BackupImporter
 
             return $report;
         });
+    }
+
+    private function importGroups(array $scheduleData, Role $role, array &$report, array &$idMap): void
+    {
+        foreach ($scheduleData['groups'] ?? [] as $groupData) {
+            try {
+                $group = $this->importGroup($groupData, $role);
+                if (isset($groupData['_ref_id'])) {
+                    $idMap['groups'][$groupData['_ref_id']] = $group->id;
+                }
+                $report['sub_schedules']['success']++;
+            } catch (\Exception $e) {
+                report($e);
+                $report['sub_schedules']['failed']++;
+                $report['sub_schedules']['failures'][] = __('messages.backup_import_item_failed', ['name' => $groupData['name'] ?? __('messages.unknown')]);
+            }
+        }
+    }
+
+    private function importWhatEventsReference(array $scheduleData, Role $role, array &$idMap): void
+    {
+        // Seating plans before events: importEvent() resolves seating_plan_id through this map,
+        // and a map's snapshot points its seats back at the template they were copied from.
+        foreach ($scheduleData['seating_plans'] ?? [] as $planData) {
+            try {
+                $plan = SeatingRestore::importSeatingPlan($planData, $role, $idMap);
+                if (isset($planData['_ref_id'])) {
+                    $idMap['seating_plans'][$planData['_ref_id']] = $plan->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Promoter links before events, too: sales reference them by promoter_link_id. A code
+        // that does not fit is left out rather than failing the restore.
+        foreach ($scheduleData['promoter_links'] ?? [] as $linkData) {
+            try {
+                $code = PromoterLinks::cleanCode($linkData['code'] ?? null);
+                $name = trim((string) ($linkData['name'] ?? ''));
+                if ($code === null || $name === '' || PromoterLinks::codeTaken($role, $code)) {
+                    continue;
+                }
+                $link = new PromoterLink([
+                    'role_id' => $role->id,
+                    'name' => mb_substr($name, 0, 100),
+                    'code' => $code,
+                    'commission_percent' => is_numeric($linkData['commission_percent'] ?? null) ? max(0, min(100, (float) $linkData['commission_percent'])) : null,
+                ]);
+                $link->clicks = max(0, (int) ($linkData['clicks'] ?? 0));
+                $link->first_click_at = ! empty($linkData['first_click_at']) ? Carbon::parse($linkData['first_click_at']) : null;
+                $link->archived_at = ! empty($linkData['archived_at']) ? Carbon::parse($linkData['archived_at']) : null;
+                $link->save();
+                if (isset($linkData['_ref_id'])) {
+                    $idMap['promoter_links'][$linkData['_ref_id']] = $link->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Booking details, unlinked: the backup carries no participants to point them at.
+        foreach ($scheduleData['participant_bookings'] ?? [] as $bookingData) {
+            try {
+                $this->importParticipantBooking($role, (array) $bookingData);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import gift cards before events - sales reference them by gift_card_id
+        foreach ($scheduleData['gift_cards'] ?? [] as $giftCardData) {
+            try {
+                $giftCard = $this->importGiftCard($giftCardData, $role);
+                if (isset($giftCardData['_ref_id'])) {
+                    $idMap['gift_cards'][$giftCardData['_ref_id']] = $giftCard->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import appointment types before events - appointment events reference them.
+        foreach ($scheduleData['appointment_types'] ?? [] as $typeData) {
+            try {
+                $type = $this->importAppointmentType($typeData, $role);
+                if (isset($typeData['_ref_id'])) {
+                    $idMap['appointment_types'][$typeData['_ref_id']] = $type->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import AB Tests first (newsletters reference them)
+        foreach ($scheduleData['newsletter_ab_tests'] ?? [] as $abTestData) {
+            try {
+                $abTest = NewsletterRestore::importAbTest($abTestData, $role);
+                if (isset($abTestData['_ref_id'])) {
+                    $idMap['ab_tests'][$abTestData['_ref_id']] = $abTest->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+    }
+
+    private function openArchive(bool $includesImages, BackupJob $job): ?\ZipArchive
+    {
+        // Open ZIP once for all image imports
+        $zip = null;
+        if ($includesImages) {
+            $zipPath = $job->file_path;
+            if ($zipPath && Storage::disk('local')->exists($zipPath)) {
+                $zipFullPath = Storage::disk('local')->path($zipPath);
+                $zip = new \ZipArchive;
+                if ($zip->open($zipFullPath) !== true) {
+                    $zip = null;
+                }
+            }
+        }
+
+        return $zip;
+    }
+
+    private function importTickets(array $eventData, Event $event, array &$report, array &$idMap): void
+    {
+        // Import tickets
+        $tickets = $eventData['tickets'] ?? [];
+        if (count($tickets) > self::MAX_TICKETS_PER_EVENT) {
+            $report['warnings'][] = __('messages.backup_truncated_tickets', ['limit' => self::MAX_TICKETS_PER_EVENT, 'total' => count($tickets), 'event' => $eventData['name'] ?? '']);
+            $tickets = array_slice($tickets, 0, self::MAX_TICKETS_PER_EVENT);
+        }
+        foreach ($tickets as $ticketData) {
+            try {
+                $ticket = $this->importTicket($ticketData, $event);
+                if (isset($ticketData['_ref_id'])) {
+                    $idMap['tickets'][$ticketData['_ref_id']] = $ticket->id;
+                }
+                $report['tickets']['success']++;
+            } catch (\Exception $e) {
+                report($e);
+                $report['tickets']['failed']++;
+                $report['tickets']['failures'][] = __('messages.backup_import_item_failed', ['name' => $ticketData['type'] ?? __('messages.unknown')]);
+            }
+        }
+    }
+
+    private function importPromoCodes(array $eventData, Event $event, array &$report, array &$idMap): void
+    {
+        // Import promo codes
+        foreach ($eventData['promo_codes'] ?? [] as $promoData) {
+            try {
+                $promo = $this->importPromoCode($promoData, $event, $idMap);
+
+                if (isset($promoData['_ref_id'])) {
+                    $idMap['promo_codes'][$promoData['_ref_id']] = $promo->id;
+                }
+                $report['promo_codes']['success']++;
+            } catch (\Exception $e) {
+                report($e);
+                $report['promo_codes']['failed']++;
+                $report['promo_codes']['failures'][] = __('messages.backup_import_item_failed', ['name' => $promoData['code'] ?? __('messages.unknown')]);
+            }
+        }
+    }
+
+    private function importSales(array $eventData, Event $event, Role $role, int $userId, array &$report, array &$idMap, int &$salesCount, bool &$salesTruncated): void
+    {
+        // Import sales
+        $sales = $eventData['sales'] ?? [];
+        if (! $salesTruncated) {
+            foreach ($sales as $saleData) {
+                if ($salesCount >= self::MAX_SALES_PER_SCHEDULE) {
+                    $salesTruncated = true;
+                    break;
+                }
+                try {
+                    $sale = SaleRestore::importSale($saleData, $event, $role, $userId, $idMap);
+                    if (isset($saleData['_ref_id'])) {
+                        $idMap['sales'][$saleData['_ref_id']] = $sale->id;
+                    }
+                    $report['sales']['success']++;
+                    $salesCount++;
+
+                    // Import sale tickets
+                    foreach ($saleData['sale_tickets'] ?? [] as $stData) {
+                        try {
+                            $line = SaleRestore::importSaleTicket($stData, $sale, $idMap);
+                            // Seats bind to the LINE, not just the sale, so the
+                            // snapshot below needs this remap too.
+                            if ($line && isset($stData['_ref_id'])) {
+                                $idMap['sale_tickets'][$stData['_ref_id']] = $line->id;
+                            }
+                        } catch (\Exception $e) {
+                            report($e);
+                        }
+                    }
+                } catch (\Exception $e) {
+                    report($e);
+                    $report['sales']['failed']++;
+                    $report['sales']['failures'][] = __('messages.backup_import_item_failed', ['name' => $saleData['name'] ?? __('messages.unknown')]);
+                }
+            }
+        }
+    }
+
+    private function importEventRecords(array $eventData, Event $event, Role $role, array &$idMap): void
+    {
+        // Import parts
+        foreach ($eventData['parts'] ?? [] as $partData) {
+            try {
+                $part = $this->importPart($partData, $event);
+                if (isset($partData['_ref_id'])) {
+                    $idMap['parts'][$partData['_ref_id']] = $part->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import polls
+        foreach ($eventData['polls'] ?? [] as $pollData) {
+            try {
+                $poll = $this->importPoll($pollData, $event);
+                if (isset($pollData['_ref_id'])) {
+                    $idMap['polls'][$pollData['_ref_id']] = $poll->id;
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import comments
+        foreach ($eventData['comments'] ?? [] as $commentData) {
+            try {
+                $this->importComment($commentData, $event, $idMap);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import videos
+        foreach ($eventData['videos'] ?? [] as $videoData) {
+            try {
+                $this->importVideo($videoData, $event, $idMap);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import feedbacks
+        foreach ($eventData['feedbacks'] ?? [] as $feedbackData) {
+            try {
+                $this->importFeedback($feedbackData, $event, $idMap);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import waitlists
+        foreach ($eventData['waitlists'] ?? [] as $wlData) {
+            try {
+                $this->importWaitlist($wlData, $event, $role);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import event-interest rows
+        foreach ($eventData['interests'] ?? [] as $interestData) {
+            try {
+                $this->importInterest($interestData, $event);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Seating snapshots LAST: every seat resolves a ticket, a sale and a sale line,
+        // so all three have to be in the map already.
+        foreach ($eventData['seating_maps'] ?? [] as $mapData) {
+            try {
+                SeatingRestore::importSeatingMap($mapData, $event, $idMap);
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+    }
+
+    private function importEvents(array $events, Role $role, int $userId, bool $includesImages, ?\ZipArchive $zip, array &$report, array &$idMap): void
+    {
+        $salesCount = 0;
+        $salesTruncated = false;
+        foreach ($events as $eventData) {
+            try {
+                $event = $this->importEvent($eventData, $role, $userId, $idMap);
+                if (isset($eventData['_ref_id'])) {
+                    $idMap['events'][$eventData['_ref_id']] = $event->id;
+                }
+                $report['events']['success']++;
+
+                $this->importTickets($eventData, $event, $report, $idMap);
+
+                $this->importPromoCodes($eventData, $event, $report, $idMap);
+
+                $this->importSales($eventData, $event, $role, $userId, $report, $idMap, $salesCount, $salesTruncated);
+
+                $this->importEventRecords($eventData, $event, $role, $idMap);
+
+                // Import images if included
+                if ($includesImages && $zip) {
+                    BackupImages::importEventImages($eventData, $event, $zip, $idMap);
+                }
+
+            } catch (\Exception $e) {
+                report($e);
+                $report['events']['failed']++;
+                $report['events']['failures'][] = __('messages.backup_import_item_failed', ['name' => $eventData['name'] ?? __('messages.unknown')]);
+            }
+        }
+
+        if ($salesTruncated) {
+            $report['warnings'][] = __('messages.backup_truncated_sales', ['limit' => number_format(self::MAX_SALES_PER_SCHEDULE)]);
+        }
+    }
+
+    private function recountTicketsSold(array $idMap): void
+    {
+        // Recalculate ticket sold counts from actual imported SaleTickets
+        foreach ($idMap['tickets'] as $newTicketId) {
+            $saleTickets = SaleTicket::where('ticket_id', $newTicketId)
+                ->whereHas('sale', function ($q) {
+                    $q->whereIn('status', ['paid', 'unpaid', 'amount_mismatch']);
+                })
+                ->with('sale:id,event_date')
+                ->get();
+            $sold = [];
+            foreach ($saleTickets as $st) {
+                $date = $st->sale->event_date;
+                if ($date) {
+                    $sold[$date] = ($sold[$date] ?? 0) + $st->quantity;
+                }
+            }
+            Ticket::where('id', $newTicketId)->update([
+                'sold' => ! empty($sold) ? json_encode($sold) : null,
+            ]);
+        }
+    }
+
+    private function relinkSaleOrders(array $events, array $idMap): void
+    {
+        // Second pass: fix the Sale group_id and order_id self-references.
+        //
+        // order_id points at a sale that may live under a DIFFERENT event, and for a cart
+        // spanning two schedules under a different schedule node entirely. Remapping only when
+        // the target made it into $idMap is what stops a restored order pointing at a stale or
+        // foreign id; a leg whose order primary was not in this archive is simply left
+        // standalone, which is the same fallback group_id already takes.
+        foreach ($events as $eventData) {
+            foreach ($eventData['sales'] ?? [] as $saleData) {
+                if (! isset($idMap['sales'][$saleData['_ref_id'] ?? null])) {
+                    continue;
+                }
+
+                $newSaleId = $idMap['sales'][$saleData['_ref_id']];
+                $updates = [];
+
+                $groupRefId = $saleData['_group_ref_id'] ?? null;
+                if ($groupRefId && ($newGroupId = $idMap['sales'][$groupRefId] ?? null)) {
+                    $updates['group_id'] = $newGroupId;
+                }
+
+                $orderRefId = $saleData['_order_ref_id'] ?? null;
+                if ($orderRefId && ($newOrderId = $idMap['sales'][$orderRefId] ?? null)) {
+                    $updates['order_id'] = $newOrderId;
+                }
+
+                if ($updates) {
+                    Sale::where('id', $newSaleId)->update($updates);
+                }
+            }
+        }
+    }
+
+    private function importSegments(array $scheduleData, Role $role, array &$idMap): void
+    {
+        // Import segments (before newsletters, so segment_ids can be remapped)
+        foreach ($scheduleData['newsletter_segments'] ?? [] as $segmentData) {
+            try {
+                $segment = NewsletterRestore::importSegment($segmentData, $role, $idMap);
+                if (isset($segmentData['_ref_id'])) {
+                    $idMap['segments'][$segmentData['_ref_id']] = $segment->id;
+                }
+
+                foreach ($segmentData['segment_users'] ?? [] as $userData) {
+                    try {
+                        NewsletterRestore::importSegmentUser($userData, $segment);
+                    } catch (\Exception $e) {
+                        report($e);
+                    }
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+    }
+
+    private function importNewsletters(array $scheduleData, Role $role, int $userId, array &$report, array &$idMap): void
+    {
+        // Import newsletters
+        $recipientCount = 0;
+        $recipientsTruncated = false;
+        foreach ($scheduleData['newsletters'] ?? [] as $nlData) {
+            try {
+                $newsletter = NewsletterRestore::importNewsletter($nlData, $role, $userId, $idMap);
+                if (isset($nlData['_ref_id'])) {
+                    $idMap['newsletters'][$nlData['_ref_id']] = $newsletter->id;
+                }
+                $report['newsletters']['success']++;
+
+                // Import recipients
+                if (! $recipientsTruncated) {
+                    foreach ($nlData['recipients'] ?? [] as $recipientData) {
+                        if ($recipientCount >= self::MAX_RECIPIENTS_PER_SCHEDULE) {
+                            $recipientsTruncated = true;
+                            break;
+                        }
+                        try {
+                            NewsletterRestore::importRecipient($recipientData, $newsletter);
+                            $recipientCount++;
+                        } catch (\Exception $e) {
+                            report($e);
+                        }
+                    }
+                }
+            } catch (\Exception $e) {
+                report($e);
+                $report['newsletters']['failed']++;
+                $report['newsletters']['failures'][] = __('messages.backup_import_item_failed', ['name' => $nlData['subject'] ?? __('messages.unknown')]);
+            }
+        }
+
+        if ($recipientsTruncated) {
+            $report['warnings'][] = __('messages.backup_truncated_recipients', ['limit' => number_format(self::MAX_RECIPIENTS_PER_SCHEDULE)]);
+        }
+    }
+
+    private function relinkSaleNewsletters(array $events, array $idMap): void
+    {
+        // Second pass: fix Sale newsletter_id references
+        foreach ($events as $eventData) {
+            foreach ($eventData['sales'] ?? [] as $saleData) {
+                $nlRefId = $saleData['_newsletter_ref_id'] ?? null;
+                if ($nlRefId && isset($idMap['sales'][$saleData['_ref_id'] ?? null]) && isset($idMap['newsletters'][$nlRefId])) {
+                    $newSaleId = $idMap['sales'][$saleData['_ref_id']];
+                    Sale::where('id', $newSaleId)->update(['newsletter_id' => $idMap['newsletters'][$nlRefId]]);
+                }
+            }
+        }
+    }
+
+    private function importAudience(array $scheduleData, Role $role): void
+    {
+        // Import unsubscribes
+        foreach ($scheduleData['newsletter_unsubscribes'] ?? [] as $unsubData) {
+            try {
+                NewsletterUnsubscribe::withoutEvents(function () use ($role, $unsubData) {
+                    NewsletterUnsubscribe::create([
+                        'role_id' => $role->id,
+                        'email' => $unsubData['email'],
+                        'unsubscribed_at' => $unsubData['unsubscribed_at'] ?? now(),
+                    ]);
+                });
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        // Import account-less subscribers. A fresh token per row: the exported one may still
+        // be live in somebody's inbox pointing at the original schedule.
+        foreach ($scheduleData['role_subscribers'] ?? [] as $subData) {
+            try {
+                RoleSubscriber::withoutEvents(function () use ($role, $subData) {
+                    // forceFill, not create(): created_at is not in $fillable, so create()
+                    // dropped it silently and every restored subscriber came back dated the
+                    // restore - while exportRole() has always written it, and the followers
+                    // tab renders it as that subscriber's "Date". An explicitly set
+                    // created_at survives updateTimestamps(), which only stamps when the
+                    // column is not already dirty. The mutator on email still runs, because
+                    // forceFill() goes through fill() and so through setAttribute().
+                    (new RoleSubscriber)->forceFill([
+                        'role_id' => $role->id,
+                        'email' => $subData['email'],
+                        'name' => $subData['name'] ?? null,
+                        'locale' => $subData['locale'] ?? null,
+                        'source' => $subData['source'] ?? 'import',
+                        'confirmed_at' => $subData['confirmed_at'] ?? null,
+                        // Kept confirmed, so a migrating schedule keeps its list, and marked:
+                        // a backup is a file its owner can edit, so a restored subscriber is
+                        // mailed only once the owner has paid (AudienceMailGuard, rule A),
+                        // and not by the automatic announcements before then either.
+                        'origin' => 'restore',
+                        'token' => RoleSubscriber::newToken(),
+                        // ?? then ?:, not either alone: ?? misses an empty string (which a
+                        // hand-edited backup can carry, and which Carbon would choke on),
+                        // and a bare ?: warns on the absent key.
+                        'created_at' => ($subData['created_at'] ?? null) ?: now(),
+                    ])->save();
+                });
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
     }
 
     /**
