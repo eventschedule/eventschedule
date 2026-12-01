@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Sale;
+use App\Services\Events\EventRights;
 use App\Services\Events\Occurrences;
 use App\Services\PassRedemptionService;
 use App\Services\TicketScanService;
@@ -175,14 +176,14 @@ class TicketScanController extends Controller
         if ($sale->isPass()) {
             $scanningEvent = $this->scannerEvent() ?? $event;
 
-            if (! $user->canScanEvent($scanningEvent)) {
+            if (! (new EventRights($user))->canScanEvent($scanningEvent)) {
                 return response()->json(['error' => __('messages.you_are_not_authorized_to_scan_this_ticket')], 200);
             }
 
             return response()->json(app(PassRedemptionService::class)->redeem($sale, $scanningEvent, now()));
         }
 
-        if (! $user->canScanEvent($event)) {
+        if (! (new EventRights($user))->canScanEvent($event)) {
             return response()->json(['error' => __('messages.you_are_not_authorized_to_scan_this_ticket'), 'verdict' => 'error', 'reason' => 'unauthorized'], 200);
         }
 
@@ -190,7 +191,7 @@ class TicketScanController extends Controller
         // for another event or another night of the series), so one this operator may not scan, or
         // one that does not exist, is as good as none.
         $doorEvent = $this->scannerEvent();
-        if ($doorEvent && ! $user->canScanEvent($doorEvent)) {
+        if ($doorEvent && ! (new EventRights($user))->canScanEvent($doorEvent)) {
             $doorEvent = null;
         }
 

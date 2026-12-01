@@ -988,7 +988,7 @@ class Event extends Model
     }
 
     /**
-     * Events this user may scan tickets for: a subset of User::canScanEvent().
+     * Events this user may scan tickets for: a subset of EventRights::canScanEvent().
      *
      * Wider than managedBy() in exactly one way, and narrower in one. Viewers are included,
      * because a viewer is who you hand the door to. And there is NO curator exception, because

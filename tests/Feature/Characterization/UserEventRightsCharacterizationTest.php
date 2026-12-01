@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Events\EventRights;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -48,7 +49,7 @@ class UserEventRightsCharacterizationTest extends TestCase
         return [
             $user->canEditEvent($event),
             $user->runsEvent($event),
-            $user->canScanEvent($event),
+            (new EventRights($user))->canScanEvent($event),
             $user->canViewEventData($event),
             $user->canViewEventTraffic($event),
         ];

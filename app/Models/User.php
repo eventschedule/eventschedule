@@ -616,12 +616,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return (new EventRights($this))->runsEvent($event);
     }
 
-    /** See App\Services\Events\EventRights::canScanEvent(). */
-    public function canScanEvent($event)
-    {
-        return (new EventRights($this))->canScanEvent($event);
-    }
-
     /** See App\Services\Events\EventRights::canViewEventData(). */
     public function canViewEventData(Event $event): bool
     {

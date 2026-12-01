@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Events\EventRights;
 use App\Services\PassBookingService;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\EventSelling;
@@ -407,7 +408,7 @@ class FreePlanLimitsTest extends TestCase
         [, $event, , $sale, $owner] = $this->freeScheduleWithAPaidSale();
 
         $this->assertTrue(
-            $owner->canScanEvent($event->fresh()),
+            (new EventRights($owner))->canScanEvent($event->fresh()),
             'a free schedule can admit the holder of a ticket it sold'
         );
 
