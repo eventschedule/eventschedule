@@ -43,6 +43,7 @@ use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
+use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
 use App\Services\Storage\StoredFiles;
@@ -361,7 +362,7 @@ final class SaveEvent
 
         // Allocated seating is Enterprise. Same fail-closed shape: no schedule in hand means
         // the free ruleset, never a silently unlocked seat map.
-        $seatingAllowed = $currentRole && $currentRole->seatingEnabled();
+        $seatingAllowed = $currentRole && (new ScheduleSelling($currentRole))->seatingEnabled();
 
         if ($event === null && $currentRole && ! $currentRole->canCreateEvent($user)) {
             throw new EventCreationLimitException;

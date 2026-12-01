@@ -16,7 +16,6 @@ use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\SchedulePlan;
-use App\Services\Schedules\ScheduleSelling;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
@@ -447,36 +446,6 @@ class Role extends Model implements MustVerifyEmail
     protected $bookableAppointmentTypesCache = null;
 
     protected $appointmentTypeCountCache = null;
-
-    /** See App\Services\Schedules\ScheduleSelling::hasBookableAppointments(). */
-    public function hasBookableAppointments(): bool
-    {
-        return (new ScheduleSelling($this))->hasBookableAppointments();
-    }
-
-    /** See App\Services\Schedules\ScheduleSelling::giftCardsEnabled(). */
-    public function giftCardsEnabled(): bool
-    {
-        return (new ScheduleSelling($this))->giftCardsEnabled();
-    }
-
-    /** See App\Services\Schedules\ScheduleSelling::seatingEnabled(). */
-    public function seatingEnabled(): bool
-    {
-        return (new ScheduleSelling($this))->seatingEnabled();
-    }
-
-    /** See App\Services\Schedules\ScheduleSelling::giftCardPaymentMethodAvailable(). */
-    public function giftCardPaymentMethodAvailable(): bool
-    {
-        return (new ScheduleSelling($this))->giftCardPaymentMethodAvailable();
-    }
-
-    /** See App\Services\Schedules\ScheduleSelling::canSellGiftCards(). */
-    public function canSellGiftCards(): bool
-    {
-        return (new ScheduleSelling($this))->canSellGiftCards();
-    }
 
     /** Per-request cache for whether this schedule has any redeemable gift card. */
     protected $hasRedeemableGiftCardsCache = null;

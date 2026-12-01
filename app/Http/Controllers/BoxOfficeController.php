@@ -13,6 +13,7 @@ use App\Queries\Events\EventStock;
 use App\Services\AuditService;
 use App\Services\BoxOfficeSeatingService;
 use App\Services\Events\Occurrences;
+use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Utils\CsvUtils;
 use App\Utils\UrlUtils;
@@ -801,7 +802,7 @@ class BoxOfficeController extends Controller
             abort(403);
         }
 
-        if (! $role->seatingEnabled()) {
+        if (! (new ScheduleSelling($role))->seatingEnabled()) {
             abort(403, __('messages.not_authorized'));
         }
 

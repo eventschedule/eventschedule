@@ -2196,7 +2196,7 @@
         </div>
         @endif
 
-        @if ($role->canSellGiftCards())
+        @if ((new \App\Services\Schedules\ScheduleSelling($role))->canSellGiftCards())
         <p v-if="!isPaymentLinkMode && !isAllSoldOut" class="gk-tx-sec-tight text-sm gk-tx-ink3">
             🎁 <a href="{{ route('gift_card.purchase', ['subdomain' => $role->subdomain]) }}" target="_blank" rel="noopener" class="gk-tx-accent-link">{{ __('messages.gift_cards_available_buy') }}</a>
         </p>

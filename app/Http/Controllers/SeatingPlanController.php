@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Services\Events\Occurrences;
+use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Services\SeatingStructureService;
 use App\Utils\UrlUtils;
@@ -389,7 +390,7 @@ class SeatingPlanController extends Controller
             abort(403);
         }
 
-        if (! $role->seatingEnabled()) {
+        if (! (new ScheduleSelling($role))->seatingEnabled()) {
             abort(403, __('messages.not_authorized'));
         }
 

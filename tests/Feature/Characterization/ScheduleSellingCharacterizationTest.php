@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleSelling;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -34,68 +35,68 @@ class ScheduleSellingCharacterizationTest extends TestCase
     {
         config(['app.hosted' => true]);
 
-        $this->assertTrue($this->selling()->giftCardsEnabled());
-        $this->assertFalse($this->selling(['gift_cards_enabled' => false])->giftCardsEnabled());
-        $this->assertFalse($this->selling(['gift_card_amounts' => []])->giftCardsEnabled());
-        $this->assertFalse($this->selling(['plan_type' => 'free', 'plan_expires' => now()->subYear()->format('Y-m-d')])->giftCardsEnabled());
+        $this->assertTrue((new ScheduleSelling($this->selling()))->giftCardsEnabled());
+        $this->assertFalse((new ScheduleSelling($this->selling(['gift_cards_enabled' => false])))->giftCardsEnabled());
+        $this->assertFalse((new ScheduleSelling($this->selling(['gift_card_amounts' => []])))->giftCardsEnabled());
+        $this->assertFalse((new ScheduleSelling($this->selling(['plan_type' => 'free', 'plan_expires' => now()->subYear()->format('Y-m-d')])))->giftCardsEnabled());
     }
 
     public function test_seating_is_enterprise_not_pro(): void
     {
         config(['app.hosted' => true]);
 
-        $this->assertTrue($this->createRole($this->createOwner())->seatingEnabled());
-        $this->assertFalse($this->createRole($this->createOwner(), 'venue', ['plan_type' => 'pro'])->seatingEnabled());
+        $this->assertTrue((new ScheduleSelling($this->createRole($this->createOwner())))->seatingEnabled());
+        $this->assertFalse((new ScheduleSelling($this->createRole($this->createOwner(), 'venue', ['plan_type' => 'pro'])))->seatingEnabled());
 
         config(['app.hosted' => false]);
-        $this->assertTrue($this->createRole($this->createOwner(), 'venue', ['plan_type' => 'free'])->seatingEnabled());
+        $this->assertTrue((new ScheduleSelling($this->createRole($this->createOwner(), 'venue', ['plan_type' => 'free'])))->seatingEnabled());
     }
 
     public function test_the_payment_method_the_owner_can_take(): void
     {
         config(['app.hosted' => true]);
 
-        $this->assertFalse((new Role(['gift_card_payment_method' => 'cash']))->giftCardPaymentMethodAvailable());
-        $this->assertTrue($this->selling()->giftCardPaymentMethodAvailable());
+        $this->assertFalse((new ScheduleSelling((new Role(['gift_card_payment_method' => 'cash']))))->giftCardPaymentMethodAvailable());
+        $this->assertTrue((new ScheduleSelling($this->selling()))->giftCardPaymentMethodAvailable());
 
         $owner = $this->createOwner();
-        $this->assertFalse($this->selling(['gift_card_payment_method' => 'stripe'], $owner)->giftCardPaymentMethodAvailable());
-        $this->assertFalse($this->selling(['gift_card_payment_method' => 'invoiceninja'], $owner)->giftCardPaymentMethodAvailable());
-        $this->assertFalse($this->selling(['gift_card_payment_method' => 'payment_url'], $owner)->giftCardPaymentMethodAvailable());
+        $this->assertFalse((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'stripe'], $owner)))->giftCardPaymentMethodAvailable());
+        $this->assertFalse((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'invoiceninja'], $owner)))->giftCardPaymentMethodAvailable());
+        $this->assertFalse((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'payment_url'], $owner)))->giftCardPaymentMethodAvailable());
 
         $owner->forceFill(['payment_url' => 'https://pay.test.dev', 'payment_secret' => null])->save();
-        $this->assertFalse($this->selling(['gift_card_payment_method' => 'payment_url'], $owner)->giftCardPaymentMethodAvailable());
+        $this->assertFalse((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'payment_url'], $owner)))->giftCardPaymentMethodAvailable());
 
         $owner->forceFill([
             'stripe_completed_at' => now(),
             'invoiceninja_api_key' => 'key',
             'payment_secret' => 'secret',
         ])->save();
-        $this->assertTrue($this->selling(['gift_card_payment_method' => 'stripe'], $owner)->giftCardPaymentMethodAvailable());
-        $this->assertTrue($this->selling(['gift_card_payment_method' => 'invoiceninja'], $owner)->giftCardPaymentMethodAvailable());
-        $this->assertTrue($this->selling(['gift_card_payment_method' => 'payment_url'], $owner)->giftCardPaymentMethodAvailable());
+        $this->assertTrue((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'stripe'], $owner)))->giftCardPaymentMethodAvailable());
+        $this->assertTrue((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'invoiceninja'], $owner)))->giftCardPaymentMethodAvailable());
+        $this->assertTrue((new ScheduleSelling($this->selling(['gift_card_payment_method' => 'payment_url'], $owner)))->giftCardPaymentMethodAvailable());
     }
 
     public function test_selling_gift_cards(): void
     {
         config(['app.hosted' => true]);
 
-        $this->assertTrue($this->selling(['email_settings' => self::MAIL])->canSellGiftCards());
-        $this->assertFalse($this->selling(['email_settings' => self::MAIL, 'gift_cards_enabled' => false])->canSellGiftCards());
-        $this->assertFalse($this->selling(['email_settings' => self::MAIL, 'gift_card_payment_method' => 'stripe'])->canSellGiftCards());
-        $this->assertFalse($this->selling()->canSellGiftCards(), 'hosted: no mail server, no delivery');
+        $this->assertTrue((new ScheduleSelling($this->selling(['email_settings' => self::MAIL])))->canSellGiftCards());
+        $this->assertFalse((new ScheduleSelling($this->selling(['email_settings' => self::MAIL, 'gift_cards_enabled' => false])))->canSellGiftCards());
+        $this->assertFalse((new ScheduleSelling($this->selling(['email_settings' => self::MAIL, 'gift_card_payment_method' => 'stripe'])))->canSellGiftCards());
+        $this->assertFalse((new ScheduleSelling($this->selling()))->canSellGiftCards(), 'hosted: no mail server, no delivery');
 
         config(['app.hosted' => false]);
-        $this->assertTrue($this->selling()->canSellGiftCards(), 'selfhost: the platform mailer delivers');
+        $this->assertTrue((new ScheduleSelling($this->selling()))->canSellGiftCards(), 'selfhost: the platform mailer delivers');
     }
 
     public function test_bookable_appointments_follow_the_bookable_types(): void
     {
         $role = $this->createRole($this->createOwner());
-        $this->assertFalse($role->hasBookableAppointments());
+        $this->assertFalse((new ScheduleSelling($role))->hasBookableAppointments());
 
         $role = $this->createRole($this->createOwner());
         $this->createAppointmentType($role);
-        $this->assertTrue($role->fresh()->hasBookableAppointments());
+        $this->assertTrue((new ScheduleSelling($role->fresh()))->hasBookableAppointments());
     }
 }

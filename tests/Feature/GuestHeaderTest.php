@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Schedules\ScheduleSelling;
 use App\Utils\GuestHeader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -111,7 +112,7 @@ class GuestHeaderTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'talent');
         $this->createAppointmentType($role);
-        $this->assertTrue($role->fresh()->hasBookableAppointments(), 'fixture: this schedule takes appointments');
+        $this->assertTrue((new ScheduleSelling($role->fresh()))->hasBookableAppointments(), 'fixture: this schedule takes appointments');
 
         $header = $this->header($this->page($role));
 

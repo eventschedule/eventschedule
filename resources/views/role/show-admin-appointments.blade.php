@@ -142,7 +142,7 @@
              item, red count badge for things awaiting a decision); the allowance meter now sits
              beside the button it gates rather than below the list. --}}
         @if (! $editorOpen)
-            @if ($types->where('is_active', true)->count() && $role->hasBookableAppointments())
+            @if ($types->where('is_active', true)->count() && (new \App\Services\Schedules\ScheduleSelling($role))->hasBookableAppointments())
                 @php $bookUrl = route('appointments.book', ['subdomain' => $role->subdomain]); @endphp
                 {{-- 2026-11 redesign: the booking page's address as a card of its own, a small
                      capitals label over the address, with Copy and Preview at its end. The input
@@ -217,7 +217,7 @@
         @else
             {{-- Share toolbar. Sharing the link is the whole point of the page, so it stays visible -
                  but as one row rather than a titled panel of its own. --}}
-            @if ($types->where('is_active', true)->count() && ! $role->hasBookableAppointments() && ! $isViewer)
+            @if ($types->where('is_active', true)->count() && ! (new \App\Services\Schedules\ScheduleSelling($role))->hasBookableAppointments() && ! $isViewer)
                 {{-- The share link is gone and the owner's /book URL 404s. Say why, and offer the
                      free way out as well as the paid one - a gate that only sells reads as a
                      shakedown. Also covers the pre-existing "every type is paid and Stripe is

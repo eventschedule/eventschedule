@@ -3,7 +3,7 @@
 
     // Allocated seating is Enterprise. The tab still renders below the plan so a locked schedule
     // sees what it buys rather than a dead link - the same call the promo-codes tab makes.
-    $canSeat = $role->seatingEnabled();
+    $canSeat = (new \App\Services\Schedules\ScheduleSelling($role))->seatingEnabled();
     $plans = $seatingPlans;
     // A viewer never reaches this tab (ScheduleAdminTabs::mayOpen() refuses it, and the strip
     // asks the same), so this is a second guard: every write here 403s for a viewer anyway, and

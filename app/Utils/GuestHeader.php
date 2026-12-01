@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleSelling;
 
 /**
  * What a schedule's public header says and offers, decided once for the page.
@@ -51,12 +52,12 @@ final class GuestHeader
 
         $follow = $onPlatform && ! is_demo_mode() && $showFollow;
         $manage = $onPlatform && $viewer && $viewer->isMember($role->subdomain);
-        $book = $role->hasBookableAppointments();
+        $book = (new ScheduleSelling($role))->hasBookableAppointments();
 
         return [
             'book' => $book,
             'submit' => $submit,
-            'gift' => $role->canSellGiftCards(),
+            'gift' => (new ScheduleSelling($role))->canSellGiftCards(),
             'follow' => $follow,
             'manage' => (bool) $manage,
             // A follower is told so where the button was, instead of meeting a gap.

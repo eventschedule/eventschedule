@@ -4893,7 +4893,7 @@
                             <x-input-error class="mt-2" :messages="$errors->get('gift_card_payment_method')" />
                         </div>
 
-                        @if ($role->canSellGiftCards())
+                        @if ((new \App\Services\Schedules\ScheduleSelling($role))->canSellGiftCards())
                         <div class="mb-6">
                             <x-input-label :value="__('messages.gift_card_share_link')" />
                             <div class="mt-1 flex items-center gap-2">

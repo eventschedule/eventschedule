@@ -123,7 +123,7 @@
 
         {{-- The way on: buying another is the quiet one, the schedule's events the large one, last. --}}
         <div class="gk-gv-actions">
-            @if ($role->canSellGiftCards())
+            @if ((new \App\Services\Schedules\ScheduleSelling($role))->canSellGiftCards())
             <a href="{{ route('gift_card.purchase', ['subdomain' => $role->subdomain]) }}" class="gk-cta-alt">
                 {{ __('messages.gift_card_buy_another') }}
             </a>

@@ -234,7 +234,7 @@
                      pre-validation round trip here, so a wrong code is refused at checkout: that is
                      why the panel restores old() below, or a typo would also wipe the name, email
                      and phone the buyer had typed. --}}
-                @if ($role->giftCardsEnabled())
+                @if ((new \App\Services\Schedules\ScheduleSelling($role))->giftCardsEnabled())
                     <label class="block text-sm text-gray-700 dark:text-gray-300 mb-1" for="es-cart-gift-card">{{ __('messages.gift_card_code') }}</label>
                     <input id="es-cart-gift-card" name="gift_card_code" v-model="giftCardCode" maxlength="20"
                         class="w-full mb-4 rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 text-sm">

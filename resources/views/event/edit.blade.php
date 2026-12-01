@@ -4123,7 +4123,7 @@
                                     // isVenue() as well as the plan gate: only a venue owns a
                                     // plan, so on any other schedule type this is a query that
                                     // can only ever come back empty.
-                                    $seatingPlanList = $role->isVenue() && $role->seatingEnabled()
+                                    $seatingPlanList = $role->isVenue() && (new \App\Services\Schedules\ScheduleSelling($role))->seatingEnabled()
                                         ? \App\Models\SeatingPlan::with('sections')
                                             ->where('role_id', $role->id)->where('is_deleted', false)
                                             ->orderBy('name')->get()
@@ -4653,7 +4653,7 @@
                                 {{-- A schedule with no seating plan yet: the first row says what one is for and
                                      leads to where it is built. It used to be a panel of its own above the ticket
                                      types (the 2026-11 design makes it a row). Not a ticket-tab: it opens no pane. --}}
-                                @if ($role->isVenue() && $role->seatingEnabled() && $seatingPlanOptions->isEmpty())
+                                @if ($role->isVenue() && (new \App\Services\Schedules\ScheduleSelling($role))->seatingEnabled() && $seatingPlanOptions->isEmpty())
                                 <a href="{{ route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'seating']) }}" class="event-subrow event-subrow-link" v-show="event.tickets_enabled"
                                     data-row-action="{{ __('messages.seating_new_plan') }}" data-seating-row>
                                     <span class="event-row-title">{{ __('messages.seating_plan') }}</span>

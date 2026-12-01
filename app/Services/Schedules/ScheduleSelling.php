@@ -9,7 +9,7 @@ use App\Models\Role;
  * on hosted the schedule's own mail server, which delivers the card), allocated seating, and whether it
  * offers bookable appointments. The memoised reads stay on the model, where their per-request caches
  * live: hasPass(), hasRedeemableGiftCards() and bookableAppointmentTypes(). Moved verbatim from
- * App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule.
  */
 final class ScheduleSelling
 {

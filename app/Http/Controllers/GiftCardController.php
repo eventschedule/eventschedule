@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BusinessException;
 use App\Http\Requests\GiftCardPurchaseRequest;
 use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\EmailService;
+use App\Services\Schedules\ScheduleSelling;
 use App\Utils\HoneypotUtils;
 use App\Utils\InvoiceNinja;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -90,11 +93,11 @@ class GiftCardController extends Controller
                     // Cash: the card stays unpaid until the owner marks it paid
                     return redirect($giftCard->getViewUrl());
             }
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return back()->withInput()->with('error', __('messages.error'));
-        } catch (\App\Exceptions\BusinessException $e) {
+        } catch (BusinessException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             report($e);
@@ -532,7 +535,7 @@ class GiftCardController extends Controller
 
     private function canSellGiftCards(Role $role): bool
     {
-        return $role->canSellGiftCards();
+        return (new ScheduleSelling($role))->canSellGiftCards();
     }
 
     /**
