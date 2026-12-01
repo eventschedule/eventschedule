@@ -4,6 +4,9 @@
     // (partials/month-kit-styles), where an owner's custom CSS still comes after it. Said on the
     // request, which the layout reads when its own turn comes: a page's body is rendered first.
     request()->attributes->set('month_kit', true);
+    // Its script is a Vite module (resources/js/pages/schedule-calendar.js), which the layout
+    // prints in its head ahead of resources/js/app.js, read off the request in the same way.
+    request()->attributes->set('page_vite_entries', array_merge(request()->attributes->get('page_vite_entries', []), ['resources/js/pages/schedule-calendar.js']));
 @endphp
 <style>
     [v-cloak] { display: none !important; }
@@ -621,25 +624,6 @@
             </div>
         </div>
     </div>
-    <script {!! nonce_attr() !!}>
-        function openTemplatePickerModal() {
-            var modal = document.getElementById('template-picker-modal');
-            if (modal) modal.classList.remove('hidden');
-        }
-        function closeTemplatePickerModal() {
-            var modal = document.getElementById('template-picker-modal');
-            if (modal) modal.classList.add('hidden');
-        }
-        // Capture-phase delegation (replaces inline onclick; the buttons render inside the calendar Vue app).
-        document.addEventListener('click', function (e) {
-            if (! e.target.closest) return;
-            if (e.target.closest('.js-template-picker-open')) { openTemplatePickerModal(); }
-            else if (e.target.closest('.js-template-picker-close')) { closeTemplatePickerModal(); }
-        }, true);
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') closeTemplatePickerModal();
-        });
-    </script>
     @endif
 </header>
 @endif
@@ -2428,6 +2412,14 @@
 @endif
 <script src="{{ asset('js/vue.global.prod.js') }}" {!! nonce_attr() !!}></script>
 @include('role.partials.month-script')
+{{-- What the server writes into the calendar's script, which is a Vite module
+     (resources/js/pages/schedule-calendar.js, named on the request at the top of this partial).
+     Each include of this partial prints its own, so the partial keeps owning its data. --}}
+<script {!! nonce_attr() !!}>
+window.ScheduleCalendarConfig = {
+    templatePicker: @json(! request()->graphic && $headerTemplates->isNotEmpty()),
+};
+</script>
 <script {!! nonce_attr() !!}>
 if (typeof Vue !== 'undefined') {
 const { createApp } = Vue;
