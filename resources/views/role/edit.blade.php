@@ -1396,58 +1396,6 @@
                             </div>
                         </div>
 
-                        <script {!! nonce_attr() !!}>
-                        document.addEventListener('DOMContentLoaded', function () {
-                            var toggle = document.getElementById('translation_enabled');
-                            var wrapper = document.getElementById('translation-language-wrapper');
-                            var authored = document.getElementById('language_code');
-                            var target = document.getElementById('translation_language_code');
-                            if (!toggle || !wrapper || !target) return;
-
-                            // A choice that is no longer offered (the language it is written in)
-                            // goes back to the suggestion, else to "Choose a language": never to
-                            // the first language in the list.
-                            function ensureValidTarget() {
-                                var sel = target.options[target.selectedIndex];
-                                if (!sel || sel.disabled) {
-                                    var suggested = target.dataset.suggested
-                                        ? Array.from(target.options).find(function (o) { return o.value === target.dataset.suggested && !o.disabled; })
-                                        : null;
-                                    target.value = suggested ? suggested.value : '';
-                                    target.dispatchEvent(new Event('change', { bubbles: true }));
-                                }
-                            }
-
-                            // Turning translation off sets the target back to the authored language,
-                            // which discards every stored translation for this schedule (including
-                            // hand-written custom field / label overrides). Confirm before losing them.
-                            var disableWarning = @json(__('messages.translation_disable_warning'), JSON_UNESCAPED_UNICODE);
-                            var wasEnabled = toggle.checked;
-
-                            toggle.addEventListener('change', function () {
-                                if (wasEnabled && !this.checked && !window.confirm(disableWarning)) {
-                                    this.checked = true;
-
-                                    return;
-                                }
-                                wrapper.classList.toggle('hidden', !this.checked);
-                                if (this.checked) ensureValidTarget();
-                            });
-
-                            // The target picker must never offer the authored language (can't translate X->X).
-                            if (authored) {
-                                authored.addEventListener('change', function () {
-                                    var val = this.value;
-                                    Array.from(target.options).forEach(function (o) {
-                                        var isAuthored = (o.value === val);
-                                        o.hidden = isAuthored;
-                                        o.disabled = isAuthored;
-                                    });
-                                    ensureValidTarget();
-                                });
-                            }
-                        });
-                        </script>
 
                         <div class="mb-6 {{ is_demo_mode() ? 'opacity-50 pointer-events-none' : '' }}">
                             <x-input-label for="timezone" :value="__('messages.timezone')" />
@@ -1557,105 +1505,6 @@
                             <x-input-error class="mt-2" :messages="$errors->get('glossary')" />
                             <x-input-error class="mt-2" :messages="$errors->get('glossary.*')" />
                         </div>
-                        <script {!! nonce_attr() !!}>
-                        document.addEventListener('DOMContentLoaded', function () {
-                            var row = document.querySelector('button[data-row-group="details"][data-tab="glossary"]');
-                            var pane = document.getElementById('details-tab-glossary');
-                            var list = document.getElementById('glossary-items');
-                            var add = document.getElementById('add-glossary-term');
-                            var template = document.getElementById('glossary-row-template');
-                            var toggle = document.getElementById('translation_enabled');
-                            if (! row || ! pane || ! list || ! add || ! template) return;
-
-                            // The second box names the language "Translate into" shows, before Save too.
-                            var picker = document.getElementById('translation_language_code');
-                            function languageChanged() {
-                                var option = picker && picker.options[picker.selectedIndex];
-                                var name = option && option.value ? option.textContent.trim() : '';
-                                if (! name) {
-                                    return;
-                                }
-                                var head = document.querySelector('[data-glossary-language]');
-                                if (head) {
-                                    head.textContent = name;
-                                }
-                                var label = (list.dataset.label || '').replace('__LANGUAGE__', name);
-                                document.querySelectorAll('#glossary-items [name$="[translation]"], #glossary-row-template').forEach(function (node) {
-                                    (node.content ? node.content.querySelectorAll('[data-glossary-field="translation"]') : [node]).forEach(function (input) {
-                                        input.setAttribute('aria-label', label);
-                                    });
-                                });
-                            }
-                            if (picker) {
-                                picker.addEventListener('change', languageChanged);
-                            }
-
-                            // The hint under the translation switch opens this row.
-                            var hint = document.querySelector('[data-open-glossary]');
-                            if (hint) {
-                                hint.addEventListener('click', function (event) {
-                                    event.preventDefault();
-                                    if (window.FormKit && window.FormKit.openFromHash) {
-                                        window.FormKit.openFromHash('#details-tab-glossary');
-                                    }
-                                    row.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                                });
-                            }
-
-                            // Only while the schedule offers a second language. Heard after the
-                            // switch's own listener above, which may put it back on.
-                            if (toggle) {
-                                toggle.addEventListener('change', function () {
-                                    row.hidden = ! toggle.checked;
-                                    if (! toggle.checked) {
-                                        pane.hidden = true;
-                                        row.setAttribute('aria-expanded', 'false');
-                                    }
-                                });
-                            }
-
-                            function rows() {
-                                return Array.prototype.slice.call(list.querySelectorAll('[data-list-row]'));
-                            }
-                            function state() {
-                                return JSON.stringify(rows().map(function (item) {
-                                    return Array.prototype.slice.call(item.querySelectorAll('input')).map(function (input) { return input.value.trim(); });
-                                }).filter(function (pair) { return pair[0] !== ''; }));
-                            }
-                            function syncAdd() {
-                                add.hidden = rows().length >= Number(add.dataset.max || 100);
-                            }
-
-                            // Save says what it will do: what uses a changed term is translated again.
-                            var saved = state();
-                            var says = @json(__('messages.glossary_says_retranslate'), JSON_UNESCAPED_UNICODE);
-                            function tell() {
-                                document.dispatchEvent(new CustomEvent('formkit:says', { detail: { key: 'glossary', text: state() === saved ? '' : says } }));
-                            }
-
-                            var next = Number(list.dataset.glossaryNext || 0);
-                            add.addEventListener('click', function () {
-                                var item = template.content.firstElementChild.cloneNode(true);
-                                item.querySelectorAll('[data-glossary-field]').forEach(function (input) {
-                                    input.name = 'glossary[' + next + '][' + input.dataset.glossaryField + ']';
-                                });
-                                next++;
-                                list.appendChild(item);
-                                item.querySelector('input').focus();
-                                syncAdd();
-                            });
-                            list.addEventListener('click', function (event) {
-                                var remove = event.target.closest('[data-action="remove-glossary-term"]');
-                                if (remove) {
-                                    remove.closest('[data-list-row]').remove();
-                                    syncAdd();
-                                    tell();
-                                }
-                            });
-                            list.addEventListener('input', tell);
-                            syncAdd();
-                        });
-                        </script>
                         <!-- End Tab Content: Translation glossary -->
 
                         <!-- Tab Content: Contact Info -->
@@ -2075,48 +1924,6 @@
                     </div>
                 </div>
 
-                <script {!! nonce_attr() !!}>
-                (function() {
-                    var form = document.getElementById('merge-venue-form');
-                    var button = document.getElementById('merge-venue-button');
-                    var select = document.getElementById('merge_target_subdomain');
-                    if (!form || !button || !select) return;
-
-                    button.addEventListener('click', function() {
-                        var targetSubdomain = select.value;
-                        if (!targetSubdomain) {
-                            alert(@json(__('messages.please_select')));
-                            return;
-                        }
-
-                        var previewUrl = '{{ route('role.merge_preview', ['subdomain' => $role->subdomain]) }}?target_subdomain=' + encodeURIComponent(targetSubdomain);
-                        fetch(previewUrl, {
-                            headers: { 'Accept': 'application/json' },
-                        })
-                        .then(function(res) { return res.json().then(function(body) { return { ok: res.ok, body: body }; }); })
-                        .then(function(result) {
-                            if (!result.ok) {
-                                alert(result.body.error || @json(__('messages.an_error_occurred')));
-                                return;
-                            }
-                            var msg = @json(__('messages.confirm_merge_venue'))
-                                .replace(':count', result.body.event_count)
-                                .replace(':source', result.body.source_name)
-                                .replace(':target', result.body.target_name);
-                            if (result.body.overlap_count > 0) {
-                                msg += '\n\n' + @json(__('messages.merge_overlap_warning'))
-                                    .replace(':count', result.body.overlap_count);
-                            }
-                            if (confirm(msg)) {
-                                form.submit();
-                            }
-                        })
-                        .catch(function() {
-                            alert(@json(__('messages.an_error_occurred')));
-                        });
-                    });
-                })();
-                </script>
                 @endif
                 @endif
 
@@ -4976,47 +4783,6 @@
                         </div>
                     </div>
                 </div>
-                <script {!! nonce_attr() !!}>
-                    document.addEventListener('DOMContentLoaded', function () {
-                        var addButton = document.getElementById('add-gift-card-amount');
-                        var container = document.getElementById('gift-card-amounts-items');
-                        if (addButton && container) {
-                            addButton.addEventListener('click', function () {
-                                var row = document.createElement('div');
-                                row.className = 'flex items-center gap-2';
-                                row.setAttribute('data-gift-card-amount-row', '');
-                                row.innerHTML = '<input type="number" name="gift_card_amounts[]" min="0.01" step="0.01" class="block w-40 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">'
-                                    + '<button type="button" data-remove-gift-card-amount class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-lg leading-none">&times;</button>';
-                                container.appendChild(row);
-                                row.querySelector('input').focus();
-                            });
-                            container.addEventListener('click', function (e) {
-                                var removeButton = e.target.closest('[data-remove-gift-card-amount]');
-                                if (removeButton) {
-                                    removeButton.closest('[data-gift-card-amount-row]').remove();
-                                }
-                            });
-                        }
-
-                        var copyButton = document.getElementById('copy-gift-card-url');
-                        var urlInput = document.getElementById('gift-card-purchase-url');
-                        if (copyButton && urlInput) {
-                            copyButton.addEventListener('click', function () {
-                                var done = function () {
-                                    var original = copyButton.textContent;
-                                    copyButton.textContent = @json(__('messages.copied'));
-                                    setTimeout(function () { copyButton.textContent = original; }, 2000);
-                                };
-                                if (navigator.clipboard && navigator.clipboard.writeText) {
-                                    navigator.clipboard.writeText(urlInput.value).then(done).catch(function () {});
-                                } else {
-                                    urlInput.select();
-                                    try { document.execCommand('copy'); done(); } catch (err) {}
-                                }
-                            });
-                        }
-                    });
-                </script>
                 @endif
 
                 <button type="button" class="mobile-section-header" data-section="section-settings">
@@ -5471,86 +5237,6 @@
                                 </div>
                             </div>
                         </div>
-                        <script {!! nonce_attr() !!}>
-                        (function () {
-                            var statusEl = document.getElementById('push-status');
-                            var enableBtn = document.getElementById('push-enable-btn');
-                            var testBtn = document.getElementById('push-test-btn');
-                            var resultEl = document.getElementById('push-result');
-                            if (!statusEl || !enableBtn || !window.esPush) return;
-
-                            var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-                            var T = {
-                                enabled: @json(__('messages.push_enabled_device'), JSON_UNESCAPED_UNICODE),
-                                notEnabled: @json(__('messages.push_not_enabled'), JSON_UNESCAPED_UNICODE),
-                                blocked: @json(__('messages.push_blocked'), JSON_UNESCAPED_UNICODE),
-                                enable: @json(__('messages.push_enable_device'), JSON_UNESCAPED_UNICODE),
-                                testSent: @json(__('messages.push_test_sent'), JSON_UNESCAPED_UNICODE),
-                                testFailed: @json(__('messages.push_test_failed'), JSON_UNESCAPED_UNICODE),
-                            };
-
-                            function render(status) {
-                                statusEl.classList.remove('text-green-600', 'dark:text-green-400', 'text-amber-600', 'dark:text-amber-400', 'text-gray-500', 'dark:text-gray-400');
-                                if (status === 'enabled') {
-                                    statusEl.textContent = T.enabled;
-                                    statusEl.classList.add('text-green-600', 'dark:text-green-400');
-                                    enableBtn.classList.add('hidden');
-                                    testBtn.classList.remove('hidden');
-                                } else if (status === 'blocked') {
-                                    statusEl.textContent = T.blocked;
-                                    statusEl.classList.add('text-amber-600', 'dark:text-amber-400');
-                                    enableBtn.classList.add('hidden');
-                                    testBtn.classList.add('hidden');
-                                } else {
-                                    statusEl.textContent = T.notEnabled;
-                                    statusEl.classList.add('text-gray-500', 'dark:text-gray-400');
-                                    enableBtn.classList.remove('hidden');
-                                    testBtn.classList.add('hidden');
-                                }
-                            }
-
-                            function post(url) {
-                                return fetch(url, {
-                                    method: 'POST',
-                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
-                                });
-                            }
-
-                            window.esPush.status().then(render);
-
-                            enableBtn.addEventListener('click', function () {
-                                enableBtn.disabled = true;
-                                window.esPush.enable().then(function (status) {
-                                    enableBtn.disabled = false;
-                                    if (status === 'enabled') {
-                                        post('{{ route('push.subscribe') }}');
-                                    }
-                                    render(status);
-                                });
-                            });
-
-                            testBtn.addEventListener('click', function () {
-                                testBtn.disabled = true;
-                                resultEl.classList.add('hidden');
-                                post('{{ route('push.test') }}').then(function (r) {
-                                    testBtn.disabled = false;
-                                    resultEl.classList.remove('hidden');
-                                    if (r.ok) {
-                                        resultEl.className = 'mt-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-sm text-green-800 dark:text-green-200';
-                                        resultEl.textContent = T.testSent;
-                                    } else {
-                                        resultEl.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                                        resultEl.textContent = T.testFailed;
-                                    }
-                                }).catch(function () {
-                                    testBtn.disabled = false;
-                                    resultEl.classList.remove('hidden');
-                                    resultEl.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
-                                    resultEl.textContent = T.testFailed;
-                                });
-                            });
-                        })();
-                        </script>
                         <hr class="my-6 border-gray-200 dark:border-gray-700">
                         @endif
 
@@ -6199,64 +5885,6 @@
                                     </div>
                                 </div>
 
-                                <script {!! nonce_attr() !!}>
-                                document.addEventListener('DOMContentLoaded', function() {
-                                    var memberCalendarSelect = document.getElementById('member-calendar-select');
-                                    var memberCalendarId = @json($userCalendarId ?? '');
-
-                                    // Load calendars for member select
-                                    fetch('{{ url("/google-calendar/calendars") }}')
-                                        .then(function(response) { return response.json(); })
-                                        .then(function(data) {
-                                            memberCalendarSelect.innerHTML = '<option value="">{{ __("messages.no_sync") }}</option>';
-                                            if (data.calendars && Array.isArray(data.calendars)) {
-                                                data.calendars.forEach(function(cal) {
-                                                    var option = document.createElement('option');
-                                                    option.value = cal.id;
-                                                    option.textContent = cal.summary + (cal.primary ? ' ' + @json(__('messages.main_calendar_suffix'), JSON_UNESCAPED_UNICODE) : '');
-                                                    if (cal.id === memberCalendarId) {
-                                                        option.selected = true;
-                                                    }
-                                                    memberCalendarSelect.appendChild(option);
-                                                });
-                                            }
-                                        })
-                                        .catch(function() {
-                                            memberCalendarSelect.innerHTML = '<option value="">{{ __("messages.error_loading_calendars") }}</option>';
-                                        });
-
-                                    // Save member sync
-                                    document.getElementById('save-member-sync-btn').addEventListener('click', function() {
-                                        var calendarId = memberCalendarSelect.value;
-                                        var statusEl = document.getElementById('member-sync-status');
-
-                                        fetch('{{ url("/google-calendar/member-sync/" . $role->subdomain) }}', {
-                                            method: 'POST',
-                                            headers: {
-                                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                                                'Content-Type': 'application/json',
-                                            },
-                                            body: JSON.stringify({ google_calendar_id: calendarId }),
-                                        })
-                                        .then(function(response) { return response.json(); })
-                                        .then(function(data) {
-                                            statusEl.textContent = data.message || data.error;
-                                            statusEl.classList.remove('hidden');
-                                            statusEl.classList.toggle('text-green-600', !data.error);
-                                            statusEl.classList.toggle('dark:text-green-400', !data.error);
-                                            statusEl.classList.toggle('text-red-600', !!data.error);
-                                            statusEl.classList.toggle('dark:text-red-400', !!data.error);
-                                            setTimeout(function() { statusEl.classList.add('hidden'); }, 3000);
-                                        })
-                                        .catch(function() {
-                                            statusEl.textContent = @json(__('messages.sync_error'));
-                                            statusEl.classList.remove('hidden');
-                                            statusEl.classList.add('text-red-600', 'dark:text-red-400');
-                                            setTimeout(function() { statusEl.classList.add('hidden'); }, 3000);
-                                        });
-                                    });
-                                });
-                                </script>
                                 @else
                                 <x-link href="{{ route('profile.edit') }}#section-google-calendar" target="_blank">
                                     {{ __('messages.connect_google_to_sync') }}
@@ -6754,6 +6382,20 @@ window.RoleEditConfig = {
     ai: @json((config('services.google.gemini_key') || config('services.openai.api_key')) && !is_demo_mode() && $role->isEnterprise()),
     // The tail: the moved-address map, the gallery editor's island and the main script.
     t: {
+        translation_disable_warning_u: @json(__('messages.translation_disable_warning'), JSON_UNESCAPED_UNICODE),
+        glossary_says_retranslate_u: @json(__('messages.glossary_says_retranslate'), JSON_UNESCAPED_UNICODE),
+        please_select: @json(__('messages.please_select')),
+        an_error_occurred: @json(__('messages.an_error_occurred')),
+        confirm_merge_venue: @json(__('messages.confirm_merge_venue')),
+        merge_overlap_warning: @json(__('messages.merge_overlap_warning')),
+        copied: @json(__('messages.copied')),
+        push_enabled_device_u: @json(__('messages.push_enabled_device'), JSON_UNESCAPED_UNICODE),
+        push_not_enabled_u: @json(__('messages.push_not_enabled'), JSON_UNESCAPED_UNICODE),
+        push_blocked_u: @json(__('messages.push_blocked'), JSON_UNESCAPED_UNICODE),
+        push_enable_device_u: @json(__('messages.push_enable_device'), JSON_UNESCAPED_UNICODE),
+        push_test_sent_u: @json(__('messages.push_test_sent'), JSON_UNESCAPED_UNICODE),
+        push_test_failed_u: @json(__('messages.push_test_failed'), JSON_UNESCAPED_UNICODE),
+        sync_error: @json(__('messages.sync_error')),
         gallery_unsaved_schedule: @json(__('messages.gallery_unsaved_schedule')),
         gallery_finishing: @json(__('messages.gallery_finishing')),
         clear: @json(__('messages.clear')),
@@ -6959,6 +6601,27 @@ window.RoleEditConfig = {
     get shortLinkInvalid() { return @json(__('messages.short_link_invalid', ['slug' => ''])); },
     get shortLinkReserved() { return @json(__('messages.short_link_reserved', ['slug' => ':slug'])); },
     get shortLinkTaken() { return @json(__('messages.short_link_taken', ['slug' => ':slug'])); },
+    // The scripts that stood in the form's body: translation, glossary, merge, gift cards, push, a member's calendar.
+    mergeVenueOn: @json(($role->isVenue()) && (! $role->isClaimed() && isset($mergeCandidates) && $mergeCandidates->count() > 0)),
+@if ($role->isVenue())
+@if (! $role->isClaimed() && isset($mergeCandidates) && $mergeCandidates->count() > 0)
+    get mergePreviewUrl() { return '{{ route('role.merge_preview', ['subdomain' => $role->subdomain]) }}?target_subdomain='; },
+@endif
+@endif
+    pushOn: @json(\App\Services\OneSignalService::isConfigured()),
+@if (\App\Services\OneSignalService::isConfigured())
+    get pushSubscribeUrl() { return '{{ route('push.subscribe') }}'; },
+    get pushTestUrl() { return '{{ route('push.test') }}'; },
+@endif
+    memberGoogleSyncOn: @json((auth()->id() != $role->user_id) && (auth()->user()->google_token)),
+@if (auth()->id() != $role->user_id)
+@if (auth()->user()->google_token)
+    get memberGoogleCalendarsUrl() { return '{{ url("/google-calendar/calendars") }}'; },
+    get noSyncOption() { return '<option value="">{{ __("messages.no_sync") }}</option>'; },
+    get errorLoadingCalendarsOption() { return '<option value="">{{ __("messages.error_loading_calendars") }}</option>'; },
+    get memberSyncUrl() { return '{{ url("/google-calendar/member-sync/" . $role->subdomain) }}'; },
+@endif
+@endif
 };
 </script>
 

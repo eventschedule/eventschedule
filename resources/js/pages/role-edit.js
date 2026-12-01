@@ -18,6 +18,390 @@
 
 const RoleEditConfig = window.RoleEditConfig;
 
+// The scripts that stood in the form's body, in the page's order.
+
+// The translation switch (Details): turning it off asks first, and the target never offers the
+// language the schedule is written in.
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var toggle = document.getElementById('translation_enabled');
+                            var wrapper = document.getElementById('translation-language-wrapper');
+                            var authored = document.getElementById('language_code');
+                            var target = document.getElementById('translation_language_code');
+                            if (!toggle || !wrapper || !target) return;
+
+                            // A choice that is no longer offered (the language it is written in)
+                            // goes back to the suggestion, else to "Choose a language": never to
+                            // the first language in the list.
+                            function ensureValidTarget() {
+                                var sel = target.options[target.selectedIndex];
+                                if (!sel || sel.disabled) {
+                                    var suggested = target.dataset.suggested
+                                        ? Array.from(target.options).find(function (o) { return o.value === target.dataset.suggested && !o.disabled; })
+                                        : null;
+                                    target.value = suggested ? suggested.value : '';
+                                    target.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                            }
+
+                            // Turning translation off sets the target back to the authored language,
+                            // which discards every stored translation for this schedule (including
+                            // hand-written custom field / label overrides). Confirm before losing them.
+                            var disableWarning = RoleEditConfig.t.translation_disable_warning_u;
+                            var wasEnabled = toggle.checked;
+
+                            toggle.addEventListener('change', function () {
+                                if (wasEnabled && !this.checked && !window.confirm(disableWarning)) {
+                                    this.checked = true;
+
+                                    return;
+                                }
+                                wrapper.classList.toggle('hidden', !this.checked);
+                                if (this.checked) ensureValidTarget();
+                            });
+
+                            // The target picker must never offer the authored language (can't translate X->X).
+                            if (authored) {
+                                authored.addEventListener('change', function () {
+                                    var val = this.value;
+                                    Array.from(target.options).forEach(function (o) {
+                                        var isAuthored = (o.value === val);
+                                        o.hidden = isAuthored;
+                                        o.disabled = isAuthored;
+                                    });
+                                    ensureValidTarget();
+                                });
+                            }
+                        });
+
+// The glossary row (Details): add and remove terms, and what Save will translate again.
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var row = document.querySelector('button[data-row-group="details"][data-tab="glossary"]');
+                            var pane = document.getElementById('details-tab-glossary');
+                            var list = document.getElementById('glossary-items');
+                            var add = document.getElementById('add-glossary-term');
+                            var template = document.getElementById('glossary-row-template');
+                            var toggle = document.getElementById('translation_enabled');
+                            if (! row || ! pane || ! list || ! add || ! template) return;
+
+                            // The second box names the language "Translate into" shows, before Save too.
+                            var picker = document.getElementById('translation_language_code');
+                            function languageChanged() {
+                                var option = picker && picker.options[picker.selectedIndex];
+                                var name = option && option.value ? option.textContent.trim() : '';
+                                if (! name) {
+                                    return;
+                                }
+                                var head = document.querySelector('[data-glossary-language]');
+                                if (head) {
+                                    head.textContent = name;
+                                }
+                                var label = (list.dataset.label || '').replace('__LANGUAGE__', name);
+                                document.querySelectorAll('#glossary-items [name$="[translation]"], #glossary-row-template').forEach(function (node) {
+                                    (node.content ? node.content.querySelectorAll('[data-glossary-field="translation"]') : [node]).forEach(function (input) {
+                                        input.setAttribute('aria-label', label);
+                                    });
+                                });
+                            }
+                            if (picker) {
+                                picker.addEventListener('change', languageChanged);
+                            }
+
+                            // The hint under the translation switch opens this row.
+                            var hint = document.querySelector('[data-open-glossary]');
+                            if (hint) {
+                                hint.addEventListener('click', function (event) {
+                                    event.preventDefault();
+                                    if (window.FormKit && window.FormKit.openFromHash) {
+                                        window.FormKit.openFromHash('#details-tab-glossary');
+                                    }
+                                    row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                                });
+                            }
+
+                            // Only while the schedule offers a second language. Heard after the
+                            // switch's own listener above, which may put it back on.
+                            if (toggle) {
+                                toggle.addEventListener('change', function () {
+                                    row.hidden = ! toggle.checked;
+                                    if (! toggle.checked) {
+                                        pane.hidden = true;
+                                        row.setAttribute('aria-expanded', 'false');
+                                    }
+                                });
+                            }
+
+                            function rows() {
+                                return Array.prototype.slice.call(list.querySelectorAll('[data-list-row]'));
+                            }
+                            function state() {
+                                return JSON.stringify(rows().map(function (item) {
+                                    return Array.prototype.slice.call(item.querySelectorAll('input')).map(function (input) { return input.value.trim(); });
+                                }).filter(function (pair) { return pair[0] !== ''; }));
+                            }
+                            function syncAdd() {
+                                add.hidden = rows().length >= Number(add.dataset.max || 100);
+                            }
+
+                            // Save says what it will do: what uses a changed term is translated again.
+                            var saved = state();
+                            var says = RoleEditConfig.t.glossary_says_retranslate_u;
+                            function tell() {
+                                document.dispatchEvent(new CustomEvent('formkit:says', { detail: { key: 'glossary', text: state() === saved ? '' : says } }));
+                            }
+
+                            var next = Number(list.dataset.glossaryNext || 0);
+                            add.addEventListener('click', function () {
+                                var item = template.content.firstElementChild.cloneNode(true);
+                                item.querySelectorAll('[data-glossary-field]').forEach(function (input) {
+                                    input.name = 'glossary[' + next + '][' + input.dataset.glossaryField + ']';
+                                });
+                                next++;
+                                list.appendChild(item);
+                                item.querySelector('input').focus();
+                                syncAdd();
+                            });
+                            list.addEventListener('click', function (event) {
+                                var remove = event.target.closest('[data-action="remove-glossary-term"]');
+                                if (remove) {
+                                    remove.closest('[data-list-row]').remove();
+                                    syncAdd();
+                                    tell();
+                                }
+                            });
+                            list.addEventListener('input', tell);
+                            syncAdd();
+                        });
+
+// Merge venue: the preview asked before the merge (the page prints it for an unclaimed venue with
+// candidates).
+if (RoleEditConfig.mergeVenueOn) {
+                (function() {
+                    var form = document.getElementById('merge-venue-form');
+                    var button = document.getElementById('merge-venue-button');
+                    var select = document.getElementById('merge_target_subdomain');
+                    if (!form || !button || !select) return;
+
+                    button.addEventListener('click', function() {
+                        var targetSubdomain = select.value;
+                        if (!targetSubdomain) {
+                            alert(RoleEditConfig.t.please_select);
+                            return;
+                        }
+
+                        var previewUrl = RoleEditConfig.mergePreviewUrl + encodeURIComponent(targetSubdomain);
+                        fetch(previewUrl, {
+                            headers: { 'Accept': 'application/json' },
+                        })
+                        .then(function(res) { return res.json().then(function(body) { return { ok: res.ok, body: body }; }); })
+                        .then(function(result) {
+                            if (!result.ok) {
+                                alert(result.body.error || RoleEditConfig.t.an_error_occurred);
+                                return;
+                            }
+                            var msg = RoleEditConfig.t.confirm_merge_venue
+                                .replace(':count', result.body.event_count)
+                                .replace(':source', result.body.source_name)
+                                .replace(':target', result.body.target_name);
+                            if (result.body.overlap_count > 0) {
+                                msg += '\n\n' + RoleEditConfig.t.merge_overlap_warning
+                                    .replace(':count', result.body.overlap_count);
+                            }
+                            if (confirm(msg)) {
+                                form.submit();
+                            }
+                        })
+                        .catch(function() {
+                            alert(RoleEditConfig.t.an_error_occurred);
+                        });
+                    });
+                })();
+}
+
+// Gift cards (Tickets): the amounts list and the purchase link's Copy (printed on a saved schedule).
+if (RoleEditConfig.roleExists) {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        var addButton = document.getElementById('add-gift-card-amount');
+                        var container = document.getElementById('gift-card-amounts-items');
+                        if (addButton && container) {
+                            addButton.addEventListener('click', function () {
+                                var row = document.createElement('div');
+                                row.className = 'flex items-center gap-2';
+                                row.setAttribute('data-gift-card-amount-row', '');
+                                row.innerHTML = '<input type="number" name="gift_card_amounts[]" min="0.01" step="0.01" class="block w-40 border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">'
+                                    + '<button type="button" data-remove-gift-card-amount class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-lg leading-none">&times;</button>';
+                                container.appendChild(row);
+                                row.querySelector('input').focus();
+                            });
+                            container.addEventListener('click', function (e) {
+                                var removeButton = e.target.closest('[data-remove-gift-card-amount]');
+                                if (removeButton) {
+                                    removeButton.closest('[data-gift-card-amount-row]').remove();
+                                }
+                            });
+                        }
+
+                        var copyButton = document.getElementById('copy-gift-card-url');
+                        var urlInput = document.getElementById('gift-card-purchase-url');
+                        if (copyButton && urlInput) {
+                            copyButton.addEventListener('click', function () {
+                                var done = function () {
+                                    var original = copyButton.textContent;
+                                    copyButton.textContent = RoleEditConfig.t.copied;
+                                    setTimeout(function () { copyButton.textContent = original; }, 2000);
+                                };
+                                if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard.writeText(urlInput.value).then(done).catch(function () {});
+                                } else {
+                                    urlInput.select();
+                                    try { document.execCommand('copy'); done(); } catch (err) {}
+                                }
+                            });
+                        }
+                    });
+}
+
+// Push notifications on this device (printed where OneSignal is set up).
+if (RoleEditConfig.pushOn) {
+                        (function () {
+                            var statusEl = document.getElementById('push-status');
+                            var enableBtn = document.getElementById('push-enable-btn');
+                            var testBtn = document.getElementById('push-test-btn');
+                            var resultEl = document.getElementById('push-result');
+                            if (!statusEl || !enableBtn || !window.esPush) return;
+
+                            var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                            var T = {
+                                enabled: RoleEditConfig.t.push_enabled_device_u,
+                                notEnabled: RoleEditConfig.t.push_not_enabled_u,
+                                blocked: RoleEditConfig.t.push_blocked_u,
+                                enable: RoleEditConfig.t.push_enable_device_u,
+                                testSent: RoleEditConfig.t.push_test_sent_u,
+                                testFailed: RoleEditConfig.t.push_test_failed_u,
+                            };
+
+                            function render(status) {
+                                statusEl.classList.remove('text-green-600', 'dark:text-green-400', 'text-amber-600', 'dark:text-amber-400', 'text-gray-500', 'dark:text-gray-400');
+                                if (status === 'enabled') {
+                                    statusEl.textContent = T.enabled;
+                                    statusEl.classList.add('text-green-600', 'dark:text-green-400');
+                                    enableBtn.classList.add('hidden');
+                                    testBtn.classList.remove('hidden');
+                                } else if (status === 'blocked') {
+                                    statusEl.textContent = T.blocked;
+                                    statusEl.classList.add('text-amber-600', 'dark:text-amber-400');
+                                    enableBtn.classList.add('hidden');
+                                    testBtn.classList.add('hidden');
+                                } else {
+                                    statusEl.textContent = T.notEnabled;
+                                    statusEl.classList.add('text-gray-500', 'dark:text-gray-400');
+                                    enableBtn.classList.remove('hidden');
+                                    testBtn.classList.add('hidden');
+                                }
+                            }
+
+                            function post(url) {
+                                return fetch(url, {
+                                    method: 'POST',
+                                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+                                });
+                            }
+
+                            window.esPush.status().then(render);
+
+                            enableBtn.addEventListener('click', function () {
+                                enableBtn.disabled = true;
+                                window.esPush.enable().then(function (status) {
+                                    enableBtn.disabled = false;
+                                    if (status === 'enabled') {
+                                        post(RoleEditConfig.pushSubscribeUrl);
+                                    }
+                                    render(status);
+                                });
+                            });
+
+                            testBtn.addEventListener('click', function () {
+                                testBtn.disabled = true;
+                                resultEl.classList.add('hidden');
+                                post(RoleEditConfig.pushTestUrl).then(function (r) {
+                                    testBtn.disabled = false;
+                                    resultEl.classList.remove('hidden');
+                                    if (r.ok) {
+                                        resultEl.className = 'mt-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-sm text-green-800 dark:text-green-200';
+                                        resultEl.textContent = T.testSent;
+                                    } else {
+                                        resultEl.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
+                                        resultEl.textContent = T.testFailed;
+                                    }
+                                }).catch(function () {
+                                    testBtn.disabled = false;
+                                    resultEl.classList.remove('hidden');
+                                    resultEl.className = 'mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-800 dark:text-red-200';
+                                    resultEl.textContent = T.testFailed;
+                                });
+                            });
+                        })();
+}
+
+// A team member's own Google calendar sync (printed to a member with a Google account connected).
+if (RoleEditConfig.memberGoogleSyncOn) {
+                                document.addEventListener('DOMContentLoaded', function() {
+                                    var memberCalendarSelect = document.getElementById('member-calendar-select');
+                                    var memberCalendarId = RoleEditConfig.userCalendarId;
+
+                                    // Load calendars for member select
+                                    fetch(RoleEditConfig.memberGoogleCalendarsUrl)
+                                        .then(function(response) { return response.json(); })
+                                        .then(function(data) {
+                                            memberCalendarSelect.innerHTML = RoleEditConfig.noSyncOption;
+                                            if (data.calendars && Array.isArray(data.calendars)) {
+                                                data.calendars.forEach(function(cal) {
+                                                    var option = document.createElement('option');
+                                                    option.value = cal.id;
+                                                    option.textContent = cal.summary + (cal.primary ? ' ' + RoleEditConfig.t.main_calendar_suffix_u : '');
+                                                    if (cal.id === memberCalendarId) {
+                                                        option.selected = true;
+                                                    }
+                                                    memberCalendarSelect.appendChild(option);
+                                                });
+                                            }
+                                        })
+                                        .catch(function() {
+                                            memberCalendarSelect.innerHTML = RoleEditConfig.errorLoadingCalendarsOption;
+                                        });
+
+                                    // Save member sync
+                                    document.getElementById('save-member-sync-btn').addEventListener('click', function() {
+                                        var calendarId = memberCalendarSelect.value;
+                                        var statusEl = document.getElementById('member-sync-status');
+
+                                        fetch(RoleEditConfig.memberSyncUrl, {
+                                            method: 'POST',
+                                            headers: {
+                                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                                                'Content-Type': 'application/json',
+                                            },
+                                            body: JSON.stringify({ google_calendar_id: calendarId }),
+                                        })
+                                        .then(function(response) { return response.json(); })
+                                        .then(function(data) {
+                                            statusEl.textContent = data.message || data.error;
+                                            statusEl.classList.remove('hidden');
+                                            statusEl.classList.toggle('text-green-600', !data.error);
+                                            statusEl.classList.toggle('dark:text-green-400', !data.error);
+                                            statusEl.classList.toggle('text-red-600', !!data.error);
+                                            statusEl.classList.toggle('dark:text-red-400', !!data.error);
+                                            setTimeout(function() { statusEl.classList.add('hidden'); }, 3000);
+                                        })
+                                        .catch(function() {
+                                            statusEl.textContent = RoleEditConfig.t.sync_error;
+                                            statusEl.classList.remove('hidden');
+                                            statusEl.classList.add('text-red-600', 'dark:text-red-400');
+                                            setTimeout(function() { statusEl.classList.add('hidden'); }, 3000);
+                                        });
+                                    });
+                                });
+}
+
 // Addresses that named a tab or row of this form before its tabs were rearranged (the page
 // printed this right after the save bar's script).
 
