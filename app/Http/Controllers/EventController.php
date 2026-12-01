@@ -780,15 +780,13 @@ class EventController extends Controller
             ->whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
             ->findOrFail($event_id);
 
-        if ($acceptRequest->handle(new AcceptEventRequestInput($event, $role)) instanceof AcceptEventRequestRefused) {
+        if ($acceptRequest->handle(new AcceptEventRequestInput($event, $role, $user)) instanceof AcceptEventRequestRefused) {
             return $this->redirectAfterRequestDecision($request, $subdomain)
                 ->with('error', __('messages.appointments_cannot_approve_past'));
         }
 
         $role->last_notified_request_count = 0;
         $role->save();
-
-        AuditService::log(AuditService::EVENT_ACCEPT, $user->id, 'Event', $event->id, null, null, $role->name);
 
         return $this->redirectAfterRequestDecision($request, $subdomain)
             ->with('message', __('messages.request_accepted'));
@@ -915,7 +913,7 @@ class EventController extends Controller
             // A booking whose time has passed is skipped rather than aborting the batch: one that
             // returned to pending (a guest move on an approval-required type does that) can go
             // stale in this list.
-            if ($acceptRequest->handle(new AcceptEventRequestInput($event, $role)) instanceof AcceptEventRequestRefused) {
+            if ($acceptRequest->handle(new AcceptEventRequestInput($event, $role, $user)) instanceof AcceptEventRequestRefused) {
                 $skippedPastCount++;
 
                 continue;

@@ -24,7 +24,7 @@ use Tests\TestCase;
  * Accepting and declining a request on a schedule's Requests tab (EventController::accept(),
  * ::decline() and ::acceptAll()), pinned before the three become doors over shared Actions
  * (docs/REFACTOR_PLAN.md, lane 13): where each lands and what it says, the request counter they
- * reset, the audit row (accept and decline write one, Accept all does not), the unowned venue a
+ * reset, the audit row (one per event accepted or declined, by either door), the unowned venue a
  * booking-form request brings with it, a booking whose time has passed, and the refusals. The
  * mail and push rule is EventAcceptNotificationTest's and EventDeclineNotificationTest's, a
  * booking's own steps AppointmentApprovalTest's.
@@ -239,7 +239,7 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
         $this->assertNull($this->pivot($event, $unowned));
     }
 
-    public function test_accept_all_accepts_every_request_skips_a_past_booking_says_both_and_writes_no_audit_row(): void
+    public function test_accept_all_accepts_every_request_skips_a_past_booking_says_both_and_audits_each_accepted_event(): void
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'talent', ['timezone' => 'America/New_York']);
@@ -262,7 +262,17 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
         $this->assertNull($this->pivot($past, $role));
         $this->assertSame(0, (int) $this->pivot($decided, $role));
         $this->assertSame(0, $this->requestCount($role));
-        $this->assertSame(0, AuditLog::count());
+
+        // One row per event accepted, as Accept writes it; none for the booking it skipped. Until
+        // 2026-12 Accept all wrote none at all.
+        $audits = AuditLog::where('action', AuditService::EVENT_ACCEPT)->orderBy('model_id')->get();
+        $this->assertSame([$first->id, $second->id], $audits->pluck('model_id')->all());
+        foreach ($audits as $audit) {
+            $this->assertSame($owner->id, $audit->user_id);
+            $this->assertSame('Event', $audit->model_type);
+            $this->assertSame($role->name, $audit->metadata);
+        }
+        $this->assertSame(2, AuditLog::count());
     }
 
     public function test_accept_all_with_nothing_waiting_still_resets_the_counter(): void

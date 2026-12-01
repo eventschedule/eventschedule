@@ -7,16 +7,18 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\AppointmentService;
+use App\Services\AuditService;
 use App\Services\Events\RequestDecisionNotice;
 
 /**
  * A schedule accepts a request to list an event, for the two doors on its Requests tab that do:
  * Accept (EventController::accept()) and Accept all (::acceptAll(), once per waiting event). Each
  * door has decided the caller runs the schedule and found the event on it; each resets the
- * schedule's request counter and words the answer itself, and Accept writes the audit row.
+ * schedule's request counter and words the answer itself.
  *
- * Until 2026-12 the two doors carried their own copies of these steps, which had drifted in one
- * place: Accept confirmed a booking's sale the organizer had deleted (fixed before they met).
+ * Until 2026-12 the two doors carried their own copies of these steps, which had drifted in two
+ * places: Accept confirmed a booking's sale the organizer had deleted (fixed before they met), and
+ * only Accept wrote the audit row, so an event accepted with Accept all left no trace of who did.
  */
 final class AcceptEventRequest
 {
@@ -54,6 +56,8 @@ final class AcceptEventRequest
         // Tell whoever asked this schedule for a listing - if anybody actually did. Same rule as
         // decline(): events.user_id is the creator, not a record of who requested THIS schedule.
         $this->notice->send($event, $role, true);
+
+        AuditService::log(AuditService::EVENT_ACCEPT, $input->actor->id, 'Event', $event->id, null, null, $role->name);
 
         return null;
     }
