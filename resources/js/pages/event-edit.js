@@ -863,9 +863,11 @@ const EventEditConfig = window.EventEditConfig;
     }
 
 
-// A function declared in the inline script was a global; in a module it is not. The one another
-// script reads (tests/Browser/SharedScriptsJourneyTest calls it from the page) stays on window.
+// A function declared in the inline script was a global; in a module it is not. The ones another
+// script reads stay on window: the browser tests call them from the page
+// (tests/Browser/SharedScriptsJourneyTest, tests/Browser/EventFormBasicsTest).
 window.onValidateClick = onValidateClick;
+window.acceptAddress = acceptAddress;
 
 // Save as template: the name modal (the page prints it on a saved event of a Pro schedule).
 if (EventEditConfig.saveAsTemplate) {
