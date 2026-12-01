@@ -717,6 +717,14 @@
     @media (min-width: 64rem) {
         .gk-stage .gk-days .gk-row-more { display: block; max-width: 7rem; line-height: 2.125rem; }
     }
+    {{-- From a tablet up a row has the room, so what the event is and where it is are read
+         without leaning in (the same customer: 14px Hebrew under a 22px name read small). The
+         place takes the description's ink and a little weight, so it reads as a fact, not a
+         footnote; the description stays regular, so the name is still what the eye lands on. --}}
+    @media (min-width: 48rem) {
+        .gk-stage .gk-days .gk-row-desc { font-size: .9375rem; }
+        .gk-stage .gk-days .gk-row-where { font-size: .9375rem; font-weight: 500; color: var(--gk-ink-2); }
+    }
     {{-- The month runs the page's column, as the list does (the panel kept 4rem of its own each
          side from a laptop up), and its quick filters take a row of their own under the month's
          name and arrows instead of squeezing between them. --}}
