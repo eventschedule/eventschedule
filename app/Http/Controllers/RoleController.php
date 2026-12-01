@@ -332,7 +332,9 @@ class RoleController extends Controller
             }
         }
 
-        $pivot = $role->users()->where('user_id', auth()->id())->first()?->pivot;
+        // Role::users() loads no microsoft_calendar_id, and without it the Outlook select opened
+        // on "Select a calendar" for a schedule that syncs with a chosen one.
+        $pivot = $role->users()->withPivot('microsoft_calendar_id')->where('user_id', auth()->id())->first()?->pivot;
         $notificationSettings = array_merge(
             ['new_sale' => false, 'new_request' => true, 'new_fan_content' => false, 'new_feedback' => false, 'new_poll_option' => false, 'installment_due' => true, 'weekly_digest' => true, 'feed' => true],
             json_decode($pivot?->notification_settings ?? '{}', true)

@@ -81,11 +81,12 @@ class EditSchedulePageCharacterizationTest extends TestCase
 
         $mine = $this->actingAs($owner)->get('/calendarband/edit')->assertOk();
         $this->assertSame('owner-google', $mine->viewData('userCalendarId'));
+        $this->assertSame('owner-outlook', $mine->viewData('userMicrosoftCalendarId'));
         $this->assertSame(['new_sale' => true, 'new_request' => true, 'new_fan_content' => false, 'new_feedback' => false, 'new_poll_option' => false, 'installment_due' => true, 'weekly_digest' => true, 'feed' => true], $mine->viewData('notificationSettings'));
 
         $theirs = $this->actingAs($admin)->get('/calendarband/edit')->assertOk();
         $this->assertSame('admin-google', $theirs->viewData('userCalendarId'));
-        $this->assertNull($theirs->viewData('userMicrosoftCalendarId'), 'nobody\'s Outlook calendar reaches the page: Role::users() does not load the column');
+        $this->assertNull($theirs->viewData('userMicrosoftCalendarId'));
         $this->assertFalse($theirs->viewData('notificationSettings')['new_sale']);
     }
 

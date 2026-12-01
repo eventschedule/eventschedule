@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -74,5 +75,23 @@ class MicrosoftCalendarUiRenderTest extends TestCase
         $response->assertSee('section-microsoft-calendar', false);
         // No dead connect button when the server is not configured for Outlook.
         $response->assertDontSee('microsoft-calendar/redirect', false);
+    }
+
+    /**
+     * The Outlook calendar a schedule syncs with is the one its select starts on, as Google's is:
+     * the page handed the select nothing, because Role::users() does not load the column, so
+     * a schedule syncing with a chosen calendar opened on "Select a calendar".
+     */
+    public function test_role_edit_starts_on_the_outlook_calendar_already_chosen(): void
+    {
+        $user = $this->connectedOwner();
+        $role = $this->createRole($user, 'venue', ['microsoft_sync_direction' => 'both']);
+        DB::table('role_user')->where('role_id', $role->id)->where('user_id', $user->id)
+            ->update(['microsoft_calendar_id' => 'AAMk-chosen-calendar']);
+
+        $response = $this->actingAs($user)->get('/'.$role->subdomain.'/edit');
+
+        $response->assertOk();
+        $response->assertSee('get userMicrosoftCalendarId() { return "AAMk-chosen-calendar"; }', false);
     }
 }
