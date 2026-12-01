@@ -78,8 +78,9 @@
             </div>
             {{-- The way in, said in words at the foot of the card (the whole card is pressed): what
                  the event page offers, never a way round it. Nothing on a night that is sold out
-                 (its chip says so) or over. --}}
-            <span v-if="!event._isPast && !rowSoldOut(event)" class="gk-row-more" aria-hidden="true"><template v-if="event.rsvp_enabled">{{ $label('register') }}</template><template v-else-if="cardHasTickets(event) && rowFree(event)">{{ $label('get_tickets') }}</template><template v-else-if="cardHasTickets(event)">{{ $label('tickets') }}</template><template v-else>{{ __('messages.details') }}</template></span>
+                 (its chip says so) or over. Which words, and whether the button is drawn solid,
+                 is rowAction() (resources/js/pages/schedule-calendar.js). --}}
+            <span v-if="!event._isPast && !rowSoldOut(event)" class="gk-row-more" :class="{ 'gk-row-more-buy': rowAction(event) !== 'details' }" aria-hidden="true"><template v-if="rowAction(event) === 'register'">{{ $label('register') }}</template><template v-else-if="rowAction(event) === 'get_tickets'">{{ $label('get_tickets') }}</template><template v-else-if="rowAction(event) === 'tickets'">{{ $label('tickets') }}</template><template v-else>{{ $label('details') }}</template></span>
         </div>
         {{-- The card's end, edge to edge: the 480 derivative, and the 960 where a screen needs it
              (the picture is cut to fill its box, so a landscape flyer is drawn wider than the

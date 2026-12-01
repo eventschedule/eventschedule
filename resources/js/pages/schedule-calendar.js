@@ -2074,6 +2074,16 @@ const calendarApp = createApp({
             return !!(event.registration_url && event.ticket_price != null && !event.is_password_protected
                 && !event.ticket_free && !event.rsvp_enabled && !event.ticket_from);
         },
+        // What a row's button says (role/partials/guest-row): 'register', 'get_tickets',
+        // 'tickets' or 'details'. Tickets sold somewhere else at a price the owner typed are
+        // tickets too (the event page leads to them); at a price of 0 that is free entry, with
+        // nothing to get, so the row says Details. Anything but Details is drawn solid.
+        rowAction(event) {
+            if (event.rsvp_enabled) return 'register';
+            if (this.cardHasTickets(event)) return this.rowFree(event) ? 'get_tickets' : 'tickets';
+            if (this.rowSoldElsewhere(event) && Number(event.ticket_price) > 0) return 'tickets';
+            return 'details';
+        },
         // Edit, carrying the month on screen so the save comes back to it
         // (EventController::update()): a series was sent to the month it began in.
         editUrl(event) {

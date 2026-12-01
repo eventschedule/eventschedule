@@ -509,6 +509,39 @@ class GuestListRowsTest extends TestCase
         $this->assertNull($row['ticket_from']);
     }
 
+    /**
+     * A row's button says what the event page offers: Tickets wherever the event has tickets
+     * with a price, its own or sold somewhere else at a price the owner typed (an outside
+     * link with a typed price said "Details" beside its own price chip), and Details where
+     * there is nothing to get. Both words are the owner's to rename (Custom labels).
+     */
+    public function test_a_rows_button_says_tickets_wherever_the_event_has_a_price(): void
+    {
+        $elsewhere = $this->event(['name' => 'Sold Elsewhere', 'tickets_enabled' => false,
+            'registration_url' => 'https://tickets.example.com/show', 'ticket_price' => 48]);
+        $row = $this->row($elsewhere);
+        $this->assertSame('https://tickets.example.com/show', $row['registration_url']);
+        $this->assertEquals(48, $row['ticket_price']);
+        $this->assertNull($row['ticket_from']);
+
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+        $this->assertSame(1, preg_match('/rowAction\(event\) \{(.*?)\n        \},/s', $script, $rule));
+        $this->assertStringContainsString("if (event.rsvp_enabled) return 'register';", $rule[1]);
+        $this->assertStringContainsString("return this.rowFree(event) ? 'get_tickets' : 'tickets';", $rule[1]);
+        $this->assertStringContainsString("if (this.rowSoldElsewhere(event) && Number(event.ticket_price) > 0) return 'tickets';", $rule[1]);
+        $this->assertStringContainsString("return 'details';", $rule[1]);
+
+        $this->role->forceFill(['custom_labels' => [
+            'tickets' => ['value' => 'Grab a seat'],
+            'details' => ['value' => 'About the show'],
+            'upcoming_events' => ['value' => 'Coming shows'],
+        ]])->save();
+        $html = $this->get('/'.$this->role->subdomain.'?layout=list')->assertOk()->getContent();
+        $this->assertStringContainsString(":class=\"{ 'gk-row-more-buy': rowAction(event) !== 'details' }\"", $html);
+        $this->assertStringContainsString("<template v-else-if=\"rowAction(event) === 'tickets'\">Grab a seat</template><template v-else>About the show</template>", $html);
+        $this->assertStringContainsString('<h2 class="gk-head-tools-title">Coming shows</h2>', $html);
+    }
+
     public function test_a_row_says_sold_out_and_few_left_by_day_and_never_how_many(): void
     {
         $date = now()->addDays(7)->format('Y-m-d');

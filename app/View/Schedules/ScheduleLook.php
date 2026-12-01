@@ -370,6 +370,8 @@ final class ScheduleLook
             'buy_tickets' => 'Buy Tickets',
             'category' => 'Category',
             'clear_filters' => 'Clear Filters',
+            // The button on a row of the schedule's list when it leads to the event page alone.
+            'details' => 'Details',
             'done' => 'Done',
             // The KEY stays as it is even though the value no longer reads like it: it indexes
             // stored roles.custom_labels JSON, so renaming it would silently drop every owner's
@@ -403,6 +405,11 @@ final class ScheduleLook
             'show_more' => 'Show more',
             'show_past_events' => 'Show Past Events',
             'submit_event' => 'Submit Event',
+            // The button on a row of the list when the event has tickets with a price, and the
+            // heading over an event page's tickets.
+            'tickets' => 'Tickets',
+            // The heading over the schedule's list (role/partials/headers/tools).
+            'upcoming_events' => 'Upcoming events',
             'venue' => 'Venue',
             'view_full_schedule' => 'View Full Schedule',
         ];
