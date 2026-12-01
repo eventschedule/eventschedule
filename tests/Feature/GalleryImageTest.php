@@ -7,12 +7,15 @@ use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\User;
 use App\Utils\GalleryUtils;
+use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -49,8 +52,8 @@ class GalleryImageTest extends TestCase
 
     private function draft(Role $role, User $user, array $attrs = []): GalleryImage
     {
-        $filename = 'gallery_'.strtolower(\Illuminate\Support\Str::random(32)).'.jpg';
-        Storage::put(\App\Utils\ImageUtils::storagePathFor($filename), 'bytes');
+        $filename = 'gallery_'.strtolower(Str::random(32)).'.jpg';
+        Storage::put(ImageUtils::storagePathFor($filename), 'bytes');
 
         return GalleryImage::create($attrs + [
             'role_id' => $role->id,
@@ -69,12 +72,12 @@ class GalleryImageTest extends TestCase
 
     private function assertStored(GalleryImage $image): void
     {
-        Storage::assertExists(\App\Utils\ImageUtils::storagePathFor($image->getAttributes()['filename']));
+        Storage::assertExists(ImageUtils::storagePathFor($image->getAttributes()['filename']));
     }
 
     private function assertGone(GalleryImage $image): void
     {
-        Storage::assertMissing(\App\Utils\ImageUtils::storagePathFor($image->getAttributes()['filename']));
+        Storage::assertMissing(ImageUtils::storagePathFor($image->getAttributes()['filename']));
         $this->assertNull(GalleryImage::find($image->id));
     }
 
@@ -123,7 +126,7 @@ class GalleryImageTest extends TestCase
 
         $this->upload($owner, $role, [], new UploadedFile($path, 'phone.jpg', 'image/jpeg', null, true))->assertOk();
 
-        $stored = Storage::get(\App\Utils\ImageUtils::storagePathFor(GalleryImage::firstOrFail()->filename));
+        $stored = Storage::get(ImageUtils::storagePathFor(GalleryImage::firstOrFail()->filename));
         $this->assertStringNotContainsString('GPS-SECRET-MARKER', $stored);
     }
 
@@ -480,19 +483,19 @@ class GalleryImageTest extends TestCase
         $role = $this->createRole($owner, 'talent');
         $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
 
-        $node = $event->fresh()->schemaNode(null, $role, 'en');
+        $node = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en');
         $this->assertTrue(! isset($node['image']) || ! array_is_list($node['image']), 'a single ImageObject (or none) without a gallery');
 
         $this->draft($role, $owner, ['event_id' => $event->id, 'draft_token' => null, 'caption' => 'Front row', 'credit' => 'Ana']);
         $this->draft($role, $owner, ['event_id' => $event->id, 'draft_token' => null, 'sort_order' => 1]);
 
-        $node = $event->fresh()->schemaNode(null, $role, 'en');
+        $node = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en');
         $this->assertTrue(array_is_list($node['image']));
         $this->assertCount(2, $node['image'], 'with no flyer, the first photo is the share image and is not listed twice');
         $this->assertSame('Ana', $node['image'][0]['creditText']);
         $this->assertSame('Front row', $node['image'][0]['caption']);
 
-        $compact = $event->fresh()->schemaNode(null, $role, 'en', compact: true);
+        $compact = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en', compact: true);
         $this->assertTrue(! isset($compact['image']) || ! array_is_list($compact['image']), 'compact nodes never list the gallery (nor query it)');
     }
 
@@ -580,7 +583,7 @@ class GalleryImageTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
 
         $source = UploadedFile::fake()->image('fan.jpg', 800, 600);
-        Storage::put(\App\Utils\ImageUtils::storagePathFor('photo_fan.jpg'), file_get_contents($source->getRealPath()));
+        Storage::put(ImageUtils::storagePathFor('photo_fan.jpg'), file_get_contents($source->getRealPath()));
         $approved = EventPhoto::create(['event_id' => $event->id, 'guest_name' => 'Dana Guest', 'photo_url' => 'photo_fan.jpg', 'is_approved' => true]);
         $pending = EventPhoto::create(['event_id' => $event->id, 'guest_name' => 'Pat', 'photo_url' => 'photo_fan.jpg', 'is_approved' => false]);
 

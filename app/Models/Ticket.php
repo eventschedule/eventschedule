@@ -6,6 +6,7 @@ use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class Ticket extends Model
@@ -86,7 +87,7 @@ class Ticket extends Model
      * (a cancellation is always credited). After this instant the ticket's
      * pass_late_cancel_policy applies: 'forfeit' or 'block'.
      */
-    public function passCancelDeadlineUtc(Event $event, string $date): ?\Carbon\Carbon
+    public function passCancelDeadlineUtc(Event $event, string $date): ?Carbon
     {
         // A time-less event (days_of_week with no starts_at) or an all-day
         // event (date-only starts_at) has no reliable occurrence instant to
@@ -415,7 +416,7 @@ class Ticket extends Model
     /**
      * How many of this ticket one order may take for the occurrence on $date: the guest form's
      * quantity dropdown, which prints "Sold out" at 0. The event's JSON-LD reads the same number
-     * (Event::schemaNode()), so the two cannot disagree about a sell-out.
+     * (EventSchema::schemaNode()), so the two cannot disagree about a sell-out.
      *
      * Set the event relation first when calling it for several rows (setRelation('event', ...)):
      * the house bound below reads it.

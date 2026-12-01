@@ -50,7 +50,7 @@
            (venue name wins, domain only when there is no venue, and
            "Online" when the link has no public domain),
            ticket/view.blade.php (event_url wins over the address), and
-           the attendance mode Event::schemaNode() publishes,
+           the attendance mode EventSchema::schemaNode() publishes,
            schemaAttendanceModeOf() over getSchemaLocation() (Offline /
            Online / Mixed). getSchemaAttendanceMode() now feeds only the
            Meta Pixel.
@@ -417,7 +417,7 @@
         // event/show-guest.blade.php (the venue name wins; Event::getEventUrlDomain()
         // only fills in when there is no venue, and "Online" when the link has no public
         // domain), the ticket line from ticket/view.blade.php (event_url wins over the
-        // address), and the last column from the attendance mode Event::schemaNode()
+        // address), and the last column from the attendance mode EventSchema::schemaNode()
         // publishes: schemaAttendanceModeOf() over getSchemaLocation(), which also drops a
         // venue with nothing to say about itself. getSchemaAttendanceMode() now feeds only
         // the Meta Pixel.

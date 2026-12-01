@@ -21,7 +21,6 @@ use App\Utils\CustomFieldDisplay;
 use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
-use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -2359,24 +2358,6 @@ class Event extends Model
     /** The longest description a node carries: more than any consumer reads, less than a novel. */
     public const SCHEMA_DESCRIPTION_MAX = 5000;
 
-    /** See App\View\Events\EventSchema::schemaNode(). */
-    public function schemaNode(?string $date, Role $viewingRole, string $lang, bool $compact = false): array
-    {
-        return (new EventSchema($this))->schemaNode($date, $viewingRole, $lang, $compact);
-    }
-
-    /** See App\View\Events\EventSchema::getSchemaDescription(). */
-    public function getSchemaDescription(string $lang, ?Role $viewingRole = null): ?string
-    {
-        return (new EventSchema($this))->getSchemaDescription($lang, $viewingRole);
-    }
-
-    /** See App\View\Events\EventSchema::getSchemaAttendanceMode(). */
-    public function getSchemaAttendanceMode(): ?string
-    {
-        return (new EventSchema($this))->getSchemaAttendanceMode();
-    }
-
     /** Whether starts_at is a bare date (Y-m-d): an all-day event, already the schedule's calendar day. */
     public function hasDateOnlyStart(): bool
     {
@@ -2394,18 +2375,6 @@ class Event extends Model
         }
 
         return $this->getStartDateTime(null, true)->format('H:i');
-    }
-
-    /** See App\View\Events\EventSchema::getSchemaStartDate(). */
-    public function getSchemaStartDate($date = null)
-    {
-        return (new EventSchema($this))->getSchemaStartDate($date);
-    }
-
-    /** See App\View\Events\EventSchema::getSchemaEndDate(). */
-    public function getSchemaEndDate($date = null): ?string
-    {
-        return (new EventSchema($this))->getSchemaEndDate($date);
     }
 
     /** See App\Services\Events\EventCalendarSync::getCalDAVEventUidForRole(). */

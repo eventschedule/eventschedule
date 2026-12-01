@@ -3,13 +3,14 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
+use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Event::schemaNode() and its parts, called directly, where the planted breaks of the nets for
+ * EventSchema::schemaNode() and its parts, called directly, where the planted breaks of the nets for
  * moving them out of the model found nothing holding them (REFACTOR_PLAN.md P-B).
  * GuestEventSchemaRulesTest reads the node off the guest page and holds the rest.
  */
@@ -23,11 +24,11 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue');
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'description' => 'A night of *music*.']);
 
-        $full = $event->fresh()->schemaNode(null, $role, 'en');
+        $full = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en');
         $this->assertSame('https://schema.org', $full['@context']);
         $this->assertSame('A night of music.', $full['description']);
 
-        $compact = $event->fresh()->schemaNode(null, $role, 'en', compact: true);
+        $compact = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en', compact: true);
         $this->assertArrayNotHasKey('@context', $compact);
         $this->assertArrayNotHasKey('description', $compact);
         $this->assertSame('Event', $compact['@type']);
@@ -39,8 +40,8 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'name' => 'Noche de jazz']);
         Event::whereKey($event->id)->update(['name_en' => 'Jazz night']);
 
-        $this->assertSame('Jazz night', $event->fresh()->schemaNode(null, $role, 'en')['name']);
-        $this->assertSame('Noche de jazz', $event->fresh()->schemaNode(null, $role, 'es')['name']);
+        $this->assertSame('Jazz night', (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en')['name']);
+        $this->assertSame('Noche de jazz', (new EventSchema($event->fresh()))->schemaNode(null, $role, 'es')['name']);
     }
 
     public function test_a_series_page_with_no_date_offers_nothing_and_a_dated_one_does(): void
@@ -54,11 +55,11 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $event = $event->fresh();
         $date = $event->occurrencesAfter(null, 1)[0];
 
-        $series = $event->schemaNode(null, $role, 'en');
+        $series = (new EventSchema($event))->schemaNode(null, $role, 'en');
         $this->assertArrayNotHasKey('offers', $series);
         $this->assertTrue($series['isAccessibleForFree']);
 
-        $dated = $event->fresh()->schemaNode($date, $role, 'en');
+        $dated = (new EventSchema($event->fresh()))->schemaNode($date, $role, 'en');
         $this->assertSame('Offer', $dated['offers']['@type']);
         $this->assertSame(0, $dated['offers']['price']);
     }
@@ -69,7 +70,7 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'tickets_enabled' => true, 'ticket_currency_code' => 'USD']);
         $this->createTicket($event, ['type' => 'General', 'price' => 12.5]);
 
-        $offer = $event->fresh()->schemaNode(null, $role, 'en')['offers'];
+        $offer = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en')['offers'];
 
         $this->assertSame(12.5, $offer['price']);
         $this->assertSame('USD', $offer['priceCurrency']);
@@ -82,7 +83,7 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'tickets_enabled' => true, 'ticket_currency_code' => 'USD']);
         $this->createTicket($event, ['type' => 'General', 'price' => 20, 'sales_start_at' => now()->addDays(2)]);
 
-        $node = $event->fresh()->schemaNode(null, $role, 'en');
+        $node = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en');
 
         $this->assertArrayNotHasKey('offers', $node);
     }
@@ -93,7 +94,7 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'tickets_enabled' => true, 'ticket_currency_code' => 'USD']);
         $this->createTicket($event, ['type' => 'General', 'price' => 20, 'sales_start_at' => now()->addDays(2)]);
 
-        $node = $event->fresh()->schemaNode(null, $role, 'en');
+        $node = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en');
 
         $this->assertSame('Offer', $node['offers']['@type']);
     }
@@ -108,13 +109,13 @@ class EventSchemaNodeCharacterizationTest extends TestCase
             'ticket_currency_code' => 'USD',
         ]);
 
-        $offer = $event->fresh()->schemaNode(null, $role, 'en')['offers'];
+        $offer = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en')['offers'];
         $this->assertSame('https://tickets.example.com/show', $offer['url']);
         $this->assertSame(15.0, $offer['price']);
 
         // Tickets switched on with no ticket types: neither branch offers anything.
         Event::whereKey($event->id)->update(['tickets_enabled' => true]);
-        $this->assertArrayNotHasKey('offers', $event->fresh()->schemaNode(null, $role, 'en'));
+        $this->assertArrayNotHasKey('offers', (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en'));
     }
 
     public function test_an_offer_is_valid_from_publication_else_creation(): void
@@ -123,11 +124,11 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'rsvp_enabled' => true, 'rsvp_limit' => 20]);
 
         Event::whereKey($event->id)->update(['published_at' => '2026-01-02 03:04:05']);
-        $this->assertSame(Carbon::parse('2026-01-02 03:04:05')->toIso8601String(), $event->fresh()->schemaNode(null, $role, 'en')['offers']['validFrom']);
+        $this->assertSame(Carbon::parse('2026-01-02 03:04:05')->toIso8601String(), (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en')['offers']['validFrom']);
 
         Event::whereKey($event->id)->update(['published_at' => null]);
         $fresh = $event->fresh();
-        $this->assertSame($fresh->created_at->toIso8601String(), $fresh->schemaNode(null, $role, 'en')['offers']['validFrom']);
+        $this->assertSame($fresh->created_at->toIso8601String(), (new EventSchema($fresh))->schemaNode(null, $role, 'en')['offers']['validFrom']);
     }
 
     public function test_an_all_day_event_is_on_sale_all_its_day_whatever_its_length(): void
@@ -143,10 +144,10 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         // starts_at is a DATETIME column: a bare date lives only in memory (an import, an API payload).
         $event->starts_at = '2026-12-10';
 
-        $this->assertSame('Offer', $event->schemaNode(null, $role, 'en')['offers']['@type']);
+        $this->assertSame('Offer', (new EventSchema($event))->schemaNode(null, $role, 'en')['offers']['@type']);
 
         Carbon::setTestNow(Carbon::parse('2026-12-11 00:30:00', 'UTC'));
-        $this->assertArrayNotHasKey('offers', $event->schemaNode(null, $role, 'en'));
+        $this->assertArrayNotHasKey('offers', (new EventSchema($event))->schemaNode(null, $role, 'en'));
     }
 
     public function test_the_translated_page_names_its_language_in_every_url_it_gives(): void
@@ -154,11 +155,11 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue', ['language_code' => 'es']);
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'rsvp_enabled' => true, 'rsvp_limit' => 20]);
 
-        $node = $event->fresh()->schemaNode(null, $role, 'en');
+        $node = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'en');
         $this->assertSame($event->fresh()->getCanonicalUrl().'?lang=en', $node['url']);
         $this->assertSame($event->fresh()->getCanonicalUrl().'?lang=en&rsvp=true', $node['offers']['url']);
 
-        $own = $event->fresh()->schemaNode(null, $role, 'es');
+        $own = (new EventSchema($event->fresh()))->schemaNode(null, $role, 'es');
         $this->assertSame($event->fresh()->getCanonicalUrl(), $own['url']);
         $this->assertSame($event->fresh()->getCanonicalUrl().'?rsvp=true', $own['offers']['url']);
     }
@@ -169,7 +170,7 @@ class EventSchemaNodeCharacterizationTest extends TestCase
         $long = trim(str_repeat('Words of the evening. ', 400));
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'description' => $long]);
 
-        $description = $event->fresh()->getSchemaDescription('en', $role);
+        $description = (new EventSchema($event->fresh()))->getSchemaDescription('en', $role);
 
         $this->assertLessThanOrEqual(Event::SCHEMA_DESCRIPTION_MAX, mb_strlen($description));
         $this->assertGreaterThan(Event::SCHEMA_DESCRIPTION_MAX - 100, mb_strlen($description));

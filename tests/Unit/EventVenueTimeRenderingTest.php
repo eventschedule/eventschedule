@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -78,7 +79,7 @@ class EventVenueTimeRenderingTest extends TestCase
             $this->actAs($timezone);
 
             $this->assertTrue(
-                Carbon::parse($event->getSchemaStartDate('2026-07-10'))->eq($expected),
+                Carbon::parse((new EventSchema($event))->getSchemaStartDate('2026-07-10'))->eq($expected),
                 "getSchemaStartDate() must emit one absolute instant for: {$label}"
             );
         }

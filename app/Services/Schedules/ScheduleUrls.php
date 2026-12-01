@@ -138,7 +138,7 @@ final class ScheduleUrls
      * the sitemap submits and people link to - so only the alternate carries the parameter.
      *
      * The one definition layouts/app-guest.blade.php prints on the canonical tag and the JSON-LD
-     * prints as each node's url (Event::schemaNode(), schemaNode()), so the two cannot drift.
+     * prints as each node's url (EventSchema::schemaNode(), schemaNode()), so the two cannot drift.
      */
     public function langQuerySuffix(?string $lang): string
     {

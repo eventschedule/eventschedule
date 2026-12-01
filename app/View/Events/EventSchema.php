@@ -10,8 +10,8 @@ use Carbon\Carbon;
 
 /**
  * This event as schema.org structured data: the Event node of its guest page and the parts it is
- * built from. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps
- * one-line delegates for the methods other code calls.
+ * built from. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); its callers build it
+ * with the event (`new EventSchema($event)`), and the model keeps no delegate for it.
  */
 final class EventSchema
 {

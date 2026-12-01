@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AdminDashboard;
 use App\Services\DemoService;
+use App\View\Events\EventSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -19,7 +20,7 @@ use Tests\TestCase;
  * the same number included drafts, cancelled events and appointment bookings. Each is a row of the
  * fixture below.
  *
- * The split is counted in SQL and has to agree with Event::getSchemaAttendanceMode(), the rule
+ * The split is counted in SQL and has to agree with EventSchema::getSchemaAttendanceMode(), the rule
  * every event page and the recent-events list read. The first test holds the two together.
  */
 class AdminDashboardEventsTest extends TestCase
@@ -108,7 +109,7 @@ class AdminDashboardEventsTest extends TestCase
         // The same split, worked out one event at a time by the model.
         $byModel = ['in_person' => 0, 'online' => 0, 'hybrid' => 0, 'no_location' => 0];
         foreach ($upcoming as $event) {
-            $byModel[match ($event->fresh()->getSchemaAttendanceMode()) {
+            $byModel[match ((new EventSchema($event->fresh()))->getSchemaAttendanceMode()) {
                 'https://schema.org/MixedEventAttendanceMode' => 'hybrid',
                 'https://schema.org/OnlineEventAttendanceMode' => 'online',
                 'https://schema.org/OfflineEventAttendanceMode' => 'in_person',

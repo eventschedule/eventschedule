@@ -509,12 +509,12 @@
                  them a page whose content is fan photos. The breadcrumb below still ties it to
                  the event page. --}}
         @elseif ($event && $event->exists && $event->starts_at && !$event->is_draft && !($passwordGate ?? false))
-            {{-- Event::schemaNode() is where the rules live. It is dated by $date, the occurrence
+            {{-- EventSchema::schemaNode() is where the rules live. It is dated by $date, the occurrence
                  this page shows (the next one on the undated page), while its url and offers name
                  the page's canonical - the SERIES on a recurring event - with this page's ?lang=,
                  exactly as the canonical tag above. The private join link (event_url) is never in it. --}}
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd($event->schemaNode($date ?? null, $role, $guestLang)) !!}
+            {!! \App\Utils\SeoUtils::jsonLd((new \App\View\Events\EventSchema($event))->schemaNode($date ?? null, $role, $guestLang)) !!}
             </script>
         @elseif ($role->exists)
             {{-- Role::schemaNode(): an EventVenue, Person or Organization with the page's upcoming
@@ -582,7 +582,7 @@
                 // The Event node's own plain-text description (block-aware, entity-decoded), else the
                 // event's name: a VideoObject needs one, and strip_tags() glued words across lines.
                 $videoDescription = $allVideos->isNotEmpty()
-                    ? ($event->getSchemaDescription($guestLang, $role) ?? \App\Utils\SeoUtils::cleanText($guestEventName))
+                    ? ((new \App\View\Events\EventSchema($event))->getSchemaDescription($guestLang, $role) ?? \App\Utils\SeoUtils::cleanText($guestEventName))
                     : null;
                 foreach ($allVideos as $video) {
                     $videoId = \App\Utils\UrlUtils::extractYouTubeVideoId($video->youtube_url);
@@ -647,7 +647,7 @@
                         content_ids: [@json((string) $event->id)],
                         content_name: @json($guestEventName),
                         content_type: 'product',
-                        content_category: @json($event->getSchemaAttendanceMode() === 'https://schema.org/OnlineEventAttendanceMode' ? 'online_event' : 'event')
+                        content_category: @json((new \App\View\Events\EventSchema($event))->getSchemaAttendanceMode() === 'https://schema.org/OnlineEventAttendanceMode' ? 'online_event' : 'event')
                     });
                 };
                 try { load(); } catch (e) {}

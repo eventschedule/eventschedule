@@ -5,6 +5,7 @@ namespace App\View\Schedules;
 use App\Models\Event;
 use App\Models\Role;
 use App\Utils\SeoUtils;
+use App\View\Events\EventSchema;
 use Illuminate\Support\Collection;
 
 /**
@@ -117,7 +118,7 @@ final class ScheduleSchema
                 continue;
             }
 
-            $entry = $row['event']->schemaNode($row['date'] ?? null, $this->role, $lang, true);
+            $entry = (new EventSchema($row['event']))->schemaNode($row['date'] ?? null, $this->role, $lang, true);
 
             // Google reads an event without a location as no event at all.
             if (! isset($entry['location'])) {

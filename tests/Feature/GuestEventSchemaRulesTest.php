@@ -7,13 +7,15 @@ use App\Models\EventVideo;
 use App\Models\Role;
 use App\Utils\PlatformCurrency;
 use App\Utils\SeoUtils;
+use App\View\Events\EventSchema;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The guest event page's Event node (Event::schemaNode()) says what the page shows and offers, and
+ * The guest event page's Event node (EventSchema::schemaNode()) says what the page shows and offers, and
  * nothing it does not.
  *
  * A crawl of production's event pages found an invented price-0 offer on 90% of them (1,057 of
@@ -630,13 +632,13 @@ class GuestEventSchemaRulesTest extends TestCase
         [$node] = $this->eventPage($venue, $open);
         // getEndDateTime() assumes two hours for these, a guess the page never shows. Search
         // Console's 'Missing field "endDate"' warning on such pages is expected: see
-        // Event::getSchemaEndDate() before turning this assertion around.
+        // EventSchema::getSchemaEndDate() before turning this assertion around.
         $this->assertArrayNotHasKey('endDate', $node);
 
         $timed = $this->createEvent($venue, ['duration' => 3]);
         [$node] = $this->eventPage($venue, $timed);
         $this->assertSame(
-            \Carbon\Carbon::parse($node['startDate'])->addHours(3)->toIso8601String(),
+            Carbon::parse($node['startDate'])->addHours(3)->toIso8601String(),
             $node['endDate']
         );
     }
@@ -654,18 +656,18 @@ class GuestEventSchemaRulesTest extends TestCase
         $event = $this->createEvent($venue, ['creator_role_id' => $venue->id, 'duration' => 0]);
         $event->starts_at = '2026-10-15';
 
-        $node = $event->schemaNode(null, $venue, 'en');
+        $node = (new EventSchema($event))->schemaNode(null, $venue, 'en');
         $this->assertSame('2026-10-15', $node['startDate']);
         $this->assertArrayNotHasKey('endDate', $node);
 
         // Two whole days end on the second of them.
         $event->duration = 48;
-        $this->assertSame('2026-10-16', $event->schemaNode(null, $venue, 'en')['endDate']);
+        $this->assertSame('2026-10-16', (new EventSchema($event))->schemaNode(null, $venue, 'en')['endDate']);
 
         // A recurring occurrence is its own day.
         $event->days_of_week = '1111111';
         $event->recurring_frequency = 'weekly';
-        $this->assertSame('2026-10-22', $event->getSchemaStartDate('2026-10-22'));
+        $this->assertSame('2026-10-22', (new EventSchema($event))->getSchemaStartDate('2026-10-22'));
     }
 
     // ---------------------------------------------------------------------------------------

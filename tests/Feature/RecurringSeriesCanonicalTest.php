@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Utils\UrlUtils;
+use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -151,7 +152,7 @@ class RecurringSeriesCanonicalTest extends TestCase
         $this->assertSame($series, end($crumbs)['item']);
         // The occurrence this page is about. Noon UTC is the morning of the same day in New York.
         $this->assertStringStartsWith($occurrence.'T', $node['startDate']);
-        $this->assertSame($event->getSchemaStartDate($occurrence), $node['startDate']);
+        $this->assertSame((new EventSchema($event))->getSchemaStartDate($occurrence), $node['startDate']);
 
         // The legacy ?date= form names the occurrence just as the path does.
         $html = $this->get($series.'?date='.$occurrence)->assertOk()->getContent();

@@ -111,7 +111,7 @@ return [
     '/features/integrations' => '2026-11-23',
     '/features/lineup' => '2026-11-28',
     '/features/newsletters' => '2026-11-28',
-    '/features/online-events' => '2026-11-20',
+    '/features/online-events' => '2026-12-01',
     '/features/participants' => '2026-11-28',
     '/features/passes' => '2026-11-20',
     '/features/polls' => '2026-11-20',

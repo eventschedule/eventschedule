@@ -12,6 +12,7 @@ use App\Utils\ImageUtils;
 use App\Utils\PublicPageUrl;
 use App\Utils\SignupSource;
 use App\Utils\UrlUtils;
+use App\View\Events\EventSchema;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -41,7 +42,7 @@ use Throwable;
  *   keeps its events (ScheduleDeletionService), and they are on no page anyone can open.
  * - An upcoming event has an occurrence still to come (Event::scopeHasUpcomingOccurrence(), so a
  *   running series counts, once), and is published, not cancelled, and not an appointment booking.
- * - How people attend is Event::getSchemaAttendanceMode(): a join link is online, a venue is in
+ * - How people attend is EventSchema::getSchemaAttendanceMode(): a join link is online, a venue is in
  *   person, both is hybrid.
  * - Active users are ActiveDays; recurring revenue is RecurringRevenue. Neither is restated here.
  * - A blocked account is left out with what is its (BlockedAccounts): its sign-up, the schedules
@@ -717,7 +718,7 @@ class AdminDashboard
                 'schedule_admin_url' => $shownOn && ! $shownOn->is_deleted ? route('admin.schedules.edit', ['role' => UrlUtils::encodeId($shownOn->id)]) : null,
                 'series' => $series,
                 'when' => $start ? $start->translatedFormat('D, M j').' · '.$start->format($use24 ? 'H:i' : 'g:i A') : null,
-                'mode' => match ($event->getSchemaAttendanceMode()) {
+                'mode' => match ((new EventSchema($event))->getSchemaAttendanceMode()) {
                     'https://schema.org/MixedEventAttendanceMode' => 'hybrid',
                     'https://schema.org/OnlineEventAttendanceMode' => 'online',
                     'https://schema.org/OfflineEventAttendanceMode' => 'in_person',
