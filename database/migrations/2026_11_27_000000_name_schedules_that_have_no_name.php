@@ -1,7 +1,8 @@
 <?php
 
-use App\Models\Role;
+use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
+use App\Utils\ScheduleTypeLabel;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -12,6 +13,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Written through the query builder: a model save would run the geocoding hook and move
  * updated_at, which the sitemap publishes as the page's <lastmod>.
+ *
+ * The rule is written out here rather than asked of Role: a selfhost install migrates in the
+ * process that copied the release in, which still holds the Role class it had loaded, and the
+ * one before this release has no fillNameFromAddress(). Asked of it, this migration failed there
+ * and every one after it waited for the next process. Only helpers v1.0.149 already has are used.
  */
 return new class extends Migration
 {
@@ -23,24 +29,55 @@ return new class extends Migration
             ->orderBy('id')
             ->chunkById(500, function ($rows) {
                 foreach ($rows as $row) {
-                    // The model's own rule, on an instance that is never saved.
-                    $role = (new Role)->forceFill((array) $row);
-                    $role->syncOriginal();
-                    $role->fillNameFromAddress();
+                    [$name, $nameEn] = $this->nameFor($row);
 
-                    $update = ['name' => $role->name];
-                    $normalized = GeminiUtils::normalizeForMatch($role->name);
+                    $update = ['name' => $name];
+                    $normalized = GeminiUtils::normalizeForMatch($name);
                     $update['name_normalized'] = $normalized === '' ? null : $normalized;
 
-                    if ($role->isDirty('name_en')) {
-                        $update['name_en'] = $role->name_en;
-                        $normalizedEn = GeminiUtils::normalizeForMatch($role->name_en);
+                    if ($nameEn !== null) {
+                        $update['name_en'] = $nameEn;
+                        $normalizedEn = GeminiUtils::normalizeForMatch($nameEn);
                         $update['name_en_normalized'] = $normalizedEn === '' ? null : $normalizedEn;
                     }
 
                     DB::table('roles')->where('id', $row->id)->update($update);
                 }
             });
+    }
+
+    /**
+     * Role::fillNameFromAddress() and nameFromAddress() as of this release, for a stored row: its
+     * English name if it has one, else its street (only the place beside a meeting link), else its
+     * town, else its type's word; a name taken from the street takes the street's translation.
+     *
+     * @return array{0: string, 1: ?string} the name, and a name_en to write (null: leave it)
+     */
+    private function nameFor(object $row): array
+    {
+        if (trim((string) $row->name_en) !== '') {
+            return [mb_substr(trim((string) $row->name_en), 0, 255), null];
+        }
+
+        $street = trim((string) $row->address1);
+        if ($street !== '' && preg_match('~https?://|www\.~i', $street)) {
+            $street = trim((string) CalendarPrivacy::venueFromLocation($street));
+        }
+
+        $name = null;
+        foreach ([$street, trim((string) $row->city)] as $value) {
+            if ($value !== '') {
+                $name = mb_substr($value, 0, 255);
+                break;
+            }
+        }
+
+        $nameEn = null;
+        if ($name !== null && $name === trim((string) $row->address1) && trim((string) $row->address1_en) !== '') {
+            $nameEn = mb_substr(trim((string) $row->address1_en), 0, 255);
+        }
+
+        return [$name ?? ScheduleTypeLabel::for($row->type), $nameEn];
     }
 
     public function down(): void
