@@ -11,8 +11,10 @@ use App\Models\NewsletterSegmentUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -34,7 +36,7 @@ class NewsletterBuilderFlowTest extends TestCase
     {
         parent::setUp();
 
-        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        Http::preventStrayRequests();
     }
 
     private function param(Role $role): array
@@ -141,7 +143,7 @@ class NewsletterBuilderFlowTest extends TestCase
         $owner = $this->createOwner();
         $role = $this->createFreeRole($owner);
         $this->follower($role, 'one@readers.dev');
-        $limit = $role->newsletterLimit();
+        $limit = (new ScheduleLimits($role))->newsletterLimit();
         $this->assertNotNull($limit, 'a free schedule has an allowance');
 
         $fresh = $this->actingAs($owner)->getJson(route('newsletter.audience', $this->param($role)))->assertOk();

@@ -3,16 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Newsletter;
-use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Role::canSendAudienceMail(), the one gate in front of every piece of schedule-authored bulk mail.
+ * ScheduleLimits::canSendAudienceMail(), the one gate in front of every piece of schedule-authored bulk mail.
  *
  * This file exists because the gate shipped with ZERO coverage and its first branch short-circuits
  * on config('app.is_testing') - so under the default test environment it answers true to
@@ -44,7 +44,7 @@ class AudienceMailGateTest extends TestCase
         config(['app.hosted' => false]);
         $role = $this->createRole($this->unverifiedOwner());
 
-        $this->assertTrue($role->canSendAudienceMail(100000));
+        $this->assertTrue((new ScheduleLimits($role))->canSendAudienceMail(100000));
     }
 
     public function test_a_small_audience_goes_out_unverified(): void
@@ -54,14 +54,14 @@ class AudienceMailGateTest extends TestCase
         // meant to serve has single-digit audiences.
         $role = $this->createRole($this->unverifiedOwner());
 
-        $this->assertTrue($role->canSendAudienceMail(10));
+        $this->assertTrue((new ScheduleLimits($role))->canSendAudienceMail(10));
     }
 
     public function test_a_large_audience_still_needs_verification(): void
     {
         $role = $this->createRole($this->unverifiedOwner());
 
-        $this->assertFalse($role->canSendAudienceMail(
+        $this->assertFalse((new ScheduleLimits($role))->canSendAudienceMail(
             config('usage.audience_mail_unverified_max_recipients') + 1
         ));
     }
@@ -72,8 +72,8 @@ class AudienceMailGateTest extends TestCase
         $role = $this->createRole($this->unverifiedOwner());
         $limit = config('usage.audience_mail_unverified_max_recipients');
 
-        $this->assertTrue($role->canSendAudienceMail($limit));
-        $this->assertFalse($role->canSendAudienceMail($limit + 1));
+        $this->assertTrue((new ScheduleLimits($role))->canSendAudienceMail($limit));
+        $this->assertFalse((new ScheduleLimits($role))->canSendAudienceMail($limit + 1));
     }
 
     public function test_a_verified_phone_lifts_the_ceiling(): void
@@ -82,7 +82,7 @@ class AudienceMailGateTest extends TestCase
         $owner->forceFill(['phone_verified_at' => now()])->save();
         $role = $this->createRole($owner);
 
-        $this->assertTrue($role->canSendAudienceMail(100000));
+        $this->assertTrue((new ScheduleLimits($role))->canSendAudienceMail(100000));
     }
 
     public function test_an_ownerless_schedule_fails_closed(): void
@@ -92,7 +92,7 @@ class AudienceMailGateTest extends TestCase
         $role = $this->createRole($this->unverifiedOwner());
         $role->forceFill(['user_id' => null])->save();
 
-        $this->assertFalse($role->fresh()->canSendAudienceMail(1));
+        $this->assertFalse((new ScheduleLimits($role->fresh()))->canSendAudienceMail(1));
     }
 
     public function test_the_actor_is_the_sender_not_the_owner(): void
@@ -104,8 +104,8 @@ class AudienceMailGateTest extends TestCase
         $admin = $this->createOwner();
         $admin->forceFill(['phone_verified_at' => now()])->save();
 
-        $this->assertFalse($role->canSendAudienceMail(100000));
-        $this->assertTrue($role->canSendAudienceMail(100000, $admin));
+        $this->assertFalse((new ScheduleLimits($role))->canSendAudienceMail(100000));
+        $this->assertTrue((new ScheduleLimits($role))->canSendAudienceMail(100000, $admin));
     }
 
     public function test_a_platform_admin_is_never_gated(): void
@@ -113,7 +113,7 @@ class AudienceMailGateTest extends TestCase
         $role = $this->createRole($this->unverifiedOwner());
         $admin = $this->createOwner(admin: true);
 
-        $this->assertTrue($role->canSendAudienceMail(100000, $admin));
+        $this->assertTrue((new ScheduleLimits($role))->canSendAudienceMail(100000, $admin));
     }
 
     public function test_a_zero_recipient_send_is_refused_for_an_unverified_schedule(): void
@@ -122,7 +122,7 @@ class AudienceMailGateTest extends TestCase
         // preserves the pre-existing behaviour of the compose-time warning.
         $role = $this->createRole($this->unverifiedOwner());
 
-        $this->assertFalse($role->canSendAudienceMail(0));
+        $this->assertFalse((new ScheduleLimits($role))->canSendAudienceMail(0));
     }
 
     public function test_a_refused_scheduled_newsletter_leaves_the_cron_queue(): void

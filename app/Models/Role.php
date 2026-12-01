@@ -1834,98 +1834,8 @@ class Role extends Model implements MustVerifyEmail
         return $this->hasMany(BoostCampaign::class);
     }
 
-    /** See App\Services\Schedules\ScheduleLimits::canSendAudienceMail(). */
-    public function canSendAudienceMail(int $recipients = 0, ?User $actor = null): bool
-    {
-        return (new ScheduleLimits($this))->canSendAudienceMail($recipients, $actor);
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::mayMailUnsolicitedAudience(). */
-    public function mayMailUnsolicitedAudience(): bool
-    {
-        return (new ScheduleLimits($this))->mayMailUnsolicitedAudience();
-    }
-
     /** Newsletter emails a month on the hosted free plan, and while a paid plan is on a trial. */
     public const FREE_NEWSLETTER_LIMIT = 10;
-
-    /** See App\Services\Schedules\ScheduleLimits::newsletterLimit(). */
-    public function newsletterLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->newsletterLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::planNewsletterLimit(). */
-    public function planNewsletterLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->planNewsletterLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::newslettersSentThisMonth(). */
-    public function newslettersSentThisMonth(): int
-    {
-        return (new ScheduleLimits($this))->newslettersSentThisMonth();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canSendNewsletter(). */
-    public function canSendNewsletter(): bool
-    {
-        return (new ScheduleLimits($this))->canSendNewsletter();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::aiImageDailyLimit(). */
-    public function aiImageDailyLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->aiImageDailyLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canGenerateAiImage(). */
-    public function canGenerateAiImage(): bool
-    {
-        return (new ScheduleLimits($this))->canGenerateAiImage();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::aiParseDailyLimit(). */
-    public function aiParseDailyLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->aiParseDailyLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canMakeAiParseRequest(). */
-    public function canMakeAiParseRequest(): bool
-    {
-        return (new ScheduleLimits($this))->canMakeAiParseRequest();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::eventCreateDailyLimit(). */
-    public function eventCreateDailyLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->eventCreateDailyLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::eventCreateUserDailyLimit(). */
-    public function eventCreateUserDailyLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->eventCreateUserDailyLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canCreateEvent(). */
-    public function canCreateEvent(?User $actingUser = null): bool
-    {
-        return (new ScheduleLimits($this))->canCreateEvent($actingUser);
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::eventCreateAllowance(). */
-    public function eventCreateAllowance(?User $actingUser = null): ?int
-    {
-        return (new ScheduleLimits($this))->eventCreateAllowance($actingUser);
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::appointmentTypeLimit(). */
-    public function appointmentTypeLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->appointmentTypeLimit();
-    }
 
     /**
      * Types held against the allowance.
@@ -1946,12 +1856,6 @@ class Role extends Model implements MustVerifyEmail
             ->where('is_deleted', false)
             ->where('is_active', true)
             ->count();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canCreateAppointmentType(). */
-    public function canCreateAppointmentType(): bool
-    {
-        return (new ScheduleLimits($this))->canCreateAppointmentType();
     }
 
     /**
@@ -1988,51 +1892,9 @@ class Role extends Model implements MustVerifyEmail
         // Clamping picks the oldest BOOKABLE type rather than the oldest active one: if the oldest
         // active type is a paid one the schedule may not charge for, clamping by age alone would
         // leave the schedule with nothing bookable while a banner named the dead one as live.
-        $limit = $this->appointmentTypeLimit();
+        $limit = (new ScheduleLimits($this))->appointmentTypeLimit();
 
         return $this->bookableAppointmentTypesCache = is_null($limit) ? $types : $types->take($limit)->values();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::aiAgendaDailyLimit(). */
-    public function aiAgendaDailyLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->aiAgendaDailyLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canMakeAiAgendaRequest(). */
-    public function canMakeAiAgendaRequest(): bool
-    {
-        return (new ScheduleLimits($this))->canMakeAiAgendaRequest();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::aiContentDailyLimit(). */
-    public function aiContentDailyLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->aiContentDailyLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canMakeAiContentRequest(). */
-    public function canMakeAiContentRequest(): bool
-    {
-        return (new ScheduleLimits($this))->canMakeAiContentRequest();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::photoLimit(). */
-    public function photoLimit(): ?int
-    {
-        return (new ScheduleLimits($this))->photoLimit();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::photoCount(). */
-    public function photoCount(): int
-    {
-        return (new ScheduleLimits($this))->photoCount();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::canUploadPhoto(). */
-    public function canUploadPhoto(): bool
-    {
-        return (new ScheduleLimits($this))->canUploadPhoto();
     }
 
     public function groups()
@@ -2414,21 +2276,4 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /** See App\Services\Schedules\ScheduleLimits::getBoostMaxBudget(). */
-    public function getBoostMaxBudget(): float
-    {
-        return (new ScheduleLimits($this))->getBoostMaxBudget();
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::calculateBoostLimitForCompletedCount(). */
-    public static function calculateBoostLimitForCompletedCount(int $count): float
-    {
-        return ScheduleLimits::calculateBoostLimitForCompletedCount($count);
-    }
-
-    /** See App\Services\Schedules\ScheduleLimits::calculateBoostMaxConcurrentForCompletedCount(). */
-    public static function calculateBoostMaxConcurrentForCompletedCount(int $count): int
-    {
-        return ScheduleLimits::calculateBoostMaxConcurrentForCompletedCount($count);
-    }
 }

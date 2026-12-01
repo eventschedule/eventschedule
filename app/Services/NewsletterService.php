@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\ScheduleCustomFields;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\CustomFieldDisplay;
@@ -38,7 +39,7 @@ class NewsletterService
     public function send(Newsletter $newsletter): bool|array
     {
         $role = $newsletter->role;
-        if (! $newsletter->isAdmin() && (! $role || ! $role->canSendNewsletter())) {
+        if (! $newsletter->isAdmin() && (! $role || ! (new ScheduleLimits($role))->canSendNewsletter())) {
             Log::warning('Newsletter send blocked: role cannot send', [
                 'newsletter_id' => $newsletter->id,
                 'role_id' => $newsletter->role_id,
@@ -111,11 +112,11 @@ class NewsletterService
         }
 
         // Trust gate. Moved below recipient resolution so it can scale to the size of the send:
-        // Role::canSendAudienceMail() lets a small audience through without SMTP or an SMS-verified
+        // ScheduleLimits::canSendAudienceMail() lets a small audience through without SMTP or an SMS-verified
         // phone, and asks for verification above it. Resetting the status matters as much as the
         // refusal - send() has already claimed the row as 'sending' by this point.
         if (! $newsletter->isAdmin() && $role
-            && ! $role->canSendAudienceMail($recipients->count(), $newsletter->user)) {
+            && ! (new ScheduleLimits($role))->canSendAudienceMail($recipients->count(), $newsletter->user)) {
             Log::warning('Newsletter send blocked: requires SMTP or phone verification', [
                 'newsletter_id' => $newsletter->id,
                 'role_id' => $newsletter->role_id,
@@ -129,9 +130,9 @@ class NewsletterService
 
         // Check if sending to these recipients would exceed the email limit
         if (! $newsletter->isAdmin() && $role) {
-            $limit = $role->newsletterLimit();
+            $limit = (new ScheduleLimits($role))->newsletterLimit();
             if ($limit !== null) {
-                $used = $role->newslettersSentThisMonth();
+                $used = (new ScheduleLimits($role))->newslettersSentThisMonth();
                 if ($used + $recipients->count() > $limit) {
                     $this->releaseToDraft($newsletter);
 
@@ -455,7 +456,7 @@ class NewsletterService
         $role = $copy->role;
 
         $reason = match (true) {
-            ! $role->canSendNewsletter() => 'limit_exceeded',
+            ! (new ScheduleLimits($role))->canSendNewsletter() => 'limit_exceeded',
             default => $this->nothingToList($copy),
         };
 
@@ -481,7 +482,7 @@ class NewsletterService
             }
 
             $reason = $result[0];
-            $limit = $role->newsletterLimit();
+            $limit = (new ScheduleLimits($role))->newsletterLimit();
             if ($reason === 'limit_exceeded' && $limit !== null && ($result[1] ?? 0) > $limit) {
                 $reason = 'over_plan';
             }

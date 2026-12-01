@@ -49,7 +49,7 @@
                 that list without asking. NotifyRequestChanges emails the
                 OWNER when a request lands.
 
-             2. Role::newsletterLimit() caps RECIPIENTS, not sends.
+             2. ScheduleLimits::newsletterLimit() caps RECIPIENTS, not sends.
                 NewsletterService::send() rejects the send when
                 newslettersSentThisMonth() + $recipients->count() > limit,
                 and newslettersSentThisMonth() sums sent_count. A
@@ -556,7 +556,7 @@
             [4, 25, 'Four newsletters to twenty-five people. A whole Pro month.'],
         ];
 
-        // Role::newsletterLimit(). Null means no cap at all.
+        // ScheduleLimits::newsletterLimit(). Null means no cap at all.
         $allowances = [
             ['Free', '10', 'The whole builder: blocks, templates, segments, scheduling, tracking, A/B tests.'],
             ['Pro, '.plan_price($proMonthly).' a month', '100', 'Also lets you upload image files into a newsletter rather than linking to them.'],
@@ -674,7 +674,7 @@
 
         // What a month of sending costs, in recipients. The weekly rows count five
         // sends because that is how a weekly repeat is checked
-        // (NewsletterController::repeatTooBig). Limits from Role::newsletterLimit().
+        // (NewsletterController::repeatTooBig). Limits from ScheduleLimits::newsletterLimit().
         $planFits = function (int $perMonth): string {
             foreach ([['Free', 10], ['Pro', 100], ['Enterprise', 1000]] as [$fitName, $fitLimit]) {
                 if ($perMonth <= $fitLimit) {

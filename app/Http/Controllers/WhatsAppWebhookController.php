@@ -7,6 +7,7 @@ use App\Actions\Events\SaveEventInput;
 use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Services\WhatsAppService;
 use App\Utils\GeminiUtils;
@@ -77,8 +78,8 @@ class WhatsAppWebhookController extends Controller
         // The same daily AI parse allowance the import screen checks in EventImportController. Usage is
         // recorded inside GeminiUtils::parseEvent(), so a message sent here counts against it too.
         // Checked before the image download so an exhausted allowance costs no Twilio fetch.
-        if (! $role->canMakeAiParseRequest()) {
-            WhatsAppService::sendMessage($phone, __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiParseDailyLimit()]));
+        if (! (new ScheduleLimits($role))->canMakeAiParseRequest()) {
+            WhatsAppService::sendMessage($phone, __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiParseDailyLimit()]));
 
             return response($twiml, 200)->header('Content-Type', 'text/xml');
         }

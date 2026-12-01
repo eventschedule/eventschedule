@@ -9,6 +9,7 @@ use App\Services\BoostBillingService;
 use App\Services\MetaAdsService;
 use App\Services\MetaAdsServiceFake;
 use App\Services\OneSignalService;
+use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -137,7 +138,7 @@ class ReconcileBoostCampaign implements ShouldBeUnique, ShouldQueue
                 ->where('status', 'completed')
                 ->count();
 
-            $newLimit = Role::calculateBoostLimitForCompletedCount($completedCount);
+            $newLimit = ScheduleLimits::calculateBoostLimitForCompletedCount($completedCount);
             $role = Role::find($campaign->role_id);
 
             if ($role) {

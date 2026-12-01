@@ -20,6 +20,7 @@ use App\Services\PromotionInventoryService;
 use App\Services\PromotionModerationService;
 use App\Services\PromotionService;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\CountryUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -78,7 +79,7 @@ class PromotionController extends Controller
             'event' => $event,
             'role' => $role,
             'minBudget' => (float) config('ads.native_min_budget', 5),
-            'maxBudget' => min((float) config('ads.native_max_budget', 1000), (float) $role->getBoostMaxBudget()),
+            'maxBudget' => min((float) config('ads.native_max_budget', 1000), (float) (new ScheduleLimits($role))->getBoostMaxBudget()),
             'cpm' => (float) AdsService::setting('native_cpm', 2.00),
             'cpc' => (float) AdsService::setting('native_cpc', 0.25),
             'currency' => $currency = AdsService::nativeCurrency(),
@@ -137,8 +138,8 @@ class PromotionController extends Controller
 
         // The per-schedule trust limit, which the form only uses to set the input's max attribute.
         // Enforcing it here as well is what makes it an actual limit rather than a suggestion.
-        if ($budget > (float) $role->getBoostMaxBudget()) {
-            return response()->json(['error' => __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format($role->getBoostMaxBudget(), AdsService::nativeCurrency())])], 422);
+        if ($budget > (float) (new ScheduleLimits($role))->getBoostMaxBudget()) {
+            return response()->json(['error' => __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format((new ScheduleLimits($role))->getBoostMaxBudget(), AdsService::nativeCurrency())])], 422);
         }
 
         try {
@@ -254,10 +255,10 @@ class PromotionController extends Controller
 
         // The per-schedule trust limit. `create()` only uses it for the input's max attribute, so
         // without this check a direct POST is bounded solely by the global config maximum.
-        if (round((float) $request->budget, 2) > (float) $role->getBoostMaxBudget()) {
+        if (round((float) $request->budget, 2) > (float) (new ScheduleLimits($role))->getBoostMaxBudget()) {
             $this->abandonIntent($request);
 
-            return back()->with('error', __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format($role->getBoostMaxBudget(), AdsService::nativeCurrency())]));
+            return back()->with('error', __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format((new ScheduleLimits($role))->getBoostMaxBudget(), AdsService::nativeCurrency())]));
         }
 
         // create() gates on this too, so reaching it here means a direct POST or a phone that

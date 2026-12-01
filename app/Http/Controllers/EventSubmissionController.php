@@ -27,6 +27,7 @@ use App\Services\GuestAccountService;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\GeminiUtils;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
@@ -281,8 +282,8 @@ class EventSubmissionController extends Controller
         // it, answers as an unknown subdomain does.
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! $role->canMakeAiParseRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiParseDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canMakeAiParseRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiParseDailyLimit()])], 422);
         }
 
         try {
@@ -426,7 +427,7 @@ class EventSubmissionController extends Controller
 
         // Asked before the account is made, as the booking form asks it: saveEvent() refuses the
         // same thing a moment later, by which time the visitor had an account and no event.
-        if (! $role->canCreateEvent($request->user())) {
+        if (! (new ScheduleLimits($role))->canCreateEvent($request->user())) {
             throw new EventCreationLimitException;
         }
 
@@ -809,7 +810,7 @@ class EventSubmissionController extends Controller
 
         // Anti-abuse: this guest vector writes an event directly (bypassing SaveEvent),
         // so it enforces the daily creation cap itself. Guests key on the target schedule's cap.
-        if (! $role->canCreateEvent(auth()->user())) {
+        if (! (new ScheduleLimits($role))->canCreateEvent(auth()->user())) {
             throw new EventCreationLimitException;
         }
 

@@ -15,7 +15,7 @@ use Laravel\Cashier\Subscription;
 
 /**
  * What a schedule may mail its audience through the platform's own sender, beyond the size and
- * verification limits Role::canSendAudienceMail() already sets.
+ * verification limits ScheduleLimits::canSendAudienceMail() already sets.
  *
  * On 2026-11-18 a new account on a free trial imported a list of addresses and sent a phishing
  * newsletter in the name of a real conference, from the platform's own address. Three rules

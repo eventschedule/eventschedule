@@ -11,8 +11,10 @@ use App\Services\AuditService;
 use App\Services\EventLifecycleService;
 use App\Services\Feeds\Readers\FeedReader;
 use App\Services\ScheduleEventMatcher;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\ImportedTime;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * One read of one feed, start to finish, inside the time it is given.
@@ -464,7 +466,7 @@ class FeedImporter
         $feed->held_leaving = null;
 
         // Cancelling or removing one pushes it to the calendars of every schedule it is on.
-        (new \Illuminate\Database\Eloquent\Collection($fresh->all()))->loadMissing('event.roles.user');
+        (new Collection($fresh->all()))->loadMissing('event.roles.user');
 
         foreach ($fresh as $item) {
             $this->gone($feed, $item);
@@ -961,10 +963,10 @@ class FeedImporter
             ->where('created_at', '>=', now()->startOfDay())
             ->count();
         $room = max(0, self::PER_DAY - $made);
-        $left = $role->eventCreateAllowance($owner);
+        $left = (new ScheduleLimits($role))->eventCreateAllowance($owner);
 
         if ($left !== null) {
-            $room = min($room, max(0, $left - (int) ceil((int) $role->eventCreateDailyLimit() * self::LEAVE_FREE)));
+            $room = min($room, max(0, $left - (int) ceil((int) (new ScheduleLimits($role))->eventCreateDailyLimit() * self::LEAVE_FREE)));
         }
 
         return $room;

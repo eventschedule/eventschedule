@@ -16,6 +16,7 @@ use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
 use App\Services\Events\EventUrls;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
@@ -411,7 +412,7 @@ class EventFanContentController extends Controller
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        if (! $role->canUploadPhoto()) {
+        if (! (new ScheduleLimits($role))->canUploadPhoto()) {
             return redirect()->back()->with('error', __('messages.photo_limit_reached'));
         }
 
@@ -802,7 +803,7 @@ class EventFanContentController extends Controller
                 ->get();
         }
 
-        $photoLimitReached = ! $role->canUploadPhoto();
+        $photoLimitReached = ! (new ScheduleLimits($role))->canUploadPhoto();
 
         // Fonts
         $fonts = [];

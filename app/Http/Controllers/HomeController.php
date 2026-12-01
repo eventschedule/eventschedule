@@ -19,6 +19,7 @@ use App\Services\Events\EventUrls;
 use App\Services\FederationService;
 use App\Services\HomeDashboard;
 use App\Services\ScheduleRealtime;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Support\HomeSchedule;
@@ -661,7 +662,7 @@ class HomeController extends Controller
 
             session()->flash('message', __('messages.comment_submitted'));
         } elseif ($pending['type'] === 'photo') {
-            if ($role && ! $role->canUploadPhoto()) {
+            if ($role && ! (new ScheduleLimits($role))->canUploadPhoto()) {
                 $tempFilename = $pending['temp_filename'] ?? '';
                 if ($tempFilename) {
                     Storage::delete('temp/'.$tempFilename);

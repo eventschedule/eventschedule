@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\LinkImportException;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
 use App\Utils\IcsImportUtils;
@@ -12,6 +13,7 @@ use App\Utils\ImportAddress;
 use App\Utils\JsonLdEventUtils;
 use App\Utils\RemoteImage;
 use App\Utils\UrlUtils;
+use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Str;
 
@@ -182,7 +184,7 @@ class LinkImportService
                 'Accept' => 'text/calendar,text/html,application/xhtml+xml;q=0.9,*/*;q=0.5',
                 'Accept-Language' => 'en-US,en;q=0.5',
             ], self::FETCH_TIMEOUT, 4);
-        } catch (ConnectionException|\GuzzleHttp\Exception\RequestException $e) {
+        } catch (ConnectionException|RequestException $e) {
             $failure = UrlUtils::transferFailure($e);
 
             if ($failure === null) {
@@ -252,8 +254,8 @@ class LinkImportService
             throw $this->refusal('needs_ai');
         }
 
-        if (! $role->canMakeAiParseRequest()) {
-            throw new LinkImportException('ai_limit', __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiParseDailyLimit()]));
+        if (! (new ScheduleLimits($role))->canMakeAiParseRequest()) {
+            throw new LinkImportException('ai_limit', __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiParseDailyLimit()]));
         }
 
         [$text, $truncated] = $this->pageText($fetched['body']);

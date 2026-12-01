@@ -6,13 +6,14 @@ use App\Actions\Newsletters\NewsletterRefused;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleLimits;
 
 /**
  * The checks a newsletter is put to before it is sent or scheduled, asked in the order a door
  * names (docs/REFACTOR_PLAN.md, newsletters). The owner's Schedule and Send now ask the
  * newsletter's status first and the audience gates after it (SEND_ORDER: the owner's decision of
  * 2026-11-30, before which Schedule asked the gates first), which decides only which message
- * shows when two apply; the platform admin's doors ask the status alone. Each gate is the shared one (AudienceMailGuard, Role::canSendAudienceMail(),
+ * shows when two apply; the platform admin's doors ask the status alone. Each gate is the shared one (AudienceMailGuard, ScheduleLimits::canSendAudienceMail(),
  * NewsletterService::onlyUnsolicited()), so this and NewsletterService::send() cannot drift.
  */
 final class NewsletterSendGates
@@ -53,12 +54,12 @@ final class NewsletterSendGates
                     ? new NewsletterRefused(NewsletterRefused::AB_VARIANT) : null,
                 self::MAIL_PAUSED => AudienceMailGuard::mailPaused($role, $user)
                     ? new NewsletterRefused(NewsletterRefused::MAIL_PAUSED) : null,
-                self::PLAN_LIMIT => $role->canSendNewsletter()
+                self::PLAN_LIMIT => (new ScheduleLimits($role))->canSendNewsletter()
                     ? null
-                    : new NewsletterRefused(NewsletterRefused::PLAN_LIMIT, ['used' => $role->newslettersSentThisMonth(), 'limit' => $role->newsletterLimit()]),
+                    : new NewsletterRefused(NewsletterRefused::PLAN_LIMIT, ['used' => (new ScheduleLimits($role))->newslettersSentThisMonth(), 'limit' => (new ScheduleLimits($role))->newsletterLimit()]),
                 self::ONLY_UNSOLICITED => $this->countAndAskRuleA($newsletter, $role)
                     ? new NewsletterRefused(NewsletterRefused::ONLY_UNSOLICITED) : null,
-                self::VERIFICATION => $role->canSendAudienceMail($this->recipientCount($newsletter, $role), $user)
+                self::VERIFICATION => (new ScheduleLimits($role))->canSendAudienceMail($this->recipientCount($newsletter, $role), $user)
                     ? null : new NewsletterRefused(NewsletterRefused::NEEDS_VERIFICATION),
             };
 
@@ -87,7 +88,7 @@ final class NewsletterSendGates
      */
     public function repeatOverLimit(Role $role, int $count, string $every): ?array
     {
-        $limit = $role->newsletterLimit();
+        $limit = (new ScheduleLimits($role))->newsletterLimit();
         if ($limit === null) {
             return null;
         }

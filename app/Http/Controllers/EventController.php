@@ -37,6 +37,7 @@ use App\Services\Events\Occurrences;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Ticketing\EventSelling;
@@ -1502,8 +1503,8 @@ class EventController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        if (! $role->canGenerateAiImage()) {
-            return response()->json(['error' => __('messages.ai_daily_limit_reached', ['limit' => $role->aiImageDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canGenerateAiImage()) {
+            return response()->json(['error' => __('messages.ai_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiImageDailyLimit()])], 422);
         }
 
         if (is_demo_mode()) {
@@ -1717,8 +1718,8 @@ class EventController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        if (! $role->canMakeAiContentRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiContentDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canMakeAiContentRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiContentDailyLimit()])], 422);
         }
 
         if (is_demo_mode()) {

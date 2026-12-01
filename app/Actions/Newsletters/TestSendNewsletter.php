@@ -6,6 +6,7 @@ use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -29,7 +30,7 @@ final class TestSendNewsletter
                 return new NewsletterRefused(NewsletterRefused::MAIL_PAUSED);
             }
 
-            if (! $role->canSendAudienceMail(1, $user)) {
+            if (! (new ScheduleLimits($role))->canSendAudienceMail(1, $user)) {
                 return new NewsletterRefused(NewsletterRefused::NEEDS_VERIFICATION);
             }
         }

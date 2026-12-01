@@ -16,7 +16,7 @@
         // The trial's length is the app's own setting, the one SubscriptionController reads.
         $trialDays = (int) config('app.trial_days', 7);
         // A trial sends the free plan's newsletter allowance until the first payment
-        // (Role::newsletterLimit()), and ending it early lifts that.
+        // (ScheduleLimits::newsletterLimit()), and ending it early lifts that.
         $trialNewsletters = 'During the free trial, newsletters can go to up to ' . number_format(\App\Models\Role::FREE_NEWSLETTER_LIMIT) . ' people a month. End the trial early to send to more.';
 
         // The compare table under the cards: the rate card's rows, shared with /faq.

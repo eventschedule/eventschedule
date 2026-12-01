@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterSendGates;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 
 /**
  * The checks a schedule's newsletter is put to before it is sent, scheduled or saved as a repeat
@@ -25,7 +26,7 @@ trait ChecksNewsletterSends
      */
     protected function requiresNewsletterVerification($role, int $recipients = 0): bool
     {
-        return ! $role->canSendAudienceMail($recipients, auth()->user());
+        return ! (new ScheduleLimits($role))->canSendAudienceMail($recipients, auth()->user());
     }
 
     /**

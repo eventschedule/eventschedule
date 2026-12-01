@@ -9,6 +9,7 @@ use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
 use App\Services\VendorMaps\VendorMapAi;
 use App\Services\VendorMaps\VendorMapClaims;
@@ -61,7 +62,7 @@ class VendorMapController extends Controller
 
         // The market's event is made here and not through SaveEvent, so the daily
         // cap that one asks is asked here too.
-        if ($makesEvent && ! $role->canCreateEvent($request->user())) {
+        if ($makesEvent && ! (new ScheduleLimits($role))->canCreateEvent($request->user())) {
             throw new EventCreationLimitException;
         }
 

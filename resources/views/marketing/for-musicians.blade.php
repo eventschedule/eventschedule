@@ -936,7 +936,7 @@
            most 25 per email (SendEventAnnouncements::MAX_EVENTS_PER_DIGEST), floored at 72 hours,
            outside the newsletter allowance; account followers get newsletters only. On hosted an
            owner without a verified phone or the schedule's own mail settings reaches 50.
-         - Newsletter allowance per month: 10 / 100 / 1,000 recipient emails (Role::newsletterLimit()).
+         - Newsletter allowance per month: 10 / 100 / 1,000 recipient emails (ScheduleLimits::newsletterLimit()).
          - Tickets elsewhere and free registration: every plan. A priced ticket: Pro
            (Event::canSellPaidTickets()), no platform fee. Door scanning has no plan check.
          - Hide Past Events (Style > Events) has no plan gate. --}}

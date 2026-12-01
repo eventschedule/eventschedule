@@ -46,6 +46,7 @@ use App\Services\InstallmentService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCustomFields;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
@@ -367,7 +368,7 @@ final class SaveEvent
         // the free ruleset, never a silently unlocked seat map.
         $seatingAllowed = $currentRole && (new ScheduleSelling($currentRole))->seatingEnabled();
 
-        if ($event === null && $currentRole && ! $currentRole->canCreateEvent($user)) {
+        if ($event === null && $currentRole && ! (new ScheduleLimits($currentRole))->canCreateEvent($user)) {
             throw new EventCreationLimitException;
         }
 

@@ -17,6 +17,7 @@ use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\WebhookService;
 use App\Traits\ReschedulesAppointments;
 use App\Utils\HoneypotUtils;
@@ -152,7 +153,7 @@ class AppointmentController extends Controller
         }
 
         // Daily creation cap (bookings create Events). The exception self-renders a 422 for JSON.
-        if (! $role->canCreateEvent(auth()->user())) {
+        if (! (new ScheduleLimits($role))->canCreateEvent(auth()->user())) {
             throw new EventCreationLimitException;
         }
 
@@ -531,7 +532,7 @@ class AppointmentController extends Controller
      *
      * Booking itself is on every plan. Two things drop out here: a PRICED type on a schedule that
      * may not charge (AppointmentType::canTakePayment()) or whose payment method has gone, and
-     * anything past the free plan's one-type allowance (Role::appointmentTypeLimit()). A schedule
+     * anything past the free plan's one-type allowance (ScheduleLimits::appointmentTypeLimit()). A schedule
      * that lapsed from Pro keeps every type it created; they simply stop appearing until it
      * upgrades.
      */

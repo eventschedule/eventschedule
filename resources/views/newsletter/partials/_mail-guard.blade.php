@@ -1,15 +1,15 @@
 {{-- What AudienceMailGuard says about sending from this schedule, said where the owner sends:
      email paused on the account (with the way to ask for it back), and imported addresses that
      wait for the first payment, and a trial's free-plan allowance with the way to start paying
-     now (Role::newsletterLimit()). Hosted only, through the platform's own mail; the guard and
+     now (ScheduleLimits::newsletterLimit()). Hosted only, through the platform's own mail; the guard and
      the model decide each, so nothing here can disagree with what Send does. Needs $role. --}}
 @php
     $mailGuardUser = auth()->user();
     // Read-only: a page never records a pause; a send attempt or Request access does.
     $mailGuardPaused = \App\Services\AudienceMailGuard::mailPausedForDisplay($role, $mailGuardUser);
     $mailGuardMine = $mailGuardPaused && \App\Services\AudienceMailGuard::wouldBePaused($mailGuardUser);
-    $mailGuardImports = ($showImportRule ?? false) && \App\Services\AudienceMailGuard::applies($role) && ! $role->mayMailUnsolicitedAudience();
-    $mailGuardTrial = $role->newsletterLimit() !== null && (new \App\Services\Schedules\SchedulePlan($role))->onSubscriptionTrial();
+    $mailGuardImports = ($showImportRule ?? false) && \App\Services\AudienceMailGuard::applies($role) && ! (new \App\Services\Schedules\ScheduleLimits($role))->mayMailUnsolicitedAudience();
+    $mailGuardTrial = (new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit() !== null && (new \App\Services\Schedules\SchedulePlan($role))->onSubscriptionTrial();
 @endphp
 
 @if ($mailGuardPaused)
@@ -45,7 +45,7 @@
 
 @if ($mailGuardTrial)
 <x-page-notice tone="info" class="news-notice">
-    {{ __('messages.newsletter_trial_limit', ['limit' => number_format($role->newsletterLimit()), 'plan_limit' => number_format($role->planNewsletterLimit())]) }}
+    {{ __('messages.newsletter_trial_limit', ['limit' => number_format((new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit()), 'plan_limit' => number_format((new \App\Services\Schedules\ScheduleLimits($role))->planNewsletterLimit())]) }}
     @if ((int) $role->user_id === (int) $mailGuardUser->id && (new \App\Services\Schedules\SchedulePlan($role))->canEndTrial())
     <x-slot name="action">
         <form method="POST" action="{{ route('subscription.end_trial', ['subdomain' => $role->subdomain]) }}" data-confirm="{{ __('messages.end_trial_confirm') }}">

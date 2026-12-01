@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Schedules\ScheduleLimits;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -258,7 +259,7 @@ final class GuestSchedulePage
         Collection::make($moreEvents->pluck('event')->all())
             ->loadMissing(['tickets', ...$creatorPlanRelations]);
         $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
-        $photoLimitReached = ! $role->canUploadPhoto();
+        $photoLimitReached = ! (new ScheduleLimits($role))->canUploadPhoto();
 
         if ($viewer !== null) {
             $myPendingVideos = EventVideo::where('event_id', $event->id)

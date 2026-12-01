@@ -6,9 +6,13 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\EventAnnouncement;
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\RoleSubscriber;
+use App\Services\AudienceMailGuard;
 use App\Services\AudienceResolver;
 use App\Services\CalendarArrival;
+use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +25,7 @@ use Illuminate\Support\Facades\Log;
  * checkout and cart checkboxes, subscription_confirmed_body, and subscription_confirm_cadence
  * inside the double-opt-in confirmation itself - while role_subscribers was reachable only from
  * the newsletter composer, by an owner who remembered to write one. On the hosted free tier
- * Role::newsletterLimit() caps that at 10 newsletter emails a month, each recipient counting as one.
+ * ScheduleLimits::newsletterLimit() caps that at 10 newsletter emails a month, each recipient counting as one.
  *
  * Three things keep this from being a mailshot, and all three are load-bearing:
  *
@@ -150,8 +154,8 @@ class SendEventAnnouncements extends Command
             // The one shared trust gate, sized to this send. An unverified schedule on the shared
             // platform mailer may reach a small audience and no more.
             // Email sending paused on the owner's account (AudienceMailGuard) stops the digest too.
-            if (\App\Services\AudienceMailGuard::mailPaused($role, $role->user)
-                || ! $role->canSendAudienceMail($recipients->count(), $role->user)) {
+            if (AudienceMailGuard::mailPaused($role, $role->user)
+                || ! (new ScheduleLimits($role))->canSendAudienceMail($recipients->count(), $role->user)) {
                 Log::warning('Event announcement blocked: schedule cannot send audience mail', [
                     'role_id' => $role->id,
                     'recipients' => $recipients->count(),
@@ -239,7 +243,7 @@ class SendEventAnnouncements extends Command
      * staggers its batches, so a schedule with a large audience drains over minutes instead of
      * handing the mailer its whole list in one tick.
      *
-     * @param  Collection<int, \App\Models\RoleSubscriber>  $recipients
+     * @param  Collection<int, RoleSubscriber>  $recipients
      * @param  Collection<int, Event>  $events
      */
     private function dispatchTo(Role $role, Collection $recipients, Collection $events): void
@@ -271,7 +275,7 @@ class SendEventAnnouncements extends Command
      * SYNCHRONOUS Google Geocoding call for any role whose geo_address is stale, and a watermark
      * is not a reason to make a network request per schedule inside a mail loop.
      */
-    private function claimWindow(Role $role, ?\Illuminate\Support\Carbon $from, ?\Illuminate\Support\Carbon $to = null): bool
+    private function claimWindow(Role $role, ?Carbon $from, ?Carbon $to = null): bool
     {
         $to = $to ?: now();
 

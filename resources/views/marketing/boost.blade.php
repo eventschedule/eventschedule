@@ -492,8 +492,8 @@
             ['Event in 30 days', 30, 14, 'Clamped down to the 14-day maximum, so it stops well before.'],
         ];
 
-        // Role::calculateBoostLimitForCompletedCount() and
-        // Role::calculateBoostMaxConcurrentForCompletedCount(), on the hosted site.
+        // ScheduleLimits::calculateBoostLimitForCompletedCount() and
+        // ScheduleLimits::calculateBoostMaxConcurrentForCompletedCount(), on the hosted site.
         $envelope = [
             ['0', 'New schedule', '$10', '1'],
             ['1', 'One landed', '$25', '1'],

@@ -325,7 +325,7 @@ class AdminBoostController extends Controller
         if (! auth()->user()->isAdmin()) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
-        // Hosted only: Role::getBoostMaxBudget() reads boost_max_budget on hosted installs alone,
+        // Hosted only: ScheduleLimits::getBoostMaxBudget() reads boost_max_budget on hosted installs alone,
         // so off them a saved limit is never applied.
         abort_unless(config('app.hosted'), 404);
 

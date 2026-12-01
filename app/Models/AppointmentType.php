@@ -192,7 +192,7 @@ class AppointmentType extends Model
      *
      * The appointment mirror of Event::canSellPaidTickets(), with the same four arms in the same
      * order: a free type books on every tier, a priced one needs Pro. This predicate answers only
-     * the money question - how MANY types a schedule may offer is Role::appointmentTypeLimit(),
+     * the money question - how MANY types a schedule may offer is ScheduleLimits::appointmentTypeLimit(),
      * applied separately in bookableAppointmentTypes().
      *
      * Fails closed on a schedule-less type. role_id is constrained() and not nullable, so that

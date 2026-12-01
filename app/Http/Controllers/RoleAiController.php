@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ContentModerationException;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
 use App\Utils\AiImageIssuance;
@@ -43,12 +44,12 @@ class RoleAiController extends Controller
         $imageElements = array_intersect($request->input('elements', []), ['profile_image', 'header_image', 'background_image']);
         $textElements = array_diff($request->input('elements', []), $imageElements);
 
-        if (! empty($textElements) && ! $role->canMakeAiContentRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiContentDailyLimit()])], 422);
+        if (! empty($textElements) && ! (new ScheduleLimits($role))->canMakeAiContentRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiContentDailyLimit()])], 422);
         }
 
-        if (! empty($imageElements) && ! $role->canGenerateAiImage()) {
-            return response()->json(['error' => __('messages.ai_daily_limit_reached', ['limit' => $role->aiImageDailyLimit()])], 422);
+        if (! empty($imageElements) && ! (new ScheduleLimits($role))->canGenerateAiImage()) {
+            return response()->json(['error' => __('messages.ai_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiImageDailyLimit()])], 422);
         }
 
         if (! empty($imageElements) && ! config('services.openai.api_key') && ! config('services.google.gemini_key')) {
@@ -305,8 +306,8 @@ class RoleAiController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        if (! $role->canGenerateAiImage()) {
-            return response()->json(['error' => __('messages.ai_daily_limit_reached', ['limit' => $role->aiImageDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canGenerateAiImage()) {
+            return response()->json(['error' => __('messages.ai_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiImageDailyLimit()])], 422);
         }
 
         if (is_demo_mode()) {
@@ -500,8 +501,8 @@ class RoleAiController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        if (! $role->canMakeAiContentRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiContentDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canMakeAiContentRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiContentDailyLimit()])], 422);
         }
 
         if (is_demo_mode()) {

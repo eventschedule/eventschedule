@@ -9,7 +9,11 @@ use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Feeds\FeedImporter;
+use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -100,7 +104,7 @@ class FeedImporterTest extends TestCase
      */
     private function readLater(EventFeed $feed): array
     {
-        \Illuminate\Support\Facades\DB::table('event_feed_items')->update(['last_seen_at' => \Illuminate\Support\Facades\DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
+        DB::table('event_feed_items')->update(['last_seen_at' => DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
 
         return $this->read($feed);
     }
@@ -360,11 +364,11 @@ class FeedImporterTest extends TestCase
         foreach ([
             'not_readable' => Http::response('<html><body>Down for maintenance</body></html>', 200, ['Content-Type' => 'text/html']),
             'http_error' => Http::response('oops', 500),
-            'unreachable' => fn () => throw new \Illuminate\Http\Client\ConnectionException('timed out'),
+            'unreachable' => fn () => throw new ConnectionException('timed out'),
         ] as $status => $answer) {
             $this->answer = is_callable($answer) ? null : $answer;
             if (is_callable($answer)) {
-                Http::swap(new \Illuminate\Http\Client\Factory);
+                Http::swap(new Factory);
                 Http::preventStrayRequests();
                 Http::fake($answer);
             }
@@ -594,7 +598,7 @@ class FeedImporterTest extends TestCase
         $this->assertSame(8, Event::count());
         $this->assertTrue($feed->fresh()->stats['continues_tomorrow']);
         $this->assertNull($feed->fresh()->baseline_done_at, 'the first read is not over');
-        $this->assertTrue($this->role->fresh()->canCreateEvent($this->owner));
+        $this->assertTrue((new ScheduleLimits($this->role->fresh()))->canCreateEvent($this->owner));
 
         // Tomorrow the rest are made, still as part of the first read.
         $this->travel(1)->days();

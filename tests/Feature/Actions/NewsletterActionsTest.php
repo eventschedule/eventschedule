@@ -26,6 +26,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterSendGates;
+use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -270,7 +271,7 @@ class NewsletterActionsTest extends TestCase
         foreach ([NewsletterSendGates::SEND_ORDER, array_reverse(NewsletterSendGates::SEND_ORDER)] as $order) {
             $refused = $gates->refusal($order, $draft, $this->role->fresh(), $this->owner->fresh());
             $this->assertSame(NewsletterRefused::PLAN_LIMIT, $refused?->code);
-            $this->assertSame(['used' => 1000000, 'limit' => $this->role->fresh()->newsletterLimit()], $refused->params);
+            $this->assertSame(['used' => 1000000, 'limit' => (new ScheduleLimits($this->role->fresh()))->newsletterLimit()], $refused->params);
         }
         $this->assertNull($gates->refusal(NewsletterSendGates::PLATFORM_ORDER, $draft, null, $this->owner->fresh()));
     }

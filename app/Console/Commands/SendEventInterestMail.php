@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\EventInterestNotification;
 use App\Models\EventInterest;
 use App\Models\Sale;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\EventSelling;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ use Illuminate\Support\Facades\Log;
  *      EventChangeNotifier returns on the same condition. That gate would make this dark for most
  *      schedules on the platform, which are exactly the ones this feature exists for. It is
  *      defensible to send here because the recipient ASKED US, by name, on that schedule's page.
- *      Role::canSendAudienceMail() is what bounds it instead.
+ *      ScheduleLimits::canSendAudienceMail() is what bounds it instead.
  */
 class SendEventInterestMail extends Command
 {
@@ -97,7 +98,7 @@ class SendEventInterestMail extends Command
         //
         // That is reachable by default: .env.example ships MAIL_MAILER=log, capture is single
         // opt-in (EventInterestController stamps confirmed_at at capture, so rows are live
-        // immediately), and Role::canSendAudienceMail() - this command's only other gate -
+        // immediately), and ScheduleLimits::canSendAudienceMail() - this command's only other gate -
         // short-circuits to true off-platform.
         if (! config('app.hosted') && in_array(config('mail.default'), ['log', 'array'], true)) {
             $this->info('Skipping: no mail transport configured.');
@@ -169,7 +170,7 @@ class SendEventInterestMail extends Command
             // Returns true on selfhost and in tests, so a test asserting a refusal has to turn
             // app.is_testing off - see EventAnnouncementTest.
             if (! isset($this->mailable[$event->id])) {
-                $this->mailable[$event->id] = $role->canSendAudienceMail(
+                $this->mailable[$event->id] = (new ScheduleLimits($role))->canSendAudienceMail(
                     EventInterest::confirmed()->where('event_id', $event->id)->distinct()->count('email'),
                     $role->user
                 );

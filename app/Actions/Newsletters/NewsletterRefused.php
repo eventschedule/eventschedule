@@ -18,7 +18,7 @@ final readonly class NewsletterRefused
     /** Rule A took everyone: they came from an import or were typed in, and the owner has not paid. */
     public const ONLY_UNSOLICITED = 'only_unsolicited';
 
-    /** The send is past what an unverified schedule may send (Role::canSendAudienceMail()). */
+    /** The send is past what an unverified schedule may send (ScheduleLimits::canSendAudienceMail()). */
     public const NEEDS_VERIFICATION = 'needs_verification';
 
     /** The newsletter is not a draft or scheduled any more. */

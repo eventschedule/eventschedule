@@ -9,6 +9,7 @@ use App\Models\NewsletterAbTest;
 use App\Models\NewsletterRecipient;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -85,9 +86,9 @@ class NewsletterAbTestController extends Controller
         $this->authorizeAccess();
         $role = $this->getRole($request);
 
-        if (! $role->canSendNewsletter()) {
-            $limit = $role->newsletterLimit();
-            $used = $role->newslettersSentThisMonth();
+        if (! (new ScheduleLimits($role))->canSendNewsletter()) {
+            $limit = (new ScheduleLimits($role))->newsletterLimit();
+            $used = (new ScheduleLimits($role))->newslettersSentThisMonth();
 
             return back()->with('error', __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]));
         }
@@ -180,9 +181,9 @@ class NewsletterAbTestController extends Controller
         }
 
         // Check if total recipients would exceed the email limit
-        $limit = $role->newsletterLimit();
+        $limit = (new ScheduleLimits($role))->newsletterLimit();
         if ($limit !== null) {
-            $used = $role->newslettersSentThisMonth();
+            $used = (new ScheduleLimits($role))->newslettersSentThisMonth();
             if ($used + $allRecipients->count() > $limit) {
                 $abTest->update(['status' => 'pending']);
                 $remaining = max(0, $limit - $used);

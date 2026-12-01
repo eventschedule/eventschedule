@@ -5,6 +5,7 @@ namespace App\Services\VendorMaps;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
 use App\Utils\GeminiUtils;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -168,7 +169,7 @@ class VendorMapAi
         $map = $draft->map;
         $role = $map->role;
 
-        if (! $role->canMakeAiParseRequest()) {
+        if (! (new ScheduleLimits($role))->canMakeAiParseRequest()) {
             throw ValidationException::withMessages(['photos' => __('messages.vm_ai_limit')]);
         }
 

@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
 use App\Services\PersonalDataExportService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
@@ -233,26 +234,26 @@ class FeedDataTest extends TestCase
         // Selfhost has no cap of its own.
         config(['app.hosted' => false]);
         $limits(10, 30);
-        $this->assertNull($role->eventCreateAllowance($owner));
-        $this->assertTrue($role->canCreateEvent($owner));
+        $this->assertNull((new ScheduleLimits($role))->eventCreateAllowance($owner));
+        $this->assertTrue((new ScheduleLimits($role))->canCreateEvent($owner));
 
         config(['app.hosted' => true]);
-        $this->assertSame(10, $role->eventCreateAllowance($owner));
+        $this->assertSame(10, (new ScheduleLimits($role))->eventCreateAllowance($owner));
 
         $used($role, 4);
-        $this->assertSame(6, $role->eventCreateAllowance($owner));
+        $this->assertSame(6, (new ScheduleLimits($role))->eventCreateAllowance($owner));
         // Nobody acting: the schedule's own cap is all there is.
-        $this->assertSame(6, $role->eventCreateAllowance());
+        $this->assertSame(6, (new ScheduleLimits($role))->eventCreateAllowance());
 
         // The account's cap across its schedules is the smaller one now.
         $limits(10, 7);
         $used($other, 2);
-        $this->assertSame(1, $role->eventCreateAllowance($owner));
-        $this->assertSame(6, $role->eventCreateAllowance());
+        $this->assertSame(1, (new ScheduleLimits($role))->eventCreateAllowance($owner));
+        $this->assertSame(6, (new ScheduleLimits($role))->eventCreateAllowance());
 
         $used($other, 5);
-        $this->assertSame(0, $role->eventCreateAllowance($owner), 'never below zero');
-        $this->assertFalse($role->canCreateEvent($owner));
-        $this->assertTrue($role->canCreateEvent());
+        $this->assertSame(0, (new ScheduleLimits($role))->eventCreateAllowance($owner), 'never below zero');
+        $this->assertFalse((new ScheduleLimits($role))->canCreateEvent($owner));
+        $this->assertTrue((new ScheduleLimits($role))->canCreateEvent());
     }
 }

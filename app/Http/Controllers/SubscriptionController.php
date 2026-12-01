@@ -497,7 +497,7 @@ class SubscriptionController extends Controller
     /**
      * "End trial and start paying now": the trial ends today and the card is charged now, which
      * lifts the trial's limits (a trial sends the free plan's newsletter allowance,
-     * Role::newsletterLimit()).
+     * ScheduleLimits::newsletterLimit()).
      *
      * Asked of Stripe with payment_behavior pending_if_incomplete, so a charge that fails leaves
      * the subscription as it was, still on its trial, instead of ending the trial unpaid. A card

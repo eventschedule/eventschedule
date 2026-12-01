@@ -102,7 +102,7 @@ class EmailService
             // without the fallback the tier would take money and deliver nothing, silently, because
             // this failure is a swallowed return value. The per-schedule sender remains the branded
             // upgrade. Sale notifications to editors keep the stricter gate; newsletters do not, they
-            // fall back to the platform mailer as well, bounded by Role::canSendAudienceMail().
+            // fall back to the platform mailer as well, bounded by ScheduleLimits::canSendAudienceMail().
             if (config('app.hosted')) {
                 if (! $role) {
                     return self::ERROR_NOT_CONFIGURED;

@@ -298,13 +298,13 @@
                     {{ __('messages.plan_trial_charge_line_no_card', ['amount' => $trialAmount, 'date' => $subscription->trial_ends_at->translatedFormat('F j, Y')]) }}
                 @endif
             </p>
-            {{-- A trial sends the free plan's newsletter allowance (Role::newsletterLimit()); paying
+            {{-- A trial sends the free plan's newsletter allowance (ScheduleLimits::newsletterLimit()); paying
                  now lifts it. Owner only, as every billing action here is. --}}
             @if (! $subscription->canceled() && $isOwner && config('app.hosted'))
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-end-trial>
-                @if ($role->newsletterLimit() !== null)
+                @if ((new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit() !== null)
                 <p class="text-sm text-gray-600 dark:text-gray-400 flex-1 min-w-[240px]">
-                    {{ __('messages.newsletter_trial_limit', ['limit' => number_format($role->newsletterLimit()), 'plan_limit' => number_format((int) $role->planNewsletterLimit())]) }}
+                    {{ __('messages.newsletter_trial_limit', ['limit' => number_format((new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit()), 'plan_limit' => number_format((int) (new \App\Services\Schedules\ScheduleLimits($role))->planNewsletterLimit())]) }}
                 </p>
                 @endif
                 <form method="POST" action="{{ route('subscription.end_trial', ['subdomain' => $role->subdomain]) }}" data-confirm="{{ __('messages.end_trial_confirm_amount', ['amount' => $trialAmount]) }}">
@@ -353,23 +353,23 @@
                 e(__($key, ['used' => '@@USED@@', 'limit' => number_format($limit)]))
             );
             $meters = [];
-            $newsletterLimit = $role->newsletterLimit();
+            $newsletterLimit = (new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit();
             $meters[] = [
                 'label' => __('messages.plan_usage_newsletters_label'),
                 'aria' => __('messages.newsletter_usage'),
                 'limit' => $newsletterLimit,
-                'used' => $newsletterLimit === null ? 0 : $role->newslettersSentThisMonth(),
+                'used' => $newsletterLimit === null ? 0 : (new \App\Services\Schedules\ScheduleLimits($role))->newslettersSentThisMonth(),
                 'key' => 'messages.plan_usage_sent_of',
                 'left' => 'messages.newsletters_remaining',
                 'upgrade' => $newsletterLimit !== null && config('cashier.key') && $planTier !== 'enterprise' && $newsletterLimit < 1000
                     ? [route('role.subscribe', ['subdomain' => $role->subdomain]), __('messages.newsletter_upgrade_plan')] : null,
             ];
-            $photoLimit = $role->photoLimit();
+            $photoLimit = (new \App\Services\Schedules\ScheduleLimits($role))->photoLimit();
             $meters[] = [
                 'label' => __('messages.plan_usage_photos_label'),
                 'aria' => __('messages.photo_usage'),
                 'limit' => $photoLimit,
-                'used' => $photoLimit === null ? 0 : $role->photoCount(),
+                'used' => $photoLimit === null ? 0 : (new \App\Services\Schedules\ScheduleLimits($role))->photoCount(),
                 'key' => 'messages.usage_used_of',
                 'left' => 'messages.photos_remaining',
                 'upgrade' => $photoLimit !== null && config('cashier.key')
@@ -448,7 +448,7 @@
                 __('messages.plan_gate_gallery_bullet'),
             ]">
             {{ __('messages.plan_overview_body', [
-                'types' => $role->appointmentTypeLimit() ?? 0,
+                'types' => (new \App\Services\Schedules\ScheduleLimits($role))->appointmentTypeLimit() ?? 0,
             ]) }}
         </x-plan-gate>
     </div>

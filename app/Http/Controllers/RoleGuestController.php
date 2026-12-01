@@ -17,6 +17,7 @@ use App\Services\Events\EventUrls;
 use App\Services\PromoterLinks;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleLimits;
 use App\Support\EmbedEventView;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
@@ -300,7 +301,7 @@ class RoleGuestController extends Controller
             GuestFunnel::count('event_view', $request, $role, embeddedEvent: true);
 
             $event->loadMissing(['approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')]);
-            $photoLimitReached = ! $role->canUploadPhoto();
+            $photoLimitReached = ! (new ScheduleLimits($role))->canUploadPhoto();
         } elseif ($embed) {
             $view = 'role/show-guest-embed';
         } elseif ($event) {

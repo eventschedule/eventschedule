@@ -8,8 +8,8 @@
     // is gated. Two further rules are the plan's, not the count's: a type may not carry a PRICE
     // below Pro (enforced at booking time, so a lapsed schedule keeps its config), and advanced
     // scheduling may not be turned on (enforced on save, clamped not wiped).
-    $typeLimit = $role->appointmentTypeLimit();
-    $atTypeLimit = ! $role->canCreateAppointmentType();
+    $typeLimit = (new \App\Services\Schedules\ScheduleLimits($role))->appointmentTypeLimit();
+    $atTypeLimit = ! (new \App\Services\Schedules\ScheduleLimits($role))->canCreateAppointmentType();
     $view = request('view', 'types');
     $types = $appointmentTypes;
     // Priced types this schedule may not currently charge for: kept, but not taking bookings.

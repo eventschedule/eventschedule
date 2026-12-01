@@ -13,10 +13,10 @@ use App\Actions\Newsletters\TestSendNewsletter;
 use App\Actions\Newsletters\TestSendNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
-use App\Models\Role;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterSendGates;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
@@ -92,8 +92,8 @@ class NewsletterSendController extends Controller
 
         if (is_array($result) && $result[0] === 'limit_exceeded') {
             $recipientCount = $result[1];
-            $limit = $role->newsletterLimit();
-            $used = $role->newslettersSentThisMonth();
+            $limit = (new ScheduleLimits($role))->newsletterLimit();
+            $used = (new ScheduleLimits($role))->newslettersSentThisMonth();
             $remaining = max(0, $limit - $used);
 
             return back()->with('error', __('messages.newsletter_email_limit_exceeded', [
@@ -223,8 +223,8 @@ class NewsletterSendController extends Controller
         }
 
         $count = $service->resolveRecipients($role, $segments->pluck('id')->all())->count();
-        $limit = $role->newsletterLimit();
-        $used = $limit !== null ? $role->newslettersSentThisMonth() : 0;
+        $limit = (new ScheduleLimits($role))->newsletterLimit();
+        $used = $limit !== null ? (new ScheduleLimits($role))->newslettersSentThisMonth() : 0;
         $verificationLimit = (int) config('usage.audience_mail_unverified_max_recipients', 50);
 
         $segmentIds = $segments->pluck('id')->all();
@@ -242,7 +242,7 @@ class NewsletterSendController extends Controller
                 config('cashier.key') ? ['label' => __('messages.newsletter_upgrade_plan'), 'url' => route('role.subscribe', ['subdomain' => $role->subdomain])] : null,
                 ['label' => __('messages.newsletter_use_own_email'), 'url' => route('role.edit', ['subdomain' => $role->subdomain]).'#integration-tab-email'],
             ]))];
-        } elseif (! $role->canSendNewsletter()) {
+        } elseif (! (new ScheduleLimits($role))->canSendNewsletter()) {
             $refusal = [
                 'message' => __('messages.newsletter_limit_reached', ['used' => $used, 'limit' => $limit]),
                 'links' => config('cashier.key') && (new SchedulePlan($role))->actualPlanTier() !== 'enterprise'
@@ -274,10 +274,10 @@ class NewsletterSendController extends Controller
         // What will happen that the owner should know before pressing Send, without stopping it:
         // addresses left out under rule A, and a review under rule B.
         $notices = [];
-        // On a trial the allowance is the free plan's (Role::newsletterLimit()): said, with the
+        // On a trial the allowance is the free plan's (ScheduleLimits::newsletterLimit()): said, with the
         // way to start paying, which is on the Plan tab.
         if ($limit !== null && (new SchedulePlan($role))->onSubscriptionTrial()) {
-            $notices[] = __('messages.newsletter_trial_limit', ['limit' => number_format($limit), 'plan_limit' => number_format((int) $role->planNewsletterLimit())]);
+            $notices[] = __('messages.newsletter_trial_limit', ['limit' => number_format($limit), 'plan_limit' => number_format((int) (new ScheduleLimits($role))->planNewsletterLimit())]);
             if ($refusal && (int) $role->user_id === (int) auth()->id() && (new SchedulePlan($role))->canEndTrial()) {
                 $refusal['links'][] = ['label' => __('messages.end_trial_now'), 'url' => route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'plan'])];
             }

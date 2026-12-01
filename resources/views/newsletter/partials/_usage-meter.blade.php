@@ -10,10 +10,10 @@
 
      Expects $role in scope. Renders nothing when the schedule has no limit (selfhost, or its own
      SMTP configured). --}}
-@if (($role ?? null) && $role->newsletterLimit() !== null)
+@if (($role ?? null) && (new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit() !== null)
     @php
-        $newsletterLimit = $role->newsletterLimit();
-        $newsletterUsed = $role->newslettersSentThisMonth();
+        $newsletterLimit = (new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit();
+        $newsletterUsed = (new \App\Services\Schedules\ScheduleLimits($role))->newslettersSentThisMonth();
         $showUpgrade = config('cashier.key')
             && (new \App\Services\Schedules\SchedulePlan($role))->actualPlanTier() !== 'enterprise'
             && $newsletterLimit < 1000;

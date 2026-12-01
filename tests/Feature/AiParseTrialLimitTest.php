@@ -2,13 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A trial never gets less AI import than Free. Role::aiParseDailyLimit() used to answer a trial
+ * A trial never gets less AI import than Free. ScheduleLimits::aiParseDailyLimit() used to answer a trial
  * first, with a cap of its own (10), so starting a trial of a paid plan cut a schedule's daily
  * AI import from the 50 it had on Free. A trial now gets the allowance of the plan it is a trial of.
  */
@@ -32,7 +33,7 @@ class AiParseTrialLimitTest extends TestCase
         ]);
 
         $this->assertTrue((new SchedulePlan($role))->isOnTrial(), 'sanity check: the schedule is on a trial');
-        $this->assertSame(50, $role->aiParseDailyLimit());
+        $this->assertSame(50, (new ScheduleLimits($role))->aiParseDailyLimit());
     }
 
     public function test_an_enterprise_trial_gets_the_enterprise_allowance(): void
@@ -44,7 +45,7 @@ class AiParseTrialLimitTest extends TestCase
         ]);
 
         $this->assertTrue((new SchedulePlan($role))->isOnTrial(), 'sanity check: the schedule is on a trial');
-        $this->assertSame(100, $role->aiParseDailyLimit());
+        $this->assertSame(100, (new ScheduleLimits($role))->aiParseDailyLimit());
     }
 
     public function test_a_trial_never_gets_less_than_free(): void
@@ -61,6 +62,6 @@ class AiParseTrialLimitTest extends TestCase
         ]);
 
         $this->assertFalse((new SchedulePlan($free))->isOnTrial());
-        $this->assertGreaterThanOrEqual($free->aiParseDailyLimit(), $trial->aiParseDailyLimit());
+        $this->assertGreaterThanOrEqual((new ScheduleLimits($free))->aiParseDailyLimit(), (new ScheduleLimits($trial))->aiParseDailyLimit());
     }
 }

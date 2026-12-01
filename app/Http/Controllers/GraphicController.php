@@ -9,6 +9,7 @@ use App\Services\EventGraphicGenerator;
 use App\Services\Events\Occurrences;
 use App\Services\GraphicEmailService;
 use App\Services\GraphicLink;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
@@ -668,8 +669,8 @@ class GraphicController extends Controller
             return response()->json(['error' => __('messages.enterprise_feature_ai_prompt')], 403);
         }
 
-        if (! $role->canMakeAiContentRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiContentDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canMakeAiContentRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiContentDailyLimit()])], 422);
         }
 
         $text = $request->input('text', '');

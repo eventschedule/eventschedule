@@ -19,7 +19,7 @@ use Illuminate\Queue\SerializesModels;
  * complaint or suppression handling anywhere, so an address typed in by somebody else has to cost
  * one stray message rather than a permanent subscription.
  *
- * Transactional, so it deliberately does NOT go through Role::canSendAudienceMail(): gating it
+ * Transactional, so it deliberately does NOT go through ScheduleLimits::canSendAudienceMail(): gating it
  * would withhold the confirmation step from exactly the unverified schedules that most need it.
  */
 class SubscriptionConfirmation extends Mailable

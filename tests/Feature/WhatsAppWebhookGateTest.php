@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\UsageDaily;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
 use App\Utils\GeminiUtils;
 use Carbon\Carbon;
@@ -78,7 +79,7 @@ class WhatsAppWebhookGateTest extends TestCase
     public function test_a_schedule_over_its_daily_parse_allowance_gets_the_limit_reply(): void
     {
         $role = $this->senderSchedule();
-        $limit = $role->aiParseDailyLimit();
+        $limit = (new ScheduleLimits($role))->aiParseDailyLimit();
         $this->assertNotNull($limit, 'a hosted schedule has a daily parse allowance');
 
         // Seeded exactly the way canMakeAiParseRequest() counts: today's GEMINI_PARSE_EVENT row,
@@ -89,7 +90,7 @@ class WhatsAppWebhookGateTest extends TestCase
             'role_id' => $role->id,
             'count' => $limit,
         ]);
-        $this->assertFalse($role->canMakeAiParseRequest());
+        $this->assertFalse((new ScheduleLimits($role))->canMakeAiParseRequest());
 
         $this->sendWhatsApp(self::MESSAGE)->assertOk();
 
@@ -102,7 +103,7 @@ class WhatsAppWebhookGateTest extends TestCase
     {
         $role = $this->senderSchedule();
         $this->assertTrue($role->isEnterprise());
-        $this->assertTrue($role->canMakeAiParseRequest());
+        $this->assertTrue((new ScheduleLimits($role))->canMakeAiParseRequest());
 
         $this->sendWhatsApp(self::MESSAGE)->assertOk();
 
@@ -126,7 +127,7 @@ class WhatsAppWebhookGateTest extends TestCase
             'count' => 100000,
         ]);
         $this->assertTrue($role->isEnterprise());
-        $this->assertNull($role->aiParseDailyLimit());
+        $this->assertNull((new ScheduleLimits($role))->aiParseDailyLimit());
 
         $this->sendWhatsApp(self::MESSAGE)->assertOk();
 

@@ -515,7 +515,7 @@
             ['Help run somebody else\'s schedule', 'Yes', 'An owner or admin adds you by name and email address, on a schedule with the Enterprise plan, and it appears on your account.'],
         ];
         // Where the free plan stops, for somebody who publishes. Units copied from docs/FEATURES.md
-        // (newsletter limits count recipients; Role::newsletterLimit() is null with email settings).
+        // (newsletter limits count recipients; ScheduleLimits::newsletterLimit() is null with email settings).
         $freeLimits = [
             ['Events', 'Unlimited', 'No cap on events. One account can own up to 50 schedules on eventschedule.com.'],
             ['Free sign-ups and free tickets', 'Unlimited', 'Every plan takes unlimited registrations. Putting a price on a ticket is what needs Pro.'],

@@ -15,7 +15,7 @@ use App\Services\UsageTrackingService;
  * event-creation caps and what is left of them, appointment types, fan photos and the boost budget.
  * appointmentTypeCount() stays on the model (memoised on an instance property, which a class built
  * per call would lose), and so does FREE_NEWSLETTER_LIMIT (the pricing page reads it). Moved verbatim
- * from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule, or call its statics.
  */
 final class ScheduleLimits
 {

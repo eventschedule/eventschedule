@@ -20,6 +20,7 @@ use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Events\EventUrls;
 use App\Services\LinkImportService;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Utils\AiImageIssuance;
 use App\Utils\GeminiUtils;
@@ -267,8 +268,8 @@ class EventImportController extends Controller
             return $this->parseLink($request, $role);
         }
 
-        if (! $role->canMakeAiParseRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiParseDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canMakeAiParseRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiParseDailyLimit()])], 422);
         }
 
         try {
@@ -334,8 +335,8 @@ class EventImportController extends Controller
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
 
-        if (! $role->canMakeAiAgendaRequest()) {
-            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiAgendaDailyLimit()])], 422);
+        if (! (new ScheduleLimits($role))->canMakeAiAgendaRequest()) {
+            return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => (new ScheduleLimits($role))->aiAgendaDailyLimit()])], 422);
         }
 
         $request->validate([

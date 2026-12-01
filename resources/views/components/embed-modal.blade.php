@@ -38,7 +38,7 @@
     // audience's size, so it is said as itself, not as a verification the owner cannot fix.
     $embedMailPaused = \App\Services\AudienceMailGuard::mailPausedForDisplay($role, auth()->user());
     $embedNeedsVerification = ! $embedMailPaused && config('app.hosted') && ! config('app.is_testing')
-        && ! $role->canSendAudienceMail($embedAudienceLimit + 1);
+        && ! (new \App\Services\Schedules\ScheduleLimits($role))->canSendAudienceMail($embedAudienceLimit + 1);
 @endphp
 <div id="embed-modal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
     <div class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/75 transition-opacity"></div>

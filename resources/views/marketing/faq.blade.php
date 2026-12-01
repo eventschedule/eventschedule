@@ -730,7 +730,7 @@
                         // EventInterestController: one email field, single opt-in, per occurrence date,
                         // on no plan gate, but offered only where the schedule has switched on
                         // show_event_interest (off by default). Unsubscribe deletes the row.
-                        // SendEventInterestMail is bounded by Role::canSendAudienceMail(), never by
+                        // SendEventInterestMail is bounded by ScheduleLimits::canSendAudienceMail(), never by
                         // the newsletter allowance.
                         'q' => 'Can people ask to hear when tickets go on sale?',
                         'a' => 'Yes, on every plan, and it is a different list from the waitlist. The waitlist is for a sold-out event; this is for an event whose tickets are not on sale yet, or a visitor who is not ready to buy. Once you switch on the "Notify me" card, they leave just an email address, from the Add to Calendar menu or a quiet link beside the buy button, and get one email when tickets go on sale, one if it is cancelled, a reminder shortly before it starts, and any notice you choose to send if the date or venue changes. Each date of a recurring event is its own list, every email has a one-click unsubscribe that deletes the address, and the event\'s Tickets panel shows you how many people are waiting. It does not sign them up to your schedule or touch your newsletter allowance.',
@@ -771,7 +771,7 @@
                         'links' => [['Importing events', marketing_url('/docs/ai-import')], ['Feeds', marketing_url('/docs/creating-schedules#integrations-feeds')]],
                     ],
                     [
-                        // Role::appointmentTypeLimit() (1 on Free), AppointmentType::canTakePayment(), AppointmentTypeController::fill().
+                        // ScheduleLimits::appointmentTypeLimit() (1 on Free), AppointmentType::canTakePayment(), AppointmentTypeController::fill().
                         'q' => 'Can people book a time with me, like a lesson or a consultation?',
                         'a' => 'Yes, and one appointment type is on the free plan: you set weekly hours, guests pick a time on your public booking page, and the confirmation, reminder and cancellation emails go out for you once email is set up (see below). On Free that type has no price. Pro adds more types, a price on a booking (paid in cash or through a connected payment method other than Invoice Ninja, with no platform fee), and the advanced rules: date overrides, buffers before and after, minimum notice, how far ahead people can book, and an approval step. On eventschedule.com appointment emails need your schedule\'s own email settings, and the Appointments tab tells you when they are missing.',
                         'links' => [['Appointments', marketing_url('/features/appointments')], ['Appointment guide', marketing_url('/docs/appointments')]],

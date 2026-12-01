@@ -13,6 +13,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\DemoService;
 use App\Services\PassBookingService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -282,15 +283,15 @@ class FreePlanLimitsTest extends TestCase
     {
         $role = $this->createFreeRole();
 
-        $this->assertTrue($role->fresh()->canCreateAppointmentType());
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->canCreateAppointmentType());
 
         $this->createAppointmentType($role, ['name' => 'Consultation']);
         $this->assertSame(1, $role->fresh()->appointmentTypeCount());
-        $this->assertFalse($role->fresh()->canCreateAppointmentType(), 'the second type is refused');
+        $this->assertFalse((new ScheduleLimits($role->fresh()))->canCreateAppointmentType(), 'the second type is refused');
 
         // Soft-deleted types do not hold a slot.
         $role->appointmentTypes()->update(['is_deleted' => true]);
-        $this->assertTrue($role->fresh()->canCreateAppointmentType());
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->canCreateAppointmentType());
     }
 
     public function test_an_over_cap_schedule_keeps_only_its_oldest_bookable_type(): void

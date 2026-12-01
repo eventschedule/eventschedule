@@ -11,6 +11,7 @@ use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\EventSelling;
 
 /**
@@ -32,7 +33,7 @@ use App\Services\Ticketing\EventSelling;
  * about a new date or venue when the organizer sends a note - resources/lang/en/messages.php
  * event_interest_help. Putting them behind hasEmailSettings() would make that promise false for
  * every schedule on the platform mailer, which is most of them. They are bounded by
- * Role::canSendAudienceMail() instead, the same gate SendEventAnnouncements uses for exactly the
+ * ScheduleLimits::canSendAudienceMail() instead, the same gate SendEventAnnouncements uses for exactly the
  * same reason.
  */
 class EventChangeNotifier
@@ -226,7 +227,7 @@ class EventChangeNotifier
 
         $recipients = self::interestQuery($event)->distinct()->count('email');
 
-        if ($recipients === 0 || ! $role->canSendAudienceMail($recipients, $role->user)) {
+        if ($recipients === 0 || ! (new ScheduleLimits($role))->canSendAudienceMail($recipients, $role->user)) {
             return 0;
         }
 

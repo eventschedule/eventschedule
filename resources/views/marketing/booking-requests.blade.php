@@ -29,7 +29,7 @@
            owner-facing only. Accept and Decline email the sender only when they
            sent it signed in: requestDecisionRecipient() returns nobody for a guest submission.
          - Anti-abuse: a honeypot on the form, and on the hosted service a daily cap on new events
-           per schedule (Role::canCreateEvent(), null on selfhost). --}}
+           per schedule (ScheduleLimits::canCreateEvent(), null on selfhost). --}}
 
     <x-slot name="structuredData">
     <x-seo.webpage

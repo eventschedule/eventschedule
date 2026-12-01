@@ -55,7 +55,7 @@
 
         // Markup, refunds, credit, spending limits and billing records are hosted only. A plain
         // selfhost boosts on the operator's own Meta account: it charges no markup and no fee,
-        // and Role::getBoostMaxBudget() never reads a per-schedule limit off hosted.
+        // and ScheduleLimits::getBoostMaxBudget() never reads a per-schedule limit off hosted.
         $hosted = (bool) config('app.hosted');
 
         // A campaign's state as the tone its mark wears (a dot and a word, not a coloured pill).
@@ -376,7 +376,7 @@
                                 <td class="c-num" data-label="{{ \Illuminate\Support\Str::ucfirst(__('messages.budget')) }}">{{ \App\Utils\MoneyUtils::format($booster->total_budget, $boostCurrency) }}</td>
                                 <td class="c-num" data-label="{{ __('messages.spend') }}">{{ \App\Utils\MoneyUtils::format($booster->total_spend ?? 0, $boostCurrency) }}</td>
                                 <td class="c-num" data-label="{{ __('messages.clicks') }}">{{ number_format($booster->total_clicks ?? 0) }}</td>
-                                <td class="c-num" data-label="{{ __('messages.limit') }}">{{ $boosterRole ? \App\Utils\MoneyUtils::format($boosterRole->getBoostMaxBudget(), $boostCurrency) : '' }}</td>
+                                <td class="c-num" data-label="{{ __('messages.limit') }}">{{ $boosterRole ? \App\Utils\MoneyUtils::format((new \App\Services\Schedules\ScheduleLimits($boosterRole))->getBoostMaxBudget(), $boostCurrency) : '' }}</td>
                             </tr>
                             @endforeach
                         </tbody>

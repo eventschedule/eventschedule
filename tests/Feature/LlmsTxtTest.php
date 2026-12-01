@@ -151,7 +151,7 @@ class LlmsTxtTest extends TestCase
 
     /**
      * The newsletter allowance counts EMAILS, one for each recipient a newsletter goes to, so a
-     * newsletter to 100 followers uses 100 of it (Role::newslettersSentThisMonth()). "10 recipients
+     * newsletter to 100 followers uses 100 of it (ScheduleLimits::newslettersSentThisMonth()). "10 recipients
      * a month" reads as ten people who can be written to as often as you like, which is not the
      * limit, and the phrase sat in both files and in about thirty marketing pages. The unit is
      * "newsletter emails a month, each recipient counting as one", in whatever grammar the sentence
@@ -172,7 +172,7 @@ class LlmsTxtTest extends TestCase
         $this->assertGreaterThan(100, count($this->newsletterAllowanceSources()), 'fixture: the marketing views were found');
         $this->assertSame([], $offences, implode("\n", array_merge(
             ['These count the newsletter allowance in recipients a month. It counts emails, each '
-                .'recipient counting as one (Role::newsletterLimit(), docs/FEATURES.md).'],
+                .'recipient counting as one (ScheduleLimits::newsletterLimit(), docs/FEATURES.md).'],
             $offences
         )));
     }

@@ -2,12 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AnalyticsEventsDaily;
 use App\Models\AppointmentType;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\AppointmentHostService;
+use App\Services\AppointmentService;
+use App\Services\EmailService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Schedules\ScheduleLimits;
 use App\Traits\ReschedulesAppointments;
+use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -124,7 +131,7 @@ class AppointmentTypeController extends Controller
         // whose host left would name somebody who can no longer host it), and only on a plan that
         // offers hosts: off Enterprise a type may keep its host but never gain one, and a copy is
         // a new type.
-        if (! $type->hostIsCurrent() || ! \App\Services\AppointmentHostService::offered($role)) {
+        if (! $type->hostIsCurrent() || ! AppointmentHostService::offered($role)) {
             $copy->host_user_id = null;
         }
         $copy->slug = AppointmentType::uniqueSlug($role, $copy->name);
@@ -169,8 +176,8 @@ class AppointmentTypeController extends Controller
             return $this->backToBookings($role, $blocked, true);
         }
 
-        $service = app(\App\Services\AppointmentService::class);
-        $today = \Carbon\Carbon::now($type->timezone())->format('Y-m-d');
+        $service = app(AppointmentService::class);
+        $today = Carbon::now($type->timezone())->format('Y-m-d');
         // ownerMode: min-notice and the booking window are guest-facing limits. An owner moving
         // tomorrow's appointment on a 48-hour-notice type would otherwise see an empty calendar.
         $initial = $service->availableSlots($type, $today, 31, null, true, $event->id, true);
@@ -209,11 +216,11 @@ class AppointmentTypeController extends Controller
         // See AppointmentController::rescheduleSlots - an array `from` is a TypeError, not a 422.
         $request->validate(['from' => 'nullable|date_format:Y-m-d', 'days' => 'nullable|integer']);
 
-        $from = $request->input('from') ?: \Carbon\Carbon::now($type->timezone())->format('Y-m-d');
+        $from = $request->input('from') ?: Carbon::now($type->timezone())->format('Y-m-d');
         $days = max(1, min(31, (int) $request->input('days', 31)));
 
         return response()->json(
-            app(\App\Services\AppointmentService::class)
+            app(AppointmentService::class)
                 ->availableSlots($type, $from, $days, null, true, $event->id, true)
         );
     }
@@ -301,12 +308,12 @@ class AppointmentTypeController extends Controller
             $sale->status = 'cancelled'; // Sale::booted hook cancels the event + frees the slot
             $sale->save();
             if ($wasPaid) {
-                \App\Models\AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $sale->created_at->toDateString());
+                AnalyticsEventsDaily::decrementSale($sale->event_id, (float) $sale->payment_amount, $sale->created_at->toDateString());
             }
-            app(\App\Services\EmailService::class)->sendAppointmentGuestCancellation($sale);
+            app(EmailService::class)->sendAppointmentGuestCancellation($sale);
             if ($wasPaidMoney) {
                 // Refund reminder: only for real money, with the paid state captured pre-cancel.
-                app(\App\Services\EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
+                app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
             }
         }
 
@@ -342,11 +349,11 @@ class AppointmentTypeController extends Controller
      */
     protected function planLimit(Role $role, bool $json = false): void
     {
-        if ($role->canCreateAppointmentType()) {
+        if ((new ScheduleLimits($role))->canCreateAppointmentType()) {
             return;
         }
 
-        $message = __('messages.appointment_type_limit_reached', ['limit' => $role->appointmentTypeLimit()]);
+        $message = __('messages.appointment_type_limit_reached', ['limit' => (new ScheduleLimits($role))->appointmentTypeLimit()]);
 
         abort($json
             ? response()->json(['error' => $message], 403)
@@ -418,7 +425,7 @@ class AppointmentTypeController extends Controller
             if ($minimum !== null && (float) $validated['price'] < $minimum) {
                 throw ValidationException::withMessages(['price' => __('messages.payment_method_amount_below_minimum', [
                     'method' => $gateway->label(null),
-                    'amount' => \App\Utils\MoneyUtils::format($minimum, $currency),
+                    'amount' => MoneyUtils::format($minimum, $currency),
                 ])]);
             }
         }
@@ -459,8 +466,8 @@ class AppointmentTypeController extends Controller
         $stored = $type?->host_user_id ? (int) $type->host_user_id : null;
 
         $allowed = $hostId > 0
-            && \App\Services\AppointmentHostService::isEligible((int) $role->id, $hostId)
-            && (\App\Services\AppointmentHostService::offered($role) || $hostId === $stored);
+            && AppointmentHostService::isEligible((int) $role->id, $hostId)
+            && (AppointmentHostService::offered($role) || $hostId === $stored);
 
         if (! $allowed) {
             throw ValidationException::withMessages(['host_user_id' => __('messages.appointments_host_invalid')]);

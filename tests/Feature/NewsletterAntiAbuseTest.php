@@ -27,6 +27,7 @@ use App\Services\BackupService;
 use App\Services\EmailService;
 use App\Services\EventChangeNotifier;
 use App\Services\NewsletterService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\SpamWatch;
 use App\Utils\UrlUtils;
@@ -285,16 +286,16 @@ class NewsletterAntiAbuseTest extends TestCase
     {
         $owner = $this->owner();
         $role = $this->trialing($owner);
-        $this->assertFalse($role->mayMailUnsolicitedAudience());
+        $this->assertFalse((new ScheduleLimits($role))->mayMailUnsolicitedAudience());
 
         $other = $this->schedule($owner, ['plan_type' => 'pro', 'plan_expires' => null]);
         // past_due alone is no payment (a trial whose card failed at its end).
         $this->subscribe($other, 'past_due', null, 'price_pro_m', false);
-        $this->assertFalse($role->fresh()->mayMailUnsolicitedAudience());
+        $this->assertFalse((new ScheduleLimits($role->fresh()))->mayMailUnsolicitedAudience());
 
         DB::table('subscriptions')->where('role_id', $other->id)->update(['last_paid_at' => now()]);
 
-        $this->assertTrue($role->fresh()->mayMailUnsolicitedAudience());
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->mayMailUnsolicitedAudience());
     }
 
     public function test_an_operator_granted_plan_counts_as_paid(): void
@@ -302,9 +303,9 @@ class NewsletterAntiAbuseTest extends TestCase
         $owner = $this->owner();
         $role = $this->schedule($owner, ['plan_source' => 'admin']);
 
-        $this->assertTrue($role->mayMailUnsolicitedAudience());
+        $this->assertTrue((new ScheduleLimits($role))->mayMailUnsolicitedAudience());
         // The same plan with no operator behind it (the legacy free year) does not.
-        $this->assertFalse($this->schedule($this->owner())->mayMailUnsolicitedAudience());
+        $this->assertFalse((new ScheduleLimits($this->schedule($this->owner())))->mayMailUnsolicitedAudience());
     }
 
     public function test_own_email_settings_and_selfhost_mail_imported_addresses(): void
@@ -719,7 +720,7 @@ class NewsletterAntiAbuseTest extends TestCase
         // Automatic announcements ask the pause too; the gate in front of an event's interest
         // list (canSendAudienceMail) does not, because a pause never stops mail people asked for.
         $this->assertTrue(AudienceMailGuard::mailPaused($role->fresh(), $owner->fresh()));
-        $this->assertTrue($role->fresh()->canSendAudienceMail(1));
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->canSendAudienceMail(1));
 
         $this->assertSame(0, NewsletterRecipient::count());
     }
@@ -875,12 +876,12 @@ class NewsletterAntiAbuseTest extends TestCase
 
     public function test_a_trial_gets_the_free_newsletter_allowance(): void
     {
-        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $this->trialing($this->owner())->newsletterLimit());
-        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $this->trialing($this->owner(), 'price_ent_m')->newsletterLimit());
+        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, (new ScheduleLimits($this->trialing($this->owner())))->newsletterLimit());
+        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, (new ScheduleLimits($this->trialing($this->owner(), 'price_ent_m')))->newsletterLimit());
 
         $paid = $this->schedule($this->owner(), ['plan_type' => 'pro', 'plan_expires' => null]);
         $this->subscribe($paid, 'active');
-        $this->assertSame(100, $paid->fresh()->newsletterLimit());
+        $this->assertSame(100, (new ScheduleLimits($paid->fresh()))->newsletterLimit());
     }
 
     public function test_ending_the_trial_lifts_the_allowance(): void
@@ -898,7 +899,7 @@ class NewsletterAntiAbuseTest extends TestCase
 
         $this->assertSame('now', $stripe->updates[0][1]['trial_end']);
         $this->assertSame('pending_if_incomplete', $stripe->updates[0][1]['payment_behavior']);
-        $this->assertSame(1000, $role->fresh()->newsletterLimit());
+        $this->assertSame(1000, (new ScheduleLimits($role->fresh()))->newsletterLimit());
     }
 
     public function test_only_the_owner_ends_the_trial(): void
@@ -913,7 +914,7 @@ class NewsletterAntiAbuseTest extends TestCase
             ->assertSessionHas('error', __('messages.not_authorized'));
 
         $this->assertSame([], $stripe->updates);
-        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $role->fresh()->newsletterLimit());
+        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, (new ScheduleLimits($role->fresh()))->newsletterLimit());
     }
 
     public function test_a_failed_charge_keeps_the_trial_and_says_so(): void
@@ -930,7 +931,7 @@ class NewsletterAntiAbuseTest extends TestCase
             ->assertSessionHas('error', __('messages.subscription_end_trial_declined'));
 
         $this->assertTrue((new SchedulePlan($role->fresh()))->onSubscriptionTrial());
-        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $role->fresh()->newsletterLimit());
+        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, (new ScheduleLimits($role->fresh()))->newsletterLimit());
     }
 
     public function test_a_charge_that_needs_the_cardholder_goes_to_the_payment_page(): void
@@ -1070,7 +1071,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $role = $role->fresh();
 
         $this->assertFalse($role->hasActiveEnterpriseSubscription());
-        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, $role->newsletterLimit());
+        $this->assertSame(Role::FREE_NEWSLETTER_LIMIT, (new ScheduleLimits($role))->newsletterLimit());
         $this->assertFalse((new SchedulePlan($role))->canEndTrial());
     }
 
@@ -1258,7 +1259,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $this->subscribers($role, 5);
         $first = $this->newsletter($role);
         $this->assertTrue(app(NewsletterService::class)->send($first));
-        $this->assertSame(6, $role->fresh()->newslettersSentThisMonth());
+        $this->assertSame(6, (new ScheduleLimits($role->fresh()))->newslettersSentThisMonth());
 
         // It went out.
         NewsletterRecipient::where('newsletter_id', $first->id)->update(['status' => 'sent', 'sent_at' => now()]);
@@ -1269,7 +1270,7 @@ class NewsletterAntiAbuseTest extends TestCase
         $this->assertSame('cancelled', $first->fresh()->status);
         $this->assertSame(6, NewsletterRecipient::where('newsletter_id', $first->id)->count());
 
-        $this->assertSame(6, $role->fresh()->newslettersSentThisMonth());
+        $this->assertSame(6, (new ScheduleLimits($role->fresh()))->newslettersSentThisMonth());
         $this->assertSame(6, AudienceMailGuard::recentRecipients($owner->fresh()));
         $this->assertSame('review', app(NewsletterService::class)->send($this->newsletter($role->fresh()))[0]);
     }

@@ -16,6 +16,7 @@ use App\Services\MetaAdsService;
 use App\Services\MetaAdsServiceFake;
 use App\Services\PromotionAnalyticsService;
 use App\Services\PromotionService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Utils\BoostAudience;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
@@ -194,7 +195,7 @@ class BoostController extends Controller
             ->count();
 
         $maxConcurrent = config('app.hosted')
-            ? Role::calculateBoostMaxConcurrentForCompletedCount($completedCampaigns)
+            ? ScheduleLimits::calculateBoostMaxConcurrentForCompletedCount($completedCampaigns)
             : (int) config('services.meta.max_concurrent_boosts', 3);
 
         // Generate defaults
@@ -208,7 +209,7 @@ class BoostController extends Controller
         $isFirstTime = ! BoostCampaign::where('user_id', auth()->id())->exists();
 
         // Cap default budget to role's max
-        $maxBudget = $role->getBoostMaxBudget();
+        $maxBudget = (new ScheduleLimits($role))->getBoostMaxBudget();
         $defaults['budget'] = min($defaults['budget'], $maxBudget);
 
         $view = $isAdvanced ? 'boost.create-advanced' : 'boost.create';
@@ -305,7 +306,7 @@ class BoostController extends Controller
         }
 
         // Check budget against trust-based limit
-        $boostMaxBudget = $role->getBoostMaxBudget();
+        $boostMaxBudget = (new ScheduleLimits($role))->getBoostMaxBudget();
         if ((float) $request->budget > $boostMaxBudget) {
             if ($isAjax) {
                 return response()->json(['error' => __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format($boostMaxBudget, config('services.meta.default_currency', 'USD'))])], 422);
@@ -374,7 +375,7 @@ class BoostController extends Controller
                 ->count();
 
             $maxConcurrent = config('app.hosted')
-                ? Role::calculateBoostMaxConcurrentForCompletedCount($completedCampaigns)
+                ? ScheduleLimits::calculateBoostMaxConcurrentForCompletedCount($completedCampaigns)
                 : (int) config('services.meta.max_concurrent_boosts', 3);
 
             if ($activeCampaigns >= $maxConcurrent) {
@@ -924,7 +925,7 @@ class BoostController extends Controller
 
         // Check budget against trust-based limit
         if ($role) {
-            $boostMaxBudget = $role->getBoostMaxBudget();
+            $boostMaxBudget = (new ScheduleLimits($role))->getBoostMaxBudget();
             if ($budget > $boostMaxBudget) {
                 return response()->json(['error' => __('messages.boost_exceeds_limit', ['limit' => MoneyUtils::format($boostMaxBudget, config('services.meta.default_currency', 'USD'))])], 422);
             }

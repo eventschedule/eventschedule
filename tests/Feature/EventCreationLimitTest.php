@@ -8,6 +8,7 @@ use App\Exceptions\EventCreationLimitException;
 use App\Models\Event;
 use App\Models\UsageDaily;
 use App\Models\User;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\UsageTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
@@ -74,10 +75,10 @@ class EventCreationLimitTest extends TestCase
         $role = $this->createRole($owner, 'talent');
 
         $this->seedEventUsage($role->id, 2);
-        $this->assertTrue($role->fresh()->canCreateEvent($owner), 'below the cap should be allowed');
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->canCreateEvent($owner), 'below the cap should be allowed');
 
         $this->seedEventUsage($role->id, 1); // now at 3 = the cap
-        $this->assertFalse($role->fresh()->canCreateEvent($owner), 'at the cap should be blocked');
+        $this->assertFalse((new ScheduleLimits($role->fresh()))->canCreateEvent($owner), 'at the cap should be blocked');
     }
 
     public function test_per_user_backstop_blocks_across_owned_schedules(): void
@@ -92,13 +93,13 @@ class EventCreationLimitTest extends TestCase
         $this->seedEventUsage($r2->id, 1); // aggregate = 3 across the user's schedules
 
         $this->assertFalse(
-            $r1->fresh()->canCreateEvent($owner),
+            (new ScheduleLimits($r1->fresh()))->canCreateEvent($owner),
             'the per-user aggregate should block even when the per-schedule cap is fine'
         );
 
         // A guest (no acting user) is not subject to the per-user aggregate.
         $this->assertTrue(
-            $r1->fresh()->canCreateEvent(null),
+            (new ScheduleLimits($r1->fresh()))->canCreateEvent(null),
             'guest submissions skip the per-user aggregate'
         );
     }
@@ -110,10 +111,10 @@ class EventCreationLimitTest extends TestCase
         $role = $this->createRole($owner, 'talent');
 
         $this->seedEventUsage($role->id, 1);
-        $this->assertTrue($role->fresh()->canCreateEvent(null), 'one below the schedule cap (user cap skipped for guests)');
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->canCreateEvent(null), 'one below the schedule cap (user cap skipped for guests)');
 
         $this->seedEventUsage($role->id, 1); // at the schedule cap of 2
-        $this->assertFalse($role->fresh()->canCreateEvent(null), 'the schedule cap is still enforced for guests');
+        $this->assertFalse((new ScheduleLimits($role->fresh()))->canCreateEvent(null), 'the schedule cap is still enforced for guests');
     }
 
     public function test_selfhost_is_never_capped(): void
@@ -125,8 +126,8 @@ class EventCreationLimitTest extends TestCase
         // Selfhost short-circuits on the null limit before ever counting usage; a few rows suffice.
         $this->seedEventUsage($role->id, 5);
 
-        $this->assertNull($role->fresh()->eventCreateDailyLimit(), 'selfhost has no per-schedule limit');
-        $this->assertTrue($role->fresh()->canCreateEvent($owner), 'selfhost is never capped');
+        $this->assertNull((new ScheduleLimits($role->fresh()))->eventCreateDailyLimit(), 'selfhost has no per-schedule limit');
+        $this->assertTrue((new ScheduleLimits($role->fresh()))->canCreateEvent($owner), 'selfhost is never capped');
     }
 
     public function test_exception_renders_422_for_json_and_redirect_for_web(): void

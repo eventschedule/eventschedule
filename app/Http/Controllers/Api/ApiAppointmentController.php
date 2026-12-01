@@ -12,6 +12,7 @@ use App\Services\AppointmentBookingFlow;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
 use App\Services\EmailService;
+use App\Services\Schedules\ScheduleLimits;
 use App\Services\WebhookService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -214,7 +215,7 @@ class ApiAppointmentController extends Controller
         }
 
         // Bookings create events, so the daily creation cap applies, as on the booking form.
-        if (! $role->canCreateEvent(auth()->user())) {
+        if (! (new ScheduleLimits($role))->canCreateEvent(auth()->user())) {
             return response()->json(['error' => 'The daily limit for new bookings on this schedule has been reached'], 422);
         }
 

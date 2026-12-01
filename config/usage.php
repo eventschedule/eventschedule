@@ -74,7 +74,7 @@ return [
     // neither its own SMTP nor an SMS-verified owner still goes out on the PLATFORM mailer, so the
     // platform carries the reputation. Rather than refusing outright - which is what the newsletter
     // does today, and very likely why 4 of 671 schedules have ever used it - allow a small audience
-    // and ask for verification above it. See Role::canSendAudienceMail().
+    // and ask for verification above it. See ScheduleLimits::canSendAudienceMail().
     // `?:` not a default argument: an EMPTY value in .env yields '' and (int) '' is 0, which would
     // silently block every unverified send rather than falling back.
     'audience_mail_unverified_max_recipients' => (int) (env('AUDIENCE_MAIL_UNVERIFIED_MAX_RECIPIENTS') ?: 50),
