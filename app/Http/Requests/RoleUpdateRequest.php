@@ -190,14 +190,41 @@ class RoleUpdateRequest extends FormRequest
         return $this->roleForValidation ??= Role::subdomain(request()->subdomain)->firstOrFail();
     }
 
+    /**
+     * The rules, by the section of the form they belong to, in the order the messages are listed.
+     */
     public function rules(): array
     {
         $role = $this->role();
 
-        // Default-category id must be one of this schedule's enabled categories,
-        // unless the column is null (in which case the system defaults apply).
-        $allowedDefaultIds = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
+        return [
+            ...$this->detailsRules(),
+            ...$this->notificationRules(),
+            ...$this->addressRules($role),
+            ...$this->sourceRules(),
+            ...$this->customDomainRules($role),
+            ...$this->pictureRules(),
+            ...$this->mailServerRules(),
+            ...$this->styleRules(),
+            ...$this->customFieldRules(),
+            ...$this->pageRules(),
+            ...$this->translationRules(),
+            ...$this->optionRules(),
+            ...$this->categoryRules($role),
+            ...$this->listRules(),
+            ...$this->engagementRules(),
+            ...$this->glossaryRules(),
+            ...$this->giftCardRules(),
+            ...$this->sponsorRules(),
+            ...$this->labelRules(),
+            ...$this->linkRules(),
+            ...$this->ticketPresetRules(),
+        ];
+    }
 
+    /** Details: the name, the timezone and the contact address. */
+    private function detailsRules(): array
+    {
         return [
             'name' => ['required', 'string', 'max:255'],
             // A schedule must have a timezone (event times are captured and displayed in it). The
@@ -210,6 +237,13 @@ class RoleUpdateRequest extends FormRequest
                 ['required', 'string', 'email', 'max:255'],
                 config('app.hosted') ? [new NoFakeEmail] : []
             ),
+        ];
+    }
+
+    /** Notifications: the shared notification address and what it is sent. */
+    private function notificationRules(): array
+    {
+        return [
             // The shared notification address (Settings > Notifications). Optional; blank removes it.
             'notification_email' => array_merge(
                 ['nullable', 'string', 'email', 'max:255'],
@@ -221,6 +255,13 @@ class RoleUpdateRequest extends FormRequest
             'notification_email_new_poll_option' => ['nullable', 'boolean'],
             'notification_email_installment_due' => ['nullable', 'boolean'],
             'notification_email_feed' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /** Details: the schedule's address on the site, its phone number and website. */
+    private function addressRules(Role $role): array
+    {
+        return [
             'new_subdomain' => array_merge(
                 is_demo_mode() ? [] : ['required'],
                 ['string', 'max:50'],
@@ -243,6 +284,13 @@ class RoleUpdateRequest extends FormRequest
             // settings save from one big form - a url rule would lock owners with such a value out
             // of changing anything until they fixed a field they never touched.
             'website' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /** A curator's event sources. */
+    private function sourceRules(): array
+    {
+        return [
             // Curator event sources. Bounded here rather than trimmed in the controller so
             // an over-long list is refused with a message instead of coming back silently
             // short - one source can move thousands of event links.
@@ -252,6 +300,13 @@ class RoleUpdateRequest extends FormRequest
             // UrlUtils::decodeId(), whose Sqids::decode(string) type hint fatals on an array.
             'source_groups' => ['nullable', 'array'],
             'source_groups.*' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /** The custom domain, how it is served and its main address. */
+    private function customDomainRules(Role $role): array
+    {
+        return [
             'custom_domain' => [
                 'nullable', 'string', 'url', 'max:255',
                 // An address that parses to a plain host. The `url` rule also passes one with a
@@ -307,6 +362,13 @@ class RoleUpdateRequest extends FormRequest
             // Which address a directly served domain's schedule calls its main one
             // (custom_domain_settings, saved by RoleController::update()).
             'custom_domain_main_address' => ['nullable', 'string', 'in:'.implode(',', CustomDomainSetting::VALUES)],
+        ];
+    }
+
+    /** Branding: the pictures, the background and Aurora. */
+    private function pictureRules(): array
+    {
+        return [
             'profile_image' => ['image', 'max:2500', new SquareImage],
             'background_image_url' => ['image', 'max:2500'],
             // What `roles.background` can hold: anything else used to reach the ENUM and fail the
@@ -319,6 +381,13 @@ class RoleUpdateRequest extends FormRequest
             'aurora_color3' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'aurora_motion' => ['nullable', 'boolean'],
             'header_image_url' => ['image', 'max:2500'],
+        ];
+    }
+
+    /** The schedule's own mail server. */
+    private function mailServerRules(): array
+    {
+        return [
             'email_settings.host' => ['nullable', 'string', 'max:255'],
             'email_settings.port' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'email_settings.encryption' => ['nullable', 'string', 'in:tls,ssl'],
@@ -326,11 +395,25 @@ class RoleUpdateRequest extends FormRequest
             'email_settings.password' => ['nullable', 'string', 'max:255'],
             'email_settings.from_address' => ['nullable', 'email', 'max:255'],
             'email_settings.from_name' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /** Branding: the custom CSS, the accent colour and the font. */
+    private function styleRules(): array
+    {
+        return [
             'custom_css' => ['nullable', 'string', 'max:10000'],
             // Must be a plain hex color: it is interpolated into Vue :style expressions on
             // guest-facing pages, which the runtime compiler evaluates as JS (CSTI otherwise).
             'accent_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'font_family' => ['nullable', 'string', 'max:100'],
+        ];
+    }
+
+    /** Events' custom fields. */
+    private function customFieldRules(): array
+    {
+        return [
             'event_custom_fields' => ['nullable', 'array', 'max:10'],
             'event_custom_fields.*.name' => ['required_with:event_custom_fields', 'string', 'max:100'],
             'event_custom_fields.*.type' => ['required_with:event_custom_fields', 'string', 'in:string,multiline_string,switch,date,dropdown,multiselect'],
@@ -343,6 +426,13 @@ class RoleUpdateRequest extends FormRequest
             'event_custom_fields.*.regex' => ['nullable', 'string', 'max:200'],
             'event_custom_fields.*.regex_hint' => ['nullable', 'string', 'max:200'],
             'event_custom_fields.*.ai_prompt' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /** The guest page: the short description, the banner, event addresses, the layout and the animation. */
+    private function pageRules(): array
+    {
+        return [
             'short_description' => ['nullable', 'string', 'max:200'],
             'banner_enabled' => ['nullable', 'boolean'],
             'banner_on_event_pages' => ['nullable', 'boolean'],
@@ -352,6 +442,13 @@ class RoleUpdateRequest extends FormRequest
             'event_layout' => ['nullable', 'string', 'in:calendar,list'],
             'header_style' => ['nullable', 'string', 'in:banner,compact'],
             'list_animation' => ['nullable', 'string', Rule::in(Role::LIST_ANIMATIONS)],
+        ];
+    }
+
+    /** Details: the second language. */
+    private function translationRules(): array
+    {
+        return [
             // Auto-translation target language. Nullable (not submitted in demo mode, where the
             // selects are disabled); the controller maps the "offer translation" toggle to this
             // value, so a valid non-null code is always what actually gets persisted.
@@ -359,6 +456,13 @@ class RoleUpdateRequest extends FormRequest
             // Switched on, a language must be chosen: "Choose a language" posts nothing, which
             // update() would otherwise read as no translation at all.
             'translation_language_code' => ['nullable', 'required_if:translation_enabled,1', 'string', 'in:'.implode(',', array_keys(config('app.supported_languages')))],
+        ];
+    }
+
+    /** Settings: the switches for the guest page, events and reminders. */
+    private function optionRules(): array
+    {
+        return [
             'direct_registration' => ['nullable', 'boolean'],
             'hide_past_events' => ['nullable', 'boolean'],
             'promotions_opt_out' => ['nullable', 'boolean'],
@@ -387,16 +491,41 @@ class RoleUpdateRequest extends FormRequest
             'ticket_reminders_hours' => ['sometimes', 'integer', 'in:'.implode(',', TicketReminderSetting::HOURS_OPTIONS)],
             'venues_map_open' => ['sometimes', 'boolean'],
             'show_event_interest' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    /** The schedule's event categories and the default one. */
+    private function categoryRules(Role $role): array
+    {
+        // Default-category id must be one of this schedule's enabled categories,
+        // unless the column is null (in which case the system defaults apply).
+        $allowedDefaultIds = collect((new ScheduleCategories($role))->getEventCategories())->pluck('id')->all();
+
+        return [
             'default_category_id' => ['nullable', 'integer', $allowedDefaultIds ? 'in:'.implode(',', $allowedDefaultIds) : 'in:'.implode(',', array_keys(config('app.event_categories', [])))],
             'event_categories' => ['nullable', 'array', 'max:32'],
             'event_categories.*.id' => ['required_with:event_categories', 'integer', 'min:1'],
             'event_categories.*.name' => ['required_with:event_categories', 'string', 'max:80', 'regex:/^[^<>\n\r]+$/'],
             'event_categories.*.name_en' => ['nullable', 'string', 'max:80', 'regex:/^[^<>\n\r]+$/'],
             'event_categories.*.color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+        ];
+    }
+
+    /** The calendar: the first day of the week, the list wording and announcing new events. */
+    private function listRules(): array
+    {
+        return [
             'first_day_of_week' => ['nullable', 'integer', 'min:0', 'max:6'],
             'list_wording' => ['nullable', 'in:standard,caption,custom'],
             'list_template' => ['nullable', 'string', 'max:2000'],
             'announce_new_events' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /** Engagement: feedback, fan content, carpools and gift cards on or off. */
+    private function engagementRules(): array
+    {
+        return [
             'feedback_enabled' => ['nullable', 'boolean'],
             'feedback_public' => ['nullable', 'boolean'],
             'fan_comments_enabled' => ['nullable', 'boolean'],
@@ -406,6 +535,13 @@ class RoleUpdateRequest extends FormRequest
             'carpool_enabled' => ['nullable', 'boolean'],
             'feedback_delay_hours' => ['nullable', 'integer', 'in:1,2,6,12,24,48'],
             'gift_cards_enabled' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /** Details > Translation glossary. */
+    private function glossaryRules(): array
+    {
+        return [
             // Details > Translation glossary (App\Services\TranslationGlossary::save(), which drops
             // empty rows and repeats).
             'glossary' => ['nullable', 'array', 'max:'.TranslationGlossary::MAX_ENTRIES],
@@ -413,24 +549,59 @@ class RoleUpdateRequest extends FormRequest
             'glossary.*.translation' => ['nullable', 'string', 'max:'.TranslationGlossary::MAX_LENGTH],
             'glossary_seen' => ['nullable', 'array', 'max:'.TranslationGlossary::MAX_ENTRIES],
             'glossary_seen.*' => ['nullable', 'string', 'max:'.TranslationGlossary::MAX_LENGTH],
+        ];
+    }
+
+    /** Gift cards: the amounts, the currency, how long they last and how they are paid. */
+    private function giftCardRules(): array
+    {
+        return [
             'gift_card_amounts' => ['nullable', 'array', 'max:12'],
             'gift_card_amounts.*' => ['nullable', 'numeric', 'gt:0', 'max:99999'],
             'gift_card_currency_code' => ['nullable', 'string', 'size:3'],
             'gift_card_valid_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'gift_card_payment_method' => ['nullable', 'in:cash,stripe,invoiceninja,payment_url'],
+        ];
+    }
+
+    /** Page content > Sponsors. */
+    private function sponsorRules(): array
+    {
+        return [
             'existing_sponsors' => ['nullable', 'string', 'json'],
             'sponsor_background_color' => ['nullable', 'string', 'regex:/^(transparent|#[0-9a-fA-F]{6})$/'],
             'new_sponsor_logos.*' => ['image', 'max:2500'],
             'new_sponsor_names.*' => ['nullable', 'string', 'max:100'],
             'new_sponsor_urls.*' => ['nullable', 'url', 'max:500'],
             'new_sponsor_tiers.*' => ['nullable', 'string', 'in:gold,silver,bronze'],
+        ];
+    }
+
+    /** Custom labels. */
+    private function labelRules(): array
+    {
+        return [
             'custom_labels' => ['nullable', 'array', 'max:30'],
             'custom_labels.*.value' => ['required_with:custom_labels', 'string', 'max:200'],
             'custom_labels.*.value_en' => ['nullable', 'string', 'max:200'],
+        ];
+    }
+
+    /** Videos, social and payment links, and the logo wall. */
+    private function linkRules(): array
+    {
+        return [
             'youtube_links' => ['nullable', 'json'],
             'social_links' => ['nullable', 'json'],
             'payment_links' => ['nullable', 'json'],
             'logo_wall_order' => ['nullable', 'string', 'json', 'max:2000'],
+        ];
+    }
+
+    /** Tickets > Ticket presets. */
+    private function ticketPresetRules(): array
+    {
+        return [
             // Tickets > Ticket presets (App\Services\TicketPresets::saveFromSchedule()). Every
             // ticket type in a preset has a price, 0 for a free one: a blank price saving as a free
             // ticket is what issue #130 was about.
