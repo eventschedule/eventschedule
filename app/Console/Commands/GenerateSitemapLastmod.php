@@ -192,7 +192,7 @@ class GenerateSitemapLastmod extends Command
                 continue;
             }
 
-            // Both route blocks in routes/web/marketing.php register the same names, so the first wins.
+            // One definition in routes/web/marketing.php registers each name once per boot; the first wins should one ever repeat.
             $routes[$name] ??= [
                 'path' => '/'.ltrim($route->uri() === '/' ? '' : $route->uri(), '/'),
                 'action' => $action,

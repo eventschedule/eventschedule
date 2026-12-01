@@ -89,7 +89,7 @@ class SitemapCoverageTest extends TestCase
                 continue;
             }
 
-            // Both route blocks in routes/web/marketing.php register the same names; the first one wins.
+            // One definition in routes/web/marketing.php registers each name once per boot; the first wins should one ever repeat.
             $routes['/'.ltrim($route->uri() === '/' ? '' : $route->uri(), '/')] ??= $name;
         }
 
