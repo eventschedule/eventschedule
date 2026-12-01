@@ -630,13 +630,19 @@ class Event extends Model
             $this->load('roles');
         }
 
-        foreach ($this->roles as $role) {
-            if ($role->isVenue()) {
-                return $role;
-            }
-        }
+        return $this->venueAmong($this->roles);
+    }
 
-        return null;
+    /**
+     * The venue among these schedules. An event a venue created and then moved keeps that venue's
+     * row (SaveEvent's SyncListings: its team reaches the event through it), so it is on two, and
+     * it is AT the one that is not merely its owner; taking the first put it back at the old one.
+     */
+    public function venueAmong(iterable $roles): ?Role
+    {
+        $venues = collect($roles)->filter(fn ($role) => $role->isVenue());
+
+        return $venues->first(fn ($role) => (int) $role->id !== (int) $this->creator_role_id) ?? $venues->first();
     }
 
     /** See App\Services\Events\ScheduleForEvent::getRoleWithEmailSettings(). */

@@ -660,7 +660,7 @@ class HomeDashboard
             ->take(self::COMING)->values()
             ->map(function ($row) {
                 $sale = $row['sale'];
-                $venue = $sale->event->roles->firstWhere('type', 'venue');
+                $venue = $sale->event->venueAmong($sale->event->roles);
 
                 return [
                     'name' => (string) $sale->event->name,

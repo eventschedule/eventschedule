@@ -93,10 +93,16 @@ final class KeepUnsent
         if (! $currentRole->isVenue()) {
             if ($sentVenue) {
                 $fields->merge(['venue_submitted' => 1]);
-            } elseif ($venue = $event->roles->first(fn (Role $role) => $role->isVenue() && ! $role->is_deleted)) {
+            } elseif ($venue = $event->venueAmong($event->roles->reject(fn (Role $role) => $role->is_deleted))) {
                 $fields->merge(['venue_id' => UrlUtils::encodeId($venue->id)]);
                 $kept[] = $venue->id;
             }
+        } elseif (! $sentVenue && ($venue = $event->venueAmong($event->roles->reject(fn (Role $role) => $role->is_deleted)))
+            && (int) $venue->id !== (int) $currentRole->id) {
+            // Saved through the venue that created the event after it moved to another: the
+            // event is not at this one, so the venue it is at is carried over like any other.
+            $fields->merge(['venue_id' => UrlUtils::encodeId($venue->id)]);
+            $kept[] = $venue->id;
         }
 
         if ($fields->input('venue_id')) {
