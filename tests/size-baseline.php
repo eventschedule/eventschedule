@@ -29,7 +29,6 @@ return [
     'App\\Http\\Controllers\\AdminUserController::users' => 229,
     'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 175,
-    'App\\Http\\Controllers\\AppController::translateData' => 650,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::sendVerificationCode' => 151,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 178,
     'App\\Http\\Controllers\\Auth\\SocialAuthController::handleLoginCallback' => 216,
