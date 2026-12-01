@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Exceptions\BillingCancellationException;
 use App\Exceptions\InvoiceNinjaException;
 use App\Http\Requests\ProfileUpdateRequest;
@@ -9,15 +10,25 @@ use App\Jobs\ExportPersonalData;
 use App\Mail\SupportEmail;
 use App\Models\BackupJob;
 use App\Models\BoostCampaign;
+use App\Models\Event;
+use App\Models\GalleryImage;
+use App\Models\RealtimeHit;
 use App\Models\Role;
+use App\Models\User;
 use App\Notifications\DeletedUserNotification;
 use App\Services\AccountDeletionService;
 use App\Services\AppUpdateService;
 use App\Services\AuditService;
 use App\Services\BoostBillingService;
+use App\Services\BoostPartnerService;
+use App\Services\GoogleCalendarService;
 use App\Services\MetaAdsService;
+use App\Services\MicrosoftCalendarService;
 use App\Services\PersonalDataExportService;
+use App\Utils\GalleryUtils;
 use App\Utils\InvoiceNinja;
+use App\Utils\RealtimeTracker;
+use App\Utils\SetupGuide;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,7 +114,7 @@ class ProfileController extends Controller
 
         // Validate default_role_id - user must be editor of the selected role
         if (! empty($validated['default_role_id'])) {
-            $role = \App\Models\Role::where('id', $validated['default_role_id'])->where('is_deleted', false)->first();
+            $role = Role::where('id', $validated['default_role_id'])->where('is_deleted', false)->first();
             if (! $role || ! $request->user()->isEditor($role->subdomain)) {
                 unset($validated['default_role_id']);
             }
@@ -122,7 +133,7 @@ class ProfileController extends Controller
         // a guide that went live in the meantime as already celebrated. Here, before the photo
         // upload below, which can return early.
         if ($request->has('show_suggestions')) {
-            \App\Utils\SetupGuide::suggest($request->user(), $request->boolean('show_suggestions'));
+            SetupGuide::suggest($request->user(), $request->boolean('show_suggestions'));
         }
 
         if ($request->hasFile('profile_image')) {
@@ -227,7 +238,7 @@ class ProfileController extends Controller
         // install has a single user. The settings page hides the button for an admin, but the
         // route is reachable on its own, so the rule lives here.
         if (! config('app.hosted') && $user->isAdmin()
-            && \App\Models\User::where('is_admin', true)->where('id', '!=', $user->id)->doesntExist()) {
+            && User::where('is_admin', true)->where('id', '!=', $user->id)->doesntExist()) {
             return Redirect::to(route('profile.edit').'#section-delete')
                 ->with('error', __('messages.delete_last_admin'));
         }
@@ -252,7 +263,7 @@ class ProfileController extends Controller
         // User::roles() filters out soft-deleted schedules, which can still be billing.
         foreach (Role::where('user_id', $user->id)->whereNotNull('stripe_id')->get() as $ownedRole) {
             try {
-                $ownedRole->cancelBillingForDeletion($user->id);
+                app(CancelBillingForDeletion::class)->handle($ownedRole, $user->id);
             } catch (BillingCancellationException $e) {
                 report($e);
 
@@ -316,7 +327,7 @@ class ProfileController extends Controller
             if ($role->google_webhook_id && $role->google_webhook_resource_id) {
                 try {
                     if ($user->google_token) {
-                        $googleCalendarService = app(\App\Services\GoogleCalendarService::class);
+                        $googleCalendarService = app(GoogleCalendarService::class);
 
                         // Ensure user has valid token before deleting webhook
                         if ($googleCalendarService->ensureValidToken($user)) {
@@ -336,7 +347,7 @@ class ProfileController extends Controller
             // Clean up the Outlook / Microsoft Graph subscription before deleting role
             if ($role->microsoft_webhook_id && $user->microsoft_token) {
                 try {
-                    app(\App\Services\MicrosoftCalendarService::class)
+                    app(MicrosoftCalendarService::class)
                         ->deleteSubscription($user, $role->microsoft_webhook_id);
                 } catch (\Exception $e) {
                     \Log::warning('Failed to clean up Outlook subscription during user deletion', [
@@ -382,7 +393,7 @@ class ProfileController extends Controller
             // A partner boost is stopped, never deleted at Meta and never refunded: the platform
             // holds none of its money, and its spend must stay readable for the statement.
             if ($campaign->isPartner()) {
-                \App\Services\BoostPartnerService::stopInCascade($campaign);
+                BoostPartnerService::stopInCascade($campaign);
 
                 continue;
             }
@@ -441,18 +452,18 @@ class ProfileController extends Controller
         // Same promise for the last hour of /admin/realtime page views: realtime_hits has no
         // foreign keys (see its migration), so nothing else takes them with the account. Guarded: a
         // selfhost install that pulled the code without migrating must still be able to delete.
-        if (\App\Utils\RealtimeTracker::tableExists()) {
-            \App\Models\RealtimeHit::where('user_id', $user->id)->delete();
+        if (RealtimeTracker::tableExists()) {
+            RealtimeHit::where('user_id', $user->id)->delete();
         }
 
         // The account's schedules and events go by database cascade (roles.user_id,
         // events.user_id, events.creator_role_id), which never reaches GalleryImage's deleting
         // hook, so their gallery files are removed here first.
-        $ownedRoleIds = \App\Models\Role::where('user_id', $user->id)->pluck('id');
-        \App\Utils\GalleryUtils::purge(\App\Models\GalleryImage::query()->where(function ($query) use ($user, $ownedRoleIds) {
+        $ownedRoleIds = Role::where('user_id', $user->id)->pluck('id');
+        GalleryUtils::purge(GalleryImage::query()->where(function ($query) use ($user, $ownedRoleIds) {
             $query->whereIn('role_id', $ownedRoleIds)
-                ->orWhereIn('event_id', \App\Models\Event::where('user_id', $user->id)->select('id'))
-                ->orWhereIn('event_id', \App\Models\Event::whereIn('creator_role_id', $ownedRoleIds)->select('id'));
+                ->orWhereIn('event_id', Event::where('user_id', $user->id)->select('id'))
+                ->orWhereIn('event_id', Event::whereIn('creator_role_id', $ownedRoleIds)->select('id'));
         }));
 
         // Send notification to the deleted user

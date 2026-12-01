@@ -340,7 +340,7 @@ class AdminAlertService
 
             // Still billing, but the schedule it pays for is gone - hard-deleted (the row is
             // missing: subscriptions.role_id has no foreign key) or soft-deleted. Every delete path
-            // now cancels first (Role::cancelBillingForDeletion()), so this is the backlog from
+            // now cancels first (CancelBillingForDeletion::handle()), so this is the backlog from
             // before that, plus anything a future delete path forgets.
             'subscriptions_orphaned' => fn () => self::orphanedBilling()->count(),
 

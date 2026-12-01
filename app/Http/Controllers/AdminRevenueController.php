@@ -188,7 +188,7 @@ class AdminRevenueController extends Controller
         $configuredPriceIds = AdminAlertService::configuredPriceIds();
 
         // leftJoin, not join. subscriptions.role_id carries no foreign key, and until every delete
-        // path learned to cancel first (Role::cancelBillingForDeletion()) a deleted schedule left
+        // path learned to cancel first (CancelBillingForDeletion::handle()) a deleted schedule left
         // an actively-billing row behind - some still exist. An inner join hides exactly those,
         // and the alert - which counts without joining - would then report a number this panel
         // cannot show, linking a red row to an empty page. An ownerless subscription still being
@@ -293,7 +293,7 @@ class AdminRevenueController extends Controller
             Cashier::stripe()->subscriptions->cancel($row->stripe_id);
         } catch (\Throwable $e) {
             // Already over on Stripe's side, and only our row is stale: record it, as
-            // Role::cancelBillingForDeletion() does. Anything else is a real failure.
+            // CancelBillingForDeletion::handle() does. Anything else is a real failure.
             if (! ($e instanceof InvalidRequestException && Role::stripeSubscriptionIsOver($row->stripe_id))) {
                 report($e);
 

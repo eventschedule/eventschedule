@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Mail\SubscriptionTrialEnding;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
@@ -265,7 +266,7 @@ class SubscriptionCancellationTest extends TestCase
     {
         [, $role, $stripeId] = $this->subscriber();
 
-        $role->cancelBillingForDeletion();
+        app(CancelBillingForDeletion::class)->handle($role);
 
         $row = SubscriptionCancellation::sole();
         $this->assertSame('schedule_deleted', $row->source);
@@ -345,7 +346,7 @@ class SubscriptionCancellationTest extends TestCase
         [, $role] = $this->subscriber();
         DB::table('subscriptions')->where('role_id', $role->id)->update(['stripe_status' => 'incomplete']);
 
-        $role->fresh()->cancelBillingForDeletion();
+        app(CancelBillingForDeletion::class)->handle($role->fresh());
 
         $this->assertSame(0, SubscriptionCancellation::count());
     }

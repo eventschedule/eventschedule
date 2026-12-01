@@ -55,7 +55,7 @@ final class DeleteSchedule
         // key, so once $role->delete() runs nothing can reach it and Stripe renews it forever.
         // A Stripe failure aborts with the schedule intact.
         try {
-            $role->cancelBillingForDeletion($user->id);
+            app(CancelBillingForDeletion::class)->handle($role, $user->id);
         } catch (BillingCancellationException $e) {
             report($e);
 

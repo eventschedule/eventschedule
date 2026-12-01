@@ -13,8 +13,9 @@ use Stripe\Exception\InvalidRequestException;
  * be deleted: recorded as churn when it ever started, audited, and a subscription Stripe says is already
  * over marked so locally. Every door that removes a schedule calls it first (the schedule's own delete,
  * the account's, the API's and ScheduleDeletionService). Moved verbatim from
- * App\Traits\RoleBillable::cancelBillingForDeletion() (REFACTOR_PLAN.md P-B); the trait keeps a
- * one-line delegate, which those doors still call. The Cashier contract methods stay on the trait.
+ * App\Traits\RoleBillable::cancelBillingForDeletion() (REFACTOR_PLAN.md P-B); those doors call it
+ * directly (`app(CancelBillingForDeletion::class)->handle($role, ...)`). The Cashier contract methods
+ * stay on the trait.
  */
 final class CancelBillingForDeletion
 {

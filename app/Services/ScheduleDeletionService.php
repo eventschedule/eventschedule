@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Exceptions\BillingCancellationException;
 use App\Models\Newsletter;
 use App\Models\Role;
@@ -71,7 +72,7 @@ class ScheduleDeletionService
         // BillingCancellationException; a deleted schedule must not go on being billed.
         // Callers that tear things down first (DeleteSchedule, for the API) cancel
         // themselves before that teardown; this second call is then a no-op.
-        $role->cancelBillingForDeletion($actorUserId);
+        app(CancelBillingForDeletion::class)->handle($role, $actorUserId);
 
         $released = DB::transaction(function () use ($role, $actorUserId, $auditAction) {
             // Re-read under a row lock so a double-clicked button, or a Mark deleted racing a

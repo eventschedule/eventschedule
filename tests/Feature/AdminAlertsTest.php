@@ -201,7 +201,7 @@ class AdminAlertsTest extends TestCase
      * orphan was counted but invisible - a red row linking to a page whose panel does not render.
      *
      * subscriptions.role_id carries no foreign key, and until every delete path learned to cancel
-     * first (Role::cancelBillingForDeletion()) a deleted schedule left an actively-billing row
+     * first (CancelBillingForDeletion::handle()) a deleted schedule left an actively-billing row
      * behind - production still holds some. That is the worst case, not one
      * to hide: nobody owns it and nobody will notice.
      */

@@ -2,7 +2,6 @@
 
 namespace App\Traits;
 
-use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Models\User;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\PlanPriceUtils;
@@ -306,12 +305,6 @@ trait RoleBillable
     public function hasLiveBilling(): bool
     {
         return $this->stripe_id !== null && $this->liveBillingSubscriptions()->exists();
-    }
-
-    /** See App\Actions\Schedules\CancelBillingForDeletion::handle(). */
-    public function cancelBillingForDeletion(?int $actorUserId = null): int
-    {
-        return app(CancelBillingForDeletion::class)->handle($this, $actorUserId);
     }
 
     /**

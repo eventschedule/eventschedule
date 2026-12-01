@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Exceptions\BillingCancellationException;
 use App\Models\Role;
 use App\Services\AuditService;
@@ -94,7 +95,7 @@ class CancelBillingForDeletionCharacterizationTest extends TestCase
         $stripeId = $this->subscription($role, 'past_due');
         $this->subscription($role, 'canceled');
 
-        $this->assertSame(1, $role->cancelBillingForDeletion($actor->id));
+        $this->assertSame(1, app(CancelBillingForDeletion::class)->handle($role, $actor->id));
         $this->assertSame([$stripeId], $this->stripe->cancelled);
 
         $churn = DB::table('subscription_cancellations')->get();
@@ -120,7 +121,7 @@ class CancelBillingForDeletionCharacterizationTest extends TestCase
         $role = $this->createRole($this->createOwner());
         $this->subscription($role);
 
-        $this->assertSame(0, $role->cancelBillingForDeletion());
+        $this->assertSame(0, app(CancelBillingForDeletion::class)->handle($role));
         $this->assertSame([], $this->stripe->cancelled);
         $this->assertSame(0, DB::table('subscription_cancellations')->count());
     }
@@ -132,7 +133,7 @@ class CancelBillingForDeletionCharacterizationTest extends TestCase
         $this->stripe->failWith = InvalidRequestException::factory('already canceled');
         $this->stripe->remoteStatus = 'canceled';
 
-        $this->assertSame(0, $role->cancelBillingForDeletion());
+        $this->assertSame(0, app(CancelBillingForDeletion::class)->handle($role));
         $this->assertSame('canceled', DB::table('subscriptions')->where('stripe_id', $stripeId)->value('stripe_status'));
         $this->assertSame(0, DB::table('subscription_cancellations')->count());
     }
@@ -145,6 +146,6 @@ class CancelBillingForDeletionCharacterizationTest extends TestCase
         $this->stripe->remoteStatus = 'canceled';
 
         $this->expectException(BillingCancellationException::class);
-        $role->cancelBillingForDeletion();
+        app(CancelBillingForDeletion::class)->handle($role);
     }
 }
