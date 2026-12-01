@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -122,7 +123,7 @@ class GuestScheduleSchemaTest extends TestCase
 
         // Claimed (a verification date and an owner) but the verified address is not there.
         $unverified = $this->createRole($owner, 'talent', $links + ['email' => '']);
-        $this->assertFalse($unverified->hasVerifiedContact(), 'fixture: renders, but is unverified');
+        $this->assertFalse((new ScheduleAccess($unverified))->hasVerifiedContact(), 'fixture: renders, but is unverified');
         [$node] = $this->schedulePage('/'.$unverified->subdomain, 'Person');
         $this->assertArrayNotHasKey('sameAs', $node);
     }

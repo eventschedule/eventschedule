@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AdsService;
 use App\Services\AppUpdateService;
 use App\Services\MetaAdsService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\ReleaseHistory;
 use App\Utils\UrlUtils;
 use Codedge\Updater\UpdaterManager;
@@ -893,13 +894,13 @@ class AppController extends Controller
                 || ($label !== null && ! in_array($label, ['www', 'app', 'blog'], true)));
 
         if ($isTenantHost) {
-            // A schedule whose pages all answer noindex (Role::isIndexableHost(): a demo, one with
+            // A schedule whose pages all answer noindex (ScheduleAccess::isIndexableHost(): a demo, one with
             // no verified contact, a deleted one) is closed to crawlers but for its home page,
             // where they can still read that noindex. The demo schedules, re-seeded every hour,
             // were the largest single share of crawler traffic. A subdomain that names no
             // schedule keeps the ordinary body.
             $role = $label !== null ? Role::where('subdomain', $label)->first() : null;
-            $closed = $role !== null && ! $role->isIndexableHost();
+            $closed = $role !== null && ! (new ScheduleAccess($role))->isIndexableHost();
 
             $content = "User-agent: *\n"
                 .($closed ? "Allow: /$\nDisallow: /\n" : '')

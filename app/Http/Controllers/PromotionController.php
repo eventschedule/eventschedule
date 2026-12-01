@@ -6,6 +6,7 @@ use App\Models\AnalyticsPromotionsDaily;
 use App\Models\BoostAd;
 use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
+use App\Models\BoostPartner;
 use App\Models\Event;
 use App\Models\PageView;
 use App\Models\PromotionLocationsDaily;
@@ -18,12 +19,14 @@ use App\Services\PromotionBillingService;
 use App\Services\PromotionInventoryService;
 use App\Services\PromotionModerationService;
 use App\Services\PromotionService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\CountryUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Stripe\StripeClient;
 
 /**
  * Guest-facing endpoints for on-network promotions.
@@ -48,7 +51,7 @@ class PromotionController extends Controller
         }
 
         // An event a boost partner covers is boosted through the partner, never bought here.
-        if ($partner = \App\Models\BoostPartner::forEvent($event)) {
+        if ($partner = BoostPartner::forEvent($event)) {
             return redirect()->back()->with('error', __('messages.boost_partner_promotion_refused', ['page' => $partner->displayName()]));
         }
 
@@ -120,7 +123,7 @@ class PromotionController extends Controller
             abort(403);
         }
 
-        if ($partner = \App\Models\BoostPartner::forEvent($event)) {
+        if ($partner = BoostPartner::forEvent($event)) {
             return response()->json(['error' => __('messages.boost_partner_promotion_refused', ['page' => $partner->displayName()])], 422);
         }
 
@@ -139,7 +142,7 @@ class PromotionController extends Controller
         }
 
         try {
-            $stripe = new \Stripe\StripeClient(config('services.stripe_platform.secret'));
+            $stripe = new StripeClient(config('services.stripe_platform.secret'));
 
             $currency = AdsService::nativeCurrency();
 
@@ -230,7 +233,7 @@ class PromotionController extends Controller
             abort(403);
         }
 
-        if ($partner = \App\Models\BoostPartner::forEvent($event)) {
+        if ($partner = BoostPartner::forEvent($event)) {
             $this->abandonIntent($request);
 
             return back()->with('error', __('messages.boost_partner_promotion_refused', ['page' => $partner->displayName()]));
@@ -490,7 +493,7 @@ class PromotionController extends Controller
      */
     protected function abandonIntent(Request $request): void
     {
-        app(\App\Services\BoostBillingService::class)->abandonPaymentIntent(
+        app(BoostBillingService::class)->abandonPaymentIntent(
             $request->payment_intent_id,
             'promotion_not_created',
             'promo_abandon_',
@@ -544,7 +547,7 @@ class PromotionController extends Controller
     {
         // A host no visitor can see carries no promotions to click, and its redirect would say it
         // is there, so it answers as an unknown subdomain does.
-        $hostRole = Role::findForGuestOrFail($subdomain);
+        $hostRole = ScheduleAccess::findForGuestOrFail($subdomain);
 
         // Only a live, approved campaign gets a redirect. Without the moderation and status
         // predicates the hash keeps working after a campaign is rejected, paused or refunded -

@@ -7,6 +7,7 @@ use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\DemoService;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\GuestFunnel;
 use App\Utils\QrCodeUtils;
 use Illuminate\Http\Request;
@@ -25,14 +26,14 @@ class RoleFollowController extends Controller
      */
     public function followLanding(Request $request, $subdomain)
     {
-        return redirect(Role::findForGuestOrFail($subdomain)->getGuestUrl());
+        return redirect(ScheduleAccess::findForGuestOrFail($subdomain)->getGuestUrl());
     }
 
     public function follow(Request $request, $subdomain)
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does. This used to redirect, which told anybody who asked that it was there.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         // Nobody may follow a placeholder from the outside, and this is a guard rather than a
         // missing button. isEditableBy() grants edit rights on an unclaimed schedule to anyone

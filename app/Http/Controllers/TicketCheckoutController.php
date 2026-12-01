@@ -17,6 +17,7 @@ use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\PromoterLinks;
 use App\Services\SaleSettlementService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\Checkout\LegGate;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\EventSelling;
@@ -47,7 +48,7 @@ class TicketCheckoutController extends Controller
 
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
@@ -280,7 +281,7 @@ class TicketCheckoutController extends Controller
 
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (! $event->roles()->wherePivot('role_id', $role->id)->exists()) {
             abort(403);
         }

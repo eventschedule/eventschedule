@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -161,7 +162,7 @@ class PasswordEventSharedSurfacesTest extends TestCase
         $placeholder->name = 'The Wandering Few';
         $placeholder->timezone = 'America/New_York';
         $placeholder->save();
-        $this->assertTrue($placeholder->fresh()->isClaimable(), 'fixture: a placeholder with a page of its own');
+        $this->assertTrue((new ScheduleAccess($placeholder->fresh()))->isClaimable(), 'fixture: a placeholder with a page of its own');
 
         foreach ([$this->lockedEvent($venue), $this->openEvent($venue)] as $event) {
             $event->roles()->attach($placeholder->id, ['is_accepted' => true]);

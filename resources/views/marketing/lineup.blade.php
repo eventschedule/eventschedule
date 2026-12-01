@@ -12,7 +12,7 @@
            page opens with claim_strip_title / claim_strip_body, lists up to twenty upcoming public
            dates, carries no contact details, no follow button and no tickets, and is kept out of
            search engines. Claiming is signing in with a verified account on the contact the page
-           carries (User::claimSchedule(), Role::isClaimable()). "This is not me" takes the page
+           carries (User::claimSchedule(), ScheduleAccess::isClaimable()). "This is not me" takes the page
            down for whoever holds that contact and is recorded for review for anyone else.
          - The invitation email is hosted only ("On eventschedule.com"), sent once per tick of the
            box, and never for a draft.

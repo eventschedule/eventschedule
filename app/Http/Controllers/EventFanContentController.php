@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
@@ -117,7 +118,7 @@ class EventFanContentController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (is_demo_role($role)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
@@ -241,7 +242,7 @@ class EventFanContentController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (is_demo_role($role)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
@@ -394,7 +395,7 @@ class EventFanContentController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (is_demo_role($role)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
@@ -629,7 +630,7 @@ class EventFanContentController extends Controller
             // A placeholder answers only at its root (viewGuestUnclaimed()), and sends every deeper
             // path into the app; so does an unpublished schedule, for its own people. Anybody else
             // gets what an address matching no schedule gets: the schedule's own 404 would name it.
-            if ($role->isClaimable() || ($user && ($user->isMember($role->subdomain) || $user->isAdmin()))) {
+            if ((new ScheduleAccess($role))->isClaimable() || ($user && ($user->isMember($role->subdomain) || $user->isAdmin()))) {
                 return redirect(app_url());
             }
 

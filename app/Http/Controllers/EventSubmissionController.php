@@ -25,6 +25,7 @@ use App\Rules\NotBlocklisted;
 use App\Services\Blocklist;
 use App\Services\GuestAccountService;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Utils\GeminiUtils;
 use App\Utils\HoneypotUtils;
@@ -52,7 +53,7 @@ class EventSubmissionController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does: this form used to render either, name and branding included.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         // Query params can arrive as arrays (?lang[]=en). is_valid_language_code() answers false
         // for a non-string now, but $lang is also forwarded as a route parameter below, so keep
@@ -120,12 +121,12 @@ class EventSubmissionController extends Controller
      */
     public function showGuestSubmit(Request $request, $subdomain)
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         // Not accepting submissions → this page doesn't exist. Abort rather than redirect:
         // request() routes require-account curators here without checking acceptEventRequests(),
         // so redirecting back to it would infinite-loop.
-        if (! $role->acceptEventRequests()) {
+        if (! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(404);
         }
 
@@ -215,9 +216,9 @@ class EventSubmissionController extends Controller
      */
     public function guestSubmitGoogle(Request $request, $subdomain)
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! $role->acceptEventRequests()) {
+        if (! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(404);
         }
 
@@ -278,7 +279,7 @@ class EventSubmissionController extends Controller
 
         // Before Gemini is paid for: a deleted schedule, or an unpublished one to anybody outside
         // it, answers as an unknown subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if (! $role->canMakeAiParseRequest()) {
             return response()->json(['error' => __('messages.ai_text_daily_limit_reached', ['limit' => $role->aiParseDailyLimit()])], 422);
@@ -308,9 +309,9 @@ class EventSubmissionController extends Controller
 
         // Where the lookup has always been, after the honeypot: an unknown subdomain answers a
         // tripped one too, so a hidden schedule has to as well.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! $role->acceptEventRequests()) {
+        if (! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(403, __('messages.not_authorized'));
         }
 
@@ -716,9 +717,9 @@ class EventSubmissionController extends Controller
 
     public function showBookingRequest(Request $request, $subdomain)
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! (new BookingForm($role))->usesBookingForm() || ! $role->acceptEventRequests()) {
+        if (! (new BookingForm($role))->usesBookingForm() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(404);
         }
 
@@ -800,9 +801,9 @@ class EventSubmissionController extends Controller
             return back()->withInput()->with('error', __('messages.invalid_request'));
         }
 
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! (new BookingForm($role))->usesBookingForm() || ! $role->acceptEventRequests()) {
+        if (! (new BookingForm($role))->usesBookingForm() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(403, __('messages.not_authorized'));
         }
 
@@ -821,7 +822,7 @@ class EventSubmissionController extends Controller
         // One thing overrides that: an event that will appear at once is a public listing the
         // moment it is sent, so it needs a name and a time whatever was left optional for requests
         // the owner reads first. It used to go up as "Booking Request", with no date.
-        $appearsAtOnce = $role->autoAcceptsEventFrom(auth()->user());
+        $appearsAtOnce = (new ScheduleAccess($role))->autoAcceptsEventFrom(auth()->user());
         $presence = fn (string $field) => ((new BookingForm($role))->bookingFormRequires($field) || ($appearsAtOnce && in_array($field, ['event_name', 'date_time'], true)))
             ? 'required'
             : 'nullable';

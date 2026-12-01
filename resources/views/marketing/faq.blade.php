@@ -862,7 +862,7 @@
                         'links' => [['Selfhosting', marketing_url('/selfhost')]],
                     ],
                     [
-                        // show-guest-unclaimed.blade.php (noindex), Role::isClaimable(),
+                        // show-guest-unclaimed.blade.php (noindex), ScheduleAccess::isClaimable(),
                         // User::claimSchedule() + preserveExistingListers(), RoleController::claimNotMeSubmit().
                         'q' => 'Somebody created a page for me. How do I claim it?',
                         'a' => 'When an organizer lists a performer or venue who is not on Event Schedule yet, a page is made for them so the dates have somewhere to point. That page says which schedule created it and that it has not been claimed, credits each date to the schedule that added it, and stays out of search engines until it is claimed. To claim it, press “Claim this page” and sign in with the email address it was made with: you become the owner, and the schedules that already list you keep listing you. If the page carries no contact details, ask the schedule that listed you to send an invitation. And if it is not you at all, “This is not me” takes the page down at once for whoever holds that address, and is recorded for review for anyone else.',

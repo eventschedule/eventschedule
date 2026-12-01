@@ -194,7 +194,7 @@ class AdminDashboardEventsTest extends TestCase
     }
 
     /**
-     * Demo content is Role::constrainDemoContent(), which has three arms: the demo's contact
+     * Demo content is ScheduleAccess::constrainDemoContent(), which has three arms: the demo's contact
      * address on the schedule, the demo schedule's own subdomain, and anything the demo account
      * owns. The page reads which schedules those are once and leaves their events out of every
      * count and both lists. Mutation: build the list of demo schedules from one arm alone.

@@ -15,6 +15,7 @@ use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\Occurrences;
 use App\Services\MetaAdsService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\SeatingMapService;
 use App\Services\Storage\StoredFiles;
@@ -395,7 +396,7 @@ class EventObserver
         }]);
 
         foreach ($event->roles as $role) {
-            if (($role->isTalent() || $role->isVenue()) && ! $role->isRegistered()) {
+            if (($role->isTalent() || $role->isVenue()) && ! (new ScheduleAccess($role))->isRegistered()) {
                 if ($role->events_count == 1) {
                     $role->delete();
                 }

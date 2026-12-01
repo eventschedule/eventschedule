@@ -12,16 +12,19 @@ use App\Models\RoleUser;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Services\AuditService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
 use App\Utils\StubAccountUtils;
 use App\Utils\TimezoneUtils;
+use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -143,7 +146,7 @@ class RoleSubscriberController extends Controller
         $submittedName = $request->input('name');
         $request->merge(['name' => is_string($submittedName) ? trim(strip_tags($submittedName)) : '']);
 
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => array_merge(
                 ['required', 'string', 'email', 'max:255'],
@@ -170,7 +173,7 @@ class RoleSubscriberController extends Controller
 
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if (is_demo_role($role)) {
             abort(404);
@@ -306,7 +309,7 @@ class RoleSubscriberController extends Controller
      */
     private function offersPasswordOnConfirm(Role $role, RoleSubscriber $subscriber): bool
     {
-        if (! $role->willCreateAccountOnConfirm()) {
+        if (! (new ScheduleAccess($role))->willCreateAccountOnConfirm()) {
             return false;
         }
 
@@ -482,7 +485,7 @@ class RoleSubscriberController extends Controller
             // whether the guest surfaces SAY an account is coming, and two copies of a rule that
             // has to agree with itself is one copy too many. The role_subscribers row is written
             // either way, so an unclaimed schedule's audience waits for whoever claims it.
-            if (! $role->willCreateAccountOnConfirm()) {
+            if (! (new ScheduleAccess($role))->willCreateAccountOnConfirm()) {
                 return null;
             }
 
@@ -993,7 +996,7 @@ class RoleSubscriberController extends Controller
         }
 
         // Ids visible to users are encoded, per the repo rule and every sibling route on this page.
-        $id = \App\Utils\UrlUtils::decodeId($hash);
+        $id = UrlUtils::decodeId($hash);
 
         $subscriber = RoleSubscriber::where('role_id', $role->id)->where('id', $id)->first();
 
@@ -1197,7 +1200,7 @@ class RoleSubscriberController extends Controller
         // resolved the schedule. Same lookup store() makes, so a schedule a guest cannot see
         // answers 404 on every branch alike.
         if ($request->attributes->get('subscribe_embed')) {
-            $role = Role::findForGuestOrFail($subdomain);
+            $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
             if (is_demo_role($role)) {
                 abort(404);

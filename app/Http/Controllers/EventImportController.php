@@ -19,6 +19,7 @@ use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\Events\EventUrls;
 use App\Services\LinkImportService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Storage\StoredFiles;
 use App\Utils\AiImageIssuance;
 use App\Utils\GeminiUtils;
@@ -68,7 +69,7 @@ class EventImportController extends Controller
         if ($user = $request->user()) {
             $roles = $user->roles()->get();
             $venueRoles = $roles->filter(function ($item) {
-                if ($item->pivot->level == 'follower' && ! $item->acceptEventRequests()) {
+                if ($item->pivot->level == 'follower' && ! (new ScheduleAccess($item))->acceptEventRequests()) {
                     return false;
                 }
 
@@ -87,7 +88,7 @@ class EventImportController extends Controller
                 if ($connectedIds->isNotEmpty()) {
                     $connectedVenues = Role::whereIn('id', $connectedIds)
                         ->get()
-                        ->filter(fn ($item) => $item->acceptEventRequests())
+                        ->filter(fn ($item) => (new ScheduleAccess($item))->acceptEventRequests())
                         ->values();
                 }
             }

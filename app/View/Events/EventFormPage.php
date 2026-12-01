@@ -12,6 +12,7 @@ use App\Queries\Events\EventStock;
 use App\Services\EventChangeNotifier;
 use App\Services\Events\DefaultCategory;
 use App\Services\Participants\ParticipantDirectory;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
 use App\Utils\ImportOptions;
@@ -451,7 +452,7 @@ final class EventFormPage
     private function venueOptions($roles, ?Role $selected): array
     {
         $venues = $roles->filter(function ($item) {
-            if ($item->pivot->level == 'follower' && ! $item->acceptEventRequests()) {
+            if ($item->pivot->level == 'follower' && ! (new ScheduleAccess($item))->acceptEventRequests()) {
                 return false;
             }
 

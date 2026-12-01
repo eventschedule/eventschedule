@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\EventFeedback;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -156,9 +157,9 @@ class GuestPageCharacterizationTest extends TestCase
         $claimable->timezone = 'America/New_York';
         $claimable->save();
         $unpublished = $this->createRole($owner, 'talent', ['name' => 'Unverified Act', 'email_verified_at' => null]);
-        $this->assertTrue($claimable->fresh()->isClaimable(), 'sanity check');
+        $this->assertTrue((new ScheduleAccess($claimable->fresh()))->isClaimable(), 'sanity check');
         $this->assertFalse($unpublished->fresh()->isClaimed(), 'sanity check');
-        $this->assertFalse($unpublished->fresh()->isClaimable(), 'sanity check');
+        $this->assertFalse((new ScheduleAccess($unpublished->fresh()))->isClaimable(), 'sanity check');
 
         $this->get('/'.$claimable->subdomain)->assertOk()->assertSee('Placeholder Act');
         $this->get('/'.$unpublished->subdomain)->assertNotFound();

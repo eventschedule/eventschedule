@@ -8,6 +8,7 @@ use App\Http\Requests\RoleVideosSaveRequest;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\AuditService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
 use App\Utils\VideoUtils;
@@ -120,7 +121,7 @@ class RoleVideoController extends Controller
     {
         // For guest users, we don't require authentication but we do validate the subdomain: a
         // deleted schedule, or an unpublished one to anybody outside it, answers as an unknown one.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         $query = $request->get('q');
 

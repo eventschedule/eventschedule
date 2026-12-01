@@ -5,6 +5,7 @@ namespace App\Actions\Events\Save;
 use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
 use App\Utils\ColorUtils;
 use App\Utils\GeminiUtils;
@@ -124,7 +125,7 @@ final class ResolveParticipants
 
         return $sameName
             ->where('is_deleted', false)
-            ->first(fn (Role $role) => $role->isEditableBy($user));
+            ->first(fn (Role $role) => (new ScheduleAccess($role))->isEditableBy($user));
     }
 
     public function handle(ParticipantsChoice $choice, $currentRole, $user, bool $isGuestSubmission, $followNewRoles, $captureTimezone): array

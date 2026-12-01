@@ -10,6 +10,7 @@ use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Services\AudienceResolver;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -782,7 +783,7 @@ class RoleSubscriberTest extends TestCase
 
     public function test_confirming_on_an_unclaimed_schedule_creates_nothing(): void
     {
-        // The security gate, not tidiness. Role::isEditableBy() ends with
+        // The security gate, not tidiness. ScheduleAccess::isEditableBy() ends with
         // "! isClaimed() && $user->isFollowing(...)", so following an unclaimed schedule grants
         // EDIT rights on it - and this endpoint is a public form. Without the guard, "type any
         // address and click the emailed link" would be an edit-access path.
@@ -1475,14 +1476,14 @@ class RoleSubscriberTest extends TestCase
         // store() abort(404)s a demo schedule, so nothing here can produce an account. The Follow
         // trigger renders anyway - it gates on is_demo_mode(), which is about the signed-in demo
         // USER, not the demo schedule - so without the demo clause in
-        // Role::willCreateAccountOnConfirm() the modal offers a signed-out visitor an account on
+        // ScheduleAccess::willCreateAccountOnConfirm() the modal offers a signed-out visitor an account on
         // top of a subscribe form that 404s. Confirmed against the live demo schedule before this
         // was written.
         $demoOwner = $this->createOwner();
         $demoOwner->forceFill(['email' => DemoService::DEMO_EMAIL])->save();
         $demo = $this->createRole($demoOwner, 'venue', ['accept_requests' => false]);
         $this->assertTrue(is_demo_role($demo->fresh()));
-        $this->assertFalse($demo->fresh()->willCreateAccountOnConfirm());
+        $this->assertFalse((new ScheduleAccess($demo->fresh()))->willCreateAccountOnConfirm());
 
         $html = $this->get($demo->fresh()->getGuestUrl())->assertOk()->getContent();
 

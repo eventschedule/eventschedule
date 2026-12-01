@@ -5,13 +5,13 @@ namespace App\Http\Controllers;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\EventSeatingMap;
-use App\Models\Role;
 use App\Models\SeatingDecoration;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Services\BestAvailableService;
 use App\Services\OrphanSeatRule;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
 use App\Services\Ticketing\EventSelling;
@@ -469,7 +469,7 @@ class SeatingPickerController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         $event = Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id))
             ->findOrFail(UrlUtils::decodeId($request->input('event_id')));

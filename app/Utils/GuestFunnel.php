@@ -6,6 +6,7 @@ use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Schedules\ScheduleAccess;
 use App\Support\EmbedEventView;
 use Illuminate\Http\Request;
 
@@ -35,7 +36,7 @@ use Illuminate\Http\Request;
  *
  * Who is left out, at every stage, so the stages stay comparable:
  *   - a schedule's own team and the installation's admins (signed in, on a host where they are);
- *   - demo schedules (Role::isDemoContent()), whose visitors come from the marketing site;
+ *   - demo schedules (ScheduleAccess::isDemoContent()), whose visitors come from the marketing site;
  *   - embeds. A form embedded in someone else's site is a different page with different traffic;
  *     except an event opened inside an embedded calendar (EmbedEventView), whose event_view is
  *     counted: a click in the frame used to open the event's page, which counted, and the stage
@@ -89,7 +90,7 @@ class GuestFunnel
 
         $role = $role instanceof Role ? $role : Role::subdomain($subdomain)->first();
 
-        return $role !== null && ! $role->isDemoContent();
+        return $role !== null && ! (new ScheduleAccess($role))->isDemoContent();
     }
 
     /**

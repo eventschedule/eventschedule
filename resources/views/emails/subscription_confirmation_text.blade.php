@@ -3,7 +3,7 @@
 {{ __('messages.subscription_confirm_body', ['schedule' => $role->name]) }}
 
 {{ __('messages.subscription_confirm_cadence') }}
-@if ($role->willCreateAccountOnConfirm())
+@if ((new \App\Services\Schedules\ScheduleAccess($role))->willCreateAccountOnConfirm())
 
 {{ __('messages.subscribe_account_note') }}
 @endif

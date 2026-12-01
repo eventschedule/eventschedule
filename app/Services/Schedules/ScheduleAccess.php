@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * indexable host (in PHP and in SQL), edit rights, and event requests. hasRealOwner() (memoised on
  * an instance property) and isClaimed() stay on the model, as do the query scopes, which call the
  * static constrain*() methods here. Moved verbatim from App\Models\Role (REFACTOR_PLAN.md P-B);
- * the model keeps one-line delegates.
+ * callers build it with the schedule, or call its statics.
  */
 final class ScheduleAccess
 {
@@ -193,7 +193,7 @@ final class ScheduleAccess
     {
         $role = Role::subdomain($subdomain)->first();
 
-        if (! $role || ! $role->isVisibleToGuest(auth()->user())) {
+        if (! $role || ! (new self($role))->isVisibleToGuest(auth()->user())) {
             throw (new ModelNotFoundException)->setModel(Role::class);
         }
 

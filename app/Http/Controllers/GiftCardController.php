@@ -9,6 +9,7 @@ use App\Models\GiftCard;
 use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\EmailService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleSelling;
 use App\Utils\HoneypotUtils;
 use App\Utils\InvoiceNinja;
@@ -26,7 +27,7 @@ class GiftCardController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does, and cannot sell a card either.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if (! $this->canSellGiftCards($role)) {
             abort(404);
@@ -44,7 +45,7 @@ class GiftCardController extends Controller
             return redirect()->back()->withInput()->with('error', __('messages.invalid_request'));
         }
 
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if (! $this->canSellGiftCards($role)) {
             abort(404);

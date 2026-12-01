@@ -47,7 +47,7 @@ final class ScheduleUrls
      */
     public function getClaimUrl(): string
     {
-        if (! $this->role->isClaimable()) {
+        if (! (new ScheduleAccess($this->role))->isClaimable()) {
             return '';
         }
 

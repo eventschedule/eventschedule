@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -51,7 +52,7 @@ class EventSaveMembersCharacterizationTest extends TestCase
         ]);
 
         // Talent schedule is attached to the event, and auto-accepted: the placeholder has no
-        // user_id, so nobody could ever accept on its behalf (Role::autoAcceptsEventFrom()).
+        // user_id, so nobody could ever accept on its behalf (ScheduleAccess::autoAcceptsEventFrom()).
         $this->assertDatabaseHas('event_role', [
             'event_id' => $this->latestEvent()->id,
             'role_id' => $talent->id,
@@ -155,7 +156,7 @@ class EventSaveMembersCharacterizationTest extends TestCase
         $unclaimed->refresh();
         $this->assertSame('Hijacked', $unclaimed->name);
         $this->assertSame('attacker@gmail.com', $unclaimed->email);
-        $this->assertFalse($unclaimed->isEditableBy($stranger), 'and they have no relationship to the row');
+        $this->assertFalse((new ScheduleAccess($unclaimed))->isEditableBy($stranger), 'and they have no relationship to the row');
         $this->assertDatabaseHas('event_role', [
             'event_id' => $this->latestEvent()->id,
             'role_id' => $unclaimed->id,

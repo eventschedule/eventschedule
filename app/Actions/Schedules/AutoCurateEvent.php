@@ -5,6 +5,7 @@ namespace App\Actions\Schedules;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleAccess;
 
 /**
  * Push a schedule's new event onto the curators its owner picked (roles.default_curator_ids): each
@@ -40,7 +41,7 @@ final class AutoCurateEvent
                 continue;
             }
 
-            $isAccepted = $curator->autoAcceptsEventFrom($actingUser, $role);
+            $isAccepted = (new ScheduleAccess($curator))->autoAcceptsEventFrom($actingUser, $role);
 
             $event->roles()->attach($curator->id, ['is_accepted' => $isAccepted ?: null]);
         }

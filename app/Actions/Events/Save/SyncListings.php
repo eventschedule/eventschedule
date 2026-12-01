@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Services\CuratorSourceService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Collection;
@@ -229,7 +230,7 @@ final class SyncListings
             $keepsItsNo = in_array((int) $role->id, $declinedBefore, true)
                 && ! ($actingUser && $actingUser->isMember($role->subdomain));
 
-            if (! $keepsItsNo && ! in_array((int) $role->id, $acceptanceKeptFor, true) && $role->autoAcceptsEventFrom($actingUser, $currentRole)
+            if (! $keepsItsNo && ! in_array((int) $role->id, $acceptanceKeptFor, true) && (new ScheduleAccess($role))->autoAcceptsEventFrom($actingUser, $currentRole)
                 && ! ($actingUser && $sellsOrSignsUp && (int) $role->id !== (int) $event->creator_role_id
                     && TicketPresets::lockedFor($actingUser, $role))) {
                 $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Role;
 use App\Services\DemoService;
 use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -225,7 +226,7 @@ class AdminScheduleLifecycleTest extends TestCase
         $curator->refresh();
         $this->assertSame(['somewhere-else'], $curator->approved_subdomains);
         $this->assertFalse(
-            $curator->autoAcceptsEventFrom(null, $stranger),
+            (new ScheduleAccess($curator))->autoAcceptsEventFrom(null, $stranger),
             'the new holder of a freed name must not inherit auto-accept'
         );
     }

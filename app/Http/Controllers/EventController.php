@@ -36,6 +36,7 @@ use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\OneSignalService;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
@@ -1055,7 +1056,7 @@ class EventController extends Controller
     /**
      * A booking-form request brings its place with it: a venue nobody owns, attached as waiting so
      * that the request is not public before it is answered (see bookingRequest()). Nobody could
-     * ever accept on that venue's behalf (Role::autoAcceptsEventFrom(), rule 2), so accepting the
+     * ever accept on that venue's behalf (ScheduleAccess::autoAcceptsEventFrom(), rule 2), so accepting the
      * request is what lists the event there. Venues only, and only ones with no owner: a waiting
      * link to a schedule somebody runs is theirs to answer.
      */
@@ -1363,7 +1364,7 @@ class EventController extends Controller
 
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if ($event->isMembersOnly() || $event->is_private) {
             // Who may reach a hidden event here: a member of a schedule the event is ON, or an
@@ -1400,7 +1401,7 @@ class EventController extends Controller
         }
 
         // Check if the user is authorized to curate events for this role
-        if ((! auth()->user() || ! auth()->user()->isEditor($subdomain)) && ! $role->acceptEventRequests()) {
+        if ((! auth()->user() || ! auth()->user()->isEditor($subdomain)) && ! (new ScheduleAccess($role))->acceptEventRequests()) {
             if ($request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -1829,7 +1830,7 @@ class EventController extends Controller
         // or an unpublished one to anybody outside it. Its events' .ics files used to be served.
         $role = Role::subdomain($subdomain)->first();
 
-        if (! $role || ! $role->isVisibleToGuest($user)) {
+        if (! $role || ! (new ScheduleAccess($role))->isVisibleToGuest($user)) {
             abort(404);
         }
 

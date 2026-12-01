@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\Subdomains;
 use App\Services\UsageTrackingService;
@@ -163,12 +164,12 @@ final class SubmitBookingRequest
         // Anti-abuse: count this booking-request event toward the schedule's daily cap.
         UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $role->id);
 
-        // The one acceptance rule (Role::autoAcceptsEventFrom()), with the person who is really
+        // The one acceptance rule (ScheduleAccess::autoAcceptsEventFrom()), with the person who is really
         // signed in. The line that was here read require_approval and nothing else, so the owner's
         // own request waited for the owner, and a schedule nobody owns filed every request as
         // waiting for an approval nobody could give.
         $submitter = $isGuestSubmission ? null : $input->submitter;
-        $isAccepted = $role->autoAcceptsEventFrom($submitter) ? true : null;
+        $isAccepted = (new ScheduleAccess($role))->autoAcceptsEventFrom($submitter) ? true : null;
         $event->roles()->attach($role->id, ['is_accepted' => $isAccepted]);
 
         // The place follows the request (skip if the venue is the schedule itself). It was
@@ -176,7 +177,7 @@ final class SubmitBookingRequest
         // answered, or had declined, was listed on the venue's public page. A venue the submitter
         // owns is theirs to list on; one made up for this request is listed when the request is.
         if ($venue && $venue->id !== $role->id) {
-            $onVenue = $venue->user_id ? $venue->autoAcceptsEventFrom($submitter) : (bool) $isAccepted;
+            $onVenue = $venue->user_id ? (new ScheduleAccess($venue))->autoAcceptsEventFrom($submitter) : (bool) $isAccepted;
             $event->roles()->attach($venue->id, ['is_accepted' => $onVenue ? true : null]);
         }
 

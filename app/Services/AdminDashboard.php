@@ -35,7 +35,7 @@ use Throwable;
  * - Organizers are GrowthExportService::cohort(): verified, not the demo account, and signed up to
  *   run a schedule (signup_intent null or organizer). Accounts an audience creates - a follower, a
  *   ticket buyer, someone submitting an event to another schedule - are counted beside them.
- * - Demo content is Role::constrainDemoContent(), the predicate RecurringRevenue and the growth
+ * - Demo content is ScheduleAccess::constrainDemoContent(), the predicate RecurringRevenue and the growth
  *   payload use, on every query written here. Not the `demo-%` subdomain shape the page used to
  *   test. Which schedules are demo is read ONCE (demoRoleIds()) and handed to
  *   each query as ids: asked inside the query, it was answered again for every event.

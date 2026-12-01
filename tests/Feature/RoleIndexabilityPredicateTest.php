@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Role::isIndexableHost() and Role::indexableHost() are one rule in two languages: the guest
+ * ScheduleAccess::isIndexableHost() and Role::indexableHost() are one rule in two languages: the guest
  * layout's robots meta asks the PHP one, both sitemaps ask the SQL one. Any row they disagree on
  * is either a page the sitemap submits and then refuses ("Excluded by noindex"), or an indexable
  * page the sitemap never submits. So this holds them to the same answer for every state that
@@ -83,19 +84,19 @@ class RoleIndexabilityPredicateTest extends TestCase
 
         $indexable = Role::query()->indexableHost()->pluck('id')->all();
         $demo = Role::query()->demoContent()->pluck('id')->all();
-        $verified = Role::constrainVerifiedContact(Role::query())->pluck('id')->all();
+        $verified = ScheduleAccess::constrainVerifiedContact(Role::query())->pluck('id')->all();
 
         foreach ($matrix as $label => [$role, $expected]) {
             $role = $role->fresh();
 
-            $this->assertSame($expected, $role->isIndexableHost(), $label.': isIndexableHost()');
+            $this->assertSame($expected, (new ScheduleAccess($role))->isIndexableHost(), $label.': isIndexableHost()');
             $this->assertSame($expected, in_array($role->id, $indexable, true), $label.': indexableHost()');
             // The sitemap's form, which compares ids instead of loading each owner.
-            $this->assertSame($expected, $role->fresh()->isIndexableHost($demoOwnerId), $label.': isIndexableHost($demoOwnerId)');
+            $this->assertSame($expected, (new ScheduleAccess($role->fresh()))->isIndexableHost($demoOwnerId), $label.': isIndexableHost($demoOwnerId)');
 
-            $this->assertSame(in_array($role->id, $demo, true), $role->isDemoContent(), $label.': isDemoContent()');
-            $this->assertSame(in_array($role->id, $demo, true), $role->fresh()->isDemoContent($demoOwnerId), $label.': isDemoContent($demoOwnerId)');
-            $this->assertSame(in_array($role->id, $verified, true), $role->hasVerifiedContact(), $label.': hasVerifiedContact()');
+            $this->assertSame(in_array($role->id, $demo, true), (new ScheduleAccess($role))->isDemoContent(), $label.': isDemoContent()');
+            $this->assertSame(in_array($role->id, $demo, true), (new ScheduleAccess($role->fresh()))->isDemoContent($demoOwnerId), $label.': isDemoContent($demoOwnerId)');
+            $this->assertSame(in_array($role->id, $verified, true), (new ScheduleAccess($role))->hasVerifiedContact(), $label.': hasVerifiedContact()');
         }
     }
 
@@ -109,7 +110,7 @@ class RoleIndexabilityPredicateTest extends TestCase
 
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $answer = $role->isIndexableHost(0);
+        $answer = (new ScheduleAccess($role))->isIndexableHost(0);
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
 
@@ -137,8 +138,8 @@ class RoleIndexabilityPredicateTest extends TestCase
         foreach (['showcase contact address', 'demo owner', 'simpsons'] as $label) {
             $role = $matrix[$label][0]->fresh();
 
-            $this->assertFalse($role->isDemoContent(), $label.': isDemoContent()');
-            $this->assertTrue($role->isIndexableHost(), $label.': isIndexableHost()');
+            $this->assertFalse((new ScheduleAccess($role))->isDemoContent(), $label.': isDemoContent()');
+            $this->assertTrue((new ScheduleAccess($role))->isIndexableHost(), $label.': isIndexableHost()');
             $this->assertContains($role->id, $indexable, $label.': indexableHost()');
         }
     }

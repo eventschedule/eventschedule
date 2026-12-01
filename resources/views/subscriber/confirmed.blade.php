@@ -54,7 +54,7 @@
                  this renders on the CLICK, whereas the confirmation email's copy of this line was
                  rendered when the mail was built. A schedule claimed in between would have sent a
                  mail with no note and then made an account anyway. --}}
-            @if ($role->willCreateAccountOnConfirm())
+            @if ((new \App\Services\Schedules\ScheduleAccess($role))->willCreateAccountOnConfirm())
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-500">
                 {{ __('messages.subscribe_account_note') }}
             </p>

@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * The bar on an example schedule's own pages (partials/example-schedule-bar): a visitor who opens
  * a demo from /examples or an audience page gets a way back to sign-up, tagged ?ref=example, which
- * sign-up keeps as users.arrival_intent = example. Only on a demo (Role::isDemoContent(): the
+ * sign-up keeps as users.arrival_intent = example. Only on a demo (ScheduleAccess::isDemoContent(): the
  * showcase schedules carry DemoService::DEMO_EMAIL as their contact address), only on the nexus,
  * never in an embed.
  */

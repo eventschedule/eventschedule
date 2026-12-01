@@ -47,7 +47,7 @@
       $googleParams['lang'] = $lang;
   }
 
-  // What happens after Submit, by the one rule that decides it (Role::autoAcceptsEventFrom()).
+  // What happens after Submit, by the one rule that decides it (ScheduleAccess::autoAcceptsEventFrom()).
   // A schedule on this one's approved list is only known once the visitor says who they are, so
   // a guest of that kind reads "reviews" here and "You're live" afterwards. Someone signed in has
   // said who they are: the rule is asked with their own schedule, and "as soon as you submit" is
@@ -55,8 +55,8 @@
   $viewer = auth()->user();
   $viewerSchedules = $viewer ? $viewer->talents()->get() : collect();
   $landsAtOnce = $viewerSchedules->isNotEmpty()
-      ? $viewerSchedules->every(fn ($own) => $role->autoAcceptsEventFrom($viewer, $own))
-      : $role->autoAcceptsEventFrom($viewer);
+      ? $viewerSchedules->every(fn ($own) => (new \App\Services\Schedules\ScheduleAccess($role))->autoAcceptsEventFrom($viewer, $own))
+      : (new \App\Services\Schedules\ScheduleAccess($role))->autoAcceptsEventFrom($viewer);
   $whatHappens = __($landsAtOnce ? 'messages.guest_submit_instant' : 'messages.guest_submit_reviewed', ['name' => $scheduleName]);
   // Submitting follows the schedule and shows it the submitter's name and email. Said to
   // everyone it is about to happen to, not only to the people creating an account.

@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleUrls;
 use Carbon\Carbon;
 
@@ -34,7 +35,7 @@ class EventTextGenerator
         }
 
         // Append "Want to see your event here?" message if schedule accepts event requests
-        if ($role->acceptEventRequests()) {
+        if ((new ScheduleAccess($role))->acceptEventRequests()) {
             $lang = $forceEnglish ? 'en' : strtolower($role->language_code ?? 'en');
             $message = trans('messages.want_to_see_your_event_here', [], $lang);
 

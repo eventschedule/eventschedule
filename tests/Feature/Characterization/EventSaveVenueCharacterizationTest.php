@@ -117,7 +117,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
         ]);
 
         // A brand-new venue has no user_id, so nobody could ever accept the event on its
-        // behalf and a pending row there would be permanent. Role::autoAcceptsEventFrom()
+        // behalf and a pending row there would be permanent. ScheduleAccess::autoAcceptsEventFrom()
         // rule 2 accepts it instead, so the event shows on the new venue's own page.
         $this->assertDatabaseHas('event_role', [
             'event_id' => $this->latestEvent()->id,
@@ -146,7 +146,7 @@ class EventSaveVenueCharacterizationTest extends TestCase
         ])->assertRedirect();
 
         // No new roles row; the existing venue was attached instead. The match is unclaimed,
-        // so the pivot is auto-accepted (Role::autoAcceptsEventFrom() rule 2).
+        // so the pivot is auto-accepted (ScheduleAccess::autoAcceptsEventFrom() rule 2).
         $this->assertSame($rolesBefore, Role::count());
         $this->assertDatabaseHas('event_role', [
             'event_id' => $this->latestEvent()->id,

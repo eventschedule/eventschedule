@@ -222,7 +222,7 @@
 
         {{-- willCreateAccountOnConfirm() is the same predicate linkAccount() refuses on, which is
              the only way a sentence like this stays true. --}}
-        @if ($subscribePanelRole->willCreateAccountOnConfirm())
+        @if ((new \App\Services\Schedules\ScheduleAccess($subscribePanelRole))->willCreateAccountOnConfirm())
         <p>{{ __('messages.subscribe_account_note') }}</p>
         @endif
     </div>

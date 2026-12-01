@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\Role;
 use App\Models\Sale;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
@@ -39,7 +39,7 @@ class WaitlistController extends Controller
 
         // Verify event belongs to this schedule. A deleted schedule, or an unpublished one to
         // anybody outside it, answers as an unknown subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (! $event->roles()->wherePivot('role_id', $role->id)->exists()) {
             abort(403);
         }

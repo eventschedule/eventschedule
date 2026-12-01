@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  *   - "unclaimed" was isClaimed(), which also asks for a verified contact. On hosted every change
  *     of email clears that stamp, so an OWNED schedule read as a placeholder, and anybody following
- *     it could merge it away. Role::isEditableBy() and canMergeRoles() ask hasRealOwner() as well;
+ *     it could merge it away. ScheduleAccess::isEditableBy() and canMergeRoles() ask hasRealOwner() as well;
  *   - the curator's "merge duplicate venues" proved only that every venue is in one duplicate
  *     group (same name, same country, on one of the curator's coming events). performMerge()
  *     carries a source's team to the target at the level each person held, so a caller who merged

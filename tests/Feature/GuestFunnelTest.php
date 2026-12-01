@@ -7,6 +7,7 @@ use App\Models\MarketingDailyStat;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\GuestFunnel;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -139,7 +140,7 @@ class GuestFunnelTest extends TestCase
         // A demo schedule: its visitors come from the marketing site.
         $demo = $this->createRole($this->createOwner(), 'venue', ['email' => DemoService::DEMO_EMAIL]);
         $demoEvent = $this->createEvent($demo, ['creator_role_id' => $demo->id]);
-        $this->assertTrue($demo->fresh()->isDemoContent());
+        $this->assertTrue((new ScheduleAccess($demo->fresh()))->isDemoContent());
         $this->get($this->eventUrl($demoEvent, $demo), $this->browser('203.0.113.5'))->assertOk();
         $this->assertSame(0, $this->stat('gp_event_visitors'), 'a demo schedule');
 

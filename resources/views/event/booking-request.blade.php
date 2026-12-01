@@ -48,9 +48,9 @@
       }
   }
 
-  // What pressing Send leads to, by the one rule that decides it (Role::autoAcceptsEventFrom()).
+  // What pressing Send leads to, by the one rule that decides it (ScheduleAccess::autoAcceptsEventFrom()).
   $viewer = auth()->user();
-  $landsAtOnce = $role->autoAcceptsEventFrom($viewer);
+  $landsAtOnce = (new \App\Services\Schedules\ScheduleAccess($role))->autoAcceptsEventFrom($viewer);
   // Nobody runs this page, so nobody will read a request or answer one: what is sent here is an
   // event that appears at once. The page says that, and does not call it a booking request.
   $nobodyOwnsIt = ! $role->user_id;

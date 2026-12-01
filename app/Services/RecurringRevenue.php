@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\PlanPriceUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -335,7 +335,7 @@ class RecurringRevenue
             ->whereNotIn('subscriptions.stripe_status', ['incomplete', 'incomplete_expired'])
             ->whereNotNull('roles.user_id')
             ->where(fn ($q) => $q->where('roles.is_deleted', false)->orWhereNotNull('subscriptions.ends_at'))
-            ->whereNot(fn ($q) => Role::constrainDemoContent($q))
+            ->whereNot(fn ($q) => ScheduleAccess::constrainDemoContent($q))
             ->get(['subscriptions.id', 'subscriptions.stripe_price', 'subscriptions.created_at',
                 'subscriptions.trial_ends_at', 'subscriptions.ends_at']);
 
@@ -453,8 +453,8 @@ class RecurringRevenue
             // Demo CONTENT, not the `demo-%` subdomain shape: a real schedule named before the
             // prefix was reserved (a "Demo Night" got `demo-night`) is a real customer, and its
             // subscription is real revenue. Every arm is null-safe, so whereNot() keeps rows with
-            // no contact email - see Role::constrainDemoContent().
-            ->whereNot(fn ($q) => Role::constrainDemoContent($q))
+            // no contact email - see ScheduleAccess::constrainDemoContent().
+            ->whereNot(fn ($q) => ScheduleAccess::constrainDemoContent($q))
             ->get(['subscriptions.id', 'subscriptions.role_id', 'subscriptions.stripe_status',
                 'subscriptions.stripe_price', 'subscriptions.ends_at', 'subscriptions.trial_ends_at',
                 'roles.pm_type']);

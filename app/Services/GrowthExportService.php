@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\HeroExperiment;
 use App\Utils\RealtimeTracker;
 use App\Utils\ReleaseHistory;
@@ -101,7 +102,7 @@ class GrowthExportService
     /**
      * Constraint for "has a real (non-demo) schedule".
      *
-     * Demo CONTENT (Role::constrainDemoContent()), not the `demo-%` subdomain shape it used to be:
+     * Demo CONTENT (ScheduleAccess::constrainDemoContent()), not the `demo-%` subdomain shape it used to be:
      * that shape hid real schedules named before the prefix was reserved (a "Demo Night" got
      * `demo-night`) and kept the twelve /examples showcase schedules, which live on ordinary
      * subdomains and are fabricated. Every arm is null-safe, so whereNot() keeps a schedule with no
@@ -114,7 +115,7 @@ class GrowthExportService
     public function scheduleFilter(): \Closure
     {
         return function ($query) {
-            $query->whereNot(fn ($q) => Role::constrainDemoContent($q));
+            $query->whereNot(fn ($q) => ScheduleAccess::constrainDemoContent($q));
         };
     }
 
@@ -125,7 +126,7 @@ class GrowthExportService
     public function eventFilter(): \Closure
     {
         return function ($query) {
-            $query->whereDoesntHave('roles', fn ($roleQuery) => Role::constrainDemoContent($roleQuery));
+            $query->whereDoesntHave('roles', fn ($roleQuery) => ScheduleAccess::constrainDemoContent($roleQuery));
         };
     }
 
@@ -852,7 +853,7 @@ class GrowthExportService
     private function excludeDemoRoles($query)
     {
         return $this->excludeBlockedOwners(
-            $query->whereNot(fn ($q) => Role::constrainDemoContent($q)),
+            $query->whereNot(fn ($q) => ScheduleAccess::constrainDemoContent($q)),
             'roles.user_id',
         );
     }
@@ -3568,7 +3569,7 @@ class GrowthExportService
     {
         $from = now()->copy()->startOfWeek(Carbon::MONDAY)->subWeeks(self::REACH_WEEKS - 1)->startOfDay();
         $week = fn (string $column) => "DATE_FORMAT({$column}, '%x-W%v')";
-        $demoRoles = Role::constrainDemoContent(DB::table('roles'))->select('roles.id');
+        $demoRoles = ScheduleAccess::constrainDemoContent(DB::table('roles'))->select('roles.id');
         $sources = ['direct', 'search', 'social', 'email', 'other'];
         $metrics = ['page_views', ...array_map(fn ($s) => 'views_'.$s, $sources), 'followers_added',
             'subscribers_added', 'interests_added', 'event_page_views', 'event_page_sales'];
@@ -3633,7 +3634,7 @@ class GrowthExportService
     {
         $rows = DB::table('usage_daily')
             ->where('date', '>=', $months[0].'-01')
-            ->whereNotIn('role_id', Role::constrainDemoContent(DB::table('roles'))->select('roles.id'))
+            ->whereNotIn('role_id', ScheduleAccess::constrainDemoContent(DB::table('roles'))->select('roles.id'))
             ->selectRaw("operation, DATE_FORMAT(date, '%Y-%m') as ym, SUM(count) as n, "
                 .'COUNT(DISTINCT CASE WHEN role_id > 0 THEN role_id END) as schedules')
             ->groupBy('operation', DB::raw("DATE_FORMAT(date, '%Y-%m')"))
@@ -3782,7 +3783,7 @@ class GrowthExportService
             ->all();
 
         $campaigns = DB::table('boost_campaigns')->where('created_at', '>=', $from)->where('status', '!=', 'draft')
-            ->whereNotIn('role_id', Role::constrainDemoContent(DB::table('roles'))->select('roles.id'))
+            ->whereNotIn('role_id', ScheduleAccess::constrainDemoContent(DB::table('roles'))->select('roles.id'))
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as ym, COUNT(*) as campaigns, COUNT(DISTINCT role_id) as schedules")
             ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))->orderBy('ym')->get()
             ->map(fn ($r) => ['month' => $r->ym, 'campaigns' => (int) $r->campaigns, 'schedules' => (int) $r->schedules])

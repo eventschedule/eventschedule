@@ -12,8 +12,10 @@ use App\Models\CarpoolReport;
 use App\Models\CarpoolRequest;
 use App\Models\CarpoolReview;
 use App\Models\Event;
-use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -24,7 +26,7 @@ class CarpoolController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does: its ride board used to render, event and riders included.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if (! $role->isPro() || ! $role->carpool_enabled) {
             abort(404);
@@ -73,7 +75,7 @@ class CarpoolController extends Controller
             abort(404);
         }
 
-        if ($isRecurring && ! $event->matchesDate(\Carbon\Carbon::parse($date), $event->scheduleTimezone())) {
+        if ($isRecurring && ! $event->matchesDate(Carbon::parse($date), $event->scheduleTimezone())) {
             abort(404);
         }
 
@@ -184,7 +186,7 @@ class CarpoolController extends Controller
             return redirect()->back()->with('error', __('messages.carpool_date_required'));
         }
 
-        if ($isRecurring && $eventDate && ! $event->matchesDate(\Carbon\Carbon::parse($eventDate), $event->scheduleTimezone())) {
+        if ($isRecurring && $eventDate && ! $event->matchesDate(Carbon::parse($eventDate), $event->scheduleTimezone())) {
             return redirect()->back()->with('error', __('messages.carpool_invalid_date'));
         }
 
@@ -240,7 +242,7 @@ class CarpoolController extends Controller
             if (! $result) {
                 return redirect()->back()->with('error', __('messages.carpool_duplicate_offer'));
             }
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return redirect()->back()->with('error', __('messages.error'));
@@ -480,7 +482,7 @@ class CarpoolController extends Controller
                     'message' => $request->input('message'),
                 ]);
             });
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             if ($e->errorInfo[1] == 1062) {
@@ -766,7 +768,7 @@ class CarpoolController extends Controller
                 'rating' => $request->input('rating'),
                 'comment' => $request->input('comment'),
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             if ($e->errorInfo[1] == 1062) {
@@ -823,7 +825,7 @@ class CarpoolController extends Controller
                 'carpool_offer_id' => $offer->id,
                 'reason' => $request->input('reason'),
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             if ($e->errorInfo[1] == 1062) {

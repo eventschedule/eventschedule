@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\VendorMapOccupant;
 use App\Services\CuratorSourceService;
 use App\Services\Participants\ParticipantBookings;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -540,7 +541,7 @@ class RoleMergeController extends Controller
             if (! $hasDirectEditor) {
                 return false;
             }
-        } elseif (! $source->isEditableBy($user)) {
+        } elseif (! (new ScheduleAccess($source))->isEditableBy($user)) {
             return false;
         }
 
@@ -561,7 +562,7 @@ class RoleMergeController extends Controller
             if (! $hasDirectTargetEditor) {
                 return false;
             }
-        } elseif (! $target->isEditableBy($user)) {
+        } elseif (! (new ScheduleAccess($target))->isEditableBy($user)) {
             return false;
         }
 

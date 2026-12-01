@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Queries\Events\EventConstraints;
 use App\Services\DemoService;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -69,7 +70,7 @@ class SitemapController extends Controller
     /**
      * Every roles column the event loops read, for the narrowed eager load: getGuestUrlData() and
      * canonicalTarget() (subdomain, type, the verification dates, is_deleted and the pivot),
-     * servesOnCustomDomain() (custom_domain_*), Role::isIndexableHost() (user_id, email, phone)
+     * servesOnCustomDomain() (custom_domain_*), ScheduleAccess::isIndexableHost() (user_id, email, phone)
      * and is_unlisted. A column that is read but not selected reads as null instead of raising,
      * so an omission fails silently.
      */
@@ -193,7 +194,7 @@ class SitemapController extends Controller
 
         $subdomain = $request->attributes->get('custom_domain_subdomain') ?: $subdomain;
 
-        // scheduleQuery() is Role::isIndexableHost() in SQL, so a schedule whose pages answer
+        // scheduleQuery() is ScheduleAccess::isIndexableHost() in SQL, so a schedule whose pages answer
         // noindex - unverified, deleted, demo content - has no sitemap to offer.
         $role = $subdomain
             ? $this->scheduleQuery()->where('roles.subdomain', $subdomain)->first()
@@ -573,7 +574,7 @@ class SitemapController extends Controller
      *
      * The URL is the canonical the page prints (EventUrls::canonicalTarget()), so the sitemap never
      * submits a URL that names another as the page to index. It is listed only when the schedule it
-     * is canonical on answers "index, follow" (Role::isIndexableHost(), the page's own robots rule)
+     * is canonical on answers "index, follow" (ScheduleAccess::isIndexableHost(), the page's own robots rule)
      * and passes $homeAllowed: eventQuery() only proves that SOME indexable schedule accepted the
      * event, and the canonical can sit on another - a performer whose contact was never verified,
      * say - whose page would refuse indexing.
@@ -585,7 +586,7 @@ class SitemapController extends Controller
     {
         [$url, $home] = (new EventUrls($event))->canonicalTarget();
 
-        if (! $url || ! $home || ! $home->isIndexableHost($this->demoOwnerId()) || ! $homeAllowed($home)) {
+        if (! $url || ! $home || ! (new ScheduleAccess($home))->isIndexableHost($this->demoOwnerId()) || ! $homeAllowed($home)) {
             return null;
         }
 
@@ -630,7 +631,7 @@ class SitemapController extends Controller
     /**
      * Every schedule whose pages may be indexed, whether or not it is discoverable.
      *
-     * Role::isIndexableHost() in SQL - the rule the page's own robots meta applies - so neither
+     * ScheduleAccess::isIndexableHost() in SQL - the rule the page's own robots meta applies - so neither
      * sitemap submits a schedule whose page answers noindex: an unverified one, a deleted one, or
      * demo content (the /examples showcase included, which is caught only by its contact address).
      * In SQL rather than per row: these queries chunk over every schedule, and the demo owner check
@@ -709,7 +710,7 @@ class SitemapController extends Controller
             ->join('roles', 'roles.id', '=', 'event_role.role_id')
             ->whereColumn('event_role.event_id', 'events.id')
             ->where('event_role.is_accepted', true)
-            ->where(fn ($r) => Role::constrainIndexableHost($r))
+            ->where(fn ($r) => ScheduleAccess::constrainIndexableHost($r))
             ->when($global, fn ($r) => $r->where('roles.is_unlisted', false)));
     }
 
@@ -1081,7 +1082,7 @@ class SitemapController extends Controller
 
     /**
      * The demo user's id, looked up once per request, or 0 when there is none - an id no row has.
-     * Handed to Role::isIndexableHost() so that checking every event's home schedule costs this one
+     * Handed to ScheduleAccess::isIndexableHost() so that checking every event's home schedule costs this one
      * query rather than a users query per event.
      */
     private function demoOwnerId(): int

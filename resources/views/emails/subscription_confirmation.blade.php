@@ -11,7 +11,7 @@
 {{-- Said here as well as on the confirm page, because plenty of people never open that page's fine
      print. The confirm PAGE is the authority, though: this renders when the mail is built, and the
      schedule can be claimed between then and the click. --}}
-@if ($role->willCreateAccountOnConfirm())
+@if ((new \App\Services\Schedules\ScheduleAccess($role))->willCreateAccountOnConfirm())
 <x-email.text>{{ __('messages.subscribe_account_note') }}</x-email.text>
 @endif
 

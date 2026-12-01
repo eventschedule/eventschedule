@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Services\DemoService;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\GuestAccountService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Storage\StoredFiles;
 use App\Utils\UrlUtils;
@@ -111,11 +112,11 @@ final class SubmitEventRequest
             $user->saveQuietly();
         }
 
-        // The one acceptance rule (Role::autoAcceptsEventFrom()), not a copy of half of it. The
+        // The one acceptance rule (ScheduleAccess::autoAcceptsEventFrom()), not a copy of half of it. The
         // copy that was here knew "approval is off" and "pre-approved" and nothing else, so a
         // schedule nobody owns told the submitter it would review their event and email them,
         // with no one who ever could.
-        $isAccepted = $role->autoAcceptsEventFrom($user, $talent);
+        $isAccepted = (new ScheduleAccess($role))->autoAcceptsEventFrom($user, $talent);
 
         // Tag the auto-created venue with the event's content language too (the venue wins in
         // Event::getLanguageCode()), so translation also works when an existing talent is reused.

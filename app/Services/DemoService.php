@@ -6,16 +6,19 @@ use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\Event;
+use App\Models\GiftCard;
 use App\Models\Group;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleTicket;
+use App\Models\SeatingDecoration;
 use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Schedules\ScheduleAccess;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -73,7 +76,7 @@ class DemoService
      * the growth export reported ~$14.6k of USD ticket revenue for August 2026 when real sellers
      * took ~$2.3k.
      *
-     * Keyed on Role::constrainDemoContent(), NOT the `demo-%` subdomain shape: every schedule
+     * Keyed on ScheduleAccess::constrainDemoContent(), NOT the `demo-%` subdomain shape: every schedule
      * DemoService seeds carries DEMO_EMAIL as its contact address, while real schedules named
      * before cleanSubdomain() reserved the prefix (a "Demo Night" got `demo-night`) still hold
      * one - and hiding a real seller's revenue is the worse error when there are only a handful.
@@ -81,7 +84,7 @@ class DemoService
      */
     public static function demoEventIdsQuery(): \Illuminate\Database\Query\Builder
     {
-        return Role::constrainDemoContent(
+        return ScheduleAccess::constrainDemoContent(
             DB::table('event_role')->join('roles', 'roles.id', '=', 'event_role.role_id')
         )->select('event_role.event_id');
     }
@@ -98,7 +101,7 @@ class DemoService
      */
     public static function demoRoleIds(): array
     {
-        return Role::constrainDemoContent(DB::table('roles'))
+        return ScheduleAccess::constrainDemoContent(DB::table('roles'))
             ->pluck('roles.id')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -902,9 +905,9 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
 
             // Seed one sold gift card on the gift-card-enabled venue for docs screenshots
             if ($venueIndex === 0) {
-                $giftCard = new \App\Models\GiftCard;
+                $giftCard = new GiftCard;
                 $giftCard->role_id = $role->id;
-                $giftCard->code = \App\Models\GiftCard::generateCode();
+                $giftCard->code = GiftCard::generateCode();
                 $giftCard->secret = strtolower(Str::random(32));
                 $giftCard->amount = 50;
                 $giftCard->remaining_amount = 50;
@@ -1294,7 +1297,7 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
         // docs screenshots that come from them - shows a grid of circles with no way to tell the
         // front row from the back.
         foreach ([$stalls, $circle] as $level) {
-            \App\Models\SeatingDecoration::create([
+            SeatingDecoration::create([
                 'seating_plan_id' => $plan->id, 'seating_level_id' => $level->id,
                 'kind' => 'stage', 'label' => 'STAGE',
                 'x' => 20, 'y' => -90, 'width' => 300, 'height' => 40, 'position' => 0,
@@ -1346,7 +1349,7 @@ Hosting town halls, talent shows, AA meetings, and everything in between since t
      */
     protected function seedDemoSeatOccupancy(Event $event): void
     {
-        $map = app(\App\Services\SeatingMapService::class)->materialize($event);
+        $map = app(SeatingMapService::class)->materialize($event);
 
         if (! $map) {
             return;

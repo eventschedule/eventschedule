@@ -2,7 +2,7 @@
      Springfield town DemoService seeds. A visitor who opens one from the marketing site had no way
      back to sign-up but the free plan's credit chip, which goes to the homepage.
 
-     Role::isDemoContent() is the question here, the one /search and discovery ask ("is this content
+     ScheduleAccess::isDemoContent() is the question here, the one /search and discovery ask ("is this content
      we made to show off"), never is_demo_role(): the hand-made examples are ordinary schedules on
      ordinary accounts, and only their contact address (DemoService::DEMO_EMAIL) says what they
      are. Only on the nexus, where those schedules live, and never in an embed or a graphic: an
@@ -16,7 +16,7 @@
         && ! request()->embed
         && ! request()->graphic
         && $role->exists
-        && $role->isDemoContent();
+        && (new \App\Services\Schedules\ScheduleAccess($role))->isDemoContent();
 @endphp
 @if ($showExampleBar)
     @php

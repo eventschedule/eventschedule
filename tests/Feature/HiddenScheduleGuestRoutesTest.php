@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -191,7 +192,7 @@ class HiddenScheduleGuestRoutesTest extends TestCase
         [$role, $event] = $this->schedule($this->createOwner(), ['email_verified_at' => null]);
 
         $this->assertFalse($role->isClaimed(), 'fixture: nobody verified a contact');
-        $this->assertFalse($role->isClaimable(), 'fixture: somebody really runs it, so it is no placeholder');
+        $this->assertFalse((new ScheduleAccess($role))->isClaimable(), 'fixture: somebody really runs it, so it is no placeholder');
 
         $this->assertEveryRouteAnswersAsUnknown($role, $event, null, 'an unpublished schedule, signed out');
         $this->assertEveryRouteAnswersAsUnknown($role, $event, $this->createOwner(), 'an unpublished schedule, a signed-in stranger');
@@ -302,7 +303,7 @@ class HiddenScheduleGuestRoutesTest extends TestCase
         $placeholder->timezone = 'America/New_York';
         $placeholder->save();
 
-        $this->assertTrue($placeholder->fresh()->isClaimable(), 'fixture');
+        $this->assertTrue((new ScheduleAccess($placeholder->fresh()))->isClaimable(), 'fixture');
 
         $sub = $placeholder->subdomain;
 

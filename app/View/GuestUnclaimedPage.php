@@ -4,6 +4,7 @@ namespace App\View;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 
 /**
  * The placeholder page's view-model (RoleGuestController::viewGuestUnclaimed(),
@@ -41,7 +42,7 @@ final class GuestUnclaimedPage
         // the schedule behind a draft or a password event, which the visitor could not see. And
         // only a creator whose own pages a guest could see: naming a deleted or unpublished
         // schedule told the visitor it was there.
-        $publicCreator = fn (?Event $event) => ($creator = $event?->creatorRole) && $creator->isVisibleToGuest(null)
+        $publicCreator = fn (?Event $event) => ($creator = $event?->creatorRole) && (new ScheduleAccess($creator))->isVisibleToGuest(null)
             ? $creator
             : null;
 

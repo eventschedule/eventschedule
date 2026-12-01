@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\GuestEventLookup;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -57,7 +58,7 @@ final class ResolveGuestPage
         //
         // Ahead of the language block, which answers ?lang= with a redirect: after it, adding
         // ?lang=zz told an unpublished schedule (a 302) from a missing one (a 404).
-        if (! $role->isClaimed() && ! $role->isClaimable()) {
+        if (! $role->isClaimed() && ! (new ScheduleAccess($role))->isClaimable()) {
             if ($user && ($user->isMember($role->subdomain) || $user->isAdmin())) {
                 return GuestPageOutcome::redirect(app_url());
             }

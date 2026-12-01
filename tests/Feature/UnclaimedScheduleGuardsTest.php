@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use App\Models\Role;
+use App\Models\User;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -79,7 +82,7 @@ class UnclaimedScheduleGuardsTest extends TestCase
             'role_id' => $placeholder->id,
             'user_id' => $stranger->id,
         ]);
-        $this->assertFalse($placeholder->fresh()->isEditableBy($stranger));
+        $this->assertFalse((new ScheduleAccess($placeholder->fresh()))->isEditableBy($stranger));
     }
 
     public function test_a_real_schedule_can_still_be_followed(): void
@@ -141,15 +144,15 @@ class UnclaimedScheduleGuardsTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('errors.create_account.0', __('messages.request_needs_account'));
 
-        $this->assertSame(0, \App\Models\Event::count());
-        $this->assertSame(0, \App\Models\User::count());
+        $this->assertSame(0, Event::count());
+        $this->assertSame(0, User::count());
 
         // Signed in, the visitor is the one the request is filed under, as before.
         $this->actingAs($this->createOwner())
             ->postJson('/'.$venue->subdomain.'/guest-add', ['name' => 'Walk-in Night'])
             ->assertOk()
             ->assertJsonPath('success', true);
-        $this->assertSame(1, \App\Models\Event::count());
+        $this->assertSame(1, Event::count());
     }
 
     /** Ticking the form's own account box is the way through, and files the request under that account. */
@@ -170,7 +173,7 @@ class UnclaimedScheduleGuardsTest extends TestCase
             'terms' => '1',
         ])->assertOk()->assertJsonPath('success', true)->assertJsonPath('status', 'live');
 
-        $fan = \App\Models\User::where('email', 'fan@gmail.com')->firstOrFail();
-        $this->assertSame($fan->id, \App\Models\Event::sole()->user_id);
+        $fan = User::where('email', 'fan@gmail.com')->firstOrFail();
+        $this->assertSame($fan->id, Event::sole()->user_id);
     }
 }

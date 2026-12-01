@@ -38,7 +38,7 @@
         // deliberately adopting it. Costs no query, unlike hasRealOwner().
         //
         // Still needed on its own: it also withholds the schedule's sameAs links below.
-        $isUnverifiedRole = $role && $role->exists && ! $role->hasVerifiedContact();
+        $isUnverifiedRole = $role && $role->exists && ! (new \App\Services\Schedules\ScheduleAccess($role))->hasVerifiedContact();
 
         // Language variants. The PRIMARY language lives on the clean URL - that is the URL the
         // sitemap submits and the one people link to - so only the alternate language carries
@@ -182,7 +182,7 @@
         <link rel="preload" as="image" href="{{ $fewLead->getImageUrl() }}" @if ((new \App\View\Events\EventImages($fewLead))->imageSrcset()) imagesrcset="{{ (new \App\View\Events\EventImages($fewLead))->imageSrcset() }}" imagesizes="(min-width: 48rem) 28rem, 100vw" @endif fetchpriority="high">
         @endif
 
-        {{-- The schedule half is Role::isIndexableHost(), the same rule both sitemaps apply, so
+        {{-- The schedule half is ScheduleAccess::isIndexableHost(), the same rule both sitemaps apply, so
              neither submits a URL this tag then refuses. It covers an unverified schedule (above)
              and demo content: the /examples showcase and Springfield schedules exist to be LOOKED
              AT, not to rank. Googlebot was spending a quarter of its crawl on them -
@@ -190,7 +190,7 @@
              took ~165k of 637k requests in 89 days, several out-crawling the tenant that earns 44%
              of the property's clicks - and thousands of thin fabricated event pages are a
              site-wide quality signal. They stay fully viewable; only the indexing goes. --}}
-        @if ($noIndex || request()->embed || request('graphic') || (isset($event) && $event->exists && ($event->is_private || $event->is_draft)) || ($role->exists && ! $role->isIndexableHost()))
+        @if ($noIndex || request()->embed || request('graphic') || (isset($event) && $event->exists && ($event->is_private || $event->is_draft)) || ($role->exists && ! (new \App\Services\Schedules\ScheduleAccess($role))->isIndexableHost()))
             <meta name="robots" content="noindex, nofollow">
         @else
             {{-- max-image-preview:large and the uncapped snippet and video previews, as on the

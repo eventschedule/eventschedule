@@ -6502,7 +6502,7 @@
                                     </label>
                                     {{-- Only where it is true: a schedule you belong to, or one that takes
                                          events without review, lists it at once. --}}
-                                    @if (! in_array($schedule->id, $memberScheduleIds, true) && ! $schedule->autoAcceptsEventFrom(null, $role))
+                                    @if (! in_array($schedule->id, $memberScheduleIds, true) && ! (new \App\Services\Schedules\ScheduleAccess($schedule))->autoAcceptsEventFrom(null, $role))
                                     <span class="event-list-sub ms-2 flex-shrink-0">{{ __('messages.needs_approval') }}</span>
                                     @endif
                                     <div class="ms-2 flex-shrink-0">

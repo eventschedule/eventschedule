@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventInterest;
-use App\Models\Role;
 use App\Models\Sale;
 use App\Rules\NoFakeEmail;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
@@ -97,7 +97,7 @@ class EventInterestController extends Controller
 
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         if (is_demo_role($role)) {
             abort(404);

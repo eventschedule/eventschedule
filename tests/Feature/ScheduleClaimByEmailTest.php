@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -28,7 +30,7 @@ class ScheduleClaimByEmailTest extends TestCase
     private function placeholder(array $attrs = []): Role
     {
         $role = new Role;
-        $role->subdomain = $attrs['subdomain'] ?? 'act'.strtolower(\Illuminate\Support\Str::random(10));
+        $role->subdomain = $attrs['subdomain'] ?? 'act'.strtolower(Str::random(10));
         $role->type = $attrs['type'] ?? 'talent';
         $role->name = $attrs['name'] ?? 'The Wandering Few';
         $role->email = $attrs['email'] ?? 'band@gmail.com';
@@ -165,14 +167,14 @@ class ScheduleClaimByEmailTest extends TestCase
         $event = $this->createEvent($curator, ['name' => 'Double Bill', 'creator_role_id' => $curator->id]);
         $event->roles()->attach($act->id, ['is_accepted' => true]);
 
-        $this->assertTrue($act->autoAcceptsEventFrom($organizer, $curator), 'the fixture must start out auto-accepting');
+        $this->assertTrue((new ScheduleAccess($act))->autoAcceptsEventFrom($organizer, $curator), 'the fixture must start out auto-accepting');
 
         $this->register('band@gmail.com');
         $act = $act->fresh();
 
         $this->assertTrue($act->isClaimed());
-        $this->assertTrue($act->autoAcceptsEventFrom(null, $curator), 'a schedule already listing this act keeps doing so');
-        $this->assertFalse($act->autoAcceptsEventFrom(null, $stranger), 'and nobody else is granted anything');
+        $this->assertTrue((new ScheduleAccess($act))->autoAcceptsEventFrom(null, $curator), 'a schedule already listing this act keeps doing so');
+        $this->assertFalse((new ScheduleAccess($act))->autoAcceptsEventFrom(null, $stranger), 'and nobody else is granted anything');
     }
 
     public function test_the_new_owners_first_settings_save_does_not_throw_the_pre_approval_away(): void
@@ -190,7 +192,7 @@ class ScheduleClaimByEmailTest extends TestCase
 
         $this->register('band@gmail.com');
         $act = $act->fresh();
-        $this->assertTrue($act->autoAcceptsEventFrom(null, $curator));
+        $this->assertTrue((new ScheduleAccess($act))->autoAcceptsEventFrom(null, $curator));
 
         $newOwner = User::whereEmail('band@gmail.com')->firstOrFail();
         $this->actingAs($newOwner)->put(route('role.update', ['subdomain' => $act->subdomain]), [
@@ -201,7 +203,7 @@ class ScheduleClaimByEmailTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertTrue(
-            $act->fresh()->autoAcceptsEventFrom(null, $curator),
+            (new ScheduleAccess($act->fresh()))->autoAcceptsEventFrom(null, $curator),
             'the promoter who invited them still does not need approval'
         );
     }
@@ -219,7 +221,7 @@ class ScheduleClaimByEmailTest extends TestCase
 
         $this->register('band@gmail.com');
 
-        $this->assertFalse($act->fresh()->autoAcceptsEventFrom(null, $curator));
+        $this->assertFalse((new ScheduleAccess($act->fresh()))->autoAcceptsEventFrom(null, $curator));
     }
 
     public function test_the_admin_listing_scopes_partition_every_schedule(): void

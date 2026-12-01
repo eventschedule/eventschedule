@@ -113,7 +113,7 @@ any two numbers.
 `meta.range_applies_to` lists the range-scoped sections. `meta.partial_month` names the month in
 progress: every month-keyed count for it is month-to-date.
 
-"Demo" means demo **content** (`Role::constrainDemoContent()`): the demo account, schedules whose
+"Demo" means demo **content** (`ScheduleAccess::constrainDemoContent()`): the demo account, schedules whose
 contact address is the demo's, and the showcase schedules. A real schedule on a `demo-*` subdomain is
 real.
 

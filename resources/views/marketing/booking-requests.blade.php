@@ -15,7 +15,7 @@
            (bookingRequest(): is_accepted true). So never say every request waits for approval.
          - bookingRequest() reads require_approval and nothing else, so Approved Schedules never
            lets a booking form request through. The list is honoured when an approved schedule
-           adds this one to an event of its own (Role::autoAcceptsEventFrom(), from EventRepo) and
+           adds this one to an event of its own (ScheduleAccess::autoAcceptsEventFrom(), from EventRepo) and
            on the import form while Require Account is on
            (EventController::guestImportWithAccount()). So never say an approved schedule's
            booking form request skips the queue.

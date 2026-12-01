@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventPoll;
 use App\Models\EventPollVote;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -259,7 +260,7 @@ class EventPollController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (is_demo_role($role)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }
@@ -330,7 +331,7 @@ class EventPollController extends Controller
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         if (is_demo_role($role)) {
             return response()->json(['error' => __('messages.not_authorized')], 403);
         }

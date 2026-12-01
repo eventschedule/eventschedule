@@ -8,6 +8,7 @@ use App\Models\EventFeedback;
 use App\Models\EventPhoto;
 use App\Models\EventPoll;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\GuestSeo;
 use App\Utils\UrlUtils;
 use Illuminate\Contracts\Http\Kernel;
@@ -59,7 +60,7 @@ class GuestPageAddressCharacterizationTest extends TestCase
     public function test_a_placeholder_sends_every_deeper_address_to_the_app(): void
     {
         $placeholder = $this->placeholder();
-        $this->assertTrue($placeholder->isClaimable(), 'sanity check');
+        $this->assertTrue((new ScheduleAccess($placeholder))->isClaimable(), 'sanity check');
 
         $this->get('/'.$placeholder->subdomain)->assertOk();
         $this->get('/'.$placeholder->subdomain.'/some-event')->assertRedirect(app_url());

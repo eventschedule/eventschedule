@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\GiftCard;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -14,7 +15,7 @@ use Tests\TestCase;
  * The guest pages that are forms, or that sit on a secret URL, answer noindex.
  *
  * They all render through the guest layout, which says "index, follow" for any schedule that
- * passes Role::isIndexableHost() - so every schedule's submit form, import form, booking-request
+ * passes ScheduleAccess::isIndexableHost() - so every schedule's submit form, import form, booking-request
  * form, gift-card shop, ride board and password gate was an indexable page, and a gift card's
  * view page, whose URL carries its secret, was one a crawler could be handed.
  *
@@ -78,7 +79,7 @@ class GuestFormPagesNoindexTest extends TestCase
         // The control: every one of these schedules is indexable, so the layout's schedule rule is
         // not what put noindex on the pages above.
         foreach ([$submits, $imports, $books, $shop, $rides, $locked] as $role) {
-            $this->assertTrue($role->fresh()->isIndexableHost());
+            $this->assertTrue((new ScheduleAccess($role->fresh()))->isIndexableHost());
             $this->assertIndexable($this->robotsOf(route('role.view_guest', ['subdomain' => $role->subdomain])));
         }
     }

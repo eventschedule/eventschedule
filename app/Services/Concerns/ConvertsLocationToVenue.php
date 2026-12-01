@@ -5,6 +5,7 @@ namespace App\Services\Concerns;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\MeetingLinkVenues;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GeminiUtils;
@@ -86,8 +87,8 @@ trait ConvertsLocationToVenue
         //
         // Otherwise autoAcceptsEventFrom(), the one acceptance rule in the app; `?: null` turns
         // its "no" into pending, so a CLAIMED third party's venue is asked rather than overruled.
-        $accepted = $venue->isEditableBy($role->user)
-            || $venue->autoAcceptsEventFrom($role->user, $role);
+        $accepted = (new ScheduleAccess($venue))->isEditableBy($role->user)
+            || (new ScheduleAccess($venue))->autoAcceptsEventFrom($role->user, $role);
 
         $event->roles()->attach($venue->id, [
             'is_accepted' => $accepted ?: null,

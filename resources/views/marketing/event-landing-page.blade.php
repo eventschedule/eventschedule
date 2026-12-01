@@ -22,7 +22,7 @@
            GuestSeo::eventTitle(): the name, with the date and the venue while they fit, and never
            a date on a recurring event.
          - Search: search engines are invited in once a schedule showing the event has a verified
-           email or phone (Role::isIndexableHost()), and the sitemap lists a one-off event until
+           email or phone (ScheduleAccess::isIndexableHost()), and the sitemap lists a one-off event until
            30 days after it ends (Event::SITEMAP_GRACE_DAYS) and a series while it runs
            (EventConstraints::constrainSitemapWindow()).
          Tiers, from docs/FEATURES.md: a page and free registration on every plan; a ticket with a

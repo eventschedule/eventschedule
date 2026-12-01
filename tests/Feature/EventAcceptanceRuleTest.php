@@ -3,13 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Role::autoAcceptsEventFrom() - the single rule deciding whether an event attaching to a
+ * ScheduleAccess::autoAcceptsEventFrom() - the single rule deciding whether an event attaching to a
  * schedule lands accepted or pending. Feature rather than Unit: isMember() hits the database.
  */
 class EventAcceptanceRuleTest extends TestCase
@@ -48,7 +50,7 @@ class EventAcceptanceRuleTest extends TestCase
         $owner = $this->createOwner();
         $venue = $this->createRole($owner, 'venue', ['require_approval' => true]);
 
-        $this->assertTrue($venue->autoAcceptsEventFrom($owner));
+        $this->assertTrue((new ScheduleAccess($venue))->autoAcceptsEventFrom($owner));
     }
 
     public function test_viewer_level_counts_as_a_member(): void
@@ -57,7 +59,7 @@ class EventAcceptanceRuleTest extends TestCase
         $viewer = $this->createOwner();
         $this->followRole($viewer, $venue, 'viewer');
 
-        $this->assertTrue($venue->autoAcceptsEventFrom($viewer));
+        $this->assertTrue((new ScheduleAccess($venue))->autoAcceptsEventFrom($viewer));
     }
 
     public function test_follower_is_not_a_member(): void
@@ -66,7 +68,7 @@ class EventAcceptanceRuleTest extends TestCase
         $follower = $this->createOwner();
         $this->followRole($follower, $venue);
 
-        $this->assertFalse($venue->autoAcceptsEventFrom($follower));
+        $this->assertFalse((new ScheduleAccess($venue))->autoAcceptsEventFrom($follower));
     }
 
     public function test_ownerless_schedule_auto_accepts_even_when_it_moderates(): void
@@ -79,7 +81,7 @@ class EventAcceptanceRuleTest extends TestCase
         ]);
 
         $this->assertNull($venue->user_id);
-        $this->assertTrue($venue->autoAcceptsEventFrom(null));
+        $this->assertTrue((new ScheduleAccess($venue))->autoAcceptsEventFrom(null));
     }
 
     public function test_claimed_schedule_without_approval_auto_accepts(): void
@@ -89,14 +91,14 @@ class EventAcceptanceRuleTest extends TestCase
             'require_approval' => false,
         ]);
 
-        $this->assertTrue($venue->autoAcceptsEventFrom(null));
+        $this->assertTrue((new ScheduleAccess($venue))->autoAcceptsEventFrom(null));
     }
 
     public function test_claimed_schedule_requiring_approval_stays_pending(): void
     {
         $stranger = $this->createOwner();
 
-        $this->assertFalse($this->moderatedVenue()->autoAcceptsEventFrom($stranger));
+        $this->assertFalse((new ScheduleAccess($this->moderatedVenue()))->autoAcceptsEventFrom($stranger));
     }
 
     public function test_talent_ignores_a_false_require_approval_column(): void
@@ -109,7 +111,7 @@ class EventAcceptanceRuleTest extends TestCase
         ]);
 
         $this->assertTrue($talent->require_approval);
-        $this->assertFalse($talent->autoAcceptsEventFrom(null));
+        $this->assertFalse((new ScheduleAccess($talent))->autoAcceptsEventFrom(null));
     }
 
     public function test_approved_subdomain_auto_accepts_and_others_do_not(): void
@@ -125,9 +127,9 @@ class EventAcceptanceRuleTest extends TestCase
 
         $other = $this->createRole($this->createOwner(), 'talent');
 
-        $this->assertTrue($curator->autoAcceptsEventFrom(null, $submitter));
-        $this->assertFalse($curator->autoAcceptsEventFrom(null, $other));
-        $this->assertFalse($curator->autoAcceptsEventFrom(null, null));
+        $this->assertTrue((new ScheduleAccess($curator))->autoAcceptsEventFrom(null, $submitter));
+        $this->assertFalse((new ScheduleAccess($curator))->autoAcceptsEventFrom(null, $other));
+        $this->assertFalse((new ScheduleAccess($curator))->autoAcceptsEventFrom(null, null));
     }
 
     /**
@@ -139,7 +141,7 @@ class EventAcceptanceRuleTest extends TestCase
     public function test_unverified_contact_does_not_make_an_owned_schedule_auto_accept(): void
     {
         config(['app.hosted' => true]);
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
 
         $venue = $this->moderatedVenue();
         $this->assertTrue($venue->isClaimed());
@@ -152,6 +154,6 @@ class EventAcceptanceRuleTest extends TestCase
         $this->assertFalse($venue->isClaimed());
         $this->assertNotNull($venue->user_id);
 
-        $this->assertFalse($venue->autoAcceptsEventFrom($this->createOwner()));
+        $this->assertFalse((new ScheduleAccess($venue))->autoAcceptsEventFrom($this->createOwner()));
     }
 }

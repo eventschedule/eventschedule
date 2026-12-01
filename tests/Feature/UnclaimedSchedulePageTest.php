@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -174,7 +175,7 @@ class UnclaimedSchedulePageTest extends TestCase
         ];
 
         $byScope = Role::claimable()->pluck('id')->sort()->values()->all();
-        $byMemory = collect($rows)->filter(fn ($r) => $r->fresh()->isClaimable())->pluck('id')->sort()->values()->all();
+        $byMemory = collect($rows)->filter(fn ($r) => (new ScheduleAccess($r->fresh()))->isClaimable())->pluck('id')->sort()->values()->all();
 
         $this->assertSame($byScope, $byMemory);
         $this->assertContains($rows[1]->id, $byScope, 'an ordinary placeholder is claimable, or this proves nothing');

@@ -16,6 +16,7 @@ use App\Services\AnalyticsService;
 use App\Services\Events\EventUrls;
 use App\Services\PromoterLinks;
 use App\Services\Schedules\BookingForm;
+use App\Services\Schedules\ScheduleAccess;
 use App\Support\EmbedEventView;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
@@ -119,7 +120,7 @@ class RoleGuestController extends Controller
         // this you?" on it would be offering a stranger a page its owner is sitting in. That
         // population was answered above, before the language block. Past this, the schedule is
         // claimed.
-        if ($role->isClaimable()) {
+        if ((new ScheduleAccess($role))->isClaimable()) {
             return $this->viewGuestUnclaimed($request, $role, $slug, $id, $date);
         }
 
@@ -435,7 +436,7 @@ class RoleGuestController extends Controller
 
         // The abort(404) below that a subdomain matching nothing reaches, for a deleted schedule or
         // an unpublished one to anybody outside it. Otherwise this unlocked their events.
-        if (! Role::subdomain($subdomain)->first()?->isVisibleToGuest(auth()->user())) {
+        if (! ($guestRole = Role::subdomain($subdomain)->first()) || ! (new ScheduleAccess($guestRole))->isVisibleToGuest(auth()->user())) {
             abort(404);
         }
 
@@ -554,7 +555,7 @@ class RoleGuestController extends Controller
     {
         // As an unknown subdomain for a deleted schedule, or an unpublished one to anybody outside
         // it: every redirect below would confirm it is there.
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
         // Talent schedules always use the booking form (require_account does not apply)
         if ($role->isTalent()) {

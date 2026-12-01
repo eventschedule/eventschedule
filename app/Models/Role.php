@@ -662,21 +662,9 @@ class Role extends Model implements MustVerifyEmail
         return (bool) $value;
     }
 
-    /** See App\Services\Schedules\ScheduleAccess::isRegistered(). */
-    public function isRegistered()
-    {
-        return (new ScheduleAccess($this))->isRegistered();
-    }
-
     public function isClaimed()
     {
         return ($this->email_verified_at != null || $this->phone_verified_at != null) && $this->user_id != null;
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::willCreateAccountOnConfirm(). */
-    public function willCreateAccountOnConfirm(): bool
-    {
-        return (new ScheduleAccess($this))->willCreateAccountOnConfirm();
     }
 
     /**
@@ -731,19 +719,7 @@ class Role extends Model implements MustVerifyEmail
      */
     public function scopeDemoContent($query)
     {
-        return static::constrainDemoContent($query);
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::constrainDemoContent(). */
-    public static function constrainDemoContent($query)
-    {
         return ScheduleAccess::constrainDemoContent($query);
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::isDemoContent(). */
-    public function isDemoContent(?int $demoOwnerId = null): bool
-    {
-        return (new ScheduleAccess($this))->isDemoContent($demoOwnerId);
     }
 
     private ?bool $hasRealOwnerMemo = null;
@@ -810,12 +786,6 @@ class Role extends Model implements MustVerifyEmail
             });
     }
 
-    /** See App\Services\Schedules\ScheduleAccess::isClaimable(). */
-    public function isClaimable(): bool
-    {
-        return (new ScheduleAccess($this))->isClaimable();
-    }
-
     /**
      * The rows a person may take ownership of: a placeholder, and nothing else.
      *
@@ -834,18 +804,6 @@ class Role extends Model implements MustVerifyEmail
             ->whereNull('roles.phone_verified_at')
             ->notDemoSchedule()
             ->where('roles.is_deleted', false);
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::isVisibleToGuest(). */
-    public function isVisibleToGuest(?User $user): bool
-    {
-        return (new ScheduleAccess($this))->isVisibleToGuest($user);
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::findForGuestOrFail(). */
-    public static function findForGuestOrFail(string $subdomain): self
-    {
-        return ScheduleAccess::findForGuestOrFail($subdomain);
     }
 
     /**
@@ -920,33 +878,9 @@ class Role extends Model implements MustVerifyEmail
             });
     }
 
-    /** See App\Services\Schedules\ScheduleAccess::hasVerifiedContact(). */
-    public function hasVerifiedContact(): bool
-    {
-        return (new ScheduleAccess($this))->hasVerifiedContact();
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::constrainVerifiedContact(). */
-    public static function constrainVerifiedContact($query)
-    {
-        return ScheduleAccess::constrainVerifiedContact($query);
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::isIndexableHost(). */
-    public function isIndexableHost(?int $demoOwnerId = null): bool
-    {
-        return (new ScheduleAccess($this))->isIndexableHost($demoOwnerId);
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::constrainIndexableHost(). */
-    public static function constrainIndexableHost($query)
-    {
-        return ScheduleAccess::constrainIndexableHost($query);
-    }
-
     public function scopeIndexableHost($query)
     {
-        return static::constrainIndexableHost($query);
+        return ScheduleAccess::constrainIndexableHost($query);
     }
 
     /**
@@ -1073,12 +1007,6 @@ class Role extends Model implements MustVerifyEmail
     private static function cssHexColor($value): ?string
     {
         return is_string($value) && preg_match('/^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\z/', $value) ? $value : null;
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::isEditableBy(). */
-    public function isEditableBy(?User $user): bool
-    {
-        return (new ScheduleAccess($this))->isEditableBy($user);
     }
 
     public function getHeaderImageUrlAttribute($value)
@@ -1680,18 +1608,6 @@ class Role extends Model implements MustVerifyEmail
     public function showAds(): bool
     {
         return (new SchedulePlan($this))->showAds();
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::acceptEventRequests(). */
-    public function acceptEventRequests()
-    {
-        return (new ScheduleAccess($this))->acceptEventRequests();
-    }
-
-    /** See App\Services\Schedules\ScheduleAccess::autoAcceptsEventFrom(). */
-    public function autoAcceptsEventFrom(?User $actingUser = null, ?Role $fromRole = null): bool
-    {
-        return (new ScheduleAccess($this))->autoAcceptsEventFrom($actingUser, $fromRole);
     }
 
     public function isRtl()

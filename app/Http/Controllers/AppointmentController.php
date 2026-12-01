@@ -16,6 +16,7 @@ use App\Services\EmailService;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\WebhookService;
 use App\Traits\ReschedulesAppointments;
 use App\Utils\HoneypotUtils;
@@ -522,7 +523,7 @@ class AppointmentController extends Controller
      */
     protected function resolveRole($subdomain): Role
     {
-        return Role::findForGuestOrFail($subdomain);
+        return ScheduleAccess::findForGuestOrFail($subdomain);
     }
 
     /**

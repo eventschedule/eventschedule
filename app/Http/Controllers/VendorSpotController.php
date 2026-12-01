@@ -8,6 +8,7 @@ use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
 use App\Services\GuestAccountService;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\VendorMaps\VendorMapClaims;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Services\VendorMaps\VendorMapKinds;
@@ -83,7 +84,7 @@ class VendorSpotController extends Controller
             return redirect(route('vendor_map.claim', ['subdomain' => $subdomain, 'token' => $token]));
         }
 
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
         $map = $this->mapFor($role, $token);
 
@@ -121,7 +122,7 @@ class VendorSpotController extends Controller
         // Never signs in on a custom domain (show() sends the link to the schedule's address).
         abort_if((bool) $request->attributes->get('custom_domain_host'), 404);
 
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
         $map = $this->mapFor($role, $token);
 
@@ -197,7 +198,7 @@ class VendorSpotController extends Controller
     /** A photo of the stall or what it sells, uploaded on pick and kept PRIVATE until approved. */
     public function photo(Request $request, $subdomain, $token): JsonResponse
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
         $map = $this->mapFor($role, $token);
 
@@ -246,7 +247,7 @@ class VendorSpotController extends Controller
     /** The vendor's home: Not coming on a date, I'm coming after all, Change what you sell, Stop coming. */
     public function home(Request $request, $subdomain, $token): JsonResponse
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
         $map = $this->mapFor($role, $token);
         $user = $request->user();
@@ -314,7 +315,7 @@ class VendorSpotController extends Controller
      */
     public function awayForm(Request $request, $subdomain, $occupant, $hash)
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
         [$map, $row] = $this->awayTarget($role, $occupant, $hash);
 
@@ -327,7 +328,7 @@ class VendorSpotController extends Controller
 
     public function away(Request $request, $subdomain, $occupant, $hash)
     {
-        $role = Role::findForGuestOrFail($subdomain);
+        $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
         [$map, $row] = $this->awayTarget($role, $occupant, $hash);
 

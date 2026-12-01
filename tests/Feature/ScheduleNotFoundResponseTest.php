@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -85,7 +87,7 @@ class ScheduleNotFoundResponseTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'fan_photos_enabled' => true]);
 
         $this->assertFalse($role->isClaimed());
-        $this->assertFalse($role->isClaimable(), 'fixture: somebody really runs it, so no claim page');
+        $this->assertFalse((new ScheduleAccess($role))->isClaimable(), 'fixture: somebody really runs it, so no claim page');
         $this->assertSame('en', $role->language_code, 'fixture: es is not its language, so ?lang=es redirects');
 
         $missing = 'no-such-schedule-here';
@@ -145,14 +147,14 @@ class ScheduleNotFoundResponseTest extends TestCase
         $event = $this->createEvent($curator, ['creator_role_id' => $curator->id, 'fan_photos_enabled' => true]);
 
         $placeholder = new Role;
-        $placeholder->subdomain = 'placeholder-act-'.strtolower(\Illuminate\Support\Str::random(6));
+        $placeholder->subdomain = 'placeholder-act-'.strtolower(Str::random(6));
         $placeholder->type = 'talent';
         $placeholder->name = 'The Wandering Few';
         $placeholder->timezone = 'America/New_York';
         $placeholder->save();
         $event->roles()->attach($placeholder->id, ['is_accepted' => true]);
 
-        $this->assertTrue($placeholder->fresh()->isClaimable());
+        $this->assertTrue((new ScheduleAccess($placeholder->fresh()))->isClaimable());
 
         $this->get($this->galleryUrl($placeholder, $event))->assertRedirect(app_url());
     }

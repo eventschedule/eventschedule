@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
 use App\Utils\SlugPatternUtils;
 use App\Utils\UrlUtils;
@@ -245,7 +246,7 @@ class ShadowedEventSlugTest extends TestCase
     {
         $venue = $this->createRole($this->createOwner(), 'venue');
         $curator = $this->createCurator($this->createOwner());
-        $this->assertTrue((bool) $curator->fresh()->acceptEventRequests(), 'fixture: the curator takes requests');
+        $this->assertTrue((bool) (new ScheduleAccess($curator->fresh()))->acceptEventRequests(), 'fixture: the curator takes requests');
 
         $event = $this->createEvent($venue, ['name' => 'Curated Night', 'slug' => 'curate-event', 'creator_role_id' => $venue->id]);
 
