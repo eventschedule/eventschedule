@@ -30,6 +30,22 @@ class MonthGridTest extends TestCase
     use CreatesScheduleData;
     use RefreshDatabase;
 
+    /**
+     * The month's script: its partial (what the server says, in its island) and its code, which is
+     * in the calendar's Vite module (resources/js/pages/schedule-calendar.js, F3) from
+     * window.monthMixin to the calendar's own app.
+     */
+    private function monthScript(): string
+    {
+        $module = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+        $from = strpos($module, 'window.monthMixin = (function () {');
+        $to = strpos($module, "\n// The calendar's Vue app:", (int) $from);
+        $this->assertNotFalse($from, 'the month is in the module');
+        $this->assertNotFalse($to);
+
+        return file_get_contents(resource_path('views/role/partials/month-script.blade.php')).substr($module, $from, $to - $from);
+    }
+
     private Role $role;
 
     protected function setUp(): void
@@ -199,7 +215,7 @@ class MonthGridTest extends TestCase
         $viewed->users()->attach($owner->id, ['level' => 'viewer']);
 
         $home = $this->actingAs($owner)->get(route('home'))->assertOk()->getContent();
-        $this->assertSame(1, preg_match('/const CAN = \{.*"add":"([^"]*)"\};/', $home, $found));
+        $this->assertSame(1, preg_match('/\n    can: \{.*"add":"([^"]*)"\},/', $home, $found));
         $add = stripslashes($found[1]);
         $this->assertStringContainsString($this->role->subdomain, $add);
         $this->assertStringNotContainsString($viewed->subdomain, $add);
@@ -229,7 +245,7 @@ class MonthGridTest extends TestCase
 
         // And the month says so on every day the event is written, one that is over too: the
         // mark is not among the things kept for a day still to come.
-        $script = file_get_contents(resource_path('views/role/partials/month-script.blade.php'));
+        $script = $this->monthScript();
         $this->assertStringContainsString("if (mark) notes.push({ k: 'mark', cls: 'gk-cal-note-say', text: mark[1], mark: mark[2] });", $script);
         $this->assertSame(0, preg_match('/if \(opt\.sub !== \'none\'\) \{\s*if \(mark\)/', $script));
         $this->assertStringContainsString('(told || f.cancelled)', $script);
@@ -312,8 +328,8 @@ class MonthGridTest extends TestCase
         // and sharing live on the event page, and share is withheld from embeds everywhere else.
         $guest = $this->get('/'.$this->role->subdomain.'?layout=calendar')->getContent();
         $embed = $this->get('/'.$this->role->subdomain.'?embed=true&layout=calendar')->getContent();
-        $this->assertStringContainsString('const CAN = {"calendar":true,"share":true,"guest":true,"add":null};', $guest);
-        $this->assertStringContainsString('const CAN = {"calendar":false,"share":false,"guest":true,"add":null};', $embed);
+        $this->assertStringContainsString("\n    can: {\"calendar\":true,\"share\":true,\"guest\":true,\"add\":null},", $guest);
+        $this->assertStringContainsString("\n    can: {\"calendar\":false,\"share\":false,\"guest\":true,\"add\":null},", $embed);
         // The admin's pages stand on the portal's own tokens, which the guest pages must not get.
         $admin = $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'schedule']))->getContent();
         $this->assertStringContainsString('--gk-solid: rgb(var(--ap-surface));', $admin);
@@ -358,12 +374,12 @@ class MonthGridTest extends TestCase
         $dashboard = $this->actingAs($owner)->get(route('home'))->assertOk()->getContent();
         $tab = $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'schedule']))->assertOk()->getContent();
         foreach (['the dashboard' => $dashboard, 'the Schedule tab' => $tab] as $page => $html) {
-            $this->assertSame(1, preg_match('/const CAN = \{[^\n]*"portal":true/', $html), $page.' is told it is the portal');
+            $this->assertSame(1, preg_match('/\n    can: \{[^\n]*"portal":true/', $html), $page.' is told it is the portal');
             // No week is written small, and a day never shows more than its two.
-            $this->assertStringContainsString('const small = !CAN.portal && inThisMonth', $html);
-            $this->assertStringContainsString("if (CAN.portal) { lines = 2; sub = 'none'; keep = 2; art = false; }", $html);
-            $this->assertStringContainsString('if (!small && !cell.past && !CAN.portal) late.forEach', $html);
-            $this->assertStringContainsString("hours: past || CAN.portal ? '' : span,", $html);
+            $this->assertStringContainsString('const small = !CAN.portal && inThisMonth', $this->monthScript());
+            $this->assertStringContainsString("if (CAN.portal) { lines = 2; sub = 'none'; keep = 2; art = false; }", $this->monthScript());
+            $this->assertStringContainsString('if (!small && !cell.past && !CAN.portal) late.forEach', $this->monthScript());
+            $this->assertStringContainsString("hours: past || CAN.portal ? '' : span,", $this->monthScript());
             // The day that is over is quieter, and today says so in a word.
             $this->assertStringContainsString('.gk-cal:not(.gk-cal-pick) .gk-cal-day-past .gk-cal-more { color: var(--gk-ink-3); }', $html);
             $this->assertStringContainsString('.gk-cal:not(.gk-cal-pick) .gk-cal-word { display: inline;', $html);
@@ -386,7 +402,7 @@ class MonthGridTest extends TestCase
     {
         $month = file_get_contents(resource_path('views/role/partials/month.blade.php'));
         $peek = file_get_contents(resource_path('views/role/partials/month-peek.blade.php'));
-        $script = file_get_contents(resource_path('views/role/partials/month-script.blade.php'));
+        $script = $this->monthScript();
 
         $this->assertStringContainsString('<span class="gk-cal-nm" :dir="chip.dir" v-clamp="chip.name"></span>', $month);
         $this->assertStringContainsString('<bdi v-text="monthPeek.name"></bdi>', $peek);
@@ -492,7 +508,7 @@ class MonthGridTest extends TestCase
         }
 
         $schedule = $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'schedule']))->assertOk()->getContent();
-        $this->assertSame(1, preg_match('/const AWAY = (\[.*?\]);\n/', $schedule, $found));
+        $this->assertSame(1, preg_match('/\n    away: (\[.*?\]),\n/', $schedule, $found));
         $away = json_decode($found[1], true);
         $this->assertSame([$swallows, 'Sam Rivers', 'Sam Rivers'], array_column($away, 'name'), 'by name as written, one entry a member');
         $this->assertSame([[$day], [$day], [$day]], array_column($away, 'dates'), 'the days this page shows, not every day a member ever marked');
@@ -507,11 +523,11 @@ class MonthGridTest extends TestCase
         $this->assertStringContainsString('<bdi v-text="monthDayPanel.away"></bdi>', file_get_contents(resource_path('views/role/partials/month-peek.blade.php')));
 
         // A plus on a day for whoever may add an event; a viewer may not.
-        $this->assertSame(1, preg_match('/const CAN = \{.*"add":"[^"]*add-event\?date=MONTH-DATE"\};/', $schedule));
+        $this->assertSame(1, preg_match('/\n    can: \{.*"add":"[^"]*add-event\?date=MONTH-DATE"\},/', $schedule));
         $viewer = User::factory()->create(['email_verified_at' => now()]);
         $this->role->users()->attach($viewer->id, ['level' => 'viewer']);
         $asViewer = $this->actingAs($viewer)->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'schedule']))->assertOk()->getContent();
-        $this->assertSame(1, preg_match('/const CAN = \{.*"add":null\};/', $asViewer));
+        $this->assertSame(1, preg_match('/\n    can: \{.*"add":null\},/', $asViewer));
 
         $availability = $this->actingAs($owner)->get(route('role.view_admin', ['subdomain' => $this->role->subdomain, 'tab' => 'availability']))->assertOk()->getContent();
         $this->assertSame(0, substr_count($availability, ' data-month '), 'the Availability tab is not the month');
@@ -635,7 +651,7 @@ class MonthGridTest extends TestCase
     public function test_what_the_ship_review_found_stays_fixed(): void
     {
         $owner = $this->role->users()->first();
-        $script = file_get_contents(resource_path('views/role/partials/month-script.blade.php'));
+        $script = $this->monthScript();
         $month = file_get_contents(resource_path('views/role/partials/month.blade.php'));
 
         // A name is on the page before the month is fitted around it: a watcher that waits for
@@ -692,7 +708,7 @@ class MonthGridTest extends TestCase
      */
     public function test_the_months_clock_answers_before_the_month_is_set_up(): void
     {
-        $script = file_get_contents(resource_path('views/role/partials/month-script.blade.php'));
+        $script = $this->monthScript();
 
         $this->assertSame(1, preg_match('/monthNow\(zone\) \{.*?const m = this\.monthHands, stamp = [^;]+;\s+if \(!m\) return this\.scheduleNow\(zone\);/s', $script));
         // The day an hour belongs to is the day it is said with: a series that ends on the

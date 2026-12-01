@@ -262,7 +262,8 @@ class EmbedEventViewTest extends TestCase
     {
         // The calendar's script is the Vite module the partial loads (F3).
         $calendar = File::get(resource_path('js/pages/schedule-calendar.js'));
-        $script = File::get(resource_path('views/role/partials/month-script.blade.php'));
+        // The month's code is in the same module, from window.monthMixin to the calendar's app.
+        $script = substr($calendar, strpos($calendar, 'window.monthMixin = (function () {'), strpos($calendar, "\n// The calendar's Vue app:") - strpos($calendar, 'window.monthMixin = (function () {'));
         $peek = File::get(resource_path('views/role/partials/month-peek.blade.php'));
 
         $this->assertSame(1, preg_match('/embedOpenEvent\(url, name, e\) \{(.*?)\n        \},/s', $calendar, $opener));

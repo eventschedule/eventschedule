@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\RoleSubscriber;
+use App\Models\RoleUser;
 use App\Models\User;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -358,7 +360,7 @@ class ScheduleAdminPagesTest extends TestCase
         $owner->language_code = 'fr';
         $owner->save();
         $role = $this->createRole($owner, 'talent');
-        \App\Models\RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)
+        RoleUser::where('role_id', $role->id)->where('user_id', $owner->id)
             ->update(['dates_unavailable' => json_encode([now()->format('Y-m-d')])]);
 
         $html = $this->page($owner, $role, 'availability');
@@ -406,7 +408,7 @@ class ScheduleAdminPagesTest extends TestCase
         $html = $this->page($owner, $role, 'team');
 
         $this->assertSame(1, substr_count($html, route('role.transfer.create', ['subdomain' => $role->subdomain])), 'transfer is still offered, once');
-        $this->assertSame(1, substr_count($html, 'id="member-level-'.\App\Utils\UrlUtils::encodeId($admin->id).'"'), 'a row is named by its encoded id');
+        $this->assertSame(1, substr_count($html, 'id="member-level-'.UrlUtils::encodeId($admin->id).'"'), 'a row is named by its encoded id');
         $this->assertSame(0, substr_count($html, 'id="member-level-'.$admin->id.'"'), 'never by the raw one');
     }
 
@@ -441,8 +443,8 @@ class ScheduleAdminPagesTest extends TestCase
         // A mark is a note of the event's own line, told apart from the phone list's spans by
         // data-month-mark, and worked out by the script: Internal first, then Draft.
         $this->assertStringContainsString(':data-month-mark="note.mark"', $html);
-        $this->assertStringContainsString("if (e.is_internal) return ['warn', L.internal, 'internal'];", $html);
-        $this->assertStringContainsString("if (e.is_draft) return ['', L.draft, 'draft'];", $html);
+        $this->assertStringContainsString("if (e.is_internal) return ['warn', L.internal, 'internal'];", file_get_contents(resource_path('js/pages/schedule-calendar.js')));
+        $this->assertStringContainsString("if (e.is_draft) return ['', L.draft, 'draft'];", file_get_contents(resource_path('js/pages/schedule-calendar.js')));
         $this->assertStringContainsString('"draft":'.json_encode(__('messages.draft')), $html);
         $this->assertStringContainsString('"internal":'.json_encode(__('messages.internal')), $html);
         // What a day does not show says how many of it are drafts.
