@@ -55,6 +55,31 @@ class GuestPageLoadingStateTest extends TestCase
         $this->assertMatchesRegularExpression("/v-if=\"currentView === 'list' && isLoadingEvents\"\s+class=\"gk-list\"/", $html, 'the list placeholder is what shows');
     }
 
+    /**
+     * The list a crawler reads (the noscript under the calendar) is outside the element the
+     * calendar's app mounts on. The app mounts once the page is parsed (a Vite module, F3), so a
+     * list inside it was compiled and drawn into the page as text, and the event names it holds
+     * stood beside a filtered list (CustomFieldFilterTest, on CI).
+     */
+    public function test_the_crawlers_list_is_not_part_of_the_calendars_template(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'venue', ['event_layout' => 'list']);
+        $this->createEvent($role, ['name' => 'Crawler Keynote']);
+        $html = $this->page($role);
+
+        $dom = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $dom->loadHTML($html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($dom);
+
+        $this->assertSame(1, $xpath->query('//*[@id="calendar-app"]')->length);
+        $this->assertSame(0, $xpath->query('//*[@id="calendar-app"]//noscript')->length, 'nothing in the app\'s template is a noscript');
+        $list = $xpath->query('//*[@id="calendar-app"]/following-sibling::noscript[1]');
+        $this->assertSame(1, $list->length, 'the list follows the app');
+        $this->assertStringContainsString('Crawler Keynote', $list->item(0)->textContent);
+    }
+
     public function test_a_calendar_page_opens_on_the_months_shape_with_its_weeks(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue', ['event_layout' => 'calendar']);

@@ -2494,7 +2494,15 @@ window.ScheduleCalendarConfig = {
 };
 </script>
 
-{{-- v-pre is load-bearing, not decoration. This block sits INSIDE #calendar-app, and a browser
+</div>
+
+{{-- After #calendar-app, not inside it. The calendar's app mounts once the page is parsed
+     (resources/js/pages/schedule-calendar.js, F3), so a list inside the element would be part
+     of the template Vue compiles and draws, and its event names would be on the page as text
+     next to the filtered list (CustomFieldFilterTest saw them). When the script was inline it
+     mounted before the parser reached this block, which was never compiled.
+
+     v-pre stays all the same, the guard if this ever moves back inside: a browser
      with scripting on parses <noscript> as raw text and serializes it back verbatim into
      innerHTML - which is exactly what Vue's runtime compiler is handed. Vue does not treat
      <noscript> as raw text, so every mustache in here is compiled as a template expression, and
@@ -2540,4 +2548,3 @@ window.ScheduleCalendarConfig = {
     </ul>
     @endif
 </noscript>
-</div>
