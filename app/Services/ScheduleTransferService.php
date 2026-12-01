@@ -414,7 +414,7 @@ class ScheduleTransferService
      */
     /**
      * Somebody has left this schedule's team, or been made a viewer: the events they made on it
-     * pass to its owner. Their rights over those events end either way (User::madeAndStillRuns());
+     * pass to its owner. Their rights over those events end either way (EventRights::madeAndStillRuns());
      * this is what keeps the events from being left with nobody's name on them, and what sends
      * the money from later sales to the schedule's owner.
      *

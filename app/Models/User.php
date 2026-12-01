@@ -10,6 +10,7 @@ use App\Observers\UserObserver;
 use App\Services\AppointmentHostService;
 use App\Services\AuditService;
 use App\Services\DemoService;
+use App\Services\Events\EventRights;
 use App\Services\Storage\StoredFiles;
 use App\Utils\PhoneUtils;
 use Google\Service\Calendar;
@@ -886,209 +887,34 @@ class User extends Authenticatable implements MustVerifyEmail
         return in_array($host, $mobileOnly);
     }
 
+    /** See App\Services\Events\EventRights::canEditEvent(). */
     public function canEditEvent($event)
     {
-        $owning = $this->owningScheduleId($event);
-
-        if ($this->madeAndStillRuns($event, $owning)) {
-            return true;
-        }
-
-        // Check if user has owner or admin role level for any role associated with this event
-        // (not just any member - followers should not be able to edit)
-        foreach ($event->roles as $role) {
-            // Listing an event is not running it. Any curator can put a public event on its own
-            // list (EventController::curate(), or by naming a schedule as a source), so a
-            // curator's link carries rights over the event only where the curator is the event's
-            // own schedule.
-            if ($role->isCurator() && (int) $role->id !== $owning) {
-                continue;
-            }
-
-            // A schedule that said no to the event has no say over it.
-            if ((int) $role->id !== $owning && self::declined($role)) {
-                continue;
-            }
-
-            $pivot = $this->roles()
-                ->where('roles.id', $role->id)
-                ->wherePivotIn('level', ['owner', 'admin'])
-                ->first();
-
-            if ($pivot && $this->planAllowsTeamAccess($role)) {
-                return true;
-            }
-        }
-
-        return false;
+        return (new EventRights($this))->canEditEvent($event);
     }
 
-    /**
-     * Whose event it is: whoever made it, or an owner or admin of the schedule that owns it.
-     *
-     * Narrower than canEditEvent(), which reaches the venue and the performers an event is on.
-     * Deleting an event, cancelling it (which can mail every buyer) and restoring it are for the
-     * event's own people; a schedule the event is merely on can take it off its own list.
-     */
+    /** See App\Services\Events\EventRights::runsEvent(). */
     public function runsEvent($event): bool
     {
-        $owning = $this->owningScheduleId($event);
-
-        if ($this->madeAndStillRuns($event, $owning)) {
-            return true;
-        }
-
-        return $owning !== null && $this->runsSchedule($owning);
+        return (new EventRights($this))->runsEvent($event);
     }
 
-    /**
-     * Whether the schedule turned the event down. The link stays, at is_accepted = false, and
-     * EventRole does not cast that column: it comes back as 0, never as false, and null is
-     * "not answered yet", which is not a refusal.
-     */
-    private static function declined($role): bool
-    {
-        $answer = $role->pivot->is_accepted ?? null;
-
-        return $answer !== null && ! $answer;
-    }
-
-    /**
-     * "I made it" counts while the person is still one of the people who run the event's
-     * schedule. It used to count for good: somebody removed from a team went on editing the
-     * events they had made there, cancelling them with a note mailed to buyers, refunding sales
-     * and reading who bought. An event with no schedule of its own stays its maker's.
-     */
-    private function madeAndStillRuns($event, ?int $owning): bool
-    {
-        if ($this->id != $event->user_id) {
-            return false;
-        }
-
-        return $owning === null || $this->runsSchedule($owning);
-    }
-
-    /** An owner or admin of the schedule, on a plan that lets a team member act there. */
-    private function runsSchedule(int $roleId): bool
-    {
-        $role = $this->roles()
-            ->where('roles.id', $roleId)
-            ->wherePivotIn('level', ['owner', 'admin'])
-            ->first();
-
-        return $role !== null && $this->planAllowsTeamAccess($role);
-    }
-
-    /**
-     * The schedule an event belongs to. An event from before events.creator_role_id has none on
-     * record, and the schedule it was first put on stands in for it.
-     */
-    private function owningScheduleId($event): ?int
-    {
-        if ($event->creator_role_id) {
-            return (int) $event->creator_role_id;
-        }
-
-        $first = DB::table('event_role')->where('event_id', $event->id)->orderBy('id')->value('role_id');
-
-        return $first ? (int) $first : null;
-    }
-
+    /** See App\Services\Events\EventRights::canScanEvent(). */
     public function canScanEvent($event)
     {
-        if ($this->canEditEvent($event)) {
-            return true;
-        }
-
-        // Viewers can also scan tickets
-        foreach ($event->roles as $role) {
-            $pivot = $this->roles()
-                ->where('roles.id', $role->id)
-                ->wherePivot('level', 'viewer')
-                ->first();
-
-            if ($pivot && $this->planAllowsTeamAccess($role)) {
-                return true;
-            }
-        }
-
-        return false;
+        return (new EventRights($this))->canScanEvent($event);
     }
 
-    /**
-     * Events whose PRIVATE data (revenue, sales, buyers, check-ins) this user may read.
-     *
-     * Owner/admin on any schedule attached to the event grants access, EXCEPT a curator schedule
-     * that did not create the event: curators that only list/promote an event don't own the
-     * creator's private data. Read by BoxOfficeController, CheckInController, Api\ApiSaleController,
-     * SaleAdminController, SaleImportController and the analytics revenue/check-ins tabs, so do not widen it.
-     */
+    /** See App\Services\Events\EventRights::canViewEventData(). */
     public function canViewEventData(Event $event): bool
     {
-        return $this->hasEventRoleAccess($event, skipUnownedCurators: true);
+        return (new EventRights($this))->canViewEventData($event);
     }
 
-    /**
-     * Events whose PAGE TRAFFIC this user may read: the same rule minus the curator exception.
-     *
-     * A curator that lists an event serves the page view itself, and PageView::recordView() writes
-     * analytics_events_daily keyed on event_id alone with no schedule dimension, so a schedule that
-     * shows an event has a real claim on the view count. AnalyticsService::getTopEvents() already
-     * puts that count on the curator's own analytics page.
-     *
-     * Strictly WIDER than canViewEventData(), never narrower, which is why the two share a body:
-     * the analytics web tab may authorize on this, and nothing that reads money may.
-     */
+    /** See App\Services\Events\EventRights::canViewEventTraffic(). */
     public function canViewEventTraffic(Event $event): bool
     {
-        return $this->hasEventRoleAccess($event, skipUnownedCurators: false);
-    }
-
-    private function hasEventRoleAccess(Event $event, bool $skipUnownedCurators): bool
-    {
-        if ($this->madeAndStillRuns($event, $this->owningScheduleId($event))) {
-            return true;
-        }
-
-        // planAllowsTeamAccess() asks each schedule's plan, which only hosted reads from billing.
-        if (config('app.hosted')) {
-            $event->roles->loadMissing('subscriptions');
-        }
-
-        foreach ($event->roles as $role) {
-            if ($event->creator_role_id != $role->id) {
-                // Private data: a curator that only lists an event never owns the creator's money.
-                if ($role->isCurator() && $skipUnownedCurators) {
-                    continue;
-                }
-
-                // Somebody else's event counts only once this schedule ACCEPTED it. A decline
-                // leaves the row at false rather than detaching, and an invitation waits at null:
-                // until 2026-11 only the decline was turned away here, so a venue or talent that
-                // had merely been invited could read the buyers and mark paid, cancel or delete
-                // another organizer's sales (GHSA-4pvq-gfvr-g847). Event::scopeManagedBy(), which
-                // lists the Sales page, has always asked for the accept. For a curator's traffic it
-                // is the same rule: acceptance is what put the event on the curator's page and made
-                // the view its own (syncCuratorSources() attaches at null without anyone agreeing).
-                // An appointment booking waiting for approval sits at null on the schedule's OWN
-                // event, which the condition above exempts. Loose truthiness on purpose: EventRole
-                // casts is_auto_sourced but NOT is_accepted, so the pivot hands back 1/0/null.
-                if (! $role->pivot->is_accepted) {
-                    continue;
-                }
-            }
-
-            $pivot = $this->roles()
-                ->where('roles.id', $role->id)
-                ->wherePivotIn('level', ['owner', 'admin'])
-                ->first();
-
-            if ($pivot && $this->planAllowsTeamAccess($role)) {
-                return true;
-            }
-        }
-
-        return false;
+        return (new EventRights($this))->canViewEventTraffic($event);
     }
 
     public function getProfileImageUrlAttribute($value)

@@ -926,7 +926,7 @@ class Event extends Model
      *    or a venue or talent schedule it is on that did not turn it down. A curator that only
      *    lists the event does not count. Listing an event is not running it.
      * The event's own schedule is creator_role_id, or for an event from before that column the
-     * schedule it was first put on (User::owningScheduleId()).
+     * schedule it was first put on (EventRights::owningScheduleId()).
      */
     public function scopeEditableBy(Builder $query, User $user): Builder
     {
