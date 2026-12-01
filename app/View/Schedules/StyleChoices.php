@@ -4,7 +4,7 @@ namespace App\View\Schedules;
 
 /**
  * The style choices the schedule form offers, on the new-schedule page (NewSchedulePage) and on a
- * schedule's settings (RoleController::edit()): the built-in header pictures, background pictures
+ * schedule's settings (EditSchedulePage): the built-in header pictures, background pictures
  * and gradients, each led by "Custom", and the fonts.
  */
 final class StyleChoices

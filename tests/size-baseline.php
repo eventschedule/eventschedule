@@ -50,7 +50,6 @@ return [
     'App\\Http\\Controllers\\InstallmentController::pay' => 158,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 205,
-    'App\\Http\\Controllers\\RoleController::edit' => 174,
     'App\\Http\\Controllers\\RoleMergeController::mergeVenuesGroup' => 157,
     'App\\Http\\Controllers\\RoleTeamController::storeMember' => 155,
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
