@@ -1685,6 +1685,7 @@
                                 @if (\App\Services\SmsService::isConfigured())
                                 <div id="role-phone-verify-ui" class="mt-2">
                                     <x-secondary-button type="button" id="role-phone-send-code-btn">{{ __('messages.verify') }}</x-secondary-button>
+                                    <p id="role-phone-sms-consent" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.sms_verify_consent', ['app' => config('app.name')]) }}</p>
 
                                     <div id="role-phone-code-input" style="display: none;" class="mt-2 flex items-center gap-2">
                                         <input type="text" id="role-phone-verification-code" maxlength="6" placeholder="000000"

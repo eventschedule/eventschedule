@@ -38,6 +38,18 @@ class SmsService
      */
     private const REFUSING_CODES = [21211, 21265, 21408, 21610, 21612, 21614];
 
+    /**
+     * Whether a text nobody asked for (a team invite, a page to claim) may go to this number.
+     * US carriers drop any text from our number that its A2P 10DLC campaign does not cover, and
+     * that campaign registers verification codes only: a number somebody else typed in never
+     * opted in. So a +1 number (the US and Canada share the code) is sent the email instead, or
+     * nothing. A verification code, which its owner asks for, never asks this.
+     */
+    public static function mayNotify(?string $phone): bool
+    {
+        return $phone !== null && $phone !== '' && ! str_starts_with(trim($phone), '+1');
+    }
+
     public static function sendSms(string $to, string $message): bool
     {
         return self::send($to, $message) === self::SENT;

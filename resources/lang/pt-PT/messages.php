@@ -942,6 +942,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'click_here_to_verify_phone' => 'Clique aqui para verificar o seu telefone',
     'phone_required_for_boost' => 'É necessário um número de telefone verificado para usar o Boost. Verifique o seu número de telefone nas definições do perfil.',
     'your_verification_code_is' => 'O seu código de verificação do Event Schedule é: :code',
+    'sms_verify_consent' => 'Ao carregar aqui, aceita receber uma única mensagem de texto com um código de verificação de :app. Podem ser cobradas tarifas de mensagens e dados. Responda STOP para cancelar ou HELP para obter ajuda.',
     'boost_limit_info' => 'O seu limite de gastos atual por campanha é de :limit.',
     'boost_limit_grows' => 'Este limite aumenta à medida que conclui campanhas bem-sucedidas.',
     'boost_exceeds_limit' => 'O orçamento excede o seu limite de gastos atual de :limit.',

@@ -901,7 +901,7 @@
                     </span>
                 </p>
                 <h1 class="es-fine-title es-balance es-fade-up es-d-2 mt-4">Privacy <span class="es-fine-accent">Policy</span></h1>
-                <p class="es-fine-lede es-fade-up es-d-3 mt-3">Event Schedule LLC</p>
+                <p class="es-fine-lede es-fade-up es-d-3 mt-3">Event Schedule, operated by Invoice Ninja LLC</p>
                 <p class="es-fine-intro es-fade-up es-d-3 mt-4">
                     Set out in {{ $partCount }} parts and {{ $clauseCount }} numbered clauses. Every section
                     number is a link of its own, so a single line of this policy can be cited
@@ -991,7 +991,7 @@
 
                                             @case('who-we-are')
                                                 <p>
-                                                    This policy explains how Event Schedule LLC ("Event Schedule", "we") handles personal data on EventSchedule.com, its subdomains, and the schedules it serves on their owners' own domains. <dfn class="es-fine-dfn">PII</dfn> (Personally Identifiable Information) means anything that identifies you, directly or together with other details.
+                                                    This policy explains how Invoice Ninja LLC, which operates Event Schedule ("Event Schedule", "we"), handles personal data on EventSchedule.com, its subdomains, and the schedules it serves on their owners' own domains. <dfn class="es-fine-dfn">PII</dfn> (Personally Identifiable Information) means anything that identifies you, directly or together with other details.
                                                 </p>
                                                 <p>
                                                     For the data of the people who create accounts and visit the site, we decide what is collected and why, so we are its <strong>controller</strong>. The details an organizer collects through their schedule are different: the people who buy tickets, RSVP, book an appointment, follow, or sign up for its emails are that organizer's customers and audience. The organizer is the controller of those details, and we process them on the organizer's behalf to run the service. Questions about them are best put to the organizer; we help organizers answer them, and you can always write to us.
@@ -1181,6 +1181,9 @@
                                                 </div>
                                                 <p>
                                                     When a schedule owner connects their own payment account, calendar or email server, the data needed for that runs through the service they chose, under their agreement with it.
+                                                </p>
+                                                <p id="sms">
+                                                    <strong>Text messages (SMS).</strong> When you enter your mobile number and ask us to verify it, Invoice Ninja LLC sends one text message with a verification code to that number, through Twilio. Your number and your consent to receive texts are used only to send the messages you asked for. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes. Reply STOP to any message to receive no more, or HELP for help. The SMS terms are in clause 17 of our <a href="{{ policy_url('terms') }}#sms-terms" class="es-fine-link">Terms of Service</a>.
                                                 </p>
                                                 @break
 

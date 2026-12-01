@@ -3065,6 +3065,7 @@ return [
     'phone_verification_code_invalid' => 'Le code de vérification est invalide ou expiré',
     'phone_required_for_boost' => 'Un numéro de téléphone vérifié est requis pour utiliser Boost. Veuillez vérifier votre numéro de téléphone dans les paramètres de votre profil.',
     'your_verification_code_is' => 'Votre code de vérification Event Schedule est : :code',
+    'sms_verify_consent' => "En appuyant ici, vous acceptez de recevoir un SMS unique contenant un code de vérification de :app. Des frais de messagerie et de données peuvent s'appliquer. Répondez STOP pour vous désabonner, HELP pour obtenir de l'aide.",
     'failed_to_send_sms' => 'Échec de l\'envoi du SMS. Veuillez réessayer plus tard.',
     'verify' => 'Vérifier',
     'boost_limit_info' => 'Votre limite de dépenses par campagne est de :limit.',

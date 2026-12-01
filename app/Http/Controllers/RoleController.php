@@ -4599,6 +4599,7 @@ class RoleController extends Controller
         }
 
         $sendSms = $user->phone && SmsService::isConfigured() && config('app.hosted')
+            && SmsService::mayNotify($user->phone)
             && ($isNewStub || $userFoundByPhone)
             && ($isNewStub || (! $user->email_verified_at && ! $user->hasVerifiedPhone()));
         if ($sendSms) {
@@ -8646,7 +8647,8 @@ class RoleController extends Controller
         }
 
         // Send SMS if user has phone and SMS is configured, otherwise send email
-        if ($request->input('via') === 'sms' && $user->phone && SmsService::isConfigured() && config('app.hosted')) {
+        if ($request->input('via') === 'sms' && $user->phone && SmsService::isConfigured() && config('app.hosted')
+            && SmsService::mayNotify($user->phone)) {
             $token = Str::random(40);
             Cache::put('sms_signup_'.$token, $user->phone, now()->addDays(30));
             $signupUrl = route('sign_up', ['sms_token' => $token]);

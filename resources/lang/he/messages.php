@@ -3121,6 +3121,7 @@ return [
     'phone_verification_code_invalid' => 'קוד האימות אינו תקף או שפג תוקפו',
     'phone_required_for_boost' => 'נדרש מספר טלפון מאומת לשימוש בהגברה. אנא אמת את מספר הטלפון שלך בהגדרות הפרופיל.',
     'your_verification_code_is' => 'קוד האימות שלך ב-Event Schedule הוא: :code',
+    'sms_verify_consent' => 'בלחיצה כאן, את/ה מסכים/ה לקבל הודעת טקסט חד-פעמית עם קוד אימות מ-:app. ייתכנו חיובים על הודעות ונתונים. השב/י STOP להסרה, או HELP לעזרה.',
     'failed_to_send_sms' => 'שליחת ה-SMS נכשלה. אנא נסה שוב מאוחר יותר.',
     'verify' => 'אמת',
     'boost_limit_info' => 'מגבלת ההוצאה הנוכחית שלך לכל קמפיין היא :limit.',

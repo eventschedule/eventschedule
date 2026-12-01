@@ -3063,6 +3063,7 @@ return [
     'phone_verification_code_invalid' => 'Il codice di verifica non è valido o è scaduto',
     'phone_required_for_boost' => 'Un numero di telefono verificato è necessario per usare Boost. Verifica il tuo numero di telefono nelle impostazioni del profilo.',
     'your_verification_code_is' => 'Il tuo codice di verifica Event Schedule è: :code',
+    'sms_verify_consent' => "Premendo qui, accetti di ricevere un unico SMS con un codice di verifica da :app. Potrebbero essere applicati costi per messaggi e dati. Rispondi STOP per annullare l'iscrizione, HELP per assistenza.",
     'failed_to_send_sms' => 'Invio dell\'SMS non riuscito. Riprova più tardi.',
     'verify' => 'Verifica',
     'boost_limit_info' => 'Il tuo limite di spesa attuale per campagna è :limit.',
