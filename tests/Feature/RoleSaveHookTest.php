@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\Subdomains;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -130,10 +131,10 @@ class RoleSaveHookTest extends TestCase
         $venue = $venue->fresh();
         $venue->name = 'An unsaved rename';
 
-        $venue->markEmailSettingsFailed('Connection refused');
-        $this->assertTrue($venue->isEmailSettingsFailureActive());
+        (new ScheduleMailServer($venue))->markEmailSettingsFailed('Connection refused');
+        $this->assertTrue((new ScheduleMailServer($venue))->isEmailSettingsFailureActive());
 
-        $venue->markEmailSettingsFailureNotified();
+        (new ScheduleMailServer($venue))->markEmailSettingsFailureNotified();
 
         $stored = DB::table('roles')->where('id', $venue->id)->first();
         $this->assertSame('Connection refused', $stored->email_settings_failed_message);
@@ -142,14 +143,14 @@ class RoleSaveHookTest extends TestCase
         $this->assertSame(self::LONG_AGO, $stored->updated_at);
         $this->assertNotSame('An unsaved rename', $stored->name);
 
-        $venue->clearEmailSettingsFailure();
+        (new ScheduleMailServer($venue))->clearEmailSettingsFailure();
 
         $stored = DB::table('roles')->where('id', $venue->id)->first();
         $this->assertNull($stored->email_settings_failed_at);
         $this->assertNull($stored->email_settings_failed_message);
         $this->assertNull($stored->email_settings_failure_notified_at);
         $this->assertSame(self::LONG_AGO, $stored->updated_at);
-        $this->assertFalse($venue->isEmailSettingsFailureActive());
+        $this->assertFalse((new ScheduleMailServer($venue))->isEmailSettingsFailureActive());
     }
 
     public static function calendarSyncServices(): array

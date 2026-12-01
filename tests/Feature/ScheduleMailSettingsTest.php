@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -28,7 +29,7 @@ class ScheduleMailSettingsTest extends TestCase
     {
         config(['app.hosted' => true]);
         $role = $this->createRole($this->createOwner(), 'venue');
-        $role->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'the-stored-secret', 'from_address' => 'box@gmail.com']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'the-stored-secret', 'from_address' => 'box@gmail.com']);
         $role->save();
 
         $admin = $this->createOwner();

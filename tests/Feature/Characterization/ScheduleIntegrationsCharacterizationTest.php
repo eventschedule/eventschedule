@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -99,11 +100,11 @@ class ScheduleIntegrationsCharacterizationTest extends TestCase
 
         $role = new Role;
         $this->assertFalse($role->hasEmailSettings());
-        $role->setEmailSettings(self::MAIL);
+        (new ScheduleMailServer($role))->setEmailSettings(self::MAIL);
         $this->assertTrue($role->hasEmailSettings());
-        $role->setEmailSettings(['host' => 'smtp.test.dev', 'password' => 'p']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => 'smtp.test.dev', 'password' => 'p']);
         $this->assertFalse($role->hasEmailSettings());
-        $role->setEmailSettings(['username' => 'mailer', 'password' => 'p']);
+        (new ScheduleMailServer($role))->setEmailSettings(['username' => 'mailer', 'password' => 'p']);
         $this->assertFalse($role->hasEmailSettings());
     }
 
@@ -115,34 +116,34 @@ class ScheduleIntegrationsCharacterizationTest extends TestCase
     public function test_the_mail_server_failure_record(): void
     {
         $role = $this->createRole($this->createOwner());
-        $this->assertFalse($role->isEmailSettingsFailureActive());
+        $this->assertFalse((new ScheduleMailServer($role))->isEmailSettingsFailureActive());
 
-        $role->markEmailSettingsFailed(str_repeat('x', 1500));
+        (new ScheduleMailServer($role))->markEmailSettingsFailed(str_repeat('x', 1500));
         $stored = $this->columns($role);
         $this->assertNotNull($stored['email_settings_failed_at']);
         $this->assertSame(1000, mb_strlen($stored['email_settings_failed_message']));
         $this->assertNull($stored['email_settings_failure_notified_at']);
-        $this->assertTrue($role->fresh()->isEmailSettingsFailureActive());
+        $this->assertTrue((new ScheduleMailServer($role->fresh()))->isEmailSettingsFailureActive());
 
-        $role->markEmailSettingsFailed(null);
+        (new ScheduleMailServer($role))->markEmailSettingsFailed(null);
         $this->assertNull($this->columns($role)['email_settings_failed_message']);
 
-        $role->markEmailSettingsFailureNotified();
+        (new ScheduleMailServer($role))->markEmailSettingsFailureNotified();
         $this->assertNotNull($this->columns($role)['email_settings_failure_notified_at']);
 
-        $role->fresh()->clearEmailSettingsFailure();
+        (new ScheduleMailServer($role->fresh()))->clearEmailSettingsFailure();
         $this->assertSame(['email_settings_failed_at' => null, 'email_settings_failed_message' => null, 'email_settings_failure_notified_at' => null], $this->columns($role));
 
         // Any one of the three left over is cleared.
         foreach (['email_settings_failed_at' => now(), 'email_settings_failed_message' => 'left', 'email_settings_failure_notified_at' => now()] as $column => $value) {
             DB::table('roles')->where('id', $role->id)->update([$column => $value]);
-            $role->fresh()->clearEmailSettingsFailure();
+            (new ScheduleMailServer($role->fresh()))->clearEmailSettingsFailure();
             $this->assertNull($this->columns($role)[$column], $column);
         }
 
         DB::table('roles')->where('id', $role->id)->update(['email_settings_failed_at' => now()->subHours(25)]);
-        $this->assertFalse($role->fresh()->isEmailSettingsFailureActive(), 'the day is over');
+        $this->assertFalse((new ScheduleMailServer($role->fresh()))->isEmailSettingsFailureActive(), 'the day is over');
         DB::table('roles')->where('id', $role->id)->update(['email_settings_failed_at' => now()->subHours(23)]);
-        $this->assertTrue($role->fresh()->isEmailSettingsFailureActive());
+        $this->assertTrue((new ScheduleMailServer($role->fresh()))->isEmailSettingsFailureActive());
     }
 }

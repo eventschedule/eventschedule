@@ -9,6 +9,7 @@ use App\Services\EventGraphicGenerator;
 use App\Services\Events\Occurrences;
 use App\Services\GraphicEmailService;
 use App\Services\GraphicLink;
+use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Storage\StoredFiles;
 use App\Services\UsageTrackingService;
 use App\Utils\EventTextGenerator;
@@ -380,7 +381,7 @@ class GraphicController extends Controller
             // Delivered. If the schedule's custom SMTP is failing, it went out via
             // the platform mailer fallback - tell the owner so they know their
             // custom email settings still need fixing.
-            $message = $role->isEmailSettingsFailureActive()
+            $message = (new ScheduleMailServer($role))->isEmailSettingsFailureActive()
                 ? __('messages.test_email_sent_fallback')
                 : __('messages.test_email_sent');
 

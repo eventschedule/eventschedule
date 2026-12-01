@@ -9,8 +9,8 @@ use App\Models\Role;
  * that pauses it for a day (marked, its notice recorded, cleared, and whether it is active), each failure
  * column written with a targeted update so a form's unsaved settings are never saved with it. The
  * encrypted settings' accessors and getEmailSettings() stay on the model, which reads its raw
- * attributes. Moved verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line
- * delegates.
+ * attributes. Moved verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the
+ * schedule, except for hasEmailSettings(), which some fifty files ask and keeps its delegate.
  */
 final class ScheduleMailServer
 {

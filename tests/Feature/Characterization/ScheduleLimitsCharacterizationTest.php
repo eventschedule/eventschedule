@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleMailServer;
 use App\Services\UsageTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +65,7 @@ class ScheduleLimitsCharacterizationTest extends TestCase
 
     private function withSmtp(Role $role): Role
     {
-        $role->setEmailSettings(['host' => 'smtp.mailbox.org', 'username' => 'sender', 'password' => 'secret']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => 'smtp.mailbox.org', 'username' => 'sender', 'password' => 'secret']);
 
         return $role;
     }

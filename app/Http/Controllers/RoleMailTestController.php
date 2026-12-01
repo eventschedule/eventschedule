@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\EmailService;
+use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\ScheduleSaveGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -134,7 +135,7 @@ class RoleMailTestController extends Controller
             $emailSettings = array_merge($existingSettings, $submittedSettings);
 
             // Temporarily set email settings on the role for testing
-            $role->setEmailSettings($emailSettings);
+            (new ScheduleMailServer($role))->setEmailSettings($emailSettings);
         }
 
         $emailService = new EmailService;

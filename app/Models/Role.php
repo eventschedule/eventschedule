@@ -2848,36 +2848,6 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /** See App\Services\Schedules\ScheduleMailServer::setEmailSettings(). */
-    public function setEmailSettings(array $settings): void
-    {
-        (new ScheduleMailServer($this))->setEmailSettings($settings);
-    }
-
-    /** See App\Services\Schedules\ScheduleMailServer::markEmailSettingsFailed(). */
-    public function markEmailSettingsFailed(?string $message): void
-    {
-        (new ScheduleMailServer($this))->markEmailSettingsFailed($message);
-    }
-
-    /** See App\Services\Schedules\ScheduleMailServer::markEmailSettingsFailureNotified(). */
-    public function markEmailSettingsFailureNotified(): void
-    {
-        (new ScheduleMailServer($this))->markEmailSettingsFailureNotified();
-    }
-
-    /** See App\Services\Schedules\ScheduleMailServer::clearEmailSettingsFailure(). */
-    public function clearEmailSettingsFailure(): void
-    {
-        (new ScheduleMailServer($this))->clearEmailSettingsFailure();
-    }
-
-    /** See App\Services\Schedules\ScheduleMailServer::isEmailSettingsFailureActive(). */
-    public function isEmailSettingsFailureActive(): bool
-    {
-        return (new ScheduleMailServer($this))->isEmailSettingsFailureActive();
-    }
-
     /**
      * Store operational state - a calendar-sync cursor, a last-run timestamp - with a targeted
      * UPDATE instead of a save().

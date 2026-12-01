@@ -15,6 +15,7 @@ use App\Services\CalendarArrival;
 use App\Services\DemoService;
 use App\Services\GoogleCalendarService;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleMailServer;
 use App\Utils\Aurora;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
@@ -106,7 +107,7 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         config(['app.hosted' => true]);
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
-        $role->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'the-stored-secret', 'from_address' => 'box@gmail.com']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'the-stored-secret', 'from_address' => 'box@gmail.com']);
         $role->save();
 
         $this->save($owner, $role, [
@@ -731,7 +732,7 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
         config(['app.hosted' => true]);
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
-        $role->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'old-secret', 'from_address' => 'box@gmail.com', 'from_name' => 'The Box']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'old-secret', 'from_address' => 'box@gmail.com', 'from_name' => 'The Box']);
         $role->save();
 
         $this->save($owner, $role->fresh(), ['email_settings' => ['host' => '127.0.0.1', 'port' => 1, 'username' => 'box', 'password' => 'new-secret']])

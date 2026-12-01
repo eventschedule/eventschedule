@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\EmailSettingsFailedMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -57,7 +58,7 @@ class RoleMailerService
             // Self-heal: if a flag was set (e.g. expired past 24h and we just
             // succeeded on retry), clear it so the AP banner disappears.
             if ($role->email_settings_failed_at !== null) {
-                $role->clearEmailSettingsFailure();
+                (new ScheduleMailServer($role))->clearEmailSettingsFailure();
             }
 
             return true;
@@ -84,7 +85,7 @@ class RoleMailerService
             return false;
         }
 
-        return ! $role->isEmailSettingsFailureActive();
+        return ! (new ScheduleMailServer($role))->isEmailSettingsFailureActive();
     }
 
     /**
@@ -123,7 +124,7 @@ class RoleMailerService
     public function markFailed(Role $role, Throwable $e): void
     {
         try {
-            $role->markEmailSettingsFailed($e->getMessage());
+            (new ScheduleMailServer($role))->markEmailSettingsFailed($e->getMessage());
         } catch (Throwable $inner) {
             report($inner);
 
@@ -155,7 +156,7 @@ class RoleMailerService
             ->filter(fn ($user) => filter_var($user->email ?? '', FILTER_VALIDATE_EMAIL));
 
         if ($editors->isEmpty()) {
-            $role->markEmailSettingsFailureNotified();
+            (new ScheduleMailServer($role))->markEmailSettingsFailureNotified();
 
             return;
         }
@@ -188,6 +189,6 @@ class RoleMailerService
             }
         }
 
-        $role->markEmailSettingsFailureNotified();
+        (new ScheduleMailServer($role))->markEmailSettingsFailureNotified();
     }
 }

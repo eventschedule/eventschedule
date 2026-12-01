@@ -1035,7 +1035,7 @@
             'preset_default' => __('messages.ticket_preset_default'),
             'preset_team' => __('messages.ticket_presets_team_summary'),
             'gallery_count' => count($galleryState['images'] ?? []),
-            'email_failing' => $role->isEmailSettingsFailureActive() ? __('messages.email_settings_failed_warning_title') : '',
+            'email_failing' => (new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive() ? __('messages.email_settings_failed_warning_title') : '',
             // "Connected" is said of a schedule that syncs, not of an account that could.
             'google_connected' => (bool) $role->sync_direction,
             'microsoft_connected' => (bool) $role->microsoft_sync_direction,
@@ -5891,7 +5891,7 @@
                         <div id="integration-tab-email" class="event-subrow-body integration-tab-content" hidden>
                             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">{{ __('messages.email_settings_help') }}</p>
 
-                            @if ($role->isEmailSettingsFailureActive())
+                            @if ((new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive())
                             <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 mb-4 flex items-start gap-3">
                                 <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
@@ -8324,7 +8324,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Such a link, or one that arrives while the email settings are failing, opens the Email row.
     // The address as the link gave it: a row opened on load (an old Auto import link) has already
     // put its tab's id there, and is not to be taken over by the Email row.
-    const emailFailing = @json($role->isEmailSettingsFailureActive());
+    const emailFailing = @json((new \App\Services\Schedules\ScheduleMailServer($role))->isEmailSettingsFailureActive());
     const landingHash = window.__formLandingHash !== undefined ? window.__formLandingHash : window.location.hash;
     if (landingHash === '#section-integrations' && (settingsParams.get('tab') === 'email' || emailFailing)) {
         window.FormKit.openRow('integration', 'email');

@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -204,7 +205,7 @@ class RoleUpdateFieldGroupsCharacterizationTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
-        $role->setEmailSettings(['host' => 'smtp.gmail.com', 'port' => 587, 'username' => 'box', 'password' => 'the-stored-secret', 'encryption' => 'tls', 'from_address' => 'box@gmail.com']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => 'smtp.gmail.com', 'port' => 587, 'username' => 'box', 'password' => 'the-stored-secret', 'encryption' => 'tls', 'from_address' => 'box@gmail.com']);
         $role->save();
 
         return [$owner, $role->fresh()];
@@ -232,7 +233,7 @@ class RoleUpdateFieldGroupsCharacterizationTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
-        $role->setEmailSettings(['host' => 'smtp.gmail.com', 'port' => 587, 'username' => 'box', 'from_address' => 'box@gmail.com']);
+        (new ScheduleMailServer($role))->setEmailSettings(['host' => 'smtp.gmail.com', 'port' => 587, 'username' => 'box', 'from_address' => 'box@gmail.com']);
         $role->save();
 
         $this->save($owner, $role->fresh(), ['email_settings' => ['host' => 'mail.gmail.com', 'port' => '587', 'username' => 'box', 'from_address' => 'box@gmail.com']])

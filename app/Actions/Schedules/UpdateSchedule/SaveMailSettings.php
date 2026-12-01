@@ -4,6 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleMailServer;
 
 /**
  * A step of UpdateSchedule: the schedule's own mail server, merged over what is stored, with the
@@ -34,7 +35,7 @@ final class SaveMailSettings
 
             // Merge with existing settings to preserve values not being updated
             $emailSettings = array_merge($existingSettings, $submittedSettings);
-            $role->setEmailSettings($emailSettings);
+            (new ScheduleMailServer($role))->setEmailSettings($emailSettings);
         }
     }
 }

@@ -23,6 +23,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -777,7 +778,7 @@ class EmailService
             // Successful test send proves the credentials work, so clear any
             // previously recorded failure flag and let queued emails resume
             // using the role's custom SMTP.
-            $role->clearEmailSettingsFailure();
+            (new ScheduleMailServer($role))->clearEmailSettingsFailure();
 
             return true;
         } catch (\Exception $e) {

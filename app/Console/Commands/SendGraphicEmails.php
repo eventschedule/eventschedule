@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Role;
 use App\Services\GraphicEmailService;
 use App\Services\GraphicLink;
+use App\Services\Schedules\ScheduleMailServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
@@ -86,7 +87,7 @@ class SendGraphicEmails extends Command
                         'recipient_count' => count(array_filter(array_map('trim', explode(',', $recipientEmails)))),
                         // True when the schedule's custom SMTP is failing and the
                         // email went out via the platform mailer fallback instead.
-                        'via_platform_fallback' => $role->isEmailSettingsFailureActive(),
+                        'via_platform_fallback' => (new ScheduleMailServer($role))->isEmailSettingsFailureActive(),
                     ]);
                 }
                 // A false result means the schedule's custom SMTP is failing and
