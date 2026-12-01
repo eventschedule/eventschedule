@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendQueuedEmail;
+use App\Mail\AppointmentBookedNotification;
+use App\Mail\AppointmentDeclined;
+use App\Mail\EventAccepted;
 use App\Models\AppointmentType;
 use App\Models\AuditLog;
 use App\Models\Event;
@@ -10,6 +14,7 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -204,6 +209,10 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
             $event->roles()->attach($unowned->id, ['is_accepted' => null]);
             $event->roles()->attach($owned->id, ['is_accepted' => null]);
             $event->roles()->attach($declined->id, ['is_accepted' => false]);
+            // A schedule nobody owns that is not a venue is no place, and stays waiting.
+            $performer = $this->createRole($owner, 'talent');
+            DB::table('roles')->where('id', $performer->id)->update(['user_id' => null]);
+            $event->roles()->attach($performer->id, ['is_accepted' => null]);
 
             if ($route === 'event.accept') {
                 $this->decide($owner, $route, $curator, $event);
@@ -214,6 +223,7 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
             $this->assertSame(1, (int) $this->pivot($event, $unowned), $route);
             $this->assertNull($this->pivot($event, $owned), $route);
             $this->assertSame(0, (int) $this->pivot($event, $declined), $route);
+            $this->assertNull($this->pivot($event, $performer), $route);
         }
     }
 
@@ -377,5 +387,59 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
         $this->assertEqualsWithDelta(60, (float) $row->revenue, 0.001);
         $this->assertSame(1, (int) $row->sales_count);
         $this->assertSame(0, (int) $this->pivot($booking, $role));
+    }
+
+    /** The mail queued so far, unwrapped past SendQueuedEmail's protected properties. */
+    private function queuedMail(): Collection
+    {
+        return collect(Queue::pushedJobs()[SendQueuedEmail::class] ?? [])
+            ->map(fn ($pushed) => (function () {
+                return ['mailable' => $this->mailable, 'recipient' => $this->recipient];
+            })->call($pushed['job']));
+    }
+
+    public function test_declining_a_booking_tells_the_guest_and_asks_the_owner_to_refund_only_money_taken(): void
+    {
+        // Past the transport gate, so appointment mail is queued (Queue::fake() keeps it there).
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
+
+        foreach ([['paid', 40, true], ['paid', 0, false], ['unpaid', 0, false]] as [$status, $amount, $refund]) {
+            Queue::fake();
+            $owner = User::factory()->create(['email' => 'owner'.uniqid().'@gmail.com', 'email_verified_at' => now()]);
+            $role = $this->createRole($owner, 'talent', ['timezone' => 'America/New_York']);
+            // The owner asks to hear about sales, which a refund reminder is told by.
+            $role->users()->updateExistingPivot($owner->id, ['notification_settings' => json_encode(['new_sale' => true])]);
+            $type = $this->createAppointmentType($role, ['requires_approval' => true]);
+            $booking = $this->booking($role, $type, now()->addDays(2)->format('Y-m-d H:i:s'));
+            $this->createSale($booking, $role, [
+                'status' => $status, 'payment_method' => 'cash', 'payment_amount' => $amount, 'email' => 'jane@gmail.com',
+            ]);
+
+            $this->decide($owner, 'event.decline', $role, $booking);
+
+            $mail = $this->queuedMail();
+            $label = "{$status} {$amount}";
+            $this->assertSame(['jane@gmail.com'], $mail->filter(fn ($m) => $m['mailable'] instanceof AppointmentDeclined)->pluck('recipient')->values()->all(), $label);
+
+            $owners = $mail->filter(fn ($m) => $m['mailable'] instanceof AppointmentBookedNotification);
+            if ($refund) {
+                $this->assertContains($owner->email, $owners->pluck('recipient')->all(), $label);
+                $notice = $owners->firstWhere('recipient', $owner->email)['mailable'];
+                $this->assertSame(['cancelled', true], (fn () => [$this->kind, $this->wasPaid])->call($notice), $label);
+            } else {
+                $this->assertCount(0, $owners, $label);
+            }
+        }
+    }
+
+    public function test_a_maker_with_no_address_is_not_mailed(): void
+    {
+        [$owner, $curator, $event] = $this->curatorWithRequest();
+        DB::table('users')->where('id', $event->user_id)->update(['email' => '']);
+
+        $this->decide($owner, 'event.accept', $curator, $event);
+
+        $this->assertCount(0, $this->queuedMail()->filter(fn ($m) => $m['mailable'] instanceof EventAccepted));
+        $this->assertSame(1, (int) $this->pivot($event, $curator));
     }
 }
