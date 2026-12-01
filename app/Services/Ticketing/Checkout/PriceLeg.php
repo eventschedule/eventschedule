@@ -82,16 +82,14 @@ final class PriceLeg
             $isIndividualTickets = $event->individual_tickets && count($guests) > 1;
 
             if ($isIndividualTickets) {
-                [$ticketAssignments, $seatPrices, $subtotal] = self::individualTicketLines($sale, $leg, $event, $guests, $tickets);
+                $seats = self::individualTicketLines($sale, $leg, $event, $guests, $tickets);
+                $subtotal = $seats->subtotal;
             } else {
                 self::ticketLines($sale, $leg, $event, $tickets);
 
                 $subtotal = $sale->calculateTotal();
                 $sale->payment_amount = $subtotal;
             }
-
-            // Capture seat-only subtotal (before add-ons) for per-seat allocation
-            $seatsSubtotal = $isIndividualTickets ? $subtotal : 0;
 
             [$addonTotal, $subtotal] = self::addAddons($sale, $leg, $event, $subtotal);
             if (! $isIndividualTickets) {
@@ -112,7 +110,11 @@ final class PriceLeg
 
             // Per-seat allocation for individual tickets, group total for standard flow
             if ($isIndividualTickets) {
-                [$seatVolumeShares, $seatPromoShares, $seatGiftShares] = self::allocateSeats($sale, $ticketAssignments, $seatPrices, $seatsSubtotal, $volumeTotal, $discountTotal, $addonTotal, $donation, $giftCardApplied, $giftCardId, $promoCodeId);
+                $totals = new LegTotals(
+                    volume: $volumeTotal, promo: $discountTotal, promoCodeId: $promoCodeId, addons: $addonTotal,
+                    donation: $donation, giftCard: $giftCardApplied, giftCardId: $giftCardId,
+                );
+                $shares = self::allocateSeats($sale, $seats, $totals);
             } else {
                 $sale->volume_discount_amount = $volumeTotal > 0 ? $volumeTotal : null;
                 if ($promoCodeId) {
@@ -129,7 +131,7 @@ final class PriceLeg
 
             // Create guest sales for individual tickets
             if ($isIndividualTickets) {
-                self::guestSales($sale, $leg, $event, $tickets, $subdomain, $guests, $ticketAssignments, $seatPrices, $seatVolumeShares, $seatPromoShares, $seatGiftShares, $promoCodeId, $giftCardId);
+                self::guestSales($sale, $leg, $event, $tickets, $subdomain, $seats, $shares, $totals);
             }
         }
     }
@@ -157,7 +159,7 @@ final class PriceLeg
         return $tickets->get($id) ?? throw (new ModelNotFoundException)->setModel(Ticket::class, [$id]);
     }
 
-    private static function individualTicketLines(Sale $sale, array $leg, Event $event, $guests, Collection $tickets): array
+    private static function individualTicketLines(Sale $sale, array $leg, Event $event, $guests, Collection $tickets): AttendeeSeats
     {
         // Validate no duplicate emails among guests
         $guestEmails = collect($guests)->pluck('email')->filter()->map(fn ($e) => strtolower(trim($e)));
@@ -220,7 +222,7 @@ final class PriceLeg
         $sale->group_id = $sale->id;
         // payment_amount allocated per-seat after volume + promo below
 
-        return [$ticketAssignments, $seatPrices, $subtotal];
+        return new AttendeeSeats($ticketAssignments, $seatPrices, $subtotal);
     }
 
     private static function ticketLines(Sale $sale, array $leg, Event $event, Collection $tickets): void
@@ -414,39 +416,39 @@ final class PriceLeg
         return [$giftCardId, $giftCardApplied];
     }
 
-    private static function allocateSeats(Sale $sale, array $ticketAssignments, array $seatPrices, $seatsSubtotal, $volumeTotal, $discountTotal, $addonTotal, float $donation, $giftCardApplied, $giftCardId, $promoCodeId): array
+    private static function allocateSeats(Sale $sale, AttendeeSeats $seats, LegTotals $totals): SeatShares
     {
-        $seatCount = count($ticketAssignments);
+        $seatCount = count($seats->ticketIds);
         $seatVolumeShares = array_fill(0, $seatCount, 0.0);
         $seatPromoShares = array_fill(0, $seatCount, 0.0);
 
-        if ($seatsSubtotal > 0 && $seatCount > 0) {
+        if ($seats->subtotal > 0 && $seatCount > 0) {
             $volumeAccum = 0.0;
             $promoAccum = 0.0;
             for ($i = 0; $i < $seatCount - 1; $i++) {
-                $share = $seatPrices[$i] / $seatsSubtotal;
-                $seatVolumeShares[$i] = round((float) $volumeTotal * $share, 2);
-                $seatPromoShares[$i] = round($discountTotal * $share, 2);
+                $share = $seats->prices[$i] / $seats->subtotal;
+                $seatVolumeShares[$i] = round((float) $totals->volume * $share, 2);
+                $seatPromoShares[$i] = round($totals->promo * $share, 2);
                 $volumeAccum += $seatVolumeShares[$i];
                 $promoAccum += $seatPromoShares[$i];
             }
             // Last seat absorbs rounding residual so group totals reconcile exactly
-            $seatVolumeShares[$seatCount - 1] = round((float) $volumeTotal - $volumeAccum, 2);
-            $seatPromoShares[$seatCount - 1] = round($discountTotal - $promoAccum, 2);
+            $seatVolumeShares[$seatCount - 1] = round((float) $totals->volume - $volumeAccum, 2);
+            $seatPromoShares[$seatCount - 1] = round($totals->promo - $promoAccum, 2);
         }
 
         // Gift card allocation: greedy waterfall over per-seat nets (primary first).
         // Proportional shares could push a seat negative when a ticket-restricted
         // promo skews the nets; greedy sums exactly with no rounding residue.
         // The primary holds seat[0], every add-on and the donation.
-        $primaryNet = $seatPrices[0] - $seatVolumeShares[0] - $seatPromoShares[0] + $addonTotal + $donation;
+        $primaryNet = $seats->prices[0] - $seatVolumeShares[0] - $seatPromoShares[0] + $totals->addons + $totals->donation;
         $seatGiftShares = array_fill(0, $seatCount, 0.0);
-        if ($giftCardApplied > 0) {
-            $remainingGift = $giftCardApplied;
+        if ($totals->giftCard > 0) {
+            $remainingGift = $totals->giftCard;
             $seatGiftShares[0] = round(min(max(0, $primaryNet), $remainingGift), 3);
             $remainingGift = round($remainingGift - $seatGiftShares[0], 3);
             for ($i = 1; $i < $seatCount && $remainingGift > 0; $i++) {
-                $net = max(0, $seatPrices[$i] - $seatVolumeShares[$i] - $seatPromoShares[$i]);
+                $net = max(0, $seats->prices[$i] - $seatVolumeShares[$i] - $seatPromoShares[$i]);
                 $seatGiftShares[$i] = round(min($net, $remainingGift), 3);
                 $remainingGift = round($remainingGift - $seatGiftShares[$i], 3);
             }
@@ -456,21 +458,21 @@ final class PriceLeg
         $sale->payment_amount = max(0, $primaryNet - $seatGiftShares[0]);
         $sale->volume_discount_amount = $seatVolumeShares[0] > 0 ? $seatVolumeShares[0] : null;
         $sale->discount_amount = $seatPromoShares[0] > 0 ? $seatPromoShares[0] : null;
-        if ($promoCodeId) {
-            $sale->promo_code_id = $promoCodeId;
+        if ($totals->promoCodeId) {
+            $sale->promo_code_id = $totals->promoCodeId;
         }
-        if ($giftCardId && $seatGiftShares[0] > 0) {
-            $sale->gift_card_id = $giftCardId;
+        if ($totals->giftCardId && $seatGiftShares[0] > 0) {
+            $sale->gift_card_id = $totals->giftCardId;
             $sale->gift_card_amount = $seatGiftShares[0];
         }
 
-        return [$seatVolumeShares, $seatPromoShares, $seatGiftShares];
+        return new SeatShares($seatVolumeShares, $seatPromoShares, $seatGiftShares);
     }
 
-    private static function guestSales(Sale $sale, array $leg, Event $event, Collection $tickets, string $subdomain, $guests, array $ticketAssignments, array $seatPrices, array $seatVolumeShares, array $seatPromoShares, array $seatGiftShares, $promoCodeId, $giftCardId): void
+    private static function guestSales(Sale $sale, array $leg, Event $event, Collection $tickets, string $subdomain, AttendeeSeats $seats, SeatShares $shares, LegTotals $totals): void
     {
-        for ($g = 1; $g < count($guests); $g++) {
-            $guestData = $guests[$g];
+        for ($g = 1; $g < count($leg['guests']); $g++) {
+            $guestData = $leg['guests'][$g];
             $guestSale = new Sale;
             $guestSale->name = strip_tags(trim($guestData['name'] ?? ''));
             $guestSale->email = strip_tags(trim($guestData['email'] ?? ''));
@@ -481,23 +483,23 @@ final class PriceLeg
             $guestSale->user_id = null;
             $guestSale->secret = strtolower(Str::random(32));
             $guestSale->payment_method = $sale->payment_method;
-            $guestSale->payment_amount = max(0, $seatPrices[$g] - $seatVolumeShares[$g] - $seatPromoShares[$g] - $seatGiftShares[$g]);
+            $guestSale->payment_amount = max(0, $seats->prices[$g] - $shares->volume[$g] - $shares->promo[$g] - $shares->gift[$g]);
             $guestSale->status = $sale->status ?? 'unpaid';
             $guestSale->group_id = $sale->id;
             $guestSale->promoter_link_id = $sale->promoter_link_id;
             $guestSale->language_code = $sale->language_code;
-            if ($promoCodeId) {
-                $guestSale->promo_code_id = $promoCodeId;
+            if ($totals->promoCodeId) {
+                $guestSale->promo_code_id = $totals->promoCodeId;
             }
-            if ($seatPromoShares[$g] > 0) {
-                $guestSale->discount_amount = $seatPromoShares[$g];
+            if ($shares->promo[$g] > 0) {
+                $guestSale->discount_amount = $shares->promo[$g];
             }
-            if ($seatVolumeShares[$g] > 0) {
-                $guestSale->volume_discount_amount = $seatVolumeShares[$g];
+            if ($shares->volume[$g] > 0) {
+                $guestSale->volume_discount_amount = $shares->volume[$g];
             }
-            if ($giftCardId && $seatGiftShares[$g] > 0) {
-                $guestSale->gift_card_id = $giftCardId;
-                $guestSale->gift_card_amount = $seatGiftShares[$g];
+            if ($totals->giftCardId && $shares->gift[$g] > 0) {
+                $guestSale->gift_card_id = $totals->giftCardId;
+                $guestSale->gift_card_amount = $shares->gift[$g];
             }
 
             // Copy event-level custom values from primary sale
@@ -508,9 +510,9 @@ final class PriceLeg
             $guestSale->save();
 
             // Assign ticket to guest
-            if (isset($ticketAssignments[$g])) {
+            if (isset($seats->ticketIds[$g])) {
                 $guestSaleTicketData = [
-                    'ticket_id' => $ticketAssignments[$g],
+                    'ticket_id' => $seats->ticketIds[$g],
                     'quantity' => 1,
                     'seats' => json_encode([1 => null]),
                 ];
@@ -518,7 +520,7 @@ final class PriceLeg
                 // Store per-guest ticket custom fields
                 if ($event->individual_ticket_fields) {
                     $guestTicketCustomValues = $leg['guest_ticket_custom_values'];
-                    $guestTicketModel = $tickets->get($ticketAssignments[$g]);
+                    $guestTicketModel = $tickets->get($seats->ticketIds[$g]);
                     $guestTicketCustomFields = $guestTicketModel->custom_fields ?? [];
                     $guestTicketFallbackIndex = 1;
                     foreach ($guestTicketCustomFields as $fieldKey => $fieldConfig) {
