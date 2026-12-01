@@ -232,4 +232,44 @@ class SeatingArrivalTest extends TestCase
         $arrived = SeatingSeat::where('event_seating_map_id', $newMap->id)->whereNotNull('checked_in_at')->count();
         $this->assertSame(1, $arrived, 'the arrival must survive the restore');
     }
+
+    /**
+     * The same, through the file a backup really is.
+     *
+     * The test above hands the export's array straight to the import, where checked_in_at is still
+     * a Carbon. A backup is JSON on disk, so the import reads '2031-04-01T18:00:00.000000Z', and the
+     * seats are written with insert(), which applies no cast: MySQL refused that text for a
+     * datetime column, and the whole date's seats were lost with it, sold ones included.
+     */
+    public function test_a_backup_file_carries_who_has_already_arrived_and_every_seat(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $event = $this->seatedEvent($role);
+        [, $seats] = $this->sellTwo($role, $event);
+
+        SeatingSeat::whereKey($seats[0])->update(['checked_in_at' => '2031-04-01 18:00:00']);
+        $map = EventSeatingMap::where('event_id', $event->id)->firstOrFail();
+        $seatCount = SeatingSeat::where('event_seating_map_id', $map->id)->count();
+        $soldCount = SeatingSeat::where('event_seating_map_id', $map->id)->where('status', 'sold')->count();
+
+        $svc = app(BackupService::class);
+        $exportJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'export', 'status' => 'processing']);
+        $data = json_decode(json_encode($svc->exportSchedules([$role->fresh()], false, $exportJob)['json']), true);
+
+        $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
+        $svc->importSchedules($data, [0], $owner->id, $importJob);
+
+        $newRole = Role::where('user_id', $owner->id)->where('id', '!=', $role->id)->latest('id')->firstOrFail();
+        $newEvent = Event::where('creator_role_id', $newRole->id)->latest('id')->firstOrFail();
+        $newMap = EventSeatingMap::where('event_id', $newEvent->id)->firstOrFail();
+
+        $this->assertSame($seatCount, SeatingSeat::where('event_seating_map_id', $newMap->id)->count(), 'every seat of the date comes back');
+        $this->assertSame($soldCount, SeatingSeat::where('event_seating_map_id', $newMap->id)->where('status', 'sold')->count());
+        $this->assertSame(
+            ['2031-04-01 18:00:00'],
+            SeatingSeat::where('event_seating_map_id', $newMap->id)->whereNotNull('checked_in_at')->pluck('checked_in_at')->map(fn ($at) => $at->format('Y-m-d H:i:s'))->all(),
+            'the arrival survives the restore, at the time it was stamped'
+        );
+    }
 }

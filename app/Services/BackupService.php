@@ -2634,7 +2634,7 @@ class BackupService
                 'sale_ticket_id' => $saleTicketId,
                 // Only meaningful for a seat that came back sold; $saleId is already null when the
                 // sale did not survive the restore, and an arrival without a buyer is noise.
-                'checked_in_at' => $saleId ? ($row['checked_in_at'] ?? null) : null,
+                'checked_in_at' => $saleId ? $this->restoredSeatTime($row['checked_in_at'] ?? null) : null,
                 'state_version' => 1,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -2690,6 +2690,17 @@ class BackupService
         }
 
         return [$status, null, null, null];
+    }
+
+    /**
+     * A seat's time as the seats' insert() can write it. insert() applies no cast, and a backup file
+     * carries the time as JSON writes a date ('2031-04-01T18:00:00.000000Z'), which MySQL refuses
+     * for a datetime column: the whole date's seats were lost with it. Back in the app's zone,
+     * where the export read it.
+     */
+    private function restoredSeatTime(mixed $value): ?Carbon
+    {
+        return empty($value) ? null : Carbon::parse($value)->setTimezone(config('app.timezone'));
     }
 
     private function importAppointmentType(array $data, Role $role): AppointmentType
