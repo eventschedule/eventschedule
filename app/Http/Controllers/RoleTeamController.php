@@ -52,6 +52,19 @@ class RoleTeamController extends Controller
         return view('role/add-member', $data);
     }
 
+    /**
+     * Whether a new member is invited by text rather than by email: only a stub (or an
+     * unverified account found by its number), and never a +1 number, which our A2P 10DLC
+     * campaign does not cover for a text the person did not ask for (SmsService::mayNotify()).
+     */
+    private function invitesByText(User $user, bool $isNewStub, bool $userFoundByPhone): bool
+    {
+        return $user->phone && SmsService::isConfigured() && config('app.hosted')
+            && SmsService::mayNotify($user->phone)
+            && ($isNewStub || $userFoundByPhone)
+            && ($isNewStub || (! $user->email_verified_at && ! $user->hasVerifiedPhone()));
+    }
+
     public function storeMember(MemberAddRequest $request, $subdomain)
     {
         $role = Role::subdomain($subdomain)->firstOrFail();
@@ -169,9 +182,7 @@ class RoleTeamController extends Controller
             $user->roles()->attach($role->id, ['level' => $level, 'created_at' => now()]);
         }
 
-        $sendSms = $user->phone && SmsService::isConfigured() && config('app.hosted')
-            && ($isNewStub || $userFoundByPhone)
-            && ($isNewStub || (! $user->email_verified_at && ! $user->hasVerifiedPhone()));
+        $sendSms = $this->invitesByText($user, $isNewStub, $userFoundByPhone);
         if ($sendSms) {
             $token = Str::random(40);
             Cache::put('sms_signup_'.$token, $user->phone, now()->addDays(30));
@@ -326,7 +337,8 @@ class RoleTeamController extends Controller
         }
 
         // Send SMS if user has phone and SMS is configured, otherwise send email
-        if ($request->input('via') === 'sms' && $user->phone && SmsService::isConfigured() && config('app.hosted')) {
+        if ($request->input('via') === 'sms' && $user->phone && SmsService::isConfigured() && config('app.hosted')
+            && SmsService::mayNotify($user->phone)) {
             $token = Str::random(40);
             Cache::put('sms_signup_'.$token, $user->phone, now()->addDays(30));
             $signupUrl = route('sign_up', ['sms_token' => $token]);

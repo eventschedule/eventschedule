@@ -48,6 +48,7 @@
                             <button type="button" id="phone-send-code-btn" class="event-link">
                                 {{ __('messages.click_here_to_verify_phone') }}
                             </button>
+                            <p id="phone-sms-consent" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.sms_verify_consent', ['app' => config('app.name')]) }}</p>
 
                             <div id="phone-code-input" style="display: none;" class="mt-2 flex items-center gap-2">
                                 <input type="text" id="phone-verification-code" maxlength="6" placeholder="000000" inputmode="numeric" autocomplete="one-time-code"

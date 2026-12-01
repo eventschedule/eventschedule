@@ -3073,6 +3073,7 @@ return [
     'phone_verification_code_invalid' => 'Codul de verificare este invalid sau a expirat',
     'phone_required_for_boost' => 'Un număr de telefon verificat este necesar pentru a folosi Promovarea. Vă rugăm verificați-vă numărul de telefon în setările profilului.',
     'your_verification_code_is' => 'Codul tău de verificare Event Schedule este: :code',
+    'sms_verify_consent' => 'Apăsând aici, ești de acord să primești un singur mesaj text cu un cod de verificare de la :app. Se pot aplica tarife pentru mesaje și date. Răspunde STOP pentru dezabonare sau HELP pentru ajutor.',
     'failed_to_send_sms' => 'Trimiterea SMS-ului a eșuat. Vă rugăm încercați mai târziu.',
     'verify' => 'Verifică',
 

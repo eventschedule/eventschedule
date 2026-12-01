@@ -3474,7 +3474,7 @@
                                                     {{ __('messages.send_email_to_notify_them') }}
                                                 </label>
                                             </template>
-                                            <template v-else-if="venuePhone && smsConfigured">
+                                            <template v-else-if="venuePhone && smsConfigured && ! String(venuePhone).trim().startsWith('+1')">
                                                 <input id="send_sms_to_venue" name="send_sms_to_venue" type="checkbox" v-model="sendSmsToVenue"
                                                     class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
                                                 <label for="send_sms_to_venue" class="ms-3 block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100">
@@ -5707,7 +5707,7 @@
                                                             class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
                                                         <label :for="'send_email_to_member_' + member.id" class="ms-2 block text-sm text-gray-700 dark:text-gray-300">{{ __('messages.send_email_to_notify_them') }}</label>
                                                     </template>
-                                                    <template v-else-if="member.phone && smsConfigured">
+                                                    <template v-else-if="member.phone && smsConfigured && ! String(member.phone).trim().startsWith('+1')">
                                                         <input type="checkbox" :id="'send_sms_to_member_' + member.id" :name="'send_sms_to_members[' + member.phone + ']'" v-model="sendSmsToMembers[member.phone]"
                                                             class="h-4 w-4 text-[var(--brand-blue)] focus:ring-[var(--brand-blue)] border-gray-300 rounded">
                                                         <label :for="'send_sms_to_member_' + member.id" class="ms-2 block text-sm text-gray-700 dark:text-gray-300">{{ __('messages.send_sms_to_notify_them') }}</label>

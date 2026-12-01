@@ -11,10 +11,10 @@
 
 return [
     'App\\Services\\Events\\Api\\EventApiData::toApiData' => 176, // P-B: Event::toApiData() moved whole out of the model (not budgeted there), not new code
-    'App\\Observers\\RoleObserver::normalizeAndGeocode' => 157, // P-B (P16): Role::boot()'s first saving closure, moved whole into its own observer method as rule 5(f) requires (never split one closure across methods), not new code
+    'App\\Observers\\RoleObserver::normalizeAndGeocode' => 156, // P-B (P16): Role::boot()'s first saving closure, moved whole into its own observer method as rule 5(f) requires (never split one closure across methods), not new code
     'App\\Observers\\EventObserver::saving' => 258, // P-B (P16): Event::boot()'s saving closure, moved whole into its observer method as rule 5(f) requires (never split one closure across methods), not new code
     'App\\Actions\\Schedules\\UpdateSchedule\\SaveCustomFields::handle' => 158, // S2.3(a): a section of update(), moved out verbatim; S2.3(b) made it a step, +4 for the notices it returns instead of appending
-    'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 166, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
+    'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 165, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
     'App\\Actions\\Schedules\\Guest\\ResolveGuestPage::event' => 248, // S2.5(b): RoleController::resolveGuestEvent() (254), the address ladder of viewGuest(), moved verbatim but for its five answers, which are outcome values now, not new code
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
@@ -29,7 +29,7 @@ return [
     'App\\Http\\Controllers\\AdminUsageController::usage' => 270,
     'App\\Http\\Controllers\\AdminUserController::users' => 229,
     'App\\Http\\Controllers\\AnalyticsController::index' => 436,
-    'App\\Http\\Controllers\\Api\\ApiEventController::applyUpdate' => 453,
+    'App\\Http\\Controllers\\Api\\ApiEventController::applyUpdate' => 438,
     'App\\Http\\Controllers\\Api\\ApiEventController::store' => 326,
     'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 175,
@@ -64,7 +64,7 @@ return [
     'App\\Http\\Controllers\\RoleMergeController::mergeVenuesGroup' => 157,
     'App\\Http\\Controllers\\RoleMergeController::performMerge' => 323,
     'App\\Http\\Controllers\\RoleController::store' => 346,
-    'App\\Http\\Controllers\\RoleTeamController::storeMember' => 157,
+    'App\\Http\\Controllers\\RoleTeamController::storeMember' => 155,
     'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleAdminController::handleAction' => 202,
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
@@ -73,9 +73,9 @@ return [
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
     'App\\Http\\Requests\\RoleUpdateRequest::rules' => 265,
-    'App\\Actions\\Events\\SaveEvent::handle' => 296, // S2.7(b): SaveEvent (293) moved verbatim; +3 lines read the input into the old parameter names
+    'App\\Actions\\Events\\SaveEvent::handle' => 280, // S2.7(b): SaveEvent (293) moved verbatim; +3 lines read the input into the old parameter names
     'App\\Actions\\Events\\Save\\ResolveVenue::handle' => 174, // S2.7(a), a step since S2.7(b)2: the venue section of saveEvent() (2149), moved out verbatim, not new code
-    'App\\Actions\\Events\\Save\\SyncListings::handle' => 266, // S2.7(a), a step since S2.7(b)5: the schedules and curators section of saveEvent() (2149), moved out verbatim, not new code
+    'App\\Actions\\Events\\Save\\SyncListings::handle' => 247, // S2.7(a), a step since S2.7(b)5: the schedules and curators section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Actions\\Events\\Save\\SyncTicketSetup::syncTickets' => 340, // S2.7(a), in the ticket collaborator since S2.7(b)4: the ticket types section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Services\\AdminAlertService::items' => 338,
     'App\\Services\\AnalyticsService::getCheckinStats' => 197,

@@ -654,6 +654,17 @@
                 ],
             ],
             [
+                'id' => 'sms-terms',
+                'title' => 'SMS Terms',
+                'blocks' => [
+                    ['p', 'Event Schedule, operated by Invoice Ninja LLC, sends text messages (SMS) to a mobile number only when its owner asks for them: when you enter your own number in your account or in a schedule\'s settings and choose to verify it, we send one text message with a one-time verification code to that number.'],
+                    ['p', 'Message frequency: one message per request, and no more than five an hour. Message and data rates may apply.'],
+                    ['p', 'Reply STOP to any message to opt out, and you will receive no more. Reply HELP for help, or write to contact@eventschedule.com.'],
+                    ['p', 'Mobile carriers are not liable for delayed or undelivered messages.'],
+                    ['raw', 'How we handle your number is set out in our <a href="' . e(policy_url('privacy')) . '#sms" class="es-fine-link">Privacy Policy</a>. We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.'],
+                ],
+            ],
+            [
                 'id' => 'communication-resolution',
                 'title' => 'Communication & Resolution',
                 'blocks' => [
@@ -709,10 +720,10 @@
 
                 <h1 class="es-fine-title es-balance es-fade-up es-d-2">Terms of <span class="es-fine-accent">Service</span></h1>
 
-                <p class="es-fine-lede es-fade-up es-d-3 mt-3">Event Schedule LLC</p>
+                <p class="es-fine-lede es-fade-up es-d-3 mt-3">Event Schedule, operated by Invoice Ninja LLC</p>
 
                 <p class="es-fine-intro es-fade-up es-d-3 mt-5">
-                    The whole agreement: the acceptance paragraph, then seventeen numbered clauses. Every
+                    The whole agreement: the acceptance paragraph, then eighteen numbered clauses. Every
                     clause carries a section number you can cite and link to, and nothing here has been
                     summarised or shortened.
                 </p>
@@ -721,14 +732,14 @@
             <div id="acceptance" class="es-fine-recital es-fade-up es-d-4 mt-9 scroll-mt-24 p-6 sm:p-7" data-reveal>
                 <p class="es-fine-tag mb-3">Acceptance</p>
                 <p class="es-fine-p" style="margin-top: 0;">
-                    By Creating an Account with Event Schedule you are agreeing to the following terms. These Terms of Service apply to all websites, subdomains and URL extensions, including but not limited to eventschedule.com, owned by Event Schedule LLC. By utilizing the eventschedule.com website you are agreeing to the following terms of service &amp; conditions of use and constitute a binding agreement. If you do not agree to the below terms &amp; conditions, do not use the Event Schedule platform.
+                    By Creating an Account with Event Schedule you are agreeing to the following terms. These Terms of Service apply to all websites, subdomains and URL extensions, including but not limited to eventschedule.com, owned and operated by Invoice Ninja LLC ("Event Schedule", "we"). By utilizing the eventschedule.com website you are agreeing to the following terms of service &amp; conditions of use and constitute a binding agreement. If you do not agree to the below terms &amp; conditions, do not use the Event Schedule platform.
                 </p>
             </div>
 
             <dl class="es-fine-facts es-fade-up es-d-4 mt-9">
                 <div class="es-fine-fact">
                     <dt>Party</dt>
-                    <dd>Event Schedule LLC</dd>
+                    <dd>Invoice Ninja LLC</dd>
                 </div>
                 <div class="es-fine-fact">
                     <dt>Governing law</dt>
@@ -736,7 +747,7 @@
                 </div>
                 <div class="es-fine-fact">
                     <dt>Questions</dt>
-                    <dd><a href="mailto:legal@eventschedule.com" class="es-fine-link">legal@eventschedule.com</a> <a href="#communication-resolution" class="es-fine-mono es-fine-link text-xs" aria-label="Clause 17, Communication and Resolution">&sect;&nbsp;17</a></dd>
+                    <dd><a href="mailto:legal@eventschedule.com" class="es-fine-link">legal@eventschedule.com</a> <a href="#communication-resolution" class="es-fine-mono es-fine-link text-xs" aria-label="Clause 18, Communication and Resolution">&sect;&nbsp;18</a></dd>
                 </div>
                 <div class="es-fine-fact">
                     <dt>Contents</dt>
@@ -816,7 +827,7 @@
                         <dl class="es-fine-facts mt-7">
                             <div class="es-fine-fact">
                                 <dt>Instrument</dt>
-                                <dd>Seventeen clauses, <span class="es-fine-mono">&sect;&nbsp;01</span> to <span class="es-fine-mono">&sect;&nbsp;17</span>, under the <a href="#acceptance" class="es-fine-link">acceptance paragraph</a></dd>
+                                <dd>Eighteen clauses, <span class="es-fine-mono">&sect;&nbsp;01</span> to <span class="es-fine-mono">&sect;&nbsp;18</span>, under the <a href="#acceptance" class="es-fine-link">acceptance paragraph</a></dd>
                             </div>
                             <div class="es-fine-fact">
                                 <dt>Counterparts</dt>

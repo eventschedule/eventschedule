@@ -3064,6 +3064,7 @@ return [
     'phone_verification_code_invalid' => 'De verificatiecode is ongeldig of verlopen',
     'phone_required_for_boost' => 'Een geverifieerd telefoonnummer is vereist om Boost te gebruiken. Verifieer uw telefoonnummer in uw profielinstellingen.',
     'your_verification_code_is' => 'Je Event Schedule-verificatiecode is: :code',
+    'sms_verify_consent' => 'Door hierop te drukken ga je akkoord met het ontvangen van een eenmalig sms-bericht met een verificatiecode van :app. Er kunnen kosten voor berichten en data in rekening worden gebracht. Antwoord STOP om je af te melden, HELP voor hulp.',
     'failed_to_send_sms' => 'Het versturen van de sms is mislukt. Probeer het later opnieuw.',
     'verify' => 'Verifiëren',
     'boost_limit_info' => 'Je huidige bestedingslimiet per campagne is :limit.',

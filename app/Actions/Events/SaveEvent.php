@@ -1158,7 +1158,7 @@ final class SaveEvent
                         } elseif ($role->isTalent()) {
                             $shouldSendEmail = ! empty($sendEmailToMembers[$role->email]);
                         }
-                    } elseif ($role->phone && SmsService::isConfigured()) {
+                    } elseif ($role->phone && SmsService::isConfigured() && SmsService::mayNotify($role->phone)) {
                         if ($role->isVenue()) {
                             $shouldSendSms = ! empty($fields->input('send_sms_to_venue', false));
                         } elseif ($role->isTalent()) {

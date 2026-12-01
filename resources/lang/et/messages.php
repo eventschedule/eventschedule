@@ -3061,6 +3061,7 @@ return [
     'phone_verification_code_invalid' => 'Kinnituskood on kehtetu või aegunud',
     'phone_required_for_boost' => 'Boost\'i kasutamiseks on vajalik kinnitatud telefoninumber. Palun kinnitage oma telefoninumber profiiliseadetes.',
     'your_verification_code_is' => 'Teie Event Schedule kinnituskood on: :code',
+    'sms_verify_consent' => 'Siia vajutades nõustud saama :app-lt ühekordse tekstisõnumi kinnituskoodiga. Kehtida võivad sõnumi- ja andmesidetasud. Loobumiseks vasta STOP, abi saamiseks HELP.',
     'failed_to_send_sms' => 'SMS-i saatmine ebaõnnestus. Palun proovige hiljem uuesti.',
     'verify' => 'Kinnita',
     'boost_limit_info' => 'Teie praegune kulupiirang kampaania kohta on :limit.',

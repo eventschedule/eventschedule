@@ -3411,6 +3411,7 @@ return [
     'phone_verification_code_invalid' => 'The verification code is invalid or expired',
     'phone_required_for_boost' => 'A verified phone number is required to use Boost. Please verify your phone number in your profile settings.',
     'your_verification_code_is' => 'Your Event Schedule verification code is: :code',
+    'sms_verify_consent' => 'By pressing this, you agree to receive a one-time text message with a verification code from :app. Msg & data rates may apply. Reply STOP to opt out, HELP for help.',
     'failed_to_send_sms' => 'Failed to send SMS. Please try again later.',
     'verify' => 'Verify',
 
