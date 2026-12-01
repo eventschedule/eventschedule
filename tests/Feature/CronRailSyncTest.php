@@ -44,6 +44,10 @@ use Tests\TestCase;
  *   ->at('12:00') compare equal to a bare ->daily().
  * - Schedule::call(new SomeJob) has no Artisan::call, so the newsletter entry is invisible on both
  *   rails, as are the MetaAdsService::isBoostConfigured() and AdsService::isEnabled() gates.
+ * - On the HTTP rail the walk follows a tier's private method (runHourly() and the rest) only
+ *   when the rail calls it as `$this->name(...)` and it is declared between translateData() and
+ *   the next public method. A step reached any other way (a static call, a callable in a
+ *   variable, a method of another class) reads as not on this rail at all, or as every minute.
  *
  * Every one of those is a real way for the rails to diverge with this file green. Widen the guard
  * rather than assuming it already covers a shape you are about to introduce.
@@ -145,6 +149,31 @@ class CronRailSyncTest extends TestCase
             'Register the command on both rails (CLAUDE.md). Frequency and the hosted gate are '.
             'compared by the two tests below.'
         );
+    }
+
+    /**
+     * translateData() above reads the HTTP rail up to the next public method, which is where the
+     * rail's tiers are declared as private methods of their own. One declared anywhere else would
+     * drop its commands out of every comparison here at once, and each would then fail as "only on
+     * routes/console.php", which names the wrong cause.
+     */
+    public function test_every_step_the_http_rail_calls_is_read_with_it(): void
+    {
+        $source = $this->translateData();
+        $controller = file_get_contents(app_path('Http/Controllers/AppController.php'));
+
+        $this->assertStringContainsString("Artisan::call('queue:work'", $source, 'the HTTP rail could not be read at all');
+
+        preg_match_all('/\$this->(\w+)\(/', $source, $calls);
+
+        foreach (array_unique($calls[1]) as $method) {
+            if (str_contains($controller, "private function {$method}(")) {
+                $this->assertStringContainsString("private function {$method}(", $source,
+                    "AppController::{$method}() is a step of the HTTP cron rail: declare it between translateData() and ".
+                    'the next public method, where this test reads the rail'
+                );
+            }
+        }
     }
 
     public function test_the_deliberately_unscheduled_commands_are_on_neither_rail(): void
@@ -420,6 +449,13 @@ class CronRailSyncTest extends TestCase
      * around a single call, while translateData() wraps a whole GROUP of commands in one `if` with
      * try/catch blocks nested inside. A lookbehind finds the `try {` and misses the condition.
      *
+     * translateData() runs each tier as a private method of its own (runHourly() and the rest,
+     * declared between it and the next public method, which is where translateData() above reads
+     * to). A call site inside such a method is followed up to where the rail calls the method, and
+     * the conditions around that call come first: a command in a step that runHourly() calls
+     * inside `if (! Cache::has('td_hourly'))` is hourly, and a step called outside every tier would
+     * read as every minute.
+     *
      * @return string[]
      */
     private function enclosingConditions(string $source, string $command): array
@@ -427,6 +463,64 @@ class CronRailSyncTest extends TestCase
         $needle = "Artisan::call('{$command}'";
         $this->assertStringContainsString($needle, $source, "{$command} not found in this rail");
 
+        // The call site: matching on the raw text of any token that carries the command name is
+        // enough and survives the leading backslash.
+        $site = $this->conditionsAt($source, fn (array $tokens, int $i) => is_array($tokens[$i])
+            && $tokens[$i][0] === T_CONSTANT_ENCAPSED_STRING && trim($tokens[$i][1], "'\"") === $command);
+
+        $this->assertNotNull($site, "could not locate the call site for {$command}");
+
+        return $this->throughCallers($source, $site, []);
+    }
+
+    /**
+     * A call site's conditions, with those around every call of the private method it sits in
+     * put in front, up to the rail itself (translateData(), or routes/console.php, which has no
+     * named function).
+     *
+     * @param  array{0: string[], 1: ?string}  $site
+     * @param  string[]  $followed
+     * @return string[]
+     */
+    private function throughCallers(string $source, array $site, array $followed): array
+    {
+        [$conditions, $method] = $site;
+
+        if ($method === null || $method === 'translateData') {
+            return $conditions;
+        }
+
+        $this->assertNotContains($method, $followed, "{$method}() calls itself; the rail cannot be read");
+
+        $caller = $this->conditionsAt($source, function (array $tokens, int $i) use ($method) {
+            if (! is_array($tokens[$i]) || $tokens[$i][0] !== T_STRING || $tokens[$i][1] !== $method) {
+                return false;
+            }
+
+            $before = $this->significant($tokens, $i, -1);
+            $object = $before === null ? null : $this->significant($tokens, $before, -1);
+            $after = $this->significant($tokens, $i, 1);
+
+            return $before !== null && is_array($tokens[$before]) && $tokens[$before][0] === T_OBJECT_OPERATOR
+                && $object !== null && is_array($tokens[$object]) && $tokens[$object][1] === '$this'
+                && $after !== null && $tokens[$after] === '(';
+        });
+
+        $this->assertNotNull($caller, "{$method}() holds a scheduled command, but nothing in this rail calls \$this->{$method}()");
+
+        return array_merge($this->throughCallers($source, $caller, [...$followed, $method]), $conditions);
+    }
+
+    /**
+     * The first token $matches accepts: the conditions of the `if` blocks open around it,
+     * outermost first, and the innermost named function it sits in (null outside any, or inside
+     * a closure that sits outside any). Null when no token matches.
+     *
+     * @param  callable(array, int): bool  $matches
+     * @return array{0: string[], 1: ?string}|null
+     */
+    private function conditionsAt(string $source, callable $matches): ?array
+    {
         // preg_replace, not ltrim: ltrim's second argument is a CHARACTER SET, so on a substring
         // beginning "public function translateData" it eats the leading "p" and the tokenizer then
         // lexes text that is not the source.
@@ -434,12 +528,15 @@ class CronRailSyncTest extends TestCase
 
         // Conditions of the `if` blocks currently open, keyed by the brace depth they opened at.
         $openIfs = [];
+        // Named functions currently open, keyed the same way ('' for a closure).
+        $openFunctions = [];
         $depth = 0;
         $pendingIf = null;   // condition text being collected between `if (` and its `)`
         $parens = 0;
         $armed = null;       // a finished condition waiting for its `{`
+        $pendingFunction = null;   // a function declaration waiting for its `{`
 
-        foreach ($tokens as $token) {
+        foreach ($tokens as $i => $token) {
             $text = is_array($token) ? $token[1] : $token;
 
             if (is_array($token) && $token[0] === T_IF) {
@@ -465,30 +562,55 @@ class CronRailSyncTest extends TestCase
                 continue;
             }
 
+            if (is_array($token) && $token[0] === T_FUNCTION) {
+                $next = $this->significant($tokens, $i, 1);
+                $pendingFunction = $next !== null && is_array($tokens[$next]) && $tokens[$next][0] === T_STRING
+                    ? $tokens[$next][1]
+                    : '';
+
+                continue;
+            }
+
             if ($text === '{') {
                 $depth++;
                 if ($armed !== null) {
                     $openIfs[$depth] = $armed;
                     $armed = null;
                 }
+                if ($pendingFunction !== null) {
+                    $openFunctions[$depth] = $pendingFunction;
+                    $pendingFunction = null;
+                }
 
                 continue;
             }
 
             if ($text === '}') {
-                unset($openIfs[$depth]);
+                unset($openIfs[$depth], $openFunctions[$depth]);
                 $depth--;
 
                 continue;
             }
 
-            // The call site: T_STRING 'Artisan' starts it, but matching on the raw text of any
-            // token that carries the command name is enough and survives the leading backslash.
-            if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING && trim($text, "'\"") === $command) {
-                return array_values($openIfs);
+            if ($matches($tokens, $i)) {
+                $named = array_values(array_filter($openFunctions, fn ($name) => $name !== ''));
+
+                return [array_values($openIfs), $named === [] ? null : end($named)];
             }
         }
 
-        $this->fail("could not locate the call site for {$command}");
+        return null;
+    }
+
+    /** The index of the nearest token in $direction (1 or -1) that is not whitespace or a comment. */
+    private function significant(array $tokens, int $i, int $direction): ?int
+    {
+        for ($j = $i + $direction; isset($tokens[$j]); $j += $direction) {
+            if (! is_array($tokens[$j]) || ! in_array($tokens[$j][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                return $j;
+            }
+        }
+
+        return null;
     }
 }

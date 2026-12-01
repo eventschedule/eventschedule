@@ -501,8 +501,9 @@ class EventAnnouncementTest extends TestCase
                 .'take subscriptions and never send anything'
             );
 
-            $this->assertStringNotContainsString(
-                "if (config('app.hosted')) {\n                    \\Artisan::call('app:send-event-announcements'", $body,
+            // At any indentation: a tier of the HTTP rail is a method of its own, indented less.
+            $this->assertDoesNotMatchRegularExpression(
+                "/if \\(config\\('app\\.hosted'\\)\\) \\{\\s*\\\\?Artisan::call\\('app:send-event-announcements'/", $body,
                 "{$file} gates the announcements on hosted; selfhost is where the subscribe panel "
                 .'is the only capture surface, so it must run there too'
             );

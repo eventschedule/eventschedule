@@ -1,0 +1,1545 @@
+{
+    "test_a_hosted_install": {
+        "first call": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-domain-statuses [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-onboarding-nudges {\"--apply\":true} | translate_data_lock 900",
+                "app:send-activation-nudges {\"--apply\":true} | translate_data_lock 900",
+                "app:send-owner-digests {\"--apply\":true} | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:setup-demo [] | translate_data_lock 900",
+                "app:record-mrr [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "boost:charge-statements [] | translate_data_lock 900",
+                "app:send-subscription-reminders [] | translate_data_lock 900",
+                "app:process-referral-credits [] | translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:update-geoip [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        }
+    },
+    "test_a_selfhost_install_through_a_day": {
+        "first call, afternoon": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "app:import-curator-events [] | translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:update-geoip [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [
+                "info: Processing scheduled newsletter"
+            ],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "a minute later": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "calendar:scan-exposures [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39540,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    840,
+                    true
+                ],
+                "td_5min": [
+                    240,
+                    true
+                ],
+                "td_daily": [
+                    39540,
+                    true
+                ],
+                "td_exposures": [
+                    900,
+                    true
+                ],
+                "td_hourly": [
+                    3540,
+                    true
+                ],
+                "td_monthly": [
+                    2591940,
+                    true
+                ],
+                "td_translate": [
+                    840,
+                    true
+                ]
+            },
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "six minutes later": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39210,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    510,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39210,
+                    true
+                ],
+                "td_exposures": [
+                    570,
+                    true
+                ],
+                "td_hourly": [
+                    3210,
+                    true
+                ],
+                "td_monthly": [
+                    2591610,
+                    true
+                ],
+                "td_translate": [
+                    510,
+                    true
+                ]
+            },
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "an hour later": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    35970,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    35970,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2588370,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [
+                "warning: Recovering stuck newsletter (re-dispatching pending recipients)"
+            ],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "next morning": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "app:import-curator-events [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    -32400,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    54000,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2520000,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [
+                "warning: Recovering stuck newsletter (re-dispatching pending recipients)"
+            ],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "next afternoon": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    43200,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    43200,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2509200,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [
+                "warning: Recovering stuck newsletter (re-dispatching pending recipients)"
+            ],
+            "reported": 0,
+            "time_limit": "900"
+        }
+    },
+    "test_a_wrong_or_missing_secret": {
+        "wrong": [
+            403,
+            {
+                "error": "Unauthorized"
+            },
+            0
+        ],
+        "empty": [
+            403,
+            {
+                "error": "Unauthorized"
+            },
+            0
+        ],
+        "no secret configured": [
+            403,
+            {
+                "error": "Unauthorized"
+            },
+            0
+        ],
+        "no secret configured, one sent": [
+            403,
+            {
+                "error": "Unauthorized"
+            },
+            0
+        ]
+    },
+    "test_every_command_failing": {
+        "first call": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-domain-statuses [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "promo:sync [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-onboarding-nudges {\"--apply\":true} | translate_data_lock 900",
+                "app:send-activation-nudges {\"--apply\":true} | translate_data_lock 900",
+                "app:send-owner-digests {\"--apply\":true} | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:setup-demo [] | translate_data_lock 900",
+                "app:record-mrr [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "boost:charge-statements [] | translate_data_lock 900",
+                "app:generate-sub-audience-blog [] | translate_data_lock 900",
+                "app:generate-daily-blog-post [] | translate_data_lock 900",
+                "app:check-marketing-copies [] | translate_data_lock 900",
+                "app:send-subscription-reminders [] | translate_data_lock 900",
+                "app:process-referral-credits [] | translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:update-geoip [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "site_settings": [
+                    "forever",
+                    "-"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    300,
+                    true
+                ]
+            },
+            "logs": [
+                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command app:place-venues failed: app:place-venues broke",
+                "error: Scheduled command app:import-feeds failed: app:import-feeds broke",
+                "error: Scheduled command app:sync-domain-statuses failed: app:sync-domain-statuses broke",
+                "error: Scheduled command app:sync-curator-sources failed: app:sync-curator-sources broke",
+                "error: Scheduled command realtime:prune failed: realtime:prune broke",
+                "error: Scheduled command app:send-vendor-map-notices failed: app:send-vendor-map-notices broke",
+                "error: Scheduled command caldav:sync failed: caldav:sync broke",
+                "error: Scheduled command microsoft:sync failed: microsoft:sync broke",
+                "error: Scheduled command google:sync failed: google:sync broke",
+                "error: Scheduled command boost:sync failed: boost:sync broke",
+                "error: Scheduled command boost:expire-pending failed: boost:expire-pending broke",
+                "error: Scheduled command promo:sync failed: promo:sync broke",
+                "error: Scheduled command app:release-tickets failed: app:release-tickets broke",
+                "error: Scheduled command app:expire-waitlist failed: app:expire-waitlist broke",
+                "error: Scheduled command app:send-graphic-emails failed: app:send-graphic-emails broke",
+                "error: Scheduled command app:send-onboarding-nudges failed: app:send-onboarding-nudges broke",
+                "error: Scheduled command app:send-activation-nudges failed: app:send-activation-nudges broke",
+                "error: Scheduled command app:send-owner-digests failed: app:send-owner-digests broke",
+                "error: Scheduled command app:send-feedback-requests failed: app:send-feedback-requests broke",
+                "error: Scheduled command app:send-event-announcements failed: app:send-event-announcements broke",
+                "error: Scheduled command app:send-event-interest-mail failed: app:send-event-interest-mail broke",
+                "error: Scheduled command app:send-ticket-reminders failed: app:send-ticket-reminders broke",
+                "error: Scheduled command app:send-carpool-reminders failed: app:send-carpool-reminders broke",
+                "error: Scheduled command app:send-appointment-reminders failed: app:send-appointment-reminders broke",
+                "error: Scheduled command app:charge-installments failed: app:charge-installments broke",
+                "error: Scheduled command federation:push failed: federation:push broke",
+                "error: Scheduled command app:setup-demo failed: app:setup-demo broke",
+                "error: Scheduled command app:record-mrr failed: app:record-mrr broke",
+                "error: Scheduled command app:prune-cache failed: app:prune-cache broke",
+                "error: Scheduled command app:prune-vendor-map-drafts failed: app:prune-vendor-map-drafts broke",
+                "error: Scheduled command federation:maintain failed: federation:maintain broke",
+                "error: Scheduled command app:translate failed: app:translate broke",
+                "error: Scheduled command app:check-version failed: app:check-version broke",
+                "error: Scheduled command app:check-github-stars failed: app:check-github-stars broke",
+                "error: Scheduled command translations:publish failed: translations:publish broke",
+                "error: Scheduled command google:refresh-webhooks failed: google:refresh-webhooks broke",
+                "error: Scheduled command microsoft:refresh-webhooks failed: microsoft:refresh-webhooks broke",
+                "error: Scheduled command audit:prune failed: audit:prune broke",
+                "error: Scheduled command app:cleanup-webhook-deliveries failed: app:cleanup-webhook-deliveries broke",
+                "error: Scheduled command app:cleanup-backups failed: app:cleanup-backups broke",
+                "error: Scheduled command app:prune-gallery-drafts failed: app:prune-gallery-drafts broke",
+                "error: Scheduled command app:prune-personal-data failed: app:prune-personal-data broke",
+                "error: Scheduled command app:recheck-video-embeds failed: app:recheck-video-embeds broke",
+                "error: Scheduled command boost:charge-statements failed: boost:charge-statements broke",
+                "error: Scheduled command app:generate-sub-audience-blog failed: app:generate-sub-audience-blog broke",
+                "error: Scheduled command app:generate-daily-blog-post failed: app:generate-daily-blog-post broke",
+                "error: Scheduled command app:check-marketing-copies failed: app:check-marketing-copies broke",
+                "error: Scheduled command app:send-subscription-reminders failed: app:send-subscription-reminders broke",
+                "error: Scheduled command app:process-referral-credits failed: app:process-referral-credits broke",
+                "error: Scheduled command app:notify-request-changes failed: app:notify-request-changes broke",
+                "error: Scheduled command app:notify-fan-content-changes failed: app:notify-fan-content-changes broke",
+                "error: Scheduled command app:notify-poll-option-changes failed: app:notify-poll-option-changes broke",
+                "error: Scheduled command app:update-geoip failed: app:update-geoip broke"
+            ],
+            "reported": 54,
+            "time_limit": "900"
+        },
+        "a minute later": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "calendar:scan-exposures [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "notified_pending_today": [
+                    39540,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "site_settings": [
+                    "forever",
+                    "-"
+                ],
+                "td_15min": [
+                    840,
+                    true
+                ],
+                "td_5min": [
+                    240,
+                    true
+                ],
+                "td_daily": [
+                    39540,
+                    true
+                ],
+                "td_exposures": [
+                    900,
+                    true
+                ],
+                "td_hourly": [
+                    3540,
+                    true
+                ],
+                "td_monthly": [
+                    2591940,
+                    true
+                ],
+                "td_translate": [
+                    240,
+                    true
+                ]
+            },
+            "logs": [
+                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command app:place-venues failed: app:place-venues broke",
+                "error: Scheduled command app:import-feeds failed: app:import-feeds broke",
+                "error: Scheduled command calendar:scan-exposures failed: calendar:scan-exposures broke"
+            ],
+            "reported": 4,
+            "time_limit": "900"
+        }
+    },
+    "test_the_newsletter_runner_failing": {
+        "first call": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "app:import-curator-events [] | translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:update-geoip [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [
+                "error: Scheduled command ProcessScheduledNewsletters failed: the newsletters broke"
+            ],
+            "reported": 1,
+            "time_limit": "900"
+        }
+    },
+    "test_the_nexus_with_boosts_and_ads": {
+        "first call": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-domain-statuses [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "promo:sync [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-onboarding-nudges {\"--apply\":true} | translate_data_lock 900",
+                "app:send-activation-nudges {\"--apply\":true} | translate_data_lock 900",
+                "app:send-owner-digests {\"--apply\":true} | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:setup-demo [] | translate_data_lock 900",
+                "app:record-mrr [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "boost:charge-statements [] | translate_data_lock 900",
+                "app:generate-sub-audience-blog [] | translate_data_lock 900",
+                "app:generate-daily-blog-post [] | translate_data_lock 900",
+                "app:check-marketing-copies [] | translate_data_lock 900",
+                "app:send-subscription-reminders [] | translate_data_lock 900",
+                "app:process-referral-credits [] | translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:update-geoip [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "site_settings": [
+                    "forever",
+                    "-"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        }
+    },
+    "test_the_queue_failing_alone": {
+        "first call": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "caldav:sync [] | translate_data_lock 900",
+                "microsoft:sync [] | translate_data_lock 900",
+                "google:sync [] | translate_data_lock 900",
+                "boost:expire-pending [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | translate_data_lock 900",
+                "app:check-github-stars [] | translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | translate_data_lock 900",
+                "google:refresh-webhooks [] | translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | translate_data_lock 900",
+                "audit:prune [] | translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | translate_data_lock 900",
+                "app:cleanup-backups [] | translate_data_lock 900",
+                "app:prune-gallery-drafts [] | translate_data_lock 900",
+                "app:prune-personal-data [] | translate_data_lock 900",
+                "app:recheck-video-embeds [] | translate_data_lock 900",
+                "app:import-curator-events [] | translate_data_lock 900",
+                "app:notify-request-changes [] | translate_data_lock 900",
+                "app:notify-fan-content-changes [] | translate_data_lock 900",
+                "app:notify-poll-option-changes [] | translate_data_lock 900",
+                "app:update-geoip [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    300,
+                    true
+                ]
+            },
+            "logs": [
+                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command app:translate failed: app:translate broke"
+            ],
+            "reported": 2,
+            "time_limit": "900"
+        },
+        "a minute later": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "calendar:scan-exposures [] | translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39540,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    840,
+                    true
+                ],
+                "td_5min": [
+                    240,
+                    true
+                ],
+                "td_daily": [
+                    39540,
+                    true
+                ],
+                "td_exposures": [
+                    900,
+                    true
+                ],
+                "td_hourly": [
+                    3540,
+                    true
+                ],
+                "td_monthly": [
+                    2591940,
+                    true
+                ],
+                "td_translate": [
+                    240,
+                    true
+                ]
+            },
+            "logs": [
+                "error: Queue processing failed: queue:work broke"
+            ],
+            "reported": 1,
+            "time_limit": "900"
+        },
+        "six minutes later": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39210,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    510,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39210,
+                    true
+                ],
+                "td_exposures": [
+                    570,
+                    true
+                ],
+                "td_hourly": [
+                    3210,
+                    true
+                ],
+                "td_monthly": [
+                    2591610,
+                    true
+                ],
+                "td_translate": [
+                    300,
+                    true
+                ]
+            },
+            "logs": [
+                "error: Queue processing failed: queue:work broke",
+                "error: Scheduled command app:translate failed: app:translate broke"
+            ],
+            "reported": 2,
+            "time_limit": "900"
+        }
+    },
+    "test_the_rail_lock": {
+        "held": {
+            "status": 200,
+            "json": {
+                "message": "Already running"
+            },
+            "calls": [],
+            "cache": [],
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        }
+    },
+    "test_the_translation_and_charge_locks": {
+        "both held": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:retry-failed-jobs [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:place-venues [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:import-feeds [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:sync-curator-sources [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "realtime:prune [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-vendor-map-notices [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "caldav:sync [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "microsoft:sync [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "google:sync [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "boost:expire-pending [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:release-tickets [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:expire-waitlist [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-graphic-emails [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-feedback-requests [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-carpool-reminders [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:send-appointment-reminders [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "federation:push [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:prune-cache [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "federation:maintain [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:check-version [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:check-github-stars [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "translations:publish {\"--no-prune\":true} | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "google:refresh-webhooks [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "microsoft:refresh-webhooks [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "audit:prune [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:cleanup-webhook-deliveries [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:cleanup-backups [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:prune-gallery-drafts [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:prune-personal-data [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:recheck-video-embeds [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:import-curator-events [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:notify-request-changes [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:notify-fan-content-changes [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:notify-poll-option-changes [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900",
+                "app:update-geoip [] | app_charge_installments_lock 300, app_translate_lock 600, translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39600,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    900,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39600,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2592000,
+                    true
+                ],
+                "td_translate": [
+                    300,
+                    true
+                ]
+            },
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "both free": {
+            "status": 200,
+            "json": {
+                "success": true
+            },
+            "calls": [
+                "queue:work {\"--stop-when-empty\":true,\"--sleep\":0,\"--max-time\":120,\"--tries\":3} | translate_data_lock 900",
+                "app:retry-failed-jobs [] | translate_data_lock 900",
+                "app:place-venues [] | translate_data_lock 900",
+                "app:import-feeds [] | translate_data_lock 900",
+                "app:sync-curator-sources [] | translate_data_lock 900",
+                "realtime:prune [] | translate_data_lock 900",
+                "app:send-vendor-map-notices [] | translate_data_lock 900",
+                "calendar:scan-exposures [] | translate_data_lock 900",
+                "app:release-tickets [] | translate_data_lock 900",
+                "app:expire-waitlist [] | translate_data_lock 900",
+                "app:send-graphic-emails [] | translate_data_lock 900",
+                "app:send-feedback-requests [] | translate_data_lock 900",
+                "app:send-event-announcements {\"--apply\":true} | translate_data_lock 900",
+                "app:send-event-interest-mail {\"--apply\":true} | translate_data_lock 900",
+                "app:send-ticket-reminders {\"--apply\":true} | translate_data_lock 900",
+                "app:send-carpool-reminders [] | translate_data_lock 900",
+                "app:send-appointment-reminders [] | translate_data_lock 900",
+                "app:charge-installments [] | app_charge_installments_lock 300, translate_data_lock 900",
+                "federation:push [] | translate_data_lock 900",
+                "app:prune-cache [] | translate_data_lock 900",
+                "app:prune-vendor-map-drafts [] | translate_data_lock 900",
+                "federation:maintain [] | translate_data_lock 900",
+                "app:translate {\"--max-seconds\":240} | app_translate_lock 600, translate_data_lock 900"
+            ],
+            "cache": {
+                "app_update.php_seen.http_cron": [
+                    172800,
+                    "-"
+                ],
+                "notified_pending_today": [
+                    39240,
+                    true
+                ],
+                "release_history.current": [
+                    "forever",
+                    "-"
+                ],
+                "scheduler.last_run_at": [
+                    86400,
+                    "now"
+                ],
+                "scheduler.last_run_at.http": [
+                    604800,
+                    "now"
+                ],
+                "td_15min": [
+                    540,
+                    true
+                ],
+                "td_5min": [
+                    300,
+                    true
+                ],
+                "td_daily": [
+                    39240,
+                    true
+                ],
+                "td_exposures": [
+                    900,
+                    true
+                ],
+                "td_hourly": [
+                    3600,
+                    true
+                ],
+                "td_monthly": [
+                    2591640,
+                    true
+                ],
+                "td_translate": [
+                    900,
+                    true
+                ]
+            },
+            "logs": [],
+            "reported": 0,
+            "time_limit": "900"
+        },
+        "locks after": {
+            "translate": true,
+            "charge": true,
+            "rail": true
+        }
+    }
+}
