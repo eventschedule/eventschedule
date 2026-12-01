@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Role;
 use App\Models\Setting;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -46,6 +47,18 @@ final class SiteAddress
     public const OTHER_SITE = 'other_site';
 
     public const TIMEOUT = 'timeout';
+
+    /** The short address runs the app but does not serve its files (styles, scripts, pictures). */
+    public const NO_FILES = 'no_files';
+
+    /** A schedule's own address is "public", which the short address would hand to the old one. */
+    public const BLOCKED = 'blocked';
+
+    /** A static file in public/, never routed, that the short address must serve as it is. */
+    public const STATIC_PATH = '/site-address-check.txt';
+
+    /** Timeouts in a row, on the route that proved it, that take the proof back. */
+    public const TIMEOUTS_TO_UNDO = 3;
 
     /** Failures in a row, on the route that proved it, that take the proof back. */
     public const FAILS_TO_UNDO = 2;
@@ -139,6 +152,19 @@ final class SiteAddress
         return $cookiePath === '' || $shortPath === $cookiePath || str_starts_with($shortPath, $cookiePath.'/');
     }
 
+    /**
+     * Whether old "/public" links are sent on to the short address: while it is in use and the
+     * route that proved it has not failed since. Links keep using it until the proof is taken back,
+     * but nobody is redirected to an address in doubt.
+     */
+    public static function redirectsOldLinks(): ?string
+    {
+        $short = self::inUse();
+        $state = $short !== null ? self::state() : [];
+
+        return $short !== null && ($state['fails'] ?? 0) === 0 && ($state['timeouts'] ?? 0) === 0 ? $short : null;
+    }
+
     /** The address links use now: the short one while in use, otherwise APP_URL. */
     public static function current(): string
     {
@@ -195,31 +221,60 @@ final class SiteAddress
         }
 
         $nonce = self::nonce();
-        $url = $short.self::WHOAMI_PATH.'?n='.$nonce;
+        $root = $short;
 
         try {
-            $response = self::ask($url);
+            $response = self::ask($root.self::WHOAMI_PATH.'?n='.$nonce);
 
+            // One same-address move to https (an APP_URL written with http:// on a site that forces
+            // https); nothing else, or a redirect back to "/public" would prove the old address.
             if ($response->redirect()) {
-                $next = (string) $response->header('Location');
+                $https = 'https://'.substr($root, strlen('http://'));
 
-                if ($next !== 'https://'.substr($url, strlen('http://')) || ! str_starts_with($url, 'http://')) {
+                if (! str_starts_with($root, 'http://') || (string) $response->header('Location') !== $https.self::WHOAMI_PATH.'?n='.$nonce) {
                     return self::NO_ANSWER;
                 }
 
-                $response = self::ask($next);
+                $root = $https;
+                $response = self::ask($root.self::WHOAMI_PATH.'?n='.$nonce);
             }
+
+            if (! $response->successful()) {
+                return self::NO_ANSWER;
+            }
+
+            if (! self::proves($response->json('sig'), $nonce)) {
+                return self::OTHER_SITE;
+            }
+
+            // PHP answering there is not enough: a server that hands every unknown path to the app
+            // (nginx or Caddy with its root on the project folder) proves whoami and then serves no
+            // styles, scripts or pictures at the short address. A static file must come back as it
+            // is on disk, and the home page must not be an error.
+            $file = self::ask($root.self::STATIC_PATH);
+            $home = self::ask($root.'/');
         } catch (ConnectionException $e) {
             return str_contains(strtolower($e->getMessage()), 'timed out') ? self::TIMEOUT : self::NO_ANSWER;
         } catch (\Throwable $e) {
             return self::NO_ANSWER;
         }
 
-        if (! $response->successful()) {
-            return self::NO_ANSWER;
-        }
+        return self::servesFiles($file->successful() ? $file->body() : null, $home->status()) ? self::OK : self::NO_FILES;
+    }
 
-        return self::proves($response->json('sig'), $nonce) ? self::OK : self::OTHER_SITE;
+    /** The static file's content as the short address served it, and the status of its home page. */
+    public static function servesFiles(?string $file, int $homeStatus): bool
+    {
+        // Trimmed: a body posted by the admin's browser loses its last newline to TrimStrings.
+        $expected = trim(self::staticBody());
+
+        return $expected !== '' && $file !== null && hash_equals($expected, trim($file)) && $homeStatus > 0 && $homeStatus < 400;
+    }
+
+    /** The static file the check asks for, as it is on disk. */
+    public static function staticBody(): string
+    {
+        return (string) @file_get_contents(public_path(ltrim(self::STATIC_PATH, '/')));
     }
 
     private static function ask(string $url): Response
@@ -260,9 +315,16 @@ final class SiteAddress
         $state['result'] = $result;
         $state['result_via'] = $via;
 
+        // A schedule whose address is "public" lives at "<short>/public", which is the old address.
+        if ($result === self::OK && Role::where('subdomain', 'public')->where('is_deleted', false)->exists()) {
+            $result = self::BLOCKED;
+            $state['result'] = $result;
+        }
+
         if ($result === self::OK) {
             $state['ok_via'] = $via;
             $state['fails'] = 0;
+            $state['timeouts'] = 0;
 
             if ($status !== self::OFF && $status !== self::ON) {
                 $state['status'] = self::ON;
@@ -270,18 +332,21 @@ final class SiteAddress
                 unset($state['switched_back_at']);
             }
         } else {
-            // Only the route that proved it can take the proof back, and only after FAILS_TO_UNDO
-            // failures in a row that were answers (a timeout is a slow phone or a busy server, not a
-            // site that stopped answering): one dashboard fetch cut short must not move every link.
+            // Only the route that proved it can take the proof back: after FAILS_TO_UNDO answers in a
+            // row that were wrong, or TIMEOUTS_TO_UNDO timeouts (a slow phone or a busy server is not
+            // a site that stopped answering, so it takes more). Old links stop being sent on at the
+            // first of either (redirectsOldLinks()), so nobody is sent to an address in doubt.
             $provingRoute = ($state['ok_via'] ?? null) === $via;
 
-            if ($provingRoute && $result !== self::TIMEOUT) {
-                $state['fails'] = ($state['fails'] ?? 0) + 1;
+            if ($provingRoute) {
+                $counter = $result === self::TIMEOUT ? 'timeouts' : 'fails';
+                $state[$counter] = ($state[$counter] ?? 0) + 1;
             }
 
-            if ($provingRoute && ($state['fails'] ?? 0) >= self::FAILS_TO_UNDO) {
+            if ($provingRoute && (($state['fails'] ?? 0) >= self::FAILS_TO_UNDO || ($state['timeouts'] ?? 0) >= self::TIMEOUTS_TO_UNDO)) {
                 unset($state['ok_via']);
                 $state['fails'] = 0;
+                $state['timeouts'] = 0;
 
                 if ($status === self::ON) {
                     $state['status'] = self::FAILED;
@@ -388,19 +453,24 @@ final class SiteAddress
             return $absolute;
         }
 
-        $base = rtrim(rawurldecode($request->getBaseUrl()), '/');
+        $base = rtrim($request->getBaseUrl(), '/');
 
-        if ($base !== substr($configuredPath, 0, -strlen('/public'))) {
+        if (rtrim(rawurldecode($base), '/') !== substr($configuredPath, 0, -strlen('/public'))) {
             return $absolute;
         }
 
-        $root = $request->getSchemeAndHttpHost().$request->getBaseUrl();
+        // The scheme and host route() gave (https is forced outside local, while the request can
+        // read http behind a proxy nobody configured as trusted); only the path gains "/public".
+        $parts = parse_url($absolute);
+        $path = $parts['path'] ?? '';
 
-        if (! str_starts_with($absolute, $root)) {
+        if ($parts === false || ! isset($parts['scheme'], $parts['host']) || ($path !== $base && ! str_starts_with($path, $base.'/'))) {
             return $absolute;
         }
 
-        return $request->getSchemeAndHttpHost().$request->getBaseUrl().'/public'.substr($absolute, strlen($root));
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .$base.'/public'.substr($path, strlen($base))
+            .(isset($parts['query']) ? '?'.$parts['query'] : '');
     }
 
     /**

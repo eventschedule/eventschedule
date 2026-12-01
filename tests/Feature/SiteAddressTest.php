@@ -11,6 +11,7 @@ use App\Services\FederationService;
 use App\Support\HomeSchedule;
 use App\Support\SiteAddress;
 use App\Support\SiteDefaults;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -42,14 +43,28 @@ class SiteAddressTest extends TestCase
         config(['app.hosted' => false, 'app.is_nexus' => false, 'app.configured_url' => self::LONG, 'session.path' => '/']);
     }
 
+    /** What an install answers at $base: whoami signed for that base path, its static file, its home page. */
+    private static function installAnswers(ClientRequest $request, string $basePath): PromiseInterface
+    {
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        if (str_ends_with($path, SiteAddress::WHOAMI_PATH)) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return Http::response(['sig' => SiteAddress::signature($query['n'], $basePath)]);
+        }
+
+        if (str_ends_with($path, SiteAddress::STATIC_PATH)) {
+            return Http::response(SiteAddress::staticBody(), 200, ['Content-Type' => 'text/plain']);
+        }
+
+        return Http::response('<html>home</html>', 200);
+    }
+
     /** The install answering whoami at the short address, as itself. */
     private function fakeInstallAnswers(): void
     {
-        Http::fake([self::SHORT.'/api/site-address/whoami*' => function (ClientRequest $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return Http::response(['sig' => SiteAddress::signature($query['n'], '/events')]);
-        }]);
+        Http::fake([self::SHORT.'/*' => fn (ClientRequest $request) => self::installAnswers($request, '/events')]);
     }
 
     private function useShortAddress(string $via = 'server'): void
@@ -156,9 +171,7 @@ class SiteAddressTest extends TestCase
                     : Http::response('', 301, ['Location' => 'https://'.substr($request->url(), strlen('http://'))]);
             }
 
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return Http::response(['sig' => SiteAddress::signature($query['n'], '/events')]);
+            return self::installAnswers($request, '/events');
         }]);
 
         $this->assertSame(SiteAddress::NO_ANSWER, SiteAddress::check());
@@ -261,10 +274,9 @@ class SiteAddressTest extends TestCase
     {
         $calls = 0;
         Http::fake([self::SHORT.'/*' => function (ClientRequest $request) use (&$calls) {
-            $calls++;
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $calls += str_contains($request->url(), SiteAddress::WHOAMI_PATH) ? 1 : 0;
 
-            return Http::response(['sig' => SiteAddress::signature($query['n'], '/events')]);
+            return self::installAnswers($request, '/events');
         }]);
 
         SiteAddress::tick();
@@ -376,11 +388,7 @@ class SiteAddressTest extends TestCase
     public function test_a_root_install_drops_public_too(): void
     {
         config(['app.configured_url' => 'https://example.test/public']);
-        Http::fake(['https://example.test/api/site-address/whoami*' => function (ClientRequest $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return Http::response(['sig' => SiteAddress::signature($query['n'], '')]);
-        }]);
+        Http::fake(['https://example.test/*' => fn (ClientRequest $request) => self::installAnswers($request, '')]);
         SiteAddress::record(SiteAddress::check(), 'server');
 
         $this->assertSame('/laura', $this->redirectFor($this->requestAt('/public/laura', 'GET', 'text/html', '/public/index.php')));
@@ -482,6 +490,99 @@ class SiteAddressTest extends TestCase
         $this->assertNull($instance->reported_site_url);
     }
 
+    // ------------------------------------------------------------------ the files, not only the app
+
+    public function test_an_address_that_runs_the_app_but_serves_no_files_is_never_used(): void
+    {
+        // nginx or Caddy with its root on the project folder: every unknown path goes to the app,
+        // so whoami proves, but the styles, scripts and pictures are not there.
+        $file = fn () => Http::response('<html>Not found</html>', 404);
+        $home = fn () => Http::response('<html>home</html>', 200);
+        Http::fake([self::SHORT.'/*' => function (ClientRequest $request) use (&$file, &$home) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            return match (true) {
+                str_ends_with($path, SiteAddress::WHOAMI_PATH) => self::installAnswers($request, '/events'),
+                str_ends_with($path, SiteAddress::STATIC_PATH) => $file(),
+                default => $home(),
+            };
+        }]);
+
+        $this->assertSame(SiteAddress::NO_FILES, SiteAddress::check());
+
+        // A page the app answers in place of the file is not the file.
+        $file = fn () => Http::response('<html>a page</html>', 200);
+        $this->assertSame(SiteAddress::NO_FILES, SiteAddress::check());
+
+        // The file served, but the home page refused (a directory with no index file).
+        $file = fn () => Http::response(SiteAddress::staticBody(), 200);
+        $home = fn () => Http::response('Forbidden', 403);
+        $this->assertSame(SiteAddress::NO_FILES, SiteAddress::check());
+
+        $home = fn () => Http::response('', 302, ['Location' => '/events/login']);
+        $this->assertSame(SiteAddress::OK, SiteAddress::check());
+
+        SiteAddress::record(SiteAddress::NO_FILES, 'server');
+        $this->assertNull(SiteAddress::inUse());
+        $this->assertFalse(SiteAddress::proved());
+    }
+
+    public function test_the_admins_browser_must_bring_the_file_back_too(): void
+    {
+        $this->actingAs($this->createOwner(true));
+        $nonce = str_repeat('f6', 16);
+
+        $this->withSession([SiteDefaults::NONCE => $nonce])
+            ->postJson(route('site_address.browser_check'), ['sig' => SiteAddress::signature($nonce, '/events'), 'file' => '<html>page</html>', 'home' => 200])
+            ->assertOk()->assertJsonPath('result', SiteAddress::NO_FILES)->assertJsonPath('in_use', false);
+        $this->assertNull(SiteAddress::inUse());
+    }
+
+    public function test_a_schedule_whose_address_is_public_keeps_the_install_on_public(): void
+    {
+        $this->createRole($this->createOwner(true), 'venue', ['subdomain' => 'public']);
+        $this->fakeInstallAnswers();
+
+        SiteAddress::record(SiteAddress::check(), 'server');
+
+        $this->assertNull(SiteAddress::inUse());
+        $this->assertSame(SiteAddress::BLOCKED, SiteAddress::state()['result']);
+    }
+
+    public function test_old_links_stop_being_sent_on_at_the_first_failed_check(): void
+    {
+        $this->useShortAddress('server');
+        $this->assertSame(self::SHORT, SiteAddress::redirectsOldLinks());
+
+        SiteAddress::record(SiteAddress::TIMEOUT, 'server');
+        $this->assertSame(self::SHORT, SiteAddress::inUse());
+        $this->assertNull(SiteAddress::redirectsOldLinks());
+        $this->assertNull($this->redirectFor($this->requestAt('/events/public/laura')));
+
+        SiteAddress::record(SiteAddress::OK, 'server');
+        $this->assertSame(self::SHORT, SiteAddress::redirectsOldLinks());
+
+        // Three timeouts in a row take the proof back, as two wrong answers do.
+        foreach (range(1, 3) as $i) {
+            SiteAddress::record(SiteAddress::TIMEOUT, 'server');
+        }
+        $this->assertNull(SiteAddress::inUse());
+    }
+
+    public function test_a_callback_behind_an_untrusted_tls_proxy_keeps_its_registered_address(): void
+    {
+        // The request reads http (a proxy that ends TLS and is not trusted); route() gave https.
+        $request = Request::create('http://example.test/events/login', 'GET', [], [], [], [
+            'SCRIPT_NAME' => '/events/index.php', 'PHP_SELF' => '/events/index.php',
+            'SCRIPT_FILENAME' => '/var/www/events/index.php', 'REQUEST_URI' => '/events/login',
+        ]);
+
+        $this->assertSame(
+            'https://example.test/events/public/auth/google/callback?x=1',
+            SiteAddress::registeredUrl('https://example.test/events/auth/google/callback?x=1', $request)
+        );
+    }
+
     // ------------------------------------------------------------------ the admin's browser and switch
 
     public function test_the_admins_browser_check_proves_it_and_brings_the_card(): void
@@ -491,7 +592,7 @@ class SiteAddressTest extends TestCase
         $nonce = str_repeat('b2', 16);
 
         $response = $this->withSession([SiteDefaults::NONCE => $nonce])
-            ->postJson(route('site_address.browser_check'), ['sig' => SiteAddress::signature($nonce, '/events')])
+            ->postJson(route('site_address.browser_check'), ['sig' => SiteAddress::signature($nonce, '/events'), 'file' => SiteAddress::staticBody(), 'home' => 200])
             ->assertOk();
 
         $this->assertSame(SiteAddress::OK, $response->json('result'));

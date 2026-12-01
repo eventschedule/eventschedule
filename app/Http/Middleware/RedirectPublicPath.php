@@ -33,7 +33,7 @@ class RedirectPublicPath
         }
 
         try {
-            $short = SiteAddress::inUse();
+            $short = SiteAddress::redirectsOldLinks();
         } catch (\Throwable) {
             return $next($request);
         }

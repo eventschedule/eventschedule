@@ -291,8 +291,13 @@ class HomeScheduleTest extends TestCase
         $first->forceFill(['is_unlisted' => false, 'user_id' => $this->createOwner()->id])->save();
         $this->assertNull(HomeSchedule::adoptIfAlone());
 
-        // Hosted never.
+        // Not where anybody can sign up: its address is where people make an account.
         $first->forceFill(['user_id' => $admin->id])->save();
+        config(['app.allow_registration' => true]);
+        $this->assertNull(HomeSchedule::adoptIfAlone());
+        config(['app.allow_registration' => false]);
+
+        // Hosted never.
         config(['app.hosted' => true]);
         $this->assertNull(HomeSchedule::adoptIfAlone());
         config(['app.hosted' => false]);

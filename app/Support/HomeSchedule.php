@@ -119,7 +119,8 @@ class HomeSchedule
      */
     public static function adoptIfAlone(): ?Role
     {
-        if (! self::available() || is_demo_mode()) {
+        // Not on an install anybody can sign up to: its address is where people make an account.
+        if (! self::available() || is_demo_mode() || public_registration_enabled()) {
             return null;
         }
 

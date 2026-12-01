@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\AdminAlertService;
 use App\Services\AppUpdateService;
-use App\Support\SiteAddress;
 use Codedge\Updater\UpdaterManager;
 
 /**
@@ -70,14 +69,8 @@ class AdminAppUpdateController extends Controller
 
         $result = $appUpdate->performUpdate($updater);
 
-        // The new version may shorten the site's address (App\Support\SiteAddress): said where the
-        // admin is standing, and told in full on the dashboard.
-        $message = $result['message'].($result['status'] === 'updated' && class_exists(SiteAddress::class)
-            && SiteAddress::eligible() && SiteAddress::state() === []
-            ? ' '.__('messages.app_update_site_address_note') : '');
-
         return redirect()->route('admin.app_update')
-            ->with($result['status'] === 'updated' ? 'success' : 'error', $message);
+            ->with($result['status'] === 'updated' ? 'success' : 'error', $result['message']);
     }
 
     /**

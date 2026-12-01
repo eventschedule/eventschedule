@@ -1,0 +1,1 @@
+Event Schedule: this file proves that the site serves its static files at this address.

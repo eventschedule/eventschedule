@@ -11,40 +11,26 @@
          data-whoami="{{ $siteDefaults['whoami'] }}"
          data-nonce="{{ $siteDefaults['nonce'] }}"
          data-check="{{ $siteDefaults['check'] }}"></div>
+    @include('partials.site-address-probe')
     <script {!! nonce_attr() !!}>
     (function () {
         var slot = document.getElementById('site-defaults-slot');
         var token = document.querySelector('meta[name="csrf-token"]');
-        if (! slot || ! token || ! window.fetch) {
+        if (! slot || ! token || ! window.fetch || ! window.esSiteAddressProbe) {
             return;
         }
-        var abort = window.AbortController ? new AbortController() : null;
-        var timer = setTimeout(function () { if (abort) { abort.abort(); } }, 5000);
-        function post(body) {
-            clearTimeout(timer);
-            fetch(slot.dataset.check, {
+        window.esSiteAddressProbe(slot.dataset.whoami, slot.dataset.nonce).then(function (body) {
+            return fetch(slot.dataset.check, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token.content },
                 body: JSON.stringify(body)
-            }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
-                if (j.card) {
-                    slot.outerHTML = j.card;
-                }
-            }).catch(function () {});
-        }
-        fetch(location.origin + slot.dataset.whoami + '?n=' + encodeURIComponent(slot.dataset.nonce), {
-            credentials: 'omit',
-            redirect: 'manual',
-            headers: { 'Accept': 'application/json' },
-            signal: abort ? abort.signal : undefined
-        }).then(function (r) {
-            return r.ok ? r.json() : {};
-        }).then(function (j) {
-            post({ sig: (j && typeof j.sig === 'string') ? j.sig : '' });
-        }).catch(function (e) {
-            post({ error: e && e.name === 'AbortError' ? 'timeout' : 'no_answer' });
-        });
+            });
+        }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+            if (j.card) {
+                slot.outerHTML = j.card;
+            }
+        }).catch(function () {});
     })();
     </script>
 @endif

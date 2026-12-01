@@ -431,7 +431,7 @@ class FederationService
         // An install now using its address without "/public" (App\Support\SiteAddress) keeps
         // telling the network the address it knows until the network says it takes that move by
         // itself: a path change is otherwise a claim a person reviews, and new events would wait.
-        if (! Setting::get(self::ACCEPTS_PUBLIC_MOVE) && SiteAddress::inUse() !== null) {
+        if (SiteAddress::inUse() !== null && ! Setting::get(self::ACCEPTS_PUBLIC_MOVE)) {
             return SiteAddress::configured();
         }
 

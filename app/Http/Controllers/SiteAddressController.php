@@ -52,8 +52,11 @@ class SiteAddressController extends Controller
         }
 
         $failure = $request->input('error');
+        $proves = SiteAddress::proves($request->input('sig'), $nonce);
+        $file = $request->input('file');
         $result = match (true) {
-            SiteAddress::proves($request->input('sig'), $nonce) => SiteAddress::OK,
+            $proves && SiteAddress::servesFiles(is_string($file) ? $file : null, (int) $request->input('home')) => SiteAddress::OK,
+            $proves => SiteAddress::NO_FILES,
             $failure === SiteAddress::TIMEOUT => SiteAddress::TIMEOUT,
             $request->filled('sig') => SiteAddress::OTHER_SITE,
             default => SiteAddress::NO_ANSWER,
@@ -67,8 +70,9 @@ class SiteAddressController extends Controller
         $card = SiteDefaults::card($request->user());
 
         return response()->json([
-            'result' => $result,
-            'message' => $this->resultMessage($result),
+            'result' => (string) (SiteAddress::state()['result'] ?? $result),
+            'in_use' => SiteAddress::inUse() !== null,
+            'message' => $this->resultMessage((string) (SiteAddress::state()['result'] ?? $result)),
             'nonce' => $this->nextNonce($request),
             'card' => $card ? view('home._site-defaults', ['card' => $card])->render() : '',
         ]);
@@ -144,6 +148,8 @@ class SiteAddressController extends Controller
                 : __('messages.site_address_check_ok_off', ['short' => $short]),
             SiteAddress::OTHER_SITE => __('messages.site_address_check_other_site', ['short' => $short]),
             SiteAddress::TIMEOUT => __('messages.site_address_check_timeout', ['short' => $short]),
+            SiteAddress::NO_FILES => __('messages.site_address_check_no_files', ['short' => $short]),
+            SiteAddress::BLOCKED => __('messages.site_address_check_blocked'),
             default => __('messages.site_address_check_no_answer', ['short' => $short]),
         };
     }

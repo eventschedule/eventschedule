@@ -48,48 +48,44 @@
     </form>
 </x-page-card>
 
+@include('partials.site-address-probe')
 <script {!! nonce_attr() !!}>
 (function () {
     var button = document.getElementById('site-address-check');
     var result = document.getElementById('site-address-result');
     var token = document.querySelector('meta[name="csrf-token"]');
-    if (! button || ! result || ! token || ! window.fetch) {
+    if (! button || ! result || ! token || ! window.fetch || ! window.esSiteAddressProbe) {
         return;
     }
     button.addEventListener('click', function () {
         button.disabled = true;
-        var abort = window.AbortController ? new AbortController() : null;
-        var timer = setTimeout(function () { if (abort) { abort.abort(); } }, 5000);
-        function post(body) {
-            clearTimeout(timer);
-            fetch(button.dataset.check, {
+        window.esSiteAddressProbe(button.dataset.whoami, button.dataset.nonce).then(function (body) {
+            return fetch(button.dataset.check, {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token.content },
                 body: JSON.stringify(body)
-            }).then(function (r) { return r.json(); }).then(function (j) {
-                result.textContent = j.message || j.error || '';
-                if (j.nonce) {
-                    button.dataset.nonce = j.nonce;
+            });
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            result.textContent = j.message || j.error || '';
+            if (j.nonce) {
+                button.dataset.nonce = j.nonce;
+            }
+            // The switch says what is true now: a proof can turn the short address on by itself.
+            var toggle = document.getElementById('use_short_address');
+            if (toggle && j.result === 'ok') {
+                toggle.disabled = false;
+                toggle.checked = !! j.in_use;
+                var hidden = toggle.previousElementSibling;
+                if (hidden) {
+                    hidden.disabled = false;
                 }
-                var toggle = document.getElementById('use_short_address');
-                if (toggle && j.result === 'ok') {
-                    toggle.disabled = false;
-                    toggle.closest('.opacity-50') && toggle.closest('.opacity-50').classList.remove('opacity-50');
-                    toggle.previousElementSibling && (toggle.previousElementSibling.disabled = false);
+                var row = toggle.closest('.opacity-50');
+                if (row) {
+                    row.classList.remove('opacity-50');
                 }
-            }).catch(function () {}).then(function () { button.disabled = false; });
-        }
-        fetch(location.origin + button.dataset.whoami + '?n=' + encodeURIComponent(button.dataset.nonce), {
-            credentials: 'omit',
-            redirect: 'manual',
-            headers: { 'Accept': 'application/json' },
-            signal: abort ? abort.signal : undefined
-        }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
-            post({ sig: (j && typeof j.sig === 'string') ? j.sig : '' });
-        }).catch(function (e) {
-            post({ error: e && e.name === 'AbortError' ? 'timeout' : 'no_answer' });
-        });
+            }
+        }).catch(function () {}).then(function () { button.disabled = false; });
     });
 })();
 </script>

@@ -30,7 +30,8 @@ final class SiteDefaults
     /** The scheduler's step: the address check (once a day) and the home schedule. */
     public static function tick(): void
     {
-        if (! HomeSchedule::available()) {
+        // Before setup, or with no database: nothing to decide, and nothing to report every minute.
+        if (! HomeSchedule::available() || selfhost_needs_setup()) {
             return;
         }
 
