@@ -125,10 +125,12 @@ final class EventParser
                     }
                     $filename = $tempDir.'/event_'.strtolower(\Str::random(32)).'.'.$extension;
 
-                    // Use move_uploaded_file for security
+                    // Use move_uploaded_file for security. When it fails (a full disk, a temp
+                    // directory that is not writable), the upload is answered as one that failed,
+                    // as validateUploadedFile() answers it: carrying on read the image of a file
+                    // that is not there, a ValueError no caller's catch sees, so an unhandled 500.
                     if (! move_uploaded_file($file->getRealPath(), $filename)) {
-                        $imageData = null;
-                        $filename = null;
+                        throw new \Exception('File upload failed');
                     }
 
                     // Validate that it's actually an image

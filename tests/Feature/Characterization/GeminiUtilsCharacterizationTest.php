@@ -626,7 +626,7 @@ class GeminiUtilsCharacterizationTest extends TestCase
             $path = tempnam(sys_get_temp_dir(), 'l18b');
             file_put_contents($path, $png);
             $this->answers = [[['event_name' => 'Pictured']]];
-            // A real upload is moved with move_uploaded_file(), which a test's file is not: pinned as it fails.
+            // A real upload is moved with move_uploaded_file(), which a test's file is not: answered as an upload that failed.
             try {
                 $result = count(EventParser::parseEvent($role, 'From a picture', new UploadedFile($path, $name, 'image/png', null, true)));
             } catch (\Throwable $e) {

@@ -739,7 +739,7 @@
             70
         ],
         "flyer.png": [
-            "ValueError: Path cannot be empty",
+            "Exception: File upload failed",
             "no call"
         ],
         "bad event_image.png": "no call",
