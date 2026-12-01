@@ -13,7 +13,8 @@ use App\Utils\SeoUtils;
  * link preview of the schedule shows. The upload slots themselves (imageVariantSlots(),
  * imageVariantSourceColumn()), BUILT_IN_HEADER_SIZE and HEADER_IMAGE_KEYWORDS stay on the model,
  * which the image pipeline and the views read. Moved verbatim from App\Models\Role (REFACTOR_PLAN.md
- * P-B); the model keeps one-line delegates.
+ * P-B); callers build it with the schedule, except for getProfileImageUrl() and headerImageUrl(),
+ * which many views read and keep their delegates.
  */
 final class ScheduleImages
 {

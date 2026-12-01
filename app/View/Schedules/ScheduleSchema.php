@@ -85,7 +85,7 @@ final class ScheduleSchema
             $node['logo'] = $logo;
         }
 
-        if ($image = SeoUtils::schemaImageObject($this->role->shareImage())) {
+        if ($image = SeoUtils::schemaImageObject((new ScheduleImages($this->role))->shareImage())) {
             $node['image'] = $image;
         }
 

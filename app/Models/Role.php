@@ -1136,28 +1136,10 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleImages($this))->headerImageUrl($width, $pageWidth);
     }
 
-    /** See App\View\Schedules\ScheduleImages::headerImageDimensions(). */
-    public function headerImageDimensions(): ?array
-    {
-        return (new ScheduleImages($this))->headerImageDimensions();
-    }
-
-    /** See App\View\Schedules\ScheduleImages::backgroundImageUrl(). */
-    public function backgroundImageUrl(?int $width = null, bool $pageWidth = false): ?string
-    {
-        return (new ScheduleImages($this))->backgroundImageUrl($width, $pageWidth);
-    }
-
     /** See App\View\Schedules\ScheduleImages::getProfileImageUrl(). */
     public function getProfileImageUrl(?int $width = null): string
     {
         return (new ScheduleImages($this))->getProfileImageUrl($width);
-    }
-
-    /** See App\View\Schedules\ScheduleImages::shareImage(). */
-    public function shareImage(): ?array
-    {
-        return (new ScheduleImages($this))->shareImage();
     }
 
     public function getProfileImageUrlAttribute($value)

@@ -6,6 +6,7 @@ use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
+use App\View\Schedules\ScheduleImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -466,7 +467,7 @@ class GuestImagePerformanceTest extends TestCase
         $this->assertNull($none->headerImageUrl(960));
         $this->assertNull($logos->headerImageUrl(960));
         $this->assertSame(asset('images/headers/Arena.webp'), $builtIn->headerImageUrl(960));
-        $this->assertSame([1536, 768], $builtIn->headerImageDimensions());
+        $this->assertSame([1536, 768], (new ScheduleImages($builtIn))->headerImageDimensions());
         $this->assertSame(url('/storage/header_abc_w960.webp'), $custom->headerImageUrl(960));
         $this->assertSame(url('/storage/header_abc.png'), $custom->headerImageUrl(1920), 'A width with no derivative is the original');
         $this->assertSame(url('/storage/header_abc.png'), $custom->headerImageUrl());
@@ -474,8 +475,8 @@ class GuestImagePerformanceTest extends TestCase
         $solid = $this->createRole($owner, 'venue', ['background' => 'solid', 'background_image_url' => 'background_stale.png']);
         $bundled = $this->createRole($owner, 'venue', ['background' => 'image', 'background_image' => 'Abstract_Sunrise']);
 
-        $this->assertNull($solid->backgroundImageUrl(960), 'Only an image background is an image');
-        $this->assertSame(asset('images/backgrounds/Abstract_Sunrise.webp'), $bundled->backgroundImageUrl(1920));
+        $this->assertNull((new ScheduleImages($solid))->backgroundImageUrl(960), 'Only an image background is an image');
+        $this->assertSame(asset('images/backgrounds/Abstract_Sunrise.webp'), (new ScheduleImages($bundled))->backgroundImageUrl(1920));
     }
 
     // ------------------------------------------------------ animated originals

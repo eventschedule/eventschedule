@@ -50,12 +50,12 @@
                     // 1920 when the pipeline made one: the 3840 key holds the 1920 file again for
                     // an original no wider than that (ImageUtils::PAGE_VARIANT_WIDTHS). Never the
                     // original, which can be a 2.5MB PNG. An animated upload is its original.
-                    $bgDesktop = $bg->backgroundImageUrl(1920, pageWidth: true);
+                    $bgDesktop = (new \App\View\Schedules\ScheduleImages($bg))->backgroundImageUrl(1920, pageWidth: true);
                     $bgWide = $bg->imageVariantUrl(3840, 'background', true);
                     $bgWide = ($bgWide && $bgWide !== $bgDesktop) ? $bgWide : null;
                 @endphp
                 @if ($showMobileBackground)
-                .gp-bg { background-image: {!! $bgOverlay !!}url("{{ css_url($bg->backgroundImageUrl(960, pageWidth: true)) }}"); }
+                .gp-bg { background-image: {!! $bgOverlay !!}url("{{ css_url((new \App\View\Schedules\ScheduleImages($bg))->backgroundImageUrl(960, pageWidth: true)) }}"); }
                 @endif
                 @media (min-width: 768px) {
                     .gp-bg { background-image: {!! $bgOverlay !!}url("{{ css_url($bgDesktop) }}"); }

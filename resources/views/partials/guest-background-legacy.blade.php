@@ -33,20 +33,20 @@
                             @if (request()->graphic)
                                 linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)),
                             @endif
-                        url("{{ css_url($bg->backgroundImageUrl(960, pageWidth: true)) }}");
+                        url("{{ css_url((new \App\View\Schedules\ScheduleImages($bg))->backgroundImageUrl(960, pageWidth: true)) }}");
                         @media (min-width: 768px) {
                             background-image:
                                 @if (request()->graphic)
                                     linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)),
                                 @endif
-                            url("{{ css_url($bg->backgroundImageUrl(1920, pageWidth: true)) }}");
+                            url("{{ css_url((new \App\View\Schedules\ScheduleImages($bg))->backgroundImageUrl(1920, pageWidth: true)) }}");
                         }
                     @else
                         background-image:
                             @if (request()->graphic)
                                 linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)),
                             @endif
-                        url("{{ css_url($bg->backgroundImageUrl(1920, pageWidth: true)) }}");
+                        url("{{ css_url((new \App\View\Schedules\ScheduleImages($bg))->backgroundImageUrl(1920, pageWidth: true)) }}");
                     @endif
                     background-size: cover;
                     background-position: center;

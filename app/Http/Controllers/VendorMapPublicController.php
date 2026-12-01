@@ -10,6 +10,7 @@ use App\Services\VendorMaps\VendorMapOccupancy;
 use App\Services\VendorMaps\VendorMapPresenter;
 use App\Services\VendorMaps\VendorMapSchematic;
 use App\Utils\UrlUtils;
+use App\View\Schedules\ScheduleImages;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -141,7 +142,7 @@ class VendorMapPublicController extends Controller
 
         $name = $role->translatedName();
         $share = VendorMapImages::publicUrl($map->share_image_path ?? null);
-        $roleImage = $share ? null : $role->shareImage();
+        $roleImage = $share ? null : (new ScheduleImages($role))->shareImage();
 
         return view('vendor-map.public', [
             'role' => $role,

@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Services\BackupService;
 use App\Utils\ImageUtils;
 use App\View\Events\EventImages;
+use App\View\Schedules\ScheduleImages;
 use Aws\Command;
 use Aws\S3\Exception\S3Exception;
 use GuzzleHttp\Psr7\Response;
@@ -2149,7 +2150,7 @@ class ImageVariantsTest extends TestCase
         );
         $this->assertSame(url('/storage/header_abc_w1920.webp'), $fresh->headerImageUrl(1920));
         $this->assertSame(url('/storage/header_abc.png'), $fresh->headerImageUrl());
-        $this->assertSame(url('/storage/background_abc_w960.webp'), $fresh->backgroundImageUrl(960));
+        $this->assertSame(url('/storage/background_abc_w960.webp'), (new ScheduleImages($fresh))->backgroundImageUrl(960));
     }
 
     /**
@@ -2230,7 +2231,7 @@ class ImageVariantsTest extends TestCase
 
         $fresh = $role->fresh();
         $this->assertNull($fresh->background_image_variants);
-        $this->assertSame(url('/storage/background_new.png'), $fresh->backgroundImageUrl(960), 'The new original until its derivatives exist');
+        $this->assertSame(url('/storage/background_new.png'), (new ScheduleImages($fresh))->backgroundImageUrl(960), 'The new original until its derivatives exist');
         Storage::assertMissing('public/background_old_w960.webp');
         Storage::assertMissing('public/background_old_w1920.webp');
         // The other two images are untouched, record and files alike.

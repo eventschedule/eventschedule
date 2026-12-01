@@ -140,7 +140,7 @@
         // (role/show-guest's $hasHeaderImage, logo walls aside).
         $headerPictured = ! in_array($role->header_image, \App\Models\Role::HEADER_IMAGE_KEYWORDS, true) && ($role->header_image || $role->header_image_url);
         if ($bgGlow && ! $bgGlowColor && $bg->background === 'image' && ! request()->graphic && ! ($event && $event->exists) && ! $headerPictured) {
-            $mobileBannerImage ??= $bg->backgroundImageUrl(960, pageWidth: true);
+            $mobileBannerImage ??= (new \App\View\Schedules\ScheduleImages($bg))->backgroundImageUrl(960, pageWidth: true);
         }
         if ($stageGround && ! $auroraGlow && ! ($bgGlow && ! $bgGlowColor)) {
             $bgLayer = false;
@@ -334,10 +334,10 @@
             {{-- No @else: a schedule with no picture used to advertise US in its own link preview.
                  Advertising nothing is the right fallback. It does not guarantee a picture-less
                  card - Facebook's crawler will pick one out of the page body - but whatever it
-                 finds there is the owner's, which an advert of ours never is. Role::shareImage()
+                 finds there is the owner's, which an advert of ours never is. ScheduleImages::shareImage()
                  is the header (in the banner style, the one that draws it), logo or background
                  the owner UPLOADED, never built-in art. --}}
-            @php $scheduleOgImage = $role->shareImage(); @endphp
+            @php $scheduleOgImage = (new \App\View\Schedules\ScheduleImages($role))->shareImage(); @endphp
             @if ($scheduleOgImage)
             <meta property="og:image" content="{{ $scheduleOgImage['url'] }}">
             @if (isset($scheduleOgImage['width'], $scheduleOgImage['height']))

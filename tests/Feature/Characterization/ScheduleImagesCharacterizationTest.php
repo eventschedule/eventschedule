@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\GalleryImage;
 use App\Models\Role;
+use App\View\Schedules\ScheduleImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -62,15 +63,15 @@ class ScheduleImagesCharacterizationTest extends TestCase
         $header = $this->schedule(['header_image' => '', 'header_image_url' => null]);
         $this->assertNull($header->headerImageUrl());
         $this->assertNull($header->headerImageUrl(960));
-        $this->assertNull($header->headerImageDimensions());
+        $this->assertNull((new ScheduleImages($header))->headerImageDimensions());
 
         $gradient = $this->schedule(['header_image' => 'gradient', 'header_image_url' => 'header_abc.png']);
         $this->assertNull($gradient->headerImageUrl(960));
-        $this->assertNull($gradient->headerImageDimensions(), 'A keyword names no picture, so no size');
+        $this->assertNull((new ScheduleImages($gradient))->headerImageDimensions(), 'A keyword names no picture, so no size');
 
         $background = $this->schedule(['background' => 'image', 'background_image' => '', 'background_image_url' => null]);
-        $this->assertNull($background->backgroundImageUrl());
-        $this->assertNull($background->backgroundImageUrl(960));
+        $this->assertNull((new ScheduleImages($background))->backgroundImageUrl());
+        $this->assertNull((new ScheduleImages($background))->backgroundImageUrl(960));
     }
 
     public function test_an_uploaded_background_is_its_derivative_at_a_width_else_the_original(): void
@@ -82,9 +83,9 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'background_image_variants' => ['w960' => 'background_abc_w960.webp', 'src' => ['w' => 3000, 'h' => 2000]],
         ]);
 
-        $this->assertSame(url('/storage/background_abc_w960.webp'), $role->backgroundImageUrl(960, pageWidth: true));
-        $this->assertSame(url('/storage/background_abc.png'), $role->backgroundImageUrl(1920), 'A width with no derivative is the original');
-        $this->assertSame(url('/storage/background_abc.png'), $role->backgroundImageUrl());
+        $this->assertSame(url('/storage/background_abc_w960.webp'), (new ScheduleImages($role))->backgroundImageUrl(960, pageWidth: true));
+        $this->assertSame(url('/storage/background_abc.png'), (new ScheduleImages($role))->backgroundImageUrl(1920), 'A width with no derivative is the original');
+        $this->assertSame(url('/storage/background_abc.png'), (new ScheduleImages($role))->backgroundImageUrl());
     }
 
     public function test_the_header_size_is_fixed_for_a_built_in_one_and_recorded_for_an_upload(): void
@@ -94,17 +95,17 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_url' => 'header_old.png',
             'header_image_variants' => ['src' => ['w' => 975, 'h' => 180]],
         ]);
-        $this->assertSame([1536, 768], $builtIn->headerImageDimensions());
+        $this->assertSame([1536, 768], (new ScheduleImages($builtIn))->headerImageDimensions());
 
         $upload = $this->schedule([
             'header_image' => '',
             'header_image_url' => 'header_abc.png',
             'header_image_variants' => ['src' => ['w' => 2400, 'h' => 1200]],
         ]);
-        $this->assertSame([2400, 1200], $upload->headerImageDimensions());
+        $this->assertSame([2400, 1200], (new ScheduleImages($upload))->headerImageDimensions());
 
         $unknown = $this->schedule(['header_image' => '', 'header_image_url' => 'header_abc.png']);
-        $this->assertNull($unknown->headerImageDimensions(), 'An upload whose size nobody recorded');
+        $this->assertNull((new ScheduleImages($unknown))->headerImageDimensions(), 'An upload whose size nobody recorded');
     }
 
     public function test_the_preview_floor_is_200_pixels_on_the_shorter_side(): void
@@ -115,7 +116,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_url' => 'header_abc.png',
             'header_image_variants' => ['src' => ['w' => 1200, 'h' => 200]],
         ]);
-        $this->assertSame(['url' => url('/storage/header_abc.png'), 'width' => 1200, 'height' => 200], $atFloor->shareImage());
+        $this->assertSame(['url' => url('/storage/header_abc.png'), 'width' => 1200, 'height' => 200], (new ScheduleImages($atFloor))->shareImage());
 
         $under = $this->schedule([
             'profile_image_url' => 'profile_abc.png',
@@ -124,7 +125,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_url' => 'header_abc.png',
             'header_image_variants' => ['src' => ['w' => 1200, 'h' => 150]],
         ]);
-        $this->assertSame(['url' => url('/storage/profile_abc.png'), 'width' => 600, 'height' => 600], $under->shareImage());
+        $this->assertSame(['url' => url('/storage/profile_abc.png'), 'width' => 600, 'height' => 600], (new ScheduleImages($under))->shareImage());
     }
 
     public function test_the_preview_carries_the_size_recorded_for_the_picture_it_chose(): void
@@ -135,7 +136,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'background_image_url' => 'background_abc.png',
             'background_image_variants' => ['src' => ['w' => 1600, 'h' => 900]],
         ]);
-        $this->assertSame(['url' => url('/storage/background_abc.png'), 'width' => 1600, 'height' => 900], $background->shareImage());
+        $this->assertSame(['url' => url('/storage/background_abc.png'), 'width' => 1600, 'height' => 900], (new ScheduleImages($background))->shareImage());
 
         $gallery = $this->schedule([
             'header_image' => '',
@@ -143,7 +144,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_variants' => ['src' => ['w' => 975, 'h' => 180]],
         ]);
         $photo = $this->photo($gallery, 'gallery_stage.jpg', 1200, 800);
-        $this->assertSame(['url' => $photo->url(), 'width' => 1200, 'height' => 800], $gallery->shareImage());
+        $this->assertSame(['url' => $photo->url(), 'width' => 1200, 'height' => 800], (new ScheduleImages($gallery))->shareImage());
 
         // A gallery photo with only one side recorded carries no size, as one never measured.
         $half = $this->schedule([
@@ -152,7 +153,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_variants' => ['src' => ['w' => 975, 'h' => 180]],
         ]);
         $halfPhoto = $this->photo($half, 'gallery_half.jpg', 1200, null);
-        $this->assertSame(['url' => $halfPhoto->url()], $half->shareImage());
+        $this->assertSame(['url' => $halfPhoto->url()], (new ScheduleImages($half))->shareImage());
     }
 
     public function test_the_gallery_offers_its_first_photo_and_only_where_the_page_shows_it(): void
@@ -165,7 +166,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
         ]);
         $first = $this->photo($role, 'gallery_first.jpg', 1200, 800, 0);
         $this->photo($role, 'gallery_second.jpg', 1200, 800, 1);
-        $this->assertSame($first->url(), $role->fresh()->shareImage()['url']);
+        $this->assertSame($first->url(), (new ScheduleImages($role->fresh()))->shareImage()['url']);
 
         $free = $this->createFreeRole(null, 'venue', [
             'profile_image_url' => 'profile_free.png',
@@ -174,7 +175,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_variants' => ['src' => ['w' => 975, 'h' => 180]],
         ]);
         $this->photo($free, 'gallery_free.jpg', 1200, 800);
-        $this->assertSame(url('/storage/profile_free.png'), $free->fresh()->shareImage()['url'], 'No gallery on a plan without one');
+        $this->assertSame(url('/storage/profile_free.png'), (new ScheduleImages($free->fresh()))->shareImage()['url'], 'No gallery on a plan without one');
     }
 
     public function test_the_gallery_is_not_asked_for_when_the_header_will_do(): void
@@ -192,7 +193,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             $queries[] = $query->sql;
         });
 
-        $this->assertSame(url('/storage/header_abc.png'), $role->shareImage()['url']);
+        $this->assertSame(url('/storage/header_abc.png'), (new ScheduleImages($role))->shareImage()['url']);
         $this->assertSame([], array_values(array_filter($queries, fn ($sql) => str_contains($sql, 'gallery_images'))));
     }
 
@@ -206,7 +207,7 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'background_image_variants' => ['src' => ['w' => 1600, 'h' => 900]],
         ]);
 
-        $this->assertNull($role->shareImage());
+        $this->assertNull((new ScheduleImages($role))->shareImage());
     }
 
     public function test_when_every_picture_is_too_small_the_first_is_kept(): void
@@ -219,6 +220,6 @@ class ScheduleImagesCharacterizationTest extends TestCase
             'header_image_variants' => ['src' => ['w' => 975, 'h' => 180]],
         ]);
 
-        $this->assertSame(['url' => url('/storage/header_abc.png'), 'width' => 975, 'height' => 180], $role->shareImage());
+        $this->assertSame(['url' => url('/storage/header_abc.png'), 'width' => 975, 'height' => 180], (new ScheduleImages($role))->shareImage());
     }
 }

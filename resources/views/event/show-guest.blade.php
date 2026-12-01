@@ -405,7 +405,7 @@
         <div id="gp-venue" class="gk-card z-20 relative {{ $role->isRtl() ? 'rtl' : '' }}">
           @if ($hasVenueHeader)
             <div class="overflow-hidden rounded-t-2xl">
-              @php $venueHeaderSize = $event->venue->headerImageDimensions(); @endphp
+              @php $venueHeaderSize = (new \App\View\Schedules\ScheduleImages($event->venue))->headerImageDimensions(); @endphp
               <img class="block max-h-40 w-full object-cover" src="{{ $venueHeaderUrl }}" @if ($venueHeaderSize) width="{{ $venueHeaderSize[0] }}" height="{{ $venueHeaderSize[1] }}" @endif alt="{{ $event->venue->nameInLanguage($displayLang) }}" loading="lazy" decoding="async"/>
             </div>
           @endif
@@ -1630,7 +1630,7 @@
         <div class="gk-card">
           @if ($hasTalentHeader)
             {{-- Header banner: a built-in header's bundled WebP, or an upload's 960 derivative. --}}
-            @php $talentHeaderSize = $each->headerImageDimensions(); @endphp
+            @php $talentHeaderSize = (new \App\View\Schedules\ScheduleImages($each))->headerImageDimensions(); @endphp
             <img class="block max-h-40 w-full object-cover" src="{{ $talentHeaderUrl }}" @if ($talentHeaderSize) width="{{ $talentHeaderSize[0] }}" height="{{ $talentHeaderSize[1] }}" @endif alt="{{ $each->nameInLanguage($displayLang) }}"/>
             <div class="px-5 pb-5">
               {{-- Profile image overlapping header --}}

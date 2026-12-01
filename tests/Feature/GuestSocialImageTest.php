@@ -232,7 +232,7 @@ class GuestSocialImageTest extends TestCase
 
     /**
      * A wide header the owner uploaded is what a large card is shaped for, so it comes before
-     * their square logo (Role::shareImage()).
+     * their square logo (ScheduleImages::shareImage()).
      */
     public function test_a_schedule_prefers_its_uploaded_header_to_its_logo(): void
     {
