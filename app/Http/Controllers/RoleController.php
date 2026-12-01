@@ -31,6 +31,7 @@ use App\Services\OneSignalService;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
+use App\Services\Storage\StoredFiles;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Utils\Aurora;
 use App\Utils\ColorUtils;
@@ -45,7 +46,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -63,37 +63,19 @@ class RoleController extends Controller
 
         if ($request->image_type == 'profile') {
             if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-
-                $role->profile_image_url = null;
+                StoredFiles::forget($role, 'profile_image_url');
 
                 $role->save();
             }
         } elseif ($request->image_type == 'background') {
             if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-
-                $role->background_image_url = null;
+                StoredFiles::forget($role, 'background_image_url');
 
                 $role->save();
             }
         } elseif ($request->image_type == 'header') {
             if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-
-                $role->header_image_url = null;
+                StoredFiles::forget($role, 'header_image_url');
 
                 $role->save();
             }
@@ -132,40 +114,16 @@ class RoleController extends Controller
             return redirect()->back()->with('error', __('messages.delete_subscription_cancel_failed'));
         }
 
-        if ($role->profile_image_url) {
-            $path = $role->getAttributes()['profile_image_url'];
-            if (config('filesystems.default') == 'local') {
-                $path = 'public/'.$path;
-            }
-            Storage::delete($path);
-        }
+        StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
 
-        if ($role->header_image_url) {
-            $path = $role->getAttributes()['header_image_url'];
-            if (config('filesystems.default') == 'local') {
-                $path = 'public/'.$path;
-            }
-            Storage::delete($path);
-        }
+        StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
 
-        if ($role->background_image_url) {
-            $path = $role->getAttributes()['background_image_url'];
-            if (config('filesystems.default') == 'local') {
-                $path = 'public/'.$path;
-            }
-            Storage::delete($path);
-        }
+        StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
 
         if ($role->sponsor_logos) {
             $sponsors = json_decode($role->sponsor_logos, true) ?: [];
             foreach ($sponsors as $sponsor) {
-                if (! empty($sponsor['logo'])) {
-                    $path = $sponsor['logo'];
-                    if (config('filesystems.default') == 'local') {
-                        $path = 'public/'.$path;
-                    }
-                    Storage::delete($path);
-                }
+                StoredFiles::delete($sponsor['logo'] ?? null);
             }
         }
 
@@ -755,16 +713,10 @@ class RoleController extends Controller
                 return back()->withErrors(['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
             }
 
-            if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
 
             $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $role->profile_image_url = $filename;
 
@@ -782,16 +734,10 @@ class RoleController extends Controller
                 return back()->withErrors(['header_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
             }
 
-            if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
 
             $filename = strtolower('header_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $role->header_image_url = $filename;
 
@@ -812,16 +758,10 @@ class RoleController extends Controller
                 return back()->withErrors(['background_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp']);
             }
 
-            if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
 
             $filename = strtolower('background_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $role->background_image_url = $filename;
 

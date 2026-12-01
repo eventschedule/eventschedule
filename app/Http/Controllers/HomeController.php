@@ -18,6 +18,7 @@ use App\Services\Dashboard\PendingActions;
 use App\Services\FederationService;
 use App\Services\HomeDashboard;
 use App\Services\ScheduleRealtime;
+use App\Services\Storage\StoredFiles;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Support\HomeSchedule;
 use App\Utils\DateUtils;
@@ -684,11 +685,7 @@ class HomeController extends Controller
             }
 
             $filename = 'photo_'.Str::random(32).'.'.$extension;
-            if (config('filesystems.default') == 'local') {
-                Storage::move('temp/'.$tempFilename, 'public/'.$filename);
-            } else {
-                Storage::move('temp/'.$tempFilename, $filename);
-            }
+            Storage::move('temp/'.$tempFilename, StoredFiles::path($filename));
 
             $photo = EventPhoto::create([
                 'event_id' => $event->id,
