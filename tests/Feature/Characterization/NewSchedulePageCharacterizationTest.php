@@ -104,6 +104,18 @@ class NewSchedulePageCharacterizationTest extends TestCase
         $this->assertNull($owner->fresh()->pending_schedule_type);
     }
 
+    /** The name kept on the account stands in only for a first schedule. */
+    public function test_an_owner_is_not_given_the_name_kept_on_the_account(): void
+    {
+        $owner = $this->createOwner();
+        $this->createRole($owner, 'talent');
+        DB::table('users')->where('id', $owner->id)->update(['pending_schedule_name' => 'old-claim']);
+
+        $role = $this->actingAs($owner->fresh())->get('/new/venue')->assertOk()->viewData('role');
+
+        $this->assertNull($role->name);
+    }
+
     public function test_a_pending_action_token_is_restored_into_the_session(): void
     {
         $user = User::factory()->create();
@@ -128,5 +140,38 @@ class NewSchedulePageCharacterizationTest extends TestCase
         $this->assertTrue((bool) $role->use_24_hour_time);
         $this->assertTrue((bool) $role->require_account, 'a curator asks for an account');
         $this->assertSame('enterprise', $role->plan_type, 'while testing');
+    }
+
+    /**
+     * What the new schedule starts with that role/create draws no field for: the full settings
+     * form this page replaced did, and store() would have kept a value it painted as off.
+     */
+    public function test_the_page_starts_with_the_column_defaults_and_the_style(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get('/new/venue')->assertOk();
+        $role = $response->viewData('role');
+
+        $this->assertSame(__('messages.new_schedule'), $response->viewData('title'), 'no view reads it today; the page hands it on');
+        $this->assertSame([], $response->viewData('socialClickTotals'));
+        $this->assertSame('list', $role->event_layout);
+        $this->assertTrue($role->announce_new_events);
+        $this->assertTrue($role->show_subscribe_panel);
+        $this->assertTrue($role->show_sponsors);
+        $this->assertSame('Roboto', $role->font_family);
+        $this->assertSame('#ffffff', $role->font_color);
+        $this->assertSame('#888888', $role->background_color);
+        $this->assertSame('aurora', $role->background);
+        $this->assertTrue($role->auroraSetting->motion);
+        $this->assertNull($role->auroraSetting->colors);
+        $this->assertFalse((bool) $role->require_account, 'only a curator asks for an account');
+    }
+
+    public function test_only_a_verified_phone_is_carried_over(): void
+    {
+        $verified = User::factory()->create(['phone' => '+15551234567', 'phone_verified_at' => now()]);
+        $unverified = User::factory()->create(['phone' => '+15557654321', 'phone_verified_at' => null]);
+
+        $this->assertSame('+15551234567', $this->actingAs($verified)->get('/new/venue')->viewData('role')->phone);
+        $this->assertNull($this->actingAs($unverified)->get('/new/venue')->viewData('role')->phone);
     }
 }
