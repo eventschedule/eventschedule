@@ -99,7 +99,7 @@
             ],
             [
                 'q' => 'How does an event end up on this page?',
-                'a' => 'By being public, on a schedule whose owner has confirmed an email address or phone number, and by having a picture. That is either the event\'s own flyer, or the profile photo on an event or venue schedule, which covers every event on it. Nothing else is required: no application and no fee. Each schedule is shown once, with its next event, and the page holds the 24 that are on soonest.',
+                'a' => 'By being public, on a schedule whose owner has confirmed an email address or phone number, and by having a picture. That is either the event\'s own flyer, or the profile photo on an event or venue schedule, which covers every event on it. Nothing else is required: no application and no fee. Each schedule is shown once, with its next event, and the page holds the 24 that are on soonest. An event that runs for more than a week, such as an exhibition, is not shown, or it would sit at the top of the page for its whole run.',
             ],
         ];
     @endphp

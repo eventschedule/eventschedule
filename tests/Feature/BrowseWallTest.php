@@ -169,6 +169,26 @@ class BrowseWallTest extends TestCase
         $this->assertSame('Oct 7 - 10', $poster['when']);
     }
 
+    public function test_an_event_that_runs_longer_than_a_week_is_not_on_the_wall(): void
+    {
+        // Running counts as on now, so a months-long run stood first under Today for all of it
+        // and the wall never changed. The SQL only keeps the pool lean; next() is the rule (and
+        // the only one a series meets). Mutation: drop the limit from next().
+        $gallery = $this->schedule('The Gallery');
+        $exhibition = $this->event($gallery, 'Season Long Exhibition', '2026-07-09 14:00:00', ['duration' => 24 * 175]);
+        $this->event($gallery, 'Opening Talk', '2026-10-15 23:00:00');
+
+        $this->event($this->schedule('Far Ahead'), 'Not Started Yet', '2026-10-20 14:00:00', ['duration' => 24 * 90]);
+        $week = $this->event($this->schedule('Fair Week'), 'Seven Day Fair', '2026-10-05 14:00:00', ['duration' => 24 * BrowseWall::MAX_RUN_DAYS]);
+
+        $response = $this->get('/browse')->assertOk();
+
+        $this->assertSame(['Seven Day Fair', 'Opening Talk'], $this->names($response));
+        $this->assertTrue($this->posters($response)[0]['live'], 'A run of a week is still on the wall');
+        $this->assertNotNull(BrowseWall::next($week->fresh(), now('UTC')));
+        $this->assertNull(BrowseWall::next($exhibition->fresh(), now('UTC')));
+    }
+
     // ----------------------------------------------------------------- series
 
     public function test_a_series_is_listed_by_the_day_it_is_next_on(): void

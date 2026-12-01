@@ -319,6 +319,30 @@ class BrowseNetworkWallTest extends TestCase
         $this->assertSame('today', $poster['band']);
     }
 
+    /** A listing that runs longer than a week is off the wall, as a local event is. */
+    public function test_a_listing_that_runs_longer_than_a_week_is_not_on_the_wall(): void
+    {
+        $now = Carbon::parse('2026-11-18 12:00:00', 'UTC');
+        $instance = $this->makeInstance();
+
+        $exhibition = $this->makeListing($instance, [
+            'timezone' => 'UTC',
+            'starts_at' => '2026-10-27 10:00:00',
+            'ends_at' => '2027-01-18 18:00:00',
+            'next_occurrence_at' => '2026-10-27 10:00:00',
+        ]);
+        $this->assertNull(BrowseWall::nextListing($exhibition, $now));
+        $this->assertNull(BrowseWall::remotePoster($exhibition, $now));
+        $this->assertSame([], BrowseWall::networkPick(collect([$exhibition]), $now)->all());
+
+        $fair = $this->makeListing($instance, [
+            'timezone' => 'UTC',
+            'starts_at' => '2026-11-15 10:00:00',
+            'ends_at' => '2026-11-22 10:00:00',
+        ]);
+        $this->assertTrue(BrowseWall::nextListing($fair, $now)['running']);
+    }
+
     /**
      * The choice is cached, but every request reads the listings again through listable(), so an
      * admin's Hide takes one off at once. Mutation: render the cached rows without re-reading.

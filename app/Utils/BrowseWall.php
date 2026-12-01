@@ -57,7 +57,16 @@ class BrowseWall
     public const NO_LENGTH_HOURS = 6;
 
     /**
-     * When this event is next on, or null when it is over.
+     * The longest run the wall shows, in days. An event that is running counts as on NOW, so it
+     * sorts first under Today, and one that runs for months (an exhibition, a season, a listing
+     * dated years ahead) stood at the top of the page for all of them: the wall never changed.
+     * A weekend festival is still on it. The same limit is in MarketingController::browseWall()'s
+     * SQL, so the pool holds no row the pick throws away, and the page's FAQ says it.
+     */
+    public const MAX_RUN_DAYS = 7;
+
+    /**
+     * When this event is next on, or null when it is over or runs longer than MAX_RUN_DAYS.
      *
      * at: the start, on the clock of the place it happens. ends: when that occurrence finishes.
      * running: it has started and not finished. date: for a series, the day of the occurrence.
@@ -72,6 +81,10 @@ class BrowseWall
 
         $now ??= Carbon::now('UTC');
         $length = $event->durationInMinutes() > 0 ? $event->durationInMinutes() : self::NO_LENGTH_HOURS * 60;
+
+        if ($length > self::MAX_RUN_DAYS * 24 * 60) {
+            return null;
+        }
 
         if (! $event->days_of_week) {
             $at = $event->getStartDateTime(null, true);
@@ -104,7 +117,7 @@ class BrowseWall
     /**
      * When a listing from another site is next on, as next() is for an event, or null when it is
      * over. From its own dates (the occurrences its site resolved, or its start), each lasting
-     * as long as its first did, or NO_LENGTH_HOURS. Never from next_occurrence_at, which is
+     * as long as its first did, or NO_LENGTH_HOURS; null too for one longer than MAX_RUN_DAYS. Never from next_occurrence_at, which is
      * stamped when the listing arrives and kept for a day after it has passed.
      *
      * @return array{at: Carbon, ends: Carbon, running: bool, date: ?string}|null
@@ -117,6 +130,10 @@ class BrowseWall
         $length = $listing->starts_at && $listing->ends_at && $listing->ends_at->gt($listing->starts_at)
             ? max(1, (int) round($listing->starts_at->diffInMinutes($listing->ends_at)))
             : self::NO_LENGTH_HOURS * 60;
+
+        if ($length > self::MAX_RUN_DAYS * 24 * 60) {
+            return null;
+        }
 
         $starts = [];
 

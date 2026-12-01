@@ -2410,6 +2410,8 @@ class MarketingController extends Controller
      * wall with one on tonight. It is start plus length, and SIX HOURS for an event with no
      * length recorded, which is BrowseWall::NO_LENGTH_HOURS: the two must agree, or the pool
      * holds rows the pick then throws away.
+     * An event that runs longer than BrowseWall::MAX_RUN_DAYS is left out in the same place, for
+     * the same reason.
      *
      * Only events whose poster shows a picture (own flyer, or a talent/venue schedule's profile
      * photo); a listing always has one. The FAQ on the page describes these rules, so keep the two
@@ -2449,6 +2451,7 @@ class MarketingController extends Controller
                         'DATE_ADD(starts_at, INTERVAL ROUND(IF(duration IS NULL OR duration <= 0, ?, duration) * 60) MINUTE) >= ?',
                         [BrowseWall::NO_LENGTH_HOURS, $at]
                     )
+                    ->where(fn ($q) => $q->whereNull('duration')->orWhere('duration', '<=', BrowseWall::MAX_RUN_DAYS * 24))
                     ->orderByRaw('GREATEST(starts_at, ?) ASC, events.id ASC', [$at]),
                 BrowseWall::LIMIT,
                 1

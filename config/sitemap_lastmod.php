@@ -28,7 +28,7 @@ return [
     '/allevents-alternative' => '2026-11-28',
     '/bandsintown-alternative' => '2026-11-28',
     '/brown-paper-tickets-alternative' => '2026-11-28',
-    '/browse' => '2026-11-23',
+    '/browse' => '2026-12-01',
     '/caldav' => '2026-11-20',
     '/calendly-replacement' => '2026-11-28',
     '/canva-replacement' => '2026-11-28',
