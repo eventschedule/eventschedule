@@ -1072,9 +1072,10 @@ class EventController extends Controller
         $user = $request->user();
         $role = Role::subdomain($subdomain)->firstOrFail();
 
-        // Get all pending events for this role
+        // Get all pending events for this role, with their makers: requestDecisionRecipient() asks
+        // for each one's, which was one query per event.
         $pendingEvents = PendingRequests::events($role)
-            ->with(['creatorRole'])
+            ->with(['creatorRole', 'user'])
             ->get();
 
         $acceptedCount = 0;
