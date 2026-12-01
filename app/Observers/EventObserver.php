@@ -35,7 +35,55 @@ use Illuminate\Support\Facades\Storage;
  */
 class EventObserver
 {
+    /**
+     * The saving closure's rules, one step each, called in the order the closure ran them. The
+     * order is behaviour where one rule reads what another writes, and each of those is held by
+     * a test: a booking is unlisted before the publication stamp reads is_draft
+     * (EventHooksCharacterizationTest); the columns are fitted before the federation check reads
+     * them, so a change the clamp cancels out re-queues nothing (EventFieldLengthGuardTest); hand
+     * translations are held before the HTML is made from description_en and before the resets
+     * decide what a changed original does to a translation (EventHooksCharacterizationTest).
+     * stampHandTranslations() stays last, as its comment says. The other rules read nothing
+     * another writes (EventSavingRulesCharacterizationTest's docblock names them). A new
+     * rule goes where its reads and writes put it, says so here, and is tested through a save.
+     */
     public function saving(Event $model): void
+    {
+        $this->keepBookingsUnlisted($model);
+
+        $this->stampPublishedAt($model);
+
+        $this->fitColumns($model);
+
+        $this->keepRegistrationUrlSafe($model);
+
+        $this->requeueForFederation($model);
+
+        // A translation corrected by hand is never written by anybody but the person correcting
+        // it: an import or a feed that fills name_en on an existing event leaves it as it is.
+        // Ahead of the HTML below, which is made from description_en, and of the blocks further
+        // down that decide what a changed original does to a translation.
+        (new EventTranslations($model))->holdHandTranslations();
+
+        $this->renderHtml($model);
+
+        $this->cacheCategoryName($model);
+
+        $this->rekeyMovedOneOff($model);
+
+        $this->resetNameTranslations($model);
+
+        $this->resetDescriptionTranslations($model);
+
+        $this->forgetOldFlyerVariants($model);
+
+        $this->resetShortDescriptionTranslations($model);
+
+        // Last, so a correction is dated against the original exactly as it is written.
+        $model->stampHandTranslations();
+    }
+
+    private function keepBookingsUnlisted(Event $model): void
     {
         // An appointment booking is always unlisted, whatever the writer asked for. It is
         // named after its guest, with their notes as its description, and while the event
@@ -49,7 +97,10 @@ class EventObserver
         if ($model->appointment_type_id) {
             $model->setVisibilityState('unlisted');
         }
+    }
 
+    private function stampPublishedAt(Event $model): void
+    {
         // When this event first became publicly visible.
         //
         // The column has existed since 2024_07_13_184927_setup_database and nothing outside
@@ -82,7 +133,10 @@ class EventObserver
         if (! $model->is_draft && ! $model->published_at && (! $model->exists || $model->isDirty('is_draft'))) {
             $model->published_at = now();
         }
+    }
 
+    private function fitColumns(Event $model): void
+    {
         // MUST come before the federation check below, which reads isDirty(FEDERATION_FIELDS)
         // and event_url and event_password are both in that list. Clamping can cancel a change
         // out - an over-long event_url that cuts back to the value already stored - and a
@@ -115,7 +169,10 @@ class EventObserver
             }
             $model->{$column} = TextUtils::clamp($model->{$column}, $width);
         }
+    }
 
+    private function keepRegistrationUrlSafe(Event $model): void
+    {
         // registration_url is an href on the event page and a window.open() target in the
         // calendar, and nothing validates it on the web form, guest import, the AI import,
         // WhatsApp or the curator scraper - so a stored javascript: value ran on the page for
@@ -126,7 +183,10 @@ class EventObserver
         if (! $model->exists || $model->isDirty('registration_url')) {
             $model->registration_url = WebAddresses::safeHref($model->registration_url);
         }
+    }
 
+    private function requeueForFederation(Event $model): void
+    {
         // Re-queue for federation when something a federated listing actually shows
         // changes. Hooked here rather than in SaveEvent because that is
         // not the only write path - inbound Google and Microsoft calendar sync call
@@ -143,18 +203,18 @@ class EventObserver
             // exactly the signal that it is worth trying again.
             $model->federated_skipped_at = null;
         }
+    }
 
-        // A translation corrected by hand is never written by anybody but the person correcting
-        // it: an import or a feed that fills name_en on an existing event leaves it as it is.
-        // Ahead of the HTML below, which is made from description_en, and of the blocks further
-        // down that decide what a changed original does to a translation.
-        (new EventTranslations($model))->holdHandTranslations();
-
+    private function renderHtml(Event $model): void
+    {
         $model->description_html = MarkdownUtils::convertToHtml($model->description);
         $model->description_html_en = MarkdownUtils::convertToHtml($model->description_en);
         $model->ticket_notes_html = MarkdownUtils::convertToHtml($model->ticket_notes);
         $model->payment_instructions_html = MarkdownUtils::convertToHtml($model->payment_instructions);
+    }
 
+    private function cacheCategoryName(Event $model): void
+    {
         // Cache category_name whenever category_id changes (and creator_role_id is known).
         if ($model->isDirty('category_id') && $model->creator_role_id) {
             $creator = $model->relationLoaded('creatorRole') ? $model->creatorRole : Role::find($model->creator_role_id);
@@ -162,7 +222,10 @@ class EventObserver
                 ? (new ScheduleCategories($creator))->getCategoryName((int) $model->category_id)
                 : null;
         }
+    }
 
+    private function rekeyMovedOneOff(Event $model): void
+    {
         // A one-off that STAYS a one-off. A series made a one-off in the same save (the form and
         // the API null days_of_week) is left alone: its sales were bought for many dates, and
         // moving every one of them onto the new day folded every past night's buyers into it,
@@ -226,7 +289,10 @@ class EventObserver
                 }
             }
         }
+    }
 
+    private function resetNameTranslations(Event $model): void
+    {
         if ($model->isDirty('name') && $model->exists) {
             if (! $model->isDirty('name_en') && ! (new EventTranslations($model))->keepsHandTranslation('name')) {
                 $model->name_en = null;
@@ -240,7 +306,10 @@ class EventObserver
                 $eventRole->save();
             }
         }
+    }
 
+    private function resetDescriptionTranslations(Event $model): void
+    {
         if ($model->isDirty('description') && $model->exists) {
             if (! $model->isDirty('description_en') && ! (new EventTranslations($model))->keepsHandTranslation('description')) {
                 $model->description_en = null;
@@ -256,7 +325,10 @@ class EventObserver
                 $eventRole->save();
             }
         }
+    }
 
+    private function forgetOldFlyerVariants(Event $model): void
+    {
         // A new flyer invalidates every derivative of the old one. Cleared here rather
         // than in the job so the wall falls straight back to the (correct) original in the
         // up-to-a-minute window before the queue rebuilds the thumbnail, instead of showing
@@ -275,7 +347,10 @@ class EventObserver
 
             $model->image_variants = null;
         }
+    }
 
+    private function resetShortDescriptionTranslations(Event $model): void
+    {
         if ($model->isDirty('short_description') && $model->exists) {
             if (! $model->isDirty('short_description_en') && ! (new EventTranslations($model))->keepsHandTranslation('short_description')) {
                 $model->short_description_en = null;
@@ -289,9 +364,6 @@ class EventObserver
                 $eventRole->save();
             }
         }
-
-        // Last, so a correction is dated against the original exactly as it is written.
-        $model->stampHandTranslations();
     }
 
     // Every flyer write path in the app ends in an Eloquent save(), so hooking the model
