@@ -40,7 +40,10 @@ class ScheduleFormShellTest extends TestCase
 
     private function formHtml(User $user, Role $role): string
     {
-        return $this->actingAs($user)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent();
+        // The form's script is a module since F2a (docs/REFACTOR_PLAN.md): what these tests read of
+        // it is read from resources/js/pages/role-edit.js, after the page it ran on.
+        return $this->actingAs($user)->get(route('role.edit', ['subdomain' => $role->subdomain]))->assertOk()->getContent()
+            ."\n".file_get_contents(resource_path('js/pages/role-edit.js'));
     }
 
     /** @return array{0: User, 1: Role, 2: string} */
@@ -730,22 +733,27 @@ class ScheduleFormShellTest extends TestCase
      */
     public function test_old_addresses_are_sent_to_where_the_thing_lives_now(): void
     {
-        [, , $html] = $this->talentForm();
         $source = preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents(resource_path('views/role/edit.blade.php')));
+        // The map is in the form's script, which the page loads as a module (docs/REFACTOR_PLAN.md, F2a).
+        $module = file_get_contents(resource_path('js/pages/role-edit.js'));
 
-        $this->assertSame(1, preg_match('/var moved = \{(.*?)\};/s', $html, $map), 'the page carries its map of moved ids');
+        $this->assertSame(1, preg_match('/var moved = \{(.*?)\};/s', $module, $map), 'the form\'s script carries its map of moved ids');
         preg_match_all("/'([a-z_-]+)': '([a-z_-]+)'/", $map[1], $pairs, PREG_SET_ORDER);
         $this->assertCount(8, $pairs);
         foreach ($pairs as [, $old, $new]) {
             $this->assertStringNotContainsString('id="'.$old.'"', $source, "#{$old} is no longer an element of the form");
             $this->assertStringContainsString('id="'.$new.'"', $source, "#{$old} is sent to #{$new}, which is on the form");
         }
-        // The rewrite runs while the page is read, not on load: the Help link reads the address in
-        // a DOMContentLoaded handler of its own, which would run first.
-        $script = substr($html, strrpos(substr($html, 0, strpos($html, 'var moved = {')), '<script'));
-        $script = substr($script, 0, strpos($script, '</script>'));
+        // The rewrite runs while the module runs, ahead of DOMContentLoaded, not on load: the Help
+        // link reads the address in a DOMContentLoaded handler of its own, which would run first.
+        $script = substr($module, strrpos(substr($module, 0, strpos($module, 'var moved = {')), '(function () {'));
+        $script = substr($script, 0, strpos($script, '})();'));
         $this->assertStringNotContainsString('DOMContentLoaded', $script);
         $this->assertStringNotContainsString("addEventListener('load'", $script);
+        $this->assertStringStartsWith('(function () {', $script);
+        // And the page carries the module's island.
+        [, , $html] = $this->talentForm();
+        $this->assertStringContainsString('window.RoleEditConfig = {', $html);
 
         // And the links this app writes already name the new places. These name the file on purpose: a
         // positive pin fails loudly when its code moves, so a refactor that moves one of these points it

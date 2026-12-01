@@ -70,7 +70,8 @@ class StaffFacingMarkupTest extends TestCase
 
     public function test_the_import_dialog_and_the_seating_report_escape_what_they_are_given(): void
     {
-        $page = file_get_contents(resource_path('views/role/edit.blade.php'));
+        // The import dialog is drawn by the form's script, a module since F2a (docs/REFACTOR_PLAN.md).
+        $page = file_get_contents(resource_path('views/role/edit.blade.php')).file_get_contents(resource_path('js/pages/role-edit.js'));
         $this->assertStringNotContainsString('whitespace-pre-wrap">${output}</pre>', $page);
         $this->assertStringContainsString('${escapeHtml(output)}', $page);
 

@@ -158,7 +158,8 @@ class TranslationGlossaryTest extends TestCase
         $this->assertStringContainsString('placeholder="'.e(__('messages.glossary_keep_as_written')).'"', $html, 'an empty translation reads as keeping the term');
         $this->assertStringContainsString('aria-label="'.e(__('messages.glossary_translation_into', ['language' => $role->translationLanguageName()])).'"', $html, 'the box names its language');
         $this->assertStringContainsString('data-open-glossary', $html, 'the translation switch points at the glossary');
-        $this->assertStringContainsString("['section-details', '#glossary-items']", $html, 'the list is watched, so a removal is announced');
+        // The list of watched lists is in the form's script, a module since F2a (docs/REFACTOR_PLAN.md).
+        $this->assertStringContainsString("['section-details', '#glossary-items']", file_get_contents(resource_path('js/pages/role-edit.js')), 'the list is watched, so a removal is announced');
 
         // An empty list opens on one empty row, ready for the first term.
         $empty = $this->venue();

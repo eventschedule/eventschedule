@@ -58,8 +58,9 @@ class ScheduleStyleTabTest extends TestCase
     private function viewSource(): string
     {
         // With its Blade comments taken out, so a sentence about what used to be there does not
-        // count as it being there.
-        return preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents(resource_path('views/role/edit.blade.php')));
+        // count as it being there. The form's script follows it: a module since F2a (docs/REFACTOR_PLAN.md).
+        return preg_replace('/\{\{--.*?--\}\}/s', '', file_get_contents(resource_path('views/role/edit.blade.php')))
+            .file_get_contents(resource_path('js/pages/role-edit.js'));
     }
 
     public function test_the_rows_follow_the_page_from_top_to_bottom(): void

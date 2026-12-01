@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -163,7 +164,7 @@ class RequestCustomFieldsRenderTest extends TestCase
 
         $response = $this->actingAs($owner)->get(route('event.edit', [
             'subdomain' => $role->subdomain,
-            'hash' => \App\Utils\UrlUtils::encodeId($event->id),
+            'hash' => UrlUtils::encodeId($event->id),
         ]));
 
         $response->assertOk();
@@ -212,11 +213,13 @@ class RequestCustomFieldsRenderTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        // Split the page at the JS builder so each half can be checked on its own.
-        $jsStart = strpos($html, 'const fieldHtml = `');
+        // The page draws the saved rows; the JS builder is in the form's script, a module since F2a
+        // (docs/REFACTOR_PLAN.md), so each half can be checked on its own.
+        $module = file_get_contents(resource_path('js/pages/role-edit.js'));
+        $jsStart = strpos($module, 'const fieldHtml = `');
         $this->assertNotFalse($jsStart, 'addEventCustomField() template not found');
-        $bladeHalf = substr($html, 0, $jsStart);
-        $jsHalf = substr($html, $jsStart);
+        $bladeHalf = $html;
+        $jsHalf = substr($module, $jsStart);
 
         foreach (['name', 'name_en', 'type', 'options', 'regex', 'regex_hint', 'ai_prompt', 'required', 'private', 'show_on_request', 'show_on_event', 'filter', 'index'] as $property) {
             $this->assertStringContainsString(
