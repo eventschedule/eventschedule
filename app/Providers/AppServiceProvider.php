@@ -117,18 +117,45 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // In this order: it is the order boot() registered everything in, and some of it is
+        // order-sensitive (a Blade directive registered later wins, listeners run in order).
+        $this->registerMacros();
+        $this->usePluralRules();
+        $this->configureInstall();
+        $this->registerBladeDirectives();
+        $this->registerPolicies();
+        $this->bindUserRoles();
+        $this->logQueriesForDusk();
+        $this->registerPortalComposers();
+        $this->flushMemosBetweenJobs();
+        $this->registerRateLimiters();
+        $this->registerListeners();
+        $this->registerMarketingComposers();
+    }
+
+    /** Carbon's localDate() macro. */
+    private function registerMacros(): void
+    {
         // $date->localDate(): a date in the reader's own word order (App\Support\LocalDate).
         Carbon::macro('localDate', function (bool $withYear = true, bool $withWeekday = true, bool $shortMonth = false) {
             return LocalDate::format($this, $withYear, $withWeekday, $shortMonth);
         });
+    }
 
+    /** The translator's plural rules. */
+    private function usePluralRules(): void
+    {
         // Plural rules for a hyphenated regional locale (pt-PT), and exact forms beside a
         // language's own (Russian, Romanian); see RegionalMessageSelector and PluralSelector.
         $this->app->afterResolving('translator', fn ($translator) => $translator->setSelector(new PluralSelector));
         if ($this->app->resolved('translator')) {
             $this->app['translator']->setSelector(new PluralSelector);
         }
+    }
 
+    /** The app key a fresh selfhost install lacks, https, and the hosted session's domain. */
+    private function configureInstall(): void
+    {
         if (! config('app.hosted') && empty(config('app.key'))) {
             Artisan::call('key:generate', ['--force' => true]);
         }
@@ -138,7 +165,11 @@ class AppServiceProvider extends ServiceProvider
         }
 
         static::defaultHostedSessionDomain();
+    }
 
+    /** The Blade directives the app registers over Laravel's own (@json, @context). */
+    private function registerBladeDirectives(): void
+    {
         // Laravel's own @json splits on every comma; see BladeJson.
         Blade::directive('json', fn ($expression) => BladeJson::compile($expression));
 
@@ -146,14 +177,22 @@ class AppServiceProvider extends ServiceProvider
         // the views as the opening of an `if` with no end. The app never uses the directive, so
         // the word is printed as written. A directive registered here is asked before Blade's own.
         Blade::directive('context', fn () => '@context');
+    }
 
+    /** The authorization policies, and the model Cashier bills. */
+    private function registerPolicies(): void
+    {
         // Register authorization policies
         Gate::policy(Event::class, EventPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
 
         // Configure Cashier to use Role model for subscriptions
         Cashier::useCustomerModel(Role::class);
+    }
 
+    /** The signed-in person's schedules, shared by every view of a request. */
+    private function bindUserRoles(): void
+    {
         $this->app->singleton('userRoles', function () {
             if ($user = auth()->user()) {
                 // Eager-load what the plan predicates read: isPro() walks subscriptions and
@@ -164,7 +203,11 @@ class AppServiceProvider extends ServiceProvider
 
             return collect();
         });
+    }
 
+    /** One line of query counts per request, for the app Dusk is served. */
+    private function logQueriesForDusk(): void
+    {
         // One line per request, for the app served to the Dusk job (CI uploads the file when a
         // journey fails). Not under PHPUnit: there the log ran from app boot to the end of a test, so
         // each line counted the test's own fixtures too, and the file grew past 500 MB. The suite's
@@ -184,7 +227,11 @@ class AppServiceProvider extends ServiceProvider
                 file_put_contents(storage_path('logs/queries.log'), $line, FILE_APPEND);
             });
         }
+    }
 
+    /** What the admin portal's shell and navigation are given. */
+    private function registerPortalComposers(): void
+    {
         View::composer(['layouts.navigation', 'home'], function ($view) {
             $allRoles = app('userRoles');
             $view->with([
@@ -256,7 +303,11 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('adminAlertBadges', AdminAlertService::badges());
             }
         });
+    }
 
+    /** Process memos a queue worker must not keep from one job to the next. */
+    private function flushMemosBetweenJobs(): void
+    {
         // PlatformCurrency memoizes for the process. That is right for a web request, but a
         // queue worker lives for days: without this it would keep serving the currency that was
         // set when it booted, long after an admin changed it. Setting::set() clears the shared
@@ -267,7 +318,11 @@ class AppServiceProvider extends ServiceProvider
             LegalDocument::flush();
             CustomDomainSetting::flush();
         });
+    }
 
+    /** The named rate limiters routes throttle with. */
+    private function registerRateLimiters(): void
+    {
         // Unsubscribe limiters keyed on the TOKEN, not the IP.
         //
         // ThrottleRequests::resolveRequestSignature() falls back to sha1(domain|ip) for a guest, so
@@ -364,7 +419,11 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(10)->by('growth_data|'.hash_hmac('sha256', $ip, (string) config('app.key')));
         });
+    }
 
+    /** The scheduler's, the health check's and the sign-in's listeners. */
+    private function registerListeners(): void
+    {
         // An update whose migrations did not run in the process that copied it is finished before
         // the tick's own tasks run, so they meet the new schema (AppUpdateService::finishUpdate(),
         // once per version; self-guarded, it never fails the tick).
@@ -437,7 +496,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Hide a site admin's own sign-in page views from /admin/realtime. See the listener.
         EventFacade::listen(Login::class, [MarkRealtimeAdminVisits::class, 'handle']);
+    }
 
+    /** What the marketing site's views are given. */
+    private function registerMarketingComposers(): void
+    {
         View::composer('marketing.partials.header', function ($view) {
             $view->with('githubStars', GitHubUtils::getStars());
         });
@@ -453,6 +516,5 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['marketing.*', 'referral.index'], function ($view) {
             $view->with(PlatformPricing::all());
         });
-
     }
 }

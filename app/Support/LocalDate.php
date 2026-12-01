@@ -14,7 +14,7 @@ use DateTimeInterface;
  * app requires) for the locale in force, in the date's own timezone. English is still written
  * by translatedFormat(), so its output is exactly what it was.
  *
- * Reached as a Carbon macro: $date->localDate() (AppServiceProvider::boot()).
+ * Reached as a Carbon macro: $date->localDate() (AppServiceProvider::registerMacros()).
  */
 class LocalDate
 {
