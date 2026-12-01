@@ -350,6 +350,19 @@ class BoostPartnerLifecycleTest extends TestCase
         $this->assertSame(['setStatus'], collect(MetaAdsServiceFake::$calls)->pluck('method')->all());
     }
 
+    public function test_deleting_the_buyers_account_stops_the_boost_and_never_deletes_it_at_meta(): void
+    {
+        $c = $this->launch($this->pay($this->approve($this->submit())));
+        MetaAdsServiceFake::$calls = [];
+
+        $this->actingAs($this->business)->delete(route('profile.destroy'), ['password' => 'password'])->assertRedirect('/');
+
+        $c = BoostCampaign::find($c->id);
+        $this->assertSame('stopped', $c->status);
+        $this->assertSame(BoostPartnerService::STOP_EVENT_REMOVED, $c->stop_code);
+        $this->assertSame(['setStatus'], collect(MetaAdsServiceFake::$calls)->pluck('method')->all());
+    }
+
     public function test_cancel_and_pause_routes_are_refused_for_a_partner_boost(): void
     {
         $c = $this->launch($this->pay($this->approve($this->submit())));
