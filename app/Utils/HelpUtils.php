@@ -372,6 +372,8 @@ class HelpUtils
         'admin/queue*' => '/docs/selfhost/admin#system-queue',
         'admin/logs*' => '/docs/selfhost/admin#system-logs',
         'admin/support' => '/docs/saas#support-chat',
+        // A selfhosted install's own thread with Event Schedule.
+        'admin/support-chat*' => '/docs/selfhost/admin#system-support',
         'admin/app-update*' => '/docs/selfhost/admin#system-app-update',
         'admin/translations*' => '/docs/selfhost/admin#system-translations',
         'admin/legal*' => '/docs/selfhost/admin#system-legal-pages',

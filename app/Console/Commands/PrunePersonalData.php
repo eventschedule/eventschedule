@@ -198,7 +198,9 @@ class PrunePersonalData extends Command
     {
         try {
             return $this->deleteInBatches(
+                // A blocked install stays: forgetting it would let it register again unblocked.
                 DB::table('support_installs')
+                    ->whereNull('blocked_at')
                     ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
                         ->from('support_conversations')
                         ->whereColumn('support_conversations.support_install_id', 'support_installs.id'))

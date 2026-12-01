@@ -93,6 +93,7 @@ use App\Http\Controllers\SetupGuideController;
 use App\Http\Controllers\SiteAddressController;
 use App\Http\Controllers\StripeController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\AdminSupportChatController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\TicketHolderController;
 use App\Http\Controllers\TicketScanController;
@@ -868,6 +869,16 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/admin/queue/clear-failed', [AdminQueueController::class, 'queueClearFailed'])->name('admin.queue.clear-failed');
         Route::post('/admin/queue/flush-pending', [AdminQueueController::class, 'queueFlushPending'])->name('admin.queue.flush-pending');
         Route::post('/admin/queue/remeasure', [AdminQueueController::class, 'queueRemeasure'])->name('admin.queue.remeasure');
+
+        // Support chat for selfhost admins (App\Services\Support\SelfhostSupport): the admin's own
+        // thread with Event Schedule. Registered on every install and 404 at runtime unless
+        // SelfhostSupport::offeredTo(): never on hosted or the nexus, and never while
+        // SELFHOST_SUPPORT_CHAT is off. Reading the thread is a GET; marking it read is a POST.
+        Route::get('/admin/support-chat', [AdminSupportChatController::class, 'index'])->name('admin.selfhost_support');
+        Route::get('/admin/support-chat/thread', [AdminSupportChatController::class, 'thread'])->name('admin.selfhost_support.thread');
+        Route::post('/admin/support-chat/read', [AdminSupportChatController::class, 'read'])->name('admin.selfhost_support.read');
+        Route::get('/admin/support-chat/preview', [AdminSupportChatController::class, 'preview'])->name('admin.selfhost_support.preview');
+        Route::post('/admin/support-chat/messages', [AdminSupportChatController::class, 'send'])->name('admin.selfhost_support.send');
 
         // Admin log viewer routes
         Route::get('/admin/logs', [AdminLogController::class, 'logs'])->name('admin.logs');

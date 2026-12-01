@@ -341,6 +341,16 @@ class AppController extends Controller
                 report($e);
             }
 
+            // Keep in sync with routes/console.php: not on hosted.
+            if (! config('app.hosted')) {
+                try {
+                    \Artisan::call('app:support-chat-sync');
+                } catch (\Throwable $e) {
+                    \Log::error('Scheduled command app:support-chat-sync failed: '.$e->getMessage());
+                    report($e);
+                }
+            }
+
             try {
                 \Artisan::call('microsoft:sync');
             } catch (\Throwable $e) {

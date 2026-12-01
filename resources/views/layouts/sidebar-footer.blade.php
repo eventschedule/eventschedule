@@ -18,6 +18,12 @@
     // availability switch and the inbox rather than a chat with themselves. The state is driven
     // by partials/support-presence, which layouts/app-admin renders for the same condition.
     $supportAdmin = config('app.hosted') && auth()->user()?->isAdmin();
+
+    // A selfhosted install's admin, while support chat for selfhost admins is offered: Contact
+    // leads to their own thread with Event Schedule (Admin > System > Support). Decided without
+    // a request; the badge is what the last background check saw.
+    $selfhostSupport = ! config('app.hosted') && \App\Services\Support\SelfhostSupport::offeredTo(auth()->user());
+    $selfhostUnread = $selfhostSupport ? \App\Services\Support\SelfhostSupport::unreadCount() : 0;
 @endphp
 
 {{-- No padding of its own: the band below is full-bleed and owns the rail's whole width, so
@@ -126,6 +132,18 @@
             <span class="sidebar-tip absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium" aria-hidden="true">{{ __('messages.contact_us') }}</span>
             <span class="js-support-chat-sidebar-badge absolute top-0.5 end-0.5 inline-flex items-center justify-center min-w-[1rem] h-4 px-1 text-[10px] font-bold text-white bg-red-500 rounded-full" style="display: none;"></span>
         </button>
+        @elseif ($selfhostSupport)
+        <a href="{{ route('admin.selfhost_support') }}"
+            class="theme-btn flex-1 rounded-lg py-2.5 transition-all duration-200"
+            aria-label="{{ __('messages.contact_us') }}">
+            <svg class="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <span class="sidebar-tip absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium" aria-hidden="true">{{ __('messages.contact_us') }}</span>
+            @if ($selfhostUnread > 0)
+            <span class="js-selfhost-support-badge absolute top-0.5 end-0.5 inline-flex items-center justify-center min-w-[1rem] h-4 px-1 text-[10px] font-bold text-white bg-red-500 rounded-full">{{ $selfhostUnread }}</span>
+            @endif
+        </a>
         @else
         <a href="mailto:{{ config('app.support_email') }}?subject=Feedback"
             class="theme-btn flex-1 rounded-lg py-2.5 transition-all duration-200"

@@ -234,6 +234,16 @@ Schedule::call(function () {
     Artisan::call('federation:maintain');
 })->hourly()->name('federation-maintain')->withoutOverlapping(45)->appendOutputTo(storage_path('logs/scheduler.log'));
 
+// Support chat for selfhost admins: looks for an answer while a question is open. Not on hosted,
+// where there is no Event Schedule to ask; the command itself does nothing (and asks nothing)
+// unless SELFHOST_SUPPORT_CHAT is on and an admin wrote in the last 14 days. Keep in sync with
+// AppController::runEveryFifteenMinutes().
+Schedule::call(function () {
+    if (! config('app.hosted')) {
+        Artisan::call('app:support-chat-sync');
+    }
+})->everyFifteenMinutes()->name('support-chat-sync')->withoutOverlapping(10)->appendOutputTo(storage_path('logs/scheduler.log'));
+
 Schedule::call(function () {
     Artisan::call('caldav:sync');
 })->everyFifteenMinutes()->name('caldav-sync')->withoutOverlapping(30)->appendOutputTo(storage_path('logs/scheduler.log'));

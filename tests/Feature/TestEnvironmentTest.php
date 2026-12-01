@@ -142,6 +142,15 @@ class TestEnvironmentTest extends TestCase
     }
 
     /**
+     * Support chat for selfhost admins is off unless a test turns it on: a developer's .env that
+     * switched it on to try it must not change what every page draws in the suite.
+     */
+    public function test_selfhost_support_chat_is_off_unless_a_test_turns_it_on(): void
+    {
+        $this->assertFalse((bool) config('app.selfhost_support_chat'), 'phpunit.xml must pin SELFHOST_SUPPORT_CHAT empty.');
+    }
+
+    /**
      * No test runs with the developer's real AI key.
      *
      * The suite loads the developer's .env, where GEMINI_API_KEY is a real, billed key, and CI

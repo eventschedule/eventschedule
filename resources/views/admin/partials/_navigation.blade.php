@@ -68,7 +68,13 @@
             'translations' => ['label' => __('messages.translations'), 'href' => route('admin.translations')],
             'legal' => ['label' => __('messages.legal_pages'), 'href' => route('admin.legal')],
             'federation' => config('app.is_nexus') ? ['label' => __('messages.federation'), 'href' => route('admin.federation')] : null,
-            'support' => config('app.hosted') ? ['label' => __('messages.support'), 'href' => route('admin.support')] : null,
+            // Hosted: the inbox the operator answers. Selfhost: the admin's own thread with Event
+            // Schedule, only while SelfhostSupport offers it (it never makes a request to decide).
+            'support' => match (true) {
+                (bool) config('app.hosted') => ['label' => __('messages.support'), 'href' => route('admin.support')],
+                \App\Services\Support\SelfhostSupport::offeredTo(auth()->user()) => ['label' => __('messages.support'), 'href' => route('admin.selfhost_support')],
+                default => null,
+            },
         ])],
     ];
 

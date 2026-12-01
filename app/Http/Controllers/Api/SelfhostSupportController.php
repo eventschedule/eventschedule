@@ -7,12 +7,14 @@ use App\Models\SupportConversation;
 use App\Models\SupportInstall;
 use App\Models\SupportMessage;
 use App\Services\OneSignalService;
+use App\Utils\RealtimeTracker;
 use App\Utils\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -53,6 +55,12 @@ class SelfhostSupportController extends Controller
      * that actually WROTE, so registering rows by the thousand does not shut real installs out.
      */
     public const MAX_NEW_CONVERSATIONS_PER_DAY = 200;
+
+    /**
+     * New conversations from one address in a day, so one sender minting installs cannot use up
+     * MAX_NEW_CONVERSATIONS_PER_DAY for everyone. Several installs on one shared host still fit.
+     */
+    public const MAX_NEW_CONVERSATIONS_PER_ADDRESS = 3;
 
     /** Messages one install may send, beside the per-address route limit. */
     public const MAX_MESSAGES_PER_HOUR = 20;
@@ -234,9 +242,14 @@ class SelfhostSupportController extends Controller
         }
 
         if (! $conversation) {
-            if (SupportConversation::whereNotNull('support_install_id')->where('created_at', '>=', now()->subDay())->count() >= self::MAX_NEW_CONVERSATIONS_PER_DAY) {
+            $addressKey = 'selfhost-support-new|'.hash_hmac('sha256', RealtimeTracker::clientIp($request), (string) config('app.key'));
+
+            if (RateLimiter::tooManyAttempts($addressKey, self::MAX_NEW_CONVERSATIONS_PER_ADDRESS)
+                || SupportConversation::whereNotNull('support_install_id')->where('created_at', '>=', now()->subDay())->count() >= self::MAX_NEW_CONVERSATIONS_PER_DAY) {
                 return $this->refuse('busy', 429);
             }
+
+            RateLimiter::hit($addressKey, 86400);
 
             try {
                 $conversation = SupportConversation::create([

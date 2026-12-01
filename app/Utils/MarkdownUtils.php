@@ -39,7 +39,7 @@ class MarkdownUtils
         'import-emails-app',
         'payment-element', 'promo-form-app', 'promo-payment-element', 'realtime-app', 'rsvp-form',
         'scan-agenda-app', 'schedule-realtime', 'suggestions-app', 'support-admin-app',
-        'support-chat-widget', 'support-presence-app', 'translations-app', 'videos-app',
+        'support-chat-widget', 'support-presence-app', 'selfhost-support-app', 'translations-app', 'videos-app',
         // Mounted by getElementById from a module (ticket-presets-editor-boot.js), not .mount('#x').
         'ticket-preset-items',
         // The files, links and photos of a schedule's booking details (participant-booking,

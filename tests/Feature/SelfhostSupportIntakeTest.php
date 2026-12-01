@@ -186,6 +186,19 @@ class SelfhostSupportIntakeTest extends TestCase
         $this->send('One more')->assertStatus(429);
     }
 
+    public function test_one_address_cannot_open_conversations_for_every_install(): void
+    {
+        for ($i = 0; $i <= SelfhostSupportController::MAX_NEW_CONVERSATIONS_PER_ADDRESS; $i++) {
+            $this->instanceId = (string) Str::uuid();
+            $this->register();
+            $response = $this->send('Install '.$i);
+
+            $i < SelfhostSupportController::MAX_NEW_CONVERSATIONS_PER_ADDRESS
+                ? $response->assertCreated()
+                : $response->assertStatus(429);
+        }
+    }
+
     public function test_the_background_check_does_not_count_as_looking_but_the_open_page_does(): void
     {
         $this->register();
@@ -279,8 +292,17 @@ class SelfhostSupportIntakeTest extends TestCase
             'last_seen_at' => now()->subMonths(13),
         ]);
 
+        $blocked = SupportInstall::create([
+            'instance_id' => (string) Str::uuid(),
+            'secret' => str_repeat('e', 64),
+            'site_url' => 'https://blocked.example.org',
+            'last_seen_at' => now()->subMonths(13),
+            'blocked_at' => now()->subMonths(13),
+        ]);
+
         Artisan::call('app:prune-personal-data');
 
+        $this->assertNotNull($blocked->fresh(), 'a blocked install is kept, or it could register again unblocked');
         $this->assertNull(SupportMessage::sole()->logs);
         $this->assertSame('Old question', SupportMessage::sole()->body);
         $this->assertNull($orphan->fresh());

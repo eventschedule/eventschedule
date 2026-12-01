@@ -178,6 +178,11 @@
              real site's search data. A test that needs the client sets its own key with
              Http::fake(), as SearchConsoleTest does. -->
         <env name="SEARCH_CONSOLE_CREDENTIALS" value="" force="true"/>
+        <!-- Support chat for selfhost admins is off by default, and a developer trying it sets
+             SELFHOST_SUPPORT_CHAT=true in .env: unpinned, every page would draw the Support link
+             here and not on CI. A test that needs it on sets config('app.selfhost_support_chat')
+             itself, with Http::fake() for the nexus. -->
+        <env name="SELFHOST_SUPPORT_CHAT" value="" force="true"/>
         <!-- And for Apple Wallet: a developer's .env may hold the real Pass Type ID certificate, and
              with it every ticket page here would draw the badge it does not draw on CI. A test that
              needs the pass sets its own certificate (AppleWalletPassTest makes one). -->
