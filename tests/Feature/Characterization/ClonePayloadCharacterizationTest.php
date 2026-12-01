@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * What a copy of an event starts from (ClonePayload::of(), docs/REFACTOR_PLAN.md S3.1):
- * the `cloned_event` payload EventController::create() reads, read here key by key, beyond what
+ * the `cloned_event` payload EventFormPage::forNew() reads, read here key by key, beyond what
  * EventDuplicateTest and EventTemplateTest see through the form.
  */
 class ClonePayloadCharacterizationTest extends TestCase
@@ -56,7 +56,7 @@ class ClonePayloadCharacterizationTest extends TestCase
         $this->assertSame([['type' => 'Drink', 'quantity' => 10, 'price' => '3.00', 'description' => 'One drink']], array_map(fn ($a) => array_merge($a, ['price' => number_format((float) $a['price'], 2, '.', '')]), $payload['addons']));
         $this->assertSame(UrlUtils::encodeId($venue->id), $payload['venue_id']);
         $this->assertSame([$talent->id], array_map(fn ($m) => UrlUtils::decodeId($m['id']), $payload['selected_members']));
-        // Every schedule the event is on, as EventController::create() ticks the curators among them.
+        // Every schedule the event is on, as EventFormPage::forNew() ticks the curators among them.
         $expected = array_map(fn ($id) => UrlUtils::encodeId($id), [$talent->id, $venue->id, $curator->id]);
         sort($expected);
         $curators = $payload['curators'];

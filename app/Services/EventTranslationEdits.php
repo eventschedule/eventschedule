@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  *   translations[field] = ''     back to the automatic translation; app:translate redoes it
  *   translations_keep[] = field  "Keep mine": the correction still fits a changed original
  * translation_basis[field] carries the hash of the original a COPIED correction was made against
- * (EventController::create() from a clone), so a copy whose original was edited first says so.
+ * (EventFormPage::forNew() from a clone), so a copy whose original was edited first says so.
  */
 class EventTranslationEdits
 {

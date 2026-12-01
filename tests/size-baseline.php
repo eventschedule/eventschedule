@@ -43,7 +43,6 @@ return [
     'App\\Http\\Controllers\\BoxOfficeController::reportData' => 181,
     'App\\Http\\Controllers\\CheckInController::stats' => 172,
     'App\\Http\\Controllers\\EventSubmissionController::bookingRequest' => 214,
-    'App\\Http\\Controllers\\EventController::create' => 303,
     'App\\Http\\Controllers\\EventSubmissionController::guestImport' => 160,
     'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 218,
     'App\\Http\\Controllers\\EventController::store' => 177,
@@ -112,5 +111,6 @@ return [
     'App\\Services\\SaleSettlementService::settle' => 176,
     'App\\Services\\ScheduleTransferService::accept' => 202,
     'App\\Services\\SeatingStructureService::save' => 170,
+    'App\\View\\Events\\EventFormPage::forNew' => 274, // lane 13: EventController::create()'s form data lifted out whole as a page view-model, not new code
     'App\\View\\Sales\\FeedbackTab::load' => 199, // Stage 4: SaleAdminController::getFeedbackData() as a page view-model, not new code
 ];

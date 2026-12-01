@@ -5,7 +5,7 @@
   // schedule and its plan afresh (EventPolicy::delete(), User::runsEvent()).
   $canDeleteEvent = \Illuminate\Support\Facades\Gate::check('delete', $event);
 
-  // Set by EventController::create() only. A first event gets a slimmer form: the step
+  // Set by EventFormPage::forNew() only. A first event gets a slimmer form: the step
   // indicator, no Boost or locked upgrade controls, and the rarely used sections folded away.
   $isFirstEventRun = $isFirstEventRun ?? false;
 
@@ -2846,7 +2846,7 @@
   @endif
 
   {{-- A first event on a schedule with none: the places events can be brought in from, ahead of
-       the form for adding one by hand (EventController::create(), $showImportBand). Not after a
+       the form for adding one by hand (EventFormPage::forNew(), $showImportBand). Not after a
        refused save, which is somebody already filling the form in. --}}
   @if (! empty($showImportBand) && ! $errors->any())
   <x-import-options :role="$role" />
@@ -3951,7 +3951,7 @@
                                     <x-text-input type="number" name="ticket_price" step="0.01" min="0"
                                         class="flex-1" v-model="event.ticket_price" />
                                 </div>
-                                {{-- Locked once the event has taken money (EventController::edit()). A disabled select
+                                {{-- Locked once the event has taken money (EventFormPage::forOpen()). A disabled select
                                      posts nothing, so the save keeps the stored currency. --}}
                                 @if (($currencyLocked ?? false) && ! $errors->has('ticket_currency_code'))
                                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('messages.currency_locked_after_sales') }}</p>
@@ -3991,7 +3991,7 @@
 
                                      Keyed on the SCHEDULE, not on $event->canSellPaidTickets(): the
                                      create page passes an unsaved Event whose creator_role_id is null
-                                     (EventController::create() sets it only on the clone branch), so
+                                     (EventFormPage::forNew() sets it only on the clone branch), so
                                      ticketingRole() returns null there and the event-level call would
                                      answer "cannot sell" for every schedule, Pro and Enterprise
                                      included.
@@ -4173,7 +4173,7 @@
                                 <div class="mb-6">
                                     {{-- First run used to be two unlabelled number boxes and nothing else:
                                          the controller always seeds one blank Ticket row
-                                         (EventController::create/edit), so there is no zero-ticket state to
+                                         (EventFormPage::forNew/forOpen), so there is no zero-ticket state to
                                          write an empty state for. This says what the row is instead. --}}
                                     @if (($interestCount ?? 0) > 0)
                                         {{-- Real demand, stated where the decision is made. Rendered

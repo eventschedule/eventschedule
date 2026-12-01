@@ -147,7 +147,7 @@ class EventChangeNotifier
      * strict form (the schedule's own SMTP on hosted, a real MAIL_MAILER on selfhost), asked of the
      * role the jobs hand notifyChange(), which sends nothing without one.
      *
-     * The editor's notify dialog reads this too (EventController::edit), so the dialog and the send
+     * The editor's notify dialog reads this too (EventFormPage::forOpen()), so the dialog and the send
      * cannot disagree about whether buyers will hear.
      */
     public static function canMailBuyers(Event $event): bool

@@ -191,7 +191,7 @@ class TicketPresets
         $request->merge($preset->toEventInput($fallbackCurrency));
     }
 
-    /** Set a new event's ticket fields from a preset, for the form to open on (EventController::create()). */
+    /** Set a new event's ticket fields from a preset, for the form to open on (EventFormPage::forNew()). */
     public static function applyToModel(Event $event, TicketPreset $preset, ?string $fallbackCurrency = null): array
     {
         $input = $preset->toEventInput($fallbackCurrency ?: $event->ticket_currency_code);

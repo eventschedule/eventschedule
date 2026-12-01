@@ -6,14 +6,14 @@ use App\Models\Event;
 use App\Utils\UrlUtils;
 
 /**
- * What a copy of an event starts from: the `cloned_event` session payload that EventController::create()
+ * What a copy of an event starts from: the `cloned_event` session payload that EventFormPage::forNew()
  * reads, for the Duplicate action and the event templates (docs/REFACTOR_PLAN.md S3.1, from EventRepo).
  */
 final class ClonePayload
 {
     /**
      * Serialize an event into the `cloned_event` session payload shape consumed by
-     * EventController::create(). Shared by the Clone action and Event Templates so
+     * EventFormPage::forNew(). Shared by the Clone action and Event Templates so
      * the two can't drift. The caller decides where the payload goes (session for a
      * one-off clone, a persisted EventTemplate row for a template).
      */
@@ -42,7 +42,7 @@ final class ClonePayload
         $clonedEventData['recurring_include_dates'] = $event->recurring_include_dates;
         $clonedEventData['recurring_exclude_dates'] = $event->recurring_exclude_dates;
         // Not fillable. Carried so a copy made by a team member the preset switch binds keeps the
-        // preset (EventController::create() keeps it only if it is the copying schedule's own).
+        // preset (EventFormPage::forNew() keeps it only if it is the copying schedule's own).
         $clonedEventData['ticket_preset_id'] = $event->ticket_preset_id;
         // Not fillable. A copy keeps the translations a person corrected by hand (the name_en and
         // friends ride in the fillable loop above): the create form posts them back as corrections,
