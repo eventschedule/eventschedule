@@ -14,7 +14,7 @@
 @endif
 
 {{ __('messages.manage_my_pass') }}: {{ $manageUrl }}
-@php $ticketNotes = $bookedEvent->parsedTicketNotesText($date, $role); @endphp
+@php $ticketNotes = (new \App\View\Events\TicketNotes($bookedEvent))->parsedTicketNotesText($date, $role); @endphp
 @if ($ticketNotes && trim($ticketNotes) !== '')
 
 {{ __('messages.important_information') }}:

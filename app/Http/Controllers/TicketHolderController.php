@@ -241,7 +241,7 @@ class TicketHolderController extends Controller
 
         // Not Event::role(), which is talent-only and returns null on a venue- or curator-hosted
         // event - the order page would then lose the schedule name from its title. Same fallback
-        // chain Event::parsedTicketNotesHtml() uses for exactly this reason.
+        // chain TicketNotes::parsedTicketNotesHtml() uses for exactly this reason.
         $event = $primary->event;
         $role = $event ? ($event->getRoleWithEmailSettings() ?? $event->roles->first()) : null;
 

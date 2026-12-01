@@ -37,7 +37,7 @@
 
 <x-email.button :href="$manageUrl">{{ __('messages.manage_my_pass') }}</x-email.button>
 
-@php($ticketNotes = $bookedEvent->parsedTicketNotesHtml($date, $role))
+@php($ticketNotes = (new \App\View\Events\TicketNotes($bookedEvent))->parsedTicketNotesHtml($date, $role))
 @if ($ticketNotes && trim(strip_tags($ticketNotes)) !== '')
 <x-email.section :label="__('messages.important_information')" />
 <x-email.prose>{!! \App\Utils\UrlUtils::convertUrlsToLinks($ticketNotes) !!}</x-email.prose>

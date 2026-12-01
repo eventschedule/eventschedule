@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\View\Events\TicketNotes;
 use Tests\TestCase;
 
 /**
@@ -92,14 +93,14 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
         $role = new Role(['timezone' => 'UTC']);
         $role->name = 'The Hall';
 
-        $this->assertSame('<p>Doors at Tom &amp; Jerry.<br>Bring &amp; show ID.</p><ul><li>One</li><li>Two</li></ul>', $event->parsedTicketNotesHtml('2026-07-10', $role));
-        $this->assertSame("Doors at Tom & Jerry.\nBring & show ID.\nOne\nTwo", $event->parsedTicketNotesText('2026-07-10', $role));
+        $this->assertSame('<p>Doors at Tom &amp; Jerry.<br>Bring &amp; show ID.</p><ul><li>One</li><li>Two</li></ul>', (new TicketNotes($event))->parsedTicketNotesHtml('2026-07-10', $role));
+        $this->assertSame("Doors at Tom & Jerry.\nBring & show ID.\nOne\nTwo", (new TicketNotes($event))->parsedTicketNotesText('2026-07-10', $role));
 
-        $this->assertSame($event->ticket_notes_html, $event->parsedTicketNotesHtml(), 'no schedule: as written');
-        $this->assertSame("Doors at {event_name}.\nBring & show ID.\nOne\nTwo", $event->parsedTicketNotesText(), 'no schedule: the text as written');
+        $this->assertSame($event->ticket_notes_html, (new TicketNotes($event))->parsedTicketNotesHtml(), 'no schedule: as written');
+        $this->assertSame("Doors at {event_name}.\nBring & show ID.\nOne\nTwo", (new TicketNotes($event))->parsedTicketNotesText(), 'no schedule: the text as written');
 
         $event->ticket_notes_html = '<p>A</p><p></p><p></p><p>B</p>';
-        $this->assertSame("A\n\nB", $event->parsedTicketNotesText('2026-07-10', $role), 'blank lines squeezed to one');
+        $this->assertSame("A\n\nB", (new TicketNotes($event))->parsedTicketNotesText('2026-07-10', $role), 'blank lines squeezed to one');
 
         // With no schedule named, the mail's schedule: the venue here, whose clock the time is read on.
         $event->ticket_notes_html = '<p>{date_dmy} {day_name}</p>';
@@ -108,12 +109,12 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
         $venue = new Role(['timezone' => 'Asia/Tokyo']);
         $venue->type = 'venue';
         $event->setRelation('roles', collect([$act, $venue]));
-        $this->assertSame($event->parsedTicketNotesHtml(null, $venue), $event->parsedTicketNotesHtml());
-        $this->assertNotSame($event->parsedTicketNotesHtml(null, $act), $event->parsedTicketNotesHtml());
-        $this->assertNotSame($event->parsedTicketNotesHtml('2026-07-17', $venue), $event->parsedTicketNotesHtml(null, $venue), 'the occurrence date');
+        $this->assertSame((new TicketNotes($event))->parsedTicketNotesHtml(null, $venue), (new TicketNotes($event))->parsedTicketNotesHtml());
+        $this->assertNotSame((new TicketNotes($event))->parsedTicketNotesHtml(null, $act), (new TicketNotes($event))->parsedTicketNotesHtml());
+        $this->assertNotSame((new TicketNotes($event))->parsedTicketNotesHtml('2026-07-17', $venue), (new TicketNotes($event))->parsedTicketNotesHtml(null, $venue), 'the occurrence date');
 
         $event->ticket_notes_html = null;
-        $this->assertNull($event->parsedTicketNotesHtml('2026-07-10', $role));
-        $this->assertNull($event->parsedTicketNotesText('2026-07-10', $role));
+        $this->assertNull((new TicketNotes($event))->parsedTicketNotesHtml('2026-07-10', $role));
+        $this->assertNull((new TicketNotes($event))->parsedTicketNotesText('2026-07-10', $role));
     }
 }

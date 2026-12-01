@@ -9,8 +9,8 @@ use App\Utils\EventTextGenerator;
 /**
  * An event's ticket notes as a buyer reads them: the owner's markdown with its template variables
  * filled in for the occurrence, as HTML for the ticket page and the HTML mail, and as plain text for
- * the text mail. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps
- * one-line delegates for the methods other code calls.
+ * the text mail. Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); its callers build
+ * it with the event (`new TicketNotes($event)`), and the model keeps no delegate for it.
  */
 final class TicketNotes
 {

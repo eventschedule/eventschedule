@@ -52,7 +52,7 @@
     $venueAddress = $venue ? $venue->bestAddress() : null;
     $joinHref = $event->event_url ? $event->eventUrlHref() : null;
     $qrUrl = route('ticket.qr_code', ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'secret' => $sale->secret]);
-    $ticketNotes = $event->parsedTicketNotesHtml($eventDate);
+    $ticketNotes = (new \App\View\Events\TicketNotes($event))->parsedTicketNotesHtml($eventDate);
 
     // The same order as the message at the top, so the two never disagree: a cancelled event
     // used to say "this ticket is not valid" above a code stamped UNPAID and "Payment required

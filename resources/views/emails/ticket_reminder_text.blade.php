@@ -31,7 +31,7 @@
 @if ($googleWalletUrl)
 {!! __('messages.add_to_google_wallet') !!}: {!! $googleWalletUrl !!}
 @endif
-@php($ticketNotes = $event->parsedTicketNotesText($sale->event_date, $role))
+@php($ticketNotes = (new \App\View\Events\TicketNotes($event))->parsedTicketNotesText($sale->event_date, $role))
 @if ($ticketNotes && trim($ticketNotes) !== '')
 
 {!! __('messages.important_information') !!}:

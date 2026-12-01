@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Utils\UrlUtils;
+use App\View\Events\TicketNotes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -578,7 +579,7 @@ class GoogleWalletService
         // The plain-text twin, not parsedTicketNotesHtml(): a wallet pass renders no markup.
         // $role is passed through rather than re-resolved so the notes' inline variables are parsed
         // against the same schedule the rest of the pass is built from.
-        $notes = $event->parsedTicketNotesText($sale->event_date, $role);
+        $notes = (new TicketNotes($event))->parsedTicketNotesText($sale->event_date, $role);
 
         if ($notes && trim($notes) !== '') {
             $rows[] = [

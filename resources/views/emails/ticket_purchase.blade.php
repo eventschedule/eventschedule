@@ -132,7 +132,7 @@
 ]))" />
 @endif
 
-@php($ticketNotes = $event->parsedTicketNotesHtml($sale->event_date, $role))
+@php($ticketNotes = (new \App\View\Events\TicketNotes($event))->parsedTicketNotesHtml($sale->event_date, $role))
 @if ($ticketNotes && trim(strip_tags($ticketNotes)) !== '')
 <x-email.section :label="__('messages.important_information')" />
 <x-email.prose>{!! \App\Utils\UrlUtils::convertUrlsToLinks($ticketNotes) !!}</x-email.prose>

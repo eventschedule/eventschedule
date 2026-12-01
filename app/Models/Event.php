@@ -23,7 +23,6 @@ use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSchema;
 use App\View\Events\EventSponsors;
-use App\View\Events\TicketNotes;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -906,18 +905,6 @@ class Event extends Model
         return $this->roles->first(function ($role) {
             return $role->isTalent();
         });
-    }
-
-    /** See App\View\Events\TicketNotes::parsedTicketNotesHtml(). */
-    public function parsedTicketNotesHtml(?string $date = null, ?Role $role = null): ?string
-    {
-        return (new TicketNotes($this))->parsedTicketNotesHtml($date, $role);
-    }
-
-    /** See App\View\Events\TicketNotes::parsedTicketNotesText(). */
-    public function parsedTicketNotesText(?string $date = null, ?Role $role = null): ?string
-    {
-        return (new TicketNotes($this))->parsedTicketNotesText($date, $role);
     }
 
     /** See App\Services\Events\ScheduleForEvent::getViewableRole(). */

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\TicketNotes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -241,7 +242,7 @@ class AppleWalletService
         $pass['eventTicket']['backFields'][] = ['key' => 'number', 'label' => $label('wallet_ticket_number'), 'value' => UrlUtils::encodeId($sale->id)];
 
         // The plain-text notes, as on Google's pass: a pass renders no markup.
-        $notes = $event->parsedTicketNotesText($sale->event_date, $role);
+        $notes = (new TicketNotes($event))->parsedTicketNotesText($sale->event_date, $role);
         if ($notes && trim($notes) !== '') {
             $pass['eventTicket']['backFields'][] = ['key' => 'notes', 'label' => $label('important_information'), 'value' => $this->clamp(trim($notes), 1000)];
         }
