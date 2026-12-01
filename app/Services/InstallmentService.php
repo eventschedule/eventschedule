@@ -8,6 +8,7 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class InstallmentService
@@ -304,30 +305,7 @@ class InstallmentService
                 return;
             }
 
-            // The card the rest of this plan will be charged against, stored FIRST, before any of
-            // the early returns below can skip it.
-            //
-            // This is the whole feature's single point of failure: nothing else writes these two
-            // columns from a purchase, and without them chargeDue() skips the plan and both
-            // reminder sweeps filter it out - so the organizer collects installment 1 and nothing
-            // else, and nobody is told. It has to be up here because
-            // checkout.session.completed and payment_intent.succeeded both report the same
-            // payment: whichever lands second finds the row already settled, and settling from
-            // the one that carries no PaymentIntent used to mean the card was never recorded at
-            // all. Deliberately not below with the rest of the write - the comment there claimed
-            // this ordering while the code did the opposite.
-            //
-            // Ids only: this holds a row lock, so the PaymentMethod lookup that fills in brand and
-            // last4 waits until after the commit.
-            if ($paymentIntentObject) {
-                $describedMethod = $lockedPlan->stripe_payment_method_id;
-
-                $this->captureCardIds($lockedPlan, $paymentIntentObject);
-
-                if ($lockedPlan->isDirty()) {
-                    $lockedPlan->save();
-                }
-            }
+            $describedMethod = $this->storeCardIdsFirst($lockedPlan, $paymentIntentObject);
 
             $targets = $this->settlementTargets($lockedPlan, $installment, $isPayoff, $payoffIds);
 
@@ -368,64 +346,14 @@ class InstallmentService
             // those rows `failed` (the old behaviour) left a buyer who had paid credited nothing,
             // on a plan that could then never complete.
             if ($paidAmount + 0.01 < $expected) {
-                foreach ($targets as $target) {
-                    $target->status = 'failed';
-                    $target->last_error = 'amount_mismatch';
-                    $target->transaction_reference = $reference;
-                    $target->save();
-                }
-
-                \Log::error('Installment payment short of the amount due - NOT credited', [
-                    'plan_id' => $lockedPlan->id,
-                    'expected_amount' => $expected,
-                    'paid_amount' => $paidAmount,
-                    'reference' => $reference,
-                ]);
+                $this->refuseShortPayment($targets, $lockedPlan, $expected, $paidAmount, $reference);
 
                 $outcome = 'amount_mismatch';
 
                 return;
             }
 
-            foreach ($targets as $target) {
-                $target->status = 'paid';
-                $target->paid_at = now();
-                $target->transaction_reference = $reference;
-                $target->next_attempt_at = null;
-                $target->last_error = null;
-                $target->save();
-            }
-
-            // Credit exactly what was owed, never what happened to arrive. Any surplus is booked
-            // as unmatched so it surfaces for reconciliation instead of silently inflating the
-            // balance and completing a plan that was not actually paid off.
-            $lockedPlan->amount_paid = round((float) $lockedPlan->amount_paid + $expected, 3);
-
-            $surplus = round($paidAmount - $expected, 3);
-            if ($surplus > 0.01) {
-                $lockedPlan->unmatched_amount = round((float) $lockedPlan->unmatched_amount + $surplus, 3);
-
-                \Log::warning('Installment payment exceeded the amount due - surplus recorded', [
-                    'plan_id' => $lockedPlan->id,
-                    'expected_amount' => $expected,
-                    'paid_amount' => $paidAmount,
-                    'surplus' => $surplus,
-                    'reference' => $reference,
-                ]);
-            }
-
-            $stillOwed = SaleInstallment::where('sale_installment_plan_id', $lockedPlan->id)
-                ->whereNotIn('status', ['paid', 'cancelled'])
-                ->exists();
-
-            if (! $stillOwed) {
-                $lockedPlan->status = 'completed';
-            } elseif ($lockedPlan->status === 'delinquent') {
-                $lockedPlan->status = 'active';
-                $lockedPlan->delinquent_at = null;
-            }
-
-            $lockedPlan->save();
+            $this->creditPayment($targets, $lockedPlan, $expected, $paidAmount, $reference);
 
             $sale = Sale::find($lockedPlan->sale_id);
 
@@ -462,6 +390,116 @@ class InstallmentService
             $this->onSaleBecamePaid($plan->fresh(), $paidLegs);
         }
 
+        $this->announce($plan, $installment, $outcome, $paidAmount, $reference);
+
+        return $outcome;
+    }
+
+    /**
+     * The card this payment came from, stored on the plan before anything can return early (see
+     * inside). Returns the PaymentMethod the plan's card fields described before it, when the
+     * payment carried one.
+     */
+    private function storeCardIdsFirst(SaleInstallmentPlan $lockedPlan, $paymentIntentObject): ?string
+    {
+        $describedMethod = null;
+
+        // The card the rest of this plan will be charged against, stored FIRST, before any of
+        // the early returns below can skip it.
+        //
+        // This is the whole feature's single point of failure: nothing else writes these two
+        // columns from a purchase, and without them chargeDue() skips the plan and both
+        // reminder sweeps filter it out - so the organizer collects installment 1 and nothing
+        // else, and nobody is told. It has to be up here because
+        // checkout.session.completed and payment_intent.succeeded both report the same
+        // payment: whichever lands second finds the row already settled, and settling from
+        // the one that carries no PaymentIntent used to mean the card was never recorded at
+        // all. Deliberately not below with the rest of the write - the comment there claimed
+        // this ordering while the code did the opposite.
+        //
+        // Ids only: this holds a row lock, so the PaymentMethod lookup that fills in brand and
+        // last4 waits until after the commit.
+        if ($paymentIntentObject) {
+            $describedMethod = $lockedPlan->stripe_payment_method_id;
+
+            $this->captureCardIds($lockedPlan, $paymentIntentObject);
+
+            if ($lockedPlan->isDirty()) {
+                $lockedPlan->save();
+            }
+        }
+
+        return $describedMethod;
+    }
+
+    /** A payment short of what is due: the rows are not credited, and are flagged for review. */
+    private function refuseShortPayment(Collection $targets, SaleInstallmentPlan $lockedPlan, float $expected, float $paidAmount, ?string $reference): void
+    {
+        foreach ($targets as $target) {
+            $target->status = 'failed';
+            $target->last_error = 'amount_mismatch';
+            $target->transaction_reference = $reference;
+            $target->save();
+        }
+
+        \Log::error('Installment payment short of the amount due - NOT credited', [
+            'plan_id' => $lockedPlan->id,
+            'expected_amount' => $expected,
+            'paid_amount' => $paidAmount,
+            'reference' => $reference,
+        ]);
+    }
+
+    /**
+     * The rows paid, the plan credited with what was owed (any surplus booked as unmatched), and
+     * the plan completed, or brought back from delinquent.
+     */
+    private function creditPayment(Collection $targets, SaleInstallmentPlan $lockedPlan, float $expected, float $paidAmount, ?string $reference): void
+    {
+        foreach ($targets as $target) {
+            $target->status = 'paid';
+            $target->paid_at = now();
+            $target->transaction_reference = $reference;
+            $target->next_attempt_at = null;
+            $target->last_error = null;
+            $target->save();
+        }
+
+        // Credit exactly what was owed, never what happened to arrive. Any surplus is booked
+        // as unmatched so it surfaces for reconciliation instead of silently inflating the
+        // balance and completing a plan that was not actually paid off.
+        $lockedPlan->amount_paid = round((float) $lockedPlan->amount_paid + $expected, 3);
+
+        $surplus = round($paidAmount - $expected, 3);
+        if ($surplus > 0.01) {
+            $lockedPlan->unmatched_amount = round((float) $lockedPlan->unmatched_amount + $surplus, 3);
+
+            \Log::warning('Installment payment exceeded the amount due - surplus recorded', [
+                'plan_id' => $lockedPlan->id,
+                'expected_amount' => $expected,
+                'paid_amount' => $paidAmount,
+                'surplus' => $surplus,
+                'reference' => $reference,
+            ]);
+        }
+
+        $stillOwed = SaleInstallment::where('sale_installment_plan_id', $lockedPlan->id)
+            ->whereNotIn('status', ['paid', 'cancelled'])
+            ->exists();
+
+        if (! $stillOwed) {
+            $lockedPlan->status = 'completed';
+        } elseif ($lockedPlan->status === 'delinquent') {
+            $lockedPlan->status = 'active';
+            $lockedPlan->delinquent_at = null;
+        }
+
+        $lockedPlan->save();
+    }
+
+    /** The installment.paid or installment.failed webhook, for every outcome but a replay. */
+    private function announce(SaleInstallmentPlan $plan, ?SaleInstallment $installment, string $outcome, float $paidAmount, ?string $reference): void
+    {
         // Advertised in Webhook::EVENT_TYPES, the developer docs and the marketing copy that now
         // says "fourteen event types" - so they have to actually fire. Dispatched with the SALE,
         // because WebhookService resolves only Sale and Event and silently returns for anything
@@ -483,8 +521,6 @@ class InstallmentService
                 ]);
             }
         }
-
-        return $outcome;
     }
 
     /**
