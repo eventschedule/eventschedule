@@ -649,19 +649,6 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Take ownership of one placeholder. The single definition of what claiming writes.
-     *
-     * $channel names the contact that was proved, and therefore which stamp to set. Proving it is
-     * the CALLER's job and the bar differs by door: registration and email verification prove the
-     * address by owning the account it belongs to, while the claim page proves it with a code sent
-     * to the address on the ROW. What must never differ is the writes, which is why they live here
-     * rather than in a fourth copy.
-     *
-     * Re-reads claimable() inside the lock instead of trusting what the caller saw. Two people can
-     * hold a valid code for the same page at the same moment, and the second has to lose rather
-     * than overwrite user_id.
-     */
-    /**
      * Keep the schedules that were already listing this act listing it.
      *
      * Without this, claiming silently breaks the relationship that produced the claim.
@@ -692,6 +679,19 @@ class User extends Authenticatable implements MustVerifyEmail
         $role->saveQuietly();
     }
 
+    /**
+     * Take ownership of one placeholder. The single definition of what claiming writes.
+     *
+     * $channel names the contact that was proved, and therefore which stamp to set. Proving it is
+     * the CALLER's job and the bar differs by door: registration and email verification prove the
+     * address by owning the account it belongs to, while the claim page proves it with a code sent
+     * to the address on the ROW. What must never differ is the writes, which is why they live here
+     * rather than in a fourth copy.
+     *
+     * Re-reads claimable() inside the lock instead of trusting what the caller saw. Two people can
+     * hold a valid code for the same page at the same moment, and the second has to lose rather
+     * than overwrite user_id.
+     */
     public function claimSchedule(Role $role, string $channel = 'email'): bool
     {
         $claimed = false;
@@ -973,10 +973,6 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * The schedule an event belongs to. An event from before events.creator_role_id has none on
-     * record, and the schedule it was first put on stands in for it.
-     */
-    /**
      * Whether the schedule turned the event down. The link stays, at is_accepted = false, and
      * EventRole does not cast that column: it comes back as 0, never as false, and null is
      * "not answered yet", which is not a refusal.
@@ -1014,6 +1010,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return $role !== null && $this->planAllowsTeamAccess($role);
     }
 
+    /**
+     * The schedule an event belongs to. An event from before events.creator_role_id has none on
+     * record, and the schedule it was first put on stands in for it.
+     */
     private function owningScheduleId($event): ?int
     {
         if ($event->creator_role_id) {
