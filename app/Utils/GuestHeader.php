@@ -111,8 +111,9 @@ final class GuestHeader
     /**
      * Whether the header offers Filter events: wherever the panel has something to narrow. That
      * is the coming events (the page's list, GuestSchedulePage) on more than one day (the When
-     * filter, role/partials/filter-when), in more than one place or category, a schedule with
-     * sub-schedules or a "Show as filter" custom field, enough events to search, or a filter
+     * filter, role/partials/filter-when; a series or a run of days counts as several), in more
+     * than one place or category or "Show as filter" value, a schedule with sub-schedules,
+     * enough events to search, or a filter
      * already in the address, so a filter can always be taken off. A schedule with nothing
      * coming, or one night, gets no button (a customer pressed it on such a page and found a
      * search box alone, 2026-12). The panel opens from this button only, so whatever it holds
@@ -132,13 +133,17 @@ final class GuestHeader
             return true;
         }
 
+        // The "Show as filter" custom fields, which the panel draws only where the coming events
+        // hold two values or more.
+        $filterKeys = [];
         if ($role->event_custom_fields && $role->isPro()) {
-            foreach ((new ScheduleCustomFields($role))->getEventCustomFields() as $field) {
+            foreach ((new ScheduleCustomFields($role))->getEventCustomFields() as $key => $field) {
                 if (ScheduleCustomFields::isEventCustomFieldFilter($field)) {
-                    return true;
+                    $filterKeys[] = $key;
                 }
             }
         }
+        $fieldValues = [];
 
         $count = 0;
         $days = [];
@@ -149,10 +154,26 @@ final class GuestHeader
             if (! $event) {
                 continue;
             }
+            // A series or a run of days is several days in the list, which When can narrow.
+            if (! empty($event->days_of_week) || $event->is_multi_day) {
+                return true;
+            }
             $count++;
+            foreach ($filterKeys as $key) {
+                $value = mb_strtolower(trim((string) (($event->custom_field_values ?? [])[$key] ?? '')));
+                if ($value !== '') {
+                    $fieldValues[$key][$value] = true;
+                }
+            }
             $days[(string) (is_array($row) ? ($row['date'] ?? '') : '')] = true;
             $venues[(string) ($event->relationLoaded('roles') ? $event->venue?->id : '')] = true;
             $categories[(string) $event->category_id] = true;
+        }
+
+        foreach ($fieldValues as $values) {
+            if (count($values) > 1) {
+                return true;
+            }
         }
 
         return $count >= self::FILTER_MIN_EVENTS || count($days) > 1 || count($venues) > 1 || count($categories) > 1;

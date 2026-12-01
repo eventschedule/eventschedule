@@ -2101,6 +2101,12 @@ const calendarApp = createApp({
             }
             return chips;
         },
+        // The days the picker is given: one day as one date, because a range picker handed the
+        // same day twice treats it as a finished range and starts over on the next press.
+        pickedDays() {
+            if (!this.dateFrom) return [];
+            return this.dateTo && this.dateTo !== this.dateFrom ? [this.dateFrom, this.dateTo] : [this.dateFrom];
+        },
         // What the date filter's chip says: its button's words, or the days chosen.
         dateRangeLabel() {
             const preset = this.datePresets.find(p => p.id === this.datePreset && p.id !== 'pick' && p.id !== '');
@@ -2327,7 +2333,7 @@ const calendarApp = createApp({
             return rows;
         },
         // Whether "Show more" has anything to show: a visible occurrence past the cut. The list
-        // drawn is by construction a PREFIX of allMobileOccurrences, so "more visible than
+        // drawn is by construction a PREFIX of datedOccurrences, so "more visible than
         // shown" is "any visible occurrence past the cut", which stops at the first one instead
         // of walking every occurrence twice. Visibility matters because the filters gate each
         // row, and a plain count would offer more when everything past the cut is filtered out.
@@ -3034,13 +3040,8 @@ const calendarApp = createApp({
             this.clearSearch();
             this.setDatePreset('');
         },
-        // A day of the list (the schedule's Y-m-d) inside the dates chosen, or no dates chosen.
-        inDateRange(date) {
-            if (!this.dateFilterOn) return true;
-            return date >= this.dateFrom && date <= (this.dateTo || this.dateFrom);
-        },
         // Whether an event can have a day in the range: a one-off or a run of days by its own
-        // dates; a series is decided per occurrence (inDateRange()), so it is let through here.
+        // dates; a series is decided per occurrence (datedOccurrences()), so it is let through here.
         eventMayFallInRange(event) {
             if (event.days_of_week && event.days_of_week.length > 0) return true;
             const start = event.local_date || event.start_date || '';
@@ -3088,7 +3089,7 @@ const calendarApp = createApp({
             document.querySelectorAll('[data-date-pick]').forEach(el => {
                 // A panel still open from before shows the days chosen since, not the old range.
                 if (el._flatpickr) {
-                    el._flatpickr.setDate(this.dateFrom ? [this.dateFrom, this.dateTo || this.dateFrom] : [], false);
+                    el._flatpickr.setDate(this.pickedDays, false);
                     return;
                 }
                 window.flatpickr(el, {
@@ -3099,7 +3100,7 @@ const calendarApp = createApp({
                     monthSelectorType: 'static',
                     dateFormat: 'Y-m-d',
                     minDate: this.scheduleDay(0),
-                    defaultDate: this.dateFrom ? [this.dateFrom, this.dateTo || this.dateFrom] : null,
+                    defaultDate: this.pickedDays.length ? this.pickedDays : null,
                     locale: locales[this.languageCode] || locales[String(this.languageCode).split('-')[0]] || 'default',
                     onChange: (dates, str, fp) => {
                         if (!dates.length) return;

@@ -269,6 +269,11 @@ class GuestHeaderTest extends TestCase
         $this->createEvent($twoNights, ['name' => 'Second', 'starts_at' => now()->addDays(8)->setTime(12, 0)->format('Y-m-d H:i:s')]);
         $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($twoNights)));
 
+        // One weekly class: one row in the page's list, weeks of nights in the visitor's.
+        $weekly = $this->createRole($owner, 'venue');
+        $this->createRecurringEvent($weekly, ['name' => 'Weekly', 'days_of_week' => '0010000']);
+        $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($weekly)));
+
         // Two categories among the coming events.
         $this->createEvent($venue, ['name' => 'Night 4', 'category_id' => 2]);
         $this->assertStringContainsString('id="hero-filters-btn"', $this->header($this->page($venue)));

@@ -6,7 +6,8 @@
     $cameFromHref = $cameFrom ? $cameFrom->getGuestUrl() : null;
     $cameFromLang = request()->query('lang');
     if ($cameFromHref && is_string($cameFromLang) && array_key_exists($cameFromLang, config('app.supported_languages'))) {
-        $cameFromHref .= (str_contains($cameFromHref, '?') ? '&' : '?').'lang='.rawurlencode($cameFromLang);
+        // Only where the curator offers that language as a translation (ScheduleUrls).
+        $cameFromHref .= (new \App\Services\Schedules\ScheduleUrls($cameFrom))->langQuerySuffix($cameFromLang);
     }
 @endphp
 @if ($cameFrom)

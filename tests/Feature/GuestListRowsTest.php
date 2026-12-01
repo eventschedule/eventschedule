@@ -886,6 +886,10 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString('weekendDays: [5,6,0],', $guest);
         $role->forceFill(['language_code' => 'he'])->save();
         $this->assertStringContainsString('weekendDays: [4,5,6],', $this->get('/'.$role->subdomain.'?lang=en')->assertOk()->getContent());
+        $role->forceFill(['language_code' => 'ar'])->save();
+        $this->assertStringContainsString('weekendDays: [5,6],', $this->get('/'.$role->subdomain.'?lang=en')->assertOk()->getContent());
+        // One day is handed to the picker as one date, or its next press starts a new range.
+        $this->assertStringContainsString('return this.dateTo && this.dateTo !== this.dateFrom ? [this.dateFrom, this.dateTo] : [this.dateFrom];', $script);
         $this->assertStringContainsString('dateLabels: {"any_time":"Any time","today":"Today","tomorrow":"Tomorrow","this_weekend":"This weekend","next_7_days":"Next 7 days","choose_dates":"Choose dates"},', $guest);
 
         $admin = $this->actingAs($owner)->get('/'.$role->subdomain.'/schedule')->assertOk()->getContent();
