@@ -13,8 +13,11 @@ use App\Models\User;
 use App\Services\BoostBillingService;
 use App\Services\BoostPartnerService;
 use App\Services\BoostPartnerSync;
+use App\Services\MetaAdsService;
 use App\Services\MetaAdsServiceFake;
+use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -350,6 +353,42 @@ class BoostPartnerLifecycleTest extends TestCase
         $this->assertSame(['setStatus'], collect(MetaAdsServiceFake::$calls)->pluck('method')->all());
     }
 
+    /** Through the door (DeleteSchedule), which reaches the boost before Role's deleting hook does. */
+    public function test_deleting_the_schedule_through_its_door_stops_the_boost_and_never_deletes_it_at_meta(): void
+    {
+        $c = $this->launch($this->pay($this->approve($this->submit())));
+        MetaAdsServiceFake::$calls = [];
+        Http::fake();
+
+        $this->actingAs($this->partnerUser)->delete(route('role.delete', ['subdomain' => $this->role->subdomain]))->assertRedirect(route('home'));
+
+        $c = BoostCampaign::find($c->id);
+        $this->assertSame('stopped', $c->status);
+        $this->assertSame(BoostPartnerService::STOP_EVENT_REMOVED, $c->stop_code);
+        $this->assertSame('partner', $c->billing_status);
+        $this->assertSame(['setStatus'], collect(MetaAdsServiceFake::$calls)->pluck('method')->all());
+        Http::assertNothingSent();
+    }
+
+    /** Cancelling runs no model hook, so this is EventLifecycleService::cancelBoosts() alone. */
+    public function test_cancelling_the_event_stops_the_boost_and_never_deletes_it_at_meta(): void
+    {
+        $c = $this->launch($this->pay($this->approve($this->submit())));
+        MetaAdsServiceFake::$calls = [];
+        Http::fake();
+
+        $this->actingAs($this->partnerUser)
+            ->post(route('event.cancel', ['subdomain' => $this->role->subdomain, 'hash' => UrlUtils::encodeId($this->event->id)]))
+            ->assertRedirect();
+
+        $c = BoostCampaign::find($c->id);
+        $this->assertSame('stopped', $c->status);
+        $this->assertSame(BoostPartnerService::STOP_EVENT_REMOVED, $c->stop_code);
+        $this->assertSame('partner', $c->billing_status);
+        $this->assertSame(['setStatus'], collect(MetaAdsServiceFake::$calls)->pluck('method')->all());
+        Http::assertNothingSent();
+    }
+
     public function test_deleting_the_buyers_account_stops_the_boost_and_never_deletes_it_at_meta(): void
     {
         $c = $this->launch($this->pay($this->approve($this->submit())));
@@ -558,7 +597,7 @@ class BoostPartnerLifecycleTest extends TestCase
         $c = $this->submit();
 
         $this->expectException(MetaApiException::class);
-        \App\Services\MetaAdsService::forCampaign($c->fresh());
+        MetaAdsService::forCampaign($c->fresh());
     }
 
     public function test_a_budget_changed_and_changed_back_moves_on_again(): void
@@ -594,8 +633,8 @@ class BoostPartnerLifecycleTest extends TestCase
 
     public function test_meta_budgets_are_whole_units_for_currencies_without_cents(): void
     {
-        $this->assertSame(5000, \App\Services\MetaAdsService::minorUnits(50, 'USD'));
-        $this->assertSame(5000, \App\Services\MetaAdsService::minorUnits(5000, 'JPY'));
+        $this->assertSame(5000, MetaAdsService::minorUnits(50, 'USD'));
+        $this->assertSame(5000, MetaAdsService::minorUnits(5000, 'JPY'));
     }
 
     public function test_disconnect_stops_running_boosts_and_keeps_waiting_requests(): void
