@@ -92,7 +92,7 @@ return [
     '/features/analytics' => '2026-11-23',
     '/features/appointments' => '2026-11-23',
     '/features/availability' => '2026-11-23',
-    '/features/booking-requests' => '2026-11-23',
+    '/features/booking-requests' => '2026-12-01',
     '/features/boost' => '2026-11-23',
     '/features/calendar-sync' => '2026-11-20',
     '/features/carpool' => '2026-11-20',

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
 use App\Services\Events\ClonePayload;
+use App\Services\Schedules\BookingForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -622,7 +623,7 @@ class BookingRequestFormTest extends TestCase
     public function test_location_is_never_required_on_a_venue_schedule(): void
     {
         $role = $this->bookingSchedule('venue', ['booking_form_config' => $this->requiring(['location'])]);
-        $this->assertFalse($role->bookingFormRequires('location'));
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('location'));
 
         $this->postJson($this->storeUrl($role), $this->payload(['event_name' => 'At The Venue']))->assertOk();
 
@@ -748,7 +749,7 @@ class BookingRequestFormTest extends TestCase
             'booking_form_config' => $this->requiring(['phone'], ['ask_phone' => false]),
         ]);
 
-        $this->assertFalse($role->bookingFormRequires('phone'));
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('phone'));
         $this->postJson($this->storeUrl($role), $this->complete())->assertOk();
     }
 

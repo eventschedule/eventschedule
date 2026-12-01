@@ -24,6 +24,7 @@ use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Services\Blocklist;
 use App\Services\GuestAccountService;
+use App\Services\Schedules\BookingForm;
 use App\Utils\GeminiUtils;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
@@ -136,7 +137,7 @@ class EventSubmissionController extends Controller
         // Booking-form curators collect submissions through the booking form's vetting questions;
         // request() routes them down the bridged path (never here), so bounce direct URL hits back
         // to the router instead of offering a form that skips their required questions.
-        if ($role->usesBookingForm()) {
+        if ((new BookingForm($role))->usesBookingForm()) {
             return redirect(route('role.request', ['subdomain' => $subdomain]));
         }
 
@@ -407,7 +408,7 @@ class EventSubmissionController extends Controller
         if ($role->require_account) {
             // The structured page never renders for booking-form curators (their required
             // vetting questions live on the booking form); block direct posts too.
-            if ($role->usesBookingForm()) {
+            if ((new BookingForm($role))->usesBookingForm()) {
                 return response()->json(['message' => __('messages.not_authorized')], 403);
             }
 
@@ -716,7 +717,7 @@ class EventSubmissionController extends Controller
     {
         $role = Role::findForGuestOrFail($subdomain);
 
-        if (! $role->usesBookingForm() || ! $role->acceptEventRequests()) {
+        if (! (new BookingForm($role))->usesBookingForm() || ! $role->acceptEventRequests()) {
             abort(404);
         }
 
@@ -724,7 +725,7 @@ class EventSubmissionController extends Controller
         // RoleGuestController::request() sends them through sign-up instead - so a typed or stale link
         // takes the same route. Before the session writes below, which would label the pending
         // request as a booking-form one. ?lang= can arrive as an array, so narrow it first.
-        if (! auth()->check() && $role->bookingFormRequiresAccount()) {
+        if (! auth()->check() && (new BookingForm($role))->bookingFormRequiresAccount()) {
             $lang = is_string($request->lang) && is_valid_language_code($request->lang) ? $request->lang : null;
 
             return redirect(route('role.request', array_filter([
@@ -778,9 +779,9 @@ class EventSubmissionController extends Controller
             // so the form there takes requests without offering an account.
             'offerAccount' => ! auth()->check() && public_registration_enabled()
                 && ! (config('app.hosted') && $request->attributes->get('custom_domain_host')),
-            'requiredFields' => $role->bookingFormRequiredFields(),
-            'allowOnline' => $role->bookingFormAllowsOnline(),
-            'askPhone' => $role->bookingFormAsksPhone(),
+            'requiredFields' => (new BookingForm($role))->bookingFormRequiredFields(),
+            'allowOnline' => (new BookingForm($role))->bookingFormAllowsOnline(),
+            'askPhone' => (new BookingForm($role))->bookingFormAsksPhone(),
         ]);
     }
 
@@ -800,7 +801,7 @@ class EventSubmissionController extends Controller
 
         $role = Role::findForGuestOrFail($subdomain);
 
-        if (! $role->usesBookingForm() || ! $role->acceptEventRequests()) {
+        if (! (new BookingForm($role))->usesBookingForm() || ! $role->acceptEventRequests()) {
             abort(403, __('messages.not_authorized'));
         }
 
@@ -812,15 +813,15 @@ class EventSubmissionController extends Controller
 
         $isGuest = ! auth()->check();
         $creatingAccount = $isGuest && $request->boolean('create_account');
-        $allowOnline = $role->bookingFormAllowsOnline();
-        $askPhone = $role->bookingFormAsksPhone();
+        $allowOnline = (new BookingForm($role))->bookingFormAllowsOnline();
+        $askPhone = (new BookingForm($role))->bookingFormAsksPhone();
 
         // The default fields are optional unless the owner required them (Engagement > Requests).
         // One thing overrides that: an event that will appear at once is a public listing the
         // moment it is sent, so it needs a name and a time whatever was left optional for requests
         // the owner reads first. It used to go up as "Booking Request", with no date.
         $appearsAtOnce = $role->autoAcceptsEventFrom(auth()->user());
-        $presence = fn (string $field) => ($role->bookingFormRequires($field) || ($appearsAtOnce && in_array($field, ['event_name', 'date_time'], true)))
+        $presence = fn (string $field) => ((new BookingForm($role))->bookingFormRequires($field) || ($appearsAtOnce && in_array($field, ['event_name', 'date_time'], true)))
             ? 'required'
             : 'nullable';
 
@@ -865,7 +866,7 @@ class EventSubmissionController extends Controller
             // The same rule where nobody owns the schedule: an anonymous request is filed under the
             // owner (events.user_id is NOT NULL), and a placeholder nobody has claimed has none to
             // stand in, so its form's optional account is required. It used to be a server error.
-            if ($role->bookingFormRequiresAccount() || ! $role->user) {
+            if ((new BookingForm($role))->bookingFormRequiresAccount() || ! $role->user) {
                 $rules['create_account'] = ['accepted'];
             }
 
@@ -890,7 +891,7 @@ class EventSubmissionController extends Controller
             // "Reload" where the owner turned Require Account on, because the reloaded page sends
             // the visitor to sign up. A placeholder's page cannot, so there the form's own account
             // option is the way through.
-            'create_account.accepted' => __($role->bookingFormRequiresAccount()
+            'create_account.accepted' => __((new BookingForm($role))->bookingFormRequiresAccount()
                 ? 'messages.booking_request_account_required'
                 : 'messages.request_needs_account'),
         ], array_merge([
@@ -911,7 +912,7 @@ class EventSubmissionController extends Controller
         // Satisfied by any venue detail, or by the Online box where the form offers it. The page
         // clears the venue fields when In person is unticked, so a venue detail means in person.
         // Never asked on a venue schedule, which is its own location (see bookingFormRequires()).
-        if ($role->bookingFormRequires('location')) {
+        if ((new BookingForm($role))->bookingFormRequires('location')) {
             $validator->after(function ($validator) use ($request, $allowOnline) {
                 $hasVenue = $request->filled('venue_name') || $request->filled('venue_address1') || $request->filled('venue_city');
 

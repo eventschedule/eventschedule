@@ -6,6 +6,7 @@ use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\PendingRequestNotice;
+use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\Subdomains;
 use App\Services\UsageTrackingService;
 use App\Utils\ColorUtils;
@@ -30,8 +31,8 @@ final class SubmitBookingRequest
     {
         $role = $input->role;
         $user = $input->submitter;
-        $allowOnline = $role->bookingFormAllowsOnline();
-        $askPhone = $role->bookingFormAsksPhone();
+        $allowOnline = (new BookingForm($role))->bookingFormAllowsOnline();
+        $askPhone = (new BookingForm($role))->bookingFormAsksPhone();
 
         // Create venue Role with location info
         $venue = null;

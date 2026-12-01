@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\AnalyticsService;
 use App\Services\Events\EventUrls;
 use App\Services\PromoterLinks;
+use App\Services\Schedules\BookingForm;
 use App\Support\EmbedEventView;
 use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
@@ -575,7 +576,7 @@ class RoleGuestController extends Controller
             // inline login and the post-submit dashboard share the .eventschedule.com cookie (an
             // in-place login on the custom domain can't set a cookie the app subdomain reads).
             // Booking-form curators use a different form and fall through to the bridged path below.
-            if (! $role->usesBookingForm()) {
+            if (! (new BookingForm($role))->usesBookingForm()) {
                 if ($request->attributes->get('custom_domain_host')) {
                     // Skip ResolveCustomDomain's Location rewrite so the redirect actually leaves the
                     // custom domain, and forward the chosen language (the host-only custom-domain
@@ -650,7 +651,7 @@ class RoleGuestController extends Controller
         }
 
         // require_account=false → guest booking form OR guest AI-import form
-        if ($role->usesBookingForm()) {
+        if ((new BookingForm($role))->usesBookingForm()) {
             return redirect(route('event.booking_request', ['subdomain' => $role->subdomain]));
         }
 

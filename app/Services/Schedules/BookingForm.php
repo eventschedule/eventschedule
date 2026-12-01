@@ -8,7 +8,7 @@ use App\Models\Role;
  * A schedule's booking form: whether it uses one and wants an account for it, its options read with
  * every key present and typed (normalizeBookingFormConfig()), and which fields it requires.
  * BOOKING_FORM_REQUIRABLE_FIELDS stays on the model, which the schedule form and tests read. Moved
- * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * verbatim from App\Models\Role (REFACTOR_PLAN.md P-B); callers build it with the schedule.
  */
 final class BookingForm
 {

@@ -8,9 +8,9 @@
            Require Approval, Approved Schedules and the Requests tab are free on every plan. Asking
            your own questions is the Pro custom fields feature: EventController::bookingRequest()
            reads $role->getRequestFormCustomFields() only when $role->isPro().
-         - A talent schedule ALWAYS uses the Booking Form (Role::usesBookingForm()) and always
+         - A talent schedule ALWAYS uses the Booking Form (BookingForm::usesBookingForm()) and always
            reviews requests (Role::getRequireApprovalAttribute() is forced true), and its form never
-           forces an account (Role::bookingFormRequiresAccount()). A venue or curator can switch
+           forces an account (BookingForm::bookingFormRequiresAccount()). A venue or curator can switch
            Require Approval off, in which case a request goes straight onto the schedule
            (bookingRequest(): is_accepted true). So never say every request waits for approval.
          - bookingRequest() reads require_approval and nothing else, so Approved Schedules never
@@ -426,7 +426,7 @@
              Pro custom field. Built in = EventController::bookingRequest() rules (event name, date,
              start and end time, description, location or Online, phone). Custom field types are the
              six in docs/creating-schedules #customize-custom-fields; Private keeps an answer off
-             every public page. A venue's form never asks for a location (Role::bookingFormRequires()). --}}
+             every public page. A venue's form never asks for a location (BookingForm::bookingFormRequires()). --}}
         @php
             $templates = [
                 [

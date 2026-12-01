@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\BackupService;
 use App\Services\GraphicLink;
+use App\Services\Schedules\BookingForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -99,8 +100,8 @@ class BackupJsonColumnsTest extends TestCase
         $this->assertSame(self::CUSTOM_FIELDS, $restored->getEventCustomFields());
         $this->assertSame('Our Friends', $restored->customLabel('our_sponsors'));
         $this->assertEquals([25, 50], $restored->gift_card_amounts);
-        $this->assertTrue($restored->bookingFormRequires('description'));
-        $this->assertFalse($restored->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($restored))->bookingFormRequires('description'));
+        $this->assertFalse((new BookingForm($restored))->bookingFormAllowsOnline());
         $this->assertStoredAsJsonStructure('roles', $restored->id, ['event_custom_fields', 'custom_labels', 'gift_card_amounts', 'booking_form_config']);
 
         $event = Event::where('name', 'Gear Night')->latest('id')->firstOrFail();
@@ -121,7 +122,7 @@ class BackupJsonColumnsTest extends TestCase
         $restored = $this->import($owner, $this->export($owner, $role), $role);
 
         $this->assertNull($restored->getRawOriginal('booking_form_config'));
-        $this->assertTrue($restored->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($restored))->bookingFormAllowsOnline());
         $this->assertSame([], $restored->getEventCustomFields());
     }
 

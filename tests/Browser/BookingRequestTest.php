@@ -5,6 +5,8 @@ namespace Tests\Browser;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\BookingForm;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\Browser\Traits\AccountSetupTrait;
@@ -140,7 +142,7 @@ class BookingRequestTest extends DuskTestCase
             $this->waitForSent($browser);
 
             $event = Event::where('name', 'Late Set')->firstOrFail();
-            $this->assertSame('19:15', \Carbon\Carbon::parse($event->starts_at, 'UTC')->setTimezone('America/New_York')->format('H:i'));
+            $this->assertSame('19:15', Carbon::parse($event->starts_at, 'UTC')->setTimezone('America/New_York')->format('H:i'));
             $this->assertEquals(3.75, $event->duration);
         });
     }
@@ -262,9 +264,9 @@ class BookingRequestTest extends DuskTestCase
             $this->assertTrue((bool) $venue->accept_requests);
             $this->assertFalse((bool) $venue->require_account);
             $this->assertSame('booking', $venue->event_request_form);
-            $this->assertTrue($venue->bookingFormRequires('description'));
-            $this->assertFalse($venue->bookingFormRequires('event_name'));
-            $this->assertFalse($venue->bookingFormAllowsOnline());
+            $this->assertTrue((new BookingForm($venue))->bookingFormRequires('description'));
+            $this->assertFalse((new BookingForm($venue))->bookingFormRequires('event_name'));
+            $this->assertFalse((new BookingForm($venue))->bookingFormAllowsOnline());
         });
     }
 

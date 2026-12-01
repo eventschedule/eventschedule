@@ -4392,7 +4392,7 @@
                              every type, since a talent always uses the booking form; the script at the top of
                              the page shows it only while the booking form is the one guests get. --}}
                         @php
-                            $bookingFormOptions = $role->bookingFormConfig();
+                            $bookingFormOptions = (new \App\Services\Schedules\BookingForm($role))->bookingFormConfig();
                             $bookingFieldLabels = [
                                 'event_name' => __('messages.event_name'),
                                 'date_time' => __('messages.date_and_time'),
@@ -4437,7 +4437,7 @@
                                     checked="{{ old('booking_ask_phone', $bookingFormOptions['ask_phone']) }}"
                                     help="{{ __('messages.booking_ask_phone_help') }}" />
                                 {{-- Nested: "required" only means anything while the field is asked
-                                     for at all, and Role::bookingFormRequires() normalises the
+                                     for at all, and BookingForm::bookingFormRequires() normalises the
                                      stored value the same way. Hiding the row does not lose it: a
                                      hidden checked box still posts, and applyBookingFormConfig()
                                      only falls back to the stored value on an ABSENT key. --}}

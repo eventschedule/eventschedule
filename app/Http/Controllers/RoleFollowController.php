@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\BookingForm;
 use App\Utils\GuestFunnel;
 use App\Utils\QrCodeUtils;
 use Illuminate\Http\Request;
@@ -87,7 +88,7 @@ class RoleFollowController extends Controller
 
             $pendingData = [
                 'pending_request' => $subdomain,
-                'pending_request_allow_guest' => session('pending_request_allow_guest', $pendingRole ? ! $pendingRole->bookingFormRequiresAccount() : false),
+                'pending_request_allow_guest' => session('pending_request_allow_guest', $pendingRole ? ! (new BookingForm($pendingRole))->bookingFormRequiresAccount() : false),
                 'pending_request_form' => session('pending_request_form', 'import'),
             ];
 

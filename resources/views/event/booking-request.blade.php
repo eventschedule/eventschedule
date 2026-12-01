@@ -10,9 +10,9 @@
   $scheduleUrl = $role->getGuestUrl() ?: route('role.view_guest', ['subdomain' => $role->subdomain]);
 
   // Supplied by EventSubmissionController::showBookingRequest(); the fallbacks keep the view renderable alone.
-  $requiredFields ??= $role->bookingFormRequiredFields();
-  $allowOnline ??= $role->bookingFormAllowsOnline();
-  $askPhone ??= $role->bookingFormAsksPhone();
+  $requiredFields ??= (new \App\Services\Schedules\BookingForm($role))->bookingFormRequiredFields();
+  $allowOnline ??= (new \App\Services\Schedules\BookingForm($role))->bookingFormAllowsOnline();
+  $askPhone ??= (new \App\Services\Schedules\BookingForm($role))->bookingFormAsksPhone();
   $offerAccount ??= ! auth()->check() && public_registration_enabled();
   $needsCode = config('app.hosted') && ! config('app.is_testing');
   // Nobody owns this schedule, so an anonymous request has no owner to be filed under: there

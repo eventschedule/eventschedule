@@ -73,7 +73,7 @@ final class ScheduleFormFields
             return;
         }
 
-        $current = $role->bookingFormConfig();
+        $current = (new BookingForm($role))->bookingFormConfig();
         $submitted = $request->input('booking_required_fields');
         $submitted = is_array($submitted) ? $submitted : [];
 

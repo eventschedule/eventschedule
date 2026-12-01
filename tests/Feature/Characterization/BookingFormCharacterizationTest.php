@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
+use App\Services\Schedules\BookingForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -29,34 +30,34 @@ class BookingFormCharacterizationTest extends TestCase
 
     public function test_who_uses_the_form_and_whether_it_wants_an_account(): void
     {
-        $this->assertTrue($this->schedule('talent', null, ['event_request_form' => 'import'])->usesBookingForm());
-        $this->assertTrue($this->schedule('venue', null, ['event_request_form' => 'booking'])->usesBookingForm());
-        $this->assertFalse($this->schedule('venue', null, ['event_request_form' => 'import'])->usesBookingForm());
+        $this->assertTrue((new BookingForm($this->schedule('talent', null, ['event_request_form' => 'import'])))->usesBookingForm());
+        $this->assertTrue((new BookingForm($this->schedule('venue', null, ['event_request_form' => 'booking'])))->usesBookingForm());
+        $this->assertFalse((new BookingForm($this->schedule('venue', null, ['event_request_form' => 'import'])))->usesBookingForm());
 
-        $this->assertFalse($this->schedule('talent', null, ['require_account' => true])->bookingFormRequiresAccount());
-        $this->assertTrue($this->schedule('venue', null, ['require_account' => true])->bookingFormRequiresAccount());
-        $this->assertFalse($this->schedule('venue', null, ['require_account' => false])->bookingFormRequiresAccount());
+        $this->assertFalse((new BookingForm($this->schedule('talent', null, ['require_account' => true])))->bookingFormRequiresAccount());
+        $this->assertTrue((new BookingForm($this->schedule('venue', null, ['require_account' => true])))->bookingFormRequiresAccount());
+        $this->assertFalse((new BookingForm($this->schedule('venue', null, ['require_account' => false])))->bookingFormRequiresAccount());
     }
 
     public function test_how_a_stored_config_is_read(): void
     {
         $none = array_fill_keys(Role::BOOKING_FORM_REQUIRABLE_FIELDS, false);
-        $this->assertSame(['required_fields' => $none, 'allow_online' => true, 'ask_phone' => false], $this->schedule('venue', null)->bookingFormConfig());
-        $this->assertSame(['required_fields' => $none, 'allow_online' => true, 'ask_phone' => false], Role::normalizeBookingFormConfig('junk'));
+        $this->assertSame(['required_fields' => $none, 'allow_online' => true, 'ask_phone' => false], (new BookingForm($this->schedule('venue', null)))->bookingFormConfig());
+        $this->assertSame(['required_fields' => $none, 'allow_online' => true, 'ask_phone' => false], BookingForm::normalizeBookingFormConfig('junk'));
 
-        $read = $this->schedule('venue', [
+        $read = (new BookingForm($this->schedule('venue', [
             'required_fields' => ['event_name' => 'false', 'description' => '1', 'location' => 'yes', 'unknown' => true],
             'allow_online' => 'false',
             'ask_phone' => 'false',
-        ])->bookingFormConfig();
+        ])))->bookingFormConfig();
         $this->assertSame(['event_name' => false, 'date_time' => false, 'description' => true, 'location' => true, 'phone' => false], $read['required_fields']);
         $this->assertFalse($read['allow_online']);
         $this->assertFalse($read['ask_phone']);
 
-        $this->assertFalse($this->schedule('venue', ['allow_online' => null])->bookingFormAllowsOnline());
-        $this->assertTrue($this->schedule('venue', ['allow_online' => 'on'])->bookingFormAllowsOnline());
-        $this->assertTrue($this->schedule('venue', ['ask_phone' => 'true'])->bookingFormAsksPhone());
-        $this->assertFalse($this->schedule('venue', ['required_fields' => 'event_name'])->bookingFormRequires('event_name'));
+        $this->assertFalse((new BookingForm($this->schedule('venue', ['allow_online' => null])))->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($this->schedule('venue', ['allow_online' => 'on'])))->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($this->schedule('venue', ['ask_phone' => 'true'])))->bookingFormAsksPhone());
+        $this->assertFalse((new BookingForm($this->schedule('venue', ['required_fields' => 'event_name'])))->bookingFormRequires('event_name'));
     }
 
     public function test_which_fields_are_required(): void
@@ -64,13 +65,13 @@ class BookingFormCharacterizationTest extends TestCase
         $all = array_fill_keys(Role::BOOKING_FORM_REQUIRABLE_FIELDS, true);
 
         $talent = $this->schedule('talent', ['required_fields' => $all, 'ask_phone' => true]);
-        $this->assertSame($all, $talent->bookingFormRequiredFields());
-        $this->assertFalse($talent->bookingFormRequires('unknown'));
+        $this->assertSame($all, (new BookingForm($talent))->bookingFormRequiredFields());
+        $this->assertFalse((new BookingForm($talent))->bookingFormRequires('unknown'));
 
         $venue = $this->schedule('venue', ['required_fields' => $all, 'ask_phone' => false]);
-        $this->assertSame(['event_name' => true, 'date_time' => true, 'description' => true, 'location' => false, 'phone' => false], $venue->bookingFormRequiredFields());
-        $this->assertFalse($venue->bookingFormRequires('location'));
-        $this->assertFalse($venue->bookingFormRequires('phone'));
-        $this->assertTrue($venue->bookingFormRequires('event_name'));
+        $this->assertSame(['event_name' => true, 'date_time' => true, 'description' => true, 'location' => false, 'phone' => false], (new BookingForm($venue))->bookingFormRequiredFields());
+        $this->assertFalse((new BookingForm($venue))->bookingFormRequires('location'));
+        $this->assertFalse((new BookingForm($venue))->bookingFormRequires('phone'));
+        $this->assertTrue((new BookingForm($venue))->bookingFormRequires('event_name'));
     }
 }

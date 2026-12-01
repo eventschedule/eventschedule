@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Services\Schedules\BookingForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,11 +64,11 @@ class BookingFormSettingsTest extends TestCase
         $this->save($role, $this->section(['event_name', 'description', 'location'], allowOnline: false));
 
         $role->refresh();
-        $this->assertTrue($role->bookingFormRequires('event_name'));
-        $this->assertFalse($role->bookingFormRequires('date_time'));
-        $this->assertTrue($role->bookingFormRequires('description'));
-        $this->assertTrue($role->bookingFormRequires('location'));
-        $this->assertFalse($role->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('event_name'));
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('date_time'));
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('description'));
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('location'));
+        $this->assertFalse((new BookingForm($role))->bookingFormAllowsOnline());
     }
 
     public function test_a_save_without_the_section_leaves_the_options_alone(): void
@@ -83,9 +84,9 @@ class BookingFormSettingsTest extends TestCase
         ]);
 
         $role->refresh();
-        $this->assertTrue($role->bookingFormRequires('description'));
-        $this->assertFalse($role->bookingFormRequires('event_name'));
-        $this->assertFalse($role->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('description'));
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('event_name'));
+        $this->assertFalse((new BookingForm($role))->bookingFormAllowsOnline());
     }
 
     public function test_unticking_every_row_clears_every_requirement(): void
@@ -98,7 +99,7 @@ class BookingFormSettingsTest extends TestCase
 
         $this->assertSame(
             array_fill_keys(Role::BOOKING_FORM_REQUIRABLE_FIELDS, false),
-            $role->fresh()->bookingFormConfig()['required_fields']
+            (new BookingForm($role->fresh()))->bookingFormConfig()['required_fields']
         );
     }
 
@@ -131,9 +132,9 @@ class BookingFormSettingsTest extends TestCase
         ));
 
         $venue->refresh();
-        $this->assertTrue($venue->bookingFormRequires('event_name'));
-        $this->assertFalse($venue->bookingFormConfig()['required_fields']['location']);
-        $this->assertFalse($venue->bookingFormRequires('location'));
+        $this->assertTrue((new BookingForm($venue))->bookingFormRequires('event_name'));
+        $this->assertFalse((new BookingForm($venue))->bookingFormConfig()['required_fields']['location']);
+        $this->assertFalse((new BookingForm($venue))->bookingFormRequires('location'));
     }
 
     public function test_a_row_the_page_did_not_render_keeps_its_stored_value(): void
@@ -145,8 +146,8 @@ class BookingFormSettingsTest extends TestCase
         $this->save($curator, $this->section(['description'], rows: ['event_name', 'date_time', 'description']));
 
         $curator->refresh();
-        $this->assertTrue($curator->bookingFormRequires('description'));
-        $this->assertTrue($curator->bookingFormRequires('location'));
+        $this->assertTrue((new BookingForm($curator))->bookingFormRequires('description'));
+        $this->assertTrue((new BookingForm($curator))->bookingFormRequires('location'));
     }
 
     public function test_creating_a_schedule_saves_the_options(): void
@@ -162,8 +163,8 @@ class BookingFormSettingsTest extends TestCase
         ], $this->section(['date_time'], allowOnline: false)))->assertSessionHasNoErrors();
 
         $role = Role::where('name', 'Brand New Act')->firstOrFail();
-        $this->assertTrue($role->bookingFormRequires('date_time'));
-        $this->assertFalse($role->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('date_time'));
+        $this->assertFalse((new BookingForm($role))->bookingFormAllowsOnline());
     }
 
     public function test_creating_a_schedule_without_the_section_keeps_the_defaults(): void
@@ -181,8 +182,8 @@ class BookingFormSettingsTest extends TestCase
 
         $role = Role::where('name', 'Plain Venue')->firstOrFail();
         $this->assertNull($role->getRawOriginal('booking_form_config'));
-        $this->assertTrue($role->bookingFormAllowsOnline());
-        $this->assertFalse(in_array(true, $role->bookingFormRequiredFields(), true));
+        $this->assertTrue((new BookingForm($role))->bookingFormAllowsOnline());
+        $this->assertFalse(in_array(true, (new BookingForm($role))->bookingFormRequiredFields(), true));
     }
 
     public function test_a_malformed_stored_value_falls_back_to_the_defaults(): void
@@ -193,21 +194,21 @@ class BookingFormSettingsTest extends TestCase
             DB::table('roles')->where('id', $role->id)->update(['booking_form_config' => $raw]);
             $fresh = $role->fresh();
 
-            $this->assertSame(array_fill_keys(Role::BOOKING_FORM_REQUIRABLE_FIELDS, false), $fresh->bookingFormConfig()['required_fields'], $raw);
+            $this->assertSame(array_fill_keys(Role::BOOKING_FORM_REQUIRABLE_FIELDS, false), (new BookingForm($fresh))->bookingFormConfig()['required_fields'], $raw);
         }
 
         // A readable "no" is honoured, the rest of the value is not.
-        $this->assertFalse($role->fresh()->bookingFormAllowsOnline());
+        $this->assertFalse((new BookingForm($role->fresh()))->bookingFormAllowsOnline());
     }
 
     public function test_a_talent_never_requires_an_account_on_its_booking_form(): void
     {
         $owner = $this->createOwner();
 
-        $this->assertFalse($this->createRole($owner, 'talent', ['require_account' => true])->bookingFormRequiresAccount());
-        $this->assertTrue($this->createRole($owner, 'venue', ['require_account' => true])->bookingFormRequiresAccount());
-        $this->assertTrue($this->createRole($owner, 'curator', ['require_account' => true])->bookingFormRequiresAccount());
-        $this->assertFalse($this->createRole($owner, 'curator', ['require_account' => false])->bookingFormRequiresAccount());
+        $this->assertFalse((new BookingForm($this->createRole($owner, 'talent', ['require_account' => true])))->bookingFormRequiresAccount());
+        $this->assertTrue((new BookingForm($this->createRole($owner, 'venue', ['require_account' => true])))->bookingFormRequiresAccount());
+        $this->assertTrue((new BookingForm($this->createRole($owner, 'curator', ['require_account' => true])))->bookingFormRequiresAccount());
+        $this->assertFalse((new BookingForm($this->createRole($owner, 'curator', ['require_account' => false])))->bookingFormRequiresAccount());
     }
 
     // -- The settings page -----------------------------------------------------------------------
@@ -281,7 +282,7 @@ class BookingFormSettingsTest extends TestCase
 
         $role = $this->submitNewScheduleForm('venue', ['name' => 'Online Venue']);
 
-        $this->assertTrue($role->bookingFormAllowsOnline());
+        $this->assertTrue((new BookingForm($role))->bookingFormAllowsOnline());
     }
 
     // -- The phone field ------------------------------------------------------------------------
@@ -290,8 +291,8 @@ class BookingFormSettingsTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'talent');
 
-        $this->assertFalse($role->bookingFormAsksPhone());
-        $this->assertFalse($role->bookingFormRequires('phone'));
+        $this->assertFalse((new BookingForm($role))->bookingFormAsksPhone());
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('phone'));
     }
 
     public function test_the_ask_and_require_toggles_round_trip(): void
@@ -301,14 +302,14 @@ class BookingFormSettingsTest extends TestCase
         $this->save($role, $this->section(['phone'], askPhone: true));
 
         $role = $role->fresh();
-        $this->assertTrue($role->bookingFormAsksPhone());
-        $this->assertTrue($role->bookingFormRequires('phone'));
+        $this->assertTrue((new BookingForm($role))->bookingFormAsksPhone());
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('phone'));
 
         $this->save($role, $this->section([], askPhone: false));
 
         $role = $role->fresh();
-        $this->assertFalse($role->bookingFormAsksPhone());
-        $this->assertFalse($role->bookingFormRequires('phone'));
+        $this->assertFalse((new BookingForm($role))->bookingFormAsksPhone());
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('phone'));
     }
 
     /**
@@ -325,10 +326,10 @@ class BookingFormSettingsTest extends TestCase
         $role = $role->fresh();
         $stored = json_decode($role->getRawOriginal('booking_form_config'), true);
         $this->assertTrue($stored['required_fields']['phone']);
-        $this->assertFalse($role->bookingFormRequires('phone'));
+        $this->assertFalse((new BookingForm($role))->bookingFormRequires('phone'));
 
         $this->save($role, $this->section(['phone'], askPhone: true));
-        $this->assertTrue($role->fresh()->bookingFormRequires('phone'));
+        $this->assertTrue((new BookingForm($role->fresh()))->bookingFormRequires('phone'));
     }
 
     public function test_a_save_without_the_section_leaves_the_phone_options_alone(): void
@@ -339,8 +340,8 @@ class BookingFormSettingsTest extends TestCase
         $this->save($role->fresh(), []);
 
         $role = $role->fresh();
-        $this->assertTrue($role->bookingFormAsksPhone());
-        $this->assertTrue($role->bookingFormRequires('phone'));
+        $this->assertTrue((new BookingForm($role))->bookingFormAsksPhone());
+        $this->assertTrue((new BookingForm($role))->bookingFormRequires('phone'));
     }
 
     public function test_a_malformed_stored_value_does_not_ask_for_a_phone(): void
@@ -348,7 +349,7 @@ class BookingFormSettingsTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'talent');
         DB::table('roles')->where('id', $role->id)->update(['booking_form_config' => '"nonsense"']);
 
-        $this->assertFalse($role->fresh()->bookingFormAsksPhone());
+        $this->assertFalse((new BookingForm($role->fresh()))->bookingFormAsksPhone());
     }
 
     public function test_the_settings_page_renders_the_phone_block(): void

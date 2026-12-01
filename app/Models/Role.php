@@ -6,7 +6,6 @@ use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
-use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCalendars;
@@ -691,12 +690,6 @@ class Role extends Model implements MustVerifyEmail
         return (new ScheduleCategories($this))->nextCustomCategoryId();
     }
 
-    /** See App\Services\Schedules\BookingForm::usesBookingForm(). */
-    public function usesBookingForm()
-    {
-        return (new BookingForm($this))->usesBookingForm();
-    }
-
     /**
      * The booking form's default fields an owner can make required. `date_time` covers the date and
      * the start time together: a date without a time cannot be saved, so neither is asked alone.
@@ -704,48 +697,6 @@ class Role extends Model implements MustVerifyEmail
      * ask_phone puts it there at all (see bookingFormRequires()).
      */
     public const BOOKING_FORM_REQUIRABLE_FIELDS = ['event_name', 'date_time', 'description', 'location', 'phone'];
-
-    /** See App\Services\Schedules\BookingForm::bookingFormRequiresAccount(). */
-    public function bookingFormRequiresAccount(): bool
-    {
-        return (new BookingForm($this))->bookingFormRequiresAccount();
-    }
-
-    /** See App\Services\Schedules\BookingForm::bookingFormConfig(). */
-    public function bookingFormConfig(): array
-    {
-        return (new BookingForm($this))->bookingFormConfig();
-    }
-
-    /** See App\Services\Schedules\BookingForm::normalizeBookingFormConfig(). */
-    public static function normalizeBookingFormConfig(mixed $config): array
-    {
-        return BookingForm::normalizeBookingFormConfig($config);
-    }
-
-    /** See App\Services\Schedules\BookingForm::bookingFormRequires(). */
-    public function bookingFormRequires(string $field): bool
-    {
-        return (new BookingForm($this))->bookingFormRequires($field);
-    }
-
-    /** See App\Services\Schedules\BookingForm::bookingFormRequiredFields(). */
-    public function bookingFormRequiredFields(): array
-    {
-        return (new BookingForm($this))->bookingFormRequiredFields();
-    }
-
-    /** See App\Services\Schedules\BookingForm::bookingFormAllowsOnline(). */
-    public function bookingFormAllowsOnline(): bool
-    {
-        return (new BookingForm($this))->bookingFormAllowsOnline();
-    }
-
-    /** See App\Services\Schedules\BookingForm::bookingFormAsksPhone(). */
-    public function bookingFormAsksPhone(): bool
-    {
-        return (new BookingForm($this))->bookingFormAsksPhone();
-    }
 
     public function getRequireApprovalAttribute($value)
     {
