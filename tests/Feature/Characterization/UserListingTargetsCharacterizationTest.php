@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Queries\Schedules\ListingTargets;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -52,8 +53,8 @@ class UserListingTargetsCharacterizationTest extends TestCase
         $this->join($user, $deleted, 'admin');
         Role::whereKey($deleted->id)->update(['is_deleted' => true]);
 
-        $this->assertSame(['A administered', 'C owned', 'D followed open'], $this->names($user->fresh()->allCurators()));
-        $this->assertSame(['A administered', 'B viewed', 'D followed open', 'E followed closed', 'H not joined'], $this->names($other->fresh()->allCurators()));
+        $this->assertSame(['A administered', 'C owned', 'D followed open'], $this->names((new ListingTargets($user->fresh()))->allCurators()));
+        $this->assertSame(['A administered', 'B viewed', 'D followed open', 'E followed closed', 'H not joined'], $this->names((new ListingTargets($other->fresh()))->allCurators()));
     }
 
     public function test_available_event_schedules(): void
@@ -82,6 +83,6 @@ class UserListingTargetsCharacterizationTest extends TestCase
         $this->join($user, $deleted, 'admin');
         Role::whereKey($deleted->id)->update(['is_deleted' => true]);
 
-        $this->assertSame(['A administered', 'B viewed', 'C followed open', 'D owned', 'F phone only'], $this->names($user->fresh()->availableEventSchedules()));
+        $this->assertSame(['A administered', 'B viewed', 'C followed open', 'D owned', 'F phone only'], $this->names((new ListingTargets($user->fresh()))->availableEventSchedules()));
     }
 }

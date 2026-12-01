@@ -5,6 +5,7 @@ namespace App\Actions\Events\Save;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
+use App\Queries\Schedules\ListingTargets;
 use App\Services\CuratorSourceService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\TicketPresets;
@@ -51,7 +52,7 @@ final class SyncListings
             ? $event->roles()->pluck('roles.id')->toArray()
             : [];
 
-        $availableSchedules = $user->availableEventSchedules();
+        $availableSchedules = (new ListingTargets($user))->availableEventSchedules();
         $userVisibleIds = $availableSchedules->pluck('id')->toArray();
 
         // Roles owned by the dedicated venue field / members section. Empty for a brand-new

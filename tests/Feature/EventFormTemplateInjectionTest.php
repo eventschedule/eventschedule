@@ -13,7 +13,7 @@ use Tests\TestCase;
  * escaping does not help: a value of "{{ 7*7 }}" survives it intact and is then evaluated
  * by Vue, and CSP unsafe-eval is on by design.
  *
- * The "Add to schedules" tab is the exposed part, because User::availableEventSchedules()
+ * The "Add to schedules" tab is the exposed part, because ListingTargets::availableEventSchedules()
  * includes schedules the viewer merely FOLLOWS when accept_requests is on - so their name,
  * request terms and sub-schedule names are written by somebody else.
  *

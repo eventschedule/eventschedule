@@ -4,6 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Queries\Schedules\ListingTargets;
 
 /**
  * A step of UpdateSchedule: who may list the schedule without asking (the approved schedules) and
@@ -25,7 +26,7 @@ final class SaveCuratorChoices
         // Handle default curator schedules
         if ($input->defaultCuratorIdsSent && ! $role->isCurator()) {
             $curatorIds = array_filter(array_map('intval', $input->defaultCuratorIds));
-            $allowedCuratorIds = $input->user->allCurators()->pluck('id')->toArray();
+            $allowedCuratorIds = (new ListingTargets($input->user))->allCurators()->pluck('id')->toArray();
             // The picker lists the curators of whoever is saving, so their save decides those and
             // no others: a curator another member chose was never on this page, and its absence
             // from the post used to take it off the schedule. Kept only while some OTHER member
@@ -40,7 +41,7 @@ final class SaveCuratorChoices
                 ->wherePivotIn('level', ['owner', 'admin'])
                 ->where('users.id', '!=', $input->user->id)
                 ->get()
-                ->flatMap(fn ($member) => $member->allCurators()->pluck('id'))
+                ->flatMap(fn ($member) => (new ListingTargets($member))->allCurators()->pluck('id'))
                 ->map(fn ($id) => (int) $id)
                 ->all() : [];
             $validCuratorIds = array_values(array_intersect($notOnThisPage, $othersCuratorIds));

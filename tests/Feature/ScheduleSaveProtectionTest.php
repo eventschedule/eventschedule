@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
+use App\Queries\Schedules\ListingTargets;
 use App\Services\Schedules\ScheduleSaveGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -281,7 +282,7 @@ class ScheduleSaveProtectionTest extends TestCase
         $stale = $this->createCurator($this->createOwner());
         $ownersCurator = $this->createCurator($owner);
         Role::where('id', $role->id)->update(['default_curator_ids' => json_encode([$stale->id, $ownersCurator->id])]);
-        $this->assertNotContains($stale->id, $owner->fresh()->allCurators()->pluck('id')->all(), 'sanity check: the owner cannot manage it');
+        $this->assertNotContains($stale->id, (new ListingTargets($owner->fresh()))->allCurators()->pluck('id')->all(), 'sanity check: the owner cannot manage it');
 
         // The owner saves with their own curator still ticked.
         $this->save($owner, $role, ['default_curator_ids' => ['', $ownersCurator->id]])->assertRedirect();
@@ -584,7 +585,7 @@ class ScheduleSaveProtectionTest extends TestCase
         $viewersCurator = $this->createCurator($viewer);
         $ownersCurator = $this->createCurator($owner);
         Role::where('id', $role->id)->update(['default_curator_ids' => json_encode([$viewersCurator->id, $ownersCurator->id])]);
-        $this->assertContains($viewersCurator->id, $viewer->fresh()->allCurators()->pluck('id')->all(), 'sanity check: the viewer can reach it');
+        $this->assertContains($viewersCurator->id, (new ListingTargets($viewer->fresh()))->allCurators()->pluck('id')->all(), 'sanity check: the viewer can reach it');
 
         $this->save($owner, $role, ['default_curator_ids' => ['', $ownersCurator->id]])->assertRedirect();
 

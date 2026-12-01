@@ -7,6 +7,7 @@ use App\Models\EventPart;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Ticket;
+use App\Queries\Schedules\ListingTargets;
 use App\Utils\UrlUtils;
 
 /**
@@ -132,7 +133,7 @@ final class KeepUnsent
             }
         }
 
-        $visible = auth()->user()->availableEventSchedules()->pluck('id')->all();
+        $visible = (new ListingTargets(auth()->user()))->availableEventSchedules()->pluck('id')->all();
 
         foreach ($event->roles as $role) {
             if (! $role->isCurator() || $role->id === $currentRole->id || ! in_array($role->id, $visible)) {

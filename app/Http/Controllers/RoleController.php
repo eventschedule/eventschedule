@@ -14,6 +14,7 @@ use App\Models\AuroraSetting;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
+use App\Queries\Schedules\ListingTargets;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\AuditService;
 use App\Services\GeocodingService;
@@ -359,7 +360,7 @@ class RoleController extends Controller
         // person, and none for a curator schedule, as update() holds them. A posted id was stored
         // as it came, and every new event then went to that curator as a request.
         if ($request->has('default_curator_ids') && ! $role->isCurator()) {
-            $offeredCuratorIds = $user->allCurators()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $offeredCuratorIds = (new ListingTargets($user))->allCurators()->pluck('id')->map(fn ($id) => (int) $id)->all();
             $chosenCuratorIds = array_values(array_intersect(
                 array_unique(array_filter(array_map('intval', (array) $request->input('default_curator_ids', [])))),
                 $offeredCuratorIds
@@ -672,7 +673,7 @@ class RoleController extends Controller
 
         $availableCurators = collect();
         if (! $role->isCurator()) {
-            $availableCurators = auth()->user()->allCurators();
+            $availableCurators = (new ListingTargets(auth()->user()))->allCurators();
         }
 
         // Event sources: the talent/venue schedules this curator pulls events from.

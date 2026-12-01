@@ -6279,7 +6279,7 @@
                     // asked per box (PageQueryScalingTest). autoAcceptsEventFrom() starts with
                     // isMember(), a query, so membership is read from one list and the rest of the
                     // rule is asked without the person.
-                    $schedules = $user->availableEventSchedules()->load('groups');
+                    $schedules = (new \App\Queries\Schedules\ListingTargets($user))->availableEventSchedules()->load('groups');
                     $schedules = $schedules->filter(function($schedule) use ($subdomain) {
                         return $schedule->subdomain !== $subdomain;
                     });

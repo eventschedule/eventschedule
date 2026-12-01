@@ -7,7 +7,6 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\UserObserver;
-use App\Queries\Schedules\ListingTargets;
 use App\Services\Accounts\AccountClaims;
 use App\Services\DemoService;
 use App\Services\Events\EventRights;
@@ -500,18 +499,6 @@ class User extends Authenticatable implements MustVerifyEmail
     public function curators()
     {
         return $this->editor()->type('curator');
-    }
-
-    /** See App\Queries\Schedules\ListingTargets::allCurators(). */
-    public function allCurators()
-    {
-        return (new ListingTargets($this))->allCurators();
-    }
-
-    /** See App\Queries\Schedules\ListingTargets::availableEventSchedules(). */
-    public function availableEventSchedules()
-    {
-        return (new ListingTargets($this))->availableEventSchedules();
     }
 
     public function tickets()
