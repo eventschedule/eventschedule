@@ -2,6 +2,8 @@
 
 namespace App\Observers;
 
+use App\Actions\Promotions\StopBoosts;
+use App\Actions\Promotions\StopBoostsInput;
 use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateRoleImageVariants;
 use App\Jobs\RegenerateRoleTranslations;
@@ -9,11 +11,8 @@ use App\Models\Event;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\Setting;
-use App\Services\BoostBillingService;
-use App\Services\BoostPartnerService;
 use App\Services\GeocodingService;
 use App\Services\Links\WebAddresses;
-use App\Services\MetaAdsService;
 use App\Services\Participants\ParticipantFiles;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAddress;
@@ -283,49 +282,14 @@ class RoleObserver
             report($e);
         }
 
-        // Cancel active boost campaigns on Meta and issue refunds
-        $activeCampaigns = $model->boostCampaigns()
-            ->unsettled()
-            ->get();
-
-        foreach ($activeCampaigns as $campaign) {
-            // A partner boost is stopped, never deleted at Meta and never refunded: the platform
-            // holds none of its money, and its spend must stay readable for the statement.
-            if ($campaign->isPartner()) {
-                BoostPartnerService::stopInCascade($campaign);
-
-                continue;
-            }
-
-            try {
-                if ($campaign->meta_campaign_id && MetaAdsService::isBoostConfigured()) {
-                    $metaService = app()->make(MetaAdsService::class);
-                    $metaService->deleteCampaign($campaign);
-                }
-
-                $campaign->update(['status' => 'cancelled', 'meta_status' => $campaign->meta_campaign_id ? 'DELETED' : null]);
-
-                $billingService = new BoostBillingService;
-
-                // Gate the STRIPE call, not the refund. settlePayment()'s credit branch debits
-                // boost_credit regardless of mode, so gating the whole block meant deleting a
-                // schedule on selfhost destroyed the advertiser's wallet balance outright.
-                // refundOnCancellation() reaches Stripe only when there is an intent, which a
-                // selfhost campaign never has. BoostController::cancel() already works this way.
-                if ($campaign->billing_status === 'charged') {
-                    $billingService->refundOnCancellation($campaign);
-                } elseif (config('app.hosted') && ! config('app.is_testing')
-                    && $campaign->billing_status === 'pending' && $campaign->stripe_payment_intent_id) {
-                    $billingService->cancelPaymentIntent($campaign);
-                }
-            } catch (\Exception $e) {
-                \Log::error('Failed to cancel boost campaign during role deletion', [
-                    'campaign_id' => $campaign->id,
-                    'role_id' => $model->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
+        // Cancel active boost campaigns on Meta and issue refunds, and settle a finished one
+        // while its schedule is still here to say whose it was.
+        app(StopBoosts::class)->handle(new StopBoostsInput(
+            $model->boostCampaigns(),
+            'Failed to cancel boost campaign during role deletion',
+            ['role_id' => $model->id],
+            settlesCompleted: true,
+        ));
     }
 
     public function updating(Role $model): void

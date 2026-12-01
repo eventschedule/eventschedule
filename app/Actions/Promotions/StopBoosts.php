@@ -14,12 +14,19 @@ use App\Services\MetaAdsService;
  * (StopBoostsInput::$boosts: a schedule's, a person's, an event's); every unsettled one of them is
  * stopped here the same way.
  *
+ * Role's and Event's deleting hooks call it too, for a row removed by any other road (a
+ * performer's own events going with its schedule, a demo reset), and after a door's own call.
+ *
  * A partner boost is stopped through BoostPartnerService and nothing else. Any other boost is
  * cancelled under a row lock, and only while it can still be cancelled (a second request or a
- * webhook may have got there first, and a finished boost is left to the reconcile, which reads
- * Meta's final spend), then deleted at Meta and refunded where the platform holds its money.
+ * webhook may have got there first), then deleted at Meta (when the install has Meta set up) and
+ * refunded where the platform holds its money. A finished boost is left to the reconcile, which
+ * reads Meta's final spend, except where the caller settles it now (the hooks:
+ * StopBoostsInput::$settlesCompleted).
  *
- * Until 2026-12 this loop was written out three times, in the two deletions and the event lifecycle.
+ * Until 2026-12 this loop was written out five times: in the two deletions and the event
+ * lifecycle, and in the two hooks, whose older copy took no lock and refunded only a boost marked
+ * charged, so a card payment that did not match the price was kept when a hook got there first.
  */
 final class StopBoosts
 {
@@ -39,9 +46,9 @@ final class StopBoosts
             }
 
             try {
-                $cancelled = \DB::transaction(function () use ($campaign) {
+                $cancelled = \DB::transaction(function () use ($campaign, $input) {
                     $campaign = BoostCampaign::lockForUpdate()->find($campaign->id);
-                    if (! $campaign || ! $campaign->canBeCancelled()) {
+                    if (! $campaign || ! ($campaign->canBeCancelled() || ($input->settlesCompleted && $campaign->status === 'completed'))) {
                         return false;
                     }
                     $campaign->update([
@@ -53,7 +60,7 @@ final class StopBoosts
                 });
 
                 if ($cancelled) {
-                    if ($campaign->meta_campaign_id) {
+                    if ($campaign->meta_campaign_id && MetaAdsService::isBoostConfigured()) {
                         (new MetaAdsService)->deleteCampaign($campaign);
                     }
 

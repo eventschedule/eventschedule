@@ -20,5 +20,11 @@ final readonly class StopBoostsInput
         public string $failure,
         /** what the warning names besides the campaign, e.g. ['role_id' => 5] */
         public array $context,
+        /**
+         * Also cancel and settle a finished boost (one the reconcile has not refunded yet): the
+         * deleting hooks do, so its unspent money is given back while there is still an event
+         * or schedule to say whose it was.
+         */
+        public bool $settlesCompleted = false,
     ) {}
 }

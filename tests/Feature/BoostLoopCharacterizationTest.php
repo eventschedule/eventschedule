@@ -108,10 +108,10 @@ class BoostLoopCharacterizationTest extends TestCase
     }
 
     /** @return array{0: User, 1: Role, 2: Event, 3: array<string, BoostCampaign>} */
-    private function boosted(): array
+    private function boosted(string $type = 'venue'): array
     {
         $owner = $this->createOwner();
-        $role = $this->createRole($owner, 'venue');
+        $role = $this->createRole($owner, $type);
         $role->forceFill(['boost_credit' => 0])->save();
         $event = $this->createEvent($role);
 
@@ -209,5 +209,72 @@ class BoostLoopCharacterizationTest extends TestCase
 
         $this->assertNull(Event::find($event->id));
         $this->assertStopped($campaigns);
+    }
+
+    // Role's and Event's deleting hooks: the rows a hook reaches before any door's loop does.
+
+    /** A performer's own event goes with its schedule (DeleteSchedule), so Event's hook stops its boosts first. */
+    public function test_a_performers_own_event_deleted_with_its_schedule_stops_its_boosts_the_same_way(): void
+    {
+        [$owner, $role, $event, $campaigns] = $this->boosted('talent');
+
+        $this->actingAs($owner)->delete(route('role.delete', ['subdomain' => $role->subdomain]))->assertRedirect(route('home'));
+
+        $this->assertNull(Event::find($event->id));
+        $this->assertStopped($campaigns);
+    }
+
+    public function test_a_schedule_deleted_without_its_door_stops_its_boosts_the_same_way(): void
+    {
+        [, $role, , $campaigns] = $this->boosted();
+
+        $role->delete();
+
+        $this->assertStopped($campaigns);
+    }
+
+    public function test_an_event_deleted_without_its_door_stops_its_boosts_the_same_way(): void
+    {
+        [, , $event, $campaigns] = $this->boosted();
+
+        $event->delete();
+
+        $this->assertStopped($campaigns);
+    }
+
+    /**
+     * The hooks settle a finished boost at once, before its event or schedule is gone
+     * (PromotionRefundRoutingTest holds the event's case): cancelled, its unspent credit back.
+     */
+    public function test_a_schedule_deleted_without_its_door_settles_a_finished_boost(): void
+    {
+        [$owner, $role, $event] = $this->boosted();
+        $finished = $this->credit($role, $owner, $event, ['status' => 'completed']);
+
+        $role->delete();
+
+        $this->assertSame('cancelled', $finished->fresh()->status);
+        $this->assertSame('refunded', $finished->fresh()->billing_status);
+    }
+
+    /** With no Meta token on the install, nothing is sent to Meta, by a door or by a hook. */
+    public function test_a_boost_at_meta_is_not_sent_for_when_meta_is_not_configured(): void
+    {
+        config(['services.meta.access_token' => '']);
+
+        [$owner, $role, $event, $campaigns] = $this->boosted();
+        Bus::fake();
+        $this->actingAs($owner)
+            ->post(route('event.cancel', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))
+            ->assertRedirect();
+        $this->assertSame('cancelled', $campaigns['at_meta']->fresh()->status);
+        $this->assertSame('DELETED', $campaigns['at_meta']->fresh()->meta_status);
+
+        $other = $this->createRole($owner, 'venue');
+        $atMeta = $this->meta($other, $owner, $this->createEvent($other), ['meta_campaign_id' => 'mc-loop-2', 'billing_status' => 'pending']);
+        $other->delete();
+        $this->assertSame('cancelled', $atMeta->fresh()->status);
+
+        Http::assertNothingSent();
     }
 }
