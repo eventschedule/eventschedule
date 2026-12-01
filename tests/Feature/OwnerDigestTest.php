@@ -7,10 +7,13 @@ use App\Mail\OwnerDigest;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\NotificationEmails;
+use App\Utils\OwnerLocalTime;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -167,7 +170,7 @@ class OwnerDigestTest extends TestCase
         $owner = $this->owner();
         $role = $this->createRole($owner);
 
-        $this->assertTrue($role->getEditorsWantingNotification('weekly_digest')->contains('id', $owner->id));
+        $this->assertTrue((new NotificationEmails($role))->getEditorsWantingNotification('weekly_digest')->contains('id', $owner->id));
 
         $this->actingAs($owner)
             ->get(route('role.edit', ['subdomain' => $role->subdomain]))
@@ -187,7 +190,7 @@ class OwnerDigestTest extends TestCase
 
     public function test_demo_schedules_are_never_included(): void
     {
-        $role = $this->createRole($this->owner(), 'venue', ['subdomain' => 'demo-'.strtolower(\Illuminate\Support\Str::random(6))]);
+        $role = $this->createRole($this->owner(), 'venue', ['subdomain' => 'demo-'.strtolower(Str::random(6))]);
         $this->createEvent($role, ['starts_at' => now()->addDays(2)->format('Y-m-d H:i:s')]);
         $demo = $this->createRole($this->owner(), 'venue', ['subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN]);
         $this->createEvent($demo, ['starts_at' => now()->addDays(2)->format('Y-m-d H:i:s')]);
@@ -208,7 +211,7 @@ class OwnerDigestTest extends TestCase
         $this->createRole($owner, 'venue', ['timezone' => 'Asia/Tokyo']);
         $this->createRole($owner, 'venue', ['timezone' => 'America/Los_Angeles']);
 
-        $this->assertSame('Asia/Tokyo', \App\Utils\OwnerLocalTime::timezone($owner->fresh()));
+        $this->assertSame('Asia/Tokyo', OwnerLocalTime::timezone($owner->fresh()));
     }
 
     public function test_the_dry_run_neither_sends_nor_claims(): void

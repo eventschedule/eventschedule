@@ -169,7 +169,7 @@ return [
     '/for-watch-parties' => '2026-11-20',
     '/for-webinars' => '2026-11-20',
     '/for-workshop-instructors' => '2026-11-20',
-    '/google-calendar' => '2026-11-20',
+    '/google-calendar' => '2026-12-01',
     '/google-calendar-alternative' => '2026-11-28',
     '/google-forms-replacement' => '2026-11-28',
     '/google-sheets-replacement' => '2026-11-28',

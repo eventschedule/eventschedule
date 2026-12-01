@@ -10,10 +10,12 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Services\NotificationEmailService;
 use App\Services\OneSignalService;
+use App\Services\Schedules\NotificationEmails;
 use App\Services\WebhookService;
 use App\Utils\CsvUtils;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -124,7 +126,7 @@ class FeedbackController extends Controller
                 'rating' => $validated['rating'],
                 'comment' => $comment,
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return redirect()->route('feedback.show', [
@@ -224,7 +226,7 @@ class FeedbackController extends Controller
             return;
         }
 
-        $editors = $role->getEditorsWantingNotification('new_feedback');
+        $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_feedback');
 
         // Push is an independent channel - dispatch regardless of email config.
         foreach ($editors as $editor) {

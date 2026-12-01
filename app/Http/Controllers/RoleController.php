@@ -17,6 +17,7 @@ use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
 use App\Services\AuditService;
 use App\Services\GeocodingService;
+use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
@@ -817,7 +818,7 @@ class RoleController extends Controller
             'suggestedSources' => $suggestedSources,
             'sourceEventCounts' => $sourceEventCounts,
             'notificationSettings' => $notificationSettings,
-            'notificationEmailSettings' => $role->notificationEmailSettings(),
+            'notificationEmailSettings' => (new NotificationEmails($role))->notificationEmailSettings(),
             'userCalendarId' => $pivot?->google_calendar_id,
             'userMicrosoftCalendarId' => $pivot?->microsoft_calendar_id,
             'event_category_counts' => $eventCategoryCounts,

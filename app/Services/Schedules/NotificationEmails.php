@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
  * given notice, and the shared notification address (its per-type toggles, its confirmation, the
  * token in its links, setting and clearing it, and whether it is sent a copy). NOTIFICATION_EMAIL_TYPES
  * stays on the model, which the schedule form's request reads. Moved verbatim from App\Models\Role
- * (REFACTOR_PLAN.md P-B); the model keeps one-line delegates.
+ * (REFACTOR_PLAN.md P-B); callers build it with the schedule.
  */
 final class NotificationEmails
 {

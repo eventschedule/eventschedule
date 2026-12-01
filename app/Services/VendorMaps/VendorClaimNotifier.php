@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
 use App\Services\NotificationEmailService;
+use App\Services\Schedules\NotificationEmails;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -112,8 +113,8 @@ class VendorClaimNotifier
             return false;
         }
 
-        $editors = $role->getEditorsWantingNotification('new_request');
-        if ($editors->isEmpty() && ! $role->getNotificationEmailWanting('new_request', $editors)) {
+        $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_request');
+        if ($editors->isEmpty() && ! (new NotificationEmails($role))->getNotificationEmailWanting('new_request', $editors)) {
             return false;
         }
 

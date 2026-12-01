@@ -7,7 +7,6 @@ use App\Observers\RoleObserver;
 use App\Services\DemoService;
 use App\Services\Schedules\Api\ScheduleApiData;
 use App\Services\Schedules\BookingForm;
-use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCalendars;
@@ -574,60 +573,12 @@ class Role extends Model implements MustVerifyEmail
         });
     }
 
-    /** See App\Services\Schedules\NotificationEmails::getMembersWithCalendarSync(). */
-    public function getMembersWithCalendarSync()
-    {
-        return (new NotificationEmails($this))->getMembersWithCalendarSync();
-    }
-
-    /** See App\Services\Schedules\NotificationEmails::getEditorsWantingNotification(). */
-    public function getEditorsWantingNotification(string $type): Collection
-    {
-        return (new NotificationEmails($this))->getEditorsWantingNotification($type);
-    }
-
     /**
      * The notification types the shared notification address can receive. Fan content is not one:
      * NotifyFanContentChanges only ever mails the event's own creator, so there is no
      * schedule-level notice to copy.
      */
     public const NOTIFICATION_EMAIL_TYPES = ['new_request', 'new_sale', 'new_feedback', 'new_poll_option', 'installment_due', 'feed'];
-
-    /** See App\Services\Schedules\NotificationEmails::notificationEmailSettings(). */
-    public function notificationEmailSettings(): array
-    {
-        return (new NotificationEmails($this))->notificationEmailSettings();
-    }
-
-    /** See App\Services\Schedules\NotificationEmails::hasVerifiedNotificationEmail(). */
-    public function hasVerifiedNotificationEmail(): bool
-    {
-        return (new NotificationEmails($this))->hasVerifiedNotificationEmail();
-    }
-
-    /** See App\Services\Schedules\NotificationEmails::notificationEmailHash(). */
-    public function notificationEmailHash(): ?string
-    {
-        return (new NotificationEmails($this))->notificationEmailHash();
-    }
-
-    /** See App\Services\Schedules\NotificationEmails::setNotificationEmail(). */
-    public function setNotificationEmail(?string $email): bool
-    {
-        return (new NotificationEmails($this))->setNotificationEmail($email);
-    }
-
-    /** See App\Services\Schedules\NotificationEmails::clearNotificationEmail(). */
-    public function clearNotificationEmail(): void
-    {
-        (new NotificationEmails($this))->clearNotificationEmail();
-    }
-
-    /** See App\Services\Schedules\NotificationEmails::getNotificationEmailWanting(). */
-    public function getNotificationEmailWanting(string|array $types, iterable $notifiedEditors = []): ?string
-    {
-        return (new NotificationEmails($this))->getNotificationEmailWanting($types, $notifiedEditors);
-    }
 
     public function venueEvents()
     {

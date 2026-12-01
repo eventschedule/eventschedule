@@ -5,6 +5,7 @@ namespace App\Services\Events;
 use App\Jobs\SyncEventToGoogleCalendar;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Schedules\NotificationEmails;
 use App\Services\WebhookService;
 
 /**
@@ -40,7 +41,7 @@ final class EventAnnouncer
             } elseif ($currentRole) {
                 // Sync for members even when owner sync is not enabled
                 $memberAction = $isNewOrJustPublished ? 'create' : 'update';
-                foreach ($currentRole->getMembersWithCalendarSync() as $member) {
+                foreach ((new NotificationEmails($currentRole))->getMembersWithCalendarSync() as $member) {
                     if ($member->google_token) {
                         SyncEventToGoogleCalendar::dispatchSync(
                             $event, $currentRole, $memberAction, $member, $member->pivot->google_calendar_id

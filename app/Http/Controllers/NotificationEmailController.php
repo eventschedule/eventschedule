@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\NotificationEmailService;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  * mailbox, and the resend button on the settings page.
  *
  * The mailbox links need no login, because the people reading a shared inbox may have no account.
- * Their token is an HMAC of the schedule and its current address (Role::notificationEmailHash()),
+ * Their token is an HMAC of the schedule and its current address (NotificationEmails::notificationEmailHash()),
  * so a link sent to a previous address can do nothing to the current one. The confirm link is also
  * signed, which is what gives it an expiry; the unsubscribe link never expires, so it rests on the
  * token alone.
@@ -38,7 +39,7 @@ class NotificationEmailController extends Controller
         // tab was last used, and the button that brought them here is on Notifications.
         $redirect = redirect(route('role.edit', ['subdomain' => $role->subdomain, 'settings_tab' => 'notifications']).'#section-settings');
 
-        if (blank($role->notification_email) || $role->hasVerifiedNotificationEmail()) {
+        if (blank($role->notification_email) || (new NotificationEmails($role))->hasVerifiedNotificationEmail()) {
             return $redirect;
         }
 
@@ -56,7 +57,7 @@ class NotificationEmailController extends Controller
         }
 
         return view('notification-email.confirm', [
-            'state' => $schedule->hasVerifiedNotificationEmail() ? 'done' : 'confirm',
+            'state' => (new NotificationEmails($schedule))->hasVerifiedNotificationEmail() ? 'done' : 'confirm',
             'role' => $schedule,
         ]);
     }
@@ -75,7 +76,7 @@ class NotificationEmailController extends Controller
             return view('notification-email.confirm', ['state' => 'invalid', 'role' => null]);
         }
 
-        if (! $schedule->hasVerifiedNotificationEmail()) {
+        if (! (new NotificationEmails($schedule))->hasVerifiedNotificationEmail()) {
             $schedule->notification_email_verified_at = now();
             $schedule->save();
 
@@ -114,7 +115,7 @@ class NotificationEmailController extends Controller
         $schedule = $this->resolveToken($role, $token);
 
         if ($schedule) {
-            $schedule->clearNotificationEmail();
+            (new NotificationEmails($schedule))->clearNotificationEmail();
             $schedule->save();
 
             AuditService::log(AuditService::SCHEDULE_NOTIFICATION_EMAIL_REMOVED, null, 'Role', $schedule->id);
@@ -149,7 +150,7 @@ class NotificationEmailController extends Controller
     {
         $id = UrlUtils::decodeId($encodedId);
         $role = $id ? Role::find($id) : null;
-        $expected = $role?->notificationEmailHash();
+        $expected = $role ? (new NotificationEmails($role))->notificationEmailHash() : null;
 
         if ($expected === null || ! hash_equals($expected, $token)) {
             return null;

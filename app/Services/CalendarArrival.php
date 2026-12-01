@@ -10,6 +10,7 @@ use App\Models\CalendarSyncSetting;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\EventProvenance;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\CalendarPrivacy;
 use App\Utils\GoogleImportUtils;
 use Carbon\Carbon;
@@ -944,7 +945,7 @@ class CalendarArrival
     {
         // Read fresh: a caller may have loaded the event with its venues alone.
         foreach ($event->roles()->get() as $role) {
-            foreach ($role->getMembersWithCalendarSync() as $member) {
+            foreach ((new NotificationEmails($role))->getMembersWithCalendarSync() as $member) {
                 if (! $member->google_token) {
                     continue;
                 }

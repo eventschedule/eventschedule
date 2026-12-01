@@ -4,17 +4,22 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventFeed;
+use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\FeedNotification;
 use App\Services\Feeds\FeedActions;
 use App\Services\Feeds\FeedImporter;
+use App\Services\Feeds\FeedNotifier;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Testing\Fakes\NotificationFake;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -92,7 +97,7 @@ class FeedMailTest extends TestCase
      */
     private function readLater(EventFeed $feed): array
     {
-        \Illuminate\Support\Facades\DB::table('event_feed_items')->update(['last_seen_at' => \Illuminate\Support\Facades\DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
+        DB::table('event_feed_items')->update(['last_seen_at' => DB::raw('DATE_SUB(last_seen_at, INTERVAL 2 HOUR)')]);
 
         return $this->read($feed);
     }
@@ -198,7 +203,7 @@ class FeedMailTest extends TestCase
      */
     public function test_a_read_with_more_to_make_owes_the_email_and_one_out_of_allowance_sends_it(): void
     {
-        $notifier = app(\App\Services\Feeds\FeedNotifier::class);
+        $notifier = app(FeedNotifier::class);
         $feed = $this->feed(['waiting_count' => 5]);
 
         $notifier->afterRead($feed, $this->role, ['created' => 5], true, []);
@@ -349,8 +354,8 @@ class FeedMailTest extends TestCase
         $this->readLater($feed);
         $this->assertCount(1, $feed->fresh()->stats['decide_owed']);
 
-        $second = $feed->items()->where('external_key', \App\Models\EventFeedItem::keyFor('c'))->firstOrFail();
-        app(\App\Services\Feeds\FeedActions::class)->keep($feed->fresh(), $second);
+        $second = $feed->items()->where('external_key', EventFeedItem::keyFor('c'))->firstOrFail();
+        app(FeedActions::class)->keep($feed->fresh(), $second);
         $this->travel(21)->hours();
         $this->read($feed);
 
@@ -365,7 +370,7 @@ class FeedMailTest extends TestCase
      */
     public function test_an_email_that_reached_nobody_is_owed_again(): void
     {
-        $mail = new class extends \Illuminate\Support\Testing\Fakes\NotificationFake
+        $mail = new class extends NotificationFake
         {
             public bool $down = true;
 
@@ -628,11 +633,11 @@ class FeedMailTest extends TestCase
         $pro = $this->createRole($this->owner, 'talent', ['plan_type' => 'pro']);
         $this->assertStringNotContainsString('name="notification_feed"', $form($pro));
 
-        $this->assertTrue($this->role->getEditorsWantingNotification('feed')->contains('id', $this->owner->id));
+        $this->assertTrue((new NotificationEmails($this->role))->getEditorsWantingNotification('feed')->contains('id', $this->owner->id));
         $this->role->users()->updateExistingPivot($this->owner->id, ['notification_settings' => json_encode(['feed' => false])]);
-        $this->assertFalse($this->role->getEditorsWantingNotification('feed')->contains('id', $this->owner->id));
+        $this->assertFalse((new NotificationEmails($this->role))->getEditorsWantingNotification('feed')->contains('id', $this->owner->id));
         $this->assertMatchesRegularExpression('/id="notification_feed" name="notification_feed" value="1"\s+class/', $form($this->role));
-        $this->assertTrue($this->role->notificationEmailSettings()['feed']);
+        $this->assertTrue((new NotificationEmails($this->role))->notificationEmailSettings()['feed']);
         $this->assertContains('feed', Role::NOTIFICATION_EMAIL_TYPES);
     }
 
@@ -649,13 +654,13 @@ class FeedMailTest extends TestCase
 
         $save(['notification_feed' => '0', 'notification_email_feed' => '0']);
         $this->assertFalse($mine()['feed']);
-        $this->assertFalse($this->role->fresh()->notificationEmailSettings()['feed']);
-        $this->assertFalse($this->role->fresh()->getEditorsWantingNotification('feed')->contains('id', $this->owner->id));
-        $this->assertNull($this->role->fresh()->getNotificationEmailWanting('feed'));
+        $this->assertFalse((new NotificationEmails($this->role->fresh()))->notificationEmailSettings()['feed']);
+        $this->assertFalse((new NotificationEmails($this->role->fresh()))->getEditorsWantingNotification('feed')->contains('id', $this->owner->id));
+        $this->assertNull((new NotificationEmails($this->role->fresh()))->getNotificationEmailWanting('feed'));
 
         $save(['notification_feed' => '1', 'notification_email_feed' => '1']);
         $this->assertTrue($mine()['feed']);
-        $this->assertSame('team@schedule.test', $this->role->fresh()->getNotificationEmailWanting('feed'));
+        $this->assertSame('team@schedule.test', (new NotificationEmails($this->role->fresh()))->getNotificationEmailWanting('feed'));
 
         // The shared one is a switch, and is refused as anything else.
         $this->actingAs($this->owner)->put(route('role.update', ['subdomain' => $this->role->subdomain]), [
@@ -667,6 +672,6 @@ class FeedMailTest extends TestCase
         $save(['notification_feed' => '0']);
         $save([]);
         $this->assertFalse($mine()['feed']);
-        $this->assertTrue($this->role->fresh()->notificationEmailSettings()['feed']);
+        $this->assertTrue((new NotificationEmails($this->role->fresh()))->notificationEmailSettings()['feed']);
     }
 }

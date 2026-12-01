@@ -37,13 +37,13 @@
            things that are Google-specific and nothing else: the OAuth
            consent, the push notification channel, the per-PERSON
            calendar (Google is the only provider with one - see
-           Role::getMembersWithCalendarSync() and
+           NotificationEmails::getMembersWithCalendarSync() and
            role_user.google_calendar_id), and the Add to Google Calendar
            link on public event pages.
 
            THE PER-PERSON CALENDAR IS FOR ADMINS ONLY. Since
            2026-10 GoogleCalendarController::memberSync() refuses a
-           follower's row and Role::getMembersWithCalendarSync() skips
+           follower's row and NotificationEmails::getMembersWithCalendarSync() skips
            followers, and the only control is in role/edit.blade.php,
            which needs isEditor() (owner or admin), so the section names
            admins, never a viewer or a follower. The setting itself has no plan gate; what IS

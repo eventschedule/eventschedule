@@ -5,6 +5,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Services\NotificationEmailService;
+use App\Services\Schedules\NotificationEmails;
 
 /**
  * A step of UpdateSchedule in three parts, at the three places the save has always done them:
@@ -24,9 +25,9 @@ final class SaveNotificationSettings
     {
         $notificationEmailChanged = false;
         if (! $input->demoMode && $input->notificationEmailSent) {
-            $notificationEmailChanged = $role->setNotificationEmail($input->notificationEmail);
+            $notificationEmailChanged = (new NotificationEmails($role))->setNotificationEmail($input->notificationEmail);
 
-            $notificationEmailSettings = $role->notificationEmailSettings();
+            $notificationEmailSettings = (new NotificationEmails($role))->notificationEmailSettings();
             foreach ($input->notificationEmailToggles as $notificationType => $on) {
                 $notificationEmailSettings[$notificationType] = $on;
             }

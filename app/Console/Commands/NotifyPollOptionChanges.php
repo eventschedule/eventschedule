@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Notifications\NewPollOptionsNotification;
 use App\Services\NotificationEmailService;
 use App\Services\OneSignalService;
+use App\Services\Schedules\NotificationEmails;
 use Illuminate\Console\Command;
 
 class NotifyPollOptionChanges extends Command
@@ -69,7 +70,7 @@ class NotifyPollOptionChanges extends Command
             // Only notify if current count is greater than last notified count
             if ($currentCount > $lastNotifiedCount) {
 
-                $editors = $role->getEditorsWantingNotification('new_poll_option');
+                $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_poll_option');
 
                 if ($editors->isNotEmpty()) {
                     $pushUrl = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'schedule']);

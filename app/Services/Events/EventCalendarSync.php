@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\EventLifecycleService;
+use App\Services\Schedules\NotificationEmails;
 
 /**
  * An event and the calendars it is copied to: pushing a change out (dispatchCalendarSync() and the
@@ -99,7 +100,7 @@ final class EventCalendarSync
                 }
             }
 
-            foreach ($role->getMembersWithCalendarSync() as $member) {
+            foreach ((new NotificationEmails($role))->getMembersWithCalendarSync() as $member) {
                 if ($member->google_token) {
                     SyncEventToGoogleCalendar::dispatchSync(
                         $this->event, $role, $action, $member, $member->pivot->google_calendar_id
@@ -187,7 +188,7 @@ final class EventCalendarSync
 
         // Member sync (admins/followers with personal calendar sync enabled)
         foreach ($this->event->roles as $role) {
-            foreach ($role->getMembersWithCalendarSync() as $member) {
+            foreach ((new NotificationEmails($role))->getMembersWithCalendarSync() as $member) {
                 if ($member->google_token) {
                     SyncEventToGoogleCalendar::dispatchSync(
                         $this->event, $role, $action, $member, $member->pivot->google_calendar_id

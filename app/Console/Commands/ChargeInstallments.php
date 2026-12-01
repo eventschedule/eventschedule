@@ -15,10 +15,14 @@ use App\Models\SaleInstallmentPlan;
 use App\Services\AuditService;
 use App\Services\InstallmentService;
 use App\Services\NotificationEmailService;
+use App\Services\Schedules\NotificationEmails;
 use App\Services\WebhookService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Stripe\Exception\AuthenticationException;
+use Stripe\Exception\CardException;
+use Stripe\Exception\PermissionException;
 
 /**
  * Collect scheduled installment payments and warn people before and after each attempt.
@@ -351,10 +355,10 @@ class ChargeInstallments extends Command
             ]);
 
             $failed++;
-        } catch (\Stripe\Exception\CardException $e) {
+        } catch (CardException $e) {
             $this->handleCardFailure($installment, $plan, $e);
             $failed++;
-        } catch (\Stripe\Exception\PermissionException|\Stripe\Exception\AuthenticationException $e) {
+        } catch (PermissionException|AuthenticationException $e) {
             // The owner revoked platform access from their own Stripe dashboard. Terminal, so tell
             // somebody: this used to park silently and the organizer's tab mislabelled it as the
             // buyer needing to confirm with their bank.
@@ -384,7 +388,7 @@ class ChargeInstallments extends Command
      * A card error. SCA is separated out because it is not a decline and must not consume the
      * retry ladder.
      */
-    private function handleCardFailure(SaleInstallment $installment, SaleInstallmentPlan $plan, \Stripe\Exception\CardException $e): void
+    private function handleCardFailure(SaleInstallment $installment, SaleInstallmentPlan $plan, CardException $e): void
     {
         $code = $e->getError()?->code;
         $role = $this->roleFor($plan);
@@ -610,7 +614,7 @@ class ChargeInstallments extends Command
     {
         // Opt-in by default when the key was never set, matching new_request: an organizer who
         // has not thought about it still needs to know money did not arrive.
-        $editors = $role->getEditorsWantingNotification('installment_due');
+        $editors = (new NotificationEmails($role))->getEditorsWantingNotification('installment_due');
 
         foreach ($editors as $editor) {
             try {

@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\NotificationEmails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -37,8 +38,8 @@ class NotificationEmailsCharacterizationTest extends TestCase
         $this->member($role, 'follower', ['google_calendar_id' => 'follower-cal']);
         $this->member($role, 'admin');
 
-        $this->assertEqualsCanonicalizing([$admin->id, $viewer->id], $role->getMembersWithCalendarSync()->pluck('id')->all());
-        $this->assertSame('admin-cal', $role->getMembersWithCalendarSync()->firstWhere('id', $admin->id)->pivot->google_calendar_id);
+        $this->assertEqualsCanonicalizing([$admin->id, $viewer->id], (new NotificationEmails($role))->getMembersWithCalendarSync()->pluck('id')->all());
+        $this->assertSame('admin-cal', (new NotificationEmails($role))->getMembersWithCalendarSync()->firstWhere('id', $admin->id)->pivot->google_calendar_id);
     }
 
     public function test_the_editors_who_want_a_notice(): void
@@ -48,72 +49,72 @@ class NotificationEmailsCharacterizationTest extends TestCase
         $this->member($role, 'viewer', ['notification_settings' => json_encode(['new_sale' => true])]);
         $this->member($role, 'follower', ['notification_settings' => json_encode(['new_sale' => true])]);
 
-        $ids = fn ($type) => $role->getEditorsWantingNotification($type)->pluck('id')->sort()->values()->all();
+        $ids = fn ($type) => (new NotificationEmails($role))->getEditorsWantingNotification($type)->pluck('id')->sort()->values()->all();
         $this->assertSame([$admin->id], $ids('new_sale'));
         $this->assertSame([$role->user_id], $ids('new_request'));
         foreach (['installment_due', 'weekly_digest', 'feed'] as $type) {
             $this->assertSame([$role->user_id, $admin->id], $ids($type), $type);
         }
         $this->assertSame([], $ids('new_feedback'));
-        $this->assertSame('admin', $role->getEditorsWantingNotification('new_sale')->first()->pivot->level);
+        $this->assertSame('admin', (new NotificationEmails($role))->getEditorsWantingNotification('new_sale')->first()->pivot->level);
     }
 
     public function test_the_shared_addresss_toggles(): void
     {
         $role = $this->createRole($this->createOwner());
         $defaults = ['new_request' => true, 'new_sale' => false, 'new_feedback' => false, 'new_poll_option' => false, 'installment_due' => false, 'feed' => true];
-        $this->assertSame($defaults, $role->notificationEmailSettings());
+        $this->assertSame($defaults, (new NotificationEmails($role))->notificationEmailSettings());
 
         $role->notification_email_settings = ['new_sale' => 1, 'new_request' => 0, 'unknown' => true];
-        $this->assertSame(array_merge($defaults, ['new_sale' => true, 'new_request' => false]), $role->notificationEmailSettings());
-        $this->assertSame(array_keys($defaults), array_keys($role->notificationEmailSettings()));
+        $this->assertSame(array_merge($defaults, ['new_sale' => true, 'new_request' => false]), (new NotificationEmails($role))->notificationEmailSettings());
+        $this->assertSame(array_keys($defaults), array_keys((new NotificationEmails($role))->notificationEmailSettings()));
     }
 
     public function test_setting_confirming_and_clearing_the_shared_address(): void
     {
         $role = $this->createRole($this->createOwner());
-        $this->assertNull($role->notificationEmailHash());
-        $this->assertFalse($role->hasVerifiedNotificationEmail());
+        $this->assertNull((new NotificationEmails($role))->notificationEmailHash());
+        $this->assertFalse((new NotificationEmails($role))->hasVerifiedNotificationEmail());
 
-        $this->assertTrue($role->setNotificationEmail('  Team@Mailbox.org '));
+        $this->assertTrue((new NotificationEmails($role))->setNotificationEmail('  Team@Mailbox.org '));
         $this->assertSame('Team@Mailbox.org', $role->notification_email);
         $this->assertNull($role->notification_email_verified_at);
-        $this->assertFalse($role->hasVerifiedNotificationEmail());
+        $this->assertFalse((new NotificationEmails($role))->hasVerifiedNotificationEmail());
 
         $role->notification_email_verified_at = now();
-        $this->assertTrue($role->hasVerifiedNotificationEmail());
+        $this->assertTrue((new NotificationEmails($role))->hasVerifiedNotificationEmail());
 
         // The same mailbox in another case keeps its confirmation and stores what was typed.
-        $this->assertFalse($role->setNotificationEmail('team@mailbox.org'));
+        $this->assertFalse((new NotificationEmails($role))->setNotificationEmail('team@mailbox.org'));
         $this->assertSame('team@mailbox.org', $role->notification_email);
         $this->assertNotNull($role->notification_email_verified_at);
-        $this->assertFalse($role->setNotificationEmail('team@mailbox.org'));
+        $this->assertFalse((new NotificationEmails($role))->setNotificationEmail('team@mailbox.org'));
 
-        $hash = $role->notificationEmailHash();
+        $hash = (new NotificationEmails($role))->notificationEmailHash();
         $this->assertSame(substr(hash_hmac('sha256', $role->id.'|team@mailbox.org', (string) config('app.key')), 0, 40), $hash);
         $role->notification_email = ' TEAM@mailbox.org';
-        $this->assertSame($hash, $role->notificationEmailHash());
+        $this->assertSame($hash, (new NotificationEmails($role))->notificationEmailHash());
 
         // A different address starts unconfirmed.
-        $this->assertTrue($role->setNotificationEmail('other@mailbox.org'));
+        $this->assertTrue((new NotificationEmails($role))->setNotificationEmail('other@mailbox.org'));
         $this->assertNull($role->notification_email_verified_at);
 
         $role->notification_email_verified_at = now();
-        $this->assertTrue($role->setNotificationEmail('   '));
+        $this->assertTrue((new NotificationEmails($role))->setNotificationEmail('   '));
         $this->assertNull($role->notification_email);
         $this->assertNull($role->notification_email_verified_at);
 
         $role->notification_email = '';
         $role->notification_email_verified_at = now();
-        $this->assertFalse($role->hasVerifiedNotificationEmail());
-        $this->assertNull($role->notificationEmailHash());
+        $this->assertFalse((new NotificationEmails($role))->hasVerifiedNotificationEmail());
+        $this->assertNull((new NotificationEmails($role))->notificationEmailHash());
 
         $role->notification_email = 'team@mailbox.org';
         $role->notification_email_settings = ['new_sale' => true];
-        $role->clearNotificationEmail();
+        (new NotificationEmails($role))->clearNotificationEmail();
         $this->assertNull($role->notification_email);
         $this->assertNull($role->notification_email_verified_at);
-        $this->assertTrue($role->notificationEmailSettings()['new_sale']);
+        $this->assertTrue((new NotificationEmails($role))->notificationEmailSettings()['new_sale']);
     }
 
     public function test_when_the_shared_address_is_sent_a_copy(): void
@@ -123,24 +124,24 @@ class NotificationEmailsCharacterizationTest extends TestCase
         $role->notification_email_verified_at = now();
         $role->notification_email_settings = ['new_sale' => true];
 
-        $this->assertSame('team@mailbox.org', $role->getNotificationEmailWanting('new_sale'));
-        $this->assertSame('team@mailbox.org', $role->getNotificationEmailWanting('new_request'));
-        $this->assertNull($role->getNotificationEmailWanting('new_feedback'));
-        $this->assertSame('team@mailbox.org', $role->getNotificationEmailWanting(['new_feedback', 'new_sale']));
-        $this->assertSame('team@mailbox.org', $role->getNotificationEmailWanting(['new_sale', 'new_feedback']));
-        $this->assertNull($role->getNotificationEmailWanting(['new_feedback', 'new_poll_option']));
+        $this->assertSame('team@mailbox.org', (new NotificationEmails($role))->getNotificationEmailWanting('new_sale'));
+        $this->assertSame('team@mailbox.org', (new NotificationEmails($role))->getNotificationEmailWanting('new_request'));
+        $this->assertNull((new NotificationEmails($role))->getNotificationEmailWanting('new_feedback'));
+        $this->assertSame('team@mailbox.org', (new NotificationEmails($role))->getNotificationEmailWanting(['new_feedback', 'new_sale']));
+        $this->assertSame('team@mailbox.org', (new NotificationEmails($role))->getNotificationEmailWanting(['new_sale', 'new_feedback']));
+        $this->assertNull((new NotificationEmails($role))->getNotificationEmailWanting(['new_feedback', 'new_poll_option']));
 
         $editor = (new User)->forceFill(['email' => ' TEAM@mailbox.org']);
         $other = (new User)->forceFill(['email' => 'someone@mailbox.org']);
-        $this->assertNull($role->getNotificationEmailWanting('new_sale', [$other, $editor]));
-        $this->assertSame('team@mailbox.org', $role->getNotificationEmailWanting('new_sale', [$other, new User]));
+        $this->assertNull((new NotificationEmails($role))->getNotificationEmailWanting('new_sale', [$other, $editor]));
+        $this->assertSame('team@mailbox.org', (new NotificationEmails($role))->getNotificationEmailWanting('new_sale', [$other, new User]));
 
         $role->notification_email_verified_at = null;
-        $this->assertNull($role->getNotificationEmailWanting('new_sale'));
+        $this->assertNull((new NotificationEmails($role))->getNotificationEmailWanting('new_sale'));
 
         $demo = $this->createRole($this->createOwner(), 'venue', ['subdomain' => DemoService::DEMO_ROLE_SUBDOMAIN]);
         $demo->notification_email = 'team@mailbox.org';
         $demo->notification_email_verified_at = now();
-        $this->assertNull($demo->getNotificationEmailWanting('new_request'));
+        $this->assertNull((new NotificationEmails($demo))->getNotificationEmailWanting('new_request'));
     }
 }

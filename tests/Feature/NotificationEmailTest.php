@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\NewRequestsNotification;
 use App\Services\EmailService;
 use App\Services\NotificationEmailService;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,8 +140,8 @@ class NotificationEmailTest extends TestCase
         $role->refresh();
         $this->assertSame(self::SHARED, $role->notification_email);
         $this->assertNull($role->notification_email_verified_at);
-        $this->assertTrue($role->notificationEmailSettings()['new_sale']);
-        $this->assertFalse($role->notificationEmailSettings()['new_feedback'], 'a toggle not posted keeps its default');
+        $this->assertTrue((new NotificationEmails($role))->notificationEmailSettings()['new_sale']);
+        $this->assertFalse((new NotificationEmails($role))->notificationEmailSettings()['new_feedback'], 'a toggle not posted keeps its default');
 
         Mail::assertSent(NotificationEmailConfirmation::class, fn ($mail) => $mail->hasTo(self::SHARED));
     }
@@ -343,7 +344,7 @@ class NotificationEmailTest extends TestCase
         $role->save();
         $oldLink = $this->relative(NotificationEmailService::verifyUrl($role));
 
-        $role->setNotificationEmail(self::SHARED);
+        (new NotificationEmails($role))->setNotificationEmail(self::SHARED);
         $role->save();
 
         $this->post($oldLink)->assertOk()->assertSee(__('messages.notification_email_link_invalid_heading'));

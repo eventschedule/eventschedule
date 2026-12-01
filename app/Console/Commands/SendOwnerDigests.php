@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\DemoService;
 use App\Services\Events\Occurrences;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\OwnerLocalTime;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -99,7 +100,7 @@ class SendOwnerDigests extends Command
             }
 
             $sections = $roles
-                ->filter(fn (Role $role) => $role->getEditorsWantingNotification('weekly_digest')->contains('id', $user->id))
+                ->filter(fn (Role $role) => (new NotificationEmails($role))->getEditorsWantingNotification('weekly_digest')->contains('id', $user->id))
                 ->map(fn (Role $role) => $this->section($role, $since, $locale))
                 ->filter()
                 // The busiest first, so a long list leads with what matters: money, then people,

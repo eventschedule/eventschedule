@@ -3,16 +3,27 @@
 namespace App\Services;
 
 use App\Jobs\SendQueuedEmail;
+use App\Mail\AppointmentBookedNotification;
+use App\Mail\AppointmentCancelled;
+use App\Mail\AppointmentConfirmed;
+use App\Mail\AppointmentDeclined;
+use App\Mail\AppointmentPaymentDue;
+use App\Mail\AppointmentPending;
+use App\Mail\AppointmentRescheduled;
 use App\Mail\GiftCardReceipt;
 use App\Mail\GiftCardRecipient;
 use App\Mail\GiftCardSaleNotification;
 use App\Mail\NewSaleNotification;
 use App\Mail\PassBookingConfirmation;
 use App\Mail\TicketPurchase;
+use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\User;
+use App\Services\Schedules\NotificationEmails;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -58,7 +69,7 @@ class EmailService
             if (! $sale->confirmed_at || $sale->event->is_cancelled) {
                 return self::ERROR_SKIPPED;
             }
-            $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentConfirmed::class);
+            $this->sendAppointmentGuestMail($sale, AppointmentConfirmed::class);
 
             return true;
         }
@@ -250,7 +261,7 @@ class EmailService
                 );
             }
 
-            $editors = $role->getEditorsWantingNotification('new_sale');
+            $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_sale');
             foreach ($editors as $editor) {
                 SendQueuedEmail::dispatch(
                     new GiftCardSaleNotification($giftCard, $role, $editor),
@@ -286,7 +297,7 @@ class EmailService
             return;
         }
 
-        $editors = $role->getEditorsWantingNotification('new_sale');
+        $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_sale');
 
         // Push is an independent channel - mirror the email to editors who have
         // enabled push, regardless of whether email/SMTP is configured. No-op
@@ -369,11 +380,11 @@ class EmailService
                 // Paid but awaiting approval: send "request received", not a confirmation - but only
                 // when the payment itself is the trigger (online methods). Cash/free pending mails
                 // already went out at booking time; a later mark-paid must not repeat them.
-                if (\App\Models\AppointmentType::paysOnline($sale->payment_method)) {
+                if (AppointmentType::paysOnline($sale->payment_method)) {
                     $this->sendAppointmentPendingEmails($sale);
                 }
             } else {
-                app(\App\Services\AppointmentService::class)->confirm($sale);
+                app(AppointmentService::class)->confirm($sale);
             }
 
             return;
@@ -465,33 +476,33 @@ class EmailService
     /** Guest confirmation + owner "new booking" notification (called by AppointmentService::confirm). */
     public function sendAppointmentConfirmationEmails(Sale $sale): void
     {
-        $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentConfirmed::class);
+        $this->sendAppointmentGuestMail($sale, AppointmentConfirmed::class);
         $this->sendAppointmentOwnerNotification($sale, 'booked');
     }
 
     /** Guest "request received" + owner "new request" notification (approval-required bookings). */
     public function sendAppointmentPendingEmails(Sale $sale): void
     {
-        $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentPending::class);
+        $this->sendAppointmentGuestMail($sale, AppointmentPending::class);
         $this->sendAppointmentOwnerNotification($sale, 'pending');
     }
 
     /** Guest "complete your payment" notice with the manage link (payment_url bookings). */
     public function sendAppointmentPaymentDueEmail(Sale $sale): void
     {
-        $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentPaymentDue::class);
+        $this->sendAppointmentGuestMail($sale, AppointmentPaymentDue::class);
     }
 
     /** Guest decline notice. */
     public function sendAppointmentDeclinedEmail(Sale $sale): void
     {
-        $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentDeclined::class);
+        $this->sendAppointmentGuestMail($sale, AppointmentDeclined::class);
     }
 
     /** Guest cancellation notice (owner cancelled the booking). */
     public function sendAppointmentGuestCancellation(Sale $sale): void
     {
-        $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentCancelled::class);
+        $this->sendAppointmentGuestMail($sale, AppointmentCancelled::class);
     }
 
     /**
@@ -530,7 +541,7 @@ class EmailService
         $pending = $event->isAwaitingCreatorApproval();
 
         if ($notifyGuest) {
-            $this->sendAppointmentGuestMail($sale, \App\Mail\AppointmentRescheduled::class, [
+            $this->sendAppointmentGuestMail($sale, AppointmentRescheduled::class, [
                 $oldStartsAt, $pending, $note,
             ]);
         }
@@ -601,9 +612,9 @@ class EmailService
             // an auto-approve schedule - got no notice of any reschedule at all, which is the exact silent
             // calendar drift the notification exists to prevent. Someone who turned BOTH off has asked for
             // silence and still gets it.
-            $editors = $role->getEditorsWantingNotification($preference);
+            $editors = (new NotificationEmails($role))->getEditorsWantingNotification($preference);
             if ($isMove) {
-                $editors = $editors->concat($role->getEditorsWantingNotification('new_sale'))->unique('id');
+                $editors = $editors->concat((new NotificationEmails($role))->getEditorsWantingNotification('new_sale'))->unique('id');
             }
             $sharedAddressEditors = $editors;
 
@@ -621,7 +632,7 @@ class EmailService
                     continue;
                 }
                 SendQueuedEmail::dispatch(
-                    new \App\Mail\AppointmentBookedNotification($sale, $event, $role, $event->appointmentType, $kind, $wasPaid, $oldStartsAt),
+                    new AppointmentBookedNotification($sale, $event, $role, $event->appointmentType, $kind, $wasPaid, $oldStartsAt),
                     $editor->email,
                     $role->id,
                     $editor->language_code ?? app()->getLocale()
@@ -633,7 +644,7 @@ class EmailService
             app(NotificationEmailService::class)->sendMailable(
                 $role,
                 $isMove ? [$preference, 'new_sale'] : $preference,
-                new \App\Mail\AppointmentBookedNotification($sale, $event, $role, $event->appointmentType, $kind, $wasPaid, $oldStartsAt),
+                new AppointmentBookedNotification($sale, $event, $role, $event->appointmentType, $kind, $wasPaid, $oldStartsAt),
                 $sharedAddressEditors
             );
         } catch (\Exception $e) {
@@ -645,9 +656,9 @@ class EmailService
      * The booking's host, as a one-item list, when they are still an owner or admin of the
      * schedule the booking is on and not already among $editors. Empty otherwise.
      *
-     * @return \Illuminate\Support\Collection<int, \App\Models\User>
+     * @return Collection<int, User>
      */
-    protected function appointmentHostRecipient(\App\Models\Event $event, \Illuminate\Support\Collection $editors): \Illuminate\Support\Collection
+    protected function appointmentHostRecipient(Event $event, Collection $editors): Collection
     {
         $hostId = (int) $event->appointment_host_user_id;
 
@@ -656,7 +667,7 @@ class EmailService
             return collect();
         }
 
-        $host = \App\Models\User::find($hostId);
+        $host = User::find($hostId);
 
         return $host ? collect([$host]) : collect();
     }

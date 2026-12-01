@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\Event;
 use App\Notifications\NewFanContentNotification;
 use App\Services\OneSignalService;
+use App\Services\Schedules\NotificationEmails;
+use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
 
 class NotifyFanContentChanges extends Command
@@ -61,7 +63,7 @@ class NotifyFanContentChanges extends Command
                 $subdomain = $role->subdomain;
 
                 // Check if event creator has opted in to fan content notifications
-                $editors = $role->getEditorsWantingNotification('new_fan_content');
+                $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_fan_content');
                 if (! $editors->contains('id', $event->user->id)) {
                     continue;
                 }
@@ -71,7 +73,7 @@ class NotifyFanContentChanges extends Command
                 OneSignalService::pushToUser($event->user, [
                     'title_key' => 'messages.push_new_fan_content_title',
                     'body_key' => 'messages.push_new_fan_content_body',
-                    'url' => route('event.edit', ['subdomain' => $subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)]).'#section-fan-content',
+                    'url' => route('event.edit', ['subdomain' => $subdomain, 'hash' => UrlUtils::encodeId($event->id)]).'#section-fan-content',
                     'options' => ['icon' => $role->profile_image_url],
                 ], $role);
 

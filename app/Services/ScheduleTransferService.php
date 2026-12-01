@@ -16,6 +16,7 @@ use App\Models\RoleTransfer;
 use App\Models\RoleUser;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
+use App\Services\Schedules\NotificationEmails;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -282,7 +283,7 @@ class ScheduleTransferService
                 // The shared notification address was the previous owner's choice, most likely
                 // their own team's inbox. Left in place it would keep receiving the new owner's
                 // sales and requests, so the new owner starts without one.
-                $role->clearNotificationEmail();
+                (new NotificationEmails($role))->clearNotificationEmail();
             }
 
             $this->repointEvents($role, $previousOwnerId, $newOwner->id);

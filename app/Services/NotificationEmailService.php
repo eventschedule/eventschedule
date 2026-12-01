@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\NotificationEmailConfirmation;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification as BaseNotification;
@@ -52,7 +53,7 @@ class NotificationEmailService
         return app_url(URL::temporarySignedRoute(
             'notification_email.show_confirm',
             now()->addDays(self::VERIFY_TTL_DAYS),
-            ['role' => UrlUtils::encodeId($role->id), 'token' => $role->notificationEmailHash()],
+            ['role' => UrlUtils::encodeId($role->id), 'token' => (new NotificationEmails($role))->notificationEmailHash()],
             false
         ));
     }
@@ -66,7 +67,7 @@ class NotificationEmailService
     {
         return app_url(route(
             'notification_email.show_unsubscribe',
-            ['role' => UrlUtils::encodeId($role->id), 'token' => $role->notificationEmailHash()],
+            ['role' => UrlUtils::encodeId($role->id), 'token' => (new NotificationEmails($role))->notificationEmailHash()],
             false
         ));
     }
@@ -91,7 +92,7 @@ class NotificationEmailService
      */
     public function sendVerification(Role $role, ?User $requester = null): string
     {
-        if (blank($role->notification_email) || $role->hasVerifiedNotificationEmail()) {
+        if (blank($role->notification_email) || (new NotificationEmails($role))->hasVerifiedNotificationEmail()) {
             return 'failed';
         }
 
@@ -158,7 +159,7 @@ class NotificationEmailService
      */
     public function sendNotification(Role $role, string|array $types, BaseNotification $notification, iterable $notifiedEditors = []): bool
     {
-        $address = $role->getNotificationEmailWanting($types, $notifiedEditors);
+        $address = (new NotificationEmails($role))->getNotificationEmailWanting($types, $notifiedEditors);
 
         if (! $address) {
             return false;
@@ -185,7 +186,7 @@ class NotificationEmailService
      */
     public function sendMailable(Role $role, string|array $types, Mailable $mailable, iterable $notifiedEditors = []): bool
     {
-        $address = $role->getNotificationEmailWanting($types, $notifiedEditors);
+        $address = (new NotificationEmails($role))->getNotificationEmailWanting($types, $notifiedEditors);
 
         if (! $address) {
             return false;

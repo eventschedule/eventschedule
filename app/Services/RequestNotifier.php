@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Notifications\NewRequestsNotification;
 use App\Queries\Events\PendingRequests;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\RequestSummary;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
@@ -91,8 +92,8 @@ class RequestNotifier
     {
         // Who would read it, before anything is read for them: a schedule with the notice off
         // and no shared address is asked this at every noon and every request, for good.
-        $editors = $role->getEditorsWantingNotification('new_request');
-        if ($editors->isEmpty() && ! $role->getNotificationEmailWanting('new_request', $editors)) {
+        $editors = (new NotificationEmails($role))->getEditorsWantingNotification('new_request');
+        if ($editors->isEmpty() && ! (new NotificationEmails($role))->getNotificationEmailWanting('new_request', $editors)) {
             return false;
         }
 

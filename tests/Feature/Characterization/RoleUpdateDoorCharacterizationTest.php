@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\CalendarArrival;
 use App\Services\DemoService;
 use App\Services\GoogleCalendarService;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\Aurora;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
@@ -442,8 +443,8 @@ class RoleUpdateDoorCharacterizationTest extends TestCase
             ->assertSessionHas('message', __('messages.updated_schedule'));
         $kept = $role->fresh();
         $this->assertNotNull($kept->notification_email_verified_at);
-        $this->assertFalse($kept->notificationEmailSettings()['new_request'], 'a toggle the save did not post keeps its value, here against its default');
-        $this->assertTrue($kept->notificationEmailSettings()['new_sale']);
+        $this->assertFalse((new NotificationEmails($kept))->notificationEmailSettings()['new_request'], 'a toggle the save did not post keeps its value, here against its default');
+        $this->assertTrue((new NotificationEmails($kept))->notificationEmailSettings()['new_sale']);
 
         $this->flushSession();
         $this->save($owner, $role->fresh(), ['notification_email' => ''])

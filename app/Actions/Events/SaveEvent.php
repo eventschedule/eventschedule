@@ -43,6 +43,7 @@ use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
+use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
@@ -1264,7 +1265,7 @@ final class SaveEvent
                 (new EventCalendarSync($event))->syncToGoogleCalendar('delete');
             } elseif ($currentRole) {
                 // Delete from member calendars even when owner sync is not enabled
-                foreach ($currentRole->getMembersWithCalendarSync() as $member) {
+                foreach ((new NotificationEmails($currentRole))->getMembersWithCalendarSync() as $member) {
                     if ($member->google_token) {
                         SyncEventToGoogleCalendar::dispatchSync(
                             $event, $currentRole, 'delete', $member, $member->pivot->google_calendar_id

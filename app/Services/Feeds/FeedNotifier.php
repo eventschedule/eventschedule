@@ -5,9 +5,11 @@ namespace App\Services\Feeds;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
+use App\Models\EventInterest;
 use App\Models\Role;
 use App\Notifications\FeedNotification;
 use App\Services\NotificationEmailService;
+use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\Cache;
 
@@ -35,7 +37,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class FeedNotifier
 {
-    /** The notification preference these belong to (Role::getEditorsWantingNotification()). */
+    /** The notification preference these belong to (NotificationEmails::getEditorsWantingNotification()). */
     public const TYPE = 'feed';
 
     /** A feed that has gone this long without one good read is worth an email. */
@@ -241,7 +243,7 @@ class FeedNotifier
 
     private function people(Event $event): int
     {
-        return $event->sales()->count() + \App\Models\EventInterest::where('event_id', $event->id)->count();
+        return $event->sales()->count() + EventInterest::where('event_id', $event->id)->count();
     }
 
     /** True the first time it is asked in a day for this kind and schedule. */
@@ -302,7 +304,7 @@ class FeedNotifier
             return true;
         }
 
-        $editors = $role->getEditorsWantingNotification(self::TYPE);
+        $editors = (new NotificationEmails($role))->getEditorsWantingNotification(self::TYPE);
         $tried = $reached = 0;
 
         foreach ($editors as $editor) {
@@ -318,7 +320,7 @@ class FeedNotifier
             }
         }
 
-        if ($role->getNotificationEmailWanting(self::TYPE, $editors)) {
+        if ((new NotificationEmails($role))->getNotificationEmailWanting(self::TYPE, $editors)) {
             $tried++;
             $reached += app(NotificationEmailService::class)->sendNotification($role, self::TYPE, new FeedNotification($role, $kind, $facts), $editors) ? 1 : 0;
         }
