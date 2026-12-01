@@ -11,7 +11,9 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -161,6 +163,48 @@ class WhatsAppWebhookGateTest extends TestCase
         $this->assertFalse($owner->roles()->where('roles.id', $act->id)->exists());
         $this->assertReplied(__('messages.whatsapp_event_created', ['name' => 'Jazz Night', 'url' => $event->getGuestUrl($role->subdomain)])
             ."\n".Carbon::parse($event->starts_at)->setTimezone($role->timezone)->format('M j, Y g:ia'));
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function flyerDisks(): array
+    {
+        return [
+            'local' => ['local', 'public/'],
+            's3' => ['s3', ''],
+        ];
+    }
+
+    #[DataProvider('flyerDisks')]
+    public function test_the_picture_a_message_carried_is_copied_to_where_stored_files_live(string $disk, string $prefix): void
+    {
+        config(['filesystems.default' => $disk, 'services.google.gemini_key' => 'test-key']);
+        Storage::fake($disk);
+        $dir = storage_path('app/temp');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $temp = 'wa_flyer_'.uniqid().'.png';
+        file_put_contents($dir.'/'.$temp, 'png-bytes');
+        GeminiUtils::fakeResponses(fn () => [[
+            'event_name' => 'Pictured Night',
+            'event_date_time' => '2027-10-22 20:00',
+            'event_duration' => 2,
+            'social_image' => $temp,
+        ]]);
+
+        try {
+            $this->senderSchedule();
+            $this->sendWhatsApp(self::MESSAGE)->assertOk();
+        } finally {
+            GeminiUtils::fakeResponses(null);
+            @unlink($dir.'/'.$temp);
+        }
+
+        $file = Event::where('name', 'Pictured Night')->sole()->getRawOriginal('flyer_image_url');
+        $this->assertMatchesRegularExpression('/^flyer_[a-z0-9]{32}\.png$/', (string) $file);
+        $this->assertSame('png-bytes', Storage::get($prefix.$file));
     }
 
     public function test_a_parsed_message_with_no_category_is_saved_without_one(): void

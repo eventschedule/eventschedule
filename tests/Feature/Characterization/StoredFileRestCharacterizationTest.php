@@ -3,6 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\EventPhoto;
+use App\Services\designs\GridDesign;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -76,6 +77,23 @@ class StoredFileRestCharacterizationTest extends TestCase
     }
 
     #[DataProvider('disks')]
+    public function test_the_graphic_asks_for_its_header_picture_at_the_disks_own_address(string $disk, string $prefix): void
+    {
+        $this->onDisk($disk);
+        $role = $this->createRole($this->createOwner(), 'venue', ['background' => 'solid', 'background_color' => '#eeeeee']);
+        $events = collect([$this->createEvent($role, ['name' => 'Opening night', 'starts_at' => '2026-11-01 20:00:00'])]);
+
+        StoredFileRecordingGridDesign::$asked = [];
+        new StoredFileRecordingGridDesign($role, $events, false, ['header_image_url' => 'graphic_header_abc.png']);
+        new StoredFileRecordingGridDesign($role, $events, false, ['header_image_url' => 'https://example.com/header.png']);
+
+        $this->assertSame(
+            [$disk === 'local' ? url('/storage/graphic_header_abc.png') : Storage::url('graphic_header_abc.png'), 'https://example.com/header.png'],
+            array_values(array_filter(StoredFileRecordingGridDesign::$asked, fn ($url) => str_contains($url, 'header')))
+        );
+    }
+
+    #[DataProvider('disks')]
     public function test_a_newsletter_picture_is_written_and_its_address_comes_from_the_disk(string $disk, string $prefix): void
     {
         $this->onDisk($disk);
@@ -92,5 +110,19 @@ class StoredFileRestCharacterizationTest extends TestCase
         $this->assertMatchesRegularExpression('/^newsletter_image_[a-z0-9]{32}\.png$/', $file);
         $this->assertSame($prefix.$file, $files[0]);
         $this->assertSame($disk === 'local' ? url('/storage/'.$file) : Storage::url($file), $url);
+    }
+}
+
+/** Records the addresses the graphic asks for its pictures, and fetches none. */
+class StoredFileRecordingGridDesign extends GridDesign
+{
+    /** @var string[] */
+    public static array $asked = [];
+
+    protected function fetchImageData(string $url, int $timeout = 30): string|false
+    {
+        self::$asked[] = $url;
+
+        return false;
     }
 }

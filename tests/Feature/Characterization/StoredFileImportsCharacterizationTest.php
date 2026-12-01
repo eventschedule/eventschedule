@@ -11,6 +11,7 @@ use App\Services\BackupService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -67,10 +68,23 @@ class StoredFileImportsCharacterizationTest extends TestCase
         return ob_get_clean();
     }
 
-    #[DataProvider('disks')]
-    public function test_an_agenda_photo_a_scan_keeps_replaces_the_events_old_one(string $disk, string $prefix): void
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool}>
+     */
+    public static function agendaDisks(): array
+    {
+        return [
+            'local' => ['local', 'public/', false],
+            's3' => ['s3', '', false],
+            'hosted spaces' => ['do_spaces', '', true],
+        ];
+    }
+
+    #[DataProvider('agendaDisks')]
+    public function test_an_agenda_photo_a_scan_keeps_replaces_the_events_old_one(string $disk, string $prefix, bool $hosted): void
     {
         $this->onDisk($disk);
+        config(['app.hosted' => $hosted]);
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
         $event = $this->createEvent($role, ['agenda_image_url' => 'agenda_old.png']);
@@ -87,7 +101,12 @@ class StoredFileImportsCharacterizationTest extends TestCase
         Storage::assertExists($prefix.$file);
         Storage::assertMissing($prefix.'agenda_old.png');
         $this->assertSame($file, $response->json('agenda_image_url'));
-        $this->assertSame($disk === 'local' ? url('/storage/'.$file) : $file, $response->json('agenda_image_full_url'));
+        $expected = match (true) {
+            $disk === 'local' => url('/storage/'.$file),
+            $hosted => 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/'.$file,
+            default => $file,
+        };
+        $this->assertSame($expected, $response->json('agenda_image_full_url'));
     }
 
     #[DataProvider('disks')]
@@ -114,6 +133,34 @@ class StoredFileImportsCharacterizationTest extends TestCase
         $file = Event::where('name', 'Imported with a flyer')->sole()->getRawOriginal('flyer_image_url');
         $this->assertMatchesRegularExpression('/^flyer_[a-z0-9]{32}\.png$/', $file);
         $this->assertSame('png-bytes', Storage::get($prefix.$file));
+    }
+
+    #[DataProvider('disks')]
+    public function test_the_flyer_an_eventbrite_import_downloads_is_copied_to_where_stored_files_live(string $disk, string $prefix): void
+    {
+        $this->onDisk($disk);
+        $owner = $this->createOwner();
+        $schedule = $this->createRole($owner, 'talent');
+        $png = $this->png();
+        Http::preventStrayRequests();
+        Http::fake([
+            'www.eventbriteapi.com/*' => Http::response(['description' => '<p>From Eventbrite</p>']),
+            '93.184.216.34/*' => Http::response($png, 200, ['Content-Type' => 'image/png']),
+        ]);
+
+        $this->actingAs($owner)->postJson(route('event.eventbrite_import', ['subdomain' => $schedule->subdomain]), [
+            'token' => 'eb-token',
+            'eventbrite_id' => '12345',
+            'name' => 'Imported with a picture',
+            'start_local' => '2026-09-10 20:00:00',
+            'duration' => 3,
+            'currency' => 'USD',
+            'image_url' => 'https://93.184.216.34/flyer.png',
+        ])->assertOk()->assertJson(['success' => true]);
+
+        $file = Event::where('name', 'Imported with a picture')->sole()->getRawOriginal('flyer_image_url');
+        $this->assertMatchesRegularExpression('/^flyer_[a-z0-9]{32}\.png$/', (string) $file);
+        $this->assertSame($png, Storage::get($prefix.$file));
     }
 
     #[DataProvider('disks')]

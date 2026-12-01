@@ -9,6 +9,7 @@ use App\Models\FederatedEvent;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Utils\ImageUtils;
 use App\View\Events\EventSponsors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -61,6 +62,33 @@ class StoredFileModelsCharacterizationTest extends TestCase
         $event->setRawAttributes(['flyer_image_url' => null, 'agenda_image_url' => '']);
         $this->assertSame('', $event->flyer_image_url);
         $this->assertSame('', $event->agenda_image_url);
+    }
+
+    #[DataProvider('urlDisks')]
+    public function test_the_image_helpers_follow_the_same_rule(bool $hosted, string $disk, \Closure $expect): void
+    {
+        config(['app.hosted' => $hosted, 'filesystems.default' => $disk]);
+
+        $this->assertSame($expect('flyer_abc.png'), ImageUtils::storedUrl('flyer_abc.png'));
+        $this->assertSame($expect('flyer_abc_w480.webp'), ImageUtils::variantUrl('flyer_abc_w480.webp'));
+        $this->assertSame(url('/images/demo/demo_flyer_jazz.jpg'), ImageUtils::storedUrl('demo_flyer_jazz.jpg'));
+        $this->assertSame('', ImageUtils::storedUrl(null));
+        $this->assertSame($disk === 'local' ? 'public/flyer_abc.png' : 'flyer_abc.png', ImageUtils::storagePathFor('flyer_abc.png'));
+    }
+
+    #[DataProvider('deleteDisks')]
+    public function test_image_data_is_saved_where_stored_files_live(string $disk, string $prefix): void
+    {
+        config(['filesystems.default' => $disk]);
+        Storage::fake($disk);
+        ob_start();
+        imagepng(imagecreatetruecolor(4, 4));
+        $png = ob_get_clean();
+
+        $name = ImageUtils::saveImageData($png, 'https://example.com/picture.png', 'header_');
+
+        $this->assertMatchesRegularExpression('/^header_[a-z0-9]{32}\.png$/', $name);
+        $this->assertSame($png, Storage::get($prefix.$name));
     }
 
     #[DataProvider('urlDisks')]
