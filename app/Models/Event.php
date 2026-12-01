@@ -21,7 +21,6 @@ use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use App\View\Events\EventPrices;
 use App\View\Events\EventSchema;
-use App\View\Events\EventSponsors;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -1832,24 +1831,6 @@ class Event extends Model
     public function eventUrlHref(): ?string
     {
         return UrlUtils::safeHref($this->event_url);
-    }
-
-    /** See App\View\Events\EventSponsors::getSponsorLogos(). */
-    public function getSponsorLogos(): array
-    {
-        return (new EventSponsors($this))->getSponsorLogos();
-    }
-
-    /** See App\View\Events\EventSponsors::getEffectiveSponsorLogos(). */
-    public function getEffectiveSponsorLogos($role): array
-    {
-        return (new EventSponsors($this))->getEffectiveSponsorLogos($role);
-    }
-
-    /** See App\View\Events\EventSponsors::guestSponsorLogos(). */
-    public function guestSponsorLogos($role): array
-    {
-        return (new EventSponsors($this))->guestSponsorLogos($role);
     }
 
     /** See App\Services\Events\EventUrls::getGuestUrl(). */

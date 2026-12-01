@@ -19,6 +19,7 @@ use App\Queries\Events\UpcomingEvents;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\EventSponsors;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -942,7 +943,7 @@ class NewsletterService
                 if ($source === 'first_event' && $role) {
                     $firstEvent = ($upcoming ??= $this->upcomingEvents($role))->first()['event'] ?? null;
                     $block['data']['resolvedSponsors'] = $firstEvent
-                        ? $firstEvent->getEffectiveSponsorLogos($role)
+                        ? (new EventSponsors($firstEvent))->getEffectiveSponsorLogos($role)
                         : [];
                 } elseif ($role) {
                     $block['data']['resolvedSponsors'] = $role->getSponsorLogos();

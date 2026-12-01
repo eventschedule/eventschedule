@@ -8,8 +8,8 @@ use App\Models\Event;
  * An event's sponsors: its own list with each logo's address and display name
  * (getSponsorLogos()), and which list a page shows, the event's own, its schedule's or none
  * (getEffectiveSponsorLogos(), and guestSponsorLogos() for the guest page, which asks the schedule
- * for the list it shows). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps
- * one-line delegates for the methods other code calls.
+ * for the list it shows). Moved verbatim from App\Models\Event (REFACTOR_PLAN.md P-B); its callers
+ * build it with the event (`new EventSponsors($event)`), and the model keeps no delegate for it.
  */
 final class EventSponsors
 {

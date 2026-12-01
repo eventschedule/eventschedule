@@ -7,6 +7,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\BackupService;
+use App\Utils\UrlUtils;
+use App\View\Events\EventSponsors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -124,8 +126,8 @@ class SponsorsVisibilityTest extends TestCase
         [$role, $event] = $this->sponsoredSchedule(['show_sponsors' => false]);
 
         $this->assertCount(2, $role->getSponsorLogos());
-        $this->assertCount(2, $event->getEffectiveSponsorLogos($role));
-        $this->assertSame([], $event->guestSponsorLogos($role));
+        $this->assertCount(2, (new EventSponsors($event))->getEffectiveSponsorLogos($role));
+        $this->assertSame([], (new EventSponsors($event))->guestSponsorLogos($role));
     }
 
     public function test_the_owner_can_switch_it_off_and_on_and_the_sponsors_are_kept(): void
@@ -204,7 +206,7 @@ class SponsorsVisibilityTest extends TestCase
         [$role, $event, $owner] = $this->sponsoredSchedule(['show_sponsors' => false]);
 
         $this->actingAs($owner)
-            ->get(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => \App\Utils\UrlUtils::encodeId($event->id)]))
+            ->get(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))
             ->assertOk()
             ->assertSee('Partner 1, Partner 2 · '.__('messages.sponsors_hidden'));
     }

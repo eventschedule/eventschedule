@@ -4,6 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\View\Events\EventSponsors;
 use App\View\Events\TicketNotes;
 use Tests\TestCase;
 
@@ -47,20 +48,20 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
             ['logo' => ''],
         ]));
 
-        $logos = $event->getSponsorLogos();
+        $logos = (new EventSponsors($event))->getSponsorLogos();
         $this->assertSame([url('/images/demo/demo_acme.png'), url('/storage/local.png'), ''], array_column($logos, 'logo_url'));
         $this->assertSame(['Acme', 'Local', ''], array_column($logos, 'display_name'));
 
         session()->put('translate', true);
-        $this->assertSame('Acme in English', $event->getSponsorLogos()[0]['display_name']);
+        $this->assertSame('Acme in English', (new EventSponsors($event))->getSponsorLogos()[0]['display_name']);
 
         config(['filesystems.default' => 's3']);
-        $this->assertSame('local.png', $event->getSponsorLogos()[1]['logo_url'], 'another disk: as stored');
+        $this->assertSame('local.png', (new EventSponsors($event))->getSponsorLogos()[1]['logo_url'], 'another disk: as stored');
         config(['app.hosted' => true, 'filesystems.default' => 'do_spaces']);
-        $this->assertSame('https://eventschedule.nyc3.cdn.digitaloceanspaces.com/local.png', $event->getSponsorLogos()[1]['logo_url']);
+        $this->assertSame('https://eventschedule.nyc3.cdn.digitaloceanspaces.com/local.png', (new EventSponsors($event))->getSponsorLogos()[1]['logo_url']);
 
-        $this->assertSame([], $this->sponsored(null)->getSponsorLogos());
-        $this->assertSame([], $this->sponsored('"not a list"')->getSponsorLogos());
+        $this->assertSame([], (new EventSponsors($this->sponsored(null)))->getSponsorLogos());
+        $this->assertSame([], (new EventSponsors($this->sponsored('"not a list"')))->getSponsorLogos());
     }
 
     public function test_the_list_is_the_events_own_the_schedules_or_none(): void
@@ -73,13 +74,13 @@ class EventSponsorsAndNotesCharacterizationTest extends TestCase
             return $event;
         };
 
-        $this->assertSame([], $with('none')->getEffectiveSponsorLogos($this->schedule()));
-        $this->assertSame(['Own'], array_column($with('custom')->getEffectiveSponsorLogos($this->schedule()), 'name'));
-        $this->assertSame(['the schedule\'s'], $with(null)->getEffectiveSponsorLogos($this->schedule()));
+        $this->assertSame([], (new EventSponsors($with('none')))->getEffectiveSponsorLogos($this->schedule()));
+        $this->assertSame(['Own'], array_column((new EventSponsors($with('custom')))->getEffectiveSponsorLogos($this->schedule()), 'name'));
+        $this->assertSame(['the schedule\'s'], (new EventSponsors($with(null)))->getEffectiveSponsorLogos($this->schedule()));
 
-        $this->assertSame([], $with('none')->guestSponsorLogos($this->schedule()));
-        $this->assertSame(['Own'], array_column($with('custom')->guestSponsorLogos($this->schedule()), 'name'));
-        $this->assertSame(['the schedule\'s, as shown'], $with(null)->guestSponsorLogos($this->schedule()));
+        $this->assertSame([], (new EventSponsors($with('none')))->guestSponsorLogos($this->schedule()));
+        $this->assertSame(['Own'], array_column((new EventSponsors($with('custom')))->guestSponsorLogos($this->schedule()), 'name'));
+        $this->assertSame(['the schedule\'s, as shown'], (new EventSponsors($with(null)))->guestSponsorLogos($this->schedule()));
     }
 
     public function test_ticket_notes_read_their_variables_in_html_and_in_text(): void

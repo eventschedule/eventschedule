@@ -2700,7 +2700,7 @@
         @endif
 
         @php
-          $eventSponsors = $event->guestSponsorLogos($role);
+          $eventSponsors = (new \App\View\Events\EventSponsors($event))->guestSponsorLogos($role);
         @endphp
         @if (!empty($eventSponsors))
           <x-sponsor-grid
