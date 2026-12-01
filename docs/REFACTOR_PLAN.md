@@ -1236,7 +1236,7 @@ Rows below the July phases are the 2026-11-28 roadmap steps (Section 6.1). The B
 | F4 | not started | | | | |
 | F5 (opt) | not started | | | | |
 | O1 (stretch) | not started | | | | |
-| O2 (opt) | tests-first done (refactor pending) | merged to main @ 9ad67a11 | | 2026-07-11 | NoFakeEmailCharacterizationTest: blocked/allowed domains, example.com pre-check, substring-matching semantics pinned (do NOT "fix" to exact-domain), size pinned at 3632 (source-derived until the data file exists), message pinned. |
+| O2 (opt) | done | main | (this commit); nets 9ad67a11 | 2026-12-01 | Lane 12. `app/Rules/NoFakeEmail.php` was 3,675 lines, 3,631 of them a domain each in an array literal; the list is `resources/data/fake-email-domains.txt` (one domain a line, in the array's order, beside SpamWatch's `disposable-email-domains.txt`), read once per process by `NoFakeEmail::fakeDomains()`, and the rule is 59 lines. `passes()` is unchanged (`example.com` first, then `strpos($value, "@$domain")` for each, so the substring semantics pinned in July hold). Proven by script (`~/.claude/plans/refactor/lane12/move_nofake.py` writes it, `compare_nofake.php` evaluates the old array literal with PHP itself and compares it in order with what the rule reads: 3,631 and 3,631, identical; 3,629 distinct, the two repeats kept). `NoFakeEmailCharacterizationTest`'s size pin reads the list through `fakeDomains()` now (the July row's 3632 was a miscount of the same 3,631) and asserts the list has left the code. Three plants, all caught: a line dropped from the file, the `@` dropped from the needle, the last domain left unread. |
 | O3 (opt) | not started | | | | |
 | O4 (stretch) | not started | | | | |
 

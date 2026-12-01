@@ -65,15 +65,14 @@ class NoFakeEmailCharacterizationTest extends TestCase
 
     public function test_blocklist_size_is_pinned(): void
     {
-        // Derived from the source until O2 moves the list to a data file
-        // (which must load exactly this many entries).
-        $source = file_get_contents(app_path('Rules/NoFakeEmail.php'));
-        $this->assertSame(1, preg_match('/\$fakeDomains = \[(.*?)\];/s', $source, $match), 'blocklist array not found in source');
-        preg_match_all("/'([^']+)'/", $match[1], $domains);
+        // The list is a data file since O2 (resources/data/fake-email-domains.txt), which must
+        // load exactly the entries the array literal held, in its order.
+        $domains = NoFakeEmail::fakeDomains();
 
-        $this->assertCount(3631, $domains[1]);
-        $this->assertSame('padvn.com', $domains[1][0]);
-        $this->assertSame('zzz.com', end($domains[1]));
+        $this->assertCount(3631, $domains);
+        $this->assertSame('padvn.com', $domains[0]);
+        $this->assertSame('zzz.com', end($domains));
+        $this->assertStringNotContainsString('padvn.com', file_get_contents(app_path('Rules/NoFakeEmail.php')), 'the list is not in the code any more');
     }
 
     public function test_validation_message_is_pinned(): void
