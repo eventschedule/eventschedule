@@ -3,6 +3,7 @@
 namespace App\View\Events;
 
 use App\Models\Event;
+use App\Queries\Events\EventStock;
 use App\Utils\EventTextGenerator;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -70,8 +71,8 @@ final class EventPrices
         $shown = $entries->isNotEmpty() ? $entries : $shown;
 
         $prices = $shown->map(fn ($ticket) => (float) $ticket->price);
-        $capacity = $this->event->seatCapacity();
-        $left = $capacity !== null ? $this->event->seatsRemainingForSale($date) : null;
+        $capacity = (new EventStock($this->event))->seatCapacity();
+        $left = $capacity !== null ? (new EventStock($this->event))->seatsRemainingForSale($date) : null;
 
         return [
             'free' => $prices->max() <= 0,
@@ -204,9 +205,9 @@ final class EventPrices
         // What is left of a type on a day, or null for a type with no ceiling; and of the house.
         $typeLeft = fn ($ticket, string $date) => $ticket->quantity > 0 ? $ticket->quantity - $ticket->soldCountFor($date) : null;
         $inStock = fn ($ticket, string $date) => ($left = $typeLeft($ticket, $date)) === null || $left > 0;
-        $capacity = $this->event->seatCapacity();
+        $capacity = (new EventStock($this->event))->seatCapacity();
         $houseLeft = fn (string $date) => $capacity === null ? null
-            : $capacity - $this->event->seatTickets()->sum(fn ($ticket) => $ticket->soldCountFor($date));
+            : $capacity - (new EventStock($this->event))->seatTickets()->sum(fn ($ticket) => $ticket->soldCountFor($date));
         // ticketSale()'s state, for the three it can be once something is on sale.
         $state = function (string $date) use ($onSale, $opensLater, $inStock, $houseLeft) {
             $left = $houseLeft($date);
@@ -227,7 +228,7 @@ final class EventPrices
             // A series: the days that have sold anything are the keys of the rows' own sold
             // counts, and a day nothing was sold for is neither sold out nor low.
             $today = Carbon::now($this->event->scheduleTimezone())->format('Y-m-d');
-            $dates = $this->event->seatTickets()
+            $dates = (new EventStock($this->event))->seatTickets()
                 ->flatMap(fn ($ticket) => array_keys((array) json_decode((string) $ticket->sold, true)))
                 ->filter(fn ($key) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $key) === 1 && $key >= $today)
                 ->unique()->sort()->take(120)->values()->all();

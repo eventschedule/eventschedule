@@ -3,6 +3,7 @@
 namespace App\Services\Ticketing\Checkout;
 
 use App\Models\Event;
+use App\Queries\Events\EventStock;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\SaleDate;
@@ -73,16 +74,16 @@ final class LegStock
 
                     if ($ticketModel->quantity > 0) {
                         // Handle combined mode logic (passes always use their own pool, never combined)
-                        if (! $ticketModel->is_pass && $event->total_tickets_mode === 'combined' && $event->hasSameTicketQuantities()) {
+                        if (! $ticketModel->is_pass && $event->total_tickets_mode === 'combined' && (new EventStock($event))->hasSameTicketQuantities()) {
                             // Lock all tickets for combined mode
                             $lockedTickets = $event->tickets()->lockForUpdate()->get();
                             $totalSold = $lockedTickets->filter(fn ($ticket) => ! $ticket->is_pass)->sum(function ($ticket) use ($eventDate) {
                                 return $ticket->soldCountFor($eventDate);
                             });
                             // Pass holders who booked this occurrence in advance occupy shared seats too.
-                            $totalSold += $eventDate ? $event->passReservedSeats($eventDate) : 0;
+                            $totalSold += $eventDate ? (new EventStock($event))->passReservedSeats($eventDate) : 0;
                             // In combined mode, the total quantity is the same as individual quantity
-                            $totalQuantity = $event->getSameTicketQuantity();
+                            $totalQuantity = (new EventStock($event))->getSameTicketQuantity();
                             $remainingTickets = $totalQuantity - $totalSold;
 
                             // Check if the total requested quantity exceeds remaining tickets
@@ -111,9 +112,9 @@ final class LegStock
             // (the house equals the sum of per-ticket limits).
             $orderIsPass = $selectedTickets->contains(fn ($t) => $t->is_pass);
             if (! $orderIsPass && $eventDate
-                && ! ($event->total_tickets_mode === 'combined' && $event->hasSameTicketQuantities())) {
+                && ! ($event->total_tickets_mode === 'combined' && (new EventStock($event))->hasSameTicketQuantities())) {
                 $event->setRelation('tickets', $event->tickets()->lockForUpdate()->get());
-                $houseRemaining = $event->occurrenceSeatsRemaining($eventDate);
+                $houseRemaining = (new EventStock($event))->occurrenceSeatsRemaining($eventDate);
                 if ($houseRemaining !== null && array_sum($leg['tickets']) > $houseRemaining) {
                     throw CheckOutRefusal::because(CheckOutRefused::TICKETS_NOT_AVAILABLE);
                 }

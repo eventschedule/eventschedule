@@ -856,7 +856,7 @@
             @foreach ($moreDates as $moreDate)
               @php
                 $moreDt = $event->getStartDateTime($moreDate, true, $event->scheduleTimezone());
-                $moreGone = $event->rowsSoldOutOn($moreDate);
+                $moreGone = (new \App\Queries\Events\EventStock($event))->rowsSoldOutOn($moreDate);
               @endphp
               <span class="whitespace-nowrap">
                 <a href="{{ $embedEvent ? \App\Support\EmbedEventView::eventUrl($event, $subdomain, $moreDate) : $event->getGuestUrl($subdomain, $moreDate) }}" class="gk-link" rel="nofollow"@if ($embedEvent) target="_self"@endif>{{ $moreDt->translatedFormat($moreDt->year !== $startDt->year ? 'D, M j, Y' : 'D, M j') }}</a>@if ($moreGone) <span class="text-gray-500 dark:text-gray-400">({{ __('messages.sold_out') }})</span>@endif
@@ -1148,7 +1148,7 @@
         @if ($event->is_cancelled)
             <span class="text-base text-red-600 dark:text-red-400 font-medium">{{ __('messages.event_cancelled_guest_notice') }}</span>
         @elseif ($embedEvent && $event->canAcceptRsvp($date))
-            @php $cta = $embedCta('rsvp', $event->isRsvpFull($date) ? __('messages.join_waitlist') : $role->customLabel('register')); @endphp
+            @php $cta = $embedCta('rsvp', (new \App\Queries\Events\EventStock($event))->isRsvpFull($date) ? __('messages.join_waitlist') : $role->customLabel('register')); @endphp
             <a href="{{ $cta['href'] }}" target="_blank" rel="noopener" data-embed-checkout="rsvp" aria-label="{{ $cta['aria'] }}"
                class="gk-cta-main min-w-[180px] inline-flex items-center justify-center gap-x-2 rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
                style="background-color: var(--es-accent); color: var(--es-accent-text);">
@@ -1178,7 +1178,7 @@
                   @click="$dispatch('show-event-form')"
                   class="gk-cta-main min-w-[180px] inline-flex justify-center gap-x-1.5 rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
                   style="background-color: var(--es-accent); color: var(--es-accent-text);">
-              @if ($event->isRsvpFull($date))
+              @if ((new \App\Queries\Events\EventStock($event))->isRsvpFull($date))
                 {{ __('messages.join_waitlist') }}
               @else
                 {{ $role->customLabel('register') }}
@@ -1408,7 +1408,7 @@
               <div class="flex-1">
                 <div class="flex flex-col gap-4">
                   <h2 class="gk-band-title">
-                    @if ($event->isRsvpFull($date))
+                    @if ((new \App\Queries\Events\EventStock($event))->isRsvpFull($date))
                         {{ __('messages.join_waitlist') }}
                     @else
                         {{ $role->customLabel('register') }}
@@ -2897,7 +2897,7 @@
                 @click="$dispatch('show-event-form')"
                 class="flex-1 justify-center rounded-md px-6 py-3 text-lg font-semibold shadow-sm"
                 style="background-color: var(--es-accent); color: var(--es-accent-text);">
-            @if ($event->isRsvpFull($date))
+            @if ((new \App\Queries\Events\EventStock($event))->isRsvpFull($date))
               {{ __('messages.join_waitlist') }}
             @else
               {{ $role->customLabel('register') }}
@@ -3270,7 +3270,7 @@
      who is really signed in (this page is rendered as nobody). --}}
 @unless ($embedEvent)
 @include('partials.guest-funnel', [
-    'formCounts' => $event->canAcceptRsvp($date) ? ! $event->isRsvpFull($date) : ($event->canSellTickets($date) && $saleState === 'open'),
+    'formCounts' => $event->canAcceptRsvp($date) ? ! (new \App\Queries\Events\EventStock($event))->isRsvpFull($date) : ($event->canSellTickets($date) && $saleState === 'open'),
     'formOpen' => ($event->canAcceptRsvp($date) && request()->get('rsvp') === 'true') || (! $event->canAcceptRsvp($date) && $event->canSellTickets($date) && request()->get('tickets') === 'true'),
 ])
 @endunless

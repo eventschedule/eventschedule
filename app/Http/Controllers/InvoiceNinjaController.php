@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\User;
+use App\Queries\Events\EventStock;
 use App\Services\AuditService;
 use App\Services\EmailService;
 use App\Services\SaleSettlementService;
@@ -290,15 +291,15 @@ class InvoiceNinjaController extends Controller
 
                     // Check availability - cap quantity to what's remaining (customer already paid)
                     if ($ticket->quantity > 0) {
-                        if (! $ticket->is_addon && $event->total_tickets_mode === 'combined' && $event->hasSameTicketQuantities()) {
+                        if (! $ticket->is_addon && $event->total_tickets_mode === 'combined' && (new EventStock($event))->hasSameTicketQuantities()) {
                             $totalSold = $lockedTickets->filter(fn ($t) => ! $t->is_addon && ! $t->is_pass)->sum(function ($t) use ($sale) {
                                 $ticketSold = $t->sold ? (json_decode($t->sold, true) ?? []) : [];
 
                                 return $ticketSold[$sale->event_date] ?? 0;
                             });
                             // Pass holders who booked this occurrence in advance occupy shared seats too.
-                            $totalSold += $sale->event_date ? $event->passReservedSeats($sale->event_date) : 0;
-                            $totalQuantity = $event->getSameTicketQuantity();
+                            $totalSold += $sale->event_date ? (new EventStock($event))->passReservedSeats($sale->event_date) : 0;
+                            $totalQuantity = (new EventStock($event))->getSameTicketQuantity();
                             $remaining = $totalQuantity - $totalSold;
                         } else {
                             $sold = $ticket->sold ? json_decode($ticket->sold, true) : [];
@@ -308,7 +309,7 @@ class InvoiceNinjaController extends Controller
                             // house for regular seat tickets (combined+equal handled above).
                             if (! $ticket->is_addon && ! $ticket->is_pass && $sale->event_date) {
                                 $event->setRelation('tickets', $lockedTickets->reject(fn ($t) => $t->is_addon)->values());
-                                $houseRemaining = $event->occurrenceSeatsRemaining($sale->event_date);
+                                $houseRemaining = (new EventStock($event))->occurrenceSeatsRemaining($sale->event_date);
                                 if ($houseRemaining !== null) {
                                     $remaining = min($remaining, $houseRemaining);
                                 }

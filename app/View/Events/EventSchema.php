@@ -5,6 +5,7 @@ namespace App\View\Events;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Utils\SeoUtils;
 use Carbon\Carbon;
 
@@ -301,7 +302,7 @@ final class EventSchema
                 'price' => 0,
                 'priceCurrency' => $currency,
                 'url' => self::withSchemaQuery($url, 'rsvp=true'),
-                'availability' => $this->event->isRsvpFull($occurrence) ? self::SCHEMA_SOLD_OUT : self::SCHEMA_IN_STOCK,
+                'availability' => (new EventStock($this->event))->isRsvpFull($occurrence) ? self::SCHEMA_SOLD_OUT : self::SCHEMA_IN_STOCK,
                 'validFrom' => $this->schemaPublishedAt(),
             ])], true];
         }
@@ -333,7 +334,7 @@ final class EventSchema
                 return [[], $free];
             }
 
-            $houseFull = $this->event->allTicketsSoldOut($occurrence);
+            $houseFull = (new EventStock($this->event))->allTicketsSoldOut($occurrence);
 
             $offers = $offered->map(function (Ticket $ticket) use ($currency, $url, $houseFull, $occurrence) {
                 $offer = [];

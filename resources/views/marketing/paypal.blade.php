@@ -244,7 +244,7 @@
              #payment-row (Settings > Payment Methods; Payment Method lists methods that settle the
              event's currency). A priced ticket is Pro (docs/FEATURES.md, Payment gateways). The
              currency locks once the event has taken money (FEATURES.md, Refunds row:
-             Event::hasSettledMoney()). Buyer side: docs/tickets payment table ("From a PayPal
+             EventStock::hasSettledMoney()). Buyer side: docs/tickets payment table ("From a PayPal
              balance or by card. The ticket is issued as soon as the buyer returns") and
              PayPalGateway::handleReturn(). --}}
         @php

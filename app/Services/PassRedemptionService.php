@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
+use App\Queries\Events\EventStock;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class PassRedemptionService
         // Dates resolve at the venue the operator is standing in, which is the event being
         // scanned - not the pass's home schedule. `covers()` allows a cross-schedule pass (a
         // curator's pass over an imported venue event), and every other surface keys pass dates
-        // by the event's own venue: PassBookingService, Event::passReservedSeats(), and the
+        // by the event's own venue: PassBookingService, EventStock::passReservedSeats(), and the
         // check-in dashboard. Using the home schedule here would hide the holder's advance
         // booking and re-consume it as a walk-up. Identical for the default `this_event` scope.
         $tz = $scanningEvent->scheduleTimezone();
@@ -174,10 +175,10 @@ class PassRedemptionService
                 // house type whose capacity is definitionally finite: every remaining admission on
                 // a multi-admit pass read green at a sold-out door.
                 if ($scanningEvent->hasAllocatedSeating()) {
-                    $roomForGuest = ! $scanningEvent->allTicketsSoldOut($today);
+                    $roomForGuest = ! (new EventStock($scanningEvent))->allTicketsSoldOut($today);
                 } else {
                     // null here really does mean an unlimited house, so fail open.
-                    $seatsRemaining = $scanningEvent->occurrenceSeatsRemaining($today);
+                    $seatsRemaining = (new EventStock($scanningEvent))->occurrenceSeatsRemaining($today);
                     $roomForGuest = $seatsRemaining === null || $seatsRemaining > 0;
                 }
 

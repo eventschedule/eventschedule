@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\WaitlistNotification;
 use App\Models\Event;
 use App\Models\TicketWaitlist;
+use App\Queries\Events\EventStock;
 use App\Services\OneSignalService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -38,11 +39,11 @@ class NotifyWaitlist implements ShouldQueue
 
         // Check if availability has opened up
         if ($event->rsvp_enabled) {
-            if ($event->isRsvpFull($this->eventDate)) {
+            if ((new EventStock($event))->isRsvpFull($this->eventDate)) {
                 return;
             }
         } else {
-            if ($event->allTicketsSoldOut($this->eventDate)) {
+            if ((new EventStock($event))->allTicketsSoldOut($this->eventDate)) {
                 return;
             }
 

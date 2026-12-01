@@ -14,7 +14,8 @@ use App\Services\SeatingMapService;
  * and pass advance-bookings both draw on it), an allocated seat map's bands, the RSVP count, and
  * whether everything is gone. Reads only; the per-request memos stay on the event, so a second call
  * on the same instance reads no more than it did. Moved verbatim from App\Models\Event
- * (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for the methods other code calls.
+ * (REFACTOR_PLAN.md P-B); its callers build it with the event (`new EventStock($event)`), and the
+ * model keeps no delegate for it.
  */
 final class EventStock
 {

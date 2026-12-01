@@ -14,6 +14,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Services\EventLifecycleService;
 use App\Services\Events\Api\ExternalIds;
 use App\Services\Events\EventFlyer;
@@ -855,7 +856,7 @@ class ApiEventController extends Controller
             $requested = strtoupper((string) $request->input('ticket_currency_code'));
             $current = strtoupper((string) $event->ticket_currency_code);
 
-            if ($current !== '' && $requested !== $current && $event->hasSettledMoney()) {
+            if ($current !== '' && $requested !== $current && (new EventStock($event))->hasSettledMoney()) {
                 return response()->json([
                     'error' => 'Validation failed',
                     'errors' => ['ticket_currency_code' => [

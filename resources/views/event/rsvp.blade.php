@@ -40,7 +40,7 @@
                     turnstileWidgetId: null,
                     problem: '',
                     isSubmitting: false,
-                    rsvpFull: @json($event->isRsvpFull($date ?? $event->saleEventDateFromStartsAt())),
+                    rsvpFull: @json((new \App\Queries\Events\EventStock($event))->isRsvpFull($date ?? $event->saleEventDateFromStartsAt())),
                     showPassword: false,
                     individualTickets: @json((bool) $event->individual_tickets),
                     rsvpQuantity: 1,
@@ -138,7 +138,7 @@
                     return this.individualTickets && this.rsvpQuantity > 1;
                 },
                 maxRsvpQuantity() {
-                    const remaining = @json($event->rsvp_limit ? $event->rsvpRemaining($date ?? $event->saleEventDateFromStartsAt()) : null);
+                    const remaining = @json($event->rsvp_limit ? (new \App\Queries\Events\EventStock($event))->rsvpRemaining($date ?? $event->saleEventDateFromStartsAt()) : null);
                     const max = remaining !== null ? Math.min(20, remaining) : 20;
                     return Math.max(1, max);
                 },
@@ -310,7 +310,7 @@
 </style>
 
 <div id="rsvp-form" data-vue-root>
-    @if ($event->isRsvpFull($date ?? $event->saleEventDateFromStartsAt()))
+    @if ((new \App\Queries\Events\EventStock($event))->isRsvpFull($date ?? $event->saleEventDateFromStartsAt()))
         <div>
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             {{-- The waitlist and the RSVP form are opposite branches of this @if, so the
@@ -379,7 +379,7 @@
         @endisset
 
         @if ($event->rsvp_limit)
-        @php $remaining = $event->rsvpRemaining($date ?? $event->saleEventDateFromStartsAt()); @endphp
+        @php $remaining = (new \App\Queries\Events\EventStock($event))->rsvpRemaining($date ?? $event->saleEventDateFromStartsAt()); @endphp
         <div class="mb-6 text-sm gk-rsvp-mute">
             {{ __('messages.spots_remaining', ['count' => $remaining]) }}
         </div>

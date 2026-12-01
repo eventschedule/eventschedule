@@ -94,7 +94,7 @@
                          form shows its waitlist. --}}
                     @if ($event->canAcceptRsvp($eventDate))
                         @php
-                            $widgetLabel = $event->isRsvpFull($eventDate) ? __('messages.join_waitlist') : $role->customLabel('register');
+                            $widgetLabel = (new \App\Queries\Events\EventStock($event))->isRsvpFull($eventDate) ? __('messages.join_waitlist') : $role->customLabel('register');
                         @endphp
                         <a href="{{ \App\Support\EmbedEventView::pageUrl($event, $subdomain, $widgetDate, 'rsvp') }}" target="_blank" rel="noopener"
                            data-embed-checkout="rsvp" aria-label="{{ $widgetLabel }} ({{ __('messages.opens_in_new_tab') }})"

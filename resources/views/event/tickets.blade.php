@@ -308,7 +308,7 @@
                     seatsBlockedReason: @json(__('messages.seating_selection_blocked')),
                     seatLabels: [],
                     seatsExpireAt: null,
-                    sharedSeatsRemaining: @json($event->seatsRemainingForSale($date ?? request()->date)),
+                    sharedSeatsRemaining: @json((new \App\Queries\Events\EventStock($event))->seatsRemainingForSale($date ?? request()->date)),
                     turnstileEnabled: @json(\App\Utils\TurnstileUtils::isActiveForRequest()),
                     turnstileSiteKey: @json(\App\Utils\TurnstileUtils::getSiteKey()),
                     turnstileToken: '',
@@ -362,7 +362,7 @@
                     installmentsFitEvent: @json($installmentsFitEvent ?? false),
                     scheduleName: @json($role->name),
                     supportEmail: @json($installmentSupportEmail),
-                    allSoldOut: @json($event->allTicketsSoldOut($date ?? request()->date)),
+                    allSoldOut: @json((new \App\Queries\Events\EventStock($event))->allTicketsSoldOut($date ?? request()->date)),
                     {{-- The server's answer to "can anything be bought right now", from the same
                          rows and stock this form is built from (Event::ticketSale()). The form
                          used to work it out again from the rows it was sent, and had no answer

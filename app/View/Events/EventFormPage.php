@@ -8,6 +8,7 @@ use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Queries\Events\EventStock;
 use App\Services\EventChangeNotifier;
 use App\Services\Events\DefaultCategory;
 use App\Services\Participants\ParticipantDirectory;
@@ -317,7 +318,7 @@ final class EventFormPage
         // Once the event has taken money its currency is locked (see EventController::update()). Both Currency
         // selects render disabled with a note, and a disabled select posts nothing, so the save
         // keeps the stored value.
-        $currencyLocked = $event->exists && $event->hasSettledMoney();
+        $currencyLocked = $event->exists && (new EventStock($event))->hasSettledMoney();
 
         return $this->pickers($user, $role, $event, $venue) + [
             'presetState' => TicketPresets::formState($event->ticketingRole() ?? $role, $event, $user),

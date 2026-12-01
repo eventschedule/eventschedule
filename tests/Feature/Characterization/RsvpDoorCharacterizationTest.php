@@ -14,6 +14,7 @@ use App\Models\RoleSubscriber;
 use App\Models\Sale;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Queries\Events\EventStock;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -153,7 +154,7 @@ class RsvpDoorCharacterizationTest extends TestCase
             ->assertRedirect(self::FROM)->assertSessionHas('error', __('messages.rsvp_full'));
 
         $this->assertSame(['rae@gmail.com', 'two@gmail.com'], Sale::orderBy('id')->pluck('email')->all());
-        $this->assertSame(2, $event->fresh()->rsvpSoldCount(Carbon::parse($event->starts_at)->format('Y-m-d')));
+        $this->assertSame(2, (new EventStock($event->fresh()))->rsvpSoldCount(Carbon::parse($event->starts_at)->format('Y-m-d')));
     }
 
     public function test_a_party_counts_every_guest_and_refuses_an_address_twice(): void
@@ -165,7 +166,7 @@ class RsvpDoorCharacterizationTest extends TestCase
             ->assertSessionHas('error', __('messages.duplicate_guest_emails'));
 
         $this->rsvp($role, $this->payload($event, $party(['rae@gmail.com', 'sam@gmail.com'])))->assertRedirect();
-        $this->assertSame(2, $event->fresh()->rsvpSoldCount(Carbon::parse($event->starts_at)->format('Y-m-d')));
+        $this->assertSame(2, (new EventStock($event->fresh()))->rsvpSoldCount(Carbon::parse($event->starts_at)->format('Y-m-d')));
 
         // A guest already registered stops a new party.
         $this->rsvp($role, $this->payload($event, ['email' => 'lee@gmail.com'] + $party(['lee@gmail.com', 'sam@gmail.com'])))

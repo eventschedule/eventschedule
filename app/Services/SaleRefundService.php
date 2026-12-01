@@ -141,7 +141,7 @@ class SaleRefundService
                 // For an ordinary sale that copy is only as good as the event, because `sales` has
                 // no currency column: the claim snapshots whatever the event says at claim time. The
                 // real protection is upstream, where ApiEventController now refuses to change a
-                // denominated event's currency at all - see Event::hasSettledMoney().
+                // denominated event's currency at all - see EventStock::hasSettledMoney().
                 $leg?->plan?->currency ?: $claim->currency_code,
             );
         } catch (\Throwable $e) {

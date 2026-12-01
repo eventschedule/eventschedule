@@ -9,6 +9,7 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Services\SeatingMapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -53,72 +54,72 @@ class EventStockCharacterizationTest extends TestCase
 
     public function test_the_house_is_the_seat_tickets_together(): void
     {
-        $this->assertSame(30, $this->event([['quantity' => 10], ['quantity' => 20], ['quantity' => 99, 'is_pass' => true]])->seatCapacity());
-        $this->assertNull($this->event([['quantity' => 10], ['quantity' => 0]])->seatCapacity(), 'one unlimited ticket');
-        $this->assertNull($this->event()->seatCapacity(), 'no tickets');
-        $this->assertNull($this->event([['quantity' => 5, 'is_pass' => true]])->seatCapacity(), 'passes only');
-        $this->assertNull($this->event([['quantity' => 10]], ['seating_plan_id' => 1])->seatCapacity(), 'a seat map');
-        $this->assertSame(10, $this->event([['quantity' => 10], ['quantity' => 10]], ['total_tickets_mode' => 'combined'])->seatCapacity(), 'one shared pool');
-        $this->assertSame(30, $this->event([['quantity' => 10], ['quantity' => 20]], ['total_tickets_mode' => 'combined'])->seatCapacity(), 'unequal: not combined');
+        $this->assertSame(30, (new EventStock($this->event([['quantity' => 10], ['quantity' => 20], ['quantity' => 99, 'is_pass' => true]])))->seatCapacity());
+        $this->assertNull((new EventStock($this->event([['quantity' => 10], ['quantity' => 0]])))->seatCapacity(), 'one unlimited ticket');
+        $this->assertNull((new EventStock($this->event()))->seatCapacity(), 'no tickets');
+        $this->assertNull((new EventStock($this->event([['quantity' => 5, 'is_pass' => true]])))->seatCapacity(), 'passes only');
+        $this->assertNull((new EventStock($this->event([['quantity' => 10]], ['seating_plan_id' => 1])))->seatCapacity(), 'a seat map');
+        $this->assertSame(10, (new EventStock($this->event([['quantity' => 10], ['quantity' => 10]], ['total_tickets_mode' => 'combined'])))->seatCapacity(), 'one shared pool');
+        $this->assertSame(30, (new EventStock($this->event([['quantity' => 10], ['quantity' => 20]], ['total_tickets_mode' => 'combined'])))->seatCapacity(), 'unequal: not combined');
 
-        $this->assertCount(2, $this->event([['quantity' => 10], ['quantity' => 20], ['is_pass' => true]])->seatTickets());
-        $this->assertSame([0, 1], $this->event([['quantity' => 10], ['is_pass' => true], ['quantity' => 20]])->seatTickets()->keys()->all());
+        $this->assertCount(2, (new EventStock($this->event([['quantity' => 10], ['quantity' => 20], ['is_pass' => true]])))->seatTickets());
+        $this->assertSame([0, 1], (new EventStock($this->event([['quantity' => 10], ['is_pass' => true], ['quantity' => 20]])))->seatTickets()->keys()->all());
     }
 
     public function test_one_shared_pool_needs_two_seat_tickets_of_one_size(): void
     {
-        $this->assertTrue($this->event([['quantity' => 10], ['quantity' => 10]])->hasSameTicketQuantities());
-        $this->assertFalse($this->event([['quantity' => 10]])->hasSameTicketQuantities(), 'one ticket');
-        $this->assertFalse($this->event([['quantity' => 10], ['quantity' => 20]])->hasSameTicketQuantities());
-        $this->assertFalse($this->event([['quantity' => 0], ['quantity' => 0]])->hasSameTicketQuantities(), 'unlimited');
-        $this->assertFalse($this->event([['quantity' => 10], ['quantity' => 10]], ['seating_plan_id' => 1])->hasSameTicketQuantities(), 'a seat map');
+        $this->assertTrue((new EventStock($this->event([['quantity' => 10], ['quantity' => 10]])))->hasSameTicketQuantities());
+        $this->assertFalse((new EventStock($this->event([['quantity' => 10]])))->hasSameTicketQuantities(), 'one ticket');
+        $this->assertFalse((new EventStock($this->event([['quantity' => 10], ['quantity' => 20]])))->hasSameTicketQuantities());
+        $this->assertFalse((new EventStock($this->event([['quantity' => 0], ['quantity' => 0]])))->hasSameTicketQuantities(), 'unlimited');
+        $this->assertFalse((new EventStock($this->event([['quantity' => 10], ['quantity' => 10]], ['seating_plan_id' => 1])))->hasSameTicketQuantities(), 'a seat map');
 
-        $this->assertSame(10, $this->event([['quantity' => 10], ['quantity' => 10]])->getSameTicketQuantity());
-        $this->assertNull($this->event([['quantity' => 10], ['quantity' => 20]])->getSameTicketQuantity());
+        $this->assertSame(10, (new EventStock($this->event([['quantity' => 10], ['quantity' => 10]])))->getSameTicketQuantity());
+        $this->assertNull((new EventStock($this->event([['quantity' => 10], ['quantity' => 20]])))->getSameTicketQuantity());
 
-        $this->assertSame(10, $this->event([['quantity' => 10], ['quantity' => 10]], ['total_tickets_mode' => 'combined'])->getTotalTicketQuantity());
-        $this->assertSame(20, $this->event([['quantity' => 10], ['quantity' => 10]])->getTotalTicketQuantity());
-        $this->assertSame(20, $this->event([['quantity' => 10], ['quantity' => 10], ['quantity' => 7, 'is_pass' => true]])->getTotalTicketQuantity(), 'passes are not seats');
+        $this->assertSame(10, (new EventStock($this->event([['quantity' => 10], ['quantity' => 10]], ['total_tickets_mode' => 'combined'])))->getTotalTicketQuantity());
+        $this->assertSame(20, (new EventStock($this->event([['quantity' => 10], ['quantity' => 10]])))->getTotalTicketQuantity());
+        $this->assertSame(20, (new EventStock($this->event([['quantity' => 10], ['quantity' => 10], ['quantity' => 7, 'is_pass' => true]])))->getTotalTicketQuantity(), 'passes are not seats');
     }
 
     public function test_seats_left_on_a_night(): void
     {
         $event = $this->event([['quantity' => 10, 'sold' => $this->sold(4)], ['quantity' => 5, 'sold' => $this->sold(1)]]);
-        $this->assertSame(10, $event->occurrenceSeatsRemaining(self::NIGHT));
-        $this->assertSame(15, $event->occurrenceSeatsRemaining('2026-07-11'));
-        $this->assertNull($event->occurrenceSeatsRemaining(null), 'no night: no ceiling');
-        $this->assertSame(10, $event->seatsRemainingForSale(null), 'the form\'s night is the anchor');
-        $this->assertSame(0, $this->event([['quantity' => 2, 'sold' => $this->sold(5)]])->occurrenceSeatsRemaining(self::NIGHT), 'never below nothing');
-        $this->assertNull($this->event([['quantity' => 2]], ['seating_plan_id' => 1])->occurrenceSeatsRemaining(self::NIGHT), 'a seat map has no house');
+        $this->assertSame(10, (new EventStock($event))->occurrenceSeatsRemaining(self::NIGHT));
+        $this->assertSame(15, (new EventStock($event))->occurrenceSeatsRemaining('2026-07-11'));
+        $this->assertNull((new EventStock($event))->occurrenceSeatsRemaining(null), 'no night: no ceiling');
+        $this->assertSame(10, (new EventStock($event))->seatsRemainingForSale(null), 'the form\'s night is the anchor');
+        $this->assertSame(0, (new EventStock($this->event([['quantity' => 2, 'sold' => $this->sold(5)]])))->occurrenceSeatsRemaining(self::NIGHT), 'never below nothing');
+        $this->assertNull((new EventStock($this->event([['quantity' => 2]], ['seating_plan_id' => 1])))->occurrenceSeatsRemaining(self::NIGHT), 'a seat map has no house');
 
-        $this->assertTrue($this->event([['quantity' => 2, 'sold' => $this->sold(2)]])->allTicketsSoldOut(self::NIGHT));
-        $this->assertFalse($this->event([['quantity' => 2, 'sold' => $this->sold(1)]])->allTicketsSoldOut(self::NIGHT));
-        $this->assertFalse($this->event([['quantity' => 0, 'sold' => $this->sold(9)]])->allTicketsSoldOut(self::NIGHT), 'unlimited');
+        $this->assertTrue((new EventStock($this->event([['quantity' => 2, 'sold' => $this->sold(2)]])))->allTicketsSoldOut(self::NIGHT));
+        $this->assertFalse((new EventStock($this->event([['quantity' => 2, 'sold' => $this->sold(1)]])))->allTicketsSoldOut(self::NIGHT));
+        $this->assertFalse((new EventStock($this->event([['quantity' => 0, 'sold' => $this->sold(9)]])))->allTicketsSoldOut(self::NIGHT), 'unlimited');
 
-        $this->assertTrue($this->event([['quantity' => 2, 'sold' => $this->sold(2)]])->rowsSoldOutOn(self::NIGHT));
-        $this->assertFalse($this->event([['quantity' => 2, 'sold' => $this->sold(1)]])->rowsSoldOutOn(self::NIGHT));
-        $this->assertFalse($this->event([['quantity' => 2, 'sold' => $this->sold(2)]], ['tickets_enabled' => false])->rowsSoldOutOn(self::NIGHT), 'tickets off');
-        $this->assertFalse($this->event([['quantity' => 0, 'sold' => $this->sold(2)]])->rowsSoldOutOn(self::NIGHT), 'unlimited');
+        $this->assertTrue((new EventStock($this->event([['quantity' => 2, 'sold' => $this->sold(2)]])))->rowsSoldOutOn(self::NIGHT));
+        $this->assertFalse((new EventStock($this->event([['quantity' => 2, 'sold' => $this->sold(1)]])))->rowsSoldOutOn(self::NIGHT));
+        $this->assertFalse((new EventStock($this->event([['quantity' => 2, 'sold' => $this->sold(2)]], ['tickets_enabled' => false])))->rowsSoldOutOn(self::NIGHT), 'tickets off');
+        $this->assertFalse((new EventStock($this->event([['quantity' => 0, 'sold' => $this->sold(2)]])))->rowsSoldOutOn(self::NIGHT), 'unlimited');
     }
 
     public function test_the_rsvp_count_per_night(): void
     {
         $event = $this->event([], ['rsvp_limit' => 3, 'rsvp_sold' => json_encode([self::NIGHT => 3, '2026-07-11' => 1])]);
-        $this->assertSame(3, $event->rsvpSoldCount(self::NIGHT));
-        $this->assertSame(0, $event->rsvpSoldCount('2026-07-12'));
-        $this->assertSame(0, $event->rsvpRemaining(self::NIGHT));
-        $this->assertSame(2, $event->rsvpRemaining('2026-07-11'));
-        $this->assertTrue($event->isRsvpFull(self::NIGHT));
-        $this->assertFalse($event->isRsvpFull('2026-07-11'));
+        $this->assertSame(3, (new EventStock($event))->rsvpSoldCount(self::NIGHT));
+        $this->assertSame(0, (new EventStock($event))->rsvpSoldCount('2026-07-12'));
+        $this->assertSame(0, (new EventStock($event))->rsvpRemaining(self::NIGHT));
+        $this->assertSame(2, (new EventStock($event))->rsvpRemaining('2026-07-11'));
+        $this->assertTrue((new EventStock($event))->isRsvpFull(self::NIGHT));
+        $this->assertFalse((new EventStock($event))->isRsvpFull('2026-07-11'));
 
         $over = $this->event([], ['rsvp_limit' => 3, 'rsvp_sold' => json_encode([self::NIGHT => 5])]);
-        $this->assertSame(0, $over->rsvpRemaining(self::NIGHT));
-        $this->assertTrue($over->isRsvpFull(self::NIGHT));
+        $this->assertSame(0, (new EventStock($over))->rsvpRemaining(self::NIGHT));
+        $this->assertTrue((new EventStock($over))->isRsvpFull(self::NIGHT));
 
         $open = $this->event([], ['rsvp_limit' => null, 'rsvp_sold' => json_encode([self::NIGHT => 5])]);
-        $this->assertNull($open->rsvpRemaining(self::NIGHT));
-        $this->assertFalse($open->isRsvpFull(self::NIGHT));
-        $this->assertSame(0, $this->event()->rsvpSoldCount(self::NIGHT));
+        $this->assertNull((new EventStock($open))->rsvpRemaining(self::NIGHT));
+        $this->assertFalse((new EventStock($open))->isRsvpFull(self::NIGHT));
+        $this->assertSame(0, (new EventStock($this->event()))->rsvpSoldCount(self::NIGHT));
     }
 
     /** Stalls (3 seats) and Circle (2) are seated; Floor stands; Empty has no seats; Gone was deleted. */
@@ -163,31 +164,31 @@ class EventStockCharacterizationTest extends TestCase
         $date = $event->saleEventDateFromStartsAt();
         $stalls = $event->tickets->first();
 
-        $this->assertEqualsCanonicalizing(['Stalls', 'Circle'], $event->seatedBands(), 'the plan: seated, with seats, not deleted');
-        $this->assertSame(0, $this->queriesFor(fn () => $event->seatedBands()), 'remembered');
-        $this->assertSame(3, $event->allocatedSeatsRemaining($date, $stalls), 'no snapshot yet: the plan\'s own count');
-        $this->assertTrue($event->seatingPlanModel()->is(SeatingPlan::find($event->seating_plan_id)));
-        $this->assertSame(0, $this->queriesFor(fn () => $event->seatingPlanModel()), 'remembered');
+        $this->assertEqualsCanonicalizing(['Stalls', 'Circle'], (new EventStock($event))->seatedBands(), 'the plan: seated, with seats, not deleted');
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($event))->seatedBands()), 'remembered');
+        $this->assertSame(3, (new EventStock($event))->allocatedSeatsRemaining($date, $stalls), 'no snapshot yet: the plan\'s own count');
+        $this->assertTrue((new EventStock($event))->seatingPlanModel()->is(SeatingPlan::find($event->seating_plan_id)));
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($event))->seatingPlanModel()), 'remembered');
 
         $map = app(SeatingMapService::class)->materialize($event, $date);
         SeatingSection::where('event_seating_map_id', $map->id)->where('band', 'Circle')->update(['is_deleted' => true]);
         $event = $event->fresh();
 
-        $this->assertTrue($event->seatingMapFor($date)->is($map));
-        $this->assertSame(0, $this->queriesFor(fn () => $event->seatingMapFor($date)), 'remembered');
-        $this->assertNull($event->seatingMapFor('2026-01-01'), 'another night has none');
-        $this->assertSame(['Stalls'], $event->seatedBands($date), 'the snapshot: seated, with seats, not deleted');
-        $this->assertSame(0, $this->queriesFor(fn () => $event->seatedBands($date)), 'remembered');
-        $this->assertSame(3, $event->allocatedSeatsRemaining($date, $event->tickets->first()));
+        $this->assertTrue((new EventStock($event))->seatingMapFor($date)->is($map));
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($event))->seatingMapFor($date)), 'remembered');
+        $this->assertNull((new EventStock($event))->seatingMapFor('2026-01-01'), 'another night has none');
+        $this->assertSame(['Stalls'], (new EventStock($event))->seatedBands($date), 'the snapshot: seated, with seats, not deleted');
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($event))->seatedBands($date)), 'remembered');
+        $this->assertSame(3, (new EventStock($event))->allocatedSeatsRemaining($date, $event->tickets->first()));
 
-        $this->assertNull($this->event()->seatingMapFor($date), 'no plan, no map');
-        $this->assertSame(0, $this->queriesFor(fn () => $this->event()->seatingMapFor($date)), 'and no query for it');
-        $this->assertSame([], $this->event()->seatedBands(), 'no plan, no bands');
+        $this->assertNull((new EventStock($this->event()))->seatingMapFor($date), 'no plan, no map');
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($this->event()))->seatingMapFor($date)), 'and no query for it');
+        $this->assertSame([], (new EventStock($this->event()))->seatedBands(), 'no plan, no bands');
 
         SeatingPlan::whereKey($event->seating_plan_id)->update(['is_deleted' => true]);
         $event = $event->fresh();
-        $this->assertNull($event->seatingPlanModel(), 'a deleted plan');
-        $this->assertSame(0, $event->allocatedSeatsRemaining('2026-01-01', $event->tickets->first()), 'no snapshot and no plan');
+        $this->assertNull((new EventStock($event))->seatingPlanModel(), 'a deleted plan');
+        $this->assertSame(0, (new EventStock($event))->allocatedSeatsRemaining('2026-01-01', $event->tickets->first()), 'no snapshot and no plan');
     }
 
     public function test_an_allocated_events_other_tickets_keep_their_own_count(): void
@@ -196,13 +197,13 @@ class EventStockCharacterizationTest extends TestCase
         $date = $seated->saleEventDateFromStartsAt();
         $event = $this->createEvent($seated->creatorRole, ['seating_plan_id' => $seated->seating_plan_id, 'tickets_enabled' => true]);
 
-        $this->assertFalse($event->fresh()->allTicketsSoldOut($date), 'no tickets');
+        $this->assertFalse((new EventStock($event->fresh()))->allTicketsSoldOut($date), 'no tickets');
         $general = $this->createTicket($event, ['type' => 'General', 'quantity' => 0, 'sold' => json_encode([$date => 40])]);
-        $this->assertFalse($event->fresh()->allTicketsSoldOut($date), 'unlimited');
+        $this->assertFalse((new EventStock($event->fresh()))->allTicketsSoldOut($date), 'unlimited');
         $general->forceFill(['quantity' => 2, 'sold' => json_encode([$date => 1])])->save();
-        $this->assertFalse($event->fresh()->allTicketsSoldOut($date), 'one left');
+        $this->assertFalse((new EventStock($event->fresh()))->allTicketsSoldOut($date), 'one left');
         $general->forceFill(['sold' => json_encode([$date => 2])])->save();
-        $this->assertTrue($event->fresh()->allTicketsSoldOut($date));
+        $this->assertTrue((new EventStock($event->fresh()))->allTicketsSoldOut($date));
     }
 
     public function test_pass_bookings_hold_seats_from_every_schedule_that_lists_the_night(): void
@@ -239,14 +240,14 @@ class EventStockCharacterizationTest extends TestCase
         $sold($regular, [$visit(['admits' => 17])]);
 
         $night = $night->fresh();
-        $this->assertSame(4, $night->passReservedSeats($date));
-        $this->assertSame(0, $this->queriesFor(fn () => $night->passReservedSeats($date)), 'remembered');
-        $this->assertSame(0, $night->passReservedSeats('2026-07-12'));
+        $this->assertSame(4, (new EventStock($night))->passReservedSeats($date));
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($night))->passReservedSeats($date)), 'remembered');
+        $this->assertSame(0, (new EventStock($night))->passReservedSeats('2026-07-12'));
 
         $other = $this->createRole($owner, 'venue');
         $quiet = $this->createEvent($other, ['creator_role_id' => $other->id])->fresh()->load('roles', 'creatorRole');
-        $this->assertSame(1, $this->queriesFor(fn () => $quiet->passReservedSeats($date)), 'no pass on any of its schedules: one question');
-        $this->assertSame(0, $this->queriesFor(fn () => $this->event()->passReservedSeats($date)), 'no schedule: none');
+        $this->assertSame(1, $this->queriesFor(fn () => (new EventStock($quiet))->passReservedSeats($date)), 'no pass on any of its schedules: one question');
+        $this->assertSame(0, $this->queriesFor(fn () => (new EventStock($this->event()))->passReservedSeats($date)), 'no schedule: none');
     }
 
     public function test_settled_money_is_paid_mismatched_or_refunded(): void
@@ -256,9 +257,9 @@ class EventStockCharacterizationTest extends TestCase
 
         foreach (['unpaid' => false, 'cancelled' => false, 'expired' => false, 'paid' => true, 'amount_mismatch' => true, 'refunded' => true] as $status => $settled) {
             $sale = $this->createSale($event, $venue, ['status' => $status]);
-            $this->assertSame($settled, $event->hasSettledMoney(), $status);
+            $this->assertSame($settled, (new EventStock($event))->hasSettledMoney(), $status);
             $sale->forceFill(['is_deleted' => true])->save();
-            $this->assertFalse($event->hasSettledMoney(), $status.', deleted');
+            $this->assertFalse((new EventStock($event))->hasSettledMoney(), $status.', deleted');
         }
     }
 }

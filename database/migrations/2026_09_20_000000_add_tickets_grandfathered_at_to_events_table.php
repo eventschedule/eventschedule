@@ -54,7 +54,7 @@ return new class extends Migration
             // The filter set started as a verbatim lift from Role::paidTicketsSoldSince(), which
             // this change deletes. A ticket counts only when the sale is paid and not deleted, its
             // payment method is neither rsvp nor import, and the ticket itself is not an add-on.
-            // Event::hasSettledMoney() is deliberately NOT used - it filters on status alone, so an
+            // EventStock::hasSettledMoney() is deliberately NOT used - it filters on status alone, so an
             // event with nothing but free RSVPs would stamp itself.
             //
             // The price half is where the lift had to STOP being verbatim. sale_tickets records no

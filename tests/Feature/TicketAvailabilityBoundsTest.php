@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventStock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -15,7 +16,7 @@ use Tests\TestCase;
  * first, so a single ticket's per-order cap became the ceiling for every other type.
  *
  * These pin the two staying apart: Ticket::toData()'s quantity is per-row and nothing else,
- * and the house comes from Event::seatsRemainingForSale().
+ * and the house comes from EventStock::seatsRemainingForSale().
  */
 class TicketAvailabilityBoundsTest extends TestCase
 {
@@ -64,7 +65,7 @@ class TicketAvailabilityBoundsTest extends TestCase
 
             // Equal quantities throughout, so combined mode is genuinely active on that pass
             // rather than quietly falling back to the individual path.
-            $this->assertTrue($event->hasSameTicketQuantities(), "{$mode}: fixture sanity");
+            $this->assertTrue((new EventStock($event))->hasSameTicketQuantities(), "{$mode}: fixture sanity");
 
             $this->assertSame(2, $couple->toData($date)['quantity'], "{$mode}: the couple's own cap still applies");
             $this->assertSame($cap, $standard->toData($date)['quantity'], "{$mode}: the standard ticket must not inherit it");
@@ -88,7 +89,7 @@ class TicketAvailabilityBoundsTest extends TestCase
         $open->setRelation('event', $event);
 
         $this->assertSame(2, $capped->toData($date)['quantity'], 'the picker offers the per-order cap');
-        $this->assertSame(100, $event->seatsRemainingForSale($date), 'while 100 seats are genuinely left');
+        $this->assertSame(100, (new EventStock($event))->seatsRemainingForSale($date), 'while 100 seats are genuinely left');
         $this->assertSame(
             config('app.max_tickets_per_order'),
             $open->toData($date)['quantity'],
@@ -119,7 +120,7 @@ class TicketAvailabilityBoundsTest extends TestCase
         $a->setRelation('event', $event);
         $b->setRelation('event', $event);
 
-        $this->assertSame(2, $event->seatsRemainingForSale($date), '5 shared seats, 3 sold');
+        $this->assertSame(2, (new EventStock($event))->seatsRemainingForSale($date), '5 shared seats, 3 sold');
         $this->assertSame(2, $a->toData($date)['quantity']);
         $this->assertSame(
             2,
@@ -147,9 +148,9 @@ class TicketAvailabilityBoundsTest extends TestCase
         $event = $event->fresh();
         $date = $this->saleDate($event);
 
-        $this->assertFalse($event->hasSameTicketQuantities());
-        $this->assertNull($event->getSameTicketQuantity());
-        $this->assertNull($event->seatsRemainingForSale($date), 'an unlimited type means no house');
+        $this->assertFalse((new EventStock($event))->hasSameTicketQuantities());
+        $this->assertNull((new EventStock($event))->getSameTicketQuantity());
+        $this->assertNull((new EventStock($event))->seatsRemainingForSale($date), 'an unlimited type means no house');
 
         // 50 sold on the unlimited row used to consume the limited row's pool of 40 and lock
         // it out for good. What decides that is the combined branch's own guard condition,
@@ -161,7 +162,7 @@ class TicketAvailabilityBoundsTest extends TestCase
         $limited->setRelation('event', $event);
 
         $this->assertFalse(
-            $event->total_tickets_mode === 'combined' && $event->hasSameTicketQuantities(),
+            $event->total_tickets_mode === 'combined' && (new EventStock($event))->hasSameTicketQuantities(),
             'the checkout guard must treat this event as individual'
         );
         $this->assertGreaterThan(0, $limited->toData($date)['quantity'], 'the limited ticket is still sellable');
@@ -206,8 +207,8 @@ class TicketAvailabilityBoundsTest extends TestCase
 
         $event = $event->fresh();
 
-        $this->assertNull($event->occurrenceSeatsRemaining(null));
-        $this->assertSame(6, $event->seatsRemainingForSale(null));
+        $this->assertNull((new EventStock($event))->occurrenceSeatsRemaining(null));
+        $this->assertSame(6, (new EventStock($event))->seatsRemainingForSale(null));
     }
 
     /**

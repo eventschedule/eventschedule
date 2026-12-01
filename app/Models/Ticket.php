@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Queries\Events\EventStock;
 use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\MarkdownUtils;
@@ -165,7 +166,7 @@ class Ticket extends Model
 
         // Standing bands are excluded: they carry a band and a ticket so the map can price them,
         // but they hold no seat rows, so they keep the quantity path.
-        return in_array($this->seating_band, $event->seatedBands($date), true);
+        return in_array($this->seating_band, (new EventStock($event))->seatedBands($date), true);
     }
 
     public function isSalesNotStarted()
@@ -451,12 +452,12 @@ class Ticket extends Model
             // the JSON sold-count map does not enter into it - a seat that was refunded is back in
             // the map the moment its status flips, with no counter to keep in step. The number is
             // still clamped to the per-order cap because it drives the picker's selectable maximum.
-            $available = $this->event->allocatedSeatsRemaining($date, $this);
+            $available = (new EventStock($this->event))->allocatedSeatsRemaining($date, $this);
 
             return $available === null ? $perOrderCap : max(0, min($perOrderCap, $available));
         }
 
-        $houseRemaining = $this->event->occurrenceSeatsRemaining($date);
+        $houseRemaining = (new EventStock($this->event))->occurrenceSeatsRemaining($date);
         $ownRemaining = $this->quantity > 0 ? max(0, $this->quantity - $sold) : null;
         $bounds = array_filter([$ownRemaining, $houseRemaining], fn ($v) => $v !== null);
 

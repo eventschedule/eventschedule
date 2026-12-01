@@ -13,6 +13,7 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Services\BestAvailableService;
 use App\Services\PassBookingService;
 use App\Services\SeatHoldService;
@@ -366,6 +367,6 @@ class SeatingPassTest extends TestCase
 
         $this->assertTrue($this->passes()->book($holder->fresh(), $event->id, $date)->ok);
         $this->assertArrayNotHasKey('seat_id', $this->usage($holder));
-        $this->assertSame(1, $event->fresh()->passReservedSeats($date));
+        $this->assertSame(1, (new EventStock($event->fresh()))->passReservedSeats($date));
     }
 }

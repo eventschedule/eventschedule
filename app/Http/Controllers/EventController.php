@@ -23,6 +23,7 @@ use App\Models\Sale;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\DeletedEventNotification;
+use App\Queries\Events\EventStock;
 use App\Queries\Events\PendingRequests;
 use App\Services\AppointmentService;
 use App\Services\AuditService;
@@ -535,7 +536,7 @@ class EventController extends Controller
             $requested = strtoupper((string) $request->input('ticket_currency_code'));
             $current = strtoupper((string) $event->ticket_currency_code);
 
-            if ($current !== '' && $requested !== $current && $event->hasSettledMoney()) {
+            if ($current !== '' && $requested !== $current && (new EventStock($event))->hasSettledMoney()) {
                 return back()
                     ->withErrors(['ticket_currency_code' => __('messages.currency_locked_after_sales')])
                     ->withInput();

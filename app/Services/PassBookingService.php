@@ -8,8 +8,10 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -75,9 +77,9 @@ class PassBookingService
     /**
      * Events this pass covers, as models in its home schedule.
      *
-     * @return \Illuminate\Support\Collection<int, Event>
+     * @return Collection<int, Event>
      */
-    protected function coveredEvents(Sale $sale, Ticket $passTicket): \Illuminate\Support\Collection
+    protected function coveredEvents(Sale $sale, Ticket $passTicket): Collection
     {
         $schedule = $this->homeSchedule($sale);
         $ids = $passTicket->coveredEventIds($schedule);
@@ -158,11 +160,11 @@ class PassBookingService
         // room. The real ceiling is seats left in the band this pass admits to.
         $houseLeft = $event->hasAllocatedSeating()
             ? $this->allocatedSeatsLeft($event, $date, $passTicket)
-            : $event->occurrenceSeatsRemaining($date);
+            : (new EventStock($event))->occurrenceSeatsRemaining($date);
 
         // Optional per-occurrence cap on how many seats passes may take.
         $passCap = $passTicket->pass_seats_per_occurrence;
-        $passLeft = $passCap ? max(0, (int) $passCap - $event->passReservedSeats($date)) : null;
+        $passLeft = $passCap ? max(0, (int) $passCap - (new EventStock($event))->passReservedSeats($date)) : null;
 
         if ($houseLeft === null) {
             return $passLeft;
@@ -186,7 +188,7 @@ class PassBookingService
 
         // allocatedSeatsRemaining() already knows how to answer before the occurrence has been
         // snapshotted, which a pass booking can easily be the first thing to do.
-        return (int) $bands->sum(fn (Ticket $t) => (int) $event->allocatedSeatsRemaining($date, $t));
+        return (int) $bands->sum(fn (Ticket $t) => (int) (new EventStock($event))->allocatedSeatsRemaining($date, $t));
     }
 
     /**
@@ -195,7 +197,7 @@ class PassBookingService
      * `tickets.seating_band` on the PASS names the band its holder sits in. A pass with no band may
      * take any allocated seat, which is the sensible default for a house-wide season pass.
      */
-    private function bandTicketsFor(Event $event, string $date, Ticket $passTicket): \Illuminate\Support\Collection
+    private function bandTicketsFor(Event $event, string $date, Ticket $passTicket): Collection
     {
         $allocated = $event->tickets->filter(fn (Ticket $t) => $t->setRelation('event', $event)->isAllocated($date));
 

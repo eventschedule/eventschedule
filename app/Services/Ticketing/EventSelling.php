@@ -4,6 +4,7 @@ namespace App\Services\Ticketing;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventStock;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 
@@ -473,8 +474,8 @@ final class EventSelling
         $onSale = $rows->filter(fn ($ticket) => ! $ticket->isSalesEnded() && ! $ticket->isSalesNotStarted());
         $outside = $rows->count() - $onSale->count();
 
-        $houseFull = $this->event->allTicketsSoldOut($date);
-        $house = $this->event->seatsRemainingForSale($date);
+        $houseFull = (new EventStock($this->event))->allTicketsSoldOut($date);
+        $house = (new EventStock($this->event))->seatsRemainingForSale($date);
 
         // The form's own bound for a row with nothing chosen yet: its pool, and for a seat (not a
         // pass, which draws on its own pool) the shared house as well.

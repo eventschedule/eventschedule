@@ -6,6 +6,7 @@ use App\Exceptions\BusinessException;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
 use App\Models\Sale;
+use App\Queries\Events\EventStock;
 use App\Services\AuditService;
 use App\Services\EmailService;
 use App\Services\Ticketing\AudienceOptIn;
@@ -77,7 +78,7 @@ final class Rsvp
         // Check capacity
         $guests = $input->guests;
         $rsvpQuantity = $event->individual_tickets ? max(1, count($guests)) : 1;
-        $rsvpSoldCount = $event->rsvpSoldCount($input->eventDate);
+        $rsvpSoldCount = (new EventStock($event))->rsvpSoldCount($input->eventDate);
         if ($event->rsvp_limit && ($rsvpSoldCount + $rsvpQuantity) > $event->rsvp_limit) {
             throw CheckOutRefusal::because(CheckOutRefused::RSVP_FULL);
         }

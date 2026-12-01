@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventStock;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -190,8 +191,8 @@ class GuestEventWhenTest extends TestCase
         $this->assertSame('sold_out', $weekly->fresh()->ticketSaleState('2026-10-22'), 'fixture');
         $this->assertSame('open', $weekly->fresh()->ticketSaleState('2026-10-29'), 'fixture');
         // Asked of the rows' own counts, which costs no query a date.
-        $this->assertTrue($weekly->fresh()->rowsSoldOutOn('2026-10-22'));
-        $this->assertFalse($weekly->fresh()->rowsSoldOutOn('2026-10-29'));
+        $this->assertTrue((new EventStock($weekly->fresh()))->rowsSoldOutOn('2026-10-22'));
+        $this->assertFalse((new EventStock($weekly->fresh()))->rowsSoldOutOn('2026-10-29'));
 
         $text = $this->text($this->when($weekly, '2026-10-15'));
 

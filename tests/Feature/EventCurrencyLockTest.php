@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  * events.ticket_currency_code is the only record of what a sale was charged in - `sales` has no
  * currency column - so changing it afterwards relabels every past sale and scales a later refund
- * by the wrong currency. "Taken money" is Event::hasSettledMoney(): a paid, amount_mismatch or
+ * by the wrong currency. "Taken money" is EventStock::hasSettledMoney(): a paid, amount_mismatch or
  * refunded sale. Unpaid, cancelled and expired sales never moved anything, so they lock nothing.
  */
 class EventCurrencyLockTest extends TestCase

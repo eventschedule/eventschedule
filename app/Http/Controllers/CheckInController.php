@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
+use App\Queries\Events\EventStock;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -219,7 +220,7 @@ class CheckInController extends Controller
         $today = $event->scheduleToday();
         $requestedDate = request()->query('date', $today);
         try {
-            $requestedDate = \Carbon\Carbon::createFromFormat('Y-m-d', $requestedDate)->format('Y-m-d');
+            $requestedDate = Carbon::createFromFormat('Y-m-d', $requestedDate)->format('Y-m-d');
         } catch (\Exception $e) {
             $requestedDate = $today;
         }
@@ -232,7 +233,7 @@ class CheckInController extends Controller
             ->distinct()
             ->orderBy('event_date', 'desc')
             ->pluck('event_date')
-            ->map(fn ($d) => \Carbon\Carbon::parse($d)->format('Y-m-d'))
+            ->map(fn ($d) => Carbon::parse($d)->format('Y-m-d'))
             ->values();
 
         // Get sold counts from Ticket.sold JSON
@@ -269,7 +270,7 @@ class CheckInController extends Controller
         // rather than seatLabels() per line: this endpoint is polled.
         $seatLabels = [];
         if ($event->hasAllocatedSeating()) {
-            $seatLabels = \App\Models\SeatingSeat::with(['section', 'seatingTable'])
+            $seatLabels = SeatingSeat::with(['section', 'seatingTable'])
                 ->whereIn('sale_ticket_id', $saleTickets->pluck('id'))
                 ->orderBy('row_position')->orderBy('position')
                 ->get()
@@ -363,7 +364,7 @@ class CheckInController extends Controller
             'total_admitted' => $totalAdmitted,
             // Total pass seats reserved for this occurrence (advance bookings plus
             // any already redeemed), so door staff see expected pass attendance.
-            'pass_reserved' => $event->passReservedSeats($requestedDate),
+            'pass_reserved' => (new EventStock($event))->passReservedSeats($requestedDate),
             'recent_checkins' => $recentCheckins,
         ]);
     }

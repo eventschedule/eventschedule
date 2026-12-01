@@ -185,7 +185,7 @@ return [
     '/open-source' => '2026-11-28',
     '/outlook-calendar' => '2026-12-01',
     '/partiful-alternative' => '2026-11-28',
-    '/paypal' => '2026-11-20',
+    '/paypal' => '2026-12-01',
     '/posh-alternative' => '2026-11-28',
     '/pretix-alternative' => '2026-11-28',
     '/pricing' => '2026-11-23',

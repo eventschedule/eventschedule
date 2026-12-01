@@ -9,10 +9,13 @@ use App\Models\Role;
 use App\Models\SeatingDecoration;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
+use App\Queries\Events\EventStock;
 use App\Services\AuditService;
 use App\Services\BoxOfficeSeatingService;
 use App\Services\SeatingMapService;
+use App\Utils\CsvUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -165,9 +168,9 @@ class BoxOfficeController extends Controller
                 // A buyer's own words go through the guard the other exports use: a cell that
                 // opens with =, +, - or @ is a formula to the spreadsheet that opens this file.
                 fputcsv($handle, [
-                    \App\Utils\CsvUtils::sanitizeCell($row['section']), \App\Utils\CsvUtils::sanitizeCell($row['row']), \App\Utils\CsvUtils::sanitizeCell($row['seat']), $row['status'],
-                    \App\Utils\CsvUtils::sanitizeCell($row['name']), \App\Utils\CsvUtils::sanitizeCell($row['email']), \App\Utils\CsvUtils::sanitizeCell($row['note']),
-                    \App\Utils\CsvUtils::sanitizeCell($row['ticket'] ?? ''),
+                    CsvUtils::sanitizeCell($row['section']), CsvUtils::sanitizeCell($row['row']), CsvUtils::sanitizeCell($row['seat']), $row['status'],
+                    CsvUtils::sanitizeCell($row['name']), CsvUtils::sanitizeCell($row['email']), CsvUtils::sanitizeCell($row['note']),
+                    CsvUtils::sanitizeCell($row['ticket'] ?? ''),
                     ! empty($row['arrived']) ? __('messages.yes') : '',
                 ]);
             }
@@ -476,7 +479,7 @@ class BoxOfficeController extends Controller
                 'error' => $e->getMessage(),
                 'state' => $this->payload($map->fresh()),
             ], 422);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return response()->json(['error' => __('messages.error')], 500);
@@ -687,7 +690,7 @@ class BoxOfficeController extends Controller
             ->get()
             ->keyBy('event_seating_map_id');
 
-        $template = $event->seatingPlanModel();
+        $template = (new EventStock($event))->seatingPlanModel();
         $planSeats = $template ? $template->seatCount() : 0;
 
         return collect($dates)->map(function (string $date) use ($maps, $sold, $planSeats, $current) {

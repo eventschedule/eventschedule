@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Jobs\NotifyWaitlist;
 use App\Mail\PassBookingConfirmation;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Services\PassBookingService;
+use App\Services\PassRedemptionService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,7 +33,7 @@ class PassBookingTest extends TestCase
 
     private function reserved($event, string $date): int
     {
-        return $event->fresh()->passReservedSeats($date);
+        return (new EventStock($event->fresh()))->passReservedSeats($date);
     }
 
     public function test_single_ticket_pass_booking_shares_capacity_and_prevents_overbooking(): void
@@ -180,7 +182,7 @@ class PassBookingTest extends TestCase
             'pass_allow_booking' => true,
         ]);
 
-        $this->assertSame(30, $event->fresh()->occurrenceSeatsRemaining($date));
+        $this->assertSame(30, (new EventStock($event->fresh()))->occurrenceSeatsRemaining($date));
 
         // 25 holders book in advance.
         for ($i = 0; $i < 25; $i++) {
@@ -190,15 +192,15 @@ class PassBookingTest extends TestCase
         }
 
         // Only 5 seats remain for regular buyers - not the full 30 (the oversell bug).
-        $this->assertSame(5, $event->fresh()->occurrenceSeatsRemaining($date));
+        $this->assertSame(5, (new EventStock($event->fresh()))->occurrenceSeatsRemaining($date));
         $this->assertLessThanOrEqual(5, $this->regularAvailable($ga->id, $date));
         $this->assertLessThanOrEqual(5, $this->regularAvailable($vip->id, $date));
 
         // Fill the last 5 with regular GA sales => the event now reads sold out
         // (previously it never did, because passes were excluded from the check).
         $this->createSale($event, $role, ['email' => 'buyer@gmail.com'], $ga, 5);
-        $this->assertSame(0, $event->fresh()->occurrenceSeatsRemaining($date));
-        $this->assertTrue($event->fresh()->allTicketsSoldOut($date));
+        $this->assertSame(0, (new EventStock($event->fresh()))->occurrenceSeatsRemaining($date));
+        $this->assertTrue((new EventStock($event->fresh()))->allTicketsSoldOut($date));
 
         // A further advance booking is rejected.
         $extra = $this->createSale($event, $role, ['email' => 'extra@gmail.com'], $pass);
@@ -230,7 +232,7 @@ class PassBookingTest extends TestCase
         // Booking round-trips into a reservation under the same date the pool keys on.
         $r = $this->bookingService()->book($holder->fresh(), $event->id, $occ[0]['date']);
         $this->assertTrue($r->ok, 'date-only booking failed: '.$r->status);
-        $this->assertSame(1, $event->fresh()->passReservedSeats($occ[0]['date']));
+        $this->assertSame(1, (new EventStock($event->fresh()))->passReservedSeats($occ[0]['date']));
     }
 
     public function test_expiry_boundary_excludes_unredeemable_date(): void
@@ -282,13 +284,13 @@ class PassBookingTest extends TestCase
         }
 
         // Those occupied seats must reduce the house (the short-circuit regression dropped them).
-        $this->assertSame(3, $event->fresh()->passReservedSeats($date));
-        $this->assertSame(2, $event->fresh()->occurrenceSeatsRemaining($date));
+        $this->assertSame(3, (new EventStock($event->fresh()))->passReservedSeats($date));
+        $this->assertSame(2, (new EventStock($event->fresh()))->occurrenceSeatsRemaining($date));
         $this->assertLessThanOrEqual(2, $this->regularAvailable($ga->id, $date));
 
         // Filling the last 2 with regular sales sells the event out.
         $this->createSale($event, $role, ['email' => 'b@gmail.com'], $ga, 2);
-        $this->assertTrue($event->fresh()->allTicketsSoldOut($date));
+        $this->assertTrue((new EventStock($event->fresh()))->allTicketsSoldOut($date));
     }
 
     public function test_scanning_a_booked_date_upgrades_it_without_consuming_an_extra_use(): void
@@ -314,15 +316,15 @@ class PassBookingTest extends TestCase
         $this->assertTrue($this->bookingService()->book($holder->fresh(), $event->id, $date)->ok);
         $st = $holder->fresh()->saleTickets->first(fn ($s) => $s->ticket->is_pass);
         $this->assertSame('booking', $st->pass_usages[0]['kind']);
-        $this->assertSame(1, $event->fresh()->passReservedSeats($date));
+        $this->assertSame(1, (new EventStock($event->fresh()))->passReservedSeats($date));
 
         // Scanning at the door upgrades the booking to a redemption - no new entry, no extra use.
-        $result = app(\App\Services\PassRedemptionService::class)->redeem($holder->fresh(), $event->fresh(), Carbon::now());
+        $result = app(PassRedemptionService::class)->redeem($holder->fresh(), $event->fresh(), Carbon::now());
         $this->assertSame('valid', $result->pass_status);
         $st = $holder->fresh()->saleTickets->first(fn ($s) => $s->ticket->is_pass);
         $this->assertCount(1, $st->pass_usages);
         $this->assertSame('redemption', $st->pass_usages[0]['kind']);
-        $this->assertSame(1, $event->fresh()->passReservedSeats($date));
+        $this->assertSame(1, (new EventStock($event->fresh()))->passReservedSeats($date));
 
         Carbon::setTestNow();
     }
@@ -352,9 +354,9 @@ class PassBookingTest extends TestCase
         // Holder books (reserves 1 seat); a GA buyer takes the other -> the house is now full.
         $this->assertTrue($this->bookingService()->book($holder->fresh(), $event->id, $date)->ok);
         $this->createSale($event, $role, ['email' => 'ga@gmail.com'], $ga, 1);
-        $this->assertSame(0, $event->fresh()->occurrenceSeatsRemaining($date));
+        $this->assertSame(0, (new EventStock($event->fresh()))->occurrenceSeatsRemaining($date));
 
-        $svc = app(\App\Services\PassRedemptionService::class);
+        $svc = app(PassRedemptionService::class);
 
         // First scan admits the holder (upgrades the booking, still 1 reserved seat).
         $first = $svc->redeem($holder->fresh(), $event->fresh(), Carbon::now());
@@ -367,7 +369,7 @@ class PassBookingTest extends TestCase
         $this->assertSame(1, $second->admits_used);
         $this->assertTrue($second->seats_full);
         // Reserved seats never exceeded what was booked - no retroactive oversell.
-        $this->assertSame(1, $event->fresh()->passReservedSeats($date));
+        $this->assertSame(1, (new EventStock($event->fresh()))->passReservedSeats($date));
 
         Carbon::setTestNow();
     }
@@ -408,8 +410,8 @@ class PassBookingTest extends TestCase
             $f = $this->createSale($event, $role, ['email' => "f{$i}@gmail.com"], $pass);
             $this->bookingService()->book($f->fresh(), $event->id, $date);
         }
-        $this->assertSame(0, $event->fresh()->occurrenceSeatsRemaining($date));
-        $this->assertTrue($event->fresh()->allTicketsSoldOut($date));
+        $this->assertSame(0, (new EventStock($event->fresh()))->occurrenceSeatsRemaining($date));
+        $this->assertTrue((new EventStock($event->fresh()))->allTicketsSoldOut($date));
 
         $this->get($url)->assertOk()->assertDontSee($role->customLabel('buy_tickets'));
     }
@@ -593,7 +595,7 @@ class PassBookingTest extends TestCase
         $this->assertSame('forfeited', $this->bookingService()->cancel($holder->fresh(), $event->id, $date, allowForfeit: true)->status);
 
         Carbon::setTestNow(Carbon::parse('2026-08-10 18:30:00'));
-        $result = app(\App\Services\PassRedemptionService::class)->redeem($holder->fresh(), $event->fresh(), Carbon::now());
+        $result = app(PassRedemptionService::class)->redeem($holder->fresh(), $event->fresh(), Carbon::now());
 
         // The forfeited entry never revives: a fresh redemption is appended,
         // spending the pass's second (last) visit.
@@ -617,7 +619,7 @@ class PassBookingTest extends TestCase
 
         // The single visit was spent by the forfeit, so the walk-up is refused.
         Carbon::setTestNow(Carbon::parse('2026-08-10 18:30:00'));
-        $result = app(\App\Services\PassRedemptionService::class)->redeem($holder->fresh(), $event->fresh(), Carbon::now());
+        $result = app(PassRedemptionService::class)->redeem($holder->fresh(), $event->fresh(), Carbon::now());
 
         $this->assertSame('limit_reached', $result->pass_status);
         $usages = $this->passUsages($holder);

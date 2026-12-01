@@ -6,7 +6,6 @@ use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateEventImageVariants;
 use App\Observers\EventObserver;
 use App\Queries\Events\EventConstraints;
-use App\Queries\Events\EventStock;
 use App\Services\Events\Api\EventApiData;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
@@ -446,30 +445,6 @@ class Event extends Model
     public function hasAllocatedSeating(): bool
     {
         return ! empty($this->seating_plan_id);
-    }
-
-    /** See App\Queries\Events\EventStock::seatingMapFor(). */
-    public function seatingMapFor(?string $date)
-    {
-        return (new EventStock($this))->seatingMapFor($date);
-    }
-
-    /** See App\Queries\Events\EventStock::seatedBands(). */
-    public function seatedBands(?string $date = null): array
-    {
-        return (new EventStock($this))->seatedBands($date);
-    }
-
-    /** See App\Queries\Events\EventStock::seatingPlanModel(). */
-    public function seatingPlanModel()
-    {
-        return (new EventStock($this))->seatingPlanModel();
-    }
-
-    /** See App\Queries\Events\EventStock::allocatedSeatsRemaining(). */
-    public function allocatedSeatsRemaining(?string $date, Ticket $ticket): ?int
-    {
-        return (new EventStock($this))->allocatedSeatsRemaining($date, $ticket);
     }
 
     public function promoCodes()
@@ -963,12 +938,6 @@ class Event extends Model
         return (new Occurrences($this))->localStartsAt($pretty, $date, $endTime, $timezone, $locale, $use24);
     }
 
-    /** See App\Queries\Events\EventStock::hasSettledMoney(). */
-    public function hasSettledMoney(): bool
-    {
-        return (new EventStock($this))->hasSettledMoney();
-    }
-
     public function scopeManagedBy(Builder $query, User $user): Builder
     {
         $roles = $user->manageableRoles();
@@ -1278,12 +1247,6 @@ class Event extends Model
         return (new Occurrences($this))->occurrencesAfter($after, $limit);
     }
 
-    /** See App\Queries\Events\EventStock::rowsSoldOutOn(). */
-    public function rowsSoldOutOn(string $date): bool
-    {
-        return (new EventStock($this))->rowsSoldOutOn($date);
-    }
-
     /** See App\Services\Ticketing\EventSelling::guestVisibilityFailure(). */
     public function guestVisibilityFailure(Role $role, bool $isMemberOrAdmin): ?string
     {
@@ -1437,24 +1400,6 @@ class Event extends Model
     public function canAcceptRsvp($date = null)
     {
         return (new EventSelling($this))->canAcceptRsvp($date);
-    }
-
-    /** See App\Queries\Events\EventStock::rsvpSoldCount(). */
-    public function rsvpSoldCount($date)
-    {
-        return (new EventStock($this))->rsvpSoldCount($date);
-    }
-
-    /** See App\Queries\Events\EventStock::rsvpRemaining(). */
-    public function rsvpRemaining($date)
-    {
-        return (new EventStock($this))->rsvpRemaining($date);
-    }
-
-    /** See App\Queries\Events\EventStock::isRsvpFull(). */
-    public function isRsvpFull($date)
-    {
-        return (new EventStock($this))->isRsvpFull($date);
     }
 
     public function updateRsvpSold($date, $quantity)
@@ -2027,60 +1972,6 @@ class Event extends Model
     public function toApiData()
     {
         return (new EventApiData($this))->toApiData();
-    }
-
-    /** See App\Queries\Events\EventStock::allTicketsSoldOut(). */
-    public function allTicketsSoldOut($date)
-    {
-        return (new EventStock($this))->allTicketsSoldOut($date);
-    }
-
-    /** See App\Queries\Events\EventStock::seatTickets(). */
-    public function seatTickets()
-    {
-        return (new EventStock($this))->seatTickets();
-    }
-
-    /** See App\Queries\Events\EventStock::hasSameTicketQuantities(). */
-    public function hasSameTicketQuantities()
-    {
-        return (new EventStock($this))->hasSameTicketQuantities();
-    }
-
-    /** See App\Queries\Events\EventStock::getSameTicketQuantity(). */
-    public function getSameTicketQuantity()
-    {
-        return (new EventStock($this))->getSameTicketQuantity();
-    }
-
-    /** See App\Queries\Events\EventStock::getTotalTicketQuantity(). */
-    public function getTotalTicketQuantity()
-    {
-        return (new EventStock($this))->getTotalTicketQuantity();
-    }
-
-    /** See App\Queries\Events\EventStock::occurrenceSeatsRemaining(). */
-    public function occurrenceSeatsRemaining(?string $date): ?int
-    {
-        return (new EventStock($this))->occurrenceSeatsRemaining($date);
-    }
-
-    /** See App\Queries\Events\EventStock::seatCapacity(). */
-    public function seatCapacity(): ?int
-    {
-        return (new EventStock($this))->seatCapacity();
-    }
-
-    /** See App\Queries\Events\EventStock::seatsRemainingForSale(). */
-    public function seatsRemainingForSale(?string $date): ?int
-    {
-        return (new EventStock($this))->seatsRemainingForSale($date);
-    }
-
-    /** See App\Queries\Events\EventStock::passReservedSeats(). */
-    public function passReservedSeats(string $date): int
-    {
-        return (new EventStock($this))->passReservedSeats($date);
     }
 
     /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForRole(). */

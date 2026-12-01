@@ -119,7 +119,7 @@ class PageQueryScalingTest extends TestCase
     /** Pages whose count may grow with the data, and by how much, with the reason. */
     private const GROWS = [
         // The card of coming events asks each event it shows for the seats passes hold
-        // (Event::passReservedSeats()), so it grows until it shows HomeDashboard::COMING events
+        // (EventStock::passReservedSeats()), so it grows until it shows HomeDashboard::COMING events
         // and no further. Measured: one query between 2 and 5 of everything.
         'dashboard' => ['slack' => 1],
     ];

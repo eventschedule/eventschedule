@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\EventStock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -60,7 +61,7 @@ class GuestTicketStatesTest extends TestCase
 
         $event = $event->fresh();
         $this->assertTrue($event->canSellTickets($date), 'a surviving $0 row keeps the event "selling"');
-        $this->assertTrue($event->allTicketsSoldOut($date));
+        $this->assertTrue((new EventStock($event))->allTicketsSoldOut($date));
         $this->assertFalse($event->canOfferWaitlist(), 'a free schedule has no ticket waitlist');
 
         return [$role, $event];
@@ -218,7 +219,7 @@ class GuestTicketStatesTest extends TestCase
         $this->createSale($event, $role, ['status' => 'paid', 'event_date' => $date], $early, 1);
 
         $event = $event->fresh();
-        $this->assertFalse($event->allTicketsSoldOut($date), 'the house still has the later tier\'s seats');
+        $this->assertFalse((new EventStock($event))->allTicketsSoldOut($date), 'the house still has the later tier\'s seats');
         $this->assertSame('not_started', $event->ticketSaleState($date));
         $this->assertFalse($event->ticketSale($date)['waitlist'], 'the endpoint would answer "tickets are still available"');
 
@@ -264,7 +265,7 @@ class GuestTicketStatesTest extends TestCase
         $this->createSale($event, $role, ['status' => 'paid', 'event_date' => $date], $ticket, 1);
 
         $event = $event->fresh();
-        $this->assertTrue($event->allTicketsSoldOut($date));
+        $this->assertTrue((new EventStock($event))->allTicketsSoldOut($date));
         $this->assertTrue($event->canOfferWaitlist());
         $this->assertSame('ended', $event->ticketSaleState($date));
         $this->assertFalse($event->ticketSale($date)['waitlist']);

@@ -11,6 +11,7 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
+use App\Queries\Events\EventStock;
 use App\Services\SeatHoldService;
 use App\Services\SeatingMapService;
 use App\Utils\UrlUtils;
@@ -367,7 +368,7 @@ class SeatingRulesTest extends TestCase
 
         $this->assertSame([8, 8], $event->tickets->pluck('quantity')->map(fn ($q) => (int) $q)->sort()->values()->all(),
             'fixture sanity: the two bands really are the same size');
-        $this->assertFalse($event->hasSameTicketQuantities());
+        $this->assertFalse((new EventStock($event))->hasSameTicketQuantities());
     }
 
     /**

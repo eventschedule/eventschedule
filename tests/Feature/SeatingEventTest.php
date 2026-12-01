@@ -13,6 +13,7 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
+use App\Queries\Events\EventStock;
 use App\Services\BackupService;
 use App\Services\Events\ClonePayload;
 use App\Services\SeatingMapService;
@@ -197,7 +198,7 @@ class SeatingEventTest extends TestCase
 
         // Each band owns its own seats. One pooled number would cap a large band at the smallest
         // one, and would let a band oversell so long as the total still fit.
-        $this->assertNull($event->occurrenceSeatsRemaining($event->saleEventDateFromStartsAt()));
+        $this->assertNull((new EventStock($event))->occurrenceSeatsRemaining($event->saleEventDateFromStartsAt()));
     }
 
     public function test_renaming_a_band_repoints_dates_that_were_already_snapshotted(): void
@@ -395,19 +396,19 @@ class SeatingEventTest extends TestCase
         $date = $event->saleEventDateFromStartsAt();
         $map = $this->service()->materialize($event, $date);
 
-        $this->assertFalse($event->fresh()->allTicketsSoldOut($date), 'fixture sanity: nothing sold yet');
+        $this->assertFalse((new EventStock($event->fresh()))->allTicketsSoldOut($date), 'fixture sanity: nothing sold yet');
 
         // Everything but one seat.
         $ids = SeatingSeat::where('event_seating_map_id', $map->id)->orderBy('id')->pluck('id');
         SeatingSeat::whereIn('id', $ids->slice(0, $ids->count() - 1))->update(['status' => 'sold']);
-        $this->assertFalse($event->fresh()->allTicketsSoldOut($date), 'one seat left is not sold out');
+        $this->assertFalse((new EventStock($event->fresh()))->allTicketsSoldOut($date), 'one seat left is not sold out');
 
         SeatingSeat::whereIn('id', $ids)->update(['status' => 'sold']);
 
         // occurrenceSeatsRemaining() still returns null by design; sold-out must not read through it.
         $full = $event->fresh();
-        $this->assertNull($full->occurrenceSeatsRemaining($date));
-        $this->assertTrue($full->allTicketsSoldOut($date),
+        $this->assertNull((new EventStock($full))->occurrenceSeatsRemaining($date));
+        $this->assertTrue((new EventStock($full))->allTicketsSoldOut($date),
             'a null "no shared house" must not read as "unlimited, never sold out"');
     }
 
@@ -426,7 +427,7 @@ class SeatingEventTest extends TestCase
 
         // WaitlistController refuses a join unless this is true, so a permanently-false answer
         // locked guests out of the waitlist entirely on every allocated event.
-        $this->assertTrue($event->fresh()->allTicketsSoldOut($date));
+        $this->assertTrue((new EventStock($event->fresh()))->allTicketsSoldOut($date));
     }
 
     // ------------------------------------------------ review findings 3 and 4
@@ -472,7 +473,7 @@ class SeatingEventTest extends TestCase
             'tickets' => [['type' => 'Gallery', 'price' => 10, 'quantity' => 30, 'seating_band' => 'Gallery']],
         ], null, $role)->fresh();
 
-        $this->assertNotContains('Gallery', $event->seatedBands());
+        $this->assertNotContains('Gallery', (new EventStock($event))->seatedBands());
 
         $ticket = $event->tickets->first();
         $ticket->setRelation('event', $event);

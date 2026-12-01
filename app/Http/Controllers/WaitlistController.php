@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\Sale;
 use App\Models\TicketWaitlist;
+use App\Queries\Events\EventStock;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class WaitlistController extends Controller
@@ -42,7 +45,7 @@ class WaitlistController extends Controller
 
         // Only allow joining waitlist if actually sold out
         if ($event->rsvp_enabled) {
-            if (! $event->isRsvpFull($request->event_date)) {
+            if (! (new EventStock($event))->isRsvpFull($request->event_date)) {
                 return response()->json([
                     'success' => false,
                     'message' => __('messages.registration_available'),
@@ -66,7 +69,7 @@ class WaitlistController extends Controller
                 abort(404);
             }
 
-            if (! $event->allTicketsSoldOut($request->event_date)) {
+            if (! (new EventStock($event))->allTicketsSoldOut($request->event_date)) {
                 return response()->json([
                     'success' => false,
                     'message' => __('messages.tickets_available'),
@@ -105,9 +108,9 @@ class WaitlistController extends Controller
                 'status' => 'waiting',
                 // The language the page was read in (its translation included), which the
                 // "a place is free" mail follows; the request's otherwise, as before.
-                'locale' => \App\Models\Sale::languageFromRequest($request, $role) ?? app()->getLocale(),
+                'locale' => Sale::languageFromRequest($request, $role) ?? app()->getLocale(),
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             if ($e->errorInfo[1] == 1062) {
                 return response()->json([
                     'success' => true,
