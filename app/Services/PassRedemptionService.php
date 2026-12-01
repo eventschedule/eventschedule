@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleTicket;
+use App\Models\Ticket;
 use App\Queries\Events\EventStock;
 use App\Services\Events\Occurrences;
+use App\Services\Ticketing\DoorMoment;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +79,33 @@ class PassRedemptionService
         $todayCarbon = $now->copy()->setTimezone($tz)->startOfDay();
         $today = $todayCarbon->format('Y-m-d');
         $nowUtc = $now->copy()->setTimezone('UTC');
+        $at = new DoorMoment($scanningEvent, $tz, $todayCarbon, $today, $now, $nowUtc);
 
+        $this->describePass($data, $ticket, $passSaleTicket, $at);
+
+        if ($refused = $this->notNow($data, $ticket, $passSaleTicket, $schedule, $at)) {
+            return $refused;
+        }
+
+        // The pass_usages read-modify-write must be atomic against concurrent
+        // book()/cancel()/scan, which also mutate the array. Do it under a row lock
+        // and re-read the latest array (mirrors PassBookingService::book/cancel).
+        $data = DB::transaction(fn () => $this->recordVisit($passSaleTicket, $ticket, $at, $data));
+
+        // Dispatch outside the transaction so the lock isn't held during delivery.
+        if ($data->pass_status === 'valid') {
+            WebhookService::dispatch('ticket.scanned', $sale, null, [
+                'scanned_event_id' => UrlUtils::encodeId($scanningEvent->id),
+                'scanned_event_date' => $today,
+            ]);
+        }
+
+        return $data;
+    }
+
+    /** What the scanner shows of the pass itself, whatever the answer. */
+    private function describePass(\stdClass $data, Ticket $ticket, SaleTicket $passSaleTicket, DoorMoment $at): void
+    {
         $usages = $passSaleTicket->pass_usages ?? [];
 
         $data->pass_name = $ticket->type;
@@ -87,11 +116,18 @@ class PassRedemptionService
         // so the scanner can show "Admitted 1 of 2" and prompt to scan the guest.
         $data->admits_per_event = $ticket->admitsPerEvent();
         if ($passSaleTicket->pass_expires_at) {
-            $data->valid_until = $passSaleTicket->pass_expires_at->copy()->setTimezone($tz)->format('M j, Y');
+            $data->valid_until = $passSaleTicket->pass_expires_at->copy()->setTimezone($at->tz)->format('M j, Y');
         }
+    }
 
+    /**
+     * The pass is not good here and now: another event's, past its date, or the event is not on
+     * at this moment. Returns the answer, or null to go on.
+     */
+    private function notNow(\stdClass $data, Ticket $ticket, SaleTicket $passSaleTicket, ?Role $schedule, DoorMoment $at): ?\stdClass
+    {
         // Does this pass cover the event being scanned?
-        if (! $ticket->covers($scanningEvent, $schedule)) {
+        if (! $ticket->covers($at->event, $schedule)) {
             $data->pass_status = 'not_covered';
 
             return $data;
@@ -99,166 +135,166 @@ class PassRedemptionService
 
         // Has the pass expired? (both are Carbon instants - compare directly)
         if ($passSaleTicket->pass_expires_at
-            && $now->greaterThan($passSaleTicket->pass_expires_at)) {
+            && $at->now->greaterThan($passSaleTicket->pass_expires_at)) {
             $data->pass_status = 'expired';
 
             return $data;
         }
 
         // Is the scanning event actually happening today? Resolve the occurrence in the
-        // schedule's timezone - $today already is, and matchesDate() would otherwise use the
+        // schedule's timezone - $at->today already is, and matchesDate() would otherwise use the
         // scanning operator's, which flips the day for a late-evening one-time event.
-        if (! $scanningEvent->starts_at || ! $scanningEvent->matchesDate($todayCarbon->copy(), $tz)) {
-            $next = $this->nextOccurrenceDate($scanningEvent, $today, $tz);
+        if (! $at->event->starts_at || ! $at->event->matchesDate($at->day->copy(), $at->tz)) {
+            $next = $this->nextOccurrenceDate($at->event, $at->today, $at->tz);
             $data->pass_status = 'no_event_today';
             // Show the venue's local time - the operator is standing at the door, and their
             // own profile timezone is irrelevant to when the doors open.
-            $data->date = $next ? $scanningEvent->localStartsAt(true, $next, false, $tz) : null;
+            $data->date = $next ? $at->event->localStartsAt(true, $next, false, $at->tz) : null;
             $data->next_event = $data->date;
 
             return $data;
         }
 
-        $data->date = $scanningEvent->localStartsAt(true, $today, false, $tz);
+        $data->date = $at->event->localStartsAt(true, $at->today, false, $at->tz);
 
         // Today's occurrence window for the scanning event: the same one an ordinary ticket has.
-        $window = (new Occurrences($scanningEvent))->checkInWindow($today, $tz);
+        $window = (new Occurrences($at->event))->checkInWindow($at->today, $at->tz);
 
-        if ($nowUtc->lt($window['opens'])) {
+        if ($at->nowUtc->lt($window['opens'])) {
             $data->pass_status = 'too_early';
-            $data->check_in_opens = (new Occurrences($scanningEvent))->doorClockLabel($window['opens'], $now);
+            $data->check_in_opens = (new Occurrences($at->event))->doorClockLabel($window['opens'], $at->now);
 
             return $data;
         }
 
-        if ($nowUtc->gt($window['end'])) {
+        if ($at->nowUtc->gt($window['end'])) {
             $data->pass_status = 'event_over';
 
             return $data;
         }
 
-        // The pass_usages read-modify-write must be atomic against concurrent
-        // book()/cancel()/scan, which also mutate the array. Do it under a row lock
-        // and re-read the latest array (mirrors PassBookingService::book/cancel).
-        $data = DB::transaction(function () use ($passSaleTicket, $scanningEvent, $ticket, $today, $nowUtc, $data) {
-            $locked = SaleTicket::lockForUpdate()->find($passSaleTicket->id);
-            $usages = $locked->pass_usages ?? [];
-            $admitsPerEvent = $ticket->admitsPerEvent();
+        return null;
+    }
 
-            // A committed visit is one pass_usages entry per event-day. It may already
-            // exist because the holder reserved this occurrence in advance (kind
-            // 'booking'); scanning in then upgrades that entry to a redemption rather
-            // than consuming a second use. An entry already redeemed today is a
-            // genuine repeat scan. Legacy entries (no kind) are treated as redemptions.
-            // A 'forfeited' entry is a dead late-cancellation whose seat may have been
-            // resold - it never revives; showing up anyway is a brand-new walk-up
-            // visit that consumes another use (subject to the limits below).
-            $existingIndex = collect($usages)->search(fn ($u) => (int) ($u['event_id'] ?? 0) === (int) $scanningEvent->id
-                && ($u['date'] ?? null) === $today
-                && SaleTicket::usageKind($u) !== 'forfeited');
+    /**
+     * The visit, under the pass's row lock: the repeat scan, the limits, the booking it upgrades,
+     * or a new walk-up. Returns the answer.
+     */
+    private function recordVisit(SaleTicket $passSaleTicket, Ticket $ticket, DoorMoment $at, \stdClass $data): \stdClass
+    {
+        $locked = SaleTicket::lockForUpdate()->find($passSaleTicket->id);
+        $usages = $locked->pass_usages ?? [];
+        $admitsPerEvent = $ticket->admitsPerEvent();
 
-            if ($existingIndex !== false && ($usages[$existingIndex]['kind'] ?? 'redemption') === 'redemption') {
-                // Already redeemed today. A multi-admit pass (e.g. holder + guest)
-                // may still have admissions left, in which case this scan admits
-                // the next person on the SAME visit - it does not consume another
-                // use. Only when every admission is spent is it a repeat scan.
-                $admitsUsed = max(1, (int) ($usages[$existingIndex]['admits'] ?? 1));
+        // A committed visit is one pass_usages entry per event-day. It may already
+        // exist because the holder reserved this occurrence in advance (kind
+        // 'booking'); scanning in then upgrades that entry to a redemption rather
+        // than consuming a second use. An entry already redeemed today is a
+        // genuine repeat scan. Legacy entries (no kind) are treated as redemptions.
+        // A 'forfeited' entry is a dead late-cancellation whose seat may have been
+        // resold - it never revives; showing up anyway is a brand-new walk-up
+        // visit that consumes another use (subject to the limits below).
+        $existingIndex = collect($usages)->search(fn ($u) => (int) ($u['event_id'] ?? 0) === (int) $at->event->id
+            && ($u['date'] ?? null) === $at->today
+            && SaleTicket::usageKind($u) !== 'forfeited');
 
-                // Gate the extra admit on the occurrence still having a free seat. A booking reserves
-                // only ONE seat up front (computePassReservedSeats counts max(1, admits)), but admits
-                // can climb to admitsPerEvent at the door - so an unchecked bump lets a walk-in guest
-                // retroactively oversell a full room.
-                //
-                // An allocated event needs its own question. occurrenceSeatsRemaining() returns null
-                // for one BY DESIGN - its inventory is seat rows in a map, not a counter - and that
-                // null used to fall into the "unlimited house, fail open" branch below. It is the
-                // first thing that method returns, so the gate was a permanent no-op on the one
-                // house type whose capacity is definitionally finite: every remaining admission on
-                // a multi-admit pass read green at a sold-out door.
-                if ($scanningEvent->hasAllocatedSeating()) {
-                    $roomForGuest = ! (new EventStock($scanningEvent))->allTicketsSoldOut($today);
-                } else {
-                    // null here really does mean an unlimited house, so fail open.
-                    $seatsRemaining = (new EventStock($scanningEvent))->occurrenceSeatsRemaining($today);
-                    $roomForGuest = $seatsRemaining === null || $seatsRemaining > 0;
-                }
+        if ($existingIndex !== false && ($usages[$existingIndex]['kind'] ?? 'redemption') === 'redemption') {
+            return $this->admitAgain($locked, $usages, $existingIndex, $admitsPerEvent, $ticket, $at, $data);
+        }
 
-                if ($admitsUsed < $admitsPerEvent && $roomForGuest) {
-                    $usages[$existingIndex]['admits'] = $admitsUsed + 1;
-                    $locked->pass_usages = $usages;
-                    $locked->save();
-
-                    $data->pass_status = 'valid';
-                    $data->admits_used = $admitsUsed + 1;
-                    $data->pass_usage_count = count($usages);
-                    if ($ticket->pass_usage_type === 'total' && $ticket->pass_max_uses) {
-                        $data->pass_remaining = max(0, $ticket->pass_max_uses - count($usages));
-                    }
-
-                    return $data;
-                }
-
-                $data->pass_status = 'already_today';
-                $data->admits_used = $admitsUsed;
-                // Distinguish "all admissions spent" from "room is full", so the operator knows why an
-                // extra guest was not admitted.
-                $data->seats_full = $admitsUsed < $admitsPerEvent && ! $roomForGuest;
-                $data->checked_in_at = (new Occurrences($scanningEvent))->doorClockLabel(Carbon::createFromTimestamp($usages[$existingIndex]['at'] ?? $nowUtc->timestamp), $nowUtc);
+        if ($existingIndex === false) {
+            // Brand new walk-up visit: enforce the visit limits, then record it.
+            if ($ticket->pass_usage_type === 'total'
+                && $ticket->pass_max_uses
+                && count($usages) >= $ticket->pass_max_uses) {
+                $data->pass_status = 'limit_reached';
 
                 return $data;
             }
 
-            if ($existingIndex === false) {
-                // Brand new walk-up visit: enforce the visit limits, then record it.
-                if ($ticket->pass_usage_type === 'total'
-                    && $ticket->pass_max_uses
-                    && count($usages) >= $ticket->pass_max_uses) {
-                    $data->pass_status = 'limit_reached';
+            if ($ticket->pass_usage_type === 'per_event'
+                && collect($usages)->contains(fn ($u) => (int) ($u['event_id'] ?? 0) === (int) $at->event->id)) {
+                $data->pass_status = 'limit_reached';
 
-                    return $data;
-                }
-
-                if ($ticket->pass_usage_type === 'per_event'
-                    && collect($usages)->contains(fn ($u) => (int) ($u['event_id'] ?? 0) === (int) $scanningEvent->id)) {
-                    $data->pass_status = 'limit_reached';
-
-                    return $data;
-                }
-
-                $usages[] = [
-                    'event_id' => (int) $scanningEvent->id,
-                    'date' => $today,
-                    'at' => $nowUtc->timestamp,
-                    'kind' => 'redemption',
-                    'admits' => 1,
-                ];
-            } else {
-                // Redeem the seat booked in advance for today (no new use consumed).
-                $usages[$existingIndex]['kind'] = 'redemption';
-                $usages[$existingIndex]['at'] = $nowUtc->timestamp;
-                $usages[$existingIndex]['admits'] = max(1, (int) ($usages[$existingIndex]['admits'] ?? 1));
+                return $data;
             }
 
+            $usages[] = [
+                'event_id' => (int) $at->event->id,
+                'date' => $at->today,
+                'at' => $at->nowUtc->timestamp,
+                'kind' => 'redemption',
+                'admits' => 1,
+            ];
+        } else {
+            // Redeem the seat booked in advance for today (no new use consumed).
+            $usages[$existingIndex]['kind'] = 'redemption';
+            $usages[$existingIndex]['at'] = $at->nowUtc->timestamp;
+            $usages[$existingIndex]['admits'] = max(1, (int) ($usages[$existingIndex]['admits'] ?? 1));
+        }
+
+        $locked->pass_usages = $usages;
+        $locked->save();
+
+        $data->pass_status = 'valid';
+        $data->admits_used = 1;
+        $data->pass_usage_count = count($usages);
+        if ($ticket->pass_usage_type === 'total' && $ticket->pass_max_uses) {
+            $data->pass_remaining = max(0, $ticket->pass_max_uses - count($usages));
+        }
+
+        return $data;
+    }
+
+    /** Scanned again on a visit already redeemed: one more of the people it admits, or a repeat. */
+    private function admitAgain(SaleTicket $locked, array $usages, int $existingIndex, int $admitsPerEvent, Ticket $ticket, DoorMoment $at, \stdClass $data): \stdClass
+    {
+        // Already redeemed today. A multi-admit pass (e.g. holder + guest)
+        // may still have admissions left, in which case this scan admits
+        // the next person on the SAME visit - it does not consume another
+        // use. Only when every admission is spent is it a repeat scan.
+        $admitsUsed = max(1, (int) ($usages[$existingIndex]['admits'] ?? 1));
+
+        // Gate the extra admit on the occurrence still having a free seat. A booking reserves
+        // only ONE seat up front (computePassReservedSeats counts max(1, admits)), but admits
+        // can climb to admitsPerEvent at the door - so an unchecked bump lets a walk-in guest
+        // retroactively oversell a full room.
+        //
+        // An allocated event needs its own question. occurrenceSeatsRemaining() returns null
+        // for one BY DESIGN - its inventory is seat rows in a map, not a counter - and that
+        // null used to fall into the "unlimited house, fail open" branch below. It is the
+        // first thing that method returns, so the gate was a permanent no-op on the one
+        // house type whose capacity is definitionally finite: every remaining admission on
+        // a multi-admit pass read green at a sold-out door.
+        if ($at->event->hasAllocatedSeating()) {
+            $roomForGuest = ! (new EventStock($at->event))->allTicketsSoldOut($at->today);
+        } else {
+            // null here really does mean an unlimited house, so fail open.
+            $seatsRemaining = (new EventStock($at->event))->occurrenceSeatsRemaining($at->today);
+            $roomForGuest = $seatsRemaining === null || $seatsRemaining > 0;
+        }
+
+        if ($admitsUsed < $admitsPerEvent && $roomForGuest) {
+            $usages[$existingIndex]['admits'] = $admitsUsed + 1;
             $locked->pass_usages = $usages;
             $locked->save();
 
             $data->pass_status = 'valid';
-            $data->admits_used = 1;
+            $data->admits_used = $admitsUsed + 1;
             $data->pass_usage_count = count($usages);
             if ($ticket->pass_usage_type === 'total' && $ticket->pass_max_uses) {
                 $data->pass_remaining = max(0, $ticket->pass_max_uses - count($usages));
             }
 
             return $data;
-        });
-
-        // Dispatch outside the transaction so the lock isn't held during delivery.
-        if ($data->pass_status === 'valid') {
-            WebhookService::dispatch('ticket.scanned', $sale, null, [
-                'scanned_event_id' => UrlUtils::encodeId($scanningEvent->id),
-                'scanned_event_date' => $today,
-            ]);
         }
+
+        $data->pass_status = 'already_today';
+        $data->admits_used = $admitsUsed;
+        // Distinguish "all admissions spent" from "room is full", so the operator knows why an
+        // extra guest was not admitted.
+        $data->seats_full = $admitsUsed < $admitsPerEvent && ! $roomForGuest;
+        $data->checked_in_at = (new Occurrences($at->event))->doorClockLabel(Carbon::createFromTimestamp($usages[$existingIndex]['at'] ?? $at->nowUtc->timestamp), $at->nowUtc);
 
         return $data;
     }

@@ -94,7 +94,6 @@ return [
     'App\\Services\\Marketing\\ReplacementData::for' => 1234,
     'App\\Services\\MicrosoftCalendarService::syncFromMicrosoftCalendar' => 199,
     'App\\Services\\NewsletterService::send' => 178,
-    'App\\Services\\PassRedemptionService::redeem' => 235,
     'App\\Services\\Payments\\Gateways\\PayfastGateway::handleWebhook' => 178,
     'App\\Services\\Payments\\Gateways\\PayfastGateway::startCheckout' => 153,
     'App\\Services\\RealtimeDashboard::expanded' => 153,
