@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAddress;
 use Tests\TestCase;
 
 /**
@@ -24,12 +25,12 @@ class VenueAddressCountryCaseTest extends TestCase
 
     public function test_the_address_a_reader_sees_writes_the_country_in_capitals(): void
     {
-        $this->assertSame('5 Harbor Rd, Jaffa, US', $this->venue()->fullAddress());
+        $this->assertSame('5 Harbor Rd, Jaffa, US', (new ScheduleAddress($this->venue()))->fullAddress());
         $this->assertSame('5 Harbor Rd, Jaffa, US', $this->venue()->bestAddress());
     }
 
     public function test_the_address_geocoding_is_keyed_by_is_unchanged(): void
     {
-        $this->assertSame('5 Harbor Rd, Jaffa, us', $this->venue()->fullAddressRaw());
+        $this->assertSame('5 Harbor Rd, Jaffa, us', (new ScheduleAddress($this->venue()))->fullAddressRaw());
     }
 }

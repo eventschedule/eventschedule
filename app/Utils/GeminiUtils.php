@@ -6,6 +6,7 @@ use App\Exceptions\ContentModerationException;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Schedules\ScheduleConnections;
+use App\Services\Schedules\ScheduleAddress;
 use App\Services\UsageTrackingService;
 use App\View\Events\EventCategory;
 use Carbon\Carbon;
@@ -2104,7 +2105,7 @@ class GeminiUtils
             if ($event->venue->hasOwnName()) {
                 $prompt .= "Venue name: {$event->venue->name}\n";
             }
-            $venueAddress = $event->venue->shortAddress();
+            $venueAddress = (new ScheduleAddress($event->venue))->shortAddress();
             if ($venueAddress) {
                 $prompt .= "Venue address: {$venueAddress}\n";
             }

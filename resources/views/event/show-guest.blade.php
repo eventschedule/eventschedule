@@ -422,7 +422,7 @@
                    and a claimed one is still the link to its own page. --}}
               @php
                 $venueTitled = $event->venue->hasOwnName() || $event->venue->isClaimed();
-                $venueLine = $event->venue->hasOwnName() ? $event->venue->shortAddress() : ($venueTitled ? $event->venue->placeBesideName() : '');
+                $venueLine = $event->venue->hasOwnName() ? (new \App\Services\Schedules\ScheduleAddress($event->venue))->shortAddress() : ($venueTitled ? $event->venue->placeBesideName() : '');
               @endphp
               @if ($venueTitled)
                 @if ($event->venue->isClaimed())
@@ -444,7 +444,7 @@
                 @endif
               @else
                 <p class="text-base leading-snug font-semibold text-gray-900 dark:text-gray-100">
-                  {{ $event->venue->shortAddress() }}
+                  {{ (new \App\Services\Schedules\ScheduleAddress($event->venue))->shortAddress() }}
                 </p>
               @endif
               @if ($venueLine)
@@ -867,7 +867,7 @@
 
         {{-- Location icon badge. An online event shows the domain of its link, or "Online" when
              the link is free text or has no public domain - never the link itself. --}}
-        @if (($event->venue && ($event->venue->hasOwnName() || $event->venue->shortAddress())) || $event->event_url)
+        @if (($event->venue && ($event->venue->hasOwnName() || (new \App\Services\Schedules\ScheduleAddress($event->venue))->shortAddress())) || $event->event_url)
         <div id="gp-event-location" class="gk-fact-cell" data-label="{{ __('messages.location') }}">
           <div class="flex items-center gap-4 {{ $role->isRtl() ? 'rtl' : '' }}">
             <div class="gk-tile flex-shrink-0 w-16 h-16 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900
@@ -921,11 +921,11 @@
                   <span class="gk-fact-main">{{ $event->event_url ? ($event->getEventUrlDomain() ?: __('messages.online')) : '' }}</span>
                 @endif
               </span>
-              @if ($event->venue && $event->venue->shortAddress())
+              @if ($event->venue && (new \App\Services\Schedules\ScheduleAddress($event->venue))->shortAddress())
               <span class="gk-fact-sub">
                 <x-link href="https://www.google.com/maps/search/?api=1&query={{ urlencode($event->venue->bestAddress()) }}" target="_blank" :nofollow="true">
                   {{-- A claimed venue named after its street says that street above: here the rest. --}}
-                  {{ ! $event->venue->hasOwnName() && $event->venue->isClaimed() ? ($event->venue->placeBesideName() ?: $event->venue->shortAddress()) : $event->venue->shortAddress() }}
+                  {{ ! $event->venue->hasOwnName() && $event->venue->isClaimed() ? ($event->venue->placeBesideName() ?: (new \App\Services\Schedules\ScheduleAddress($event->venue))->shortAddress()) : (new \App\Services\Schedules\ScheduleAddress($event->venue))->shortAddress() }}
                 </x-link>
               </span>
               @endif

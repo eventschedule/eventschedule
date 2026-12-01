@@ -18,6 +18,7 @@ use App\Queries\Schedules\ScheduleConnections;
 use App\Services\AuditService;
 use App\Services\GeocodingService;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
@@ -998,7 +999,7 @@ class RoleController extends Controller
         $role = new Role;
         $role->fill($request->all());
 
-        if ($address = $role->fullAddress()) {
+        if ($address = (new ScheduleAddress($role))->fullAddress()) {
             // Through the shared cache, like the saving hook, so an address already resolved is
             // not paid for twice. Anything but a hit is asked again: someone is waiting on this.
             $geocode = GeocodingService::lookup($address, fresh: true);

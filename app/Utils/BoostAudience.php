@@ -3,6 +3,7 @@
 namespace App\Utils;
 
 use App\Models\Event;
+use App\Services\Schedules\ScheduleAddress;
 
 /**
  * A boost's audience in words ("Within 25 miles of Harbor Cafe, ages 25 to 65"), for the
@@ -18,7 +19,7 @@ class BoostAudience
         if (! empty($geoLocations['custom_locations'])) {
             $loc = $geoLocations['custom_locations'][0];
             $venue = $event?->venue;
-            $locationName = $venue ? ($venue->shortAddress() ?: $venue->translatedName()) : '';
+            $locationName = $venue ? ((new ScheduleAddress($venue))->shortAddress() ?: $venue->translatedName()) : '';
             $unit = $loc['distance_unit'] ?? 'mile';
 
             return __('messages.geo_radius_description', [

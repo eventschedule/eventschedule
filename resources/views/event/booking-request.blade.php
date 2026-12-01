@@ -317,8 +317,8 @@
                 {{-- A venue schedule is its own location. --}}
                 <div class="gs-fixed-place">
                   <div class="text-sm font-medium gs-ink" v-pre>{{ $role->name }}</div>
-                  @if ($role->fullAddress())
-                  <div class="text-sm gs-mute mt-1" v-pre>{{ $role->fullAddress() }}</div>
+                  @if ((new \App\Services\Schedules\ScheduleAddress($role))->fullAddress())
+                  <div class="text-sm gs-mute mt-1" v-pre>{{ (new \App\Services\Schedules\ScheduleAddress($role))->fullAddress() }}</div>
                   @endif
                 </div>
                 @else

@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Services\GeocodingService;
+use App\Services\Schedules\ScheduleAddress;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -109,7 +112,7 @@ class GeocodingCostTest extends TestCase
         $this->assertSame(1, $this->requests(), 'a schedule Google cannot place was geocoded again on a later save');
 
         $venue->refresh();
-        $this->assertSame($venue->fullAddressRaw(), $venue->geo_address, 'the miss must be recorded against the address');
+        $this->assertSame((new ScheduleAddress($venue))->fullAddressRaw(), $venue->geo_address, 'the miss must be recorded against the address');
         $this->assertNull($venue->geo_lat);
         $this->assertNull($venue->geo_lon);
 
@@ -159,7 +162,7 @@ class GeocodingCostTest extends TestCase
         $joinLink = str_pad(self::UNFINDABLE.' https://teams.example/l/meetup-join/', 255, 'x');
         $venue = $this->createRole($this->createOwner(), 'venue', ['address1' => $joinLink, 'country_code' => 'us']);
 
-        $this->assertGreaterThan(255, mb_strlen($venue->fullAddressRaw()), 'fixture: the composed address must overflow the column');
+        $this->assertGreaterThan(255, mb_strlen((new ScheduleAddress($venue))->fullAddressRaw()), 'fixture: the composed address must overflow the column');
         $this->assertSame(1, $this->requests());
         $this->assertNotNull($venue->geo_address, 'the miss must still be recorded');
         $this->assertLessThanOrEqual(255, mb_strlen($venue->geo_address));
@@ -212,7 +215,7 @@ class GeocodingCostTest extends TestCase
         $this->assertNull($venue->geo_lon);
         $this->assertNull($venue->formatted_address);
         $this->assertNull($venue->google_place_id);
-        $this->assertSame($venue->fullAddressRaw(), $venue->geo_address);
+        $this->assertSame((new ScheduleAddress($venue))->fullAddressRaw(), $venue->geo_address);
     }
 
     /** The composed address, literally: every part in order, then the country. */
@@ -277,7 +280,7 @@ class GeocodingCostTest extends TestCase
         $venue->fresh()->save();
 
         $this->assertSame(1, $this->requests());
-        $this->assertSame($venue->fullAddressRaw(), $venue->fresh()->geo_address);
+        $this->assertSame((new ScheduleAddress($venue))->fullAddressRaw(), $venue->fresh()->geo_address);
     }
 
     public function test_changing_the_address_asks_again_and_clearing_it_clears_the_result(): void
@@ -289,7 +292,7 @@ class GeocodingCostTest extends TestCase
         $venue->save();
 
         $this->assertSame(2, $this->requests(), 'a new address is a new question');
-        $this->assertSame($venue->fullAddressRaw(), $venue->fresh()->geo_address);
+        $this->assertSame((new ScheduleAddress($venue))->fullAddressRaw(), $venue->fresh()->geo_address);
 
         foreach (['address1', 'address2', 'city', 'state', 'postal_code'] as $column) {
             $venue->{$column} = null;
@@ -461,7 +464,7 @@ class GeocodingCostTest extends TestCase
     /** A cache store that is down: every read and every write throws. */
     private function takeTheSharedCacheDown(\Throwable $failure): void
     {
-        Cache::extend('down', fn () => Cache::repository(new class($failure) extends \Illuminate\Cache\ArrayStore
+        Cache::extend('down', fn () => Cache::repository(new class($failure) extends ArrayStore
         {
             public function __construct(private \Throwable $failure)
             {
@@ -506,14 +509,14 @@ class GeocodingCostTest extends TestCase
     public function test_a_database_cache_failure_inside_a_transaction_is_not_swallowed(): void
     {
         $this->fakeGoogle();
-        $this->takeTheSharedCacheDown(new \Illuminate\Database\QueryException(
+        $this->takeTheSharedCacheDown(new QueryException(
             'mysql', 'select * from `cache`', [], new \RuntimeException('Deadlock found when trying to get lock')
         ));
 
         // RefreshDatabase runs each test inside one, which is the transaction this is "inside".
         // (A DB::transaction() here would rewrap the deadlock as a DeadlockException.)
         $this->assertGreaterThan(0, DB::transactionLevel());
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         GeocodingService::lookup('123 Main St, Springfield, us');
     }

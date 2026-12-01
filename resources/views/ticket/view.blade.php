@@ -122,7 +122,7 @@
               <div>
                 <h1 class="gk-tk-title">{{ $eventName }}</h1>
                 @if ($venue)
-                  <span class="gk-tk-sub">{{ $venue->translatedName() ?: $venue->shortAddress() }}</span>
+                  <span class="gk-tk-sub">{{ $venue->translatedName() ?: (new \App\Services\Schedules\ScheduleAddress($venue))->shortAddress() }}</span>
                 @elseif ($event->event_url)
                   <span class="gk-tk-sub">{{ __('messages.online') }}</span>
                 @endif
@@ -308,9 +308,9 @@
                 <dt><span class="gk-tk-ico gk-tk-ico-b" aria-hidden="true">@include('ticket.partials.icon', ['icon' => $venue ? 'pin' : 'link'])</span>{{ $venue ? __('messages.venue') : __('messages.online') }}</dt>
                   <dd>
                     @if ($venue)
-                      {{ $venue->translatedName() ?: $venue->shortAddress() }}
+                      {{ $venue->translatedName() ?: (new \App\Services\Schedules\ScheduleAddress($venue))->shortAddress() }}
                       @if ($venueAddress)
-                        <small><a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($venueAddress) }}" target="_blank" rel="noopener noreferrer">{{ $venue->shortAddress() }}</a></small>
+                        <small><a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($venueAddress) }}" target="_blank" rel="noopener noreferrer">{{ (new \App\Services\Schedules\ScheduleAddress($venue))->shortAddress() }}</a></small>
                       @endif
                     @endif
                     {{-- The whole join link is the ticket holder's to see. Only a web link is

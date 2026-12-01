@@ -5,6 +5,7 @@ namespace Tests\Browser;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\GeocodingService;
+use App\Services\Schedules\ScheduleAddress;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Cache;
@@ -547,7 +548,7 @@ class SharedScriptsJourneyTest extends DuskTestCase
         foreach (['', 'us', 'de', 'il', 'gb'] as $country) {
             $probe = new Role;
             $probe->fill($typed + ['country_code' => $country]);
-            $address = $probe->fullAddress();
+            $address = (new ScheduleAddress($probe))->fullAddress();
 
             Cache::put(GeocodingService::cacheKey($address), [
                 'status' => GeocodingService::OK,

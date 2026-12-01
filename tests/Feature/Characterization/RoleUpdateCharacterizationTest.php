@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Services\Schedules\ScheduleAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -44,7 +46,7 @@ class RoleUpdateCharacterizationTest extends TestCase
         $this->actingAs($owner)->put(
             route('role.update', ['subdomain' => $role->subdomain]),
             $this->updatePayload($role, [
-                'geo_address' => $role->fullAddressRaw(),
+                'geo_address' => (new ScheduleAddress($role))->fullAddressRaw(),
                 'geo_lat' => '1.5',
                 'geo_lon' => '2.5',
                 'formatted_address' => 'Anywhere I Like',
@@ -136,7 +138,7 @@ class RoleUpdateCharacterizationTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
-        $newSubdomain = 'renamed'.strtolower(\Illuminate\Support\Str::random(6));
+        $newSubdomain = 'renamed'.strtolower(Str::random(6));
 
         $response = $this->actingAs($owner)->put(
             route('role.update', ['subdomain' => $role->subdomain]),

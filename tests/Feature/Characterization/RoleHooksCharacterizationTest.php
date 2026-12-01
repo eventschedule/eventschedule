@@ -9,6 +9,7 @@ use App\Models\BoostCampaign;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Services\Schedules\ScheduleAddress;
 use App\Utils\ImageUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -286,7 +287,7 @@ class RoleHooksCharacterizationTest extends TestCase
         $this->fakeGoogle(39.7817);
         $role = $this->venue(['address1' => str_repeat('Long Street ', 20), 'address2' => 'Building 7', 'city' => 'Springfield']);
 
-        $address = $role->fullAddressRaw();
+        $address = (new ScheduleAddress($role))->fullAddressRaw();
         $this->assertGreaterThan(255, mb_strlen($address));
         $this->assertSame(mb_substr($address, 0, 214).'#'.sha1($address), $role->geo_address);
     }

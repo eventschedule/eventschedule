@@ -71,7 +71,7 @@ class PlaceLookupTest extends TestCase
 
     public function test_a_machine_translation_is_never_sent(): void
     {
-        // Role::fullAddress() swaps in the _en copies while a translation is showing. Those are
+        // ScheduleAddress::fullAddress() swaps in the _en copies while a translation is showing. Those are
         // machine translations of a Hebrew address: sent, they are a different query, and a worse one.
         $venue = $this->venue(['address1' => 'הדקלים 14', 'city' => 'פרדס חנה', 'address1_en' => '14 Palm Trees St', 'city_en' => 'Pardes Hanna', 'language_code' => 'he', 'translation_language_code' => 'en']);
         session(['translate' => true]);

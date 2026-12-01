@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAddress;
 use Tests\TestCase;
 
 /**
@@ -42,27 +43,27 @@ class ScheduleAddressCharacterizationTest extends TestCase
 
     public function test_the_full_and_raw_addresses(): void
     {
-        $this->assertSame('Rue 1, Etage 2, Ville, Etat, 12345, FR', $this->venue()->fullAddress());
-        $this->assertSame('Rue 1, Etage 2, Ville, Etat, 12345, fr', $this->venue()->fullAddressRaw());
+        $this->assertSame('Rue 1, Etage 2, Ville, Etat, 12345, FR', (new ScheduleAddress($this->venue()))->fullAddress());
+        $this->assertSame('Rue 1, Etage 2, Ville, Etat, 12345, fr', (new ScheduleAddress($this->venue()))->fullAddressRaw());
 
         // Nothing but a country is no address at all.
         $bare = ['address1' => null, 'address2' => null, 'city' => null, 'state' => null, 'postal_code' => null];
-        $this->assertSame('', $this->venue($bare)->fullAddress());
-        $this->assertSame('', $this->venue($bare)->fullAddressRaw());
+        $this->assertSame('', (new ScheduleAddress($this->venue($bare)))->fullAddress());
+        $this->assertSame('', (new ScheduleAddress($this->venue($bare)))->fullAddressRaw());
 
         session(['translate' => true]);
-        $this->assertSame('Street 1, Floor 2, Town, State, 12345, FR', $this->venue()->fullAddress());
-        $this->assertSame('Rue 1, Etage 2, Ville, Etat, 12345, fr', $this->venue()->fullAddressRaw());
+        $this->assertSame('Street 1, Floor 2, Town, State, 12345, FR', (new ScheduleAddress($this->venue()))->fullAddress());
+        $this->assertSame('Rue 1, Etage 2, Ville, Etat, 12345, fr', (new ScheduleAddress($this->venue()))->fullAddressRaw());
     }
 
     public function test_the_short_address(): void
     {
-        $this->assertSame('Rue 1, Ville', $this->venue()->shortAddress());
-        $this->assertSame('Ville', $this->venue(['address1' => null])->shortAddress());
-        $this->assertSame('Rue 1', $this->venue(['city' => null])->shortAddress());
+        $this->assertSame('Rue 1, Ville', (new ScheduleAddress($this->venue()))->shortAddress());
+        $this->assertSame('Ville', (new ScheduleAddress($this->venue(['address1' => null])))->shortAddress());
+        $this->assertSame('Rue 1', (new ScheduleAddress($this->venue(['city' => null])))->shortAddress());
 
         session(['translate' => true]);
-        $this->assertSame('Street 1, Town', $this->venue()->shortAddress());
+        $this->assertSame('Street 1, Town', (new ScheduleAddress($this->venue()))->shortAddress());
     }
 
     public function test_the_short_venue_in_each_language(): void

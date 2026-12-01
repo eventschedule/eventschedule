@@ -11,6 +11,7 @@ use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\DemoService;
+use App\Services\Schedules\ScheduleAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -499,7 +500,7 @@ class DemoResetTest extends TestCase
         $this->reset($svc);
 
         $recreated = Role::where('subdomain', 'like', 'demo-%')->get();
-        $addresses = $recreated->map->fullAddressRaw()->filter();
+        $addresses = $recreated->map(fn (Role $role) => (new ScheduleAddress($role))->fullAddressRaw())->filter();
         $this->assertGreaterThan(10, $addresses->count(), 'fixture: the demo schedules must have addresses');
         $this->assertSame($addresses->count(), $recreated->whereNotNull('geo_lat')->count(), 'every one of them is still geocoded');
 

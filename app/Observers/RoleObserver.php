@@ -14,6 +14,7 @@ use App\Services\BoostPartnerService;
 use App\Services\GeocodingService;
 use App\Services\MetaAdsService;
 use App\Services\Participants\ParticipantFiles;
+use App\Services\Schedules\ScheduleAddress;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
@@ -156,7 +157,7 @@ class RoleObserver
         // geocode the wrong place and store it), and with geo_lat absent a resolved schedule
         // reads as one Google could not place (which would ask again on every save).
         $address = self::columnsLoaded($model, [...Role::ADDRESS_PARTS, 'country_code', 'geo_address', 'geo_lat'])
-            ? $model->fullAddressRaw()
+            ? (new ScheduleAddress($model))->fullAddressRaw()
             : null;
 
         if ($address === '' && $model->geo_address) {

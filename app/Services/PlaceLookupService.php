@@ -98,7 +98,7 @@ class PlaceLookupService
      * The address a venue is looked up by, or why it has none.
      *
      * The venue's OWN words: the raw address1, city, state and postal_code. Never the _en copies
-     * (machine translations, which Role::fullAddress() swaps in while a translation is showing),
+     * (machine translations, which ScheduleAddress::fullAddress() swaps in while a translation is showing),
      * never Google's formatted_address, and not fullAddressRaw(), which appends the country code
      * as text. A calendar-sync placeholder stores whatever the calendar's location field held in
      * address1, and that is often a meeting link: a URL is never sent.
