@@ -2,8 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Event;
+use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Utils\MoneyUtils;
+use App\Utils\UrlUtils;
+use Illuminate\Support\Collection;
 
 /**
  * Per-line volume (bulk) discount for ticket checkout. Promo codes apply after these amounts.
@@ -89,8 +93,10 @@ class TicketVolumeDiscount
      * Volume savings for a cart keyed by encoded ticket id (guest checkout request shape).
      *
      * @param  array<string, int|string>  $encodedIdToQty
+     * @param  Collection<int, Ticket>|null  $tickets  the event's ticket types keyed by id,
+     *                                                 when the caller has read them already
      */
-    public static function totalVolumeDiscountForTicketQuantities(\App\Models\Event $event, array $encodedIdToQty): float
+    public static function totalVolumeDiscountForTicketQuantities(Event $event, array $encodedIdToQty, ?Collection $tickets = null): float
     {
         $sum = 0.0;
         foreach ($encodedIdToQty as $ticketId => $quantity) {
@@ -98,8 +104,8 @@ class TicketVolumeDiscount
             if ($qty <= 0) {
                 continue;
             }
-            $decodedId = \App\Utils\UrlUtils::decodeId($ticketId);
-            $ticket = $event->tickets()->find($decodedId);
+            $decodedId = UrlUtils::decodeId($ticketId);
+            $ticket = $tickets ? $tickets->get($decodedId) : $event->tickets()->find($decodedId);
             if (! $ticket || $ticket->is_addon) {
                 continue;
             }
@@ -111,7 +117,7 @@ class TicketVolumeDiscount
     }
 
     /**
-     * @param  iterable<\App\Models\SaleTicket|\stdClass>  $saleTickets  items with ticket_id, quantity, ticket
+     * @param  iterable<SaleTicket|\stdClass>  $saleTickets  items with ticket_id, quantity, ticket
      */
     public static function totalVolumeDiscountForSaleTickets(iterable $saleTickets): float
     {

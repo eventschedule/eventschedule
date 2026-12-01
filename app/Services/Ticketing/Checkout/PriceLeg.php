@@ -7,11 +7,14 @@ use App\Models\GiftCard;
 use App\Models\PromoCode;
 use App\Models\Sale;
 use App\Models\SaleTicket;
+use App\Models\Ticket;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketVolumeDiscount;
 use App\Utils\UrlUtils;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -72,14 +75,16 @@ final class PriceLeg
             // Payment link mode: quantities selected on IN, SaleTickets created by webhook
             $sale->payment_amount = 0;
         } else {
+            $tickets = self::legTickets($leg, $event);
+
             // Check if individual tickets mode is active
             $guests = $leg['guests'];
             $isIndividualTickets = $event->individual_tickets && count($guests) > 1;
 
             if ($isIndividualTickets) {
-                [$ticketAssignments, $seatPrices, $subtotal] = self::individualTicketLines($sale, $leg, $event, $guests);
+                [$ticketAssignments, $seatPrices, $subtotal] = self::individualTicketLines($sale, $leg, $event, $guests, $tickets);
             } else {
-                self::ticketLines($sale, $leg, $event);
+                self::ticketLines($sale, $leg, $event, $tickets);
 
                 $subtotal = $sale->calculateTotal();
                 $sale->payment_amount = $subtotal;
@@ -93,10 +98,10 @@ final class PriceLeg
                 $sale->payment_amount = $subtotal;
             }
 
-            $volumeTotal = self::volumeDiscount($sale, $leg, $event, $isIndividualTickets);
+            $volumeTotal = self::volumeDiscount($sale, $leg, $event, $isIndividualTickets, $tickets);
             $subtotalAfterVolume = $subtotal - $volumeTotal;
 
-            [$promoCodeId, $discountTotal] = self::applyPromoCode($sale, $leg, $event, $isIndividualTickets);
+            [$promoCodeId, $discountTotal] = self::applyPromoCode($sale, $leg, $event, $isIndividualTickets, $tickets);
 
             // Draw down the gift card resolved for the whole order (deducted after volume + promo).
             // The card is validated once, up front, in resolveOrderGiftCard(); each leg simply
@@ -124,12 +129,35 @@ final class PriceLeg
 
             // Create guest sales for individual tickets
             if ($isIndividualTickets) {
-                self::guestSales($sale, $leg, $event, $subdomain, $guests, $ticketAssignments, $seatPrices, $seatVolumeShares, $seatPromoShares, $seatGiftShares, $promoCodeId, $giftCardId);
+                self::guestSales($sale, $leg, $event, $tickets, $subdomain, $guests, $ticketAssignments, $seatPrices, $seatVolumeShares, $seatPromoShares, $seatGiftShares, $promoCodeId, $giftCardId);
             }
         }
     }
 
-    private static function individualTicketLines(Sale $sale, array $leg, Event $event, $guests): array
+    /**
+     * The ticket types the leg sells, keyed by id, read once: the lines, the volume discount, the
+     * promo code and each attendee's answers all take their type from here. Every row the order
+     * names with a quantity is one of the event's own (LegStock refused any other first).
+     */
+    private static function legTickets(array $leg, Event $event): Collection
+    {
+        $ids = [];
+        foreach ($leg['tickets'] as $ticketId => $quantity) {
+            if ($quantity > 0) {
+                $ids[] = UrlUtils::decodeId($ticketId);
+            }
+        }
+
+        return $ids === [] ? collect() : $event->tickets()->whereIn('tickets.id', $ids)->get()->keyBy('id');
+    }
+
+    /** One of the leg's ticket types, refused as findOrFail() refuses a row that is not there. */
+    private static function ticketOrFail(Collection $tickets, $id): Ticket
+    {
+        return $tickets->get($id) ?? throw (new ModelNotFoundException)->setModel(Ticket::class, [$id]);
+    }
+
+    private static function individualTicketLines(Sale $sale, array $leg, Event $event, $guests, Collection $tickets): array
     {
         // Validate no duplicate emails among guests
         $guestEmails = collect($guests)->pluck('email')->filter()->map(fn ($e) => strtolower(trim($e)));
@@ -144,7 +172,7 @@ final class PriceLeg
         foreach ($leg['tickets'] as $ticketId => $quantity) {
             if ($quantity > 0) {
                 $decodedId = UrlUtils::decodeId($ticketId);
-                $ticketModel = $event->tickets()->findOrFail($decodedId);
+                $ticketModel = self::ticketOrFail($tickets, $decodedId);
                 $subtotal += $ticketModel->price * $quantity;
                 for ($i = 0; $i < $quantity; $i++) {
                     $ticketAssignments[] = $decodedId;
@@ -168,7 +196,7 @@ final class PriceLeg
         // Store per-guest ticket custom fields for primary guest
         if ($event->individual_ticket_fields) {
             $guestTicketCustomValues = $leg['guest_ticket_custom_values'];
-            $primaryTicketModel = $event->tickets()->find($ticketAssignments[0]);
+            $primaryTicketModel = $tickets->get($ticketAssignments[0]);
             $primaryTicketCustomFields = $primaryTicketModel->custom_fields ?? [];
             $ticketFallbackIndex = 1;
             foreach ($primaryTicketCustomFields as $fieldKey => $fieldConfig) {
@@ -195,14 +223,14 @@ final class PriceLeg
         return [$ticketAssignments, $seatPrices, $subtotal];
     }
 
-    private static function ticketLines(Sale $sale, array $leg, Event $event): void
+    private static function ticketLines(Sale $sale, array $leg, Event $event, Collection $tickets): void
     {
         // Standard flow: create SaleTickets with full quantities
         $ticketCustomValues = $leg['ticket_custom_values'];
 
         foreach ($leg['tickets'] as $ticketId => $quantity) {
             if ($quantity > 0) {
-                $ticketModel = $event->tickets()->findOrFail(UrlUtils::decodeId($ticketId));
+                $ticketModel = self::ticketOrFail($tickets, UrlUtils::decodeId($ticketId));
                 $ticketCustomFields = $ticketModel->custom_fields ?? [];
 
                 $saleTicketData = [
@@ -265,7 +293,7 @@ final class PriceLeg
         return [$addonTotal, $subtotal];
     }
 
-    private static function volumeDiscount(Sale $sale, array $leg, Event $event, bool $isIndividualTickets)
+    private static function volumeDiscount(Sale $sale, array $leg, Event $event, bool $isIndividualTickets, Collection $tickets)
     {
         $sale->loadMissing(['saleTickets.ticket']);
         foreach ($sale->saleTickets as $st) {
@@ -275,13 +303,13 @@ final class PriceLeg
         }
 
         $volumeTotal = $isIndividualTickets
-            ? TicketVolumeDiscount::totalVolumeDiscountForTicketQuantities($event, $leg['tickets'])
+            ? TicketVolumeDiscount::totalVolumeDiscountForTicketQuantities($event, $leg['tickets'], $tickets)
             : TicketVolumeDiscount::totalVolumeDiscountForSaleTickets($sale->saleTickets);
 
         return $volumeTotal;
     }
 
-    private static function applyPromoCode(Sale $sale, array $leg, Event $event, bool $isIndividualTickets): array
+    private static function applyPromoCode(Sale $sale, array $leg, Event $event, bool $isIndividualTickets, Collection $tickets): array
     {
         // Apply promo code if provided (eligible subtotal is post-volume; see PromoCode::calculateDiscount)
         $promoCodeId = null;
@@ -299,7 +327,7 @@ final class PriceLeg
                     foreach ($leg['tickets'] as $ticketId => $quantity) {
                         if ($quantity > 0) {
                             $decodedId = UrlUtils::decodeId($ticketId);
-                            $ticketModel = $event->tickets()->find($decodedId);
+                            $ticketModel = $tickets->get($decodedId);
                             if ($ticketModel) {
                                 $ticketModel->setRelation('event', $event);
                                 $fakeSaleTicket = new SaleTicket(['ticket_id' => $decodedId, 'quantity' => $quantity]);
@@ -439,7 +467,7 @@ final class PriceLeg
         return [$seatVolumeShares, $seatPromoShares, $seatGiftShares];
     }
 
-    private static function guestSales(Sale $sale, array $leg, Event $event, string $subdomain, $guests, array $ticketAssignments, array $seatPrices, array $seatVolumeShares, array $seatPromoShares, array $seatGiftShares, $promoCodeId, $giftCardId): void
+    private static function guestSales(Sale $sale, array $leg, Event $event, Collection $tickets, string $subdomain, $guests, array $ticketAssignments, array $seatPrices, array $seatVolumeShares, array $seatPromoShares, array $seatGiftShares, $promoCodeId, $giftCardId): void
     {
         for ($g = 1; $g < count($guests); $g++) {
             $guestData = $guests[$g];
@@ -490,7 +518,7 @@ final class PriceLeg
                 // Store per-guest ticket custom fields
                 if ($event->individual_ticket_fields) {
                     $guestTicketCustomValues = $leg['guest_ticket_custom_values'];
-                    $guestTicketModel = $event->tickets()->find($ticketAssignments[$g]);
+                    $guestTicketModel = $tickets->get($ticketAssignments[$g]);
                     $guestTicketCustomFields = $guestTicketModel->custom_fields ?? [];
                     $guestTicketFallbackIndex = 1;
                     foreach ($guestTicketCustomFields as $fieldKey => $fieldConfig) {
