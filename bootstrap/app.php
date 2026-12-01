@@ -24,6 +24,7 @@ use App\Http\Middleware\SetUserLanguage;
 use App\Http\Middleware\ThrottleRequests;
 use App\Http\Middleware\TrackMarketingVisit;
 use App\Models\Role;
+use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -181,7 +182,7 @@ return Application::configure(basePath: dirname(__DIR__))
             $subdomain = $request->route('subdomain');
             $role = is_string($subdomain) ? Role::subdomain($subdomain)->first() : null;
 
-            if (! $role || ! $role->isVisibleToGuest(null) || is_demo_role($role)) {
+            if (! $role || ! (new ScheduleAccess($role))->isVisibleToGuest(null) || is_demo_role($role)) {
                 return null;
             }
 
