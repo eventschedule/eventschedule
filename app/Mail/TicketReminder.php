@@ -6,6 +6,8 @@ use App\Mail\Concerns\RepliesToEventSupport;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Events\Faq\FaqMailLinks;
+use App\Services\Wallet\AppleWalletService;
 use App\Services\Wallet\GoogleWalletService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -67,13 +69,13 @@ class TicketReminder extends Mailable
             ], false))
             : null;
 
-        $appleWalletUrl = ! $this->preview && \App\Services\Wallet\AppleWalletService::canOffer($this->sale, $this->event)
+        $appleWalletUrl = ! $this->preview && AppleWalletService::canOffer($this->sale, $this->event)
             ? canonical_url(route('ticket.wallet.apple', [
                 'event_id' => UrlUtils::encodeId($this->event->id),
                 'secret' => $this->sale->secret,
             ], false))
             : null;
-        $appleWalletBadge = $appleWalletUrl && ($badge = \App\Services\Wallet\AppleWalletService::badge('png'))
+        $appleWalletBadge = $appleWalletUrl && ($badge = AppleWalletService::badge('png'))
             ? public_path($badge)
             : null;
 
@@ -96,6 +98,8 @@ class TicketReminder extends Mailable
                     : null,
                 'appleWalletUrl' => $appleWalletUrl,
                 'appleWalletBadge' => $appleWalletBadge,
+                // The first three questions, each linked to its answer, and "Read the FAQ".
+                'faq' => FaqMailLinks::for($this->sale, $this->event, $this->role, $this->sale->linkLanguage($this->role, $this->event), 3),
             ],
         );
     }

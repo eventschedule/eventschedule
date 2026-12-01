@@ -9397,4 +9397,11 @@ return [
     'faq_starter_access' => '¿El lugar es accesible?',
     'faq_starter_transfer' => '¿Puedo darle mi entrada a otra persona?',
     'faq_starter_age' => '¿Hay límite de edad?',
+    'faq_pointer' => '¿Dudas? Lee las respuestas',
+    'faq_copy_link_to' => 'Copiar el enlace a «:question»',
+    'faq_share_question' => 'Compartir «:question»',
+    'faq_mail_lead' => '¿Dudas?',
+    'faq_read' => 'Lee las respuestas',
+    'faq_mail_label' => 'Preguntas',
+    'next_step_faq' => 'Responde las preguntas habituales de :event',
 ];

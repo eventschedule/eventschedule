@@ -40,6 +40,13 @@
 <x-email.prose>{!! \App\Services\Links\TextLinks::convertUrlsToLinks($ticketNotes) !!}</x-email.prose>
 @endif
 
+@if (! empty($faq))
+{{-- The first questions of the event's FAQ, each linked to its answer (FaqMailLinks). --}}
+<x-email.section :label="__('messages.faq_mail_label')" />
+<x-email.list :items="array_map(fn ($item) => ['text' => $item['question'], 'href' => $item['url']], $faq['items'])" />
+<x-email.text variant="small"><x-email.link :href="$faq['url']">{{ __('messages.faq_read') }}</x-email.link></x-email.text>
+@endif
+
 @if ($canCancel)
 <x-email.text variant="small">{{ __('messages.ticket_reminder_cant_make_it') }} <x-email.link :href="$ticketUrl">{{ $isRsvp ? __('messages.cancel_registration') : __('messages.ticket_reminder_cancel_ticket') }}</x-email.link></x-email.text>
 @endif

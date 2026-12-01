@@ -105,6 +105,9 @@ class MarkdownUtils
         // clobbering app element ids that page JavaScript looks up. Keep this list
         // in sync if those element ids change.
         $config->set('Attr.IDBlacklist', self::RESERVED_IDS);
+        // The event page's FAQ: its section and every answer's address (#faq-<anchor>), which a
+        // heading in the description must not take, or a link to an answer opens the heading.
+        $config->set('Attr.IDBlacklistRegexp', '/^(gp-faq$|faq-)/');
 
         $purifier = new HTMLPurifier($config);
 

@@ -678,6 +678,13 @@
                 $contactEmail = $event->user?->email;
                 $organizer = ($event->creatorRole ?? $themeRole)?->translatedName() ?: $contactEmail;
               @endphp
+              @php
+                // The event's FAQ, first: what a ticket holder may still want to know (FaqMailLinks).
+                $ticketFaq = \App\Services\Events\Faq\FaqMailLinks::for($sale, $event, null, $sale->language_code);
+              @endphp
+              @if ($ticketFaq)
+                <a href="{{ $ticketFaq['url'] }}"{!! $outOfFrame !!}>{{ __('messages.faq_pointer') }}</a>
+              @endif
               @if ($contactEmail)
                 <a href="mailto:{{ $contactEmail }}">{{ __('messages.ticket_contact_organizer', ['name' => $organizer]) }}</a>
                 @if ($organizer !== $contactEmail)

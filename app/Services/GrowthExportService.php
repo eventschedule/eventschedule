@@ -40,7 +40,7 @@ class GrowthExportService
      * pulls knows whether they compare. Every bump is described in docs/GROWTH_DATA.md's changelog,
      * which GrowthDataDictionaryTest holds to this number.
      */
-    public const SCHEMA_VERSION = 31;
+    public const SCHEMA_VERSION = 32;
 
     /** How far ahead the schedule rows look for events on sale (upcoming_*). */
     public const UPCOMING_DAYS = 60;
@@ -2409,6 +2409,10 @@ class GrowthExportService
                 ->distinct()->pluck('events.creator_role_id'),
             // Keeps booking details about at least one of them.
             'participant_bookings' => DB::table('participant_bookings')->distinct()->pluck('role_id'),
+            // An event it created has an answered FAQ question.
+            'faq' => DB::table('event_faqs')->join('events', 'events.id', '=', 'event_faqs.event_id')
+                ->whereNotNull('events.creator_role_id')->whereNotNull('event_faqs.answer')->where('event_faqs.answer', '!=', '')
+                ->distinct()->pluck('events.creator_role_id'),
         ];
 
         $byRole = [];

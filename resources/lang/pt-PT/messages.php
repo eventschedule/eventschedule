@@ -3096,4 +3096,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'selfhost_support_error_clock' => 'O relógio deste servidor está desacertado cerca de :minutes minutos, por isso o Event Schedule recusou a mensagem. Corrija a hora do servidor e tente novamente.',
     'selfhost_support_error_busy' => 'Demasiadas mensagens em pouco tempo. Tente mais tarde.',
     'selfhost_support_error_invalid' => 'Não foi possível enviar a mensagem. Verifique a mensagem e o endereço de resposta e tente novamente.',
+    'faq_copy_link_to' => 'Copiar a ligação para “:question”',
+    'faq_share_question' => 'Partilhar “:question”',
 ]);

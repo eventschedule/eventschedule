@@ -37,6 +37,14 @@
 {!! __('messages.important_information') !!}:
 {!! $ticketNotes !!}
 @endif
+@if (! empty($faq))
+
+{!! __('messages.faq_mail_label') !!}:
+@foreach ($faq['items'] as $item)
+- {!! $item['question'] !!}: {!! $item['url'] !!}
+@endforeach
+{!! __('messages.faq_read') !!}: {!! $faq['url'] !!}
+@endif
 @if ($canCancel)
 
 {!! __('messages.ticket_reminder_cant_make_it') !!} {!! $ticketUrl !!}

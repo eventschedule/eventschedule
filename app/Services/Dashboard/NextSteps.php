@@ -10,6 +10,7 @@ use App\Services\CalendarArrival;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -194,26 +195,9 @@ final class NextSteps
             ->selectRaw('event_role.role_id as role_id, COUNT(DISTINCT event_interests.email) as waiting')
             ->pluck('waiting', 'role_id');
 
-        // Each paid schedule's most recent event that ended in the last two weeks without a photo
-        // gallery: the moment an organizer has photos to share. One query. Only events the
-        // schedule created, since the owning schedule is the one whose plan the gallery follows,
-        // and only public one-off dates - a recurring series' gallery is not about one night.
-        $proIds = $roles->filter(fn (Role $role) => $role->isPro())->pluck('id');
-        $recentWithoutGallery = $proIds->isEmpty() ? collect() : DB::table('events')
-            ->whereIn('events.creator_role_id', $proIds)
-            ->where('events.is_draft', false)
-            ->where('events.is_private', false)
-            ->where('events.is_internal', false)
-            ->whereNull('events.days_of_week')
-            ->whereBetween('events.starts_at', [now()->subDays(14), now()->subHours(6)])
-            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
-                ->from('gallery_images')
-                ->whereColumn('gallery_images.event_id', 'events.id')
-                ->whereNull('gallery_images.draft_token'))
-            ->orderByDesc('events.starts_at')
-            ->get(['events.creator_role_id', 'events.id', 'events.name'])
-            ->unique('creator_role_id')
-            ->keyBy('creator_role_id');
+        $recentWithoutGallery = $this->recentWithoutGallery($roles);
+        // 7) The FAQ row, after the social accounts one: one query for every schedule.
+        $faqStep = new FaqStep($roles);
 
         $user = auth()->user();
         // The canonical check, and what the event form keys the same nudge off. Testing the
@@ -254,7 +238,7 @@ final class NextSteps
             && $skippedSocial !== (int) $role->id;
         $pushSocial = function (Role $role) use ($items, $wantsSocial) {
             if (! $wantsSocial($role)) {
-                return;
+                return false;
             }
 
             $items->push([
@@ -269,6 +253,8 @@ final class NextSteps
                 'color' => 'blue',
                 'dismiss_schedule' => UrlUtils::encodeId($role->id),
             ]);
+
+            return true;
         };
 
         foreach ($roles as $role) {
@@ -413,7 +399,7 @@ final class NextSteps
             // without): the accounts Event Schedule can tag it on when it posts about it. A
             // dismissed gallery row keeps its slot while its event is recent, as above.
             if (! isset($recentWithoutGallery[$role->id])) {
-                $pushSocial($role);
+                $pushSocial($role) || $faqStep->push($items, $role, isset($dismissed[$role->id.':next_step_faq']));
             }
         }
 
@@ -427,6 +413,7 @@ final class NextSteps
             'next_step_publish_event' => 2,
             'next_step_gallery' => 3,
             'next_step_social' => 4,
+            'next_step_faq' => 5,
         ];
 
         // Each row carries its schedule's face (photo or initial) for the dashboard's card.
@@ -436,5 +423,32 @@ final class NextSteps
             ->sortBy(fn ($item) => $priority[$item['type']] ?? 9)
             ->map(fn ($item) => $item + ($faces[$item['dismiss_schedule']] ?? []))
             ->values();
+    }
+
+    /**
+     * Each paid schedule's most recent event that ended in the last two weeks without a photo
+     * gallery: the moment an organizer has photos to share. One query. Only events the schedule
+     * created, since the owning schedule is the one whose plan the gallery follows, and only
+     * public one-off dates - a recurring series' gallery is not about one night.
+     */
+    private function recentWithoutGallery(Collection $roles): Collection
+    {
+        $proIds = $roles->filter(fn (Role $role) => $role->isPro())->pluck('id');
+
+        return $proIds->isEmpty() ? collect() : DB::table('events')
+            ->whereIn('events.creator_role_id', $proIds)
+            ->where('events.is_draft', false)
+            ->where('events.is_private', false)
+            ->where('events.is_internal', false)
+            ->whereNull('events.days_of_week')
+            ->whereBetween('events.starts_at', [now()->subDays(14), now()->subHours(6)])
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))
+                ->from('gallery_images')
+                ->whereColumn('gallery_images.event_id', 'events.id')
+                ->whereNull('gallery_images.draft_token'))
+            ->orderByDesc('events.starts_at')
+            ->get(['events.creator_role_id', 'events.id', 'events.name'])
+            ->unique('creator_role_id')
+            ->keyBy('creator_role_id');
     }
 }

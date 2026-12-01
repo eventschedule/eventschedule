@@ -9397,4 +9397,11 @@ return [
     'faq_starter_access' => 'هل المكان مهيأ لذوي الاحتياجات الخاصة؟',
     'faq_starter_transfer' => 'هل يمكنني إعطاء تذكرتي لشخص آخر؟',
     'faq_starter_age' => 'هل يوجد حد أدنى للعمر؟',
+    'faq_pointer' => 'لديك أسئلة؟ اقرأ الإجابات',
+    'faq_copy_link_to' => 'نسخ رابط «:question»',
+    'faq_share_question' => 'مشاركة «:question»',
+    'faq_mail_lead' => 'لديك أسئلة؟',
+    'faq_read' => 'اقرأ الإجابات',
+    'faq_mail_label' => 'أسئلة',
+    'next_step_faq' => 'أجب عن الأسئلة الشائعة حول :event',
 ];

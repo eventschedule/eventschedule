@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\CustomDomainSetting;
 use App\Models\Event;
+use App\Models\EventFaq;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Models\MarketingCopyHost;
@@ -214,6 +215,8 @@ class PageQueryScalingTest extends TestCase
             $promoter = PromoterLink::create(['role_id' => $this->venue->id, 'name' => 'Promoter '.$i, 'code' => 'promoter-'.$i, 'commission_percent' => 10]);
             $this->createSale($event, $this->venue, ['name' => 'Buyer '.$i, 'email' => "buyer{$i}@gmail.com", 'payment_amount' => 10 + $i, 'promoter_link_id' => $promoter->id], $ticket);
             $this->events[] = $event;
+            // An answered question on the first event each round: its FAQ on the guest event page.
+            EventFaq::forceCreate(['event_id' => $this->events[0]->id, 'question' => 'Question '.$i.'?', 'answer' => 'Answer '.$i, 'anchor' => 'question-'.$i, 'sort_order' => $i]);
 
             // An act on the venue's own night with booking details (a contact at an agency and a
             // rider link), and one booked by name only: the Participants tab and its card.

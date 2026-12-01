@@ -56,6 +56,9 @@
     $eventShortDescription = $event->shortDescriptionInLanguage($displayLang, $role);
     $eventDescriptionHtml = $event->descriptionHtmlInLanguage($displayLang, $role);
     $eventTargetLang = $event->getTranslationLanguageCode();
+    // The FAQ (event/partials/faq-section): answered questions only, and none on a booking, which
+    // is named after its guest.
+    $guestFaqs = $event->isAppointment() ? collect() : $event->faqs()->answered()->get();
     @endphp
 
     @php
@@ -1122,13 +1125,27 @@
              Placed ABOVE #gp-event-form on purpose: hidePanelsBelow() display:none's every
              sibling after that element while the buy form is open, which is why the subscribe panel
              at the foot of the page vanishes during checkout. --}}
-        @if ($showInterestCapture && ($event->canSellTickets($date) || (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date)))
-        <a href="#gp-event-interest" class="self-start text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline">
+        @php
+          $showNotBuying = $showInterestCapture && ($event->canSellTickets($date) || (new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date));
+          // "Questions? Read the FAQ" where the FAQ is far down the page: an agenda comes before
+          // it, or it is long itself. Never in a frame.
+          $showFaqPointer = ! $embedEvent && $guestFaqs->isNotEmpty()
+              && ($guestFaqs->count() >= 3 || $event->parts->isNotEmpty());
+        @endphp
+        @if ($showNotBuying || $showFaqPointer)
+        <div class="gk-cta-links">
+        @if ($showNotBuying)
+        <a href="#gp-event-interest" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline">
             {{-- "Not buying today?" only where buying today is possible. --}}
             {{ ((new \App\Services\Ticketing\EventSelling($event))->canAcceptRsvp($date) || $saleState === 'open')
                 ? __('messages.event_interest_not_ready')
                 : ($saleState === 'not_started' ? __('messages.event_interest_cta') : __('messages.event_interest_cta_changes')) }}
         </a>
+        @endif
+        @if ($showFaqPointer)
+        <a href="#gp-faq" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline">{{ __('messages.faq_pointer') }}</a>
+        @endif
+        </div>
         @endif
 
         {{-- CTA buttons --}}
@@ -1474,7 +1491,7 @@
             function hidePanelsBelow() {
                 var sibling = form.nextElementSibling;
                 while (sibling) {
-                    if (sibling.tagName !== 'SCRIPT') {
+                    if (sibling.tagName !== 'SCRIPT' && ! sibling.hasAttribute('data-keep-with-form')) {
                         sibling.setAttribute('data-hidden-by-form', '1');
                         sibling.style.display = 'none';
                     }
@@ -2312,6 +2329,10 @@
             </div>
           @endif
         </div>
+        @endif
+
+        @if ($guestFaqs->isNotEmpty())
+        @include('event.partials.faq-section')
         @endif
 
         {{-- Fan content --}}

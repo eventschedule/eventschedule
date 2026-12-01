@@ -6,6 +6,8 @@ use App\Mail\Concerns\RepliesToEventSupport;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Events\Faq\FaqMailLinks;
+use App\Services\Wallet\AppleWalletService;
 use App\Services\Wallet\GoogleWalletService;
 use App\Utils\IcsUtils;
 use App\Utils\QrCodeUtils;
@@ -93,13 +95,13 @@ class TicketPurchase extends Mailable
             : null;
 
         // Apple's pass is the .pkpass itself, built on tap by our own route (AppleWalletService).
-        $appleWalletUrl = \App\Services\Wallet\AppleWalletService::canOffer($this->sale, $this->event)
+        $appleWalletUrl = AppleWalletService::canOffer($this->sale, $this->event)
             ? canonical_url(route('ticket.wallet.apple', [
                 'event_id' => UrlUtils::encodeId($this->event->id),
                 'secret' => $this->sale->secret,
             ], false))
             : null;
-        $appleWalletBadge = $appleWalletUrl && ($badge = \App\Services\Wallet\AppleWalletService::badge('png'))
+        $appleWalletBadge = $appleWalletUrl && ($badge = AppleWalletService::badge('png'))
             ? public_path($badge)
             : null;
 
@@ -129,6 +131,8 @@ class TicketPurchase extends Mailable
                 'appleWalletBadge' => $appleWalletBadge,
                 'giftCardAmount' => $giftCardAmount,
                 'giftCard' => $giftCard,
+                // "Questions? Read the FAQ", when the event has an answered question.
+                'faq' => FaqMailLinks::for($this->sale, $this->event, $this->role, $this->sale->linkLanguage($this->role, $this->event)),
             ]
         );
     }

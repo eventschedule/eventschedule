@@ -9398,4 +9398,11 @@ return [
     'faq_starter_access' => 'Kas toimumiskoht on ligipääsetav?',
     'faq_starter_transfer' => 'Kas võin oma pileti kellelegi teisele anda?',
     'faq_starter_age' => 'Kas on vanusepiirang?',
+    'faq_pointer' => 'Küsimusi? Loe vastuseid',
+    'faq_copy_link_to' => 'Kopeeri link: „:question“',
+    'faq_share_question' => 'Jaga: „:question“',
+    'faq_mail_lead' => 'Küsimusi?',
+    'faq_read' => 'Loe vastuseid',
+    'faq_mail_label' => 'Küsimused',
+    'next_step_faq' => 'Vasta levinud küsimustele: :event',
 ];

@@ -9399,4 +9399,11 @@ return [
     'faq_starter_access' => 'Is de locatie toegankelijk?',
     'faq_starter_transfer' => 'Kan ik mijn ticket aan iemand anders geven?',
     'faq_starter_age' => 'Is er een leeftijdsgrens?',
+    'faq_pointer' => 'Vragen? Lees de antwoorden',
+    'faq_copy_link_to' => 'Link naar ‘:question’ kopiëren',
+    'faq_share_question' => '‘:question’ delen',
+    'faq_mail_lead' => 'Vragen?',
+    'faq_read' => 'Lees de antwoorden',
+    'faq_mail_label' => 'Vragen',
+    'next_step_faq' => 'Beantwoord veelgestelde vragen voor :event',
 ];

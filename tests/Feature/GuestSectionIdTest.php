@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\EventFaq;
 use App\Models\EventPart;
 use App\Models\Role;
 use App\Models\User;
@@ -41,6 +42,7 @@ class GuestSectionIdTest extends TestCase
         'resources/views/event/show-guest.blade.php',
         'resources/views/event/partials/interest-capture.blade.php',
         'resources/views/event/partials/more-events.blade.php',
+        'resources/views/event/partials/faq-section.blade.php',
         'resources/views/partials/subscribe-panel.blade.php',
         'resources/views/components/sponsor-grid.blade.php',
         'resources/views/components/stay22-map.blade.php',
@@ -166,6 +168,7 @@ class GuestSectionIdTest extends TestCase
             'gp-about',
             'gp-agenda-image',
             'gp-agenda',
+            'gp-faq',
             'gp-upcoming-events',
             'gp-sponsors',
             'gp-subscribe',
@@ -251,6 +254,9 @@ class GuestSectionIdTest extends TestCase
             'formatted_address' => '123 Main St, Springfield, IL 62701, USA',
         ]);
         $event->roles()->attach($venue->id, ['is_accepted' => true]);
+
+        // An answered question, so the page has its FAQ.
+        EventFaq::forceCreate(['event_id' => $event->id, 'question' => 'Is there parking?', 'answer' => 'Yes.', 'anchor' => 'is-there-parking', 'sort_order' => 0]);
 
         // Something after it on the schedule, so the page has its "more events" section.
         $this->createEvent($role, ['name' => 'Wednesday Session', 'creator_role_id' => $role->id, 'starts_at' => now()->addDays(9)->setTime(12, 0)->format('Y-m-d H:i:s')]);

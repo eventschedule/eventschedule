@@ -9470,4 +9470,11 @@ return [
     'faq_starter_access' => 'Is the venue accessible?',
     'faq_starter_transfer' => 'Can I give my ticket to someone else?',
     'faq_starter_age' => 'Is there an age limit?',
+    'faq_pointer' => 'Questions? Read the FAQ',
+    'faq_copy_link_to' => 'Copy link to “:question”',
+    'faq_share_question' => 'Share “:question”',
+    'faq_mail_lead' => 'Questions?',
+    'faq_read' => 'Read the FAQ',
+    'faq_mail_label' => 'Questions',
+    'next_step_faq' => 'Answer common questions for :event',
 ];

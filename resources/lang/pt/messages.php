@@ -9398,4 +9398,11 @@ return [
     'faq_starter_access' => 'O local é acessível?',
     'faq_starter_transfer' => 'Posso passar meu ingresso para outra pessoa?',
     'faq_starter_age' => 'Tem limite de idade?',
+    'faq_pointer' => 'Dúvidas? Leia as respostas',
+    'faq_copy_link_to' => 'Copiar o link para “:question”',
+    'faq_share_question' => 'Compartilhar “:question”',
+    'faq_mail_lead' => 'Dúvidas?',
+    'faq_read' => 'Leia as respostas',
+    'faq_mail_label' => 'Perguntas',
+    'next_step_faq' => 'Responda às perguntas comuns sobre :event',
 ];

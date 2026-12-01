@@ -9399,4 +9399,11 @@ return [
     'faq_starter_access' => 'Доступно ли место для людей с ограниченной подвижностью?',
     'faq_starter_transfer' => 'Можно ли передать билет другому человеку?',
     'faq_starter_age' => 'Есть ли возрастные ограничения?',
+    'faq_pointer' => 'Есть вопросы? Читайте ответы',
+    'faq_copy_link_to' => 'Скопировать ссылку на «:question»',
+    'faq_share_question' => 'Поделиться «:question»',
+    'faq_mail_lead' => 'Есть вопросы?',
+    'faq_read' => 'Читайте ответы',
+    'faq_mail_label' => 'Вопросы',
+    'next_step_faq' => 'Ответьте на частые вопросы о «:event»',
 ];

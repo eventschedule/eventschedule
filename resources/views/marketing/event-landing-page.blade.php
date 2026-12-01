@@ -363,7 +363,7 @@
                 ['What happens, in order', 'Doors, support, the main set, the end. A short running order answers half the messages you would otherwise get.'],
                 ['Who is on', 'The lineup, each act linked to its own page, so fans of the support act find the night too.'],
                 ['What to know before coming', 'Age limit, step-free access, dress code, parking, what to bring. On Pro, custom fields marked On event page print these as their own rows under the venue.'],
-                ['What if', 'Can a ticket be refunded or passed on, and what happens if it rains. One sentence each, written before anyone asks.'],
+                ['What if', 'Can a ticket be refunded or passed on, and what happens if it rains. One sentence each, written before anyone asks. The event\'s FAQ puts each answer on the page, with a link of its own to send when somebody asks anyway.'],
                 ['Pictures of last time', 'A room full of people sells the next one. On Pro, the event\'s own photo gallery shows them on the page, below the description.'],
                 ['How to reach you', 'A name and an email for the question the page did not answer.'],
             ];

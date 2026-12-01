@@ -9396,4 +9396,11 @@ return [
     'faq_starter_access' => 'Il luogo è accessibile?',
     'faq_starter_transfer' => 'Posso dare il mio biglietto a qualcun altro?',
     'faq_starter_age' => 'C\'è un limite di età?',
+    'faq_pointer' => 'Domande? Leggi le risposte',
+    'faq_copy_link_to' => 'Copia il link a «:question»',
+    'faq_share_question' => 'Condividi «:question»',
+    'faq_mail_lead' => 'Domande?',
+    'faq_read' => 'Leggi le risposte',
+    'faq_mail_label' => 'Domande',
+    'next_step_faq' => 'Rispondi alle domande frequenti per :event',
 ];

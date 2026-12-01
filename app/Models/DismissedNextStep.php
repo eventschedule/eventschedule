@@ -63,6 +63,9 @@ class DismissedNextStep extends Model
         // A schedule with upcoming dates and none of the four accounts Event Schedule tags
         // people on (Role::hasSocialAccount()).
         'next_step_social',
+        // A schedule's next event with no FAQ yet (App\Services\Dashboard\FaqStep), when nothing
+        // above is asked of it.
+        'next_step_faq',
     ];
 
     /**

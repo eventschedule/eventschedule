@@ -379,6 +379,8 @@ final class ScheduleLook
             // usage.audience_announcement_min_hours, not one email per event.
             'email_me_new_events' => 'Keep me posted',
             'events' => 'Events',
+            // The heading over an event page's questions and answers (event/partials/faq-section).
+            'faq' => 'FAQ',
             'filters' => 'Filter Events',
             'follow' => 'Follow',
             'free_entry' => 'Free entry',

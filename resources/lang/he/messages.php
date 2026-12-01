@@ -9396,4 +9396,11 @@ return [
     'faq_starter_access' => 'המקום נגיש?',
     'faq_starter_transfer' => 'אפשר להעביר את הכרטיס למישהו אחר?',
     'faq_starter_age' => 'יש הגבלת גיל?',
+    'faq_pointer' => 'שאלות? לתשובות',
+    'faq_copy_link_to' => 'העתקת קישור אל ”:question“',
+    'faq_share_question' => 'שיתוף ”:question“',
+    'faq_mail_lead' => 'שאלות?',
+    'faq_read' => 'לתשובות',
+    'faq_mail_label' => 'שאלות',
+    'next_step_faq' => 'ענו על שאלות נפוצות לגבי :event',
 ];

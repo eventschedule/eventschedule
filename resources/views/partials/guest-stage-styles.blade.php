@@ -805,4 +805,59 @@
         .es-foot-link { padding: 0; }
         .es-foot-credit, [dir="rtl"] .es-foot-credit { padding: 0; }
     }
+    {{-- The event's FAQ (event/partials/faq-section): a hairline list in the story's measure. --}}
+    .gk-faq { max-width: 62ch; font-size: 1.0625rem; }
+    @media (min-width: 48rem) { .gk-faq { font-size: 1.125rem; } }
+    {{-- Each item reaches .75rem past the text on both sides, so a tint can sit behind it without
+       anything moving; the hairlines stay at the text's edges. --}}
+    .gk-faq-item { position: relative; margin-inline: -.75rem; padding-inline: .75rem; border-radius: .875rem; scroll-margin-top: 5.5rem; }
+    .gk-faq-item + .gk-faq-item::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: .75rem; border-top: 1px solid var(--gk-line); }
+    @media (max-width: 39.99rem) { .gk-faq-item { margin-inline: -.5rem; padding-inline: .5rem; } .gk-faq-item + .gk-faq-item::before { inset-inline: .5rem; } .gk-faq-tools { margin-inline-start: -.625rem; } }
+    .gk-faq-q { display: flex; align-items: flex-start; gap: 1rem; min-height: 2.75rem; padding-block: .9375rem; list-style: none; cursor: pointer; color: var(--gk-ink); font-weight: 650; line-height: 1.4; border-radius: .375rem; }
+    .gk-faq-item:first-child:not(.is-arrived) .gk-faq-q { padding-top: .25rem; }
+    .gk-faq-q::-webkit-details-marker { display: none; }
+    .gk-faq-q::marker { content: ""; }
+    .gk-faq-qt { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: start; }
+    .gk-faq-chev { flex: none; width: 1.25rem; height: 1.25rem; margin-block-start: .125em; color: var(--gk-ink-3); transition: transform var(--gk-swap, .2s); }
+    .gk-faq-q:hover .gk-faq-qt { text-decoration: underline; text-decoration-color: var(--gk-line); text-underline-offset: 3px; }
+    .gk-faq-q:hover .gk-faq-chev { color: var(--gk-ink); }
+    .gk-faq-item[open] > .gk-faq-q .gk-faq-chev { transform: rotate(180deg); }
+    .gk-faq-q:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 3px; }
+    .gk-faq-a { padding: 0 0 1.25rem; color: var(--gk-ink-2); line-height: 1.65; }
+    .gk-faq-text { text-align: start; }
+    .gk-faq-text > :first-child { margin-top: 0; }
+    .gk-faq-text > :last-child { margin-bottom: 0; }
+    .gk-faq-text p { margin: 0 0 .75em; }
+    .gk-faq-text ul, .gk-faq-text ol { margin: 0 0 .75em; padding-inline-start: 1.25em; }
+    .gk-faq-text ul { list-style: disc; }
+    .gk-faq-text ol { list-style: decimal; }
+    .gk-faq-text a { color: var(--es-accent-readable); text-decoration: underline; text-underline-offset: 2px; }
+    .gk-faq-tools { display: flex; align-items: center; margin-top: .5rem; margin-inline-start: -.625rem; }
+    .gk-faq-link { display: inline-flex; align-items: center; gap: .4375rem; min-height: 2.75rem; padding: 0 .625rem; border: 0; border-radius: .625rem; background: none; color: var(--gk-ink-3); font: inherit; font-size: .875rem; font-weight: 550; cursor: pointer; transition: background-color var(--gk-swap, .2s), color var(--gk-swap, .2s); }
+    .gk-faq-link:hover { background: var(--gk-well); color: var(--gk-ink); }
+    .gk-faq-link:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 1px; }
+    .gk-faq-ico { display: none; }
+    .gk-faq-ico svg { display: block; width: 1.0625rem; height: 1.0625rem; }
+    .gk-faq-link .gk-faq-ico-link { display: inline-flex; }
+    .gk-faq-link.is-share .gk-faq-ico-link { display: none; }
+    .gk-faq-link.is-share .gk-faq-ico-share { display: inline-flex; }
+    .gk-faq-link.is-done, .gk-faq-link.is-done:hover { color: var(--es-accent-readable); background: none; }
+    .gk-faq-link.is-done .gk-faq-ico-link, .gk-faq-link.is-done .gk-faq-ico-share { display: none; }
+    .gk-faq-link.is-done .gk-faq-ico-done { display: inline-flex; }
+    .gk-faq-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .gk-faq-field { display: block; width: 100%; max-width: 32rem; margin-top: .25rem; padding: .5rem .75rem; border: 1px solid var(--gk-line); border-radius: .625rem; background: var(--gk-well); color: var(--gk-ink); font-size: .875rem; }
+    {{-- Arriving from a link to one answer: a ground and a ring around it that fade, drawn outside the
+       box so nothing moves. --}}
+    .gk-faq-item.is-arrived { background: var(--gk-well); box-shadow: 0 0 0 2px color-mix(in srgb, var(--es-accent-readable) 65%, transparent); transition: background-color 1.2s ease, box-shadow 1.2s ease; }
+    .gk-faq-item.is-arrived::before, .gk-faq-item.is-arrived + .gk-faq-item::before { opacity: 0; }
+    .gk-faq-item.is-arrived.is-fading { background: transparent; box-shadow: 0 0 0 2px transparent; }
+    @media (prefers-reduced-motion: reduce) { .gk-faq-item.is-arrived { transition: none; } }
+    {{-- The two quiet links over the button: on one line where they fit, each on its own where not. --}}
+    .gk-cta-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-self: stretch; }
+    .gk-cta-links a { padding-block: .3125rem; }
+    @media print {
+      .gk-faq-tools, .gk-faq-chev { display: none; }
+      .gk-faq-item { break-inside: avoid; box-shadow: none; background: none; }
+    }
+    @media (pointer: coarse) { .gk-cta-links a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: 0; } }
 </style>

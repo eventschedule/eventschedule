@@ -138,6 +138,10 @@
 <x-email.prose>{!! \App\Services\Links\TextLinks::convertUrlsToLinks($ticketNotes) !!}</x-email.prose>
 @endif
 
+@if (! empty($faq))
+<x-email.text variant="small">{{ __('messages.faq_mail_lead') }} <x-email.link :href="$faq['url']">{{ __('messages.faq_read') }}</x-email.link></x-email.text>
+@endif
+
 @if ($event->user?->email)
 <x-slot:footer>
 <x-email.footer>{{ __('messages.event_support_contact') }}: <x-email.link :href="'mailto:'.$event->user->email" muted>{{ $event->user->email }}</x-email.link></x-email.footer>

@@ -9402,4 +9402,11 @@ return [
     'faq_starter_access' => 'Le lieu est-il accessible ?',
     'faq_starter_transfer' => 'Puis-je donner mon billet à quelqu\'un d\'autre ?',
     'faq_starter_age' => 'Y a-t-il une limite d\'âge ?',
+    'faq_pointer' => 'Des questions ? Lisez les réponses',
+    'faq_copy_link_to' => 'Copier le lien vers « :question »',
+    'faq_share_question' => 'Partager « :question »',
+    'faq_mail_lead' => 'Des questions ?',
+    'faq_read' => 'Lisez les réponses',
+    'faq_mail_label' => 'Questions',
+    'next_step_faq' => 'Répondez aux questions fréquentes pour :event',
 ];

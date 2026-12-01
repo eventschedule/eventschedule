@@ -1170,9 +1170,10 @@ class DashboardNextStepsTest extends TestCase
         config(['app.is_nexus' => false]);
         $this->assertSame(__('messages.next_step_add_social'), $this->nextSteps($user)[0]['title']);
 
-        // One of the four is enough, the website included.
+        // One of the four is enough, the website included. What comes after it is the FAQ of the
+        // schedule's next event (FaqStep), not the accounts again.
         $role->forceFill(['website' => 'https://x.com/thevenue'])->saveQuietly();
-        $this->assertSame([], $this->types($user));
+        $this->assertSame(['next_step_faq'], $this->types($user));
     }
 
     public function test_a_schedule_with_nothing_coming_up_is_asked_for_a_date_not_for_accounts(): void

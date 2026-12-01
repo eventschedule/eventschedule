@@ -9417,4 +9417,11 @@ return [
     'faq_starter_access' => 'Locul este accesibil?',
     'faq_starter_transfer' => 'Pot da biletul meu altcuiva?',
     'faq_starter_age' => 'Există o limită de vârstă?',
+    'faq_pointer' => 'Întrebări? Citește răspunsurile',
+    'faq_copy_link_to' => 'Copiază linkul către „:question”',
+    'faq_share_question' => 'Distribuie „:question”',
+    'faq_mail_lead' => 'Întrebări?',
+    'faq_read' => 'Citește răspunsurile',
+    'faq_mail_label' => 'Întrebări',
+    'next_step_faq' => 'Răspunde la întrebările frecvente pentru :event',
 ];

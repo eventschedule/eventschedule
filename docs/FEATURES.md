@@ -38,6 +38,7 @@ All users get these features with no subscription required.
 | Unlimited events and schedules | No cap on event count. Schedules are capped at 50 owned per account on hosted (`RoleController::create()`, `messages.schedule_limit`); selfhost has no cap |
 | Event visibility (Public & Draft) | Publish events publicly or keep them members-only as a Draft; set a per-schedule default for new events |
 | Mobile-optimized, professional design | Responsive layout |
+| Event FAQ | No plan check. Questions and answers per event (`event_faqs`, `App\Models\EventFaq`): the FAQ row under About on the event form, up to 30 an event, light Markdown answers, an unanswered question kept and not shown. Shown on the event page after the agenda (`#gp-faq`, each answer at `#faq-<anchor>`, an address that never changes), linked from the purchase mail, listed (first three) in the ticket reminder and linked on the ticket page. Copied by Duplicate and templates, "Copy questions from another event", and "Also change it on ..." for the same answer on the schedule's other coming events (`FaqPropagation`). Suggest questions is Enterprise (below); the API's `faqs` is Pro with the rest of the API |
 | Aurora background | Soft drifting lights drawn from the schedule's colors (palettes, Match header, Custom, Shuffle, motion switch); the default for new schedules. No plan check (`App\Utils\Aurora`, `aurora_settings`; `AuroraBackgroundTest`) |
 | Custom schedule URLs | Subdomain-based URLs |
 | Team collaboration (single member) | One team member per schedule |
@@ -146,6 +147,7 @@ Gated by `$role->isEnterprise()`.
 | Feature | Gate location | Notes |
 |---------|--------------|-------|
 | Agenda scanning | `EventImportController::parseEventParts`, `$role->isEnterprise()` | Scan agendas to auto-create event parts |
+| FAQ suggestions | `EventFaqController::suggestions()`, `$role->isEnterprise()` | "Suggest questions" on the event form's FAQ row drafts questions from the event's own text (`App\Services\Ai\FaqWriter`); policy questions come back unanswered. Counts against `ScheduleLimits::canMakeAiContentRequest()` |
 | AI flyer generation | `EventController`, `$role->isEnterprise()` | Generate event flyer images from event details via OpenAI DALL-E |
 | AI style generation | `RoleAiController`, `$role->isEnterprise()` | Generate cohesive schedule branding (profile/header/background images via OpenAI DALL-E, accent color and font via Gemini) |
 | AI schedule details generation | `RoleAiController::generateScheduleDetails`, `$role->isEnterprise()` | Generate schedule short description and description via Gemini |

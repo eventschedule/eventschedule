@@ -61,5 +61,9 @@ $addonTickets = $sale->saleTickets->filter(fn($st) => $st->ticket && $st->ticket
 {{ __('messages.important_information') }}:
 {{ $ticketNotes }}
 @endif
+@if (! empty($faq))
+
+{{ __('messages.faq_mail_lead') }} {{ __('messages.faq_read') }}: {!! $faq['url'] !!}
+@endif
 
 {{ __('messages.event_support_contact') }}: {{ $event->user->email }}

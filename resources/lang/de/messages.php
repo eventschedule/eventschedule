@@ -9397,4 +9397,11 @@ return [
     'faq_starter_access' => 'Ist der Ort barrierefrei?',
     'faq_starter_transfer' => 'Kann ich mein Ticket an jemand anderen weitergeben?',
     'faq_starter_age' => 'Gibt es eine Altersgrenze?',
+    'faq_pointer' => 'Fragen? Zu den Antworten',
+    'faq_copy_link_to' => 'Link zu „:question“ kopieren',
+    'faq_share_question' => '„:question“ teilen',
+    'faq_mail_lead' => 'Fragen?',
+    'faq_read' => 'Zu den Antworten',
+    'faq_mail_label' => 'Fragen',
+    'next_step_faq' => 'Häufige Fragen zu :event beantworten',
 ];

@@ -590,6 +590,7 @@
                     <tr><td><code class="doc-inline-code">#gp-gallery</code></td><td>The event's photo gallery. It takes the flyer's place at the top when there is no flyer</td></tr>
                     <tr><td><code class="doc-inline-code">#gp-agenda-image</code></td><td>The agenda image</td></tr>
                     <tr><td><code class="doc-inline-code">#gp-agenda</code></td><td>The agenda or setlist</td></tr>
+                    <tr><td><code class="doc-inline-code">#gp-faq</code></td><td>The event's FAQ</td></tr>
                     <tr><td><code class="doc-inline-code">#gp-fan-content</code></td><td>Polls, fan photos, videos and comments</td></tr>
                     <tr><td><code class="doc-inline-code">#gp-reviews</code></td><td>Public reviews</td></tr>
                 </tbody>
