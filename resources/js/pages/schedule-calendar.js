@@ -1512,6 +1512,9 @@ const calendarApp = createApp({
             // occurrence of the last 90 days at once (231 of the 431 rows above), and grow from
             // their own sentinel at the end of the list (growPastRows()).
             pastRowLimit: ScheduleCalendarConfig.pastRowLimit,
+            // The past rows of a guest list are folded under their divider until it is pressed
+            // (pastFolded()).
+            pastOpen: false,
             // The server's row cap cut the payload: later events exist that the page does not hold.
             listTruncated: false,
             // The last load failed. Every empty state is behind this: "No scheduled events" is a
@@ -2269,7 +2272,7 @@ const calendarApp = createApp({
         // row, and a plain count would offer more when everything past the cut is filtered out.
         // Past rows not drawn yet (pastRowLimit): the end of the list grows into them.
         hasMorePastRows() {
-            return !this.hidePastEvents && this.flatPastEvents.length > this.pastRowLimit;
+            return !this.hidePastEvents && !this.pastFolded && this.flatPastEvents.length > this.pastRowLimit;
         },
         hasMoreListRows() {
             return this.allMobileOccurrences.slice(this.listRowLimit).some(e => this.isEventVisible(e));
@@ -2282,8 +2285,22 @@ const calendarApp = createApp({
         /* A guest list of one or two coming events, and nothing else (no past rows, no
              "Show more", no rows cut by the server): drawn as large cards (.gk-few), so the flyers
              fill the page instead of standing small in a list built for dozens. 0 otherwise. */
+        // A guest list keeps its past rows folded under "Past events" while anything is coming,
+        // so the page leads with what a visitor can still go to (a customer, 2026-12: the past
+        // nights ran on under the coming ones). Pressing it opens them in place; with nothing
+        // coming they are open, or the page would look empty. Not in an embed, and never where
+        // the owner hides past events altogether (hidePastEvents).
+        pastFolded() {
+            return !ScheduleCalendarConfig.notGuestList && !this.pastOpen && !this.hidePastEvents && this.flatUpcomingEvents.length > 0;
+        },
+        // There is something under the fold: rows already here, or older ones still to load.
+        hasFoldedPast() {
+            return this.pastFolded && this.activeFilterCount === 0 && (this.flatPastEvents.length > 0 || this.hasMorePastEvents);
+        },
         fewCount() {
-            if (ScheduleCalendarConfig.notGuestList || this.hasMoreListRows || this.listTruncated) return 0;
+            // A list with past nights keeps the list's shape, folded or open, so opening them
+            // never turns two large cards into rows.
+            if (ScheduleCalendarConfig.notGuestList || this.hasMoreListRows || this.listTruncated || this.hasFoldedPast) return 0;
             let n = 0;
             for (const group of this.allListGroups) {
                 for (const e of group.events) {
@@ -2452,7 +2469,7 @@ const calendarApp = createApp({
                 if (!groups[date]) groups[date] = {date, events: [], hasPast: false};
                 groups[date].events.push({...event, _isPast: false});
             });
-            if (!this.hidePastEvents) {
+            if (!this.hidePastEvents && !this.pastFolded) {
                 this.flatPastEvents.slice(0, this.pastRowLimit).forEach(event => {
                     const date = event.occurrenceDate || 'no-date';
                     if (!groups[date]) groups[date] = {date, events: [], hasPast: true};
@@ -2483,6 +2500,7 @@ const calendarApp = createApp({
             this.listToRestore = null;
             this.listRowLimit = Math.max(this.listRowLimit, left.limit || 0);
             this.pastRowLimit = Math.max(this.pastRowLimit, left.pastLimit || 0);
+            this.pastOpen = !!left.pastOpen;
             this.phoneShowPast = !!left.past;
             this.phoneDay = left.day || '';
             this.$nextTick(() => requestAnimationFrame(() => window.scrollTo(0, left.y || 0)));
@@ -2752,6 +2770,13 @@ const calendarApp = createApp({
         // Watch the sentinel the last draw left (there is at most one on screen, the list's).
         // Observing an element reports it at once, so a sentinel still in reach after a growth
         // grows the list again, until the list runs past the screen or reaches listAutoUntil.
+        // "Past events" pressed: open or fold the past rows, and watch the sentinel the open
+        // rows bring, so they grow as the end of the list comes near.
+        togglePast() {
+            this.pastOpen = !this.pastOpen;
+            this.listSentinelSeen = null;
+            this.$nextTick(() => this.watchListSentinel());
+        },
         growPastRows() {
             if (this.hasMorePastRows) {
                 this.pastRowLimit += 40;
@@ -2785,7 +2810,7 @@ const calendarApp = createApp({
                     return;
                 }
                 sessionStorage.setItem(this.listMemoryKey(), JSON.stringify({
-                    y: Math.round(window.scrollY), limit: this.listRowLimit, pastLimit: Number.isFinite(this.pastRowLimit) ? this.pastRowLimit : 0, day: this.phoneDay, past: this.phoneShowPast, at: Date.now(),
+                    y: Math.round(window.scrollY), limit: this.listRowLimit, pastLimit: Number.isFinite(this.pastRowLimit) ? this.pastRowLimit : 0, pastOpen: this.pastOpen, day: this.phoneDay, past: this.phoneShowPast, at: Date.now(),
                 }));
             } catch (e) {}
         },

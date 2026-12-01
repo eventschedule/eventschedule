@@ -111,7 +111,7 @@ class GuestListRowsTest extends TestCase
         $this->assertStringContainsString('<div v-else-if="allListGroups.length > 0" class="gk-days">', $html);
         $this->assertStringContainsString('++n > 2) return 0;', $script);
         $this->assertStringContainsString('if (e._isPast) return 0;', $script);
-        $this->assertStringContainsString('this.hasMoreListRows || this.listTruncated) return 0;', $script);
+        $this->assertStringContainsString('this.hasMoreListRows || this.listTruncated || this.hasFoldedPast) return 0;', $script);
         // A card says its own day, shows its picture whole over a blurred copy, and stands a
         // day in for a picture it does not have.
         $this->assertStringContainsString('class="gk-row-day"', $html);
@@ -451,7 +451,7 @@ class GuestListRowsTest extends TestCase
         // Noted as the page is put away, under this page's own address, for this tab only.
         $this->assertStringContainsString("window.addEventListener('pagehide', () => this.rememberList());", $script);
         $this->assertStringContainsString("return 'es_list_' + window.location.pathname + window.location.search;", $script);
-        $this->assertStringContainsString('y: Math.round(window.scrollY), limit: this.listRowLimit, pastLimit: Number.isFinite(this.pastRowLimit) ? this.pastRowLimit : 0, day: this.phoneDay, past: this.phoneShowPast, at: Date.now(),', $script);
+        $this->assertStringContainsString('y: Math.round(window.scrollY), limit: this.listRowLimit, pastLimit: Number.isFinite(this.pastRowLimit) ? this.pastRowLimit : 0, pastOpen: this.pastOpen, day: this.phoneDay, past: this.phoneShowPast, at: Date.now(),', $script);
         // Put back only on the browser's Back or Forward, never on a fresh visit or a reload.
         $this->assertStringContainsString("entry.type === 'back_forward' && left && Date.now() - left.at < 30 * 60 * 1000", $script);
         // And only once the rows are in: before that there is nothing to scroll to.
@@ -814,14 +814,50 @@ class GuestListRowsTest extends TestCase
      * page. On a guest page it is the kit's marker now, at both widths; the admin's list, on the
      * portal's own surface, keeps its hairlines.
      */
+    /**
+     * A guest list leads with what a visitor can still go to: while anything is coming, the past
+     * rows are folded under "Past events", a button that opens them in place and folds them
+     * again (a customer, 2026-12: the past nights ran on under the coming ones). With nothing
+     * coming they are open, or the page would look empty; an embed and the admin's list are as
+     * they were, and "Hide past events" still hides them altogether. Back from an event finds
+     * them as they were left.
+     */
+    public function test_past_events_are_folded_under_their_divider_while_anything_is_coming(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $script = file_get_contents(resource_path('js/pages/schedule-calendar.js'));
+
+        $this->assertStringContainsString('return !ScheduleCalendarConfig.notGuestList && !this.pastOpen && !this.hidePastEvents && this.flatUpcomingEvents.length > 0;', $script);
+        $this->assertStringContainsString('if (!this.hidePastEvents && !this.pastFolded) {', $script, 'folded, no past row is drawn');
+        $this->assertStringContainsString('return !this.hidePastEvents && !this.pastFolded && this.flatPastEvents.length > this.pastRowLimit;', $script, 'folded, the past rows do not grow');
+        $this->assertStringContainsString('pastOpen: this.pastOpen,', $script);
+        $this->assertStringContainsString('this.pastOpen = !!left.pastOpen;', $script);
+        // Two coming events with past ones behind the fold keep the list's shape, so opening
+        // them never turns two large cards into rows.
+        $this->assertStringContainsString('|| this.listTruncated || this.hasFoldedPast) return 0;', $script);
+
+        $guest = $this->get('/'.$role->subdomain)->assertOk()->getContent();
+        $this->assertSame(1, substr_count($guest, '<div v-if="hasFoldedPast" class="gk-past gk-past-folded" role="heading" aria-level="2">'));
+        $this->assertStringContainsString('<button type="button" class="gk-past-label gk-past-toggle" aria-expanded="false" @click="togglePast()">', $guest);
+        $this->assertStringContainsString('<div v-if="!hidePastEvents && !pastFolded && hasMorePastEvents && activeFilterCount === 0" class="mt-6 text-center">', $guest, 'older past events load only once opened');
+        $this->assertMatchesRegularExpression('~\.gk-past-toggle \{[^}]*min-height: 2\.75rem;[^}]*font-size: \.875rem;~', $guest);
+
+        $admin = $this->actingAs($owner)->get('/'.$role->subdomain.'/schedule')->assertOk()->getContent();
+        $this->assertStringNotContainsString('gk-past-toggle', $admin);
+    }
+
     public function test_the_past_events_marker_reads_on_any_background(): void
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue');
 
         $guest = $this->get('/'.$role->subdomain)->assertOk()->getContent();
-        // Once, for the list's rows at every width.
-        $this->assertSame(1, preg_match_all('~class="gk-past" role="heading" aria-level="2">\s*<span class="gk-past-label"><svg ~', $guest));
+        // Once, for the list's rows at every width: a button while anything is coming (it folds
+        // the past rows), the marker alone while nothing is; and once more, folded, after the
+        // coming rows (test_past_events_are_folded_under_their_divider_while_anything_is_coming).
+        $this->assertSame(1, preg_match_all('~class="gk-past" role="heading" aria-level="2">\s*<button v-if="flatUpcomingEvents.length" type="button" class="gk-past-label gk-past-toggle" aria-expanded="true" @click="togglePast\(\)"><svg ~', $guest));
+        $this->assertSame(1, preg_match_all('~<span v-else class="gk-past-label"><svg ~', $guest));
         $this->assertStringNotContainsString('gk-days-past', $guest);
         $this->assertStringNotContainsString('class="flex-1 h-px bg-gray-300 dark:bg-gray-600"', $guest, 'no grey hairline over the owner\'s background');
         // The label on the panel's own ground, and the rule a light line over a dark one.

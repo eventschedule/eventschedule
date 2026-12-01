@@ -1959,9 +1959,11 @@
                     <template v-if="groupIndex === firstPastGroupIndex">
                         @include('role/partials/list-more')
                     </template>
-                    {{-- Past Events Divider --}}
+                    {{-- Past Events Divider: open, it folds them again (pastFolded()), unless nothing
+                         is coming, when they are all the list has. --}}
                     <div v-if="group.events.every(e => e._isPast) && (groupIndex === 0 || !allListGroups[groupIndex - 1].events.every(e => e._isPast))" class="gk-past" role="heading" aria-level="2">
-                        <span class="gk-past-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span></span>
+                        <button v-if="flatUpcomingEvents.length" type="button" class="gk-past-label gk-past-toggle" aria-expanded="true" @click="togglePast()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span><svg class="gk-past-chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.77 12.79a.75.75 0 0 1-1.06-.02L10 8.83l-3.71 3.94a.75.75 0 1 1-1.08-1.04l4.25-4.5a.75.75 0 0 1 1.08 0l4.25 4.5a.75.75 0 0 1-.02 1.06Z" clip-rule="evenodd"/></svg></button>
+                        <span v-else class="gk-past-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span></span>
                     </div>
                     <section v-if="group.events.some(e => isEventVisible(e))" class="gk-day" :class="{ 'gk-day-past': group.events.every(e => e._isPast) }">
                         {{-- The dateless group has no heading, so it never says "Invalid Date". --}}
@@ -2033,9 +2035,15 @@
             <template v-if="firstPastGroupIndex === -1">
                 @include('role/partials/list-more')
             </template>
+            @if ($guestRows)
+            {{-- The past rows, folded (pastFolded()): their divider, as a button that opens them in place. --}}
+            <div v-if="hasFoldedPast" class="gk-past gk-past-folded" role="heading" aria-level="2">
+                <button type="button" class="gk-past-label gk-past-toggle" aria-expanded="false" @click="togglePast()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg><span>{{ $label('past_events') }}</span><svg class="gk-past-chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg></button>
+            </div>
+            @endif
 
             {{-- Load More Button --}}
-            <div v-if="!hidePastEvents && hasMorePastEvents && activeFilterCount === 0" class="mt-6 text-center">
+            <div v-if="!hidePastEvents && !pastFolded && hasMorePastEvents && activeFilterCount === 0" class="mt-6 text-center">
                 <button @click.stop="loadMorePastEvents()"
                         :disabled="loadingPastEvents"
                         class="inline-flex items-center px-6 py-2.5 text-sm font-semibold rounded-xl border-2 shadow-sm {{ $guestRows ? 'gk-fill-btn' : 'transition-all duration-200 hover:scale-105 hover:shadow-lg' }}"

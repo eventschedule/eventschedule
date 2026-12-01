@@ -333,6 +333,7 @@
             Hide Past Events
         </h2>
         <p class="text-gray-600 dark:text-gray-300">Under Default Layout in the same <strong class="text-gray-900 dark:text-white">Events</strong> row, <strong class="text-gray-900 dark:text-white">Hide Past Events</strong> keeps past events off your public schedule, so visitors only ever see what is still to come. It is off until you turn it on, it is free on every plan, and while it is on the closed row says so. Your own admin views are unaffected, so nothing is lost: the events are still there when you need them.</p>
+        <p class="text-gray-600 dark:text-gray-300 mt-4">With it off, the list still leads with what is coming: past events wait under a <strong class="text-gray-900 dark:text-white">Past events</strong> button at the end of the upcoming ones, and a visitor who presses it sees them in place. When nothing is coming up, past events are shown straight away, so the page never looks empty. A schedule embedded on another site keeps showing them under the upcoming events.</p>
     </section>
 
     <!-- Show Next Event -->

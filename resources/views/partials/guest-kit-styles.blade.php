@@ -279,6 +279,14 @@
     {{-- Spaced letters pull an Arabic word apart. --}}
     :where([dir="rtl"]) .gk-past-label, :where(.rtl) .gk-past-label { letter-spacing: 0; }
     .gk-past-label svg { flex: none; width: .9375rem; height: .9375rem; }
+    {{-- The divider as the button that opens or folds the past rows (pastFolded()): larger than
+         the marker it was, as tall as anything else pressed, with a chevron saying which way. --}}
+    .gk-past-toggle { min-height: 2.75rem; padding: .5rem 1.125rem; border: 1px solid var(--gk-line); font: inherit; font-size: .875rem; font-weight: 800; cursor: pointer; transition: color var(--gk-swap, 120ms), border-color var(--gk-swap, 120ms); }
+    .gk-past-toggle:hover { color: var(--gk-ink); border-color: color-mix(in srgb, var(--gk-ink) 30%, transparent); }
+    .gk-past-toggle:focus-visible { outline: 2px solid var(--es-accent-readable); outline-offset: 2px; }
+    .gk-past-label svg.gk-past-chev { width: 1.125rem; height: 1.125rem; }
+    {{-- Folded, the divider ends the list: room under it before whatever the page puts next. --}}
+    .gk-past-folded { padding-block: 1rem 2rem; }
     {{-- The card. Clipped, so the picture keeps to its corners, and edged with a hairline as the
          phone's cards were, or a white card on a white page (a narrow embed, a schedule with a
          plain white background) has no edge at all. --}}

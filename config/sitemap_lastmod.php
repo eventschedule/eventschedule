@@ -60,7 +60,7 @@ return [
     '/docs/saas/monetization' => '2026-11-28',
     '/docs/saas/twilio' => '2026-10-23',
     '/docs/scan-agenda' => '2026-11-23',
-    '/docs/schedule-styling' => '2026-11-28',
+    '/docs/schedule-styling' => '2026-12-01',
     '/docs/selfhost' => '2026-11-28',
     '/docs/selfhost/accessibility' => '2026-10-23',
     '/docs/selfhost/admin' => '2026-12-01',
