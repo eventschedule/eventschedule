@@ -18,7 +18,6 @@ return [
     'App\\Actions\\Schedules\\Guest\\ResolveGuestPage::event' => 248, // S2.5(b): RoleController::resolveGuestEvent() (254), the address ladder of viewGuest(), moved verbatim but for its five answers, which are outcome values now, not new code
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
-    'App\\Services\\Ticketing\\Checkout\\PriceLeg::priceSaleLeg' => 388,
     'App\\Http\\Controllers\\AdminBoostController::boost' => 252,
     'App\\Http\\Controllers\\Traits\\AdminReportPeriods::getTrendData' => 203,
     'App\\Http\\Controllers\\AdminQueueController::queue' => 158,
