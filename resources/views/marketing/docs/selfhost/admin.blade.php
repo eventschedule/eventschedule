@@ -85,7 +85,7 @@
                     <tr>
                         <td>System</td>
                         <td><a href="#system-audit-log" class="doc-link">Audit Log</a>, <a href="#system-queue" class="doc-link">Queue</a>, <a href="#system-logs" class="doc-link">Logs</a>, <a href="#system-app-update" class="doc-link">App Update</a>, <a href="#system-settings" class="doc-link">Settings</a>, <a href="#system-translations" class="doc-link">Translations</a>, <a href="#system-legal-pages" class="doc-link">Legal Pages</a>, <a href="#system-federation" class="doc-link">Federation</a>, <a href="#system-support" class="doc-link">Support</a></td>
-                        <td>App Update: every install except eventschedule.com. Federation (the moderation queue for other installs): eventschedule.com only. Support: only when <code class="doc-inline-code">IS_HOSTED=true</code></td>
+                        <td>App Update: every install except eventschedule.com. Federation (the moderation queue for other installs): eventschedule.com only. Support: the support chat inbox when <code class="doc-inline-code">IS_HOSTED=true</code>, or, on a selfhosted install where it is available, your own conversation with Event Schedule</td>
                     </tr>
                 </tbody>
             </table>
@@ -1428,18 +1428,28 @@
         <p class="text-gray-600 dark:text-gray-300">The <a href="{{ route('marketing.docs.selfhost.federation') }}" class="doc-link">Event Schedule network</a> guide describes the whole exchange from the selfhost side.</p>
     </section>
 
-    <!-- System: Support (hosted only) -->
+    <!-- System: Support -->
     <section id="system-support" class="doc-section">
         <h2 class="doc-heading">
             <x-docs.icon name="phone" />
             Support (System)
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">The Support page is the admin's side of the built-in support chat: conversations from people signed in to the app and, on eventschedule.com, from visitors on the website. It only exists when <code class="doc-inline-code">IS_HOSTED=true</code>. Unread messages are counted on the System tab and in <a href="#needs-attention" class="doc-link">Needs attention</a>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">With <code class="doc-inline-code">IS_HOSTED=true</code>, the Support page is the admin's side of the built-in support chat: conversations from people signed in to the app and, on eventschedule.com, from visitors on the website. On a selfhosted install it is where an admin asks Event Schedule for help, where that is available (<a href="#system-support-selfhost" class="doc-link">below</a>). Unread messages are counted on the System tab and in <a href="#needs-attention" class="doc-link">Needs attention</a>.</p>
         <ul class="doc-list mb-6">
             <li><strong class="text-gray-900 dark:text-white">Support availability</strong> - the switch at the top marks you as available for chat, and the words beside it say how you are shown right now</li>
             <li><strong class="text-gray-900 dark:text-white">Conversations</strong> - the list, newest message first, with a count on each one that has unread messages and a mark on those that are closed</li>
             <li><strong class="text-gray-900 dark:text-white">The open conversation</strong> - who it is (for an account, its email address and schedules), the messages, and the reply box. <strong>Close</strong> ends the conversation</li>
         </ul>
-        <p class="text-gray-600 dark:text-gray-300">The page checks for new messages on its own while it is open. How the chat is switched on, who is notified and when, is in <a href="{{ route('marketing.docs.saas.setup') }}#support-chat" class="doc-link">Support chat</a> in the SaaS guide.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">The page checks for new messages on its own while it is open. How the chat is switched on, who is notified and when, is in <a href="{{ route('marketing.docs.saas.setup') }}#support-chat" class="doc-link">Support chat</a> in the SaaS guide.</p>
+
+        <h3 id="system-support-selfhost" class="doc-subheading">Asking Event Schedule for help from a selfhosted install</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Where it is available, an admin of a selfhosted install can ask the people who build Event Schedule a question from this page, and the <strong class="text-gray-900 dark:text-white">Contact</strong> button at the foot of the sidebar leads here instead of opening an email. Until a release switches it on, and while eventschedule.com is not taking questions, the page is not shown and Contact opens an email to us, as before. Only admins see it.</p>
+        <ul class="doc-list mb-6">
+            <li><strong class="text-gray-900 dark:text-white">Conversation</strong> - your messages and our answers. Answers also go to the email address you give, and the Contact button shows a count when one is waiting</li>
+            <li><strong class="text-gray-900 dark:text-white">New message</strong> - your question, your name and the address to answer at</li>
+            <li><strong class="text-gray-900 dark:text-white">Include system details and recent errors</strong> - off until you switch it on. It shows exactly what would be attached: the versions of Event Schedule, PHP and your database, how the app is installed, the queue, cache and mail drivers, when the scheduler last ran, pending migrations, and the newest distinct errors of the last 7 days from <code class="doc-inline-code">storage/logs</code>. Passwords, keys and email addresses it recognises are removed first, but names and other details about the people who use your site can remain, so read it, and edit or delete anything before you press <strong>Send</strong></li>
+        </ul>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Your server sends the message, never your browser. With each message it sends your name, the reply address, the site's address, its Event Schedule and PHP versions and your language, and the attachment if you included one. Opening the page asks eventschedule.com whether chat is open; while the page is open your server asks for new messages every 30 seconds, and after you send, it checks for our answer every 15 minutes for 14 days. Attached logs are deleted 30 days after they are sent, and a conversation 12 months after its last message. The <strong class="text-gray-900 dark:text-white">Ask Event Schedule about these errors</strong> link on the <a href="#system-logs" class="doc-link">Logs</a> page leads here.</p>
+        <p class="text-gray-600 dark:text-gray-300">Help here is best effort, not a support agreement. To turn the page off on your install, set <code class="doc-inline-code">SELFHOST_SUPPORT_CHAT=false</code> in <code class="doc-inline-code">.env</code>. If your server's clock is more than five minutes off, a message is refused and the page says by how much.</p>
     </section>
 </x-docs-page>

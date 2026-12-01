@@ -430,7 +430,7 @@
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Need Help?</div>
-            <p>If you encounter any issues during installation, check the <a href="https://github.com/eventschedule/eventschedule/issues" target="_blank" rel="noopener noreferrer" class="doc-link">GitHub Issues</a> or open a new one.</p>
+            <p>If you encounter any issues during installation, check the <a href="https://github.com/eventschedule/eventschedule/issues" target="_blank" rel="noopener noreferrer" class="doc-link">GitHub Issues</a> or open a new one. Once your install is running, and where it is available, an admin can also ask us from <a href="{{ route('marketing.docs.selfhost.admin') }}#system-support-selfhost" class="doc-link">Admin, System, Support</a>, and choose to include recent errors.</p>
         </div>
 
         <h3 class="doc-subheading">Next Steps</h3>
