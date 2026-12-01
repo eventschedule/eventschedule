@@ -15,8 +15,8 @@
          - Buy or Register, a waitlist on a full date, the "Notify me" card where the schedule has
            switched it on, Add to Calendar (Google, Apple, Microsoft Outlook) and Share. On a phone
            the button bar is pinned to the bottom of the screen (#gp-mobile-cta).
-         - Link previews use Event::shareImage(): the flyer, else the first photo the page itself
-           shows (Event::pagePhotoRoles(): each performer with one, then the venue, then the
+         - Link previews use EventImages::shareImage(): the flyer, else the first photo the page itself
+           shows (EventImages::pagePhotoRoles(): each performer with one, then the venue, then the
            schedule whose page it is), passing over a deleted or declined schedule, and nothing at
            all rather than an image of ours (GuestSocialImageTest). The title is
            GuestSeo::eventTitle(): the name, with the date and the venue while they fit, and never

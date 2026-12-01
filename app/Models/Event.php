@@ -1492,24 +1492,6 @@ class Event extends Model
         return (new EventImages($this))->getImageUrl($width, $pageWidth);
     }
 
-    /** See App\View\Events\EventImages::shareImage(). */
-    public function shareImage(?Role $viewingRole = null, bool $withGallery = true): ?array
-    {
-        return (new EventImages($this))->shareImage($viewingRole, $withGallery);
-    }
-
-    /** See App\View\Events\EventImages::pagePhotoRoles(). */
-    public function pagePhotoRoles(?Role $viewingRole = null): Collection
-    {
-        return (new EventImages($this))->pagePhotoRoles($viewingRole);
-    }
-
-    /** See App\View\Events\EventImages::imageSrcset(). */
-    public function imageSrcset(): ?string
-    {
-        return (new EventImages($this))->imageSrcset();
-    }
-
     public function imageVariantSourceColumn(): string
     {
         return 'flyer_image_url';
@@ -1525,12 +1507,6 @@ class Event extends Model
     public function cardTicketFields(): array
     {
         return (new EventPrices($this))->cardTicketFields();
-    }
-
-    /** See App\View\Events\EventImages::cardImageFields(). */
-    public function cardImageFields(): array
-    {
-        return (new EventImages($this))->cardImageFields();
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Utils\ImageUtils;
 use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
+use App\View\Events\EventImages;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -75,9 +76,9 @@ trait CalendarDataTrait
             $canEdit = $user->canEditEvent($event);
         }
 
-        // One definition of every image field (Event::cardImageFields()), so the nulling below for
+        // One definition of every image field (EventImages::cardImageFields()), so the nulling below for
         // a password-protected event covers each of them by construction.
-        $imageFields = $event->cardImageFields();
+        $imageFields = (new EventImages($event))->cardImageFields();
 
         $data = [
             'id' => UrlUtils::encodeId($event->id),

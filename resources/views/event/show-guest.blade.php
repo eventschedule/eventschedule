@@ -359,11 +359,11 @@
         @if (! $event->flyer_image_url)
         @php
           // The schedule whose photo stands in: with no performer's photo on the page, the
-          // venue's, else this one's. Event::pagePhotoRoles() lists them in the page's order, and
-          // Event::shareImage() reads the same list, so the link preview is always a picture this
+          // venue's, else this one's. EventImages::pagePhotoRoles() lists them in the page's order, and
+          // EventImages::shareImage() reads the same list, so the link preview is always a picture this
           // page shows. The schedule rather than its URL, because the resized derivatives are
           // recorded on it.
-          $fallbackImageRole = $event->pagePhotoRoles($role)->first();
+          $fallbackImageRole = (new \App\View\Events\EventImages($event))->pagePhotoRoles($role)->first();
           $fallbackImageSrcset = $fallbackImageRole?->imageVariantSrcset();
         @endphp
         @if ($fallbackImageRole)

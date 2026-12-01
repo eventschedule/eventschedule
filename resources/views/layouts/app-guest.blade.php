@@ -179,7 +179,7 @@
             }
         @endphp
         @if ($fewLead)
-        <link rel="preload" as="image" href="{{ $fewLead->getImageUrl() }}" @if ($fewLead->imageSrcset()) imagesrcset="{{ $fewLead->imageSrcset() }}" imagesizes="(min-width: 48rem) 28rem, 100vw" @endif fetchpriority="high">
+        <link rel="preload" as="image" href="{{ $fewLead->getImageUrl() }}" @if ((new \App\View\Events\EventImages($fewLead))->imageSrcset()) imagesrcset="{{ (new \App\View\Events\EventImages($fewLead))->imageSrcset() }}" imagesizes="(min-width: 48rem) 28rem, 100vw" @endif fetchpriority="high">
         @endif
 
         {{-- The schedule half is Role::isIndexableHost(), the same rule both sitemaps apply, so
@@ -298,12 +298,12 @@
             <meta property="og:type" content="event">
             <meta property="og:title" content="{{ $guestEventName }}">
             <meta property="og:description" content="{{ $guestMetaDescription }}">
-            {{-- Event::shareImage() is the picture this page shows: the flyer, else the first
+            {{-- EventImages::shareImage() is the picture this page shows: the flyer, else the first
                  performer with a photo, the venue's or this schedule's own, as the page's hero
-                 picks them (Event::pagePhotoRoles()). Uploads only, so null here means the page
+                 picks them (EventImages::pagePhotoRoles()). Uploads only, so null here means the page
                  shows no such picture. Advertising none lets the scraper fall back to their own
                  page, which beats handing it an advert of ours. --}}
-            @php $eventOgImage = $event->shareImage($role); @endphp
+            @php $eventOgImage = (new \App\View\Events\EventImages($event))->shareImage($role); @endphp
             @if ($eventOgImage)
             <meta property="og:image" content="{{ $eventOgImage['url'] }}">
             @if (isset($eventOgImage['width'], $eventOgImage['height']))

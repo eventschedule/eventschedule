@@ -9,6 +9,7 @@ use App\Utils\ImageUtils;
 use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
+use App\View\Events\EventImages;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -139,9 +140,9 @@ class RoleCalendarController extends Controller
         // language the string turns out not to be written in is harmless.
         $dirLang = $event->creatorRole?->language_code ?: $displayLang;
 
-        // Event::cardImageFields(), as the month payload uses, so a card loaded by "load more"
+        // EventImages::cardImageFields(), as the month payload uses, so a card loaded by "load more"
         // renders exactly like the same card loaded with the month.
-        $imageFields = $event->cardImageFields();
+        $imageFields = (new EventImages($event))->cardImageFields();
 
         $data = [
             'id' => UrlUtils::encodeId($event->id),

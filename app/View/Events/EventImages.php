@@ -12,8 +12,9 @@ use Illuminate\Support\Collection;
  * The pictures that stand for an event: the image a card renders (its flyer, else a performer's or
  * the venue's profile photo), its srcset, a calendar card's picture fields, the picture a link
  * preview shows, and the schedules whose photos its page gives weight to. Moved verbatim from
- * App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for the methods
- * other code calls.
+ * App\Models\Event (REFACTOR_PLAN.md P-B). The model keeps a one-line delegate for getImageUrl(),
+ * which some forty files read; the other methods' callers build this class with the event
+ * (`new EventImages($event)`).
  */
 final class EventImages
 {

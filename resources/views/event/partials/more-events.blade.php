@@ -58,7 +58,7 @@
             // The flyer's own shape, so the card is its final height before the picture loads,
             // and its 960 derivative for a screen that needs it.
             $rowSize = $rowImage ? $rowEvent->imageSourceDimensions() : null;
-            $rowSrcset = $rowImage ? $rowEvent->imageSrcset() : null;
+            $rowSrcset = $rowImage ? (new \App\View\Events\EventImages($rowEvent))->imageSrcset() : null;
             // When it starts; an event over several days says which days.
             $rowTime = $rowEvent->is_multi_day
                 ? $rowStart->translatedFormat('M j').' - '.$rowEvent->getEndDateTime($rowDate, true, $rowEvent->scheduleTimezone())->translatedFormat('M j')

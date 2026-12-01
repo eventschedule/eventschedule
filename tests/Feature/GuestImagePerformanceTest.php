@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Utils\UrlUtils;
+use App\View\Events\EventImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -419,7 +420,7 @@ class GuestImagePerformanceTest extends TestCase
         $row = collect($response->json('events'))->firstWhere('id', UrlUtils::encodeId($event->id));
         $this->assertNotNull($row, 'fixture: the event is in the month payload');
 
-        foreach (array_keys($event->fresh()->cardImageFields()) as $key) {
+        foreach (array_keys((new EventImages($event->fresh()))->cardImageFields()) as $key) {
             $this->assertArrayHasKey($key, $row);
             $this->assertNull($row[$key], "{$key} must not leak from a password-protected event");
         }
@@ -501,7 +502,7 @@ class GuestImagePerformanceTest extends TestCase
         $this->assertStringContainsString('fetchpriority="high"', $flyer);
 
         // The calendar's card and the homepage wall keep the still.
-        $card = $event->fresh()->cardImageFields();
+        $card = (new EventImages($event->fresh()))->cardImageFields();
         $stills = url('/storage/flyer_anim_w480.webp').' 480w, '.url('/storage/flyer_anim_w960.webp').' 960w';
         $this->assertSame(url('/storage/flyer_anim_w480.webp'), $card['image_thumb_url']);
         $this->assertSame(url('/storage/flyer_anim_w480.webp'), $card['flyer_thumb_url']);
@@ -530,7 +531,7 @@ class GuestImagePerformanceTest extends TestCase
 
         // A card showing the venue's header gets the 960 still.
         $event = $this->createEvent($venue, ['name' => 'Autumn Session', 'creator_role_id' => $venue->id]);
-        $this->assertSame(url('/storage/header_anim_w960.webp'), $event->fresh()->cardImageFields()['venue_header_image']);
+        $this->assertSame(url('/storage/header_anim_w960.webp'), (new EventImages($event->fresh()))->cardImageFields()['venue_header_image']);
     }
 
     /**

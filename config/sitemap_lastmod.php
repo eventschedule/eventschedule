@@ -160,7 +160,7 @@ return [
     '/for-schools' => '2026-11-20',
     '/for-spoken-word' => '2026-11-20',
     '/for-sports-leagues' => '2026-11-23',
-    '/for-talent' => '2026-11-23',
+    '/for-talent' => '2026-12-01',
     '/for-theater-performers' => '2026-11-23',
     '/for-theaters' => '2026-11-20',
     '/for-venues' => '2026-11-28',

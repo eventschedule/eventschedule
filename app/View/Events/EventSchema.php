@@ -90,7 +90,7 @@ final class EventSchema
             $node['location'] = $location;
         }
 
-        if ($image = SeoUtils::schemaImageObject($this->event->shareImage($viewingRole, ! $compact))) {
+        if ($image = SeoUtils::schemaImageObject((new EventImages($this->event))->shareImage($viewingRole, ! $compact))) {
             $node['image'] = $image;
         }
 

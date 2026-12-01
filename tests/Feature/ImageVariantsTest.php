@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\BackupService;
 use App\Utils\ImageUtils;
+use App\View\Events\EventImages;
 use Aws\Command;
 use Aws\S3\Exception\S3Exception;
 use GuzzleHttp\Psr7\Response;
@@ -937,17 +938,17 @@ class ImageVariantsTest extends TestCase
         $role = $this->createRole($owner, 'talent', ['name' => 'Blue Room']);
         $event = $this->createEvent($role, ['name' => 'Autumn Session', 'flyer_image_url' => 'flyer_abc123.png']);
 
-        $this->assertNull($event->imageSrcset(), 'No derivatives: the card must fall back to a plain src');
+        $this->assertNull((new EventImages($event))->imageSrcset(), 'No derivatives: the card must fall back to a plain src');
 
         // One width alone is not a srcset - it would tell a 2x screen that 480 is the best there
         // is and stop it reaching for the (sharper) original.
         $event->recordImageVariants(['w480' => 'flyer_abc123_w480.webp']);
-        $this->assertNull($event->imageSrcset());
+        $this->assertNull((new EventImages($event))->imageSrcset());
 
         $event->recordImageVariants(['w480' => 'flyer_abc123_w480.webp', 'w960' => 'flyer_abc123_w960.webp']);
         $this->assertSame(
             url('/storage/flyer_abc123_w480.webp').' 480w, '.url('/storage/flyer_abc123_w960.webp').' 960w',
-            $event->imageSrcset()
+            (new EventImages($event))->imageSrcset()
         );
     }
 
@@ -959,7 +960,7 @@ class ImageVariantsTest extends TestCase
 
         // A demo schedule photo never gets derivatives, so offering a srcset would 404. (A stored
         // photo with a full set does get one - see the schedule photo tests below.)
-        $this->assertNull($event->imageSrcset());
+        $this->assertNull((new EventImages($event))->imageSrcset());
     }
 
     public function test_a_recorded_skip_is_not_mistaken_for_a_derivative(): void
@@ -971,7 +972,7 @@ class ImageVariantsTest extends TestCase
         $event->recordImageVariants(['w480' => null, 'w960' => null, 'skipped' => 'too_large']);
 
         $this->assertNull($event->imageVariantFilename(480));
-        $this->assertNull($event->imageSrcset());
+        $this->assertNull((new EventImages($event))->imageSrcset());
         $this->assertStringEndsWith('flyer_abc123.png', $event->getImageUrl(480));
     }
 
@@ -1741,7 +1742,7 @@ class ImageVariantsTest extends TestCase
 
         // Nothing recorded yet: the original at every width, and no srcset.
         $this->assertStringEndsWith('/storage/profile_abc.png', $event->getImageUrl(480));
-        $this->assertNull($event->imageSrcset());
+        $this->assertNull((new EventImages($event))->imageSrcset());
 
         $role->recordImageVariants(['w480' => 'profile_abc_w480.webp', 'w960' => 'profile_abc_w960.webp']);
         $event = $event->fresh();
@@ -1752,7 +1753,7 @@ class ImageVariantsTest extends TestCase
         $this->assertSame(url('/storage/profile_abc.png'), $event->getImageUrl());
         $this->assertSame(
             url('/storage/profile_abc_w480.webp').' 480w, '.url('/storage/profile_abc_w960.webp').' 960w',
-            $event->imageSrcset()
+            (new EventImages($event))->imageSrcset()
         );
     }
 
@@ -1778,7 +1779,7 @@ class ImageVariantsTest extends TestCase
 
         // The event's own flyer, with no derivative yet: its original, never the schedule's WebP.
         $this->assertStringEndsWith('flyer_abc123.png', $event->fresh()->getImageUrl(480));
-        $this->assertNull($event->fresh()->imageSrcset());
+        $this->assertNull((new EventImages($event->fresh()))->imageSrcset());
     }
 
     public function test_get_profile_image_url_returns_the_variant_only_when_one_is_recorded(): void

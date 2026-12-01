@@ -10,7 +10,7 @@
     // pixels at 2x - hence the srcset. src stays on the 480 (or the original, when there are no
     // derivatives at all) so nothing regresses for a row the pipeline has not reached.
     $imageUrl = $event->getImageUrl(480);
-    $imageSrcset = $event->imageSrcset();
+    $imageSrcset = (new \App\View\Events\EventImages($event))->imageSrcset();
 @endphp
 @if($eventUrl)
 <figure class="es-shot group relative w-[72vw] shrink-0 overflow-hidden rounded-2xl bg-gray-100 shadow-xl shadow-gray-900/10 ring-1 ring-gray-200 sm:w-[320px]" data-tilt="3" data-discovery-event="{{ $event->hashedId() }}">

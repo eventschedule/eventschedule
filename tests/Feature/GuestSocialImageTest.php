@@ -370,7 +370,7 @@ class GuestSocialImageTest extends TestCase
 
     /**
      * An event with no flyer, performer or venue picture shows the photo of the schedule whose
-     * page it is, in the square hero image, and previews that same photo (Event::shareImage()).
+     * page it is, in the square hero image, and previews that same photo (EventImages::shareImage()).
      *
      * FAILS before the change on the venue's page: the preview was the logo of the schedule that
      * CREATED the event, whichever page it was on, so the venue's page of a curator's listing

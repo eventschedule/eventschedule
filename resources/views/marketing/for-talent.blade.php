@@ -193,7 +193,7 @@
                     @foreach ($rail as $railEvent)
                         <a href="{{ $railEvent->getGuestUrl() }}" data-reveal data-tilt="2.5"
                            class="es-bento es-tilt-inner group relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow duration-200 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] dark:border-white/10 dark:bg-white/[0.04]">
-                            @php $railSrcset = $railEvent->imageSrcset(); @endphp
+                            @php $railSrcset = (new \App\View\Events\EventImages($railEvent))->imageSrcset(); @endphp
                             {{-- Four across inside a max-w-7xl container is ~292 CSS px, two
                                  across below lg is ~46vw: up to ~960 device pixels at 2x. --}}
                             <div class="aspect-[3/4] w-full overflow-hidden bg-gray-100 dark:bg-white/5">

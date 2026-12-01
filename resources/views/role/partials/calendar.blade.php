@@ -157,8 +157,8 @@
                 'local_date' => $event->starts_at ? $event->getStartDateTime(null, true)->format('Y-m-d') : null,
                 'utc_date' => $event->starts_at ? $event->getStartDateTime(null, false)->format('Y-m-d') : null,
                 'guest_url' => $event->getGuestUrl(isset($subdomain) ? $subdomain : '', ''),
-                // The same image fields the month payload carries (Event::cardImageFields()).
-                ...$event->cardImageFields(),
+                // The same image fields the month payload carries (EventImages::cardImageFields()).
+                ...(new \App\View\Events\EventImages($event))->cardImageFields(),
                 'can_edit' => auth()->user() && auth()->user()->canEditEvent($event),
                 'edit_url' => auth()->user() && auth()->user()->canEditEvent($event)
                     ? (isset($role) ? app_url(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => App\Utils\UrlUtils::encodeId($event->id)], false)) : app_url(route('event.edit_admin', ['hash' => App\Utils\UrlUtils::encodeId($event->id)], false)))
@@ -1487,7 +1487,7 @@
                             {{-- Stacked layout when no flyer image --}}
                             <template v-else>
                                 {{-- Hero Banner (only when no flyer): the venue's or an act's header at 960
-                                     (Event::cardImageFields()). The gradient lets clicks through to the link. --}}
+                                     (EventImages::cardImageFields()). The gradient lets clicks through to the link. --}}
                                 <div v-if="getHeaderImage(event) && !event.is_password_protected" data-reveal-media class="h-40 relative overflow-hidden">
                                     <a :href="getEventUrl(event)" :target="eventLinkTarget()" @click="onEventLinkClick(event, $event)" tabindex="-1" aria-hidden="true" class="block w-full h-full">
                                         <img :src="getHeaderImage(event)" loading="lazy" :class="event._isPast ? 'grayscale' : ''" class="w-full h-full object-cover" :alt="event.name" v-on:error="$event?.target?.closest('.h-40') && ($event.target.closest('.h-40').style.display='none')">

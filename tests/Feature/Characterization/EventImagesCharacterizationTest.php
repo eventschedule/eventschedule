@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Event;
 use App\Models\GalleryImage;
 use App\Models\Role;
+use App\View\Events\EventImages;
 use Tests\TestCase;
 
 /**
@@ -58,7 +59,7 @@ class EventImagesCharacterizationTest extends TestCase
             'image_url' => null, 'image_thumb_url' => null, 'image_srcset' => null, 'flyer_url' => null,
             'flyer_thumb_url' => null, 'flyer_srcset' => null, 'flyer_width' => null, 'flyer_height' => null,
             'venue_profile_image' => null, 'venue_header_image' => null,
-        ], $event->cardImageFields());
+        ], (new EventImages($event))->cardImageFields());
     }
 
     private function schedule(string $type, ?string $photo, array $attributes = []): Role
@@ -90,16 +91,16 @@ class EventImagesCharacterizationTest extends TestCase
         $event->setRelation('roles', collect([$this->schedule('venue', 'venue.jpg', ['image_variants' => ['src' => ['w' => 300, 'h' => 200]]])]));
         $event->setRelation('galleryImages', collect([$photo]));
 
-        $this->assertSame(['url' => $photo->url(), 'width' => 800, 'height' => 600], $event->shareImage());
+        $this->assertSame(['url' => $photo->url(), 'width' => 800, 'height' => 600], (new EventImages($event))->shareImage());
         $venue = ['url' => $event->roles->first()->profile_image_url, 'width' => 300, 'height' => 200];
-        $this->assertSame($venue, $event->shareImage(null, false), 'a compact node: no gallery');
+        $this->assertSame($venue, (new EventImages($event))->shareImage(null, false), 'a compact node: no gallery');
 
         $event->exists = false;
-        $this->assertSame($venue, $event->shareImage(), 'a gallery the page does not show');
+        $this->assertSame($venue, (new EventImages($event))->shareImage(), 'a gallery the page does not show');
 
         $event->exists = true;
         $event->setRelation('galleryImages', collect());
-        $this->assertSame($venue, $event->shareImage(), 'no photos: the venue\'s, with its recorded size');
+        $this->assertSame($venue, (new EventImages($event))->shareImage(), 'no photos: the venue\'s, with its recorded size');
     }
 
     public function test_the_page_falls_back_to_its_own_schedule_only_with_no_other_photo(): void
@@ -110,10 +111,10 @@ class EventImagesCharacterizationTest extends TestCase
         $event = new Event;
 
         $event->setRelation('roles', collect([$act, $venue]));
-        $this->assertSame([$act], $event->pagePhotoRoles($viewer)->all());
+        $this->assertSame([$act], (new EventImages($event))->pagePhotoRoles($viewer)->all());
 
         $event->setRelation('roles', collect([$venue]));
-        $this->assertSame([$viewer], $event->pagePhotoRoles($viewer)->all());
-        $this->assertSame([], $event->pagePhotoRoles((new Role)->forceFill(['profile_image_url' => 'unsaved.jpg']))->all(), 'an empty model is no schedule');
+        $this->assertSame([$viewer], (new EventImages($event))->pagePhotoRoles($viewer)->all());
+        $this->assertSame([], (new EventImages($event))->pagePhotoRoles((new Role)->forceFill(['profile_image_url' => 'unsaved.jpg']))->all(), 'an empty model is no schedule');
     }
 }

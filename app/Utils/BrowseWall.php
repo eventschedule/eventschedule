@@ -7,6 +7,7 @@ use App\Models\FederatedEvent;
 use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
+use App\View\Events\EventImages;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -534,7 +535,7 @@ class BrowseWall
             'name' => $event->name,
             'url' => $url,
             'image' => $event->getImageUrl(480),
-            'srcset' => $event->imageSrcset(),
+            'srcset' => (new EventImages($event))->imageSrcset(),
             'when' => $moment['when'],
             'time' => $moment['time'],
             'rhythm' => self::rhythm($event),

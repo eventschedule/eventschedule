@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Utils\GalleryUtils;
 use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\EventImages;
 use App\View\Events\EventSchema;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -506,7 +507,7 @@ class GalleryImageTest extends TestCase
         $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
         $first = $this->draft($role, $owner, ['event_id' => $event->id, 'draft_token' => null]);
 
-        $share = $event->fresh()->shareImage($role);
+        $share = (new EventImages($event->fresh()))->shareImage($role);
 
         $this->assertSame($first->url(), $share['url']);
         $this->assertSame(1200, $share['width']);
