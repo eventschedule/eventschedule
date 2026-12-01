@@ -82,6 +82,9 @@ class AdminReauthTimeoutTest extends TestCase
     public function test_the_stored_timestamp_actually_moves(): void
     {
         config(['auth.admin_reauth_timeout' => 600]);
+        // Frozen: travel() moves from "now", and a second that ticks between reading $start and
+        // the request made this read 1 off on CI (1796129266 against 1796129265).
+        $this->freezeSecond();
         $start = now()->timestamp;
 
         $this->withSession(['admin_password_confirmed_at' => $start])
