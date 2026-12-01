@@ -3,6 +3,7 @@
 namespace App\Services\Events;
 
 use App\Models\Event;
+use App\Services\Storage\StoredFiles;
 use App\Utils\ImageUtils;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -52,7 +53,7 @@ final class EventFlyer
         ImageUtils::resizeImageToMax($file->getRealPath(), 2000);
 
         $filename = strtolower('flyer_'.Str::random(32).'.'.$extension);
-        $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+        StoredFiles::store($file, $filename);
 
         $event->flyer_image_url = $filename;
         $event->save();
@@ -73,16 +74,6 @@ final class EventFlyer
 
     private function deleteFile(Event $event): void
     {
-        $path = $event->getAttributes()['flyer_image_url'] ?? null;
-
-        if (! $path) {
-            return;
-        }
-
-        if (config('filesystems.default') == 'local') {
-            $path = 'public/'.$path;
-        }
-
-        Storage::delete($path);
+        StoredFiles::delete($event->getAttributes()['flyer_image_url'] ?? null);
     }
 }

@@ -7,11 +7,11 @@ use App\Models\PromoCode;
 use App\Models\SeatingPlan;
 use App\Models\Ticket;
 use App\Services\SeatingMapService;
+use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
 use App\Services\TranslationGlossary;
 use App\Utils\GeminiUtils;
 use App\Utils\UrlUtils;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -417,14 +417,7 @@ final class SyncTicketSetup
 
                 // Handle addon image removal
                 if (! empty($data['remove_image'])) {
-                    $rawImageUrl = $addon->getAttributes()['image_url'] ?? null;
-                    if ($rawImageUrl) {
-                        $path = $rawImageUrl;
-                        if (config('filesystems.default') == 'local') {
-                            $path = 'public/'.$path;
-                        }
-                        Storage::delete($path);
-                    }
+                    StoredFiles::delete($addon->getAttributes()['image_url'] ?? null);
                     $addon->update(['image_url' => null]);
                 }
 
@@ -447,20 +440,10 @@ final class SyncTicketSetup
                                     $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
                                     if (in_array($imageInfo['mime'], $allowedMimeTypes)) {
                                         // Delete old image if exists
-                                        $rawImageUrl = $addon->getAttributes()['image_url'] ?? null;
-                                        if ($rawImageUrl) {
-                                            $path = $rawImageUrl;
-                                            if (config('filesystems.default') == 'local') {
-                                                $path = 'public/'.$path;
-                                            }
-                                            Storage::delete($path);
-                                        }
+                                        StoredFiles::delete($addon->getAttributes()['image_url'] ?? null);
 
                                         $filename = strtolower('addon_'.Str::random(32).'.'.$extension);
-                                        Storage::put(
-                                            config('filesystems.default') == 'local' ? 'public/'.$filename : $filename,
-                                            $content
-                                        );
+                                        StoredFiles::put($filename, $content);
                                         $addon->update(['image_url' => $filename]);
                                     }
                                 }
@@ -476,14 +459,7 @@ final class SyncTicketSetup
                 ->whereNotNull('image_url')
                 ->get();
             foreach ($addonsToDelete as $addonToDelete) {
-                $rawImageUrl = $addonToDelete->getAttributes()['image_url'] ?? null;
-                if ($rawImageUrl) {
-                    $path = $rawImageUrl;
-                    if (config('filesystems.default') == 'local') {
-                        $path = 'public/'.$path;
-                    }
-                    Storage::delete($path);
-                }
+                StoredFiles::delete($addonToDelete->getAttributes()['image_url'] ?? null);
             }
 
             $event->addons()
@@ -500,14 +476,7 @@ final class SyncTicketSetup
                 ->whereNotNull('image_url')
                 ->get();
             foreach ($addonsWithImages as $addonToDelete) {
-                $rawImageUrl = $addonToDelete->getAttributes()['image_url'] ?? null;
-                if ($rawImageUrl) {
-                    $path = $rawImageUrl;
-                    if (config('filesystems.default') == 'local') {
-                        $path = 'public/'.$path;
-                    }
-                    Storage::delete($path);
-                }
+                StoredFiles::delete($addonToDelete->getAttributes()['image_url'] ?? null);
             }
 
             $event->addons()->update(['is_deleted' => true]);

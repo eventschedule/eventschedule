@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Services\DemoService;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\GuestAccountService;
+use App\Services\Storage\StoredFiles;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -196,7 +197,7 @@ final class SubmitEventRequest
         if ($realPath && str_starts_with($realPath, $tempDir.DIRECTORY_SEPARATOR) && file_exists($realPath)) {
             $file = new UploadedFile($realPath, basename($realPath));
             $filename = strtolower('flyer_'.Str::random(32).'.'.$file->getClientOriginalExtension());
-            $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $event->flyer_image_url = $filename;
             $event->save();

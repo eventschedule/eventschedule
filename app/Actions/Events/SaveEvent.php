@@ -41,6 +41,7 @@ use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
 use App\Services\SeatingMapService;
 use App\Services\SmsService;
+use App\Services\Storage\StoredFiles;
 use App\Services\TicketPresets;
 use App\Services\TranslationGlossary;
 use App\Services\UsageTrackingService;
@@ -1025,7 +1026,7 @@ final class SaveEvent
                     }
 
                     $filename = strtolower('sponsor_'.Str::random(32).'.'.$extension);
-                    $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+                    StoredFiles::store($file, $filename);
 
                     $sponsors[] = [
                         'name' => $newNames[$index] ?? '',
@@ -1041,14 +1042,7 @@ final class SaveEvent
                 $currentLogoFiles = array_filter(array_column($sponsors, 'logo'));
                 $orphanedFiles = array_diff($oldLogoFiles, $currentLogoFiles);
                 foreach ($orphanedFiles as $orphanedFile) {
-                    if (str_starts_with($orphanedFile, 'demo_')) {
-                        continue;
-                    }
-                    $path = $orphanedFile;
-                    if (config('filesystems.default') == 'local') {
-                        $path = 'public/'.$path;
-                    }
-                    Storage::delete($path);
+                    StoredFiles::delete($orphanedFile);
                 }
 
                 $event->sponsor_logos = ! empty($sponsors) ? json_encode(array_values($sponsors)) : null;
@@ -1056,13 +1050,7 @@ final class SaveEvent
                 // Switching away from custom: clean up old logo files
                 $oldSponsors = json_decode($event->getOriginal('sponsor_logos') ?? '[]', true) ?: [];
                 foreach ($oldSponsors as $sponsor) {
-                    if (! empty($sponsor['logo']) && ! str_starts_with($sponsor['logo'], 'demo_')) {
-                        $path = $sponsor['logo'];
-                        if (config('filesystems.default') == 'local') {
-                            $path = 'public/'.$path;
-                        }
-                        Storage::delete($path);
-                    }
+                    StoredFiles::delete($sponsor['logo'] ?? null);
                 }
                 $event->sponsor_logos = null;
             }
@@ -1096,13 +1084,7 @@ final class SaveEvent
                 $aiFilename = $currentRole ? AiImageIssuance::accept('flyer', $aiFilename, $currentRole) : null;
 
                 if ($aiFilename) {
-                    if ($event->flyer_image_url) {
-                        $path = $event->getAttributes()['flyer_image_url'];
-                        if (config('filesystems.default') == 'local') {
-                            $path = 'public/'.$path;
-                        }
-                        Storage::delete($path);
-                    }
+                    StoredFiles::delete($event->getAttributes()['flyer_image_url'] ?? null);
                     $event->flyer_image_url = $aiFilename;
                     $event->save();
 
@@ -1126,11 +1108,11 @@ final class SaveEvent
         if (! $flyerFile && ! $fields->input('ai_flyer_image') && $fields->input('clone_flyer_image')) {
             $cloneFilename = $fields->input('clone_flyer_image');
             if (is_string($cloneFilename) && preg_match('/^flyer_[a-z0-9]+\.(jpg|jpeg|png|gif|webp)$/', $cloneFilename)) {
-                $sourcePath = config('filesystems.default') == 'local' ? 'public/'.$cloneFilename : $cloneFilename;
+                $sourcePath = StoredFiles::path($cloneFilename);
                 if (Storage::exists($sourcePath)) {
                     $extension = strtolower(pathinfo($cloneFilename, PATHINFO_EXTENSION));
                     $newFilename = strtolower('flyer_'.Str::random(32).'.'.$extension);
-                    $newPath = config('filesystems.default') == 'local' ? 'public/'.$newFilename : $newFilename;
+                    $newPath = StoredFiles::path($newFilename);
                     $contents = Storage::get($sourcePath);
                     if ($contents !== null && Storage::put($newPath, $contents)) {
                         $event->flyer_image_url = $newFilename;

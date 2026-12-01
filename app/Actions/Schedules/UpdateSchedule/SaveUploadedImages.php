@@ -4,7 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
-use Illuminate\Support\Facades\Storage;
+use App\Services\Storage\StoredFiles;
 use Illuminate\Support\Str;
 
 /** A step of UpdateSchedule: the profile image, header and background uploaded with the form, stored on the schedule's disk. Answers the errors that refuse the save, or null. */
@@ -23,16 +23,10 @@ final class SaveUploadedImages
                 return ['profile_image' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
             }
 
-            if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
 
             $filename = strtolower('profile_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $role->profile_image_url = $filename;
 
@@ -50,16 +44,10 @@ final class SaveUploadedImages
                 return ['header_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
             }
 
-            if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
 
             $filename = strtolower('header_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $role->header_image_url = $filename;
 
@@ -80,16 +68,10 @@ final class SaveUploadedImages
                 return ['background_image_url' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp'];
             }
 
-            if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
 
             $filename = strtolower('background_'.Str::random(32).'.'.$extension);
-            $path = $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+            StoredFiles::store($file, $filename);
 
             $role->background_image_url = $filename;
 

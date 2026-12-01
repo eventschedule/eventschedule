@@ -4,8 +4,8 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
+use App\Services\Storage\StoredFiles;
 use App\Utils\AiImageIssuance;
-use Illuminate\Support\Facades\Storage;
 
 /** A step of UpdateSchedule: the pictures the AI generator made for this schedule, put in place when the form chose them. Answers whether one was refused. */
 final class ApplyAiImages
@@ -35,39 +35,21 @@ final class ApplyAiImages
         }
 
         if (! empty($aiImages['profile'])) {
-            if ($role->profile_image_url) {
-                $path = $role->getAttributes()['profile_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['profile_image_url'] ?? null);
             $role->profile_image_url = $aiImages['profile'];
 
             $role->save();
         }
 
         if (! empty($aiImages['header'])) {
-            if ($role->header_image_url) {
-                $path = $role->getAttributes()['header_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['header_image_url'] ?? null);
             $role->header_image_url = $aiImages['header'];
 
             $role->save();
         }
 
         if (! empty($aiImages['background'])) {
-            if ($role->background_image_url) {
-                $path = $role->getAttributes()['background_image_url'];
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
-            }
+            StoredFiles::delete($role->getAttributes()['background_image_url'] ?? null);
             $role->background_image_url = $aiImages['background'];
             $role->background = 'image';
             $role->background_image = null;

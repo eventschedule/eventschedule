@@ -5,8 +5,8 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\ScheduleForm;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Storage\StoredFiles;
 use App\Utils\SponsorUtils;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** A step of UpdateSchedule: the sponsors of a Pro schedule as the form listed them, with their logos, the old ones' files removed. */
@@ -49,7 +49,7 @@ final class SaveSponsors
                 }
 
                 $filename = strtolower('sponsor_'.Str::random(32).'.'.$extension);
-                $file->storeAs(config('filesystems.default') == 'local' ? '/public' : '/', $filename);
+                StoredFiles::store($file, $filename);
 
                 $sponsors[] = [
                     'name' => $newNames[$index] ?? '',
@@ -65,11 +65,7 @@ final class SaveSponsors
             $currentLogoFiles = array_filter(array_column($sponsors, 'logo'));
             $orphanedFiles = array_diff($oldLogoFiles, $currentLogoFiles);
             foreach ($orphanedFiles as $orphanedFile) {
-                $path = $orphanedFile;
-                if (config('filesystems.default') == 'local') {
-                    $path = 'public/'.$path;
-                }
-                Storage::delete($path);
+                StoredFiles::delete($orphanedFile);
             }
 
             $role->sponsor_logos = ! empty($sponsors) ? json_encode(array_values($sponsors)) : null;
