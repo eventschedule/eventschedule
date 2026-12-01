@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
+use App\Models\Role;
 use App\Services\AuditService;
+use App\Services\Events\EventCalendarSync;
 use App\Services\MicrosoftCalendarService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -185,7 +188,7 @@ class MicrosoftCalendarController extends Controller
         }
 
         try {
-            $event = \App\Models\Event::findOrFail(UrlUtils::decodeId($eventId));
+            $event = Event::findOrFail(UrlUtils::decodeId($eventId));
 
             // The schedule's own people, never a follower: Role::users() counts followers, so
             // anybody following a schedule could copy its drafts, unlisted events and bookings
@@ -198,7 +201,7 @@ class MicrosoftCalendarController extends Controller
 
             // Only what guests can see goes to a calendar, as on save (SaveEvent):
             // a draft or internal event stays off it, and a cancelled one was taken off it.
-            if ($notSynced = $event->calendarSyncRefusal()) {
+            if ($notSynced = (new EventCalendarSync($event))->calendarSyncRefusal()) {
                 return response()->json(['error' => $notSynced], 422);
             }
 
@@ -207,7 +210,7 @@ class MicrosoftCalendarController extends Controller
             }
 
             $subdomain = request()->subdomain;
-            $role = \App\Models\Role::subdomain($subdomain)->first();
+            $role = Role::subdomain($subdomain)->first();
 
             if (! $role) {
                 return response()->json(['error' => 'Role not found'], 404);
@@ -264,7 +267,7 @@ class MicrosoftCalendarController extends Controller
         }
 
         try {
-            $event = \App\Models\Event::findOrFail(UrlUtils::decodeId($eventId));
+            $event = Event::findOrFail(UrlUtils::decodeId($eventId));
 
             // The schedule's own people, never a follower: Role::users() counts followers, so
             // anybody following a schedule could copy its drafts, unlisted events and bookings
@@ -276,7 +279,7 @@ class MicrosoftCalendarController extends Controller
             }
 
             $subdomain = request()->subdomain;
-            $role = \App\Models\Role::subdomain($subdomain)->first();
+            $role = Role::subdomain($subdomain)->first();
 
             if (! $role) {
                 return response()->json(['error' => 'Role not found'], 404);
@@ -324,7 +327,7 @@ class MicrosoftCalendarController extends Controller
         $syncDirection = null;
 
         try {
-            $role = \App\Models\Role::subdomain($subdomain)->firstOrFail();
+            $role = Role::subdomain($subdomain)->firstOrFail();
 
             // Owner only, as Google's sync is: this changes the schedule's sync direction and
             // pulls with the CALLER's token. Role::users() counts followers, so anybody following

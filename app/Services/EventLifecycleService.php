@@ -8,6 +8,7 @@ use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Events\EventCalendarSync;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -105,7 +106,7 @@ class EventLifecycleService
             // 'cancel', not 'delete': an entry this app pushed out comes off the calendar, but the
             // owner's own entry a sync read this event in from stays (a cancel can be undone,
             // deleting a calendar entry cannot).
-            $event->dispatchCalendarSync('cancel');
+            (new EventCalendarSync($event))->dispatchCalendarSync('cancel');
         }
 
         if ($webhook && ! $event->is_draft) {
@@ -151,7 +152,7 @@ class EventLifecycleService
 
         if (! $event->is_draft) {
             if ($pushToCalendars) {
-                $event->dispatchCalendarSync('create');
+                (new EventCalendarSync($event))->dispatchCalendarSync('create');
             }
             if ($webhook) {
                 WebhookService::dispatch('event.updated', $event);
@@ -189,13 +190,13 @@ class EventLifecycleService
 
         if ($through) {
             if ($through->syncsToGoogle()) {
-                $event->syncToGoogleCalendar('create');
+                (new EventCalendarSync($event))->syncToGoogleCalendar('create');
             }
             if ($through->syncsToMicrosoft()) {
-                $event->syncToMicrosoftCalendar('create');
+                (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
             }
             if ($through->syncsToCalDAV()) {
-                $event->syncToCalDAV('create');
+                (new EventCalendarSync($event))->syncToCalDAV('create');
             }
         }
 
@@ -267,7 +268,7 @@ class EventLifecycleService
                 'cancelled_at' => now(),
                 'ical_sequence' => (int) $event->ical_sequence + 1,
             ])->saveQuietly();
-            $event->dispatchCalendarSync('delete');
+            (new EventCalendarSync($event))->dispatchCalendarSync('delete');
         }
     }
 
@@ -283,7 +284,7 @@ class EventLifecycleService
             // A partner boost is stopped, never deleted at Meta and never refunded: the platform
             // holds none of its money, and its spend must stay readable for the statement.
             if ($campaign->isPartner()) {
-                \App\Services\BoostPartnerService::stopInCascade($campaign);
+                BoostPartnerService::stopInCascade($campaign);
 
                 continue;
             }

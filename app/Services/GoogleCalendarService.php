@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
@@ -1184,7 +1185,7 @@ class GoogleCalendarService
             $eventId = $event->id;
             $eventName = $event->name;
 
-            $outcome = $event->applyInboundDeletion($role->calendarDeleteAction(), $role);
+            $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction(), $role);
 
             if ($outcome === 'deleted') {
                 $results['deleted']++;

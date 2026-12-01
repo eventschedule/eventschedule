@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Jobs\SyncEventToGoogleCalendar;
+use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
+use App\Services\Events\EventCalendarSync;
 use App\Services\MicrosoftCalendarService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -13,7 +15,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Inbound calendar delete-sync: when an event is deleted in a connected calendar, Event::applyInboundDeletion()
+ * Inbound calendar delete-sync: when an event is deleted in a connected calendar, EventCalendarSync::applyInboundDeletion()
  * honors the schedule's calendar_delete_action (ignore / cancel / delete) and never echoes a delete back out.
  */
 class CalendarInboundDeletionTest extends TestCase
@@ -41,7 +43,7 @@ class CalendarInboundDeletionTest extends TestCase
         $role = $this->syncingRole('ignore');
         $event = $this->createEvent($role, ['name' => 'Keep Me']);
 
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         $this->assertSame('ignored', $outcome);
         $this->assertNotNull(Event::find($event->id));
@@ -54,7 +56,7 @@ class CalendarInboundDeletionTest extends TestCase
         $event = $this->createEvent($role);
 
         Bus::fake();
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         $this->assertSame('cancelled', $outcome);
         $this->assertNotNull(Event::find($event->id));
@@ -69,7 +71,7 @@ class CalendarInboundDeletionTest extends TestCase
         $id = $event->id;
 
         Bus::fake();
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         $this->assertSame('deleted', $outcome);
         $this->assertNull(Event::find($id));
@@ -94,7 +96,7 @@ class CalendarInboundDeletionTest extends TestCase
         $event = $this->createEvent($role);
         $this->createSale($event, $role, ['is_deleted' => false]);
 
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         $this->assertSame('guarded_cancelled', $outcome);
         $this->assertNotNull(Event::find($event->id));
@@ -113,7 +115,7 @@ class CalendarInboundDeletionTest extends TestCase
 
         $this->assertGreaterThan(1, $event->fresh()->roles()->count());
 
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         $this->assertSame('deleted', $outcome);
         $this->assertNull(Event::find($event->id));
@@ -129,7 +131,7 @@ class CalendarInboundDeletionTest extends TestCase
         $venue = $this->createRole($this->createOwner(), 'venue', ['name' => 'Other Venue']);
         $event->roles()->attach($venue->id, ['is_accepted' => true]);
 
-        $outcome = $event->applyInboundDeletion('delete', $venue);
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion('delete', $venue);
 
         $this->assertSame('detached', $outcome);
         $this->assertNotNull(Event::find($event->id));
@@ -143,7 +145,7 @@ class CalendarInboundDeletionTest extends TestCase
         $role = $this->syncingRole('delete');
         $event = $this->createEvent($role);
 
-        \App\Models\BoostCampaign::create([
+        BoostCampaign::create([
             'event_id' => $event->id,
             'role_id' => $role->id,
             'user_id' => $role->user_id,
@@ -154,7 +156,7 @@ class CalendarInboundDeletionTest extends TestCase
             'actual_spend' => 45,
         ]);
 
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         // A completed (already-charged) boost campaign has billing history that must not be cascaded away.
         $this->assertSame('guarded_cancelled', $outcome);
@@ -168,7 +170,7 @@ class CalendarInboundDeletionTest extends TestCase
         $event = $this->createEvent($role);
         $this->createSale($event, $role, ['is_deleted' => true]);
 
-        $outcome = $event->applyInboundDeletion($role->calendarDeleteAction());
+        $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction());
 
         // Refunded (soft-deleted) sales are still records worth preserving; hide, don't cascade-delete.
         $this->assertSame('guarded_cancelled', $outcome);

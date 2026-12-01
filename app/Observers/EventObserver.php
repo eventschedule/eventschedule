@@ -11,6 +11,7 @@ use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Services\BoostBillingService;
 use App\Services\BoostPartnerService;
+use App\Services\Events\EventCalendarSync;
 use App\Services\MetaAdsService;
 use App\Services\SeatingMapService;
 use App\Services\Storage\StoredFiles;
@@ -416,7 +417,7 @@ class EventObserver
         // Skipped when the delete was itself triggered by an inbound calendar sync (the remote
         // event is already gone) to avoid an echo-delete loop.
         if (! $event->skipOutboundCalendarSync) {
-            $event->dispatchCalendarSync('delete');
+            (new EventCalendarSync($event))->dispatchCalendarSync('delete');
         }
     }
 

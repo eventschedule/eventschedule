@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\MicrosoftCalendarSync;
 use App\Models\User;
+use App\Services\Events\EventCalendarSync;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -50,7 +51,7 @@ class MicrosoftCalendarEventFlowTest extends TestCase
 
         Http::fake(['graph.microsoft.com/*' => Http::response(['id' => 'ms-out-1'], 201)]);
 
-        $event->syncToMicrosoftCalendar('create');
+        (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
 
         Http::assertSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/me/events'));
         $this->assertDatabaseHas('microsoft_calendar_syncs', [
@@ -75,7 +76,7 @@ class MicrosoftCalendarEventFlowTest extends TestCase
 
         Http::fake(['graph.microsoft.com/*' => Http::response('', 204)]);
 
-        $event->syncToMicrosoftCalendar('delete');
+        (new EventCalendarSync($event))->syncToMicrosoftCalendar('delete');
 
         Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_contains($request->url(), '/me/events/ms-del-1'));
         $this->assertDatabaseMissing('microsoft_calendar_syncs', ['microsoft_event_id' => 'ms-del-1']);
@@ -87,7 +88,7 @@ class MicrosoftCalendarEventFlowTest extends TestCase
         $role = $this->createRole($user, 'venue', ['microsoft_sync_direction' => null]);
         $event = $this->createEvent($role, ['name' => 'Not Synced']);
 
-        $event->syncToMicrosoftCalendar('create');
+        (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
 
         Http::assertNothingSent();
         $this->assertDatabaseMissing('microsoft_calendar_syncs', ['event_id' => $event->id]);
@@ -99,7 +100,7 @@ class MicrosoftCalendarEventFlowTest extends TestCase
         $role = $this->createRole($user, 'venue', ['microsoft_sync_direction' => 'to']);
         $event = $this->createEvent($role, ['name' => 'Owner Offline']);
 
-        $event->syncToMicrosoftCalendar('create');
+        (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
 
         Http::assertNothingSent();
     }

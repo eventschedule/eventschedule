@@ -7,12 +7,16 @@ use App\Exceptions\SlotUnavailableException;
 use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
+use App\Models\RoleUser;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Events\EventCalendarSync;
 use App\Utils\AppointmentTimeUtils;
+use App\Utils\SlugUtils;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -178,7 +182,7 @@ class AppointmentService
 
         DB::afterCommit(function () use ($event, $sale, $expiredPaymentUrl) {
             // Push the cancellation to any connected calendars (no-op if never synced).
-            $event->dispatchCalendarSync('delete');
+            (new EventCalendarSync($event))->dispatchCalendarSync('delete');
 
             // payment_url holds expire after 24h with no payment callback - the guest may have
             // paid on the merchant page, so tell them the booking lapsed. Stripe abandonment
@@ -275,7 +279,7 @@ class AppointmentService
             // Random-suffixed slug: the page is unlisted-by-link and shows the guest name/notes.
             // Romanized first, so a non-Latin type name gives the guest a readable link rather
             // than a bare leading hyphen.
-            $event->slug = \App\Utils\SlugUtils::slugOrRomanize($type->name, 'appointment').'-'.strtolower(Str::random(10));
+            $event->slug = SlugUtils::slugOrRomanize($type->name, 'appointment').'-'.strtolower(Str::random(10));
             if (! empty($data['notes'])) {
                 $event->description = __('messages.appointments_notes_from', ['name' => $data['name']]).': '.trim($data['notes']);
             }
@@ -532,7 +536,7 @@ class AppointmentService
                 // out of commit() after the row is already written, so the guest would see an error for
                 // a move that happened and retry it.
                 try {
-                    $lockedEvent->dispatchCalendarSync('update');
+                    (new EventCalendarSync($lockedEvent))->dispatchCalendarSync('update');
                 } catch (\Throwable $e) {
                     report($e);
                 }
@@ -580,7 +584,7 @@ class AppointmentService
             // replaced: unreachable by a later delete, and blocking that time on the owner's real calendar
             // forever. Every provider's updateEvent() falls back to createEvent() when no external id is
             // recorded (Google, Microsoft and CalDAV all do), so a first confirmation is unaffected.
-            $event->dispatchCalendarSync('update');
+            (new EventCalendarSync($event))->dispatchCalendarSync('update');
             (new EmailService)->sendAppointmentConfirmationEmails($sale);
         });
     }
@@ -756,7 +760,7 @@ class AppointmentService
         }, $padStart, $padEnd, $excludeEventId);
 
         // Days away, set by the host on this schedule's Availability tab. A JSON list of Y-m-d.
-        $away = \App\Models\RoleUser::where('role_id', $role->id)
+        $away = RoleUser::where('role_id', $role->id)
             ->where('user_id', $hostId)
             ->value('dates_unavailable');
         $awayDates = is_string($away) ? json_decode($away, true) : $away;
@@ -788,7 +792,7 @@ class AppointmentService
      * cancelled, and on the schedule that owns each accepted or still waiting for an answer. Each
      * is padded by its own type's buffers.
      *
-     * @param  \Closure(\Illuminate\Database\Eloquent\Builder): void  $whose
+     * @param  \Closure(Builder): void  $whose
      * @return array<int,array{0:Carbon,1:Carbon}>
      */
     protected function bookingIntervals(\Closure $whose, Carbon $padStart, Carbon $padEnd, ?int $excludeEventId): array

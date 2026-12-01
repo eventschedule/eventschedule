@@ -37,8 +37,8 @@
   $detailsShown = ! $role->isVenue() || $user->isMember($role->subdomain) || $user->canEditEvent($event);
 
   // Google and Outlook share the Calendar sync block at the end of Listing; either is enough to show it.
-  $showGoogleSync = $event->exists && $event->canBeSyncedToGoogleCalendarForSubdomain(request()->subdomain);
-  $showMicrosoftSync = $event->exists && $event->canBeSyncedToMicrosoftCalendarForSubdomain(request()->subdomain);
+  $showGoogleSync = $event->exists && (new \App\Services\Events\EventCalendarSync($event))->canBeSyncedToGoogleCalendarForSubdomain(request()->subdomain);
+  $showMicrosoftSync = $event->exists && (new \App\Services\Events\EventCalendarSync($event))->canBeSyncedToMicrosoftCalendarForSubdomain(request()->subdomain);
 
   // On a new event the flyer is a folded row of "Optional" too: open on load only when there is
   // already a picture to show (a copied event's, or one kept through a refused save).
@@ -215,8 +215,8 @@
   // on those would be on every one of them. Sync changes reload the page, so this is fixed for its life.
   $calendarOwed = $event->exists && ! $event->is_draft && ! $event->is_cancelled;
   $calendarSummary = collect([
-      $showGoogleSync && $calendarOwed && ! $event->isSyncedToGoogleCalendarForSubdomain(request()->subdomain) ? 'Google: '.__('messages.not_synced') : null,
-      $showMicrosoftSync && $calendarOwed && ! $event->isSyncedToMicrosoftCalendarForSubdomain(request()->subdomain) ? 'Outlook: '.__('messages.not_synced') : null,
+      $showGoogleSync && $calendarOwed && ! (new \App\Services\Events\EventCalendarSync($event))->isSyncedToGoogleCalendarForSubdomain(request()->subdomain) ? 'Google: '.__('messages.not_synced') : null,
+      $showMicrosoftSync && $calendarOwed && ! (new \App\Services\Events\EventCalendarSync($event))->isSyncedToMicrosoftCalendarForSubdomain(request()->subdomain) ? 'Outlook: '.__('messages.not_synced') : null,
   ])->filter()->implode(' · ');
 
   // What About says when folded: the short description, or failing that the start of the long one.
@@ -6582,7 +6582,7 @@
                                 <div class="event-list-row is-centered">
                                     <div class="min-w-0 flex-1">
                                         <div class="event-list-name">{{ __('messages.google_calendar_sync') }}</div>
-                                        @if ($event->isSyncedToGoogleCalendarForSubdomain(request()->subdomain))
+                                        @if ((new \App\Services\Events\EventCalendarSync($event))->isSyncedToGoogleCalendarForSubdomain(request()->subdomain))
                                         <span class="event-status is-on">{{ __('messages.synced') }}</span>
                                         @else
                                         <span class="event-status">{{ __('messages.not_synced') }}</span>
@@ -6595,7 +6595,7 @@
                                         <p id="sync-error-{{ $event->id }}" role="alert" class="hidden mt-1 text-sm text-red-600 dark:text-red-400"></p>
                                     </div>
                                     <div class="event-list-actions">
-                                        @if ($event->isSyncedToGoogleCalendarForSubdomain(request()->subdomain))
+                                        @if ((new \App\Services\Events\EventCalendarSync($event))->isSyncedToGoogleCalendarForSubdomain(request()->subdomain))
                                         <button type="button" id="unsync-event-btn" class="event-link is-danger" data-subdomain="{{ $subdomain }}" data-event-id="{{ $event->id }}">{{ __('messages.remove') }}</button>
                                         @elseif ($calendarSyncNowOffered)
                                         <x-secondary-button type="button" id="sync-event-btn" data-subdomain="{{ $subdomain }}" data-event-id="{{ $event->id }}">{{ __('messages.sync_now') }}</x-secondary-button>
@@ -6607,7 +6607,7 @@
                                 <div class="event-list-row is-centered">
                                     <div class="min-w-0 flex-1">
                                         <div class="event-list-name">{{ __('messages.microsoft_calendar_sync') }}</div>
-                                        @if ($event->isSyncedToMicrosoftCalendarForSubdomain(request()->subdomain))
+                                        @if ((new \App\Services\Events\EventCalendarSync($event))->isSyncedToMicrosoftCalendarForSubdomain(request()->subdomain))
                                         <span class="event-status is-on">{{ __('messages.synced') }}</span>
                                         @else
                                         <span class="event-status">{{ __('messages.not_synced') }}</span>
@@ -6617,7 +6617,7 @@
                                         <p id="microsoft-sync-error-{{ $event->id }}" role="alert" class="hidden mt-1 text-sm text-red-600 dark:text-red-400"></p>
                                     </div>
                                     <div class="event-list-actions">
-                                        @if ($event->isSyncedToMicrosoftCalendarForSubdomain(request()->subdomain))
+                                        @if ((new \App\Services\Events\EventCalendarSync($event))->isSyncedToMicrosoftCalendarForSubdomain(request()->subdomain))
                                         <button type="button" id="microsoft-unsync-event-btn" class="event-link is-danger" data-subdomain="{{ $subdomain }}" data-event-id="{{ $event->id }}">{{ __('messages.remove') }}</button>
                                         @elseif ($calendarSyncNowOffered)
                                         <x-secondary-button type="button" id="microsoft-sync-event-btn" data-subdomain="{{ $subdomain }}" data-event-id="{{ $event->id }}">{{ __('messages.sync_now') }}</x-secondary-button>

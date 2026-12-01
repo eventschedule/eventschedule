@@ -409,12 +409,6 @@ class Event extends Model
         'starts_at',
     ];
 
-    /** See App\Services\Events\EventCalendarSync::applyInboundDeletion(). */
-    public function applyInboundDeletion(string $action, ?Role $triggeringRole = null): string
-    {
-        return (new EventCalendarSync($this))->applyInboundDeletion($action, $triggeringRole);
-    }
-
     /**
      * Whether the given role owns this event (its creator role, or a role belonging to the event's
      * owning user). Used by inbound delete-sync to decide detach-vs-delete for shared events.
@@ -423,12 +417,6 @@ class Event extends Model
     {
         return ($this->creator_role_id && (int) $this->creator_role_id === (int) $role->id)
             || (int) $this->user_id === (int) $role->user_id;
-    }
-
-    /** See App\Services\Events\EventCalendarSync::dispatchCalendarSync(). */
-    public function dispatchCalendarSync(string $action): void
-    {
-        (new EventCalendarSync($this))->dispatchCalendarSync($action);
     }
 
     public function tickets()
@@ -886,12 +874,6 @@ class Event extends Model
     public function isInternal()
     {
         return (bool) $this->is_internal;
-    }
-
-    /** See App\Services\Events\EventCalendarSync::calendarSyncRefusal(). */
-    public function calendarSyncRefusal(): ?string
-    {
-        return (new EventCalendarSync($this))->calendarSyncRefusal();
     }
 
     /**
@@ -2221,76 +2203,16 @@ class Event extends Model
         return (new EventStock($this))->passReservedSeats($date);
     }
 
-    /** See App\Services\Events\EventCalendarSync::getGoogleEventIdForRole(). */
-    public function getGoogleEventIdForRole($roleId)
-    {
-        return (new EventCalendarSync($this))->getGoogleEventIdForRole($roleId);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::getGoogleEventIdForSubdomain(). */
-    public function getGoogleEventIdForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->getGoogleEventIdForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::syncToGoogleCalendar(). */
-    public function syncToGoogleCalendar($action = 'create')
-    {
-        return (new EventCalendarSync($this))->syncToGoogleCalendar($action);
-    }
-
     /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForRole(). */
     public function isSyncedToGoogleCalendarForRole($roleId)
     {
         return (new EventCalendarSync($this))->isSyncedToGoogleCalendarForRole($roleId);
     }
 
-    /** See App\Services\Events\EventCalendarSync::isSyncedToGoogleCalendarForSubdomain(). */
-    public function isSyncedToGoogleCalendarForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->isSyncedToGoogleCalendarForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::canBeSyncedToGoogleCalendarForSubdomain(). */
-    public function canBeSyncedToGoogleCalendarForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->canBeSyncedToGoogleCalendarForSubdomain($subdomain);
-    }
-
     /** See App\Services\Events\EventCalendarSync::getGoogleCalendarSyncStatus(). */
     public function getGoogleCalendarSyncStatus(User $user, $roleId = null)
     {
         return (new EventCalendarSync($this))->getGoogleCalendarSyncStatus($user, $roleId);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::getMicrosoftEventIdForRole(). */
-    public function getMicrosoftEventIdForRole($roleId)
-    {
-        return (new EventCalendarSync($this))->getMicrosoftEventIdForRole($roleId);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::getMicrosoftEventIdForSubdomain(). */
-    public function getMicrosoftEventIdForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->getMicrosoftEventIdForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::syncToMicrosoftCalendar(). */
-    public function syncToMicrosoftCalendar($action = 'create')
-    {
-        return (new EventCalendarSync($this))->syncToMicrosoftCalendar($action);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::isSyncedToMicrosoftCalendarForSubdomain(). */
-    public function isSyncedToMicrosoftCalendarForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->isSyncedToMicrosoftCalendarForSubdomain($subdomain);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::canBeSyncedToMicrosoftCalendarForSubdomain(). */
-    public function canBeSyncedToMicrosoftCalendarForSubdomain($subdomain)
-    {
-        return (new EventCalendarSync($this))->canBeSyncedToMicrosoftCalendarForSubdomain($subdomain);
     }
 
     /** See App\Services\Events\Occurrences::getEndDateTime(). */
@@ -2331,24 +2253,6 @@ class Event extends Model
         }
 
         return $this->getStartDateTime(null, true)->format('H:i');
-    }
-
-    /** See App\Services\Events\EventCalendarSync::getCalDAVEventUidForRole(). */
-    public function getCalDAVEventUidForRole($roleId)
-    {
-        return (new EventCalendarSync($this))->getCalDAVEventUidForRole($roleId);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::setCalDAVEventUidForRole(). */
-    public function setCalDAVEventUidForRole($roleId, $uid, $etag = null)
-    {
-        return (new EventCalendarSync($this))->setCalDAVEventUidForRole($roleId, $uid, $etag);
-    }
-
-    /** See App\Services\Events\EventCalendarSync::syncToCalDAV(). */
-    public function syncToCalDAV($action = 'create')
-    {
-        return (new EventCalendarSync($this))->syncToCalDAV($action);
     }
 
     /**

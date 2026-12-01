@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Services\AuditService;
+use App\Services\Events\EventCalendarSync;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -407,7 +408,7 @@ class EventLifecycleCharacterizationTest extends TestCase
         $event = $this->createEvent($role, ['ical_sequence' => 7]);
 
         Bus::fake();
-        $this->assertSame('cancelled', $event->applyInboundDeletion('cancel'));
+        $this->assertSame('cancelled', (new EventCalendarSync($event))->applyInboundDeletion('cancel'));
 
         $event->refresh();
         $this->assertTrue($event->is_cancelled);

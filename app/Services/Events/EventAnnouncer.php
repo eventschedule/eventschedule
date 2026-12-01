@@ -33,9 +33,9 @@ final class EventAnnouncer
             // Sync to Google Calendar for the current role
             if ($currentRole && $currentRole->syncsToGoogle()) {
                 if ($isNewOrJustPublished) {
-                    $event->syncToGoogleCalendar('create');
+                    (new EventCalendarSync($event))->syncToGoogleCalendar('create');
                 } else {
-                    $event->syncToGoogleCalendar('update');
+                    (new EventCalendarSync($event))->syncToGoogleCalendar('update');
                 }
             } elseif ($currentRole) {
                 // Sync for members even when owner sync is not enabled
@@ -52,18 +52,18 @@ final class EventAnnouncer
             // Sync to Outlook / Microsoft calendar for the current role
             if ($currentRole && $currentRole->syncsToMicrosoft()) {
                 if ($isNewOrJustPublished) {
-                    $event->syncToMicrosoftCalendar('create');
+                    (new EventCalendarSync($event))->syncToMicrosoftCalendar('create');
                 } else {
-                    $event->syncToMicrosoftCalendar('update');
+                    (new EventCalendarSync($event))->syncToMicrosoftCalendar('update');
                 }
             }
 
             // Sync to CalDAV for the current role
             if ($currentRole && $currentRole->syncsToCalDAV()) {
                 if ($isNewOrJustPublished) {
-                    $event->syncToCalDAV('create');
+                    (new EventCalendarSync($event))->syncToCalDAV('create');
                 } else {
-                    $event->syncToCalDAV('update');
+                    (new EventCalendarSync($event))->syncToCalDAV('update');
                 }
             }
         }

@@ -18,8 +18,10 @@ use App\Services\EventLifecycleService;
  * three syncTo*() calls), the id each provider gave its copy on each schedule, whether a copy exists or
  * may be made, why Sync Now refuses (calendarSyncRefusal()), and what a deletion read in from a
  * calendar does here (applyInboundDeletion(), which never pushes back out). Moved verbatim from
- * App\Models\Event (REFACTOR_PLAN.md P-B); the model keeps one-line delegates for the methods
- * other code calls.
+ * App\Models\Event (REFACTOR_PLAN.md P-B); its callers build it with the event
+ * (`new EventCalendarSync($event)`). The model keeps delegates only for
+ * isSyncedToGoogleCalendarForRole() and getGoogleCalendarSyncStatus(), which the selfhost Google
+ * Calendar guide shows developers as `$event->...`.
  */
 final class EventCalendarSync
 {

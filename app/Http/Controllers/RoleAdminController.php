@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\AppointmentHostService;
 use App\Services\AuditService;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Schedules\ScheduleAdminTabs;
 use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
@@ -158,9 +159,9 @@ class RoleAdminController extends Controller
 
             // The relabel moves the event's absolute instant, so push it to any external calendars the
             // event's roles sync to (both no-op when nothing is synced).
-            $event->syncToGoogleCalendar('update');
-            $event->syncToMicrosoftCalendar('update');
-            $event->syncToCalDAV('update');
+            (new EventCalendarSync($event))->syncToGoogleCalendar('update');
+            (new EventCalendarSync($event))->syncToMicrosoftCalendar('update');
+            (new EventCalendarSync($event))->syncToCalDAV('update');
 
             AuditService::log(AuditService::EVENT_UPDATE, auth()->id(), 'Event', $event->id, null, null, $event->name);
         }

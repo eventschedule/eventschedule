@@ -36,6 +36,7 @@ use App\Services\CalendarExposureWatch;
 use App\Services\EventChangeNotifier;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventAnnouncer;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventFlyer;
 use App\Services\EventTranslationEdits;
 use App\Services\InstallmentService;
@@ -1255,7 +1256,7 @@ final class SaveEvent
         } elseif ($wasJustUnpublished) {
             // Remove from external calendars when un-publishing
             if ($currentRole && $currentRole->syncsToGoogle()) {
-                $event->syncToGoogleCalendar('delete');
+                (new EventCalendarSync($event))->syncToGoogleCalendar('delete');
             } elseif ($currentRole) {
                 // Delete from member calendars even when owner sync is not enabled
                 foreach ($currentRole->getMembersWithCalendarSync() as $member) {
@@ -1267,10 +1268,10 @@ final class SaveEvent
                 }
             }
             if ($currentRole && $currentRole->syncsToMicrosoft()) {
-                $event->syncToMicrosoftCalendar('delete');
+                (new EventCalendarSync($event))->syncToMicrosoftCalendar('delete');
             }
             if ($currentRole && $currentRole->syncsToCalDAV()) {
-                $event->syncToCalDAV('delete');
+                (new EventCalendarSync($event))->syncToCalDAV('delete');
             }
         }
 

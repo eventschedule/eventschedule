@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\Events\EventCalendarSync;
 use App\Services\GoogleCalendarService;
 use App\Services\LinkImportService;
 use App\Utils\GoogleImportUtils;
@@ -504,7 +505,7 @@ class GoogleCalendarController extends Controller
 
             // Only what guests can see goes to a calendar, as on save (SaveEvent):
             // a draft or internal event stays off it, and a cancelled one was taken off it.
-            if ($notSynced = $event->calendarSyncRefusal()) {
+            if ($notSynced = (new EventCalendarSync($event))->calendarSyncRefusal()) {
                 return response()->json(['error' => $notSynced], 422);
             }
 

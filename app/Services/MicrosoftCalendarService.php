@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Concerns\ConvertsLocationToVenue;
 use App\Services\Events\DefaultCategory;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use App\Utils\CalendarPrivacy;
 use App\Utils\EventTextGenerator;
@@ -905,7 +906,7 @@ class MicrosoftCalendarService
                 if ($sync && ($event = Event::find($sync->event_id))) {
                     $eventId = $event->id;
                     $eventName = $event->name;
-                    $outcome = $event->applyInboundDeletion($role->calendarDeleteAction(), $role);
+                    $outcome = (new EventCalendarSync($event))->applyInboundDeletion($role->calendarDeleteAction(), $role);
 
                     if ($outcome === 'deleted') {
                         AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);
@@ -950,7 +951,7 @@ class MicrosoftCalendarService
             && ($existingSync || (new EventProvenance($existingEvent))->cameFromCalendarSync(CalendarArrival::MICROSOFT, $role))) {
             $eventId = $existingEvent->id;
             $eventName = $existingEvent->name;
-            $outcome = $existingEvent->applyInboundDeletion($role->calendarDeleteAction(), $role);
+            $outcome = (new EventCalendarSync($existingEvent))->applyInboundDeletion($role->calendarDeleteAction(), $role);
 
             if ($outcome === 'deleted') {
                 AuditService::log(AuditService::EVENT_DELETE, $role->user_id, 'Event', $eventId, null, null, $eventName);

@@ -614,7 +614,7 @@
 
         // roles.calendar_delete_action, shared with the Google tab only: the partial
         // role/partials/calendar-delete-action is included on the Google and Outlook tabs, and
-        // CalDAVService::syncFromCalDAV() never applies a deletion. Event::applyInboundDeletion()
+        // CalDAVService::syncFromCalDAV() never applies a deletion. EventCalendarSync::applyInboundDeletion()
         // hides rather than deletes an event that has sales.
         $deletions = [
             ['Keep it', 'ignore', 'The event stays exactly as it is. Outlook was tidied, your public calendar was not.'],

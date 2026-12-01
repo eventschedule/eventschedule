@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\CalDAVService;
 use App\Services\EventLifecycleService;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use App\Services\GoogleCalendarService;
 use App\Services\MicrosoftCalendarService;
@@ -259,7 +260,7 @@ class CalendarPublishEchoTest extends TestCase
         (new SyncEventToCalDAV($caldavEvent->fresh(), $role->fresh(), 'cancel'))->handle($caldav);
 
         $this->assertSame('m-original', MicrosoftCalendarSync::where('event_id', $outlookEvent->id)->value('microsoft_event_id'));
-        $this->assertSame('uid-original', $caldavEvent->fresh()->getCalDAVEventUidForRole($role->id));
+        $this->assertSame('uid-original', (new EventCalendarSync($caldavEvent->fresh()))->getCalDAVEventUidForRole($role->id));
 
         // A delete on a read-only direction leaves them as well.
         $role->forceFill(['microsoft_sync_direction' => 'from', 'caldav_sync_direction' => 'from'])->save();
@@ -267,7 +268,7 @@ class CalendarPublishEchoTest extends TestCase
         (new SyncEventToCalDAV($caldavEvent->fresh(), $role->fresh(), 'delete'))->handle($caldav);
 
         $this->assertSame('m-original', MicrosoftCalendarSync::where('event_id', $outlookEvent->id)->value('microsoft_event_id'));
-        $this->assertSame('uid-original', $caldavEvent->fresh()->getCalDAVEventUidForRole($role->id));
+        $this->assertSame('uid-original', (new EventCalendarSync($caldavEvent->fresh()))->getCalDAVEventUidForRole($role->id));
     }
 
     public function test_the_same_holds_for_outlook(): void
@@ -304,6 +305,6 @@ class CalendarPublishEchoTest extends TestCase
         (new SyncEventToCalDAV($event->fresh(), $role->fresh(), 'create'))->handle($caldav);
         (new SyncEventToCalDAV($event->fresh(), $role->fresh(), 'delete'))->handle($caldav);
 
-        $this->assertSame('uid-original', $event->fresh()->getCalDAVEventUidForRole($role->id));
+        $this->assertSame('uid-original', (new EventCalendarSync($event->fresh()))->getCalDAVEventUidForRole($role->id));
     }
 }

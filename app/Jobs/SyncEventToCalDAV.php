@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\CalDAVService;
+use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -79,14 +80,14 @@ class SyncEventToCalDAV implements ShouldQueue
     {
         // Already on that server: read in from it by the sync, or pushed there before. Publishing
         // a draft the sync brought in used to make a second copy beside the owner's own entry.
-        if ($this->event->getCalDAVEventUidForRole($this->role->id)) {
+        if ((new EventCalendarSync($this->event))->getCalDAVEventUidForRole($this->role->id)) {
             return;
         }
 
         $uid = $calDAVService->createEvent($this->event, $this->role);
 
         if ($uid) {
-            $this->event->setCalDAVEventUidForRole($this->role->id, $uid);
+            (new EventCalendarSync($this->event))->setCalDAVEventUidForRole($this->role->id, $uid);
         } else {
             Log::warning('Failed to create event in CalDAV (no UID returned)', [
                 'event_id' => $this->event->id,
@@ -102,7 +103,7 @@ class SyncEventToCalDAV implements ShouldQueue
      */
     private function updateEvent(CalDAVService $calDAVService): void
     {
-        $uid = $this->event->getCalDAVEventUidForRole($this->role->id);
+        $uid = (new EventCalendarSync($this->event))->getCalDAVEventUidForRole($this->role->id);
 
         if (! $uid) {
             // If no UID for this role, create a new event
@@ -127,7 +128,7 @@ class SyncEventToCalDAV implements ShouldQueue
      */
     private function deleteEvent(CalDAVService $calDAVService): void
     {
-        $uid = $this->event->getCalDAVEventUidForRole($this->role->id);
+        $uid = (new EventCalendarSync($this->event))->getCalDAVEventUidForRole($this->role->id);
 
         // The owner's own entry, which the sync read this event in from, belongs to their calendar:
         // hiding the event here (a draft) or cancelling it (which can be undone) leaves it, and
@@ -142,7 +143,7 @@ class SyncEventToCalDAV implements ShouldQueue
         $success = $calDAVService->deleteEvent($uid, $this->role);
 
         if ($success) {
-            $this->event->setCalDAVEventUidForRole($this->role->id, null);
+            (new EventCalendarSync($this->event))->setCalDAVEventUidForRole($this->role->id, null);
         } else {
             Log::warning('Failed to delete event from CalDAV', [
                 'event_id' => $this->event->id,
