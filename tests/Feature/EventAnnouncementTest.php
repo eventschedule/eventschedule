@@ -308,7 +308,7 @@ class EventAnnouncementTest extends TestCase
      * overwritten for every schedule made through the app. dueRoles() filters on this column, so
      * the effect was that no new schedule ever sent the email its subscribe panel promises guests.
      *
-     * RoleController::create() already carries the identical guard for roles.event_layout, with a
+     * NewSchedulePage (RoleController::create()) already carries the identical guard for roles.event_layout, with a
      * comment describing this exact failure. This one was simply missed.
      */
     public function test_a_new_schedule_starts_with_announcements_on(): void

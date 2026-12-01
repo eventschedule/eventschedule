@@ -12,7 +12,6 @@ use App\Actions\Schedules\UpdateScheduleRefused;
 use App\Http\Requests\RoleCreateRequest;
 use App\Http\Requests\RoleUpdateRequest;
 use App\Models\AnalyticsSocialClicksDaily;
-use App\Models\AuroraSetting;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
@@ -29,17 +28,16 @@ use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\VendorMaps\VendorMapKinds;
-use App\Utils\Aurora;
-use App\Utils\ColorUtils;
 use App\Utils\ImageUtils;
 use App\Utils\SlugPatternUtils;
 use App\Utils\UrlUtils;
+use App\View\Schedules\NewSchedulePage;
+use App\View\Schedules\StyleChoices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 class RoleController extends Controller
@@ -106,7 +104,7 @@ class RoleController extends Controller
             ->with('message', __('messages.deleted_schedule'));
     }
 
-    public function create($type)
+    public function create($type, NewSchedulePage $page)
     {
         restore_pending_action();
 
@@ -118,6 +116,26 @@ class RoleController extends Controller
             return redirect()->route('home')->with('error', __('messages.schedule_limit'));
         }
 
+        $firstSchedule = $this->noteFormReached($type);
+
+        // The name claimed in the homepage's box (NewSchedulePage names the schedule after it):
+        // only a FIRST schedule gets it, and the first visit here after one exists discards it.
+        if (session()->has('signup_schedule_name') && ! $firstSchedule) {
+            session()->forget('signup_schedule_name');
+        }
+
+        // A first-run form, not the 9,680-line settings page. See role/create.blade.php for why
+        // the hidden inputs it carries are load-bearing; $data is unchanged so the two views stay
+        // interchangeable if this is ever reverted.
+        return view('role/create', $page->load(auth()->user(), $type, $firstSchedule, session('signup_schedule_name')));
+    }
+
+    /**
+     * What reaching the new-schedule page records on the account, and whether it is the person's
+     * first schedule.
+     */
+    private function noteFormReached($type): bool
+    {
         // Onboarding funnel stage 4 ("reached the new-schedule step"). First-touch stamp.
         // Base query builder + whereNull writes at most once and does not bump users.updated_at
         // (which the admin active-users metric keys off).
@@ -141,142 +159,7 @@ class RoleController extends Controller
                 ]));
         }
 
-        $role = new Role;
-        $role->type = $type;
-        $role->require_account = $type === 'curator';
-        // Match the roles.event_layout column default. Without this the form's radio falls back to
-        // eventLayout()'s null default of 'calendar' and store()'s fill() persists that, so no
-        // schedule created through the UI ever got the list layout the column default asks for.
-        // Set here rather than in eventLayout(), whose fallback also serves existing rows.
-        $role->event_layout = 'list';
-        // Match the roles.announce_new_events column default, for exactly the reason above.
-        // The Notifications tab is not gated on $role->exists, so its <x-toggle> renders on this
-        // page too - and a toggle reading a null attribute paints OFF while still submitting its
-        // companion hidden input at 0. store()'s fill() then persists that over the column's
-        // default(true), so no schedule created through the UI would ever announce a new event,
-        // silently breaking the promise the subscribe panel makes to every guest who signs up.
-        $role->announce_new_events = true;
-        // Same again for roles.show_subscribe_panel (Engagement > Mailing list, also rendered here), or
-        // every schedule made through the UI would start with its sign-up panel hidden. Its
-        // sibling show_event_interest defaults to false, which is what a missing attribute paints.
-        $role->show_subscribe_panel = true;
-        // And for roles.show_sponsors: its switch is drawn only once a sponsor exists, but a model
-        // that reads as off would hide the first sponsor a new schedule adds.
-        $role->show_sponsors = true;
-        $role->font_family = 'Roboto';
-        $role->font_color = '#ffffff';
-        // A new schedule's page is an Aurora, on a random palette whose accent the buttons take,
-        // so the two match (Aurora::randomStart()). The gradient and the built-in picture are
-        // still chosen, so switching the type later lands on something. role/partials/create-form
-        // carries all of these, the accent included, as hidden fields.
-        $auroraStart = Aurora::randomStart();
-        $role->accent_color = $auroraStart['accent'];
-        $role->background = 'aurora';
-        $role->setRelation('auroraSetting', new AuroraSetting(['palette' => $auroraStart['palette'], 'colors' => null, 'seed' => $auroraStart['seed'], 'motion' => true]));
-        $role->background_color = '#888888';
-        $role->background_colors = ColorUtils::randomGradient();
-        $role->background_image = ColorUtils::randomBackgroundImage();
-        $role->background_rotation = rand(0, 359);
-        $role->timezone = auth()->user()->timezone;
-        $role->language_code = auth()->user()->language_code;
-        $role->use_24_hour_time = auth()->user()->use_24_hour_time;
-
-        if (config('app.is_testing')) {
-            $role->plan_type = 'enterprise';
-            $role->plan_expires = '2099-01-01';
-        }
-
-        if (auth()->user()->phone && auth()->user()->hasVerifiedPhone()) {
-            $role->phone = auth()->user()->phone;
-        }
-
-        if ($role->type == 'talent') {
-            $role->name = auth()->user()->name;
-        }
-
-        // The name typed into the homepage's "your-name.eventschedule.com" box, carried through
-        // sign-up by RegisteredUserController::create(): "blue-room" is shown as "Blue Room", and
-        // store() turns it back into the blue-room subdomain while the name is left as is. Read,
-        // not pulled, so going back to the type chooser keeps it; only a FIRST schedule gets it,
-        // and the first visit here after one exists discards it.
-        //
-        // When the session copy is gone (they logged in again, or came back from an onboarding
-        // email in another browser), the one kept on the account stands in for it.
-        if (session()->has('signup_schedule_name')) {
-            if (! $firstSchedule) {
-                session()->forget('signup_schedule_name');
-            } else {
-                $role->name = Str::headline(session('signup_schedule_name'));
-            }
-        } elseif ($firstSchedule && auth()->user()->pending_schedule_name) {
-            $role->name = Str::headline(auth()->user()->pending_schedule_name);
-        }
-
-        // Header images
-        $headers = file_get_contents(base_path('storage/headers.json'));
-        $headers = json_decode($headers);
-
-        $headerOptions = [];
-        foreach ($headers as $header) {
-            $headerOptions[$header->name] = str_replace('_', ' ', $header->name);
-        }
-
-        asort($headerOptions);
-
-        $headerOptions = [
-            '' => __('messages.custom'),
-        ] + $headerOptions;
-
-        // Background images
-        $backgrounds = file_get_contents(base_path('storage/backgrounds.json'));
-        $backgrounds = json_decode($backgrounds);
-
-        $backgroundOptions = [];
-        foreach ($backgrounds as $background) {
-            $backgroundOptions[$background->name] = str_replace('_', ' ', $background->name);
-        }
-
-        asort($backgroundOptions);
-
-        $backgroundOptions = [
-            '' => __('messages.custom'),
-        ] + $backgroundOptions;
-
-        // Background gradients
-        $gradients = file_get_contents(base_path('storage/gradients.json'));
-        $gradients = json_decode($gradients);
-
-        $gradientOptions = [];
-        foreach ($gradients as $gradient) {
-            $gradientOptions[implode(', ', $gradient->colors)] = $gradient->name;
-        }
-
-        asort($gradientOptions);
-
-        $gradientOptions = [
-            '' => __('messages.custom'),
-        ] + $gradientOptions;
-
-        $fonts = file_get_contents(base_path('storage/fonts.json'));
-        $fonts = json_decode($fonts);
-
-        $data = [
-            'role' => $role,
-            'user' => auth()->user(),
-            'title' => __('messages.new_schedule'),
-            'gradients' => $gradientOptions,
-            'backgrounds' => $backgroundOptions,
-            'headers' => $headerOptions,
-            'fonts' => $fonts,
-            // The links section is gated on $role->exists so this is never read here, but the
-            // view must not depend on that gate staying put.
-            'socialClickTotals' => [],
-        ];
-
-        // A first-run form, not the 9,680-line settings page. See role/create.blade.php for why
-        // the hidden inputs it carries are load-bearing; $data is unchanged so the two views stay
-        // interchangeable if this is ever reverted.
-        return view('role/create', $data);
+        return $firstSchedule;
     }
 
     public function store(RoleCreateRequest $request, CreateSchedule $createSchedule): RedirectResponse
@@ -357,54 +240,6 @@ class RoleController extends Controller
         }
 
         $role = Role::with('groups')->subdomain($subdomain)->firstOrFail();
-
-        // Header images
-        $headers = file_get_contents(base_path('storage/headers.json'));
-        $headers = json_decode($headers);
-
-        $headerOptions = [];
-        foreach ($headers as $header) {
-            $headerOptions[$header->name] = str_replace('_', ' ', $header->name);
-        }
-
-        asort($headerOptions);
-
-        $headerOptions = [
-            '' => __('messages.custom'),
-        ] + $headerOptions;
-
-        // Background images
-        $backgrounds = file_get_contents(base_path('storage/backgrounds.json'));
-        $backgrounds = json_decode($backgrounds);
-
-        $backgroundOptions = [];
-        foreach ($backgrounds as $background) {
-            $backgroundOptions[$background->name] = str_replace('_', ' ', $background->name);
-        }
-
-        asort($backgroundOptions);
-
-        $backgroundOptions = [
-            '' => __('messages.custom'),
-        ] + $backgroundOptions;
-
-        // Background gradients
-        $gradients = file_get_contents(base_path('storage/gradients.json'));
-        $gradients = json_decode($gradients);
-
-        $gradientOptions = [];
-        foreach ($gradients as $gradient) {
-            $gradientOptions[implode(', ', $gradient->colors)] = $gradient->name;
-        }
-
-        asort($gradientOptions);
-
-        $gradientOptions = [
-            '' => __('messages.custom'),
-        ] + $gradientOptions;
-
-        $fonts = file_get_contents(base_path('storage/fonts.json'));
-        $fonts = json_decode($fonts);
 
         $approvedSubdomainNames = [];
         if ($role->approved_subdomains) {
@@ -553,10 +388,7 @@ class RoleController extends Controller
             'user' => auth()->user(),
             'role' => $role,
             'title' => __('messages.edit_schedule'),
-            'gradients' => $gradientOptions,
-            'backgrounds' => $backgroundOptions,
-            'headers' => $headerOptions,
-            'fonts' => $fonts,
+            ...StyleChoices::all(),
             'approvedSubdomainNames' => $approvedSubdomainNames,
             'availableCurators' => $availableCurators,
             'sourceSchedules' => $sourceSchedules,

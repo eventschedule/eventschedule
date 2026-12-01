@@ -142,7 +142,7 @@ class FirstScheduleFormTest extends TestCase
             $viaCreate = $this->submitCreateForm($type, ['name' => 'Compare '.$type, 'address1' => '1 Test St']);
 
             // The same save, with the field set the full settings page posts. Only the values
-            // RoleController::create() prefills are listed; everything else is the column default
+            // NewSchedulePage (RoleController::create()) prefills are listed; everything else is the column default
             // in both cases.
             $user = $this->distinctiveUser();
             $this->actingAs($user);

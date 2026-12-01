@@ -167,7 +167,7 @@ class ApiScheduleController extends Controller
      * to mail a verification link to nobody, which threw after the row was saved: a 500, and a
      * schedule left behind with no owner attached to it). And a random gradient and an Aurora on a
      * random palette, its accent the palette's, as the new-schedule form makes
-     * (RoleController::create()).
+     * (App\View\Schedules\NewSchedulePage).
      */
     private function scheduleFields(Request $request, User $user, array $auroraStart): array
     {
