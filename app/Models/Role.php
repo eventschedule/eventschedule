@@ -11,6 +11,7 @@ use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleAddress;
+use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
@@ -3052,134 +3053,76 @@ class Role extends Model implements MustVerifyEmail
         return ! empty($settings['enabled']);
     }
 
-    /**
-     * Get the Google Calendar ID for this role
-     * Returns the role's specific calendar or the primary calendar
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::getGoogleCalendarId(). */
     public function getGoogleCalendarId()
     {
-        return self::googleCalendarIds([$this])[$this->id];
+        return (new ScheduleCalendars($this))->getGoogleCalendarId();
     }
 
-    /**
-     * getGoogleCalendarId() for many roles in one query (google:sync walks every syncing role).
-     *
-     * @param  iterable<Role>  $roles
-     * @return array<int, string> role id => the calendar to read
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::googleCalendarIds(). */
     public static function googleCalendarIds(iterable $roles): array
     {
-        $roles = collect($roles);
-        // Only the owners' rows: role_user also holds every follower.
-        $pivots = RoleUser::query()->whereIn('role_id', $roles->pluck('id')->all())->whereIn('user_id', $roles->pluck('user_id')->filter()->unique()->all())
-            ->get(['role_id', 'user_id', 'google_calendar_id'])
-            ->keyBy(fn (RoleUser $pivot): string => $pivot->role_id.'|'.$pivot->user_id);
-
-        return $roles->mapWithKeys(fn (Role $role): array => [
-            $role->id => $pivots->get($role->id.'|'.$role->user_id)?->google_calendar_id ?: 'primary',
-        ])->all();
+        return ScheduleCalendars::googleCalendarIds($roles);
     }
 
-    /**
-     * Check if this role has Google Calendar integration enabled
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::hasGoogleCalendarIntegration(). */
     public function hasGoogleCalendarIntegration()
     {
-        $pivot = RoleUser::where('role_id', $this->id)
-            ->where('user_id', $this->user_id)
-            ->first();
-
-        return ! is_null($pivot?->google_calendar_id);
+        return (new ScheduleCalendars($this))->hasGoogleCalendarIntegration();
     }
 
-    /**
-     * Check if this role syncs to Google Calendar
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::syncsToGoogle(). */
     public function syncsToGoogle()
     {
-        return in_array($this->sync_direction, ['to', 'both']);
+        return (new ScheduleCalendars($this))->syncsToGoogle();
     }
 
-    /**
-     * Check if this role syncs from Google Calendar
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::syncsFromGoogle(). */
     public function syncsFromGoogle()
     {
-        return in_array($this->sync_direction, ['from', 'both']);
+        return (new ScheduleCalendars($this))->syncsFromGoogle();
     }
 
-    /**
-     * Check if webhook is active and not expired
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::hasActiveWebhook(). */
     public function hasActiveWebhook()
     {
-        return $this->google_webhook_id &&
-               $this->google_webhook_expires_at &&
-               $this->google_webhook_expires_at->isFuture();
+        return (new ScheduleCalendars($this))->hasActiveWebhook();
     }
 
-    /**
-     * Get the Outlook / Microsoft calendar ID for this role.
-     * Returns the owner's selected calendar, or null for the default calendar.
-     * Unlike Google there is no 'primary' alias in Graph - null routes to /me/events.
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::getMicrosoftCalendarId(). */
     public function getMicrosoftCalendarId(): ?string
     {
-        $pivot = RoleUser::where('role_id', $this->id)
-            ->where('user_id', $this->user_id)
-            ->first();
-
-        return $pivot?->microsoft_calendar_id ?: null;
+        return (new ScheduleCalendars($this))->getMicrosoftCalendarId();
     }
 
-    /**
-     * Check if this role has Outlook / Microsoft calendar integration enabled
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::hasMicrosoftCalendarIntegration(). */
     public function hasMicrosoftCalendarIntegration()
     {
-        $pivot = RoleUser::where('role_id', $this->id)
-            ->where('user_id', $this->user_id)
-            ->first();
-
-        return ! is_null($pivot?->microsoft_calendar_id);
+        return (new ScheduleCalendars($this))->hasMicrosoftCalendarIntegration();
     }
 
-    /**
-     * Check if this role syncs to Outlook / Microsoft calendar
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::syncsToMicrosoft(). */
     public function syncsToMicrosoft()
     {
-        return in_array($this->microsoft_sync_direction, ['to', 'both']);
+        return (new ScheduleCalendars($this))->syncsToMicrosoft();
     }
 
-    /**
-     * Check if this role syncs from Outlook / Microsoft calendar
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::syncsFromMicrosoft(). */
     public function syncsFromMicrosoft()
     {
-        return in_array($this->microsoft_sync_direction, ['from', 'both']);
+        return (new ScheduleCalendars($this))->syncsFromMicrosoft();
     }
 
-    /**
-     * How an event deleted in a connected calendar (Google / Microsoft) should be handled here:
-     * 'ignore' (keep it), 'cancel' (hide via is_cancelled), or 'delete' (remove). Shared across
-     * providers; defaults to 'ignore' when unset.
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::calendarDeleteAction(). */
     public function calendarDeleteAction(): string
     {
-        return in_array($this->calendar_delete_action, ['cancel', 'delete'], true)
-            ? $this->calendar_delete_action
-            : 'ignore';
+        return (new ScheduleCalendars($this))->calendarDeleteAction();
     }
 
-    /**
-     * Check if the Microsoft Graph subscription is active and not expired
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::hasActiveMicrosoftWebhook(). */
     public function hasActiveMicrosoftWebhook()
     {
-        return $this->microsoft_webhook_id &&
-               $this->microsoft_webhook_expires_at &&
-               $this->microsoft_webhook_expires_at->isFuture();
+        return (new ScheduleCalendars($this))->hasActiveMicrosoftWebhook();
     }
 
     /**
@@ -3408,14 +3351,10 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /**
-     * Check if role has CalDAV settings configured
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::hasCalDAVSettings(). */
     public function hasCalDAVSettings(): bool
     {
-        $settings = $this->getCalDAVSettings();
-
-        return ! empty($settings) && ! empty($settings['server_url']) && ! empty($settings['username']);
+        return (new ScheduleCalendars($this))->hasCalDAVSettings();
     }
 
     /**
@@ -3455,28 +3394,22 @@ class Role extends Model implements MustVerifyEmail
         }
     }
 
-    /**
-     * Set encrypted CalDAV settings from array
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::setCalDAVSettings(). */
     public function setCalDAVSettings(array $settings): void
     {
-        $this->caldav_settings = $settings;
+        (new ScheduleCalendars($this))->setCalDAVSettings($settings);
     }
 
-    /**
-     * Check if this role syncs to CalDAV
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::syncsToCalDAV(). */
     public function syncsToCalDAV(): bool
     {
-        return in_array($this->caldav_sync_direction, ['to', 'both']);
+        return (new ScheduleCalendars($this))->syncsToCalDAV();
     }
 
-    /**
-     * Check if this role syncs from CalDAV
-     */
+    /** See App\Services\Schedules\ScheduleCalendars::syncsFromCalDAV(). */
     public function syncsFromCalDAV(): bool
     {
-        return in_array($this->caldav_sync_direction, ['from', 'both']);
+        return (new ScheduleCalendars($this))->syncsFromCalDAV();
     }
 
     /** See App\Services\Schedules\ScheduleLimits::getBoostMaxBudget(). */
