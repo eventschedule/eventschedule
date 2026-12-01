@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\CreateBoostCampaign;
-use App\Models\BoostAd;
-use App\Models\BoostBillingRecord;
+use App\Actions\Promotions\BuyBoost;
+use App\Actions\Promotions\BuyBoostInput;
+use App\Actions\Promotions\BuyBoostRefused;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
@@ -20,8 +20,6 @@ use App\Services\Schedules\ScheduleLimits;
 use App\Utils\BoostAudience;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -328,245 +326,39 @@ class BoostController extends Controller
                 ->with('error', __('messages.phone_required_for_boost'));
         }
 
-        // Prevent duplicate campaigns from the same payment
-        if ($request->payment_intent_id) {
-            $existingCampaign = BoostCampaign::where('stripe_payment_intent_id', $request->payment_intent_id)->first();
-            if ($existingCampaign) {
-                if ($existingCampaign->user_id === auth()->id()) {
-                    $url = route('boost.show', ['hash' => $existingCampaign->hashedId()]);
-                    if ($isAjax) {
-                        return response()->json(['redirect' => $url]);
-                    }
+        $outcome = (new BuyBoost($this->getMetaService()))->handle(new BuyBoostInput(
+            event: $event,
+            role: $role,
+            eventId: $eventId,
+            roleId: $roleId,
+            userId: auth()->id(),
+            budget: (float) $request->budget,
+            budgetType: $request->budget_type ?? 'lifetime',
+            objective: $request->objective,
+            targeting: $request->targeting,
+            placements: $request->placements,
+            scheduledStart: $request->scheduled_start,
+            scheduledEnd: $request->scheduled_end,
+            headline: $request->headline,
+            primaryText: $request->primary_text,
+            description: $request->description,
+            callToAction: $request->call_to_action,
+            paymentIntentId: $request->payment_intent_id,
+        ));
 
-                    return redirect($url)->with('success', __('messages.boost_created'));
-                }
-
-                if ($isAjax) {
-                    return response()->json(['error' => __('messages.boost_payment_failed')], 422);
-                }
-
-                return back()->with('error', __('messages.boost_payment_failed'));
-            }
-        }
-
-        // Generate defaults for fields not provided
-        $metaService = $this->getMetaService();
-        $defaults = $metaService->generateQuickBoostDefaults($event);
-
-        $budget = (float) $request->budget;
-        $budgetType = $request->budget_type ?? 'lifetime';
-        $markupRate = config('app.hosted') ? config('services.meta.markup_rate', 0.20) : 0;
-
-        // Check concurrent boost limit and create campaign atomically
-        DB::beginTransaction();
-        try {
-            DB::table('roles')->where('id', $roleId)->lockForUpdate()->first();
-
-            // Meta-only: network promotions are capped separately by
-            // ads.native_max_concurrent in PromotionController::store().
-            $activeCampaigns = BoostCampaign::meta()
-                ->where('role_id', $roleId)
-                ->whereIn('status', ['active', 'pending_payment'])
-                ->count();
-
-            $completedCampaigns = BoostCampaign::meta()
-                ->where('role_id', $roleId)
-                ->where('status', 'completed')
-                ->count();
-
-            $maxConcurrent = config('app.hosted')
-                ? ScheduleLimits::calculateBoostMaxConcurrentForCompletedCount($completedCampaigns)
-                : (int) config('services.meta.max_concurrent_boosts', 3);
-
-            if ($activeCampaigns >= $maxConcurrent) {
-                DB::rollBack();
-                if ($isAjax) {
-                    return response()->json(['error' => __('messages.boost_max_concurrent')], 422);
-                }
-
-                return back()->with('error', __('messages.boost_max_concurrent'));
-            }
-
-            // "Today" means from now on, never from midnight: the ad set is not handed a start
-            // time that has passed.
-            $scheduledStart = $request->scheduled_start
-                ? Carbon::parse($request->scheduled_start)
-                : $defaults['scheduled_start'];
-            if ($scheduledStart->lt(now())) {
-                $scheduledStart = now();
-            }
-
-            $campaign = BoostCampaign::create([
-                'event_id' => $eventId,
-                'role_id' => $roleId,
-                'user_id' => auth()->id(),
-                'name' => 'Boost: '.$event->translatedName(),
-                'objective' => $request->objective ?? 'OUTCOME_AWARENESS',
-                'status' => 'pending_payment',
-                'daily_budget' => $budgetType === 'daily' ? $budget : null,
-                'lifetime_budget' => $budgetType === 'lifetime' ? $budget : null,
-                'budget_type' => $budgetType,
-                'currency_code' => config('services.meta.default_currency', 'USD'),
-                'scheduled_start' => $scheduledStart,
-                'scheduled_end' => $request->scheduled_end ?? $defaults['scheduled_end'],
-                'targeting' => $request->targeting ? json_decode($request->targeting, true) : $defaults['targeting'],
-                'placements' => $request->placements ? json_decode($request->placements, true) : null,
-                'user_budget' => $budget,
-                'billing_status' => config('app.hosted') ? 'pending' : 'charged',
-                'stripe_payment_intent_id' => $request->payment_intent_id ?? (config('app.is_testing') ? 'test_pi_'.Str::random(24) : null),
-            ]);
-
-            // Set markup_rate explicitly (not via $fillable to prevent mass-assignment)
-            $campaign->markup_rate = $markupRate;
-            $campaign->save();
-
-            DB::commit();
-        } catch (QueryException $e) {
-            DB::rollBack();
-            // Duplicate payment intent - look up existing campaign
-            $existingCampaign = BoostCampaign::where('stripe_payment_intent_id', $request->payment_intent_id)->first();
-            if ($existingCampaign && $existingCampaign->user_id === auth()->id()) {
-                $url = route('boost.show', ['hash' => $existingCampaign->hashedId()]);
-                if ($isAjax) {
-                    return response()->json(['redirect' => $url]);
-                }
-
-                return redirect($url)->with('success', __('messages.boost_created'));
-            }
+        if ($outcome instanceof BuyBoostRefused) {
+            $message = $outcome->code === BuyBoostRefused::MAX_CONCURRENT
+                ? __('messages.boost_max_concurrent')
+                : __('messages.boost_payment_failed');
 
             if ($isAjax) {
-                return response()->json(['error' => __('messages.boost_payment_failed')], 422);
+                return response()->json(['error' => $message], 422);
             }
 
-            return back()->with('error', __('messages.boost_payment_failed'));
+            return back()->with('error', $message);
         }
 
-        // Create ad
-        $destinationUrl = $event->getGuestUrl(false, null, true);
-        $utmSeparator = str_contains($destinationUrl, '?') ? '&' : '?';
-        $destinationUrl .= $utmSeparator.http_build_query([
-            'utm_source' => 'boost',
-            'utm_medium' => 'paid_social',
-            'utm_campaign' => $campaign->hashedId(),
-        ]);
-        try {
-            BoostAd::create([
-                'boost_campaign_id' => $campaign->id,
-                'headline' => $request->headline ?? $defaults['headline'],
-                'primary_text' => $request->primary_text ?? $defaults['primary_text'],
-                'description' => $request->description ?? $defaults['description'],
-                'call_to_action' => $request->call_to_action ?? $defaults['call_to_action'],
-                'image_url' => $defaults['image_url'],
-                'destination_url' => $destinationUrl,
-                'variant' => 'A',
-                'status' => 'pending',
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Boost ad creation failed', [
-                'campaign_id' => $campaign->id,
-                'error' => $e->getMessage(),
-            ]);
-            $campaign->update(['status' => 'failed']);
-            if (config('app.hosted') && ! config('app.is_testing')) {
-                $billingService = new BoostBillingService;
-                $billingService->cancelPaymentIntent($campaign->fresh());
-            }
-
-            if ($isAjax) {
-                return response()->json(['error' => __('messages.boost_payment_failed')], 422);
-            }
-
-            return back()->with('error', __('messages.boost_payment_failed'));
-        }
-
-        // Confirm payment (credit, testing/selfhosted, or Stripe)
-        $billingService = new BoostBillingService;
-        $totalCost = $campaign->getTotalCost();
-        $role = Role::find($roleId);
-
-        if ($role && $role->boost_credit >= $totalCost) {
-            // Pay with boost credit (lock role to prevent race condition)
-            $creditPaid = DB::transaction(function () use ($roleId, $campaign, $totalCost) {
-                $role = Role::lockForUpdate()->find($roleId);
-                if (! $role || $role->boost_credit < $totalCost) {
-                    return false;
-                }
-                $role->decrement('boost_credit', $totalCost);
-                $campaign->update([
-                    'total_charged' => $totalCost,
-                    'billing_status' => 'charged',
-                    'stripe_payment_intent_id' => null,
-                ]);
-                BoostBillingRecord::create([
-                    'boost_campaign_id' => $campaign->id,
-                    'type' => 'charge',
-                    'amount' => $totalCost,
-                    'meta_spend' => $campaign->user_budget,
-                    'markup_amount' => $campaign->getMarkupAmount(),
-                    'status' => 'completed',
-                    'notes' => 'Paid with boost credit',
-                ]);
-
-                return true;
-            });
-            if ($creditPaid) {
-                $paymentConfirmed = true;
-            } elseif (! config('app.hosted') || config('app.is_testing')) {
-                $campaign->update([
-                    'total_charged' => config('app.hosted') ? $totalCost : 0,
-                    'billing_status' => 'charged',
-                ]);
-                $paymentConfirmed = true;
-            } else {
-                if (! $request->payment_intent_id) {
-                    $campaign->update(['status' => 'failed']);
-
-                    if ($isAjax) {
-                        return response()->json(['error' => __('messages.boost_payment_failed')], 422);
-                    }
-
-                    return back()->with('error', __('messages.boost_payment_failed'));
-                }
-                $paymentConfirmed = $billingService->confirmPayment($campaign, $request->payment_intent_id);
-            }
-        } elseif (! config('app.hosted') || config('app.is_testing')) {
-            $campaign->update([
-                'total_charged' => config('app.hosted') ? $totalCost : 0,
-                'billing_status' => 'charged',
-            ]);
-            $paymentConfirmed = true;
-        } else {
-            if (! $request->payment_intent_id) {
-                $campaign->update(['status' => 'failed']);
-
-                if ($isAjax) {
-                    return response()->json(['error' => __('messages.boost_payment_failed')], 422);
-                }
-
-                return back()->with('error', __('messages.boost_payment_failed'));
-            }
-            $paymentConfirmed = $billingService->confirmPayment($campaign, $request->payment_intent_id);
-        }
-
-        if (! $paymentConfirmed) {
-            $campaign->update(['status' => 'failed']);
-            $billingService->cancelPaymentIntent($campaign->fresh());
-
-            if ($isAjax) {
-                return response()->json(['error' => __('messages.boost_payment_failed')], 422);
-            }
-
-            return back()->with('error', __('messages.boost_payment_failed'));
-        }
-
-        // Update status and dispatch campaign creation job
-        $campaign->update(['status' => 'active']);
-
-        AuditService::log(AuditService::BOOST_CREATE, auth()->id(), 'BoostCampaign', $campaign->id, null, null, 'role_id:'.$campaign->role_id);
-
-        CreateBoostCampaign::dispatch($campaign);
-
-        $url = route('boost.show', ['hash' => $campaign->hashedId()]);
+        $url = route('boost.show', ['hash' => $outcome->campaign->hashedId()]);
         if ($isAjax) {
             return response()->json(['redirect' => $url]);
         }

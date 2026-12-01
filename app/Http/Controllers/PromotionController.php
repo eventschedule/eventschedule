@@ -185,9 +185,9 @@ class PromotionController extends Controller
     /**
      * Buy an on-network promotion.
      *
-     * Mirrors the shape of BoostController::store() - the same three settlement branches, the
-     * same duplicate-intent guard, the same role lock - without touching that method, which
-     * is the untested Meta money path.
+     * Mirrors the shape of the Meta purchase (App\Actions\Promotions\BuyBoost, behind
+     * BoostController::store()) - the same three settlement branches, the same duplicate-intent
+     * guard, the same role lock - without touching that path, the Meta money path.
      */
     public function store(Request $request)
     {

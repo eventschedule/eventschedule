@@ -35,7 +35,6 @@ return [
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 178,
     'App\\Http\\Controllers\\Auth\\SocialAuthController::handleLoginCallback' => 216,
     'App\\Http\\Controllers\\BoostController::createPaymentIntent' => 151,
-    'App\\Http\\Controllers\\BoostController::store' => 331,
     'App\\Http\\Controllers\\BoxOfficeController::reportData' => 181,
     'App\\Http\\Controllers\\CheckInController::stats' => 172,
     'App\\Http\\Controllers\\EventSubmissionController::bookingRequest' => 214,
