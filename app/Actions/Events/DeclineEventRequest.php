@@ -25,8 +25,11 @@ final class DeclineEventRequest
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => false]);
 
         // Appointment bookings: declining cancels the sale (frees the slot) and emails the guest.
+        // A sale the organizer deleted is left alone and nobody is mailed about it, as in
+        // AcceptEventRequest: it is gone from every list, and the guest's own links refuse it.
         if ($event->appointment_type_id) {
             $sale = Sale::where('event_id', $event->id)
+                ->where('is_deleted', false)
                 ->whereNotIn('status', ['cancelled', 'refunded', 'expired'])
                 ->first();
             if ($sale) {

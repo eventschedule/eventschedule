@@ -454,6 +454,68 @@ class EventRequestDecisionsCharacterizationTest extends TestCase
         }
     }
 
+    /**
+     * A sale the organizer deleted is gone from every list, and Decline leaves it alone, as both
+     * Accept doors do: it is not cancelled, not taken off the figures again, and nobody is mailed
+     * about it. Until 2026-12 Decline asked for the booking's sale without leaving deleted ones
+     * out, so the guest of a sale the organizer had removed was mailed "declined" and the owner
+     * asked to refund it. Deleting a live sale cancels it first today, which Decline already
+     * skips; a deleted `amount_mismatch` sale keeps its status, and an older install keeps
+     * deleted sales that were never cancelled.
+     */
+    public function test_declining_leaves_a_bookings_deleted_sale_alone_and_mails_nobody_about_it(): void
+    {
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
+
+        foreach ([['unpaid', 0], ['paid', 40], ['amount_mismatch', 25]] as [$status, $amount]) {
+            Queue::fake();
+            $owner = User::factory()->create(['email' => 'owner'.uniqid().'@gmail.com', 'email_verified_at' => now()]);
+            $role = $this->createRole($owner, 'talent', ['timezone' => 'America/New_York']);
+            $role->users()->updateExistingPivot($owner->id, ['notification_settings' => json_encode(['new_sale' => true])]);
+            $type = $this->createAppointmentType($role, ['requires_approval' => true]);
+            $booking = $this->booking($role, $type, now()->addDays(2)->format('Y-m-d H:i:s'));
+            $sale = $this->createSale($booking, $role, [
+                'status' => $status, 'payment_method' => 'cash', 'payment_amount' => $amount,
+                'email' => 'jane@gmail.com', 'is_deleted' => true,
+            ]);
+            DB::table('analytics_events_daily')->where('event_id', $booking->id)->delete();
+            DB::table('analytics_events_daily')->insert([
+                'event_id' => $booking->id, 'date' => $sale->created_at->toDateString(), 'sales_count' => 2, 'revenue' => 100,
+            ]);
+
+            $this->decide($owner, 'event.decline', $role, $booking)
+                ->assertSessionHas('message', __('messages.request_declined'));
+
+            $this->assertSame(0, (int) $this->pivot($booking, $role), $status);
+            $this->assertSame($status, $sale->fresh()->status, $status);
+            $row = DB::table('analytics_events_daily')->where('event_id', $booking->id)->sole();
+            $this->assertEqualsWithDelta(100, (float) $row->revenue, 0.001, $status);
+            $this->assertSame(2, (int) $row->sales_count, $status);
+            $mail = $this->queuedMail();
+            $this->assertCount(0, $mail->filter(fn ($m) => $m['mailable'] instanceof AppointmentDeclined), $status);
+            $this->assertCount(0, $mail->filter(fn ($m) => $m['mailable'] instanceof AppointmentBookedNotification), $status);
+        }
+    }
+
+    public function test_declining_cancels_the_live_sale_beside_a_deleted_one(): void
+    {
+        config(['app.hosted' => false, 'mail.default' => 'smtp']);
+
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent', ['timezone' => 'America/New_York']);
+        $type = $this->createAppointmentType($role, ['requires_approval' => true]);
+        $booking = $this->booking($role, $type, now()->addDays(2)->format('Y-m-d H:i:s'));
+        // The deleted one is the older row; the live one is the booking's sale.
+        $deleted = $this->createSale($booking, $role, ['status' => 'unpaid', 'payment_method' => 'cash', 'email' => 'old@gmail.com', 'is_deleted' => true]);
+        $live = $this->createSale($booking, $role, ['status' => 'unpaid', 'payment_method' => 'cash', 'email' => 'jane@gmail.com']);
+
+        $this->decide($owner, 'event.decline', $role, $booking);
+
+        $this->assertSame('unpaid', $deleted->fresh()->status);
+        $this->assertSame('cancelled', $live->fresh()->status);
+        $this->assertSame(['jane@gmail.com'], $this->queuedMail()->filter(fn ($m) => $m['mailable'] instanceof AppointmentDeclined)->pluck('recipient')->values()->all());
+    }
+
     public function test_a_maker_with_no_address_is_not_mailed(): void
     {
         [$owner, $curator, $event] = $this->curatorWithRequest();
