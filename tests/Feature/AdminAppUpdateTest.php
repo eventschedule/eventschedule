@@ -8,6 +8,9 @@ use App\Services\AppUpdateService;
 use Codedge\Updater\Contracts\SourceRepositoryTypeContract;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +19,9 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -246,7 +252,7 @@ class AdminAppUpdateTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('releasesThatAreNotTheirOwnArchive')]
+    #[DataProvider('releasesThatAreNotTheirOwnArchive')]
     public function test_a_refused_update_never_deletes_the_download_folder_itself(\Closure $release): void
     {
         $this->selfhost();
@@ -478,7 +484,7 @@ class AdminAppUpdateTest extends TestCase
         Cache::forget(AppUpdateService::PHP_SEEN_KEY.'scheduler');
         Cache::forget(AppUpdateService::PHP_SEEN_KEY.'web');
 
-        event(new \Illuminate\Console\Events\CommandFinished('schedule:run', new \Symfony\Component\Console\Input\ArrayInput([]), new \Symfony\Component\Console\Output\NullOutput, 0));
+        event(new CommandFinished('schedule:run', new ArrayInput([]), new NullOutput, 0));
         $this->assertSame($php, Cache::get(AppUpdateService::PHP_SEEN_KEY.'scheduler'));
 
         // The website: the update page an admin opens before updating. (The HTTP cron's is held
@@ -616,7 +622,7 @@ class AdminAppUpdateTest extends TestCase
         Cache::forget(AppUpdateService::FINISHED_KEY);
         $this->pendingMigration(fails: true);
         $reported = [];
-        $this->app->make(\Illuminate\Contracts\Debug\ExceptionHandler::class)->reportable(function (\Throwable $e) use (&$reported) {
+        $this->app->make(ExceptionHandler::class)->reportable(function (\Throwable $e) use (&$reported) {
             $reported[] = $e->getMessage();
 
             return false;
@@ -686,6 +692,64 @@ class AdminAppUpdateTest extends TestCase
         $this->assertSame(__('messages.app_updated_unfinished', ['version' => 'v9.9.9']), $result['message']);
         $this->assertStringContainsString('MySqlBuilder::$defaultTimePrecision', $result['detail']);
         $this->assertStringContainsString('php artisan migrate --force', $result['detail']);
+    }
+
+    /**
+     * Composer installs codedge/laravel-selfupdater from its git source (codeberg.org offers no
+     * archive), and git writes its pack files read-only. Every release zip since 2026-07 shipped
+     * three of them, so on an install whose files all belong to the PHP user, the updater's own
+     * check (UpdateExecutor::run(): every file under base_path() writable) failed on them, and the
+     * Update button said the web server could not write the app. Found by the v1.0.152 rehearsal,
+     * a real v1.0.151 install updated from its own App Update page.
+     */
+    public function test_a_read_only_file_in_a_vendor_package_git_folder_does_not_stop_the_update(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write a read-only file');
+        }
+
+        $this->selfhost();
+        $this->seen('web');
+        $release = $this->releaseNeedingPhp($this->downloadFolder(), 7, 4);
+
+        $package = base_path('vendor/zz-update-test-'.bin2hex(random_bytes(4)));
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($package));
+        File::ensureDirectoryExists($package.'/package/.git/objects/pack');
+        $pack = $package.'/package/.git/objects/pack/pack-test.pack';
+        file_put_contents($pack, 'PACK');
+        chmod($pack, 0444);
+        $this->assertFalse(is_writable($pack), 'git writes its pack files read-only');
+
+        $writableWhenCopied = null;
+        $source = Mockery::mock(SourceRepositoryTypeContract::class);
+        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
+        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
+        $source->shouldReceive('fetch')->andReturn($release);
+        $source->shouldReceive('update')->once()->andReturnUsing(function () use ($pack, &$writableWhenCopied) {
+            clearstatcache(true, $pack);
+            $writableWhenCopied = is_writable($pack);
+
+            return true;
+        });
+        $updater = app(UpdaterManager::class);
+        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        Artisan::shouldReceive('call')->andReturn(0);
+
+        $result = app(AppUpdateService::class)->performUpdate($updater, forConsole: true);
+
+        $this->assertTrue($writableWhenCopied, 'the copy step found the file writable');
+        $this->assertSame('updated', $result['status']);
+    }
+
+    /** And the zip no longer carries them: a package's .git is nothing the app ever reads. */
+    public function test_the_release_zip_leaves_out_the_git_folders_composer_cloned_into_vendor(): void
+    {
+        $workflow = (string) file_get_contents(base_path('.github/workflows/build.yml'));
+        $strip = strpos($workflow, 'find vendor -type d -name .git -prune -exec rm -rf {} +');
+
+        $this->assertNotFalse($strip, 'build.yml removes vendor/*/.git before zipping');
+        $this->assertGreaterThan(strpos($workflow, 'composer install'), $strip);
+        $this->assertLessThan(strpos($workflow, 'zip -r eventschedule.zip'), $strip);
     }
 
     /**
@@ -814,7 +878,7 @@ class AdminAppUpdateTest extends TestCase
             protected function clearStaleCaches(): void {}
         });
 
-        event(new \Illuminate\Console\Events\CommandStarting('schedule:run', new \Symfony\Component\Console\Input\ArrayInput([]), new \Symfony\Component\Console\Output\NullOutput));
+        event(new CommandStarting('schedule:run', new ArrayInput([]), new NullOutput));
 
         $this->assertDatabaseHas('migrations', ['migration' => '2026_11_01_999999_finish_update_probe']);
     }

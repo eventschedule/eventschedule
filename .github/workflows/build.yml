@@ -40,8 +40,11 @@ jobs:
 
       - name: Create Release Build
         run: |
-          # Remove unnecessary files
+          # Remove unnecessary files. A package Composer could only clone (codedge/laravel-selfupdater
+          # has no archive on codeberg.org) arrives with its .git, whose pack files git writes
+          # read-only; shipped, they stopped the in-app updater on installs owned by the PHP user.
           rm -rf .git .github tests
+          find vendor -type d -name .git -prune -exec rm -rf {} +
           rm -f .gitattributes .gitignore phpunit.xml
           
           # Create zip file

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -143,11 +145,11 @@ class AppUpdateService
     /**
      * When the cached version was last refreshed, or null if it never has been.
      */
-    public function lastCheckedAt(): ?\Illuminate\Support\Carbon
+    public function lastCheckedAt(): ?Carbon
     {
         $timestamp = cache()->get(self::CHECKED_AT_KEY);
 
-        return is_int($timestamp) ? \Illuminate\Support\Carbon::createFromTimestamp($timestamp) : null;
+        return is_int($timestamp) ? Carbon::createFromTimestamp($timestamp) : null;
     }
 
     /**
@@ -233,7 +235,7 @@ class AppUpdateService
 
             try {
                 $lock->block($this->lockWaitSeconds);
-            } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+            } catch (LockTimeoutException $e) {
                 try {
                     $this->forgetFetchedRelease($release);
                 } catch (\Exception $e) {
@@ -247,6 +249,8 @@ class AppUpdateService
             // only by returning false. Unchecked, an install that gave the web user just
             // storage, bootstrap and public was told it had updated, and was offered the same
             // update again on its next visit. The cached version is kept: it is still waiting.
+            $this->makeVendorGitWritable(base_path('vendor'));
+
             if (! $updater->source()->update($release)) {
                 // A folder that will not go must not turn the message below into a generic one.
                 try {
@@ -662,6 +666,32 @@ class AppUpdateService
         }
 
         return false;
+    }
+
+    /**
+     * Composer installs a package that has no archive to download (codedge/laravel-selfupdater, from
+     * codeberg.org) as a git clone, and git writes its pack files read-only. Release zips up to
+     * v1.0.151 shipped them, so on an install whose files all belong to the PHP user the copy step
+     * below refused (UpdateExecutor::run() wants every file under base_path() writable) over files
+     * the app never reads, and the admin was told the web server could not write the app. The owner
+     * of a file may always make it writable, so this process does that for its own files inside a
+     * package's .git, and nothing else: any other read-only file is still the refusal it was.
+     */
+    protected function makeVendorGitWritable(string $vendor): void
+    {
+        $uid = function_exists('posix_geteuid') ? posix_geteuid() : null;
+
+        foreach (glob($vendor.'/*/*/.git', GLOB_ONLYDIR) ?: [] as $git) {
+            try {
+                foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($git, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                    if ($file->isFile() && ! $file->isLink() && ! $file->isWritable() && ($uid === null || $file->getOwner() === $uid)) {
+                        @chmod($file->getPathname(), ($file->getPerms() & 0777) | 0200);
+                    }
+                }
+            } catch (\UnexpectedValueException $e) {
+                // A folder that cannot be read stays as it is, and the copy step says so.
+            }
+        }
     }
 
     /**
