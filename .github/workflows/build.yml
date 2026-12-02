@@ -4,7 +4,49 @@ on:
   workflow_dispatch:
 
 jobs:
+  # A release never ships a commit whose tests did not pass (owner, 2026-12-02: "make sure we never
+  # ship a selfhost release if tests are failing"). This finds the Run Tests workflow's run for the
+  # EXACT commit being released (the version bump included), waits for it to finish, and lets the
+  # build start only when that whole run (every feature shard, every Dusk shard, the audit) passed.
+  # A failed run, a cancelled one, or none at all stops the release; rerun the failed jobs (or push
+  # a fix and bump again) and start Build Release once more. ReleaseWorkflowGateTest holds it.
+  tests-passed:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for this commit's test run and require it to pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          deadline=$(( $(date +%s) + 3 * 3600 ))
+          while true; do
+            run=$(gh api "repos/$REPO/actions/workflows/test.yml/runs?head_sha=$SHA&per_page=10" \
+              --jq '.workflow_runs | sort_by(.created_at) | reverse | .[0] | "\(.id) \(.status) \(.conclusion)"')
+            id=${run%% *}; rest=${run#* }; status=${rest%% *}; conclusion=${rest#* }
+            if [ -z "$run" ] || [ "$id" = "null" ]; then
+              echo "No Run Tests run for $SHA yet."
+            elif [ "$status" = "completed" ]; then
+              if [ "$conclusion" = "success" ]; then
+                echo "Run Tests passed for $SHA (run $id). Building."
+                exit 0
+              fi
+              echo "::error::Run Tests for $SHA ended '$conclusion' (run $id). Not building a release from a commit whose tests did not pass."
+              exit 1
+            else
+              echo "Run Tests for $SHA is $status (run $id); waiting."
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::Gave up after 3 hours waiting for Run Tests on $SHA. Start Build Release again once it has passed."
+              exit 1
+            fi
+            sleep 60
+          done
+
   build:
+    needs: tests-passed
     runs-on: ubuntu-latest
     env:
       commit_secret: ${{ secrets.commit_secret }}

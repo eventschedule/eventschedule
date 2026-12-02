@@ -61,7 +61,7 @@ gh run list --workflow build.yml --limit 1 --json databaseId,headSha,status
 gh run watch <id> --exit-status
 ```
 
-Check that the run's `headSha` is the bump commit. The workflow builds the zip, then creates the
+Check that the run's `headSha` is the bump commit. The workflow's first job, `tests-passed`, waits for the Run Tests workflow's run on that exact commit and stops the release unless it passed (every feature and Dusk shard): a release is never built from a commit whose tests failed (owner, 2026-12-02). The bump commit's own test run takes the usual CI time, so the build waits for it. If the gate fails, do not work around it: fix main (or rerun a known flake once), bump nothing new, and start Build Release again once the commit's tests pass. The workflow builds the zip, then creates the
 tag `vX.Y.Z` at that commit and a release named "Latest Release" with `eventschedule.zip` attached.
 It sets no body. If it fails, read `gh run view <id> --log-failed`; a run that failed after the
 release step may have left a tag or release behind, so check before re-running.
