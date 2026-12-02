@@ -56,16 +56,17 @@ class GraphicPageTest extends TestCase
     }
 
     /**
-     * A JSON object the page assigns in a script ("var boot = {...};"), read back out of the
-     * HTML. By position, not by a pattern: the page is some 400 KB, and a lazy match across it
-     * is the kind of regex that passes here and fails on CI (see TestCase::pregMatchOrFail()).
+     * A JSON object the page assigns in a script ("var anchorMap = {...};", or the data island's
+     * "boot: {...},"), read back out of the HTML. By position, not by a pattern: the page is some
+     * 400 KB, and a lazy match across it is the kind of regex that passes here and fails on CI
+     * (see TestCase::pregMatchOrFail()).
      */
-    private function jsonAfter(string $html, string $marker): array
+    private function jsonAfter(string $html, string $marker, string $until = ";\n"): array
     {
         $at = strpos($html, $marker);
         $this->assertNotFalse($at, 'the page has no "'.$marker.'"');
         $start = $at + strlen($marker);
-        $end = strpos($html, ";\n", $start);
+        $end = strpos($html, $until, $start);
         $this->assertNotFalse($end);
         $value = json_decode(substr($html, $start, $end - $start), true);
         $this->assertIsArray($value, 'what follows "'.$marker.'" is not JSON');
@@ -73,10 +74,13 @@ class GraphicPageTest extends TestCase
         return $value;
     }
 
-    /** The settings object the page hands its script. */
+    /**
+     * The settings object the page hands its script: the data island the page prints for
+     * resources/js/pages/graphic.js (window.GraphicPageConfig, whose `boot` the script reads).
+     */
     private function bootSettings(string $html): array
     {
-        return $this->jsonAfter($html, 'var boot = ')['settings'];
+        return $this->jsonAfter($html, "window.GraphicPageConfig = {\n        boot: ", ",\n    };\n")['settings'];
     }
 
     public function test_midnight_and_sunday_survive_a_reload(): void
@@ -205,9 +209,10 @@ class GraphicPageTest extends TestCase
             ->post($this->saveUrl($role), ['text_template' => str_repeat('a', 2001)])
             ->assertStatus(422)->assertJsonValidationErrors('text_template');
 
-        // The page asks for JSON on every request it makes.
-        $html = $this->actingAs($owner)->get($this->pageUrl($role))->getContent();
-        $this->assertStringContainsString("'Accept': 'application/json'", $html);
+        // The page asks for JSON on every request it makes (its script, resources/js/pages/graphic.js).
+        $this->actingAs($owner)->get($this->pageUrl($role))->assertOk();
+        $this->assertContains('resources/js/pages/graphic.js', app('request')->attributes->get('page_vite_entries', []), 'the page asks for its script');
+        $this->assertStringContainsString("'Accept': 'application/json'", file_get_contents(resource_path('js/pages/graphic.js')));
     }
 
     public function test_a_viewer_is_not_handed_what_only_an_editor_can_use(): void
@@ -271,7 +276,7 @@ class GraphicPageTest extends TestCase
         $html = $this->actingAs($owner)->get($this->pageUrl($role))->assertOk()->getContent();
 
         $from = strpos($html, '<div id="graphic-app"');
-        $to = strpos($html, 'var boot = ');
+        $to = strpos($html, 'window.GraphicPageConfig = ');
         $this->assertNotFalse($from);
         $this->assertGreaterThan($from, $to);
         $mount = substr($html, $from, strrpos(substr($html, 0, $to), '<script') - $from);
