@@ -198,7 +198,10 @@ trait CreatesScheduleData
         $sale->subdomain = $role->subdomain;
         $sale->name = $attrs['name'] ?? 'Buyer Name';
         $sale->email = $attrs['email'] ?? 'buyer@example.com';
-        $sale->event_date = $attrs['event_date'] ?? Carbon::parse($event->starts_at)->format('Y-m-d');
+        // The date the app gives a sale for this event: its local date in the schedule's timezone
+        // (Occurrences::saleEventDateFromStartsAt()). The UTC date was a day ahead between midnight
+        // and the schedule's offset, so tests that read a sale by its date failed in that window.
+        $sale->event_date = $attrs['event_date'] ?? $event->saleEventDateFromStartsAt() ?? Carbon::parse($event->starts_at)->format('Y-m-d');
         $sale->status = $attrs['status'] ?? 'paid';
         $sale->payment_method = $attrs['payment_method'] ?? 'stripe';
         $sale->payment_amount = $attrs['payment_amount'] ?? 0;
