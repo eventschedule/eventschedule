@@ -322,7 +322,9 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
   - per selling schedule, firsts: `first_ticket_type`, `first_paid_ticket_type`, `first_paid_sale`;
   - `paid_orders`, `stripe_connected` (Stripe Connect onboarding completed), `paywall_views`
     (first view per user), `trial_starts`;
-  - `subscriptions_started` (not declined), `subscriptions_ended`, `cancellations`.
+  - `subscriptions_started` (not declined), `subscriptions_ended`, `cancellations`;
+  - `first_event_tried` (schema 33): users who pressed Save on their first event's form for the
+    first time that day, refused or not. Zero before the release that added it.
 - `signup_sources` (columnar, schema 26): signups per day and per source, so a rise in `daily`
   can be traced to what caused it. Columns `date`, `signup_intent`, `referrer_channel`,
   `referrer_domain`, `utm_source`, `landing_path`, `signups`: one row per day and combination,
@@ -542,6 +544,7 @@ Both are columnar: read `columns[]`, then `rows[][]`. They are newest first and 
 | `setup_guide` | How far through the setup guide they got (schema 13): `started`, `live` (their schedule went live with the guide watching), `shared` (copied the schedule's address), `embedded` (copied the embed code), `finished`. The furthest one reached. Null for anyone who never had a guide: everyone who signed up before it shipped, and anyone whose first schedule was not saved through the wizard (guest-submit, a claim, the API, a restore, a transfer) |
 | `setup_guide_hidden` | They hid the guide and have not brought it back. False when `setup_guide` is null |
 | `arrival_intent` | Why they came to sign up, from the link they pressed (schema 27, from 2026-11-12): `sell` (a ticketing or selling page: /features/ticketing, /compare and the alternative pages, the payment, fee and import pages, the homepage's Tickets beat, the fee calculator), `pro` / `enterprise` (that plan's button on /pricing), `guest_page` (the "Create your own" card on a schedule's public page), `example` (the "This is an example schedule" bar on a demo schedule's own pages, `?ref=example`, from 2026-11-12). Null for every other door and for everyone who signed up before it. Rides the link, so it needs no consent and is not lost to the edge cache |
+| `tried_first_event` | Pressed Save on their first event's form at least once (schema 33), whether the browser or the server then refused it or the event was saved. `saved_schedule` and not `saved_event` with this true is "tried and gave up"; with it false, "left without trying". Hosted only, false for every account before the release that added it and for an event made by any other door (an import, the API, a guest submission) |
 | `suggestions_off` | They turned suggestions off for the whole account (schema 13) and have not turned them back on: no setup guide, no next steps on the dashboard, no "List on the network" prompt. It says nothing about email: from 2026-10-06 the reminder emails follow "Email updates" alone (for the one day before that, this switch held them too). Independent of `setup_guide_hidden`, and possible for an account that never had a guide |
 
 ### `schedules` (one row per owned, non-deleted, non-demo schedule)
@@ -699,6 +702,13 @@ created over the API or WhatsApp cannot carry a price.
   changelog below first.
 
 ## Changelog (`meta.schema_version`)
+
+- **33** (2026-12-02)
+  - **`signups` gains `tried_first_event`, and `daily` gains `first_event_tried`:** whether a
+    person pressed Save on their first event's form (`users.first_event_tried_at`, stamped once by
+    a beacon from the form). Beside `saved_event` it tells "left the first-event form without
+    trying" from "tried, was refused, and gave up". False and zero before the release that added it,
+    so only cohorts after that deploy can be read with it.
 
 - **32** (2026-12-02)
   - **`features` gains `faq`:** an event the schedule created has at least one answered FAQ

@@ -345,6 +345,35 @@ class EventController extends Controller
         return view('event/edit', $page);
     }
 
+    /**
+     * Records that the viewer pressed Save on their first event's form. Fired once by the form's
+     * script on the first submit or the first field the browser refuses, so it is stamped even
+     * when nothing reaches store() (a required field left empty) and before a server refusal.
+     *
+     * Per USER and first-touch only, like SubscriptionController::paywallSeen(), and only while
+     * the caller has made no event: the server decides what "first" is, not the page. Hosted
+     * only, because only the hosted install's numbers are ever read (the growth export).
+     */
+    public function firstEventTried(Request $request, $subdomain)
+    {
+        $user = auth()->user();
+
+        if (! config('app.hosted') || ! $user->isEditor($subdomain)) {
+            return response()->json(['ok' => false], 403);
+        }
+
+        // Base query builder + whereNull: writes at most once and leaves users.updated_at alone,
+        // which the admin active-users metric keys off.
+        if ($user->createdEvents()->doesntExist()) {
+            DB::table('users')
+                ->where('id', $user->id)
+                ->whereNull('first_event_tried_at')
+                ->update(['first_event_tried_at' => now()]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function editAdmin(Request $request, $hash)
     {
         $event = Event::findOrFail(UrlUtils::decodeId($hash));

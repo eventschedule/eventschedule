@@ -277,6 +277,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'event_form_viewed_at' => 'datetime',
             'subscribe_form_viewed_at' => 'datetime',
             'ticket_paywall_viewed_at' => 'datetime',
+            'first_event_tried_at' => 'datetime',
             'ticket_trial_used_at' => 'datetime',
             'trial_used_at' => 'datetime',
             'onboarding_nudge_sent_at' => 'datetime',

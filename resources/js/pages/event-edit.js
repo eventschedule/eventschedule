@@ -5849,6 +5849,29 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }, true); // Use capture phase since invalid doesn't bubble
 
+        // A first event's form says once that Save was pressed, whatever happens next: a field the
+        // browser refuses fires `invalid` and no `submit`, so both are heard. keepalive lets the
+        // request outlive the page a successful save navigates away from.
+        if (EventEditConfig.firstEventTriedUrl) {
+            let firstEventTriedSent = false;
+            const reportFirstEventTried = () => {
+                if (firstEventTriedSent) return;
+                firstEventTriedSent = true;
+                fetch(EventEditConfig.firstEventTriedUrl, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': EventEditConfig.csrfTokenJson,
+                    },
+                    body: '{}',
+                }).catch(() => {});
+            };
+            form.addEventListener('submit', reportFirstEventTried, true);
+            form.addEventListener('invalid', reportFirstEventTried, true);
+        }
+
         // Form submit handler - check validity before submission
         form.addEventListener('submit', function(e) {
             if (!form.checkValidity()) {

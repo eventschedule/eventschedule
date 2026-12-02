@@ -26,6 +26,7 @@ use App\Http\Controllers\AdminRevenueController;
 use App\Http\Controllers\AdminSaleController;
 use App\Http\Controllers\AdminScheduleController;
 use App\Http\Controllers\AdminSettingsController;
+use App\Http\Controllers\AdminSupportChatController;
 use App\Http\Controllers\AdminTranslationController;
 use App\Http\Controllers\AdminUsageController;
 use App\Http\Controllers\AdminUserController;
@@ -93,7 +94,6 @@ use App\Http\Controllers\SetupGuideController;
 use App\Http\Controllers\SiteAddressController;
 use App\Http\Controllers\StripeController;
 use App\Http\Controllers\SubscriptionController;
-use App\Http\Controllers\AdminSupportChatController;
 use App\Http\Controllers\SupportChatController;
 use App\Http\Controllers\TicketHolderController;
 use App\Http\Controllers\TicketScanController;
@@ -406,6 +406,8 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/phone/verify-code', [RoleVerificationController::class, 'phoneVerifyCode'])->name('role.phone.verify_code')->middleware('throttle:10,1');
     Route::post('/{subdomain}/resend-invite/{hash}', [RoleTeamController::class, 'resendInvite'])->name('role.resend_invite')->middleware('throttle:5,1');
     Route::post('/{subdomain}/store-event', [EventController::class, 'store'])->name('event.store')->middleware('throttle:60,1');
+    // Beacon from the first event's form: Save was pressed (EventController::firstEventTried()).
+    Route::post('/{subdomain}/first-event-tried', [EventController::class, 'firstEventTried'])->name('event.first_event_tried')->middleware('throttle:30,1');
     Route::get('/{subdomain}/edit-event/{hash}', [EventController::class, 'edit'])->name('event.edit');
     // The FAQ row of the event form (EventFaqController): read only, nothing is saved until the form is.
     Route::get('/{subdomain}/add-event/faq-sources', [EventFaqController::class, 'sources'])->name('event.faq_sources');

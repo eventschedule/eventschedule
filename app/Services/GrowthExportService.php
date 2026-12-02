@@ -40,7 +40,7 @@ class GrowthExportService
      * pulls knows whether they compare. Every bump is described in docs/GROWTH_DATA.md's changelog,
      * which GrowthDataDictionaryTest holds to this number.
      */
-    public const SCHEMA_VERSION = 32;
+    public const SCHEMA_VERSION = 33;
 
     /** How far ahead the schedule rows look for events on sale (upcoming_*). */
     public const UPCOMING_DAYS = 60;
@@ -1007,6 +1007,9 @@ class GrowthExportService
                 // Why they came to sign up, from the link they pressed (User::ARRIVAL_INTENTS, our
                 // own fixed vocabulary): a seller page, a plan's button, a schedule's public page.
                 in_array($u->arrival_intent, User::ARRIVAL_INTENTS, true) ? $u->arrival_intent : null,
+                // Pressed Save on their first event's form (EventController::firstEventTried()),
+                // whether or not it was refused. False for everyone before schema 33.
+                $u->first_event_tried_at !== null,
             ];
         }
 
@@ -1014,7 +1017,7 @@ class GrowthExportService
             'referrer_domain', 'referrer_channel', 'landing_path', 'auth', 'reached_schedule_form',
             'saved_schedule', 'saved_event', 'saved_ticket', 'saved_paid_ticket', 'schedules_count',
             'days_to_first_schedule', 'hero_variant', 'referred', 'logins_90d', 'event_edits_90d',
-            'setup_guide', 'setup_guide_hidden', 'suggestions_off', 'arrival_intent'];
+            'setup_guide', 'setup_guide_hidden', 'suggestions_off', 'arrival_intent', 'tried_first_event'];
 
         // In place: by value, every row it rewrote would be copied while the caller's array was
         // still alive, doubling the row table's memory on a 128MB worker.
@@ -3304,7 +3307,8 @@ class GrowthExportService
         $from = now()->copy()->subDays(self::DAILY_DAYS - 1)->startOfDay();
         $metrics = ['signups_organizer', 'signups_other', 'first_schedule', 'first_event', 'events_created',
             'events_imported', 'first_ticket_type', 'first_paid_ticket_type', 'first_paid_sale', 'paid_orders', 'stripe_connected',
-            'paywall_views', 'trial_starts', 'subscriptions_started', 'subscriptions_ended', 'cancellations'];
+            'paywall_views', 'trial_starts', 'subscriptions_started', 'subscriptions_ended', 'cancellations',
+            'first_event_tried'];
 
         $days = [];
         for ($d = $from->copy(); $d->lte(now()); $d->addDay()) {
@@ -3363,6 +3367,7 @@ class GrowthExportService
             ->where('paid_at', '>=', $from)->select('paid_at'), 'paid_at');
         $tally('stripe_connected', $users()->where('stripe_completed_at', '>=', $from)->select('stripe_completed_at'), 'stripe_completed_at');
         $tally('paywall_views', $users()->where('ticket_paywall_viewed_at', '>=', $from)->select('ticket_paywall_viewed_at'), 'ticket_paywall_viewed_at');
+        $tally('first_event_tried', $users()->where('first_event_tried_at', '>=', $from)->select('first_event_tried_at'), 'first_event_tried_at');
         $tally('trial_starts', DB::table('audit_logs')->where('action', AuditService::TICKET_TRIAL_START)
             ->where('created_at', '>=', $from)->select('created_at'), 'created_at');
 

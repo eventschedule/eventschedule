@@ -6818,6 +6818,9 @@
     seatingPlanOptions: @json($seatingPlanOptions ?? []),
     cannotSellPaid: @json($cannotSellPaid ?? false),
     paywallSeenUrl: @json(route('subscription.paywall_seen', ['subdomain' => $subdomain])),
+    // Set on a FIRST event's form only, on hosted: where pressing Save is reported (the funnel's
+    // first_event_tried, EventController::firstEventTried()).
+    firstEventTriedUrl: @json(($isFirstEventRun && config('app.hosted')) ? route('event.first_event_tried', ['subdomain' => $subdomain]) : null),
     tickets: @json($ticketsNow),
     get ticketPassCoverage() { return @json($ticketPassCoverage); },
     ticketUidCounter: @json(max(1, count($ticketsNow))),
