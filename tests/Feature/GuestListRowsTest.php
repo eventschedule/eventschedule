@@ -544,6 +544,24 @@ class GuestListRowsTest extends TestCase
     }
 
     /**
+     * The search box's hint is the owner's to word, so it can say what the search finds
+     * ("Search by artist name") rather than the generic "Search events..." (a customer, 2026-12).
+     */
+    public function test_the_search_box_hint_is_a_custom_label(): void
+    {
+        $this->event(['name' => 'Searchable Night']);
+        $this->event(['name' => 'Another Night']);
+
+        $this->role->forceFill(['custom_labels' => [
+            'search_events' => ['value' => 'Search by artist name'],
+        ]])->save();
+        $html = $this->get('/'.$this->role->subdomain.'?layout=list')->assertOk()->getContent();
+
+        $this->assertSame(2, substr_count($html, 'placeholder="Search by artist name"'), 'both the phone and the laptop filter panels');
+        $this->assertStringNotContainsString('placeholder="'.__('messages.search_events').'"', $html);
+    }
+
+    /**
      * A coupon code is what a visitor types, so it stands apart from its label, and what it
      * takes off is a chip of its own that wraps, not the code (a customer, 2026-12). Hebrew says
      * the amount first, as it is said aloud ("12 ₪ הנחה").

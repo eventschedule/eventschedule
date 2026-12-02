@@ -186,7 +186,7 @@ class ScheduleLookCharacterizationTest extends TestCase
     public function test_the_labels_an_owner_may_rename(): void
     {
         $labels = ScheduleLook::getCustomizableLabels();
-        $this->assertCount(42, $labels);
+        $this->assertCount(43, $labels);
         $this->assertSame('Lineup', $labels['lineup']);
         $this->assertSame('Venue', $labels['venue']);
 

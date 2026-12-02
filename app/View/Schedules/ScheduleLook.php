@@ -401,6 +401,9 @@ final class ScheduleLook
             'register' => 'Register',
             'request_to_book' => 'Request to Book',
             'schedule' => 'Schedule',
+            // The hint inside the search box of the filter panel, so an owner can say what the
+            // search finds ("Search by artist name") rather than the generic wording.
+            'search_events' => 'Search events...',
             'share' => 'Share',
             'show_all' => 'Show All',
             'show_less' => 'Show less',

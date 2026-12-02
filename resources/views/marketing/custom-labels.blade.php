@@ -1,12 +1,12 @@
 <x-marketing-layout :hp="true">
     <x-slot name="title">Custom Labels | Rename Events to Classes or Sessions</x-slot>
-    <x-slot name="description">Rename the words on your public schedule, so Events reads Classes and Register reads Book a mat. 42 labels, each with a translated form, on the Pro plan.</x-slot>
+    <x-slot name="description">Rename the words on your public schedule, so Events reads Classes and Register reads Book a mat. 43 labels, each with a translated form, on the Pro plan.</x-slot>
     <x-slot name="breadcrumbTitle">Custom Labels</x-slot>
 
     <x-slot name="structuredData">
     <x-seo.webpage
         name="Event Schedule Custom Labels"
-        description="Rename the built-in labels on your public schedule. Change 'Events' to 'Classes', 'Follow' to 'Subscribe' or 'Free entry' to 'No cover', across 42 labels. Each label keeps a second form for the language your schedule translates into. Pro plan."
+        description="Rename the built-in labels on your public schedule. Change 'Events' to 'Classes', 'Follow' to 'Subscribe' or 'Free entry' to 'No cover', across 43 labels. Each label keeps a second form for the language your schedule translates into. Pro plan."
         keywords="custom labels, rename events, schedule terminology, label overrides, classes instead of events" />
     </x-slot>
 
@@ -33,7 +33,7 @@
            WHY NOT THE FIRST-WAVE TAG CLOUD: pulsing pills of random width
            said "labels" but argued nothing, and it repeated the chip and
            marquee furniture that already appears on a dozen WP pages. The
-           duplex is the argument, and the 42-row specimen table is the
+           duplex is the argument, and the 43-row specimen table is the
            record.
 
            NO FULL-TRANSLATION IMAGERY. A custom label carries exactly two
@@ -558,10 +558,10 @@
 
         // The families: one idea printed by several labels, so renaming one alone leaves the
         // others in the shipped word. The "stays" column names strings that are NOT in
-        // ScheduleLook::getCustomizableLabels(): search_events, no_events_found (calendar.blade.php) and
+        // ScheduleLook::getCustomizableLabels(): no_events_found (calendar.blade.php) and
         // join_waitlist (event/show-guest.blade.php, shown in place of Register when full).
         $families = [
-            ['Events', 'Upcoming events, Filter Events, Past Events, Show Past Events, No scheduled events, Submit Event', 'The search box (Search events...) and No events found after a search'],
+            ['Events', 'Upcoming events, Filter Events, Search events..., Past Events, Show Past Events, No scheduled events, Submit Event', 'No events found after a search'],
             ['Register, Get Tickets, Buy Tickets, Tickets', 'All four. Register is the button for free registration, Get Tickets shows when every ticket is free and Buy Tickets when a ticket has a price, so one schedule shows all of them over time. Tickets is the button on a row of your list when the event has tickets with a price (Details when it has none)', 'Join Waitlist, shown in their place when registration is full or tickets sell out with a waitlist, and the wording of the checkout page and the emails'],
             ['Category, Venue, Schedule', 'Filter Events, Show All, Clear Filters, Done: the rest of the filter panel. Schedule here names the sub-schedule filter, not your page', 'The names of your categories, venues and sub-schedules, which are yours already'],
             ['Show more, Show less', 'Each other: together they open and close the description in your schedule\'s header', 'The Show less that closes a venue description opened by Read more on an event page, and the Show more and Show less under a performer\'s description there'],
@@ -591,7 +591,7 @@
         ];
 
         // Every renameable label, grouped by the surface it appears on. The keys
-        // are ScheduleLook::getCustomizableLabels() (42 of them) and the wording is the
+        // are ScheduleLook::getCustomizableLabels() (43 of them) and the wording is the
         // English default from resources/lang/en/messages.php.
         $sheet = [
             [
@@ -614,6 +614,7 @@
                     ['Events', 'Classes'],
                     ['Upcoming events', 'Coming up at the studio'],
                     ['Filter Events', 'Find a class'],
+                    ['Search events...', 'Search by teacher or style'],
                     ['Clear Filters', 'Start again'],
                     ['Show All', 'Everything'],
                     ['Schedule', 'Timetable'],
@@ -693,11 +694,11 @@
             ],
             [
                 'q' => 'Which labels can I rename?',
-                'a' => 'Exactly ' . $sheetCount . ', all of them listed on this page: seven on the header and its buttons, seventeen on the calendar and its filters, thirteen on an event page, and five across fan content and the sponsors panel. Schedule types, plan names and the rest of the admin portal are not on the list.',
+                'a' => 'Exactly ' . $sheetCount . ', all of them listed on this page: seven on the header and its buttons, eighteen on the calendar and its filters, thirteen on an event page, and five across fan content and the sponsors panel. Schedule types, plan names and the rest of the admin portal are not on the list.',
             ],
             [
                 'q' => 'If I rename Events, does Filter Events change too?',
-                'a' => 'No. "Upcoming events", "Filter Events", "Past Events", "Show Past Events" and "No scheduled events" are labels of their own, so rename each one you want to match. A line that is not on the list keeps the shipped wording, translated, whatever you call your events: the Add to Calendar menu now carries "Subscribe to all events from" your schedule, a live calendar feed, and on an upcoming public event, where the "Notify me" card is switched on, "Tell me when tickets go on sale" or "Tell me if anything changes".',
+                'a' => 'No. "Upcoming events", "Filter Events", "Search events...", "Past Events", "Show Past Events" and "No scheduled events" are labels of their own, so rename each one you want to match. A line that is not on the list keeps the shipped wording, translated, whatever you call your events: the Add to Calendar menu now carries "Subscribe to all events from" your schedule, a live calendar feed, and on an upcoming public event, where the "Notify me" card is switched on, "Tell me when tickets go on sale" or "Tell me if anything changes".',
             ],
             [
                 'q' => 'Can I rename the ticket and registration buttons?',
@@ -709,7 +710,7 @@
             ],
             [
                 'q' => 'Can I invent a label that does not exist yet?',
-                'a' => 'No. You rename one of the ' . $sheetCount . ' labels the pages already print; you cannot add a forty-third. The replacement itself is yours to write, up to 200 characters, and one schedule can carry up to 30 overrides at a time.',
+                'a' => 'No. You rename one of the ' . $sheetCount . ' labels the pages already print; you cannot add a forty-fourth. The replacement itself is yours to write, up to 200 characters, and one schedule can carry up to 30 overrides at a time.',
             ],
             [
                 'q' => 'Where do the renamed words show up?',
@@ -1121,7 +1122,7 @@
                         @foreach ([
                             'The rest of the admin portal. This is a rename of what visitors read, not a re-skin of the software you work in.',
                             'The words you already write yourself. Event titles, descriptions, ticket names and sub-schedule names were never on the list, because they were never ours.',
-                            'A label that does not exist. You override one of the ' . $sheetCount . '; you cannot invent a forty-third.',
+                            'A label that does not exist. You override one of the ' . $sheetCount . '; you cannot invent a forty-fourth.',
                             'Anybody else\'s schedule. Overrides live on one schedule, so a curator page that lists your events reads in the curator\'s own words, not yours.',
                         ] as $limit)
                             <li class="flex gap-3">
