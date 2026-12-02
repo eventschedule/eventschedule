@@ -36,6 +36,16 @@
 
     RewriteEngine On
     
+    # Secret-file scanners (2026-12-02: one client sent ~450 requests a minute for .env, .git,
+    # .aws, wp-config.bak, debug.log ... and pinned the CPU, because each got the app's full
+    # rendered 404 page). The app serves none of these, so Apache answers them with its own
+    # small 404 before PHP starts. /.well-known stays reachable (certificates, app links).
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [R=404,L,NC]
+    RewriteRule \.(env|bak|backup|old|orig|save|swp|sql|sqlite|db|log|ini|conf|cfg|yml|yaml|pem|key|ppk|dist)$ - [R=404,L,NC]
+    RewriteRule (^|/)(wp-admin|wp-includes|wp-content)(/|$) - [R=404,L,NC]
+    RewriteRule (^|/)(sftp|sftp-config|ftpsync)\.json$ - [R=404,L,NC]
+    RewriteRule ^(?!index\.php$).*\.php$ - [R=404,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
