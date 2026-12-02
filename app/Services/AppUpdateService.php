@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Single owner of everything the selfhost self-updater needs to know: which version is
@@ -66,6 +67,12 @@ class AppUpdateService
     public const CLEAR_KEY = 'app_update.caches_stale';
 
     /**
+     * Where the updater package remembers the newest version it found (its UseVersionFile trait,
+     * on the default disk). See forgetPackageVersionFile().
+     */
+    public const PACKAGE_VERSION_FILE = 'self-updater-new-version';
+
+    /**
      * Seconds each runner's PHP is kept: the two crons tick every minute, so two days, and a rail
      * that was retired cannot hold an update back for good; the website is seen when somebody opens
      * the update pages or updates from the browser, so a month.
@@ -120,6 +127,9 @@ class AppUpdateService
                 return null;
             }
         }
+
+        // GitHub's answer, never the package's own memory of an earlier one.
+        $this->forgetPackageVersionFile();
 
         try {
             $version = (string) $updater->source()->getVersionAvailable();
@@ -187,6 +197,20 @@ class AppUpdateService
      * already made long, and the web pages never show it.
      */
     public function performUpdate(UpdaterManager $updater, bool $forConsole = false): array
+    {
+        // A file left by an earlier attempt would answer for GitHub (forgetPackageVersionFile()).
+        $this->forgetPackageVersionFile();
+
+        try {
+            return $this->applyUpdate($updater, $forConsole);
+        } finally {
+            // A copy that went through deleted it already; any other exit must not leave it.
+            $this->forgetPackageVersionFile();
+        }
+    }
+
+    /** performUpdate()'s work, from asking GitHub to the migrations. */
+    protected function applyUpdate(UpdaterManager $updater, bool $forConsole): array
     {
         try {
             if (! $updater->source()->isNewVersionAvailable()) {
@@ -333,6 +357,23 @@ class AppUpdateService
             if (isset($lock)) {
                 $lock->release();
             }
+        }
+    }
+
+    /**
+     * The updater package's GitHub source remembers the newest version it found in a file of its
+     * own the first time isNewVersionAvailable() says so, answers getVersionAvailable() from that
+     * file instead of asking GitHub, and deletes it only after a copy that went through. An update
+     * that was refused or failed therefore froze "the latest version": the daily check and Check
+     * for updates kept reporting it after GitHub had moved on, and the next update installed it.
+     * So it lives only for the length of one update, and every lookup asks GitHub.
+     */
+    protected function forgetPackageVersionFile(): void
+    {
+        try {
+            Storage::delete(self::PACKAGE_VERSION_FILE);
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 

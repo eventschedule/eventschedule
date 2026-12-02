@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -298,6 +299,52 @@ class AdminAppUpdateTest extends TestCase
         app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip')));
 
         $this->assertFileExists($downloads.'/elsewhere/upload');
+    }
+
+    /**
+     * The package's GitHub source remembers the newest version it found in a file of its own
+     * (storage, `self-updater-new-version`) the first time it says an update is available, reads
+     * that file instead of GitHub from then on, and deletes it only after a copy that went
+     * through. So an update that was refused (or failed) froze "the latest version": the daily
+     * check and Check for updates kept reporting it after GitHub had moved on, and the next
+     * update installed it. Driven through the real source, with GitHub faked.
+     */
+    public function test_an_update_that_did_not_go_through_does_not_freeze_the_latest_version(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        Storage::fake(config('filesystems.default'));
+        $latest = 'v1.0.101';
+        // A release with no zip attached: fetch() throws, which is one way an update ends early.
+        Http::fake(['api.github.com/*' => function () use (&$latest) {
+            return Http::response([['tag_name' => $latest, 'assets' => [], 'zipball_url' => '']]);
+        }]);
+        Artisan::shouldReceive('call')->never();
+        $this->app->make(ExceptionHandler::class)->reportable(fn (\Throwable $e) => false);
+
+        $result = app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class));
+        $this->assertSame('error', $result['status']);
+
+        $latest = 'v1.0.102';
+        $this->assertSame('v1.0.102', app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class), true));
+        $this->assertFalse(Storage::exists(AppUpdateService::PACKAGE_VERSION_FILE), 'nothing is left to answer for GitHub');
+    }
+
+    /** A file left by an older updater is not taken for GitHub's answer either. */
+    public function test_a_version_file_left_behind_is_not_read_as_the_latest_version(): void
+    {
+        $this->selfhost();
+        Storage::fake(config('filesystems.default'));
+        Storage::put(AppUpdateService::PACKAGE_VERSION_FILE, 'v1.0.101');
+        Http::fake(['api.github.com/*' => Http::response([['tag_name' => 'v1.0.102', 'assets' => []]])]);
+
+        $this->assertSame('v1.0.102', app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class), true));
+
+        // And an update asks GitHub too: installed at the remembered version, it is not "up to date".
+        Storage::put(AppUpdateService::PACKAGE_VERSION_FILE, 'v1.0.100');
+        $this->app->make(ExceptionHandler::class)->reportable(fn (\Throwable $e) => false);
+        $result = app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class));
+        $this->assertNotSame('up_to_date', $result['status']);
     }
 
     /** A release the way the GitHub source builds it: the download folder, then the archive's name. */
