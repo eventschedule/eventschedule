@@ -471,7 +471,8 @@
         // repository), FederationService::isEnabled() (off until an admin sets
         // federation_enabled at /admin/settings), and the standard Laravel
         // mail / Stripe / AI provider config, all of which read the instance's
-        // own .env.
+        // own .env. Support messages: App\Services\Support\SelfhostSupport (sent only when an admin
+        // presses Send on Admin > System > Support, and off entirely with SELFHOST_SUPPORT_CHAT=false).
         $boundary = [
             ['The database', 'Schedules, events, sales, followers, all on your MySQL server', 'No access'],
             ['Uploaded files', 'Flyers, logos and event graphics on your disk or object store', 'No access'],
@@ -482,10 +483,12 @@
             ['Update checks', 'Your instance asks GitHub for the newest release', 'Nothing, that request goes to GitHub'],
             ['Public listings', 'Federation stays off until an admin turns it on', 'Public event details and your site\'s address, name and contact email, if you opt in'],
             ['Translation edits', 'Interface wording an admin changes', 'Only edits an admin shares'],
+            ['Support messages', 'A question an admin asks from the Support page', 'The message, the admin\'s name and reply address, your site\'s address and versions, and any error logs the admin reviews and attaches'],
         ];
 
-        // Everything in the codebase that crosses the line. Four of the five
-        // are off until you switch them on; the fifth reads a version number.
+        // Everything in the codebase that crosses the line. Four are off until
+        // you switch them on, one leaves only when an admin sends a message,
+        // and one reads a version number.
         $crossings = [
             [
                 'label' => 'Off by default',
@@ -506,6 +509,11 @@
                 'label' => 'Off by default',
                 'title' => 'Translation sharing',
                 'body' => 'If an admin edits the interface translations, they can choose to share the edits so they reach every install. Sharing sends the edited strings with the install\'s random ID and version number, and nothing else. It only happens when an admin presses Share, or turns on automatic sharing.',
+            ],
+            [
+                'label' => 'Only when sent',
+                'title' => 'Support messages',
+                'body' => 'An admin can ask Event Schedule a question from Admin, System, Support. Pressing Send sends, from your server, the message, the admin\'s name, the reply address they give, your site\'s address, its Event Schedule and PHP versions and the admin\'s language, and, only if the admin includes them, system details and recent errors that the admin reviews and can edit first. Opening the page asks eventschedule.com whether chat is open; while the page is open your server asks for new messages every 30 seconds, and after a message it checks for the answer every 15 minutes for 14 days; those checks carry the install\'s random ID, its address and its versions. Attached logs are deleted 30 days after they are sent, and a conversation 12 months after its last message. SELFHOST_SUPPORT_CHAT=false turns it off.',
             ],
             [
                 'label' => 'Read only',
@@ -554,14 +562,14 @@
             [
                 'id' => 'customer-service',
                 'title' => 'Customer Service',
-                'body' => 'Users provide their own customer support. Event Schedule only assists account users with platform functionality on the hosted version or via specific enterprise support agreements.',
-                'gloss' => 'Guests write to your address, not ours. Direct help from Event Schedule covers hosted accounts, or a selfhosted deployment under an enterprise support agreement.',
+                'body' => 'Users provide their own customer support. Event Schedule only assists account users with platform functionality on the hosted version or via specific enterprise support agreements. Answers Event Schedule gives an administrator of a selfhosted instance through its in-app support chat are provided as a courtesy, on a best-effort basis, and create no support obligation.',
+                'gloss' => 'Guests write to your address, not ours. Direct help from Event Schedule covers hosted accounts, or a selfhosted deployment under an enterprise support agreement. An admin of a selfhosted install can also ask a question from Admin, System, Support; that help is best effort, not a support agreement.',
             ],
             [
                 'id' => 'data-use',
                 'title' => 'Data Use & Privacy',
                 'body' => 'For self-hosted instances, <strong>this section applies only to data explicitly transmitted to Event Schedule</strong> (e.g., via opted-in crash reports, update checks, or cloud-relay features). In such cases, you grant Event Schedule a non-exclusive, fully sublicensable, worldwide, royalty-free right to use, copy, and store that specific data solely for the purpose of providing services to your instance.',
-                'gloss' => 'This clause can only reach what your instance actually sends. Leave crash reporting, federation and translation sharing switched off and there is nothing for it to act on: the release check reads a version number from GitHub, not from us.',
+                'gloss' => 'This clause can only reach what your instance actually sends. Leave crash reporting, federation and translation sharing switched off, and send no support message, and there is nothing for it to act on: the release check reads a version number from GitHub, not from us.',
             ],
             [
                 'id' => 'restricted-businesses',
@@ -735,7 +743,7 @@
                     </table>
                 </div>
                 <p class="es-fine-muted mt-4 px-1 text-xs">
-                    The rule between the last two columns is the whole argument of this page. Nothing on the left of it is reachable from eventschedule.com. Only the last four rows reach anyone other than you and the providers whose keys you add, and the three that carry any of your own data are off until you turn them on.
+                    The rule between the last two columns is the whole argument of this page. Nothing on the left of it is reachable from eventschedule.com. Only the last five rows reach anyone other than you and the providers whose keys you add, and the four that carry any of your own data are off until you turn them on, or leave only when an admin sends a message.
                 </p>
             </div>
         </div>
@@ -755,10 +763,10 @@
                     <div class="es-fine-corner mb-6" data-reveal aria-hidden="true"><span>04</span></div>
                     <p class="es-fine-tag mb-4" data-reveal style="--reveal-delay: 0.05s;">What crosses it</p>
                     <h2 class="es-balance text-3xl font-black tracking-tight text-white md:text-4xl" data-reveal style="--reveal-delay: 0.1s;">
-                        Five things cross it. <span class="es-fine-lit">Four start off.</span>
+                        Six things cross it. <span class="es-fine-lit">Five never move on their own.</span>
                     </h2>
                     <p class="mt-5 text-lg text-gray-400" data-reveal style="--reveal-delay: 0.15s;">
-                        The Data Use clause below only reaches data your instance actually transmits. This is that list in full: four switches that begin in the off position, and one read-only version check.
+                        The Data Use clause below only reaches data your instance actually transmits. This is that list in full: four switches that begin in the off position, a message only an admin sends, and one read-only version check.
                     </p>
                 </div>
 
