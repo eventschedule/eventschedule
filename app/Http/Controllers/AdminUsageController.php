@@ -167,8 +167,8 @@ class AdminUsageController extends Controller
             ->get();
 
         $nlRoleIds = $topNewsletterSenders->pluck('role_id')->toArray();
-        $nlRoles = Role::whereIn('id', $nlRoleIds)
-            ->get(['id', 'subdomain', 'email_settings'])
+        $nlRoles = Role::with('subscriptions')->whereIn('id', $nlRoleIds)
+            ->get(['id', 'subdomain', 'email_settings', 'plan_type', 'plan_expires', 'trial_ends_at'])
             ->keyBy('id');
 
         $topNewsletterData = $topNewsletterSenders->map(function ($row) use ($nlRoles) {
