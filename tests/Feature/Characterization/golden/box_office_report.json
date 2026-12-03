@@ -1,0 +1,1426 @@
+{
+    "report all": {
+        "view": "all",
+        "counts": {
+            "total": 13,
+            "sold": 6,
+            "held": 2,
+            "blocked": 1,
+            "available": 4
+        },
+        "rows": [
+            {
+                "section": "Side",
+                "row": "S",
+                "seat": "1",
+                "status": "Held back",
+                "name": "",
+                "email": "",
+                "note": "Producer hold",
+                "kind": "standard",
+                "state": "blocked",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Side",
+                "row": "S",
+                "seat": "2",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "B",
+                "seat": "3",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "B",
+                "seat": "4",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": true
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "3",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "4",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C1",
+                "seat": "1",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C2",
+                "seat": "2",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C3",
+                "seat": "3",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            }
+        ],
+        "levels": [
+            {
+                "name": "Ground",
+                "drawn": [
+                    {
+                        "x": 6.123233995736766e-16,
+                        "y": 10.0,
+                        "state": "blocked",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 2.4492935982947065e-15,
+                        "y": 40.0,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 130,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 100,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 115,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 145,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [
+                    {
+                        "kind": "stage",
+                        "label": "STAGE",
+                        "x": 20,
+                        "y": -120,
+                        "width": 200,
+                        "height": 40,
+                        "rotation": 90
+                    }
+                ],
+                "viewBox": "-44 -144 213 248"
+            },
+            {
+                "name": "Balcony",
+                "drawn": [
+                    {
+                        "x": 0,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 26,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 0,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 26,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "-24 -24 74 78"
+            },
+            {
+                "name": null,
+                "drawn": [
+                    {
+                        "x": 300,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 300,
+                        "y": 40,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 300,
+                        "y": 80,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "276 -24 60 128"
+            }
+        ],
+        "sections": [
+            [
+                "Side",
+                0,
+                true
+            ],
+            [
+                "Circle",
+                0,
+                true
+            ],
+            [
+                "Stalls",
+                1,
+                true
+            ],
+            [
+                "Column",
+                3,
+                true
+            ],
+            [
+                "Empty",
+                4,
+                true
+            ]
+        ],
+        "occupancy": {
+            "percent": 46,
+            "sold": 6,
+            "total": 13,
+            "sections": [
+                {
+                    "name": "Side",
+                    "sold": 0,
+                    "total": 2,
+                    "percent": 0
+                },
+                {
+                    "name": "Circle",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Stalls",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Column",
+                    "sold": 2,
+                    "total": 3,
+                    "percent": 67
+                }
+            ]
+        },
+        "run": []
+    },
+    "csv all": [
+        "attachment; filename=seated-show-2026-12-15-seating.csv",
+        [
+            "Section,Rows,Seats,Status,Name,Email,\"Internal note\",Ticket,Arrived",
+            "Side,S,1,\"Held back\",,,\"Producer hold\",,",
+            "Side,S,2,Available,,,,,",
+            "Circle,A,1,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Circle,A,2,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Circle,B,3,Available,,,,,",
+            "Circle,B,4,Available,,,,,",
+            "Stalls,A,1,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,",
+            "Stalls,A,2,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,Yes",
+            "Stalls,B,3,\"In a basket\",,,,,",
+            "Stalls,B,4,\"In a basket\",,,,,",
+            "Column,C1,1,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Column,C2,2,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Column,C3,3,Available,,,,,",
+            ""
+        ]
+    ],
+    "report taken": {
+        "view": "taken",
+        "counts": {
+            "total": 13,
+            "sold": 6,
+            "held": 2,
+            "blocked": 1,
+            "available": 4
+        },
+        "rows": [
+            {
+                "section": "Side",
+                "row": "S",
+                "seat": "1",
+                "status": "Held back",
+                "name": "",
+                "email": "",
+                "note": "Producer hold",
+                "kind": "standard",
+                "state": "blocked",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": true
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "3",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "4",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C1",
+                "seat": "1",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C2",
+                "seat": "2",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            }
+        ],
+        "levels": [
+            {
+                "name": "Ground",
+                "drawn": [
+                    {
+                        "x": 6.123233995736766e-16,
+                        "y": 10.0,
+                        "state": "blocked",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 2.4492935982947065e-15,
+                        "y": 40.0,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 130,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 100,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 115,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 145,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [
+                    {
+                        "kind": "stage",
+                        "label": "STAGE",
+                        "x": 20,
+                        "y": -120,
+                        "width": 200,
+                        "height": 40,
+                        "rotation": 90
+                    }
+                ],
+                "viewBox": "-44 -144 213 248"
+            },
+            {
+                "name": "Balcony",
+                "drawn": [
+                    {
+                        "x": 0,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 26,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 0,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 26,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "-24 -24 74 78"
+            },
+            {
+                "name": null,
+                "drawn": [
+                    {
+                        "x": 300,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 300,
+                        "y": 40,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 300,
+                        "y": 80,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "276 -24 60 128"
+            }
+        ],
+        "sections": [
+            [
+                "Side",
+                0,
+                true
+            ],
+            [
+                "Circle",
+                0,
+                true
+            ],
+            [
+                "Stalls",
+                1,
+                true
+            ],
+            [
+                "Column",
+                3,
+                true
+            ],
+            [
+                "Empty",
+                4,
+                true
+            ]
+        ],
+        "occupancy": {
+            "percent": 46,
+            "sold": 6,
+            "total": 13,
+            "sections": [
+                {
+                    "name": "Side",
+                    "sold": 0,
+                    "total": 2,
+                    "percent": 0
+                },
+                {
+                    "name": "Circle",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Stalls",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Column",
+                    "sold": 2,
+                    "total": 3,
+                    "percent": 67
+                }
+            ]
+        },
+        "run": []
+    },
+    "csv taken": [
+        "attachment; filename=seated-show-2026-12-15-seating.csv",
+        [
+            "Section,Rows,Seats,Status,Name,Email,\"Internal note\",Ticket,Arrived",
+            "Side,S,1,\"Held back\",,,\"Producer hold\",,",
+            "Circle,A,1,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Circle,A,2,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Stalls,A,1,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,",
+            "Stalls,A,2,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,Yes",
+            "Stalls,B,3,\"In a basket\",,,,,",
+            "Stalls,B,4,\"In a basket\",,,,,",
+            "Column,C1,1,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Column,C2,2,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            ""
+        ]
+    ],
+    "report names": {
+        "view": "names",
+        "counts": {
+            "total": 13,
+            "sold": 6,
+            "held": 2,
+            "blocked": 1,
+            "available": 4
+        },
+        "rows": [
+            {
+                "section": "Side",
+                "row": "S",
+                "seat": "1",
+                "status": "Held back",
+                "name": "",
+                "email": "",
+                "note": "Producer hold",
+                "kind": "standard",
+                "state": "blocked",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "3",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "4",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C1",
+                "seat": "1",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C2",
+                "seat": "2",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": true
+            }
+        ],
+        "levels": [
+            {
+                "name": "Ground",
+                "drawn": [
+                    {
+                        "x": 6.123233995736766e-16,
+                        "y": 10.0,
+                        "state": "blocked",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 2.4492935982947065e-15,
+                        "y": 40.0,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 130,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 100,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 115,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 145,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [
+                    {
+                        "kind": "stage",
+                        "label": "STAGE",
+                        "x": 20,
+                        "y": -120,
+                        "width": 200,
+                        "height": 40,
+                        "rotation": 90
+                    }
+                ],
+                "viewBox": "-44 -144 213 248"
+            },
+            {
+                "name": "Balcony",
+                "drawn": [
+                    {
+                        "x": 0,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 26,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 0,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 26,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "-24 -24 74 78"
+            },
+            {
+                "name": null,
+                "drawn": [
+                    {
+                        "x": 300,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 300,
+                        "y": 40,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 300,
+                        "y": 80,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "276 -24 60 128"
+            }
+        ],
+        "sections": [
+            [
+                "Side",
+                0,
+                true
+            ],
+            [
+                "Circle",
+                0,
+                true
+            ],
+            [
+                "Stalls",
+                1,
+                true
+            ],
+            [
+                "Column",
+                3,
+                true
+            ],
+            [
+                "Empty",
+                4,
+                true
+            ]
+        ],
+        "occupancy": {
+            "percent": 46,
+            "sold": 6,
+            "total": 13,
+            "sections": [
+                {
+                    "name": "Side",
+                    "sold": 0,
+                    "total": 2,
+                    "percent": 0
+                },
+                {
+                    "name": "Circle",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Stalls",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Column",
+                    "sold": 2,
+                    "total": 3,
+                    "percent": 67
+                }
+            ]
+        },
+        "run": []
+    },
+    "csv names": [
+        "attachment; filename=seated-show-2026-12-15-seating.csv",
+        [
+            "Section,Rows,Seats,Status,Name,Email,\"Internal note\",Ticket,Arrived",
+            "Side,S,1,\"Held back\",,,\"Producer hold\",,",
+            "Stalls,B,3,\"In a basket\",,,,,",
+            "Stalls,B,4,\"In a basket\",,,,,",
+            "Circle,A,1,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Circle,A,2,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Column,C1,1,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Column,C2,2,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Stalls,A,1,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,",
+            "Stalls,A,2,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,Yes",
+            ""
+        ]
+    ],
+    "report bogus": {
+        "view": "all",
+        "counts": {
+            "total": 13,
+            "sold": 6,
+            "held": 2,
+            "blocked": 1,
+            "available": 4
+        },
+        "rows": [
+            {
+                "section": "Side",
+                "row": "S",
+                "seat": "1",
+                "status": "Held back",
+                "name": "",
+                "email": "",
+                "note": "Producer hold",
+                "kind": "standard",
+                "state": "blocked",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Side",
+                "row": "S",
+                "seat": "2",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "=Amy",
+                "email": "amy@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "B",
+                "seat": "3",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Circle",
+                "row": "B",
+                "seat": "4",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "1",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "A",
+                "seat": "2",
+                "status": "Sold",
+                "name": "zed Buyer",
+                "email": "zed@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": true
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "3",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Stalls",
+                "row": "B",
+                "seat": "4",
+                "status": "In a basket",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "held",
+                "ticket": "",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C1",
+                "seat": "1",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C2",
+                "seat": "2",
+                "status": "Sold",
+                "name": "Col Buyer",
+                "email": "col@gmail.com",
+                "note": "",
+                "kind": "standard",
+                "state": "sold",
+                "ticket": "Stalls",
+                "arrived": false
+            },
+            {
+                "section": "Column",
+                "row": "C3",
+                "seat": "3",
+                "status": "Available",
+                "name": "",
+                "email": "",
+                "note": "",
+                "kind": "standard",
+                "state": "available",
+                "ticket": "",
+                "arrived": false
+            }
+        ],
+        "levels": [
+            {
+                "name": "Ground",
+                "drawn": [
+                    {
+                        "x": 6.123233995736766e-16,
+                        "y": 10.0,
+                        "state": "blocked",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 2.4492935982947065e-15,
+                        "y": 40.0,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 130,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 100,
+                        "y": 50,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 115,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 145,
+                        "y": 80,
+                        "state": "held",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [
+                    {
+                        "kind": "stage",
+                        "label": "STAGE",
+                        "x": 20,
+                        "y": -120,
+                        "width": 200,
+                        "height": 40,
+                        "rotation": 90
+                    }
+                ],
+                "viewBox": "-44 -144 213 248"
+            },
+            {
+                "name": "Balcony",
+                "drawn": [
+                    {
+                        "x": 0,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 26,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 0,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    },
+                    {
+                        "x": 26,
+                        "y": 30,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "4"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "-24 -24 74 78"
+            },
+            {
+                "name": null,
+                "drawn": [
+                    {
+                        "x": 300,
+                        "y": 0,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "1"
+                    },
+                    {
+                        "x": 300,
+                        "y": 40,
+                        "state": "sold",
+                        "kind": "standard",
+                        "label": "2"
+                    },
+                    {
+                        "x": 300,
+                        "y": 80,
+                        "state": "available",
+                        "kind": "standard",
+                        "label": "3"
+                    }
+                ],
+                "decorations": [],
+                "viewBox": "276 -24 60 128"
+            }
+        ],
+        "sections": [
+            [
+                "Side",
+                0,
+                true
+            ],
+            [
+                "Circle",
+                0,
+                true
+            ],
+            [
+                "Stalls",
+                1,
+                true
+            ],
+            [
+                "Column",
+                3,
+                true
+            ],
+            [
+                "Empty",
+                4,
+                true
+            ]
+        ],
+        "occupancy": {
+            "percent": 46,
+            "sold": 6,
+            "total": 13,
+            "sections": [
+                {
+                    "name": "Side",
+                    "sold": 0,
+                    "total": 2,
+                    "percent": 0
+                },
+                {
+                    "name": "Circle",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Stalls",
+                    "sold": 2,
+                    "total": 4,
+                    "percent": 50
+                },
+                {
+                    "name": "Column",
+                    "sold": 2,
+                    "total": 3,
+                    "percent": 67
+                }
+            ]
+        },
+        "run": []
+    },
+    "csv bogus": [
+        "attachment; filename=seated-show-2026-12-15-seating.csv",
+        [
+            "Section,Rows,Seats,Status,Name,Email,\"Internal note\",Ticket,Arrived",
+            "Side,S,1,\"Held back\",,,\"Producer hold\",,",
+            "Side,S,2,Available,,,,,",
+            "Circle,A,1,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Circle,A,2,Sold,'=Amy,amy@gmail.com,,Stalls,",
+            "Circle,B,3,Available,,,,,",
+            "Circle,B,4,Available,,,,,",
+            "Stalls,A,1,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,",
+            "Stalls,A,2,Sold,\"zed Buyer\",zed@gmail.com,,Stalls,Yes",
+            "Stalls,B,3,\"In a basket\",,,,,",
+            "Stalls,B,4,\"In a basket\",,,,,",
+            "Column,C1,1,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Column,C2,2,Sold,\"Col Buyer\",col@gmail.com,,Stalls,",
+            "Column,C3,3,Available,,,,,",
+            ""
+        ]
+    ]
+}
