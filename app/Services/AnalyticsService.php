@@ -114,7 +114,7 @@ class AnalyticsService
             ->groupBy('event_id')
             ->orderByDesc('view_count')
             ->limit($limit)
-            ->with('event.roles')
+            ->with('event.roles', 'event.creatorRole')
             ->get()
             ->filter(fn ($item) => $item->event !== null)
             ->map(fn ($item) => [

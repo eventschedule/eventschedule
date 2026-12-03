@@ -165,35 +165,38 @@ final class PendingActions
         // non-owner, so showing an editor a to-do they cannot act on repeats a mistake this
         // dashboard already avoids elsewhere.
         if (config('app.hosted')) {
-            foreach ($rolesById as $role) {
-                if ($role->user_id !== auth()->id() || (new SchedulePlan($role))->canSellPaidTickets() || is_demo_role($role)) {
-                    continue;
-                }
+            $quotaRoles = $rolesById->reject(fn ($role) => $role->user_id !== auth()->id() || (new SchedulePlan($role))->canSellPaidTickets() || is_demo_role($role));
 
-                // Upcoming, non-draft, non-cancelled events this schedule created that carry a
-                // priced row and were not grandfathered by the 2026_09_20 migration.
-                $blocked = Event::where('creator_role_id', $role->id)
-                    ->where('is_draft', false)
-                    ->where('is_cancelled', false)
-                    ->where('tickets_enabled', true)
-                    ->whereNull('tickets_grandfathered_at')
-                    ->whereNull('appointment_type_id')
-                    // The recurring arm must be here: for a recurring event starts_at is the
-                    // recurrence ANCHOR, which is in the past by design, so a bare starts_at
-                    // window silently skipped every live weekly show - the loudest case this to-do
-                    // exists for. EventConstraints::constrainToOccurrencesSince() also drops a series whose
-                    // end date has passed, which a bare days_of_week test kept forever.
-                    ->where(fn ($q) => $q->whereNull('starts_at')
-                        ->orWhere(fn ($w) => EventConstraints::constrainToOccurrencesSince($w, now('UTC')->subDay())))
-                    // whereExists on the bare table rather than whereHas('tickets'): that relation
-                    // carries an orderBy('price'), which Laravel emits inside the EXISTS subquery.
-                    ->whereExists(fn ($q) => $q->selectRaw('1')
-                        ->from('tickets')
-                        ->whereColumn('tickets.event_id', 'events.id')
-                        ->where('tickets.is_deleted', false)
-                        ->where('tickets.is_addon', false)
-                        ->where('tickets.price', '>', 0))
-                    ->count();
+            // Upcoming, non-draft, non-cancelled events these schedules created that carry a
+            // priced row and were not grandfathered by the 2026_09_20 migration. One query for
+            // every schedule: an owner with many free schedules used to ask once for each.
+            $blockedCounts = $quotaRoles->isEmpty() ? collect() : Event::whereIn('creator_role_id', $quotaRoles->keys())
+                ->where('is_draft', false)
+                ->where('is_cancelled', false)
+                ->where('tickets_enabled', true)
+                ->whereNull('tickets_grandfathered_at')
+                ->whereNull('appointment_type_id')
+                // The recurring arm must be here: for a recurring event starts_at is the
+                // recurrence ANCHOR, which is in the past by design, so a bare starts_at
+                // window silently skipped every live weekly show - the loudest case this to-do
+                // exists for. EventConstraints::constrainToOccurrencesSince() also drops a series whose
+                // end date has passed, which a bare days_of_week test kept forever.
+                ->where(fn ($q) => $q->whereNull('starts_at')
+                    ->orWhere(fn ($w) => EventConstraints::constrainToOccurrencesSince($w, now('UTC')->subDay())))
+                // whereExists on the bare table rather than whereHas('tickets'): that relation
+                // carries an orderBy('price'), which Laravel emits inside the EXISTS subquery.
+                ->whereExists(fn ($q) => $q->selectRaw('1')
+                    ->from('tickets')
+                    ->whereColumn('tickets.event_id', 'events.id')
+                    ->where('tickets.is_deleted', false)
+                    ->where('tickets.is_addon', false)
+                    ->where('tickets.price', '>', 0))
+                ->groupBy('creator_role_id')
+                ->selectRaw('creator_role_id, COUNT(*) as blocked')
+                ->pluck('blocked', 'creator_role_id');
+
+            foreach ($quotaRoles as $role) {
+                $blocked = (int) ($blockedCounts[$role->id] ?? 0);
 
                 if ($blocked < 1) {
                     continue;
