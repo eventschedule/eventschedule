@@ -1103,6 +1103,16 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
+     * The key each social link's clicks are counted under, by position (ShortLinks::clickKeys()).
+     *
+     * @return array<int, string>
+     */
+    public function socialClickKeys(): array
+    {
+        return ShortLinks::clickKeys($this->decodeLinks('social_links'), $this->shortLinkSlugs());
+    }
+
+    /**
      * The href of the social link at $index in decodeLinks('social_links'): its short link on this
      * schedule when it has one, else the link itself. Null - leave the icon out - when the link is
      * not one a browser should open (WebAddresses::safeHref()), since the short-link resolver refuses

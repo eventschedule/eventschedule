@@ -30,6 +30,10 @@ class SocialShortLinkTest extends TestCase
 
     private const PROMEE = 'https://promee.co.il/?r=33221';
 
+    private const WHATSAPP = 'https://chat.whatsapp.com/FirstGroupInvite';
+
+    private const WHATSAPP_2 = 'https://chat.whatsapp.com/SecondGroupInvite';
+
     /** The links tab's two states, as the Blade row renders them. */
     private const LIVE_ADDRESS_CLASS = '<p class="link-slug-url text-xs truncate text-gray-400 dark:text-gray-500"';
 
@@ -167,6 +171,74 @@ class SocialShortLinkTest extends TestCase
             'role_id' => $role->id,
             'platform' => 'fb',
         ]);
+    }
+
+    /**
+     * Two links on one platform are two figures. Every WhatsApp link used to count under
+     * "whatsapp", so a schedule with two groups saw the same summed total on both rows.
+     */
+    public function test_a_second_link_on_a_platform_counts_under_its_own_slug(): void
+    {
+        $role = $this->scheduleWithLinks([
+            ['name' => 'Chat', 'url' => self::WHATSAPP],
+            ['name' => 'Chat', 'url' => self::WHATSAPP_2, 'slug' => 'second-group'],
+        ]);
+
+        $this->visit("/{$role->subdomain}/whatsapp")->assertRedirect(self::WHATSAPP);
+        $this->visit("/{$role->subdomain}/second-group")->assertRedirect(self::WHATSAPP_2);
+        $this->visit("/{$role->subdomain}/second-group");
+
+        $this->assertDatabaseHas('analytics_social_clicks_daily', [
+            'role_id' => $role->id, 'platform' => 'whatsapp', 'clicks' => 1,
+        ]);
+        $this->assertDatabaseHas('analytics_social_clicks_daily', [
+            'role_id' => $role->id, 'platform' => 'second-group', 'clicks' => 2,
+        ]);
+    }
+
+    /** The links tab reads each row's total from the key its clicks are recorded under. */
+    public function test_the_links_tab_shows_each_link_on_a_platform_its_own_total(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $role->social_links = json_encode([
+            ['name' => 'Chat', 'url' => self::WHATSAPP],
+            ['name' => 'Chat', 'url' => self::WHATSAPP_2, 'slug' => 'second-group'],
+        ]);
+        $role->save();
+
+        AnalyticsSocialClicksDaily::incrementClick($role->id, 'whatsapp');
+        foreach (range(1, 3) as $_) {
+            AnalyticsSocialClicksDaily::incrementClick($role->id, 'second-group');
+        }
+
+        $html = $this->actingAs($owner)
+            ->get(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString(trans_choice('messages.short_link_clicks', 1, ['count' => 1]), $html);
+        $this->assertStringContainsString(trans_choice('messages.short_link_clicks', 3, ['count' => 3]), $html);
+        $this->assertStringNotContainsString(trans_choice('messages.short_link_clicks', 4, ['count' => 4]), $html);
+    }
+
+    /**
+     * /whatsapp opens the FIRST WhatsApp link, so a second one with no slug of its own must not
+     * be shown as /whatsapp: its icon opened the first group. It links straight to its address.
+     */
+    public function test_a_second_link_on_a_platform_does_not_borrow_the_platform_slug(): void
+    {
+        $role = $this->scheduleWithLinks([
+            ['name' => 'Chat', 'url' => self::WHATSAPP],
+            ['name' => 'Chat', 'url' => self::WHATSAPP_2],
+        ]);
+
+        $this->assertSame(['whatsapp', ''], $role->shortLinkSlugs());
+
+        $this->get("/{$role->subdomain}")
+            ->assertOk()
+            ->assertSee($role->getGuestUrl().'/whatsapp', false)
+            ->assertSee('href="'.self::WHATSAPP_2.'"', false);
     }
 
     public function test_an_owner_visiting_their_own_short_link_is_not_counted(): void

@@ -2301,6 +2301,7 @@
                                     // The live short link for every row, decided once for the whole
                                     // set so the AP cannot disagree with what viewGuest resolves.
                                     $socialLinkSlugs = $role->shortLinkSlugs();
+                                    $socialClickKeys = $role->socialClickKeys();
                                     // Everything already spoken for, so the numbered placeholder the
                                     // editor offers cannot fail the validation it is checked against.
                                     $socialTakenSlugs = array_merge(
@@ -2324,10 +2325,16 @@
                                         [['url' => $link->url]],
                                         array_values(array_diff($socialTakenSlugs, array_filter([$linkSlug, $linkCustom]))),
                                     )[0] ?? '';
+                                    // A platform's name belongs to the first link on it, so a second
+                                    // WhatsApp group falls back to no short link, not to /whatsapp.
+                                    if ($linkPlatform !== 'website' && ($socialClickKeys[$loop->index] ?? '') !== $linkPlatform) {
+                                        $linkAuto = '';
+                                    }
                                     $linkSuggestion = $linkSlug !== '' ? $linkSlug : \App\Services\Links\ShortLinks::suggestLinkSlug($link->url, $socialTakenSlugs);
-                                    // Keyed the way recordSocialClick() writes it, so a link with both
-                                    // /facebook and a custom /fb reports one total, not a split one.
-                                    $linkClickKey = $linkPlatform !== 'website' ? $linkPlatform : $linkSlug;
+                                    // Keyed the way the resolver records it (ShortLinks::clickKeys()), so a
+                                    // link with both /facebook and a custom /fb reports one total, and a
+                                    // second WhatsApp group its own.
+                                    $linkClickKey = $socialClickKeys[$loop->index] ?? '';
                                     $linkClicks = $linkClickKey !== '' ? ($socialClickTotals[$linkClickKey] ?? 0) : 0;
                                 @endphp
                                 <li class="p-4 bg-white dark:bg-gray-800" data-link-url="{{ $link->url }}"

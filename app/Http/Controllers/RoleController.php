@@ -301,8 +301,11 @@ class RoleController extends Controller
 
         // The slug this link gets for free the moment it is saved - the same answer
         // Role::shortLinkSlugs() will give it, computed against everything already spoken for.
-        // The AP renders it as the row's live address, so the two must not disagree.
-        $urlInfo->auto_slug = ShortLinks::shortLinkSlugs([['url' => $urlInfo->url]], $taken)[0] ?? '';
+        // The AP renders it as the row's live address, so the two must not disagree. Asked as the
+        // LAST of the schedule's links, which is where it is added, because a platform's name
+        // belongs to the first link on that platform (a second WhatsApp group gets none).
+        $existing = $role ? $role->decodeLinks('social_links') : [];
+        $urlInfo->auto_slug = ShortLinks::shortLinkSlugs([...$existing, ['url' => $urlInfo->url]], $taken)[count($existing)] ?? '';
 
         // Offered as a placeholder for the editor, never stored on the owner's behalf. Numbered
         // ("promee-2") where auto_slug gives up, so accepting it cannot fail the validation it is

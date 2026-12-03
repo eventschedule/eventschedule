@@ -89,8 +89,25 @@ final class ShortLinks
             $used[strtolower((string) $slug)] = true;
         }
 
+        $platformSeen = [];
+
         foreach ($links as $i => $link) {
             $slug = self::linkSlug($link);
+            $url = ((array) $link)['url'] ?? '';
+            $platform = is_string($url) && $url !== '' ? SocialPlatforms::detectPlatform($url) : 'website';
+
+            // The name a domain gives for free belongs to the FIRST link on that platform, which
+            // is the one ResolveGuestPage's platform pass forwards it to, whatever slug that link
+            // shows. A second WhatsApp link with no slug of its own used to be shown as /whatsapp
+            // too, so its icon opened the first group; it links straight to its own address.
+            if ($platform !== 'website') {
+                if (isset($platformSeen[$platform]) && $slug === $platform) {
+                    $slug = '';
+                }
+
+                $platformSeen[$platform] = true;
+            }
+
             $slugs[$i] = $slug;
 
             if ($slug !== '') {
@@ -105,7 +122,10 @@ final class ShortLinks
 
             $url = ((array) $link)['url'] ?? '';
 
-            if (! is_string($url) || $url === '') {
+            // A link on a known platform never takes a suggestion: it lost its platform name to
+            // an earlier link of the same platform, and its brand ("Chat" for
+            // chat.whatsapp.com) is not a name an owner would print.
+            if (! is_string($url) || $url === '' || SocialPlatforms::detectPlatform($url) !== 'website') {
                 continue;
             }
 
@@ -120,6 +140,47 @@ final class ShortLinks
         }
 
         return $slugs;
+    }
+
+    /**
+     * The key each social link's clicks are counted under (analytics_social_clicks_daily.platform),
+     * keyed by position like shortLinkSlugs(); '' for a link that is never counted.
+     *
+     * The FIRST link on a known platform counts under the platform's name, so /facebook and a
+     * custom /fb on that link stay one figure and the history recorded before this rule keeps
+     * its row. Every other link counts under its own short link. Until 2026-12 every link on a
+     * platform counted under the platform, so two WhatsApp groups showed one summed figure on
+     * both rows.
+     *
+     * Read by the resolver that records a click and by the links tab that shows the total, so
+     * the two cannot drift.
+     *
+     * @param  iterable<int, object|array>  $links
+     * @param  array<int, string>  $slugs  shortLinkSlugs() for the same links
+     * @return array<int, string>
+     */
+    public static function clickKeys(iterable $links, array $slugs): array
+    {
+        $links = is_array($links) ? array_values($links) : iterator_to_array($links, false);
+
+        $keys = [];
+        $platformTaken = [];
+
+        foreach ($links as $i => $link) {
+            $url = ((array) $link)['url'] ?? '';
+            $platform = is_string($url) && $url !== '' ? SocialPlatforms::detectPlatform($url) : 'website';
+
+            if ($platform !== 'website' && ! isset($platformTaken[$platform])) {
+                $platformTaken[$platform] = true;
+                $keys[$i] = $platform;
+
+                continue;
+            }
+
+            $keys[$i] = $slugs[$i] ?? '';
+        }
+
+        return $keys;
     }
 
     /**

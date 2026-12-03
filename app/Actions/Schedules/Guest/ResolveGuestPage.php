@@ -495,11 +495,17 @@ final class ResolveGuestPage
         // A link with no safe href (WebAddresses::safeHref() - a javascript: value, free text) is
         // skipped by both passes, so its slug answers as an unknown one does. A scheme-less link
         // redirects to its https:// form rather than to a path on this host.
+        //
+        // The click is counted under the link's own key (ShortLinks::clickKeys()), which the
+        // links tab reads its total from: the platform's name for the first link on a platform,
+        // the short link for any other.
+        $keys = $role->socialClickKeys();
+
         if (! $suggested) {
-            foreach ($links as $link) {
+            foreach ($links as $i => $link) {
                 if (is_string($link->url) && SocialPlatforms::detectPlatform($link->url) === $slug
                     && ($href = WebAddresses::safeHref($link->url)) !== null) {
-                    return ['url' => $href, 'key' => $slug];
+                    return ['url' => $href, 'key' => ($keys[$i] ?? '') !== '' ? $keys[$i] : $slug];
                 }
             }
         }
@@ -522,9 +528,7 @@ final class ResolveGuestPage
                 continue;
             }
 
-            $platform = SocialPlatforms::detectPlatform($link->url);
-
-            return ['url' => $href, 'key' => $platform !== 'website' ? $platform : $slug];
+            return ['url' => $href, 'key' => ($keys[$i] ?? '') !== '' ? $keys[$i] : $slug];
         }
 
         return null;
