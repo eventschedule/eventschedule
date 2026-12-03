@@ -20,7 +20,6 @@ return [
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Http\\Controllers\\AdminQueueController::queue' => 158,
-    'App\\Http\\Controllers\\AdminScheduleController::schedules' => 189,
     'App\\Http\\Controllers\\AdminSettingsController::settings' => 153,
     'App\\Http\\Controllers\\AdminSettingsController::updateSettings' => 158,
     'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
