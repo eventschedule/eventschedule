@@ -55,46 +55,7 @@ final class SyncListings
         $availableSchedules = (new ListingTargets($user))->availableEventSchedules();
         $userVisibleIds = $availableSchedules->pluck('id')->toArray();
 
-        // Roles owned by the dedicated venue field / members section. Empty for a brand-new
-        // event; populated from the existing attachments just below.
-        $previousVenueIds = [];
-        $previousTalentIds = [];
-
-        // The schedules tab pre-checks every attached schedule (including the
-        // venue/talent on the event), but the dedicated venue field and members
-        // section may have been changed by the user without touching the tab.
-        // Treat those stale pre-checks as overridden by the dedicated sections.
-        if ($event && $event->exists) {
-            $previousVenueIds = $event->roles()
-                ->where('roles.type', 'venue')
-                ->pluck('roles.id')
-                ->toArray();
-            foreach ($previousVenueIds as $oldVenueId) {
-                if ($venue && $venue->id === $oldVenueId) {
-                    continue;
-                }
-                $selectedCurators = array_values(array_diff($selectedCurators, [$oldVenueId]));
-            }
-
-            $submittedMemberRoleIds = [];
-            foreach ((array) ($choice->members ?? []) as $memberId => $member) {
-                if (! $memberId || strpos($memberId, 'new_') === 0) {
-                    continue;
-                }
-                $submittedMemberRoleIds[] = UrlUtils::decodeId($memberId);
-            }
-            $submittedMemberRoleIds = array_merge($submittedMemberRoleIds, $reusedMemberIds);
-            $previousTalentIds = $event->roles()
-                ->where('roles.type', 'talent')
-                ->pluck('roles.id')
-                ->toArray();
-            foreach ($previousTalentIds as $oldTalentId) {
-                if (in_array($oldTalentId, $submittedMemberRoleIds)) {
-                    continue;
-                }
-                $selectedCurators = array_values(array_diff($selectedCurators, [$oldTalentId]));
-            }
-        }
+        [$selectedCurators, $previousVenueIds, $previousTalentIds] = $this->overrideStalePrechecks($choice, $event, $venue, $reusedMemberIds, $selectedCurators);
 
         // Only the interactive event form submits these flags; the API and importers never do, so
         // they fall through to the preservation below and never wipe attachments they did not
@@ -178,6 +139,75 @@ final class SyncListings
             $roleIds = array_values(array_unique($roleIds));
         }
 
+        $roleIds = $this->keepCreatorRow($event, $roleIds);
+
+        [$autoSourcedBefore, $pivotBefore, $declinedBefore] = $this->pivotsBefore($event);
+
+        $event->roles()->sync($roleIds);
+
+        $this->answerEachSchedule($choice, $event, $currentRole, $user, $roles, $keptNotNamed, $declinedBefore);
+
+        $this->syncCuratorSources($event, $choice, $currentRole, $userVisibleIds, $tickedCurators, $autoSourcedBefore);
+
+        $this->restoreAutoSourcedPivots($event, $pivotBefore);
+
+        return $roles;
+    }
+
+    /**
+     * The venues and performers the event was on before this save, and the ticked schedules
+     * without the ones the venue field and the participants section have since replaced.
+     *
+     * @return array{0: array, 1: array, 2: array}
+     */
+    private function overrideStalePrechecks(ListingChoice $choice, Event $event, ?Role $venue, array $reusedMemberIds, array $selectedCurators): array
+    {
+        // Roles owned by the dedicated venue field / members section. Empty for a brand-new
+        // event; populated from the existing attachments just below.
+        $previousVenueIds = [];
+        $previousTalentIds = [];
+
+        // The schedules tab pre-checks every attached schedule (including the
+        // venue/talent on the event), but the dedicated venue field and members
+        // section may have been changed by the user without touching the tab.
+        // Treat those stale pre-checks as overridden by the dedicated sections.
+        if ($event && $event->exists) {
+            $previousVenueIds = $event->roles()
+                ->where('roles.type', 'venue')
+                ->pluck('roles.id')
+                ->toArray();
+            foreach ($previousVenueIds as $oldVenueId) {
+                if ($venue && $venue->id === $oldVenueId) {
+                    continue;
+                }
+                $selectedCurators = array_values(array_diff($selectedCurators, [$oldVenueId]));
+            }
+
+            $submittedMemberRoleIds = [];
+            foreach ((array) ($choice->members ?? []) as $memberId => $member) {
+                if (! $memberId || strpos($memberId, 'new_') === 0) {
+                    continue;
+                }
+                $submittedMemberRoleIds[] = UrlUtils::decodeId($memberId);
+            }
+            $submittedMemberRoleIds = array_merge($submittedMemberRoleIds, $reusedMemberIds);
+            $previousTalentIds = $event->roles()
+                ->where('roles.type', 'talent')
+                ->pluck('roles.id')
+                ->toArray();
+            foreach ($previousTalentIds as $oldTalentId) {
+                if (in_array($oldTalentId, $submittedMemberRoleIds)) {
+                    continue;
+                }
+                $selectedCurators = array_values(array_diff($selectedCurators, [$oldTalentId]));
+            }
+        }
+
+        return [$selectedCurators, $previousVenueIds, $previousTalentIds];
+    }
+
+    private function keepCreatorRow(Event $event, array $roleIds): array
+    {
         // The creator schedule's own pivot row is not optional. $roleIds is assembled from the
         // form - talent members[], the venue field, curators[] - and none of those sections
         // necessarily names the schedule that CREATED the event, so sync() below would delete its
@@ -203,10 +233,16 @@ final class SyncListings
             }
         }
 
-        [$autoSourcedBefore, $pivotBefore, $declinedBefore] = $this->pivotsBefore($event);
+        return $roleIds;
+    }
 
-        $event->roles()->sync($roleIds);
-
+    /**
+     * The accept loop: each schedule the save is handed answers the event (unless it turned it
+     * down, or the door carried it over without naming it), and a curator and the schedule being
+     * edited file it under the sub-schedule the form chose.
+     */
+    private function answerEachSchedule(ListingChoice $choice, Event $event, $currentRole, $user, array $roles, array $keptNotNamed, array $declinedBefore): void
+    {
         $curatorGroups = $choice->input('curator_groups', []);
 
         // Only an actually-authenticated user counts as the submitter: $user falls back to
@@ -266,12 +302,6 @@ final class SyncListings
                 }
             }
         }
-
-        $this->syncCuratorSources($event, $choice, $currentRole, $userVisibleIds, $tickedCurators, $autoSourcedBefore);
-
-        $this->restoreAutoSourcedPivots($event, $pivotBefore);
-
-        return $roles;
     }
 
     /**
