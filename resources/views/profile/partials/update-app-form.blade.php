@@ -7,11 +7,17 @@
         <div class="max-w-xs">
             <div class="event-setting">
                 <span class="event-setting-label">{{ __('messages.installed_version') }}</span>
-                <span class="settings-mono text-gray-700 dark:text-gray-300">{{ $version_installed }}</span>
+                <span class="settings-mono text-gray-700 dark:text-gray-300"><bdi dir="ltr">{{ $version_installed }}</bdi></span>
             </div>
             <div class="event-setting">
                 <span class="event-setting-label">{{ __('messages.latest_version') }}</span>
-                <span class="settings-mono text-gray-700 dark:text-gray-300">{{ $version_available ?? __('messages.unknown') }}</span>
+                <span class="settings-mono text-gray-700 dark:text-gray-300">
+                    @if ($version_available !== null)
+                        <bdi dir="ltr">{{ $version_available }}</bdi>
+                    @else
+                        {{ __('messages.unknown') }}
+                    @endif
+                </span>
             </div>
         </div>
 
@@ -27,19 +33,18 @@
             {{-- It downloads a release, replaces the app's files and migrates the database, so it
                  asks first. It used to start on the click. data-busy: once confirmed, the layout's
                  submit handler says it is working and refuses a second send. --}}
-            <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.are_you_sure') }}" data-busy>
+            <div class="mt-4">@include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/account-settings#app-update')])</div>
+
+            <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy>
                 @csrf
                 <x-brand-button type="submit">{{ __('messages.update') }}</x-brand-button>
                 <p class="event-hint mt-3" role="status" data-busy-note hidden>{{ __('messages.app_update_in_progress') }}</p>
             </form>
-
-            <p class="event-hint mt-4">
-                {!! __('messages.app_update_tip', ['link' => '<a href="https://github.com/eventschedule/eventschedule/releases/download/' . e($version_available) . '/eventschedule.zip" class="hover:underline">eventschedule.zip</a>']) !!}
-            </p>
         @elseif ($version_available === null)
             @include('profile.partials.notice', ['noticeText' => __('messages.version_check_failed'), 'noticeClass' => 'mt-4 mb-0'])
         @else
             <p class="mt-4"><span class="event-status is-on">{{ __('messages.up_to_date') }}</span></p>
+            <div class="mt-3">@include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/account-settings#app-update')])</div>
         @endif
     </div>
 </section>

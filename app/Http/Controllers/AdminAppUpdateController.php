@@ -38,14 +38,7 @@ class AdminAppUpdateController extends Controller
         AppUpdateService::recordPhp('web');
         AppUpdateService::finishUpdate(fromPage: true);
 
-        return view('admin.app-update', [
-            'version_installed' => $appUpdate->versionInstalled(),
-            'version_available' => $appUpdate->versionAvailable($updater),
-            'update_available' => $appUpdate->isUpdateAvailable(),
-            'last_checked_at' => $appUpdate->lastCheckedAt(),
-            'update_running_since' => $appUpdate->updateRunningSince(),
-            'files_blocked' => $appUpdate->blockedForPage(),
-        ]);
+        return view('admin.app-update', $appUpdate->pageData($updater));
     }
 
     /**

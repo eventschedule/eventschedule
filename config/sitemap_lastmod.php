@@ -196,7 +196,7 @@ return [
     '/sched-alternative' => '2026-11-28',
     '/search' => '2026-11-20',
     '/self-hosting-terms-of-service' => '2026-12-02',
-    '/selfhost' => '2026-12-01',
+    '/selfhost' => '2026-12-03',
     '/songkick-alternative' => '2026-11-28',
     '/splash-alternative' => '2026-11-28',
     '/squarespace-replacement' => '2026-11-28',

@@ -51,13 +51,11 @@
                 @elseif ($files_blocked)
                     @include('partials.app-update-blocked', ['blocked' => $files_blocked])
                 @elseif ($update_available)
-                    <p class="text-sm text-gray-600 dark:text-gray-400">
-                        {!! __('messages.app_update_tip', ['link' => '<a href="https://github.com/eventschedule/eventschedule/releases/download/' . e($version_available) . '/eventschedule.zip" class="event-link">eventschedule.zip</a>']) !!}
-                    </p>
-
-                    <x-page-notice tone="warn">{{ __('messages.app_update_backup_warning') }}</x-page-notice>
+                    @include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/selfhost/admin#system-app-update')])
                 @elseif ($version_available === null)
                     <x-page-notice tone="warn">{{ __('messages.version_check_failed') }}</x-page-notice>
+                @else
+                    @include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/selfhost/admin#system-app-update')])
                 @endif
             </div>
 

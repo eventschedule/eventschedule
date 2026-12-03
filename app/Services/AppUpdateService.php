@@ -228,6 +228,42 @@ class AppUpdateService
         return version_compare($this->normalize($version), $this->normalize($this->versionInstalled()), '>') ? $version : null;
     }
 
+    /**
+     * What both App Update pages (Admin > System and Settings) show, in one place so the two say
+     * the same. Asks GitHub when the cached version is cold (or $refresh).
+     */
+    public function pageData(UpdaterManager $updater, bool $refresh = false): array
+    {
+        $installed = $this->versionInstalled();
+        // null when the lookup failed, which the pages render as "unknown" rather than as a
+        // version that differs from the installed one.
+        $available = $this->versionAvailable($updater, $refresh);
+
+        return [
+            'version_installed' => $installed,
+            'version_available' => $available,
+            'update_available' => $this->isUpdateAvailable(),
+            'last_checked_at' => $this->lastCheckedAt(),
+            'update_running_since' => $this->updateRunningSince(),
+            'files_blocked' => $this->blockedForPage(),
+            'notes_available_url' => $available !== null ? $this->releaseNotesUrl($available) : null,
+            'notes_installed_url' => $this->releaseNotesUrl($installed),
+            'notes_all_url' => $this->releaseNotesUrl(),
+        ];
+    }
+
+    /**
+     * The release notes on GitHub, where every release is published: one version's, or the list.
+     * From the repository the updater downloads from, so a fork's install links its own.
+     */
+    public function releaseNotesUrl(?string $version = null): string
+    {
+        $github = config('self-update.repository_types.github');
+        $url = 'https://github.com/'.rawurlencode((string) ($github['repository_vendor'] ?? 'eventschedule')).'/'.rawurlencode((string) ($github['repository_name'] ?? 'eventschedule')).'/releases';
+
+        return $version === null || $version === '' ? $url : $url.'/tag/'.rawurlencode($version);
+    }
+
     /** When the update that is running now started, or null when none is. */
     public function updateRunningSince(): ?Carbon
     {
@@ -416,7 +452,7 @@ class AppUpdateService
                 ];
             }
 
-            return ['status' => 'updated', 'message' => __('messages.app_updated').' '.$versionAvailable];
+            return ['status' => 'updated', 'message' => __('messages.app_updated_to', ['version' => $versionAvailable])];
         } catch (\Exception $e) {
             report($e);
 

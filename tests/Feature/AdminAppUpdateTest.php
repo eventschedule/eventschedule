@@ -1340,6 +1340,63 @@ class AdminAppUpdateTest extends TestCase
         $settings->assertDontSee($base, false);
     }
 
+    /**
+     * What a waiting release changes was nowhere on either page, which linked the raw zip instead
+     * (eventschedule.zip, a 404 for a release named eventschedule-php8.3.zip) under advice about
+     * max_execution_time and /tmp/eventschedule/ that no longer applies. Both pages link the
+     * release's notes and the guide, and say what to back up.
+     */
+    public function test_both_pages_link_the_release_notes_and_the_guide(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $notes = 'https://github.com/eventschedule/eventschedule/releases/tag/v1.0.101';
+
+        foreach ([route('admin.app_update'), route('profile.edit')] as $url) {
+            $page = $this->adminActing($admin)->get($url)->assertOk();
+            $page->assertSee('href="'.$notes.'"', false);
+            $page->assertSee(__('messages.app_update_whats_new', ['version' => '<bdi dir="ltr">v1.0.101</bdi>']), false);
+            $page->assertSee(__('messages.app_update_is_available', ['version' => '<bdi dir="ltr">v1.0.101</bdi>']), false);
+            $page->assertSee(e(__('messages.app_update_backup_warning')), false);
+            $page->assertSee(e(__('messages.app_update_how_it_works')), false);
+            $page->assertDontSee('releases/download/', false);
+            $page->assertDontSee('max_execution_time', false);
+        }
+
+        // The guide's own section on each page, as the Help button links it.
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertSee('/docs/selfhost/admin#system-app-update', false);
+        $settings = $this->adminActing($admin)->get(route('profile.edit'));
+        $settings->assertSee('/docs/account-settings#app-update', false);
+        // Settings asks what the admin page asks, and a version reads left to right in any language.
+        $settings->assertSee('data-confirm="'.e(__('messages.confirm_app_update')).'"', false);
+        $settings->assertSee('<bdi dir="ltr">v1.0.101</bdi>', false);
+    }
+
+    /** Up to date, the page links what the installed version brought and every release. */
+    public function test_an_install_that_is_up_to_date_links_its_own_release_notes(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.100', 600);
+
+        $page = $this->adminActing($this->createOwner(true))->get(route('admin.app_update'))->assertOk();
+
+        $page->assertSee('href="https://github.com/eventschedule/eventschedule/releases/tag/v1.0.100"', false);
+        $page->assertSee('href="https://github.com/eventschedule/eventschedule/releases"', false);
+    }
+
+    /** "App updated successfully! v1.0.152" was two sentences glued together. */
+    public function test_an_update_says_which_version_it_installed_in_one_sentence(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        Artisan::shouldReceive('call')->andReturn(0);
+
+        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCopies());
+
+        $this->assertSame(__('messages.app_updated_to', ['version' => 'v9.9.9']), $result['message']);
+    }
+
     /** This PHP, as the given runner last saw it. */
     private function seen(string $runner): void
     {

@@ -185,9 +185,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'cannot_remove_owner' => 'Não pode remover o proprietário',
     'app_update' => 'Atualização da Aplicação',
     'app_update_help' => 'Atualize a sua aplicação para a versão mais recente',
-    'app_update_tip' => 'Nota: se a atualização expirar, pode executar \'php artisan app:update\', aumentar o max_execution_time no seu ficheiro php.ini ou extrair manualmente :link para /tmp/eventschedule/ e tentar novamente.',
     'up_to_date' => 'Está atualizado!',
-    'app_updated' => 'Aplicação atualizada com sucesso!',
     'app_updated_unfinished' => 'A versão :version foi instalada, mas as alterações na base de dados ainda não terminaram. Costumam terminar sozinhas em poucos minutos; se não terminarem, execute php artisan migrate --force no servidor. Até lá, algumas páginas podem mostrar um erro.',
     'app_update_files_not_writable' => 'A atualização não foi instalada porque o servidor web não consegue gravar em todos os ficheiros da aplicação. Execute \'php artisan app:update\' no servidor como root e depois ajuste novamente as permissões dos ficheiros conforme o guia de instalação.',
     'app_update_needs_newer_php' => 'A versão :version precisa do PHP :required ou mais recente, e este servidor usa o PHP :current, por isso nada foi alterado. Atualize o PHP do site e da tarefa cron e depois atualize novamente.',
@@ -3104,4 +3102,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_cannot_write' => 'O site é executado como :user, que não consegue gravar em :path, por isso a atualização não pode ser instalada a partir desta página. Nada foi transferido nem alterado.',
     'app_update_cannot_write_own' => 'Para atualizar a partir desta página, atribua a :user os ficheiros da aplicação no servidor e volte a carregar esta página:',
     'app_update_cannot_write_root' => 'Ou mantenha as permissões atuais: atualize no servidor como root e depois devolva ao servidor web as respetivas pastas:',
+    'app_update_backup_warning' => 'Isto transfere a nova versão, instala-a e executa as novas migrações da base de dados. Faça antes uma cópia de segurança da base de dados, da pasta storage e do ficheiro .env.',
+    'app_update_note' => 'Demora alguns minutos e continua mesmo que saia desta página. Também pode executar php artisan app:update no servidor.',
 ]);

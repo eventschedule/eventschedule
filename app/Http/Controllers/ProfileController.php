@@ -68,13 +68,7 @@ class ProfileController extends Controller
             AppUpdateService::recordPhp('web');
             AppUpdateService::finishUpdate(fromPage: true);
 
-            $data['version_installed'] = $appUpdate->versionInstalled();
-            // null when the lookup failed, which the partial renders as "unknown" rather
-            // than as a version that differs from the installed one.
-            $data['version_available'] = $appUpdate->versionAvailable($updater, $request->has('clear_cache'));
-            $data['update_available'] = $appUpdate->isUpdateAvailable();
-            $data['update_running_since'] = $appUpdate->updateRunningSince();
-            $data['files_blocked'] = $appUpdate->blockedForPage();
+            $data += $appUpdate->pageData($updater, $request->has('clear_cache'));
         }
 
         return view('profile.edit', $data);
