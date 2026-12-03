@@ -1219,6 +1219,8 @@ return [
     'app_update_unfinished_failed' => 'تم تثبيت الإصدار :version، لكن تغييرات قاعدة البيانات الخاصة به فشلت، لذلك لم يكتمل. لم يتم التراجع عن أي شيء. الخطأ موجود في السجل: أصلح ما يذكره، ثم شغّل php artisan migrate --force على الخادم.',
     'app_update_unfinished_manual' => 'الإصدار :version مثبت، لكن بعض تغييرات قاعدة البيانات الخاصة به لم تُنفّذ. هذا التثبيت نسخة git، ولا ينفذها بنفسه: شغّل php artisan migrate --force على الخادم.',
     'app_update_unfinished_stale' => 'تم تثبيت الإصدار :version للتو، لكن هذا الخادم لا يزال يعرض :installed. يلحق عادةً خلال دقيقة؛ وإن لم يحدث، شغّل php artisan config:clear على الخادم وأعد تشغيل PHP (PHP-FPM أو خادم الويب).',
+    'app_update_card_body' => 'يعمل هذا التثبيت بالإصدار :installed. التحديث بنقرة واحدة في صفحة تحديث التطبيق ويستغرق بضع دقائق.',
+    'app_update_card_action' => 'المراجعة والتحديث',
     'no_new_version_available' => 'لا يوجد إصدار جديد متاح',
     'driver' => 'المشغل',
     'mysql_host' => 'مضيف MySQL',

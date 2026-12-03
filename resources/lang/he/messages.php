@@ -561,6 +561,8 @@ return [
     'app_update_unfinished_failed' => 'גרסה :version הותקנה, אבל שינויי מסד הנתונים שלה נכשלו, ולכן העדכון לא הושלם. דבר לא בוטל. השגיאה מופיעה ביומן: יש לתקן את מה שכתוב בה ואז להריץ php artisan migrate --force בשרת.',
     'app_update_unfinished_manual' => 'גרסה :version מותקנת, אבל חלק משינויי מסד הנתונים שלה לא הורצו. ההתקנה הזו היא עותק git, שלא מריץ אותם בעצמו: יש להריץ php artisan migrate --force בשרת.',
     'app_update_unfinished_stale' => 'גרסה :version הותקנה זה עתה, אבל השרת עדיין מדווח על :installed. בדרך כלל זה מתעדכן תוך דקה; אם לא, יש להריץ php artisan config:clear בשרת ולהפעיל מחדש את PHP (PHP-FPM או שרת האינטרנט).',
+    'app_update_card_body' => 'ההתקנה הזו רצה על :installed. העדכון הוא לחיצה אחת בדף עדכון האפליקציה ונמשך כמה דקות.',
+    'app_update_card_action' => 'לבדיקה ולעדכון',
     'no_new_version_available' => 'גרסה חדשה אינה זמינה',
     'driver' => 'דרייבר',
     'mysql_host' => 'שרת MySQL',

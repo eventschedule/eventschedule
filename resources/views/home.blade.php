@@ -52,6 +52,11 @@
         </div>
         @endif
 
+        {{-- A release waiting for this selfhost install, for whoever may install it. --}}
+        @if (! empty($appUpdate))
+            @include('home._app-update')
+        @endif
+
         {{-- What an update changed on a selfhost install (App\Support\SiteDefaults), and the old
              prompt only while nothing has been chosen: the card says it was chosen for them. --}}
         @include('home._site-defaults-slot', ['siteDefaults' => $siteDefaults ?? []])

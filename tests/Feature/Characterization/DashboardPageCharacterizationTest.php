@@ -70,7 +70,10 @@ class DashboardPageCharacterizationTest extends TestCase
             'events', 'month', 'year', 'startOfMonth', 'roleIds', 'dashboard', 'showCalendar', 'viewsInPeriod',
             'viewsChange', 'viewsChangeLabel', 'dashboardConfig', 'panelSettings', 'topEvents', 'latestNewsletters',
             'boostCampaigns', 'trafficSources', 'canCreateSchedule', 'schedules', 'venues', 'curators', 'defaultCurrency',
-            'pendingActionItems', 'nextStepItems', 'nextStepsDismissedBefore', 'federationListingSchedules', 'homeSchedulePrompt',
+            'pendingActionItems', 'nextStepItems', 'nextStepsDismissedBefore',
+            // A release waiting for a selfhost install (lane 23c, DashboardPage::appUpdate()).
+            'appUpdate',
+            'federationListingSchedules', 'homeSchedulePrompt',
             'federationInvite', 'federationLiveCount',
             // Shared with every view by AppServiceProvider's composers.
             'hasTickets', 'hasCarpoolActivity', 'siteDefaults',

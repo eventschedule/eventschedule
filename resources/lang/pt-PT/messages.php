@@ -3107,4 +3107,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_unfinished_failed' => 'A versão :version foi instalada, mas as alterações na base de dados falharam, por isso não foi concluída. Nada foi desfeito. O erro está no registo: corrija o que indica e depois execute php artisan migrate --force no servidor.',
     'app_update_unfinished_manual' => 'A versão :version está instalada, mas algumas das alterações na base de dados não foram executadas. Esta instalação é uma cópia git, que não as executa sozinha: execute php artisan migrate --force no servidor.',
     'app_update_unfinished_stale' => 'A versão :version acabou de ser instalada, mas este servidor ainda indica :installed. Costuma atualizar-se num minuto; caso contrário, execute php artisan config:clear no servidor e reinicie o PHP (PHP-FPM ou o servidor web).',
+    'app_update_card_body' => 'Esta instalação usa a versão :installed. Atualizar é um clique na página Atualização da aplicação e demora alguns minutos.',
+    'app_update_card_action' => 'Rever e atualizar',
 ]);

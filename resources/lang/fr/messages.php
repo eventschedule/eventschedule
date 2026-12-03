@@ -1173,6 +1173,8 @@ return [
     'app_update_unfinished_failed' => 'La version :version a été installée, mais ses modifications de la base de données ont échoué : elle n\'est donc pas terminée. Rien n\'a été annulé. L\'erreur se trouve dans le journal : corrigez ce qu\'il indique, puis lancez php artisan migrate --force sur le serveur.',
     'app_update_unfinished_manual' => 'La version :version est installée, mais certaines de ses modifications de la base de données n\'ont pas été exécutées. Cette installation est une copie git, qui ne les exécute pas d\'elle-même : lancez php artisan migrate --force sur le serveur.',
     'app_update_unfinished_stale' => 'La version :version vient d\'être installée, mais ce serveur indique encore :installed. Il se met généralement à jour en une minute ; sinon, lancez php artisan config:clear sur le serveur et redémarrez PHP (PHP-FPM ou le serveur web).',
+    'app_update_card_body' => 'Cette installation utilise la version :installed. La mise à jour se fait en un clic sur la page Mise à jour de l\'application et prend quelques minutes.',
+    'app_update_card_action' => 'Vérifier et mettre à jour',
     'no_new_version_available' => 'Aucune nouvelle version disponible',
     'driver' => 'Pilote',
     'mysql_host' => 'Hôte MySQL',

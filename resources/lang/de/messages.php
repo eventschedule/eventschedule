@@ -1161,6 +1161,8 @@ return [
     'app_update_unfinished_failed' => 'Version :version wurde installiert, aber ihre Datenbankänderungen sind fehlgeschlagen, daher ist das Update nicht abgeschlossen. Es wurde nichts rückgängig gemacht. Der Fehler steht im Log: Beheben Sie, was dort steht, und führen Sie dann php artisan migrate --force auf dem Server aus.',
     'app_update_unfinished_manual' => 'Version :version ist installiert, aber einige ihrer Datenbankänderungen wurden nicht ausgeführt. Diese Installation ist ein Git-Checkout, der sie nicht selbst ausführt: Führen Sie php artisan migrate --force auf dem Server aus.',
     'app_update_unfinished_stale' => 'Version :version wurde gerade installiert, aber dieser Server meldet noch :installed. Das gleicht sich meist innerhalb einer Minute an; falls nicht, führen Sie php artisan config:clear auf dem Server aus und starten Sie PHP neu (PHP-FPM oder den Webserver).',
+    'app_update_card_body' => 'Diese Installation läuft mit :installed. Das Update ist ein Klick auf der Seite App-Update und dauert einige Minuten.',
+    'app_update_card_action' => 'Ansehen und aktualisieren',
     'no_new_version_available' => 'Keine neue Version verfügbar',
     'driver' => 'Treiber',
     'mysql_host' => 'MySQL-Host',

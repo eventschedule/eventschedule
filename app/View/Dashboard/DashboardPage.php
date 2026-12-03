@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Newsletter;
 use App\Models\User;
 use App\Services\AnalyticsService;
+use App\Services\AppUpdateService;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
 use App\Services\HomeDashboard;
@@ -154,12 +155,47 @@ final class DashboardPage
         $nextStepItems = SetupGuide::withoutCoveredSteps(($nextSteps = new NextSteps)->items($roleIds));
         $nextStepsDismissedBefore = $nextSteps->nextStepsDismissedBefore;
 
+        $appUpdate = $this->appUpdate($user);
+
         return compact(
             'events', 'month', 'year', 'startOfMonth', 'roleIds', 'dashboard', 'showCalendar', 'viewsInPeriod', 'viewsChange',
             'viewsChangeLabel', 'dashboardConfig', 'panelSettings', 'topEvents', 'latestNewsletters', 'boostCampaigns',
             'trafficSources', 'canCreateSchedule', 'schedules', 'venues', 'curators', 'defaultCurrency', 'pendingActionItems',
-            'nextStepItems', 'nextStepsDismissedBefore',
+            'nextStepItems', 'nextStepsDismissedBefore', 'appUpdate',
         );
+    }
+
+    /**
+     * A release waiting for this selfhost install, for whoever may install it (can_self_update():
+     * an admin, or anybody signed in on an old install with no admin), or null. The admin used to
+     * hear of it only inside /admin, behind the password re-check, and on a Settings tab: the
+     * dashboard, where they land, said nothing. From cache only (isUpdateAvailable()), so no page
+     * load waits on GitHub; never on the nexus.
+     *
+     * @return array{version: string, installed: string, notes: string, url: string}|null
+     */
+    private function appUpdate(User $user): ?array
+    {
+        if (config('app.is_nexus')) {
+            return null;
+        }
+
+        $updates = app(AppUpdateService::class);
+
+        if (! $updates->isUpdateAvailable() || ! can_self_update($user)) {
+            return null;
+        }
+
+        $version = (string) $updates->cachedVersionAvailable();
+
+        return [
+            'version' => $version,
+            'installed' => $updates->versionInstalled(),
+            'notes' => $updates->releaseNotesUrl($version),
+            // The admin page is the operator's copy (it can check again); Settings for an install
+            // whose accounts may update without being admins.
+            'url' => $user->isAdmin() ? route('admin.app_update') : route('profile.edit').'#section-app',
+        ];
     }
 
     /**

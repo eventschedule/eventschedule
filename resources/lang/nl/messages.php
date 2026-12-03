@@ -679,6 +679,8 @@ return [
     'app_update_unfinished_failed' => 'Versie :version is geïnstalleerd, maar de databasewijzigingen zijn mislukt, dus de update is niet voltooid. Er is niets teruggedraaid. De fout staat in het logboek: los op wat daar staat en voer daarna php artisan migrate --force uit op de server.',
     'app_update_unfinished_manual' => 'Versie :version is geïnstalleerd, maar sommige databasewijzigingen zijn niet uitgevoerd. Deze installatie is een git-checkout, die ze niet zelf uitvoert: voer php artisan migrate --force uit op de server.',
     'app_update_unfinished_stale' => 'Versie :version is net geïnstalleerd, maar deze server meldt nog :installed. Meestal is dat binnen een minuut bijgewerkt; zo niet, voer dan php artisan config:clear uit op de server en herstart PHP (PHP-FPM of de webserver).',
+    'app_update_card_body' => 'Deze installatie draait op :installed. Updaten is één klik op de pagina App-update en duurt een paar minuten.',
+    'app_update_card_action' => 'Bekijken en updaten',
     'no_new_version_available' => 'Geen nieuwe versie beschikbaar',
     'driver' => 'Driver',
     'mysql_host' => 'MySQL-host',

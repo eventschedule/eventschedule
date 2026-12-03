@@ -1208,6 +1208,8 @@ return [
     'app_update_unfinished_failed' => 'Versioon :version paigaldati, kuid selle andmebaasi muudatused ebaõnnestusid, seega pole värskendus lõpetatud. Midagi ei tühistatud. Viga on logis: parandage, mida see ütleb, ja käivitage siis serveris php artisan migrate --force.',
     'app_update_unfinished_manual' => 'Versioon :version on paigaldatud, kuid osa selle andmebaasi muudatusi pole käivitatud. See paigaldus on git-koopia, mis ei käivita neid ise: käivitage serveris php artisan migrate --force.',
     'app_update_unfinished_stale' => 'Versioon :version paigaldati just, kuid see server näitab endiselt :installed. Tavaliselt jõuab see minutiga järele; kui mitte, käivitage serveris php artisan config:clear ja taaskäivitage PHP (PHP-FPM või veebiserver).',
+    'app_update_card_body' => 'See paigaldus kasutab versiooni :installed. Värskendamine on üks klõps rakenduse värskenduse lehel ja võtab mõne minuti.',
+    'app_update_card_action' => 'Vaata üle ja värskenda',
     'no_new_version_available' => 'Uut versiooni pole saadaval',
     'driver' => 'Juht',
     'mysql_host' => 'MySQL-i host',

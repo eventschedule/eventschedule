@@ -1472,6 +1472,48 @@ class AdminAppUpdateTest extends TestCase
         }
     }
 
+    /**
+     * An admin signs in to the dashboard, and an update was told only inside /admin (behind the
+     * password re-check) and on a Settings tab: nothing on the page they land on said a release
+     * was waiting. The dashboard says it, with the version, its notes and the way to the button.
+     */
+    public function test_the_dashboard_tells_a_selfhost_admin_an_update_is_waiting(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $this->createRole($admin, 'talent');
+
+        $page = $this->actingAs($admin)->get(route('home'))->assertOk();
+
+        $page->assertSee(__('messages.app_update_is_available', ['version' => '<bdi dir="ltr">v1.0.101</bdi>']), false);
+        $page->assertSee(__('messages.app_update_card_body', ['installed' => '<bdi dir="ltr">v1.0.100</bdi>']), false);
+        $page->assertSee('href="'.route('admin.app_update').'"', false);
+        $page->assertSee('href="https://github.com/eventschedule/eventschedule/releases/tag/v1.0.101"', false);
+    }
+
+    /** Up to date, or someone who may not update, or the nexus: no card, and no GitHub call. */
+    public function test_the_dashboard_card_is_only_there_for_someone_who_may_update(): void
+    {
+        $this->selfhost();
+        Http::fake();
+        $admin = $this->createOwner(true);
+        $this->createRole($admin, 'talent');
+        $member = $this->createOwner();
+        $this->createRole($member, 'talent');
+        $card = e(__('messages.app_update_card_action'));
+
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.100', 600);
+        $this->actingAs($admin)->get(route('home'))->assertOk()->assertDontSee($card, false);
+
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $this->actingAs($member)->get(route('home'))->assertOk()->assertDontSee($card, false);
+
+        config(['app.is_nexus' => true]);
+        $this->actingAs($admin)->get(route('home'))->assertOk()->assertDontSee($card, false);
+        Http::assertNothingSent();
+    }
+
     /** This PHP, as the given runner last saw it. */
     private function seen(string $runner): void
     {

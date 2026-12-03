@@ -1213,6 +1213,8 @@ return [
     'app_update_unfinished_failed' => 'Versiunea :version a fost instalată, dar modificările bazei de date au eșuat, așa că nu este finalizată. Nu s-a anulat nimic. Eroarea este în jurnal: corectați ce indică, apoi rulați php artisan migrate --force pe server.',
     'app_update_unfinished_manual' => 'Versiunea :version este instalată, dar unele dintre modificările bazei de date nu au rulat. Această instalare este o copie git, care nu le rulează singură: rulați php artisan migrate --force pe server.',
     'app_update_unfinished_stale' => 'Versiunea :version tocmai a fost instalată, dar acest server raportează încă :installed. De obicei se actualizează într-un minut; dacă nu, rulați php artisan config:clear pe server și reporniți PHP (PHP-FPM sau serverul web).',
+    'app_update_card_body' => 'Această instalare rulează :installed. Actualizarea este un clic pe pagina Actualizare aplicație și durează câteva minute.',
+    'app_update_card_action' => 'Verificați și actualizați',
     'no_new_version_available' => 'Nicio versiune nouă disponibilă',
     'driver' => 'Driver',
     'mysql_host' => 'Gazdă MySQL',

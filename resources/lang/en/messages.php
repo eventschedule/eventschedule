@@ -1548,6 +1548,8 @@ return [
     'app_update_unfinished_failed' => 'Version :version was installed, but its database changes failed, so it is not finished. Nothing was undone. The error is in the log: fix what it says, then run php artisan migrate --force on the server.',
     'app_update_unfinished_manual' => 'Version :version is installed, but some of its database changes have not run. This install is a git checkout, which does not run them itself: run php artisan migrate --force on the server.',
     'app_update_unfinished_stale' => 'Version :version was just installed, but this server still reports :installed. It usually catches up within a minute; if it does not, run php artisan config:clear on the server and restart PHP (PHP-FPM or the web server).',
+    'app_update_card_body' => 'This install runs :installed. Updating is one click on the App Update page and takes a few minutes.',
+    'app_update_card_action' => 'Review and update',
     'no_new_version_available' => 'No new version available',
     'driver' => 'Driver',
     'mysql_host' => 'MySQL host',
