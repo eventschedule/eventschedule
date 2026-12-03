@@ -388,6 +388,8 @@ class RoleSubscriberController extends Controller
         $subscriber->forceFill([
             'confirmed_at' => $subscriber->confirmed_at ?: now(),
             'confirm_token' => null,
+            // Confirmed is never also awaiting review, where Delete would remove a real subscriber.
+            'held_at' => null,
         ])->save();
 
         // Confirming is an unambiguous affirmative act with proof of mailbox possession, so it

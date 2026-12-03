@@ -17,8 +17,9 @@ final class SubscriberConfirmation
     public static function send(Role $role, RoleSubscriber $subscriber): void
     {
         // A fresh single-use token per send, so an earlier confirmation email stops working the
-        // moment a newer one goes out.
-        $subscriber->forceFill(['confirm_token' => RoleSubscriber::newToken()])->save();
+        // moment a newer one goes out. A confirmation sent is the end of a review: a sign-up held
+        // while the owner reviewed, sent one after review was turned off, is no longer waiting.
+        $subscriber->forceFill(['confirm_token' => RoleSubscriber::newToken(), 'held_at' => null])->save();
 
         $mailable = new SubscriptionConfirmation(
             $role,

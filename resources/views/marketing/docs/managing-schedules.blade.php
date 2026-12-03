@@ -781,7 +781,8 @@
             <li><strong>Approve</strong> sends that person the usual confirmation email. They join your list once they open the link, as before</li>
             <li><strong>Delete</strong> removes one sign-up, and the button under the list deletes everything awaiting review at once</li>
             <li>While anything is waiting, the tab's count shows how many</li>
-            <li>Turning the switch off stops holding new sign-ups. Those already waiting stay until you approve or delete them</li>
+            <li>A sign-up nobody approves within 30 days is deleted, like any address that was never confirmed</li>
+            <li>Turning the switch off stops holding new sign-ups. Those already waiting stay until you approve or delete them, or until those 30 days pass</li>
             <li>Owners and admins can change the switch and review sign-ups. It is free on every plan</li>
         </ul>
 

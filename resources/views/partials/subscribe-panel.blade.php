@@ -304,6 +304,16 @@
     if (!box || !window.esTurnstile) return;
     var started = false;
     var sendWhenReady = false;
+    // The challenge could not load or answered with an error (a blocked Cloudflare script, a site
+    // key that does not cover this host): the form is sent without a token and the server answers
+    // with its own message, instead of a button that does nothing.
+    var failed = false;
+    function giveUp() {
+        failed = true;
+        if (!sendWhenReady) return;
+        sendWhenReady = false;
+        if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+    }
     function token() {
         var input = form.querySelector('[name="cf-turnstile-response"]');
         return input ? input.value : '';
@@ -317,12 +327,13 @@
                 sendWhenReady = false;
                 if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
             },
-        }).catch(function () { started = false; });
+            'error-callback': function () { giveUp(); return true; },
+        }).catch(function () { started = false; giveUp(); });
     }
     form.addEventListener('focusin', start);
     form.addEventListener('pointerdown', start);
     form.addEventListener('submit', function (e) {
-        if (token()) return;
+        if (token() || failed) return;
         e.preventDefault();
         sendWhenReady = true;
         start();

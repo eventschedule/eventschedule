@@ -88,6 +88,16 @@ document.addEventListener('DOMContentLoaded', function() {
             const turnstileBox = ref(null);
             const turnstileToken = ref('');
             let sendWhenReady = false;
+            // The challenge could not load or answered with an error: send without a token and let
+            // the server answer with its own message, instead of a button that does nothing.
+            let turnstileFailed = false;
+            const giveUpTurnstile = () => {
+                turnstileFailed = true;
+                if (sendWhenReady) {
+                    sendWhenReady = false;
+                    submitSubscribe();
+                }
+            };
             const resultMessage = ref('');
             const resultSuccess = ref(false);
             const done = ref(false);
@@ -159,7 +169,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         }
                     },
                     'expired-callback': () => { turnstileToken.value = ''; },
-                }).catch(() => {});
+                    'error-callback': () => { giveUpTurnstile(); return true; },
+                }).catch(giveUpTurnstile);
             };
 
             const stopTurnstile = () => {
@@ -226,7 +237,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
 
-                if (turnstileOn && window.esTurnstile && !turnstileToken.value) {
+                if (turnstileOn && window.esTurnstile && !turnstileToken.value && !turnstileFailed) {
                     sendWhenReady = true;
                     startTurnstile();
                     return;

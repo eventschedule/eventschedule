@@ -9,6 +9,7 @@ use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
+use App\Services\Ticketing\AudienceOptIn;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -120,6 +121,49 @@ class SubscriberReviewTest extends TestCase
         $this->assertNotNull($pending->held_at);
         $this->assertNull($pending->confirm_token);
         Queue::assertNotPushed(SendQueuedEmail::class);
+    }
+
+    /**
+     * Review turned off with a sign-up still waiting, and the person signs up again: they are sent
+     * the confirmation, and once they confirm they are a subscriber and nothing else. Left held,
+     * the row was mailed by newsletters and still listed under Awaiting your review, where Delete
+     * removed a real subscriber.
+     */
+    public function test_a_held_sign_up_that_is_sent_its_confirmation_and_confirms_is_no_longer_waiting(): void
+    {
+        Queue::fake();
+        AudienceSetting::storeReviewSignups($this->role, true);
+        $this->join();
+        AudienceSetting::storeReviewSignups($this->role, false);
+
+        $this->join();
+
+        $subscriber = RoleSubscriber::sole();
+        $this->assertNull($subscriber->held_at, 'a confirmation sent ends the review');
+        Queue::assertPushed(SendQueuedEmail::class);
+
+        // Held again by hand, as a row confirmed under the old code would be: confirming clears it.
+        $subscriber->forceFill(['held_at' => now()])->save();
+        $this->post(route('subscriber.confirm', ['token' => $subscriber->confirm_token]));
+
+        $subscriber->refresh();
+        $this->assertNotNull($subscriber->confirmed_at);
+        $this->assertNull($subscriber->held_at, 'confirmed is never also awaiting review');
+    }
+
+    /** A buyer who ticks the audience box at checkout confirms a sign-up that was waiting for review. */
+    public function test_a_checkout_opt_in_confirms_a_held_sign_up_and_ends_its_review(): void
+    {
+        Queue::fake();
+        AudienceSetting::storeReviewSignups($this->role, true);
+        $this->join();
+        $event = $this->createEvent($this->role, ['creator_role_id' => $this->role->id]);
+
+        AudienceOptIn::captureAudienceOptIn(true, $event, 'fan@fans.test', 'A Fan');
+
+        $subscriber = RoleSubscriber::sole();
+        $this->assertNotNull($subscriber->confirmed_at);
+        $this->assertNull($subscriber->held_at);
     }
 
     public function test_the_panel_says_the_organizer_looks_first(): void
