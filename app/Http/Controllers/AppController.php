@@ -60,23 +60,6 @@ class AppController extends Controller
             ->with($result['status'] === 'updated' ? 'message' : 'error', $result['message']);
     }
 
-    /**
-     * Check again, from either App Update page: forget the pages' walk of the files, so a fix made
-     * on the server shows now and not when the walk runs out, and go back to the page it came from.
-     */
-    public function checkFilesAgain(Request $request, AppUpdateService $appUpdate)
-    {
-        if (! can_self_update()) {
-            abort(404);
-        }
-
-        $appUpdate->forgetFilesCheck();
-
-        return $request->input('from') === 'admin' && auth()->user()->isAdmin()
-            ? redirect()->route('admin.app_update')
-            : redirect()->to(route('profile.edit').'#section-app');
-    }
-
     public function setup()
     {
         return view('setup');

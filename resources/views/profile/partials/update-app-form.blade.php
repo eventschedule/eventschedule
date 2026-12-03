@@ -38,9 +38,6 @@
                  asks first. It used to start on the click. data-busy: once confirmed, the layout's
                  submit handler says it is working and refuses a second send. --}}
             <div class="mt-4">@include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/account-settings#app-update')])</div>
-            @if (($files_check ?? null) && ! $files_check['complete'])
-                <div class="mt-4">@include('partials.app-update-cut-short')</div>
-            @endif
 
             <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy>
                 @csrf

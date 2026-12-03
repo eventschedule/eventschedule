@@ -55,10 +55,9 @@
                     {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
                     <x-page-notice tone="info">{{ __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) }}</x-page-notice>
                 @elseif ($files_blocked)
-                    @include('partials.app-update-blocked', ['blocked' => $files_blocked, 'from' => 'admin'])
+                    @include('partials.app-update-blocked', ['blocked' => $files_blocked])
                 @elseif ($update_available)
                     @include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/selfhost/admin#system-app-update')])
-                    @include('partials.app-update-cut-short', ['from' => 'admin'])
                 @elseif ($version_available === null)
                     <x-page-notice tone="warn">{{ __('messages.version_check_failed') }}</x-page-notice>
                 @else
