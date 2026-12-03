@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Admin\SaveNetworkSharing;
+use App\Actions\Admin\SaveNetworkSharingInput;
+use App\Actions\Admin\SaveNetworkSharingOutcome;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Services\AdsService;
 use App\Services\AuditService;
-use App\Services\FederationService;
 use App\Services\Stay22Service;
 use App\Support\HomeSchedule;
 use App\Utils\HomeQuotes;
@@ -485,110 +487,15 @@ class AdminSettingsController extends Controller
         // network card does not carry the header/footer code, so it leaves that alone
         // rather than writing back whatever an older copy of the page held.
         if (! config('app.is_nexus') && $request->boolean('federation_settings_submitted')) {
-            $federation = app(FederationService::class);
-            $wasEnabled = (bool) Setting::get('federation_enabled');
-            $nowEnabled = $request->boolean('federation_enabled');
-            $newEmail = trim((string) $request->input('federation_contact_email'));
-            $statusBefore = $federation->status();
+            $saved = app(SaveNetworkSharing::class)->handle(new SaveNetworkSharingInput(
+                admin: auth()->user(),
+                enabled: $request->boolean('federation_enabled'),
+                contactEmail: $request->input('federation_contact_email'),
+                listSchedules: $request->input('list_schedules', []),
+                demoMode: is_demo_mode(),
+            ));
 
-            Setting::set('federation_enabled', $nowEnabled ? '1' : null);
-            Setting::set('federation_contact_email', $request->input('federation_contact_email'));
-
-            if ($nowEnabled && ! $wasEnabled) {
-                // A withdrawal still queued from an earlier "off" is moot now, and left in
-                // place the next run would take every listing down and send it all again.
-                Setting::set('federation_withdraw_pending', null);
-
-                // Introduce this install the moment the operator opts in, so the
-                // registration is already queued for review before the first push runs.
-                try {
-                    $federation->register();
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            } elseif ($nowEnabled && $federation->registrationIsStale()) {
-                // The address otherwise only travels when sharing is switched on, so an
-                // operator who adds one later could never hear that they were approved.
-                // Compared against what the network last accepted, not the value saved here,
-                // so an earlier attempt that never arrived is sent again too (and the hourly
-                // run keeps trying). register() is safe to repeat: it is signed, and the
-                // network only fills in what it is sent.
-                try {
-                    $federation->register();
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
-
-            // The operator's own schedules, ticked on this card. Listed after the switch is
-            // on, which listSchedulesFor() checks, and only from the set the card offered.
-            $listed = collect();
-            if ($nowEnabled && ! is_demo_mode()) {
-                $offered = $federation->ownedUndecidedSchedules(auth()->user())->pluck('id')->flip();
-                $ticked = collect($request->input('list_schedules', []))
-                    ->map(fn ($hash) => (int) UrlUtils::decodeId($hash))
-                    ->filter(fn ($id) => $id && isset($offered[$id]))
-                    ->values()
-                    ->all();
-
-                $listed = $federation->listSchedulesFor(auth()->user(), $ticked);
-            }
-
-            // And take everything down the moment they opt out. Turning the switch off
-            // stops the hourly run, which is also what would have told the nexus to
-            // drop the listings - so without this they stay published until each event
-            // expires on its own. The setting is already cleared above whatever
-            // happens here: the operator's decision does not wait on the network.
-            if ($wasEnabled && ! $nowEnabled) {
-                try {
-                    $federation->withdraw();
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
-
-            AuditService::log(
-                AuditService::ADMIN_SETTINGS_UPDATE,
-                auth()->id(),
-                null,
-                null,
-                ['federation_enabled' => $wasEnabled],
-                ['federation_enabled' => $nowEnabled, 'listed_schedules' => $listed->count()],
-                'Updated network sharing settings',
-            );
-
-            // Back to the card, not the top of the page, with a toast: `success` is not a
-            // toast key, and the header/footer card sits above this one.
-            $redirect = redirect()->to(route('admin.settings').'#federation');
-
-            $listedClause = $listed->isEmpty() ? '' : ' '.trans_choice('messages.federation_saved_listed', $listed->count(), [
-                'count' => $listed->count(),
-                'name' => $listed->first()->name,
-            ]);
-
-            // A re-registration from a different address sends an approved install back for
-            // review. That is the one outcome here the operator must not miss.
-            if ($statusBefore === 'approved' && $federation->status() !== 'approved') {
-                return $redirect->with('warning', __('messages.federation_rereview_warning').$listedClause);
-            }
-
-            if ($nowEnabled && ! $wasEnabled) {
-                // Decided after register(), which reports where the install stands: switching an
-                // approved install back on is not a new review, and nothing is emailed for it.
-                $message = match ($federation->status()) {
-                    'approved' => __('messages.federation_saved_enabled_approved'),
-                    'suspended' => __('messages.federation_state_suspended'),
-                    default => $newEmail !== ''
-                        ? __('messages.federation_saved_enabled', ['email' => $newEmail])
-                        : __('messages.federation_saved_enabled_no_email'),
-                };
-            } elseif ($wasEnabled && ! $nowEnabled) {
-                $message = __('messages.federation_saved_disabled');
-            } else {
-                $message = __('messages.settings_saved');
-            }
-
-            return $redirect->with('message', $message.$listedClause);
+            return $this->networkSharingReply($saved);
         }
 
         $old = [
@@ -614,5 +521,44 @@ class AdminSettingsController extends Controller
         );
 
         return redirect()->route('admin.settings')->with('success', __('messages.settings_saved'));
+    }
+
+    /**
+     * The network card saved: back to the card, saying what happens next (a re-review first of all).
+     */
+    private function networkSharingReply(SaveNetworkSharingOutcome $saved): RedirectResponse
+    {
+        // Back to the card, not the top of the page, with a toast: `success` is not a
+        // toast key, and the header/footer card sits above this one.
+        $redirect = redirect()->to(route('admin.settings').'#federation');
+
+        $listedClause = $saved->listed->isEmpty() ? '' : ' '.trans_choice('messages.federation_saved_listed', $saved->listed->count(), [
+            'count' => $saved->listed->count(),
+            'name' => $saved->listed->first()->name,
+        ]);
+
+        // A re-registration from a different address sends an approved install back for
+        // review. That is the one outcome here the operator must not miss.
+        if ($saved->statusBefore === 'approved' && $saved->statusAfter !== 'approved') {
+            return $redirect->with('warning', __('messages.federation_rereview_warning').$listedClause);
+        }
+
+        if ($saved->nowEnabled && ! $saved->wasEnabled) {
+            // Decided after register(), which reports where the install stands: switching an
+            // approved install back on is not a new review, and nothing is emailed for it.
+            $message = match ($saved->statusAfter) {
+                'approved' => __('messages.federation_saved_enabled_approved'),
+                'suspended' => __('messages.federation_state_suspended'),
+                default => $saved->newEmail !== ''
+                    ? __('messages.federation_saved_enabled', ['email' => $saved->newEmail])
+                    : __('messages.federation_saved_enabled_no_email'),
+            };
+        } elseif ($saved->wasEnabled && ! $saved->nowEnabled) {
+            $message = __('messages.federation_saved_disabled');
+        } else {
+            $message = __('messages.settings_saved');
+        }
+
+        return $redirect->with('message', $message.$listedClause);
     }
 }

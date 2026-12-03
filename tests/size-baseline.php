@@ -19,7 +19,6 @@ return [
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 165, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
-    'App\\Http\\Controllers\\AdminSettingsController::updateSettings' => 158,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::sendVerificationCode' => 151,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 178,
     'App\\Http\\Controllers\\Auth\\SocialAuthController::handleLoginCallback' => 216,

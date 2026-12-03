@@ -34,7 +34,8 @@ use Tests\TestCase;
  * A golden master: see AdminReportGolden.
  *
  * Four changes to the save it cannot see, because they change nothing: trimming the contact
- * address (the TrimStrings middleware has trimmed it), `$nowEnabled` before sending a stale
+ * address (the TrimStrings middleware has trimmed it; SaveNetworkSharingTest, which hands the
+ * Action an untrimmed one, holds it), `$nowEnabled` before sending a stale
  * registration again and before listing the ticked schedules (register() and listSchedulesFor()
  * each stop while sharing is off, which the save has already stored), and naming the first listed
  * schedule rather than the last (the message names one only when one was listed).
