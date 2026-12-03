@@ -7,6 +7,12 @@
         && (request()->is($singleSchedule->subdomain) || request()->is($singleSchedule->subdomain . '/*'));
     $hasScheduleSections = $allNavSchedules->count() > 1;
 
+    // Moving to another schedule keeps the admin tab you are on (one schedule's Team tab to the
+    // next one's). That is the schedule page's own route parameter, never `request()->tab`, which
+    // also reads the ?tab= of /analytics and /sales and sent their Revenue, Check-ins and
+    // Installments tabs to /{schedule}/revenue and the like, which are no page.
+    $navScheduleTab = request()->route('tab');
+
     // A boost partner answers its schedules' boost requests, so for it the Boost entry leads to
     // Requests, says how many wait, and stands above the schedule lists (a partner owns one
     // schedule per Business, and the entry was at the foot of a long list). It is there whether
@@ -67,7 +73,7 @@
                 @if ($singleSchedule)
                 <li>
                     <div class="dark-nav-hover group flex items-center rounded-lg p-2 text-lg font-semibold leading-6 hover:text-white {{ $singleScheduleActive ? 'dark-nav-active text-white' : 'text-gray-400' }}">
-                        <a href="{{ route('role.view_admin', ['subdomain' => $singleSchedule->subdomain, 'tab' => $singleSchedule->subdomain == request()->subdomain ? 'schedule' : (request()->tab ? request()->tab : 'schedule')]) }}"
+                        <a href="{{ route('role.view_admin', ['subdomain' => $singleSchedule->subdomain, 'tab' => $singleSchedule->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24"
                                 fill="{{ $singleScheduleActive ? '#ccc' : '#666' }}" aria-hidden="true">
@@ -105,7 +111,7 @@
                 @foreach ($schedules as $each)
                 <li>
                     <div class="dark-nav-hover group flex items-center rounded-lg p-2 text-lg font-semibold leading-6 hover:text-white {{ request()->is($each->subdomain) || request()->is($each->subdomain . '/*') ? 'dark-nav-active text-white' : 'text-gray-400' }}">
-                        <a href="{{ route('role.view_admin', ['subdomain' => $each->subdomain, 'tab' => $each->subdomain == request()->subdomain ? 'schedule' : (request()->tab ? request()->tab : 'schedule')]) }}"
+                        <a href="{{ route('role.view_admin', ['subdomain' => $each->subdomain, 'tab' => $each->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <span
                                 class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($each->subdomain) || request()->is($each->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ strtoupper(substr($each->name, 0, 1)) }}</span>
@@ -138,7 +144,7 @@
                 @foreach ($venues as $venue)
                 <li>
                     <div class="dark-nav-hover group flex items-center rounded-lg p-2 text-lg font-semibold leading-6 hover:text-white {{ request()->is($venue->subdomain) || request()->is($venue->subdomain . '/*') ? 'dark-nav-active text-white' : 'text-gray-400' }}">
-                        <a href="{{ route('role.view_admin', ['subdomain' => $venue->subdomain, 'tab' => $venue->subdomain == request()->subdomain ? 'schedule' : (request()->tab ? request()->tab : 'schedule')]) }}"
+                        <a href="{{ route('role.view_admin', ['subdomain' => $venue->subdomain, 'tab' => $venue->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <span
                                 class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($venue->subdomain) || request()->is($venue->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ strtoupper(substr($venue->name, 0, 1)) }}</span>
@@ -171,7 +177,7 @@
                 @foreach ($curators as $curator)
                 <li>
                     <div class="dark-nav-hover group flex items-center rounded-lg p-2 text-lg font-semibold leading-6 hover:text-white {{ request()->is($curator->subdomain) || request()->is($curator->subdomain . '/*') ? 'dark-nav-active text-white' : 'text-gray-400' }}">
-                        <a href="{{ route('role.view_admin', ['subdomain' => $curator->subdomain, 'tab' => $curator->subdomain == request()->subdomain ? 'schedule' : (request()->tab ? request()->tab : 'schedule')]) }}"
+                        <a href="{{ route('role.view_admin', ['subdomain' => $curator->subdomain, 'tab' => $curator->subdomain == request()->subdomain ? 'schedule' : ($navScheduleTab ?: 'schedule')]) }}"
                             class="flex gap-x-4 items-center min-w-0 flex-1">
                             <span
                                 class="schedule-badge flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium group-hover:text-white {{ request()->is($curator->subdomain) || request()->is($curator->subdomain . '/*') ? 'text-white' : 'text-gray-400' }}">{{ strtoupper(substr($curator->name, 0, 1)) }}</span>
