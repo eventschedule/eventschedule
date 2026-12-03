@@ -5203,8 +5203,8 @@
                 {{-- What the event's page shows beside its own details: photos and sponsors. Each was a tab
                      of its own until 2026-10, and the old addresses (#section-gallery,
                      #section-event-settings) open their row here. The panes are v-show, never v-if: the
-                     gallery editor holds the gallery_images input syncGallery() reads, and the sponsor
-                     logo inputs are added into their container by script. --}}
+                     gallery editor holds the gallery_images input SaveEventFormExtras::syncGallery()
+                     reads, and the sponsor logo inputs are added into their container by script. --}}
                 <div id="section-page" class="section-content lg:mt-0">
                     <div class="{{ $tabCol }}">
                         <h2 class="section-heading-name text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">

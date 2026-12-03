@@ -15,6 +15,10 @@ use App\Actions\Events\DeleteEventInput;
 use App\Actions\Events\DeleteEventOutcome;
 use App\Actions\Events\DeleteEventRefused;
 use App\Actions\Events\SaveEvent;
+use App\Actions\Events\SaveEventFormExtras;
+use App\Actions\Events\SaveEventFormExtrasInput;
+use App\Actions\Events\SaveEventFormExtrasOutcome;
+use App\Actions\Events\SaveEventOutcome;
 use App\Actions\Events\UncurateEvent;
 use App\Actions\Events\UncurateEventInput;
 use App\Actions\Media\RemovePicture;
@@ -24,7 +28,6 @@ use App\Http\Requests\EventCreateRequest;
 use App\Http\Requests\EventUpdateRequest;
 use App\Mail\EventChanged;
 use App\Models\Event;
-use App\Models\EventPoll;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Ticket;
@@ -39,7 +42,6 @@ use App\Services\EventLifecycleService;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
-use App\Services\Participants\ParticipantBookings;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;
@@ -272,37 +274,6 @@ class EventController extends Controller
         return response($mailable->render());
     }
 
-    /**
-     * After the event form saved: link this schedule's booking details (the Participants tab) to
-     * the participants the save attached. A booking picked in the picker goes to whatever its row
-     * became (SaveEventOutcome::$memberKeyMap); a participant new to the event that nobody runs takes
-     * the one unlinked booking of its name. Here and never inside saveEvent(), which also serves
-     * guest submissions, feeds, imports and the API. Never in the way of the save itself.
-     *
-     * @param  int[]  $talentBefore
-     * @param  array<string, int>  $memberKeyMap
-     */
-    private function linkParticipantBookings(Role $role, Event $event, array $talentBefore, array $memberKeyMap): void
-    {
-        try {
-            if (! request()->user()?->isEditor($role->subdomain)) {
-                return;
-            }
-
-            // A picked booking whose row became a participant this schedule already has booking
-            // details about stays where it was; say so, or the second copy looks lost.
-            $kept = ParticipantBookings::linkPicked($role, $memberKeyMap);
-            if ($kept !== []) {
-                session()->flash('warning', __('messages.participant_booking_kept_unlinked', ['name' => implode(', ', array_unique($kept))]));
-            }
-
-            $talentNow = $event->roles()->where('roles.type', 'talent')->pluck('roles.id')->all();
-            ParticipantBookings::linkByName($role, array_diff($talentNow, $talentBefore));
-        } catch (\Throwable $e) {
-            report($e);
-        }
-    }
-
     public function create(Request $request, $subdomain)
     {
         restore_pending_action();
@@ -513,32 +484,7 @@ class EventController extends Controller
         return view('event/edit', (new EventFormPage)->forOpen($user, $role, $effectiveRole, $event, $subdomain, $this->monthOnScreen($request)));
     }
 
-    /**
-     * The agenda tab's settings belong to the schedule, remembered for its next event.
-     *
-     * Only a setting the form sent. Read with boolean(), a save from a page that did not render
-     * the inputs switched all three off for the whole schedule - which is every install with no
-     * AI key, where they sat inside the import block and no control existed to bring them back.
-     * And a targeted write, never a save(): these are an editor's preferences, and a save runs the
-     * schedule's geocode hook and moves the updated_at its guest page publishes as <lastmod>, on
-     * every event save. AgendaSettingsTest.
-     */
-    private function rememberAgendaSettings(Request $request, Role $role): void
-    {
-        $settings = [];
-
-        foreach (['agenda_show_times' => 'agenda_show_times', 'agenda_show_description' => 'agenda_show_description', 'agenda_save_image' => 'save_agenda_image'] as $column => $input) {
-            if ($request->has($input)) {
-                $settings[$column] = $request->boolean($input);
-            }
-        }
-
-        if ($settings) {
-            $role->writeOperationalColumns($settings);
-        }
-    }
-
-    public function update(EventUpdateRequest $request, SaveEvent $saveEvent, $subdomain, $hash)
+    public function update(EventUpdateRequest $request, SaveEvent $saveEvent, SaveEventFormExtras $saveExtras, $subdomain, $hash)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -577,78 +523,9 @@ class EventController extends Controller
 
         $saved = $saveEvent->handle($input = $request->toInput($role, $event));
 
-        $this->linkParticipantBookings($role, $event, $talentBefore, $saved->memberKeyMap);
-
-        $gallery = $this->syncGallery($request, $role, $event);
-
-        // Sync polls from form data
-        if ($role->isPro() && $request->has('polls')) {
-            $maxSort = $event->polls()->max('sort_order') ?? 0;
-            foreach (array_slice($request->input('polls', []), 0, 5) as $pollData) {
-                $question = trim($pollData['question'] ?? '');
-                $options = json_decode($pollData['options'] ?? '[]', true);
-                $options = array_values(array_filter(array_map('trim', $options ?: [])));
-                $hash = $pollData['hash'] ?? '';
-
-                if (! $question || count($options) < 2) {
-                    continue;
-                }
-
-                $allowUserOptions = ! empty($pollData['allow_user_options']) && $pollData['allow_user_options'] !== '0';
-                $requireOptionApproval = ! empty($pollData['require_option_approval']) && $pollData['require_option_approval'] !== '0';
-
-                if ($hash) {
-                    $poll = EventPoll::where('event_id', $event->id)
-                        ->find(UrlUtils::decodeId($hash));
-                    if ($poll) {
-                        $data = [
-                            'question' => Str::limit($question, 500),
-                            'allow_user_options' => $allowUserOptions,
-                            'require_option_approval' => $requireOptionApproval,
-                        ];
-                        if (! $poll->votes()->exists()) {
-                            $data['options'] = array_slice($options, 0, 10);
-                        }
-                        $poll->update($data);
-                    }
-                } else {
-                    EventPoll::create([
-                        'event_id' => $event->id,
-                        'question' => Str::limit($question, 500),
-                        'options' => array_slice($options, 0, 10),
-                        'sort_order' => ++$maxSort,
-                        'allow_user_options' => $allowUserOptions,
-                        'require_option_approval' => $requireOptionApproval,
-                    ]);
-                }
-            }
-        }
-
-        // "Save these tickets as a preset" (Tickets tab, bottom). Written to the event's OWN schedule,
-        // not the one in the address, and only by whoever may change that schedule's presets: its
-        // owner, or an editor while the team does not pick from presets (TicketPresets::mayEdit()).
-        if ($input->fields->boolean('save_ticket_preset')) {
-            $presetSchedule = (new EventSelling($event))->ticketingRole() ?? Role::subdomain($subdomain)->first();
-            if ($presetSchedule && TicketPresets::mayEdit($request->user(), $presetSchedule)) {
-                TicketPresets::saveFromEvent(
-                    $presetSchedule,
-                    $event->fresh(['tickets', 'addons', 'promoCodes']),
-                    (string) $input->fields->input('ticket_preset_name', ''),
-                    $input->fields->boolean('ticket_preset_default'),
-                );
-            }
-        }
-
-        if ($request->has('agenda_ai_prompt')) {
-            $event->agenda_ai_prompt = $request->input('agenda_ai_prompt');
-            $event->save();
-        }
-        $this->rememberAgendaSettings($request, $role);
-
-        if ($request->input('save_ai_prompt_default')) {
-            $role->agenda_ai_prompt = $request->input('agenda_ai_prompt');
-            $role->save();
-        }
+        $extras = $saveExtras->handle(new SaveEventFormExtrasInput($role, $event, $input->fields, $input->actor, false, $talentBefore, $saved->memberKeyMap));
+        $this->warnOfBookingsKeptUnlinked($extras);
+        $gallery = $extras->gallery;
 
         if ($from = $this->monthEditedFrom($request, $event)) {
             $date = $from;
@@ -672,24 +549,7 @@ class EventController extends Controller
             'year' => $date->year,
         ];
 
-        // Tell the organizer who was emailed about the change.
-        //
-        // "attendees" only holds when the recipients really are ticket holders. Somebody who left an
-        // address on the public page is not an attendee, so a count including them uses the neutral
-        // string - otherwise an event with an interest list and no sales reported "saved without
-        // notifying" while the mail went out.
-        $notified = $saved->notifiedCount;
-        $interested = $saved->notifiedInterestCount ?? 0;
-
-        $message = $notified
-            ? ($interested > 0
-                // trans_choice, not __(): __() does not pluralise, so the string rendered
-                // literally as "5 person/people notified".
-                ? trans_choice('messages.people_notified', $notified, ['count' => $notified])
-                : __('messages.attendees_notified', ['count' => $notified]))
-            : ($request->boolean('notify_attendees')
-                ? __('messages.saved_without_notifying')
-                : __('messages.event_updated'));
+        $message = $this->updatedMessage($request, $saved);
 
         // Only a save that went through whole: the layout toasts one message, and a refused flyer
         // or gallery is said on the schedule page below.
@@ -713,6 +573,44 @@ class EventController extends Controller
         }
 
         return $redirect->with('message', $message);
+    }
+
+    /**
+     * What the toast says after an update: who was told about the change, if anybody.
+     */
+    private function updatedMessage(Request $request, SaveEventOutcome $saved): string
+    {
+        // Tell the organizer who was emailed about the change.
+        //
+        // "attendees" only holds when the recipients really are ticket holders. Somebody who left an
+        // address on the public page is not an attendee, so a count including them uses the neutral
+        // string - otherwise an event with an interest list and no sales reported "saved without
+        // notifying" while the mail went out.
+        $notified = $saved->notifiedCount;
+        $interested = $saved->notifiedInterestCount ?? 0;
+
+        $message = $notified
+            ? ($interested > 0
+                // trans_choice, not __(): __() does not pluralise, so the string rendered
+                // literally as "5 person/people notified".
+                ? trans_choice('messages.people_notified', $notified, ['count' => $notified])
+                : __('messages.attendees_notified', ['count' => $notified]))
+            : ($request->boolean('notify_attendees')
+                ? __('messages.saved_without_notifying')
+                : __('messages.event_updated'));
+
+        return $message;
+    }
+
+    /**
+     * A picked booking whose row became a participant this schedule already has booking details
+     * about stays where it was (SaveEventFormExtras); say so, or the second copy looks lost.
+     */
+    private function warnOfBookingsKeptUnlinked(SaveEventFormExtrasOutcome $extras): void
+    {
+        if ($extras->bookingsKeptUnlinked !== []) {
+            session()->flash('warning', __('messages.participant_booking_kept_unlinked', ['name' => implode(', ', array_unique($extras->bookingsKeptUnlinked))]));
+        }
     }
 
     /**
@@ -746,25 +644,6 @@ class EventController extends Controller
             'source' => 'tickets',
             'event' => UrlUtils::encodeId($event->id),
         ]);
-    }
-
-    /**
-     * Commit the edit form's gallery (GalleryUtils::sync()) against the event's owning schedule:
-     * its plan decides whether guests see the gallery, and a new event is owned by the schedule it
-     * is being created on.
-     *
-     * @return array<string, int|bool>|null
-     */
-    private function syncGallery(Request $request, Role $role, Event $event): ?array
-    {
-        if (! $request->has('gallery_images')) {
-            return null;
-        }
-
-        $event->unsetRelation('creatorRole');
-        $owner = (new EventSelling($event))->ticketingRole() ?? $role;
-
-        return GalleryUtils::sync($owner, $event, $request->input('gallery_images'), $request->input('gallery_draft_token'), $request->user(), $request->input('gallery_known_ids'));
     }
 
     /**
@@ -999,7 +878,7 @@ class EventController extends Controller
         }
     }
 
-    public function store(EventCreateRequest $request, SaveEvent $saveEvent, $subdomain)
+    public function store(EventCreateRequest $request, SaveEvent $saveEvent, SaveEventFormExtras $saveExtras, $subdomain)
     {
         if (! auth()->user()->isEditor($subdomain)) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -1018,75 +897,10 @@ class EventController extends Controller
 
         $event = ($saved = $saveEvent->handle($input = $request->toInput($role)))->event;
 
-        $this->linkParticipantBookings($role, $event, [], $saved->memberKeyMap);
-
-        $gallery = $this->syncGallery($request, $role, $event);
-
-        // Create polls from form data
-        if ($role->isPro() && $request->has('polls')) {
-            $sortOrder = 0;
-            foreach (array_slice($request->input('polls', []), 0, 5) as $pollData) {
-                $question = trim($pollData['question'] ?? '');
-                $options = json_decode($pollData['options'] ?? '[]', true);
-                $options = array_values(array_filter(array_map('trim', $options ?: [])));
-                if ($question && count($options) >= 2) {
-                    EventPoll::create([
-                        'event_id' => $event->id,
-                        'question' => Str::limit($question, 500),
-                        'options' => array_slice($options, 0, 10),
-                        'sort_order' => $sortOrder++,
-                        'allow_user_options' => ! empty($pollData['allow_user_options']) && $pollData['allow_user_options'] !== '0',
-                        'require_option_approval' => ! empty($pollData['require_option_approval']) && $pollData['require_option_approval'] !== '0',
-                    ]);
-                }
-            }
-        }
-
-        // "Save these tickets as a preset" (Tickets tab, bottom). Written to the event's OWN schedule,
-        // not the one in the address, and only by whoever may change that schedule's presets: its
-        // owner, or an editor while the team does not pick from presets (TicketPresets::mayEdit()).
-        if ($input->fields->boolean('save_ticket_preset')) {
-            $presetSchedule = (new EventSelling($event))->ticketingRole() ?? Role::subdomain($subdomain)->first();
-            if ($presetSchedule && TicketPresets::mayEdit($request->user(), $presetSchedule)) {
-                TicketPresets::saveFromEvent(
-                    $presetSchedule,
-                    $event->fresh(['tickets', 'addons', 'promoCodes']),
-                    (string) $input->fields->input('ticket_preset_name', ''),
-                    $input->fields->boolean('ticket_preset_default'),
-                );
-            }
-        }
-
-        if ($request->input('agenda_ai_prompt')) {
-            $event->agenda_ai_prompt = $request->input('agenda_ai_prompt');
-            $event->save();
-        }
-        // The photo an agenda scan on this create form kept (parseEventParts()), posted back by
-        // name. Deleting the event's agenda image deletes the file it names, so only a name issued
-        // to this schedule is taken (AiImageIssuance); the shape check alone took any schedule's
-        // agenda file. Enterprise, as agenda scanning is: that endpoint is the only issuer, and
-        // this covers a plan that lapsed between the scan and the save.
-        $agendaImageRejected = false;
-        if ($request->input('agenda_image_url') && $role->isEnterprise()) {
-            $agendaUrl = AiImageIssuance::accept('agenda', $request->input('agenda_image_url'), $role);
-            if ($agendaUrl) {
-                $event->agenda_image_url = $agendaUrl;
-                $event->save();
-
-                // Used up right after the save that stores it, as a flyer is in saveEvent().
-                AiImageIssuance::consume($agendaUrl);
-            } else {
-                $agendaImageRejected = true;
-            }
-        }
-        $this->rememberAgendaSettings($request, $role);
-
-        if ($request->input('save_ai_prompt_default')) {
-            $role->agenda_ai_prompt = $request->input('agenda_ai_prompt');
-            $role->save();
-        }
-
-        app(AutoCurateEvent::class)->handle($role, $event, $request->user());
+        $extras = $saveExtras->handle(new SaveEventFormExtrasInput($role, $event, $input->fields, $input->actor, true, [], $saved->memberKeyMap));
+        $this->warnOfBookingsKeptUnlinked($extras);
+        $gallery = $extras->gallery;
+        $agendaImageRejected = $extras->agendaImageRejected;
 
         session()->forget('pending_request');
         session()->forget('pending_request_allow_guest');
@@ -1121,6 +935,24 @@ class EventController extends Controller
         $redirect = redirect(route('role.view_admin', $data));
         $this->flashGalleryPublished($redirect, $gallery, $event, $subdomain);
 
+        $this->flashCreated($redirect, $request, $role, $event, $isFirstEvent, $subdomain);
+
+        if ($galleryError = GalleryUtils::errorMessage($gallery)) {
+            $refused[] = $galleryError;
+        }
+
+        if ($refused) {
+            return $redirect->with('error', implode(' ', $refused));
+        }
+
+        return $redirect->with('message', __('messages.event_created'));
+    }
+
+    /**
+     * The panels a new event is answered with on the schedule page, beside the toast.
+     */
+    private function flashCreated(RedirectResponse $redirect, Request $request, Role $role, Event $event, bool $isFirstEvent, string $subdomain): void
+    {
         // The first event gets a panel on the schedule page with its link, instead of only a
         // toast: it is the moment the page first has something on it to share. Set on both
         // branches below - a refused flyer does not make the event any less created.
@@ -1165,16 +997,6 @@ class EventController extends Controller
         if (SetupGuide::belongsTo($request->user(), $role) && SetupGuide::onPage($event)) {
             $redirect->with('setup_guide_saved', true);
         }
-
-        if ($galleryError = GalleryUtils::errorMessage($gallery)) {
-            $refused[] = $galleryError;
-        }
-
-        if ($refused) {
-            return $redirect->with('error', implode(' ', $refused));
-        }
-
-        return $redirect->with('message', __('messages.event_created'));
     }
 
     public function curate(Request $request, $subdomain, $hash, CurateEvent $curateEvent)

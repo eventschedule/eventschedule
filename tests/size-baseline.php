@@ -33,8 +33,6 @@ return [
     'App\\Http\\Controllers\\EventSubmissionController::bookingRequest' => 214,
     'App\\Http\\Controllers\\EventSubmissionController::guestImport' => 160,
     'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 218,
-    'App\\Http\\Controllers\\EventController::store' => 177,
-    'App\\Http\\Controllers\\EventController::update' => 176,
     'App\\Http\\Controllers\\EventbriteController::connect' => 152,
     'App\\Http\\Controllers\\EventbriteController::import' => 155,
     'App\\Http\\Controllers\\GraphicController::generateGraphicData' => 207,

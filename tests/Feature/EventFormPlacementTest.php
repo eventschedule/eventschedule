@@ -91,8 +91,8 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringNotContainsString('<template v-if="showSalesDates">', $html);
 
         // Page content holds the gallery and the sponsors, each in a row that is only ever hidden:
-        // the gallery editor carries the input syncGallery() reads, and the logo inputs are added
-        // into their container by script.
+        // the gallery editor carries the input SaveEventFormExtras::syncGallery() reads, and the logo
+        // inputs are added into their container by script.
         $page = $this->slice($html, '<div id="section-page"', 'data-section="section-listing"');
         $this->assertStringContainsString('<div id="page-tab-gallery" v-show="activePageTab === \'gallery\'"', $page);
         $this->assertStringContainsString('<div id="page-tab-sponsors" v-show="activePageTab === \'sponsors\'"', $page);
