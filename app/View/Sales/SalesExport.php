@@ -34,7 +34,7 @@ final class SalesExport
 
     public static function for(User $user, string $filter, bool $includePast): self
     {
-        $sales = (new SalesQuery)->build($user, $filter, primaryOnly: false, includePast: $includePast)->with('promoterLink', 'giftCard')->orderBy('created_at', 'DESC')->get();
+        $sales = (new SalesQuery)->build($user, $filter, primaryOnly: false, includePast: $includePast)->with('promoterLink', 'giftCard')->orderBy('created_at', 'DESC')->orderBy('sales.id')->get();
 
         return new self($sales, self::customFieldNames($sales), self::seatLabels($sales));
     }
