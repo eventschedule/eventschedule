@@ -40,7 +40,6 @@ return [
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 205,
     'App\\Http\\Controllers\\RoleMergeController::mergeVenuesGroup' => 157,
     'App\\Http\\Controllers\\RoleTeamController::storeMember' => 155,
-    'App\\Http\\Controllers\\SaleAdminController::exportSales' => 200,
     'App\\Http\\Controllers\\SaleImportController::importAttendeesStore' => 205,
     'App\\Http\\Controllers\\StripeController::webhook' => 218,
     'App\\Http\\Controllers\\SubscriptionController::store' => 166,

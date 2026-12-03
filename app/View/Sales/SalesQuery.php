@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The sales the signed-in person may see on the Sales tab and in its export: their events', primaries
  * and ungrouped sales unless asked otherwise, upcoming unless past ones are asked for, matched against
- * the search box. A page view-model of the Sales tab (SaleAdminController::sales() and exportSales()),
+ * the search box. A page view-model of the Sales tab (SaleAdminController::sales() and SalesExport),
  * moved from the controller's salesQuery() with its body unchanged but for the user, which the door
  * now passes in (docs/REFACTOR_PLAN.md, Stage 4).
  */
