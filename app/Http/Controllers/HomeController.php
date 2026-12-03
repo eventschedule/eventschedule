@@ -2,41 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\FilePendingFanContent;
 use App\Actions\Schedules\FollowSchedule;
 use App\Models\BlogPost;
-use App\Models\BoostCampaign;
 use App\Models\DismissedNextStep;
 use App\Models\Event;
-use App\Models\EventComment;
-use App\Models\EventPhoto;
-use App\Models\EventVideo;
-use App\Models\Newsletter;
 use App\Models\Role;
-use App\Models\User;
-use App\Services\AnalyticsService;
+use App\Services\Dashboard\DashboardPrompts;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
-use App\Services\Events\EventUrls;
 use App\Services\FederationService;
-use App\Services\HomeDashboard;
-use App\Services\Links\YouTubeLinks;
-use App\Services\ScheduleRealtime;
-use App\Services\Schedules\ScheduleLimits;
-use App\Services\Storage\StoredFiles;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Support\HomeSchedule;
 use App\Utils\DateUtils;
 use App\Utils\LegacyRedirects;
-use App\Utils\MoneyUtils;
 use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
+use App\View\Dashboard\DashboardPage;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class HomeController extends Controller
@@ -125,7 +112,7 @@ class HomeController extends Controller
     public function home(Request $request)
     {
         if ($pending = session()->pull('pending_fan_content')) {
-            $returnUrl = $this->processPendingFanContent($pending);
+            $returnUrl = app(FilePendingFanContent::class)->handle($pending);
             if ($returnUrl) {
                 return redirect($returnUrl);
             }
@@ -208,196 +195,10 @@ class HomeController extends Controller
             return redirect()->route('getting-started');
         }
 
-        $events = [];
-        $month = DateUtils::normalizeMonth($request->month);
-        $year = DateUtils::normalizeYear($request->year);
-        $startOfMonth = '';
+        $page = (new DashboardPage)->load($request, $user);
+        $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems']);
 
-        $timezone = $user->timezone ?? 'UTC';
-
-        // Calculate month boundaries in user's timezone, then convert to UTC for database query
-        $startOfMonth = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->startOfMonth();
-
-        // Convert to UTC for database query
-        $startOfMonthUtc = $startOfMonth->copy()->setTimezone('UTC');
-        // Upper-bound the query to the visible grid window so a user with many future events
-        // doesn't hydrate their entire event table (matches buildCalendarResponse's default grid).
-        $endOfGridUtc = $startOfMonth->copy()->endOfMonth()->endOfWeek(6)->addDays(2)->setTimezone('UTC');
-
-        $roleIds = $user->editor()->pluck('roles.id');
-
-        // Events will be loaded via Ajax in the calendar partial
-        if (request()->graphic) {
-            $events = Event::with('roles')
-                ->where(function ($query) use ($roleIds, $user) {
-                    $query->where(function ($query) use ($roleIds) {
-                        $query->whereIn('id', function ($query) use ($roleIds) {
-                            $query->select('event_id')
-                                ->from('event_role')
-                                ->whereIn('role_id', $roleIds)
-                                ->where('is_accepted', true);
-                        });
-                    })->orWhere(function ($query) use ($user) {
-                        $query->where('user_id', $user->id);
-                    });
-                })
-                ->inMonth($startOfMonthUtc, $endOfGridUtc)
-                ->orderBy('starts_at')
-                ->get();
-        } else {
-            $events = collect();
-        }
-
-        // Dashboard config
-        $dashboardConfig = $this->getDashboardConfig($user);
-        $visiblePanels = collect($dashboardConfig['panels'])->where('visible', true)->pluck('id')->toArray();
-        $panelSettings = collect($dashboardConfig['panels'])->keyBy('id')->toArray();
-
-        // One period for the page, kept where it has always been stored: on the Views panel.
-        $period = $this->resolvePanelPeriod($panelSettings['views']['period'] ?? 30);
-
-        // Everything above the calendar (App\Services\HomeDashboard): the tiles, the schedules,
-        // what is coming up and what just happened, or the page of someone who runs nothing. The
-        // live figures come from the owner's Realtime, and are null wherever there is none.
-        $dashboard = app(HomeDashboard::class)->build($user, $period, ScheduleRealtime::summary($user));
-
-        // Read by tests that pin the comparison's window (DashboardViewsComparisonTest).
-        $viewsInPeriod = $dashboard['views']['total'] ?? 0;
-        $viewsChange = $dashboard['views']['change'] ?? 0;
-        $viewsChangeLabel = 'vs_previous_'.$period.'_days';
-
-        // The cards someone switched on in Customize. Skipped while they are off, and for anyone
-        // who is not an organizer with something to count: nothing renders them then.
-        $topEvents = collect();
-        $latestNewsletters = collect();
-        $boostCampaigns = collect();
-        $trafficSources = collect();
-
-        if (($dashboard['state'] ?? null) === 'organizer' && empty($dashboard['fresh'])) {
-            $analyticsService = app(AnalyticsService::class);
-            $now = now()->endOfDay();
-            $periodStart = now()->subDays($period - 1)->startOfDay();
-
-            if (in_array('top_events', $visiblePanels)) {
-                $topEvents = $analyticsService->getTopEvents($user, $panelSettings['top_events']['count'] ?? 3, $periodStart, $now);
-            }
-            if (in_array('newsletters', $visiblePanels)) {
-                $latestNewsletters = Newsletter::whereIn('role_id', $roleIds)
-                    ->where('status', 'sent')
-                    ->orderByDesc('sent_at')
-                    ->limit($panelSettings['newsletters']['count'] ?? 3)
-                    ->get();
-            }
-            if (in_array('boosts', $visiblePanels)) {
-                $boostCampaigns = BoostCampaign::whereIn('role_id', $roleIds)
-                    ->whereIn('status', ['active', 'paused'])
-                    ->latest()
-                    ->limit($panelSettings['boosts']['count'] ?? 3)
-                    ->get();
-            }
-            if (in_array('traffic_sources', $visiblePanels)) {
-                $trafficSources = $analyticsService->getTopReferrerDomains($user, $panelSettings['traffic_sources']['count'] ?? 5, $periodStart, $now);
-            }
-        }
-
-        // The month calendar. An organizer may switch it off. Anyone else gets it only when it
-        // would have something on it: it lists the events of schedules a person EDITS and events
-        // they submitted to somebody else's, so for someone who may only view a schedule, or
-        // who runs nothing, it is otherwise an empty grid under what they came for.
-        $showCalendar = $dashboard['state'] === 'organizer'
-            ? in_array('calendar', $visiblePanels)
-            : Event::where('user_id', $user->id)->exists();
-
-        $canCreateSchedule = ! config('app.hosted') || $user->owner()->count() < 50;
-
-        $allRoles = app('userRoles');
-        $schedules = $allRoles->where('type', 'talent')->whereIn('pivot.level', ['owner', 'admin', 'viewer']);
-        $venues = $allRoles->where('type', 'venue')->whereIn('pivot.level', ['owner', 'admin', 'viewer']);
-        $curators = $allRoles->where('type', 'curator')->whereIn('pivot.level', ['owner', 'admin', 'viewer']);
-
-        // Default currency for empty-state revenue display (no sales yet): use the first
-        // role's country to guess. Falls back to USD if no roles have a country set.
-        $defaultCurrency = MoneyUtils::getCurrencyForCountry(
-            $allRoles->firstWhere(fn ($r) => ! empty($r->country_code))->country_code ?? null
-        );
-
-        // Pending items the user needs to act on, aggregated across every schedule
-        // they can edit. Rendered as a "Needs attention" to-do list at the top of the
-        // dashboard, and only shown when something is pending.
-        $pendingActionItems = PendingActions::items($roleIds);
-
-        // Suggestions, kept OUT of the list above. PendingActions::items() is deliberately
-        // reactive - "a to-do list is for things that need doing" - and mixing growth
-        // suggestions into it would make a real queue impossible to trust. Same component,
-        // different heading, the way AdminAlertService reuses it.
-        //
-        // Minus the rows a new organizer's setup guide is already asking for itself, so the
-        // dashboard does not say "add your first event" twice (SetupGuide::withoutCoveredSteps()).
-        $nextStepItems = SetupGuide::withoutCoveredSteps(($nextSteps = new NextSteps)->items($roleIds));
-        $nextStepsDismissedBefore = $nextSteps->nextStepsDismissedBefore;
-
-        // The invitation to put this install's events on eventschedule.com: a modal, now and then
-        // (FederationService::shouldInvite()), and never over owed work. The dashboard no longer
-        // shows the banner: the modal replaces it. Counted here, after every redirect above, by a
-        // conditional UPDATE that only one tab can win, so closing it needs no request.
-        $federation = app(FederationService::class);
-        $federationInvite = null;
-        if ($pendingActionItems->isEmpty()
-            && $federation->shouldInvite($user)
-            && $federation->recordInvite($user)) {
-            // The picture is a nicety: an event that cannot be drawn costs the picture, never the
-            // dashboard (the ask is already counted, and the invitation still shows).
-            try {
-                $poster = $federation->invitePoster($user);
-            } catch (\Throwable $e) {
-                report($e);
-                $poster = null;
-            }
-            $federationInvite = ['poster' => $poster];
-        }
-
-        // The first approved sync with events on the network, told once to each admin.
-        $federationLiveCount = $federationInvite ? null : $federation->takeLiveCard($user);
-
-        // Once the install HAS joined: offer the owner their undecided schedules. Never both
-        // prompts at once - one asks the operator to join, the other assumes they have.
-        $federationListingSchedules = $federationInvite
-            ? collect()
-            : $federation->listingPromptSchedules($user);
-
-        // A selfhost install with one schedule can show it at the site's own address.
-        $homeSchedulePrompt = $federationInvite ? null : HomeSchedule::promptFor($user);
-
-        // One ask per visit: while the invitation is open, the suggestions wait for the next one.
-        if ($federationInvite) {
-            $nextStepItems = collect();
-        }
-
-        return view('home', compact(
-            'events',
-            'month',
-            'year',
-            'startOfMonth',
-            'roleIds',
-            'dashboard',
-            'showCalendar',
-            'viewsInPeriod',
-            'viewsChange',
-            'viewsChangeLabel',
-            'dashboardConfig',
-            'panelSettings',
-            'topEvents',
-            'latestNewsletters',
-            'boostCampaigns',
-            'trafficSources',
-            'canCreateSchedule',
-            'schedules',
-            'venues',
-            'curators',
-            'defaultCurrency',
-            'pendingActionItems', 'nextStepItems', 'nextStepsDismissedBefore', 'federationListingSchedules', 'homeSchedulePrompt',
-            'federationInvite', 'federationLiveCount',
-        ));
+        return view('home', array_merge($page, $asks));
     }
 
     public function calendarEvents(Request $request): JsonResponse
@@ -479,238 +280,6 @@ class HomeController extends Controller
             'success' => true,
             'message' => __('messages.dashboard_config_saved'),
         ]);
-    }
-
-    /**
-     * Panel periods are validated on write (saveDashboardConfig's in:7,14,30) but only int-cast on
-     * read (getDashboardConfig), so a row persisted under a different rule set reaches the view
-     * unchecked. Clamp to the set that has both a messages.last_N_days and a
-     * messages.vs_previous_N_days translation: without one a tile's caption renders the raw key.
-     * The comparison itself is HomeDashboard::views(), which takes any whole number of days.
-     */
-    private function resolvePanelPeriod($period): int
-    {
-        $period = (int) $period;
-
-        return in_array($period, [7, 14, 30], true) ? $period : 30;
-    }
-
-    private function getDashboardConfig($user): array
-    {
-        $defaults = [
-            ['id' => 'upcoming_count', 'visible' => true, 'size' => 1],
-            ['id' => 'views', 'visible' => true, 'size' => 1, 'period' => 30],
-            ['id' => 'followers', 'visible' => true, 'size' => 1],
-            ['id' => 'revenue', 'visible' => true, 'size' => 1, 'period' => 30],
-            ['id' => 'upcoming_events', 'visible' => true, 'size' => 2, 'count' => 3],
-            ['id' => 'recent_activity', 'visible' => true, 'size' => 2, 'count' => 5],
-            ['id' => 'top_events', 'visible' => false, 'size' => 2, 'count' => 3, 'period' => 30],
-            ['id' => 'newsletters', 'visible' => false, 'size' => 2, 'count' => 3],
-            ['id' => 'boosts', 'visible' => false, 'size' => 2, 'count' => 3],
-            ['id' => 'traffic_sources', 'visible' => false, 'size' => 2, 'count' => 5, 'period' => 30],
-            // The month calendar under the cards. Not in a config saved before it could be
-            // switched off, so it is appended as visible by the "missing panels" pass below.
-            ['id' => 'calendar', 'visible' => true],
-        ];
-
-        $defaultsMap = collect($defaults)->keyBy('id')->toArray();
-
-        $config = $user->dashboard_config;
-
-        if (! $config || ! isset($config['panels'])) {
-            return ['panels' => $defaults, 'defaultPanels' => $defaults];
-        }
-
-        $validIds = array_keys($defaultsMap);
-        $configuredIds = [];
-
-        // Keep only valid panels from config, merging missing keys from defaults
-        $panels = [];
-        foreach ($config['panels'] as $panel) {
-            if (! isset($panel['id']) || ! in_array($panel['id'], $validIds)) {
-                continue;
-            }
-            if (in_array($panel['id'], $configuredIds)) {
-                continue;
-            }
-            $configuredIds[] = $panel['id'];
-            $merged = array_merge($defaultsMap[$panel['id']], [
-                'id' => $panel['id'],
-                'visible' => (bool) ($panel['visible'] ?? true),
-            ]);
-            if (isset($panel['size'])) {
-                $merged['size'] = (int) $panel['size'];
-            }
-            if (isset($panel['period']) && isset($defaultsMap[$panel['id']]['period'])) {
-                $merged['period'] = (int) $panel['period'];
-            }
-            if (isset($panel['count']) && isset($defaultsMap[$panel['id']]['count'])) {
-                $merged['count'] = (int) $panel['count'];
-            }
-            $panels[] = $merged;
-        }
-
-        // Add any missing panels at the end (future-proofing)
-        foreach ($defaults as $default) {
-            if (! in_array($default['id'], $configuredIds)) {
-                $panels[] = $default;
-            }
-        }
-
-        return ['panels' => $panels, 'defaultPanels' => $defaults];
-    }
-
-    private function processPendingFanContent(array $pending): ?string
-    {
-        $eventId = UrlUtils::decodeId($pending['event_hash'] ?? '');
-        if (! $eventId) {
-            return null;
-        }
-
-        $event = Event::with(['parts', 'roles'])->find($eventId);
-        if (! $event) {
-            return null;
-        }
-
-        $role = Role::where('subdomain', $pending['subdomain'] ?? '')->first();
-
-        $eventPartId = $pending['event_part_id'] ?? null;
-        if ($eventPartId) {
-            $eventPartId = UrlUtils::decodeId($eventPartId);
-            $part = $event->parts->firstWhere('id', $eventPartId);
-            if (! $part) {
-                $eventPartId = null;
-            }
-        }
-
-        $eventDate = $event->days_of_week ? ($pending['event_date'] ?? null) : null;
-        $returnUrl = $pending['return_url'] ?? null;
-        if ($returnUrl) {
-            $parsedUrl = parse_url($returnUrl);
-            $appHost = parse_url(config('app.url'), PHP_URL_HOST);
-            if (isset($parsedUrl['host']) && $parsedUrl['host'] !== $appHost && ! str_ends_with($parsedUrl['host'], '.'.$appHost)) {
-                // Allow return URLs on valid custom domains
-                $isCustomDomain = Role::where('custom_domain_host', $parsedUrl['host'])
-                    ->where('custom_domain_mode', 'direct')
-                    ->where('custom_domain_status', 'active')
-                    ->exists();
-                if (! $isCustomDomain) {
-                    $returnUrl = null;
-                }
-            }
-            $lowerUrl = strtolower(trim($returnUrl ?? ''));
-            if (str_starts_with($lowerUrl, 'javascript:') || str_starts_with($lowerUrl, 'data:')) {
-                $returnUrl = null;
-            }
-        }
-
-        if ($pending['type'] === 'video') {
-            $youtubeUrl = $pending['youtube_url'] ?? '';
-            $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
-            if (! $embedUrl) {
-                return $returnUrl;
-            }
-
-            // Store only the canonical watch URL so no guest-controlled query string is persisted
-            $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
-
-            // Check for duplicate
-            $submittedVideoId = basename(parse_url($embedUrl, PHP_URL_PATH));
-            $query = EventVideo::where('event_id', $event->id);
-            if ($eventPartId) {
-                $query->where('event_part_id', $eventPartId);
-            } else {
-                $query->whereNull('event_part_id');
-            }
-            if ($eventDate) {
-                $query->where('event_date', $eventDate);
-            }
-            $exists = $query->get()->contains(function ($video) use ($submittedVideoId) {
-                $existingEmbed = YouTubeLinks::getYouTubeEmbed($video->youtube_url);
-
-                return $existingEmbed && basename(parse_url($existingEmbed, PHP_URL_PATH)) === $submittedVideoId;
-            });
-
-            if (! $exists) {
-                $video = EventVideo::create([
-                    'event_id' => $event->id,
-                    'event_part_id' => $eventPartId ?: null,
-                    'event_date' => $eventDate,
-                    'user_id' => auth()->id(),
-                    'youtube_url' => $youtubeUrl,
-                    'is_approved' => false,
-                ]);
-                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                session()->flash('scroll_to', 'pending-video-'.$video->id);
-            }
-
-            session()->flash('message', __('messages.video_submitted'));
-        } elseif ($pending['type'] === 'comment') {
-            $commentText = $pending['comment'] ?? '';
-            if (! $commentText) {
-                return $returnUrl;
-            }
-
-            $comment = EventComment::create([
-                'event_id' => $event->id,
-                'event_part_id' => $eventPartId ?: null,
-                'event_date' => $eventDate,
-                'user_id' => auth()->id(),
-                'comment' => $commentText,
-                'is_approved' => false,
-            ]);
-            $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-            session()->flash('scroll_to', 'pending-comment-'.$comment->id);
-
-            session()->flash('message', __('messages.comment_submitted'));
-        } elseif ($pending['type'] === 'photo') {
-            if ($role && ! (new ScheduleLimits($role))->canUploadPhoto()) {
-                $tempFilename = $pending['temp_filename'] ?? '';
-                if ($tempFilename) {
-                    Storage::delete('temp/'.$tempFilename);
-                }
-                session()->flash('error', __('messages.photo_limit_reached'));
-
-                return $returnUrl;
-            }
-
-            $tempFilename = $pending['temp_filename'] ?? '';
-            $extension = $pending['extension'] ?? '';
-            if (! $tempFilename || ! $extension) {
-                if ($tempFilename) {
-                    Storage::delete('temp/'.$tempFilename);
-                }
-
-                return $returnUrl;
-            }
-
-            if (! Storage::exists('temp/'.$tempFilename)) {
-                return $returnUrl;
-            }
-
-            $filename = 'photo_'.Str::random(32).'.'.$extension;
-            Storage::move('temp/'.$tempFilename, StoredFiles::path($filename));
-
-            $photo = EventPhoto::create([
-                'event_id' => $event->id,
-                'event_part_id' => $eventPartId ?: null,
-                'event_date' => $eventDate,
-                'user_id' => auth()->id(),
-                'photo_url' => $filename,
-                'is_approved' => false,
-            ]);
-
-            if (($pending['return_to'] ?? null) === 'gallery') {
-                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
-            } else {
-                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                session()->flash('scroll_to', 'pending-photo-'.$photo->id);
-            }
-
-            session()->flash('message', __('messages.photo_submitted'));
-        }
-
-        return $returnUrl;
     }
 
     /**

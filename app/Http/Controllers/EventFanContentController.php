@@ -68,7 +68,7 @@ class EventFanContentController extends Controller
      * Normally the sign-up page (which also offers "log in" for returning visitors). When this
      * install does not accept new registrations - a plain selfhost without ALLOW_REGISTRATION -
      * sign-up redirects straight to login, so send them there directly. Either way the pending
-     * submission rides along in the session and is completed by HomeController once they land.
+     * submission rides along in the session and is filed by FilePendingFanContent once they land.
      */
     private function fanContentAuthRedirect(array $pendingFanContent)
     {

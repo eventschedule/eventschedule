@@ -83,7 +83,7 @@ class AnalyticsService
      */
     public function getTopEvents(User $user, int $limit, Carbon $start, Carbon $end, ?int $eventId = null, ?int $roleId = null): Collection
     {
-        // $roleId last so HomeController's dashboard call keeps working unchanged. Scoped the way
+        // $roleId last so the dashboard's call (DashboardPage) keeps working unchanged. Scoped the way
         // getTrafficSources() is: without it this panel aggregated every schedule the user owns
         // while the picker beside it was filtered to one.
         $roleIds = $roleId ? collect([$roleId]) : $this->getUserRoleIds($user);

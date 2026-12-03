@@ -2,7 +2,7 @@
 
      A modal on the dashboard, at most three times thirty days apart, never over owed work and never
      in the middle of the setup guide: FederationService::shouldInvite(), counted by
-     HomeController::home() before this is drawn. So Not now, Escape and the backdrop only close it:
+     App\Services\Dashboard\DashboardPrompts before this is drawn. So Not now, Escape and the backdrop only close it:
      the visit has already been counted. "Don't ask again" posts federation_prompt_dismissed, and
      "Choose what to share" opens the network card on /admin/settings, through the admin password
      confirm, which says why it is asking (from=invite).

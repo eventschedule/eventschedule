@@ -143,7 +143,7 @@ class FederationService
      * share) and three things of its own: the account is a week old, the invitation is due on its
      * clock (inviteDue()), and the person is not in the middle of the setup guide, which has a
      * first event and a page to share to ask about. The dashboard adds one more, nothing in
-     * "Needs attention", because it is the one page that knows (HomeController::home()).
+     * "Needs attention", because it is the one page that knows (App\Services\Dashboard\DashboardPrompts).
      *
      * The cheap checks first: the clock and the account's age are columns already loaded.
      */

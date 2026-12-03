@@ -9,7 +9,7 @@
      the period. Dragging to reorder, the two sizes and a count per card are gone from here: the
      layout is designed now. A size or an order someone saved before is sent back untouched and
      ignored; a count saved before still decides how many rows its card lists
-     (HomeController::home()), there is just no longer a control for it.
+     (App\View\Dashboard\DashboardPage), there is just no longer a control for it.
 
      Opened by anything with [data-dashboard-customize] (the header button, and the phone menu). --}}
 @php

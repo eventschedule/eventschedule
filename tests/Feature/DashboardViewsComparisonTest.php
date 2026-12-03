@@ -122,7 +122,7 @@ class DashboardViewsComparisonTest extends TestCase
     /**
      * An out-of-range period would build a range key with no match arm (silently comparing the
      * 30-day window and mislabelling it) and no messages.last_N_days translation (rendering the
-     * raw key in the card footer). getDashboardConfig only int-casts what it reads back.
+     * raw key in the card footer). DashboardPage::getDashboardConfig() only int-casts what it reads back.
      */
     public function test_an_out_of_range_stored_period_falls_back_to_thirty_days(): void
     {

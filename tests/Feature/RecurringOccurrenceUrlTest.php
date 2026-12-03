@@ -465,7 +465,7 @@ class RecurringOccurrenceUrlTest extends TestCase
 
     /**
      * A schedule that asks posters to sign in first keeps the post in the session until they have,
-     * then HomeController files it and sends them back: to the occurrence they posted from too.
+     * then FilePendingFanContent files it and sends them back: to the occurrence they posted from too.
      */
     public function test_the_deferred_flow_lands_on_the_occurrence_it_was_posted_from(): void
     {
