@@ -273,7 +273,8 @@ class UrlUtilsCharacterizationTest extends TestCase
     public function test_short_link_slugs_answers_as_it_does_today(): void
     {
         $this->assertSame([0 => 'facebook', 1 => 'promee', 2 => 'other', 3 => '', 4 => 'my-insta'], ShortLinks::shortLinkSlugs([0 => ['url' => 'https://facebook.com/band'], 1 => ['url' => 'https://promee.co.il/x'], 2 => ['url' => 'https://other.promee.co.il'], 3 => ['url' => ''], 4 => ['url' => 'https://insta.example.org', 'slug' => 'My Insta!']]));
-        $this->assertSame([0 => 'facebook', 1 => 'facebook', 2 => ''], ShortLinks::shortLinkSlugs([0 => (object) ['url' => 'https://www.facebook.com/a'], 1 => (object) ['url' => 'https://facebook.com/b'], 2 => (object) ['url' => 'https://tickets.example.com']], [0 => 'tickets']));
+        // b291dd4b5: a second link on a platform no longer takes the platform's name (it opened the first link)
+        $this->assertSame([0 => 'facebook', 1 => '', 2 => ''], ShortLinks::shortLinkSlugs([0 => (object) ['url' => 'https://www.facebook.com/a'], 1 => (object) ['url' => 'https://facebook.com/b'], 2 => (object) ['url' => 'https://tickets.example.com']], [0 => 'tickets']));
         $this->assertSame([0 => 'facebook', 1 => 'facebook'], ShortLinks::shortLinkSlugs([0 => ['url' => 'https://foo.example.com', 'slug' => 'facebook'], 1 => ['url' => 'https://facebook.com/x']], []));
         $this->assertSame([0 => '', 1 => 'a-very-long-domain-name-that-g'], ShortLinks::shortLinkSlugs([0 => ['url' => 5], 1 => ['url' => 'https://a-very-long-domain-name-that-goes-on-and-on-forever.com']], [0 => 'Edit']));
         $this->assertSame([0 => 'whatsapp', 1 => 'chat'], ShortLinks::shortLinkSlugs(new \ArrayIterator([['url' => 'https://chat.whatsapp.com/x'], ['url' => 'https://chat.example.com']]), []));
