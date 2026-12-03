@@ -40,6 +40,35 @@ final readonly class CheckOutRefused
 
     public const SEATING_PAYMENT_LINK_UNSUPPORTED = 'seating_payment_link_unsupported';
 
+    // Before a sale recorded through the API (RecordedSaleGate), worded by ApiSaleController::refused():
+
+    /** The event, or the occurrence asked for, is over. */
+    public const EVENT_PAST = 'event_past';
+
+    /** A recurring event was asked for with no date. */
+    public const DATE_REQUIRED = 'date_required';
+
+    /** No date was asked for and the event has none of its own. */
+    public const NO_START_DATE = 'no_start_date';
+
+    /** The event does not sell tickets on that date (EventSelling). */
+    public const NOT_SELLING = 'not_selling';
+
+    /** No ticket type of the event has the encoded id or the name asked for. */
+    public const NO_SUCH_TICKET = 'no_such_ticket';
+
+    public const SALES_ENDED = 'sales_ended';
+
+    public const SALES_NOT_STARTED = 'sales_not_started';
+
+    /** A priced row the schedule's plan may not sell. */
+    public const TICKET_NOT_SELLABLE = 'ticket_not_sellable';
+
+    public const ADDON_NOT_SELLABLE = 'addon_not_sellable';
+
+    /** No schedule to file the sale under. */
+    public const NO_SUBDOMAIN = 'no_subdomain';
+
     // From inside the transaction (CheckOutRefusal):
 
     /** The sale's date is not one the event happens on (SaleDate). */

@@ -16,10 +16,10 @@ use App\Models\Sale;
 use App\Services\AuditService;
 use App\Services\SaleRefundResult;
 use App\Services\Ticketing\Checkout\LegGate;
+use App\Services\Ticketing\Checkout\RecordedSaleGate;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -337,140 +337,15 @@ class ApiSaleController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        // Check if non-recurring event is in the past
-        if (! $event->days_of_week && $event->starts_at) {
-            if ($event->sell_after_start) {
-                if ($event->getEndDateTime(null, true)->isPast()) {
-                    return response()->json(['error' => 'Cannot sell tickets for events in the past'], 422);
-                }
-            } elseif ($event->is_multi_day) {
-                if ($event->getEndDateTime(null, true)->isPast()) {
-                    return response()->json(['error' => 'Cannot sell tickets for events in the past'], 422);
-                }
-            } elseif (Carbon::parse($event->starts_at)->isPast()) {
-                return response()->json(['error' => 'Cannot sell tickets for events in the past'], 422);
-            }
+        // The checks before the order, the API's own (RecordedSaleGate), each refused in this
+        // API's words.
+        $leg = RecordedSaleGate::check($event, $request->event_date, $request->tickets, (array) $request->input('addons', []));
+
+        if ($leg instanceof CheckOutRefused) {
+            return $this->refused($leg);
         }
 
-        // Require event_date for recurring events
-        if ($event->days_of_week && ! $request->event_date) {
-            return response()->json(['error' => 'The event_date parameter is required for recurring events'], 422);
-        }
-
-        // Determine event_date. Resolved BEFORE the gate below rather than after the ticket loop,
-        // because canSellTickets() resolves the past-occurrence check against it; without it a
-        // recurring event answers for its recurrence anchor, which is in the past.
-        $eventDate = $request->event_date;
-        if (! $eventDate) {
-            if (! $event->starts_at) {
-                return response()->json(['error' => 'Event has no start date. Please provide event_date parameter.'], 422);
-            }
-            $eventDate = $event->saleEventDateFromStartsAt();
-        } elseif (! Event::isOccurrenceDate($eventDate) || ! $event->matchesDate($eventDate, $event->scheduleTimezone())) {
-            // The date a sale is for is decided by the event, never by the request: stock is kept
-            // per date string, so a date the event does not happen on had a full allotment of its
-            // own and a sold-out ticket type sold again under it. The same test as checkout's
-            // SaleDate::assertIsTheEvents().
-            return response()->json(['error' => 'The event does not take place on this event_date'], 422);
-        }
-
-        // Verify event has tickets enabled and may sell
-        if (! $event->canSellTickets($eventDate)) {
-            return response()->json(['error' => 'Event does not have tickets enabled or is not a Pro account'], 422);
-        }
-
-        // Validate tickets - support both ticket ID and ticket type
-        $tickets = [];
-        foreach ($request->tickets as $ticketIdentifier => $quantity) {
-            $ticket = null;
-
-            // Try to decode as ticket ID first
-            try {
-                $decodedTicketId = UrlUtils::decodeId($ticketIdentifier);
-                $ticket = $event->tickets()->where('id', $decodedTicketId)->where('is_deleted', false)->first();
-            } catch (\Exception $e) {
-                // Not a valid encoded ID, treat as ticket type
-            }
-
-            // If not found by ID, try to find by type
-            if (! $ticket) {
-                $ticket = $event->tickets()->where('type', $ticketIdentifier)->where('is_deleted', false)->first();
-
-                if (! $ticket) {
-                    return response()->json(['error' => 'Ticket not found'], 422);
-                }
-            }
-
-            if ($ticket->isSalesEnded()) {
-                return response()->json(['error' => 'Ticket sales have ended'], 422);
-            }
-
-            if ($ticket->isSalesNotStarted()) {
-                return response()->json(['error' => 'Ticket sales have not started'], 422);
-            }
-
-            // Per-row plan gate. canSellTickets() above answers "is this event selling at all",
-            // which stays true while a $0 row survives; this refuses the PAID rows a free schedule
-            // may not sell. The web path does the same in LegGate::check(). Without it
-            // a free schedule adds one $0 row and sells priced tickets through the API unchecked.
-            if (! $ticket->isSellable()) {
-                return response()->json(['error' => 'Ticket is not available for sale'], 422);
-            }
-
-            $tickets[UrlUtils::encodeId($ticket->id)] = (int) $quantity;
-        }
-
-        // ADD-ONS ARE A SEPARATE PASS, and must be: $event->tickets is scoped
-        // where('is_addon', false), so an add-on never appears in the loop above. Add-ons are a Pro
-        // feature resolved through the creator schedule (EventSelling::canSellAddons()), and the persist
-        // loop further down does not gate them, so without this a free schedule could sell an
-        // arbitrarily priced add-on beside a $0 admission row. Mirrors LegGate::check().
-        foreach ((array) $request->input('addons', []) as $addonId => $addonQty) {
-            if ((int) $addonQty < 1) {
-                continue;
-            }
-
-            try {
-                $addon = $event->addons->firstWhere('id', UrlUtils::decodeId($addonId));
-            } catch (\Exception $e) {
-                $addon = null;
-            }
-
-            if (! $addon) {
-                return response()->json(['error' => 'Add-on not found: '.$addonId], 422);
-            }
-
-            if (! $addon->setRelation('event', $event)->isSellable()) {
-                return response()->json(['error' => 'Add-on is not available for sale'], 422);
-            }
-        }
-
-        // Check if recurring event occurrence is in the past. Resolve it in the venue's
-        // timezone, not the authenticated API user's.
-        if ($event->days_of_week) {
-            $eventTz = $event->scheduleTimezone();
-            if ($event->sell_after_start) {
-                if ($event->getEndDateTime($eventDate, true, $eventTz)->isPast()) {
-                    return response()->json(['error' => 'Cannot sell tickets for events in the past'], 422);
-                }
-            } elseif ($event->getStartDateTime($eventDate, true, $eventTz)->isPast()) {
-                return response()->json(['error' => 'Cannot sell tickets for events in the past'], 422);
-            }
-        }
-
-        // Get subdomain from event
-        $subdomain = null;
-        if ($event->creatorRole) {
-            $subdomain = $event->creatorRole->subdomain;
-        } elseif ($event->venue) {
-            $subdomain = $event->venue->subdomain;
-        } elseif ($event->roles->count() > 0) {
-            $subdomain = $event->roles->first()->subdomain;
-        }
-
-        if (! $subdomain) {
-            return response()->json(['error' => 'Unable to determine subdomain for event'], 422);
-        }
+        ['eventDate' => $eventDate, 'tickets' => $tickets, 'subdomain' => $subdomain] = $leg;
 
         // A donation, on the same terms as the event's own checkout (LegGate::donation()).
         $donation = 0.0;
@@ -564,6 +439,16 @@ class ApiSaleController extends Controller
             CheckOutRefused::GIFT_CARD_INVALID => 'Gift card not found or cannot be used for this event',
             CheckOutRefused::DONATION_NOT_AVAILABLE => 'This event does not accept this donation',
             CheckOutRefused::DONATION_OUT_OF_RANGE => 'Donation must be between '.$params['min'].' and '.$params['max'].' '.$params['currency'],
+            CheckOutRefused::EVENT_PAST => 'Cannot sell tickets for events in the past',
+            CheckOutRefused::DATE_REQUIRED => 'The event_date parameter is required for recurring events',
+            CheckOutRefused::NO_START_DATE => 'Event has no start date. Please provide event_date parameter.',
+            CheckOutRefused::NOT_SELLING => 'Event does not have tickets enabled or is not a Pro account',
+            CheckOutRefused::NO_SUCH_TICKET => 'Ticket not found',
+            CheckOutRefused::SALES_ENDED => 'Ticket sales have ended',
+            CheckOutRefused::SALES_NOT_STARTED => 'Ticket sales have not started',
+            CheckOutRefused::TICKET_NOT_SELLABLE => 'Ticket is not available for sale',
+            CheckOutRefused::ADDON_NOT_SELLABLE => 'Add-on is not available for sale',
+            CheckOutRefused::NO_SUBDOMAIN => 'Unable to determine subdomain for event',
             CheckOutRefused::RULE => $refusal->message,
             CheckOutRefused::ERROR => null,
             default => 'Sale could not be created',

@@ -21,7 +21,6 @@ return [
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Http\\Controllers\\AdminSettingsController::settings' => 153,
     'App\\Http\\Controllers\\AdminSettingsController::updateSettings' => 158,
-    'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::sendVerificationCode' => 151,
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 178,
     'App\\Http\\Controllers\\Auth\\SocialAuthController::handleLoginCallback' => 216,
