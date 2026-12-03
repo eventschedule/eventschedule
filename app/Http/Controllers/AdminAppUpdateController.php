@@ -43,6 +43,7 @@ class AdminAppUpdateController extends Controller
             'version_available' => $appUpdate->versionAvailable($updater),
             'update_available' => $appUpdate->isUpdateAvailable(),
             'last_checked_at' => $appUpdate->lastCheckedAt(),
+            'update_running_since' => $appUpdate->updateRunningSince(),
         ]);
     }
 

@@ -63,6 +63,27 @@ class AppUpdateService
     /** Held by whatever copies a release in or finishes one, so two never migrate at once. */
     public const LOCK_KEY = 'app_update.finished_version.lock';
 
+    /**
+     * Held for the whole of one update, from asking GitHub to the migrations, whatever started it
+     * (either page, app:update): a second click finds it taken and is answered at once.
+     */
+    public const RUNNING_KEY = 'app_update.running';
+
+    /** When the update holding RUNNING_KEY started, for the pages (updateRunningSince()). */
+    public const RUNNING_SINCE_KEY = 'app_update.running_since';
+
+    /**
+     * Longer than a slow download of the release, the copy and the migrations take together. An
+     * update killed outright (a SIGKILL, a restart) skips its `finally`, and this is how long its
+     * locks then stand in the way of the next one.
+     */
+    public const UPDATE_LOCK_SECONDS = 3600;
+
+    /** The version an update just copied in, while this server catches up with it (justInstalled()). */
+    public const JUST_INSTALLED_KEY = 'app_update.just_installed';
+
+    public const JUST_INSTALLED_SECONDS = 3600;
+
     /** Set when an in-place update could not clear its caches: the next finish clears them. */
     public const CLEAR_KEY = 'app_update.caches_stale';
 
@@ -181,10 +202,35 @@ class AppUpdateService
         }
 
         return version_compare(
-            $this->normalize($this->versionInstalled()),
+            $this->normalize($this->justInstalled() ?? $this->versionInstalled()),
             $this->normalize($available),
             '<'
         );
+    }
+
+    /**
+     * The version an update copied in within the last hour, while this server still reports an
+     * older one, or null. Right after the copy a cached config the clear could not remove, or PHP's
+     * opcache holding the old config file, keeps the old version for a while, and the pages offered
+     * the same update again.
+     */
+    public function justInstalled(): ?string
+    {
+        $version = Cache::get(self::JUST_INSTALLED_KEY);
+
+        if (! is_string($version) || $version === '') {
+            return null;
+        }
+
+        return version_compare($this->normalize($version), $this->normalize($this->versionInstalled()), '>') ? $version : null;
+    }
+
+    /** When the update that is running now started, or null when none is. */
+    public function updateRunningSince(): ?Carbon
+    {
+        $timestamp = Cache::get(self::RUNNING_SINCE_KEY);
+
+        return is_int($timestamp) ? Carbon::createFromTimestamp($timestamp) : null;
     }
 
     /**
@@ -198,6 +244,27 @@ class AppUpdateService
      */
     public function performUpdate(UpdaterManager $updater, bool $forConsole = false): array
     {
+        // One update at a time. A second click while one ran (or app:update beside the page) used
+        // to start a second download, wait on the finish lock and copy the same release over the
+        // first; it is answered at once instead, before anything is asked of GitHub.
+        $running = Cache::lock(self::RUNNING_KEY, self::UPDATE_LOCK_SECONDS);
+
+        try {
+            if (! $running->get()) {
+                return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => 'Another update is already running. Nothing was changed; wait for it to finish.'];
+            }
+
+            Cache::put(self::RUNNING_SINCE_KEY, now()->timestamp, self::UPDATE_LOCK_SECONDS);
+        } catch (\Exception $e) {
+            report($e);
+
+            return ['status' => 'error', 'message' => __('messages.error'), 'detail' => $e->getMessage()];
+        }
+
+        if (! $forConsole) {
+            $this->outliveTheRequest();
+        }
+
         // A file left by an earlier attempt would answer for GitHub (forgetPackageVersionFile()).
         $this->forgetPackageVersionFile();
 
@@ -206,7 +273,25 @@ class AppUpdateService
         } finally {
             // A copy that went through deleted it already; any other exit must not leave it.
             $this->forgetPackageVersionFile();
+
+            try {
+                Cache::forget(self::RUNNING_SINCE_KEY);
+                $running->release();
+            } catch (\Throwable $e) {
+                // The lock expires on its own (UPDATE_LOCK_SECONDS); the result still goes back.
+            }
         }
+    }
+
+    /**
+     * From a browser the download (about half a gigabyte), the copy and the migrations outlast
+     * max_execution_time, and a browser that gives up, or a proxy that answers 504, must not stop
+     * PHP half way through the copy. The command line has no time limit and no browser.
+     */
+    protected function outliveTheRequest(): void
+    {
+        @set_time_limit(0);
+        ignore_user_abort(true);
     }
 
     /** performUpdate()'s work, from asking GitHub to the migrations. */
@@ -221,6 +306,20 @@ class AppUpdateService
 
             if (! app()->runningInConsole()) {
                 self::recordPhp('web');
+            }
+
+            // From the download to the last migration, a scheduler tick must not finish an update at
+            // the same time (finishUpdate() takes the same lock): it would run the migrations beside
+            // these, or see the new version beside half its migration files. Taken before the
+            // download, so an update that has to wait downloads nothing it then throws away.
+            $lock = Cache::lock(self::LOCK_KEY, self::UPDATE_LOCK_SECONDS);
+
+            try {
+                $lock->block($this->lockWaitSeconds);
+            } catch (LockTimeoutException $e) {
+                unset($lock);
+
+                return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => 'An earlier update is still being finished. Nothing was changed; try again in a few minutes.'];
             }
 
             $release = $updater->source()->fetch($versionAvailable);
@@ -252,23 +351,6 @@ class AppUpdateService
                 ];
             }
 
-            // From the first file copied to the last migration, a scheduler tick must not finish
-            // this update at the same time (finishUpdate() takes the same lock): it would run the
-            // migrations beside these, or see the new version beside half its migration files.
-            $lock = Cache::lock(self::LOCK_KEY, 1200);
-
-            try {
-                $lock->block($this->lockWaitSeconds);
-            } catch (LockTimeoutException $e) {
-                try {
-                    $this->forgetFetchedRelease($release);
-                } catch (\Exception $e) {
-                    report($e);
-                }
-
-                return ['status' => 'error', 'message' => __('messages.error'), 'detail' => 'An earlier update is still being finished. Nothing was changed; try again in a few minutes.'];
-            }
-
             // The updater copies nothing unless every file of the app is writable, and says so
             // only by returning false. Unchecked, an install that gave the web user just
             // storage, bootstrap and public was told it had updated, and was offered the same
@@ -295,6 +377,9 @@ class AppUpdateService
                         .'. Run this command as root, then run the chown from the installation guide\'s file permissions step again.',
                 ];
             }
+
+            // The files are in, whatever the migrations below do (justInstalled()).
+            Cache::put(self::JUST_INSTALLED_KEY, $versionAvailable, self::JUST_INSTALLED_SECONDS);
 
             // The files are in, but this process still holds the classes it had loaded from the old
             // vendor/, and the new ones it loads from here on expect their own neighbours. Moving

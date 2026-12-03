@@ -977,6 +977,174 @@ class AdminAppUpdateTest extends TestCase
         $this->assertSame(0, $next->cleared);
     }
 
+    /** An updater whose release copies in, recording when fetch() (the download) is asked. */
+    private function updaterThatCopies(?array &$calls = null): UpdaterManager
+    {
+        $calls = [];
+        $release = $this->releaseNeedingPhp($this->downloadFolder(), 7, 4);
+        $source = Mockery::mock(SourceRepositoryTypeContract::class);
+        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
+        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
+        $source->shouldReceive('fetch')->andReturnUsing(function () use ($release, &$calls) {
+            $calls[] = 'fetch';
+
+            return $release;
+        });
+        $source->shouldReceive('update')->andReturn(true);
+        $updater = app(UpdaterManager::class);
+        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+
+        return $updater;
+    }
+
+    /**
+     * A second click (or app:update beside the page) while an update runs used to start a second
+     * download and wait two minutes on the lock, then copy the same release over the first.
+     * It answers at once, and nothing is asked of GitHub.
+     */
+    public function test_a_second_update_while_one_runs_answers_that_one_is_running(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        $this->assertTrue(Cache::lock(AppUpdateService::RUNNING_KEY, 600)->get(), 'the update already running');
+        $source = Mockery::mock(SourceRepositoryTypeContract::class);
+        $source->shouldNotReceive('isNewVersionAvailable', 'getVersionAvailable', 'fetch', 'update');
+        $updater = app(UpdaterManager::class);
+        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+
+        $result = app(AppUpdateService::class)->performUpdate($updater);
+
+        $this->assertSame('error', $result['status']);
+        $this->assertSame(__('messages.app_update_already_running'), $result['message']);
+    }
+
+    /** The lock a finish holds is taken before the download, so nothing is downloaded to be thrown away. */
+    public function test_an_update_behind_a_finish_in_progress_downloads_nothing(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 600)->get(), 'the finish in progress');
+        $service = new class extends AppUpdateService
+        {
+            protected int $lockWaitSeconds = 0;
+        };
+
+        $result = $service->performUpdate($this->updaterThatCopies($calls));
+
+        $this->assertSame([], $calls, 'nothing was downloaded');
+        $this->assertSame(__('messages.app_update_already_running'), $result['message']);
+    }
+
+    /**
+     * From a browser, the download, the copy and the migrations outlast max_execution_time, and a
+     * browser that gives up (or a proxy's 504) must not stop PHP half way through the copy. So the
+     * request is told to run to the end before anything is downloaded; the command line needs none.
+     */
+    public function test_an_update_from_the_browser_runs_to_the_end_whatever_the_browser_does(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        Artisan::shouldReceive('call')->andReturn(0);
+        $service = new class extends AppUpdateService
+        {
+            public array $calls = [];
+
+            protected function clearStaleCaches(): void {}
+
+            protected function outliveTheRequest(): void
+            {
+                $this->calls[] = 'outlive';
+            }
+        };
+
+        $updater = $this->updaterThatCopies($calls);
+        $this->assertSame('updated', $service->performUpdate($updater)['status']);
+        $this->assertSame(['outlive'], $service->calls);
+        $this->assertSame(['fetch'], $calls);
+
+        $service->calls = [];
+        $service->performUpdate($this->updaterThatCopies(), forConsole: true);
+        $this->assertSame([], $service->calls, 'the command line has no time limit to lift');
+    }
+
+    /** Whatever way an update ends, the next one may start. */
+    public function test_an_update_lets_the_next_one_start_when_it_ends(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+
+        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), 7, 4)));
+
+        $this->assertNull(app(AppUpdateService::class)->updateRunningSince());
+        $this->assertTrue(Cache::lock(AppUpdateService::RUNNING_KEY, 1)->get(), 'the running lock was let go');
+        $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 1)->get(), 'the finish lock was let go');
+    }
+
+    /**
+     * Right after the copy this server can still read the old version for a while (a cached config
+     * the clear could not remove, PHP's opcache), and the page offered the same update again. The
+     * version just copied in counts as installed for an hour.
+     */
+    public function test_the_version_just_installed_is_not_offered_again_while_caches_catch_up(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        Artisan::shouldReceive('call')->andReturn(0);
+
+        $this->assertSame('updated', app(AppUpdateService::class)->performUpdate($this->updaterThatCopies())['status']);
+
+        // The page asks GitHub again, and this process still holds the old config.
+        Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
+        $this->assertSame('v1.0.100', config('self-update.version_installed'));
+        $this->assertFalse(app(AppUpdateService::class)->isUpdateAvailable());
+        AdminAlertService::flush();
+        $this->assertArrayNotHasKey('app-update', AdminAlertService::badges()['tab']);
+
+        // A newer release than the one just copied in is still an update.
+        Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.10', 600);
+        $this->assertTrue(app(AppUpdateService::class)->isUpdateAvailable());
+    }
+
+    /** Both pages say an update is running and offer no second one; a second post says so too. */
+    public function test_the_pages_say_an_update_is_running_and_offer_no_second_one(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $this->assertTrue(Cache::lock(AppUpdateService::RUNNING_KEY, 600)->get());
+        Cache::put(AppUpdateService::RUNNING_SINCE_KEY, now()->subMinutes(3)->timestamp, 600);
+        $admin = $this->createOwner(true);
+        $running = __('messages.app_update_running', ['time' => now()->subMinutes(3)->diffForHumans()]);
+
+        $page = $this->adminActing($admin)->get(route('admin.app_update'))->assertOk();
+        $page->assertSee($running);
+        $page->assertDontSee(route('admin.app_update.run'), false);
+
+        $settings = $this->adminActing($admin)->get(route('profile.edit'))->assertOk();
+        $settings->assertSee($running);
+        $settings->assertDontSee(route('app.update'), false);
+
+        $this->adminActing($admin)->post(route('admin.app_update.run'))
+            ->assertRedirect(route('admin.app_update'))
+            ->assertSessionHas('error', __('messages.app_update_already_running'));
+    }
+
+    /** The button says it is working once pressed, and the form cannot be sent twice. */
+    public function test_the_update_button_says_it_is_working_once_pressed(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+
+        foreach ([route('admin.app_update'), route('profile.edit')] as $page) {
+            $html = $this->adminActing($admin)->get($page)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/<form[^>]+data-busy[^>]*>/', $html, $page);
+            $this->assertStringContainsString(e(__('messages.app_update_in_progress')), $html, $page);
+        }
+
+        $layout = (string) file_get_contents(resource_path('views/layouts/app.blade.php'));
+        $this->assertStringContainsString('form[data-busy]', $layout, 'the layout\'s one submit handler marks the form busy');
+    }
+
     /** This PHP, as the given runner last saw it. */
     private function seen(string $runner): void
     {

@@ -73,6 +73,7 @@ class ProfileController extends Controller
             // than as a version that differs from the installed one.
             $data['version_available'] = $appUpdate->versionAvailable($updater, $request->has('clear_cache'));
             $data['update_available'] = $appUpdate->isUpdateAvailable();
+            $data['update_running_since'] = $appUpdate->updateRunningSince();
         }
 
         return view('profile.edit', $data);

@@ -18,12 +18,17 @@
         {{-- $update_available, not a string comparison of the two versions. A failed lookup leaves
              $version_available null, and comparing that against the installed version used to render
              an Update button during any GitHub outage. --}}
-        @if ($update_available)
+        @if ($update_running_since ?? null)
+            {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
+            @include('profile.partials.notice', ['noticeText' => __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]), 'noticeClass' => 'mt-4 mb-0'])
+        @elseif ($update_available)
             {{-- It downloads a release, replaces the app's files and migrates the database, so it
-                 asks first. It used to start on the click. --}}
-            <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.are_you_sure') }}">
+                 asks first. It used to start on the click. data-busy: once confirmed, the layout's
+                 submit handler says it is working and refuses a second send. --}}
+            <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.are_you_sure') }}" data-busy>
                 @csrf
                 <x-brand-button type="submit">{{ __('messages.update') }}</x-brand-button>
+                <p class="event-hint mt-3" role="status" data-busy-note hidden>{{ __('messages.app_update_in_progress') }}</p>
             </form>
 
             <p class="event-hint mt-4">

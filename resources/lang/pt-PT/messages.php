@@ -3098,4 +3098,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'selfhost_support_error_invalid' => 'Não foi possível enviar a mensagem. Verifique a mensagem e o endereço de resposta e tente novamente.',
     'faq_copy_link_to' => 'Copiar a ligação para “:question”',
     'faq_share_question' => 'Partilhar “:question”',
+    'app_update_already_running' => 'Já está a decorrer uma atualização. Nada foi alterado: aguarde alguns minutos e volte a carregar esta página.',
+    'app_update_running' => 'Uma atualização iniciada :time ainda está a decorrer. Volte a carregar esta página dentro de alguns minutos para ver o resultado.',
+    'app_update_in_progress' => 'A atualizar. Isto pode demorar alguns minutos; a página volta a carregar quando terminar.',
 ]);

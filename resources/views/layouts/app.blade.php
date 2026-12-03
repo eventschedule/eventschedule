@@ -394,7 +394,37 @@
                     e.preventDefault();
                 }
             }
+
+            // data-busy on a <form> whose work takes minutes (App Update): once it is really sent,
+            // show its [data-busy-note] and refuse a second send, which would start the work again.
+            if (form && form.matches && form.matches('form[data-busy]') && ! e.defaultPrevented) {
+                if (form.getAttribute('data-busy-sent')) {
+                    e.preventDefault();
+                    return;
+                }
+                form.setAttribute('data-busy-sent', '1');
+                var note = form.querySelector('[data-busy-note]');
+                if (note) note.hidden = false;
+                form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                    button.setAttribute('aria-disabled', 'true');
+                    button.classList.add('opacity-50', 'cursor-wait');
+                });
+            }
         }, true);
+
+        // A page brought back by the browser's Back button keeps the busy mark: take it off.
+        window.addEventListener('pageshow', function (e) {
+            if (! e.persisted) return;
+            document.querySelectorAll('form[data-busy-sent]').forEach(function (form) {
+                form.removeAttribute('data-busy-sent');
+                var note = form.querySelector('[data-busy-note]');
+                if (note) note.hidden = true;
+                form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                    button.removeAttribute('aria-disabled');
+                    button.classList.remove('opacity-50', 'cursor-wait');
+                });
+            });
+        });
 
         // data-submit-on-load on a form: submit it as soon as the DOM is ready.
         //
