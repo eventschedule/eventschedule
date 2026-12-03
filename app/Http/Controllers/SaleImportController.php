@@ -324,7 +324,7 @@ class SaleImportController extends Controller
 
         if ($sendEmails && $hasEmailSettings && ! empty($sentEmails)) {
             $emailService = new EmailService;
-            $sales = Sale::whereIn('id', $sentEmails)->get();
+            $sales = Sale::with('event')->whereIn('id', $sentEmails)->get();
             foreach ($sales as $sale) {
                 $emailService->sendSaleConfirmationEmails($sale);
             }
