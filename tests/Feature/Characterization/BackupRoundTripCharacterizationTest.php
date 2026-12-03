@@ -172,6 +172,33 @@ class BackupRoundTripCharacterizationTest extends TestCase
             // Wider than a picture the restore takes; and a file named without an extension.
             $schedule['events'][0]['photos'][] = ['_photo_image' => 'images/too-wide.png', 'guest_name' => 'Wide'];
             $schedule['events'][0]['photos'][] = ['_photo_image' => 'images/no-extension', 'guest_name' => 'Plain'];
+            // Longer than a week: refused like an event with no date.
+            $schedule['events'][] = ['_ref_id' => 990011, 'name' => 'A month long', 'slug' => 'a-month-long', 'starts_at' => '2031-07-03 20:00:00', 'duration' => 10081];
+            // A list and a key of the archive's own ahead of the fields: both are passed over, and
+            // the fields after them still come back. Marked internal but not draft, and private: an
+            // internal event is always a draft and never private.
+            $schedule['events'][] = ['tickets' => [], '_note' => 'kept out', 'name' => 'Keys in another order', 'slug' => 'keys-in-another-order', 'starts_at' => '2031-07-04 20:00:00', 'duration' => 2, 'is_internal' => true, 'is_draft' => false, 'is_private' => true];
+            // A graphic setting that is not a list of settings is dropped; the English description
+            // and banner are rendered as the schedule's own are.
+            $schedule['role']['graphic_settings'] = 5;
+            $schedule['role']['description_en'] = 'Words *in English*';
+            $schedule['role']['banner_message_en'] = 'Banner *in English*';
+            // Seating rows written without their measures come back with a new row's defaults; a
+            // section's place and capacity come back as written; a table or a seat whose section
+            // did not come back is skipped and the next one is not; a seat keeps its table; and a
+            // snapshot's table section keeps its ticket.
+            $plan = &$schedule['seating_plans'][0];
+            $plan['decorations'][] = ['_level_ref_id' => $plan['levels'][0]['_ref_id']];
+            $plan['sections'][0]['x'] = 15;
+            $plan['sections'][0]['capacity'] = 120;
+            $plan['seats'][] = ['_section_ref_id' => $plan['sections'][1]['_ref_id'], '_table_ref_id' => $plan['tables'][0]['_ref_id'], 'seat_label' => 'T1-1', 'position' => 9];
+            array_unshift($plan['seats'], ['_section_ref_id' => 999999, 'seat_label' => 'Lost']);
+            array_unshift($plan['tables'], ['_section_ref_id' => 999999, 'label' => 'Lost']);
+            $plan['tables'][] = ['_section_ref_id' => $plan['sections'][1]['_ref_id'], 'label' => 'T2', 'booking_mode' => 'seat', 'width' => 80, 'height' => 80];
+            unset($plan);
+            $mapSection = &$schedule['events'][0]['seating_maps'][0]['sections'][0];
+            $mapSection['_table_ticket_ref_id'] = $mapSection['_ticket_ref_id'];
+            unset($mapSection);
             unset($schedule);
 
             return $json;
@@ -179,6 +206,23 @@ class BackupRoundTripCharacterizationTest extends TestCase
             'images/too-wide.png' => $this->png(10001, 1),
             'images/no-extension' => $this->png(4, 4),
         ]));
+    }
+
+    public function test_a_schedule_whose_language_the_restore_does_not_know_is_refused_whole(): void
+    {
+        config(['app.hosted' => false]);
+        $owner = User::factory()->create();
+        $schedules = [
+            ['role' => ['name' => 'Five letters', 'type' => 'venue', 'language_code' => 'pt-BR', 'translation_language_code' => 'pt-PT']],
+            ['role' => ['name' => 'Six letters', 'type' => 'venue', 'language_code' => 'pt-BRX']],
+            ['role' => ['name' => 'Six letters too', 'type' => 'venue', 'translation_language_code' => 'pt-PTX']],
+        ];
+        $job = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
+
+        $report = (new BackupImporter)->importSchedules(['meta' => ['version' => '1.0'], 'schedules' => $schedules], [0, 1, 2], $owner->id, $job);
+
+        $this->assertSame([false, true, true], array_map(fn ($row) => isset($row['error']), $report));
+        $this->assertSame(['Five letters'], Role::where('user_id', $owner->id)->pluck('name')->all());
     }
 
     public function test_an_uploaded_backup_is_checked_and_summarised(): void

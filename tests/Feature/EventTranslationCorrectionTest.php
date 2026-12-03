@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Jobs\RegenerateRoleTranslations;
 use App\Jobs\TranslateEventSoon;
+use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\GeminiClient;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventTranslations;
 use App\Services\TranslationQueue;
@@ -293,6 +296,27 @@ class EventTranslationCorrectionTest extends TestCase
         $this->assertSame('Noite de Jazz', $copy->name_en);
         $this->assertTrue((new EventTranslations($copy))->translationIsManual('name'));
         $this->assertFalse((new EventTranslations($copy))->translationIsStale('name'));
+    }
+
+    public function test_a_backup_carries_the_corrections(): void
+    {
+        $event = $this->translatedEvent();
+        $this->update($event, ['translations' => ['name' => 'Noite de Jazz', 'description' => 'Portas às **19h**.']]);
+        $this->assertTrue((new EventTranslations($event->fresh()))->translationIsManual('description'));
+
+        $exportJob = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'export', 'status' => 'processing']);
+        $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$this->venue->fresh()], false, $exportJob)['json']), true);
+        // A correction whose translation did not come back is not one.
+        $data['schedules'][0]['events'][0]['description_en'] = null;
+
+        $importJob = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'import', 'status' => 'processing']);
+        app(BackupImporter::class)->importSchedules($data, [0], $this->owner->id, $importJob);
+
+        $copy = Event::where('id', '!=', $event->id)->latest('id')->firstOrFail();
+        $this->assertSame('Noite de Jazz', $copy->name_en);
+        $this->assertTrue((new EventTranslations($copy))->translationIsManual('name'));
+        $this->assertFalse((new EventTranslations($copy))->translationIsStale('name'));
+        $this->assertFalse((new EventTranslations($copy))->translationIsManual('description'));
     }
 
     public function test_a_new_target_language_discards_the_corrections(): void

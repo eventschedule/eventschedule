@@ -116,6 +116,8 @@ class GuestSubmissionBackupTest extends TestCase
         $data = app(BackupExporter::class)->exportSchedules([$role->fresh()], false, $exportJob)['json'];
 
         $data['schedules'][0]['events'][0]['contact_name'] = str_repeat('a', 400);
+        $data['schedules'][0]['events'][0]['contact_email'] = str_repeat('b', 400).'@example.org';
+        $data['schedules'][0]['events'][0]['contact_phone'] = str_repeat('5', 400);
 
         $importJob = BackupJob::create(['user_id' => $owner->id, 'type' => 'import', 'status' => 'processing']);
         app(BackupImporter::class)->importSchedules($data, [0], $owner->id, $importJob);
@@ -123,5 +125,7 @@ class GuestSubmissionBackupTest extends TestCase
         $restored = Event::where('name', 'Very Long Contact')->where('id', '!=', $original->id)->latest('id')->firstOrFail();
 
         $this->assertSame(255, strlen($restored->contact_name));
+        $this->assertSame(255, strlen($restored->contact_email));
+        $this->assertSame(255, strlen($restored->contact_phone));
     }
 }
