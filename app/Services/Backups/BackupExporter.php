@@ -287,16 +287,11 @@ final class BackupExporter
         } else {
             $subscribersData = RoleSubscriber::where('role_id', $role->id)
                 ->get()
-                ->map(function ($subscriber) {
-                    return [
-                        'email' => $subscriber->email,
-                        'name' => $subscriber->name,
-                        'locale' => $subscriber->locale,
-                        'source' => $subscriber->source,
-                        'confirmed_at' => $subscriber->confirmed_at,
-                        'created_at' => $subscriber->created_at,
-                    ];
-                })->toArray();
+                // held_at, only on a sign-up still waiting for the owner's review (issue #144): it
+                // comes back waiting, not as one that was mailed and never confirmed.
+                ->map(fn ($subscriber) => $subscriber->only(['email', 'name', 'locale', 'source', 'confirmed_at', 'created_at'])
+                    + array_filter(['held_at' => $subscriber->held_at]))
+                ->toArray();
         }
 
         return $subscribersData;

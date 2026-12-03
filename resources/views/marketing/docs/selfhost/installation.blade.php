@@ -528,8 +528,10 @@ ONESIGNAL_REST_API_KEY=your-onesignal-rest-api-key</code></pre>
             <li>RSVPs and appointment bookings</li>
             <li>Events submitted by guests through a schedule's submission page, and booking requests</li>
             <li>Fan photo, video and comment submissions</li>
+            <li>A schedule's sign-up form, on its pages, in the Follow dialog and embedded on another website. The challenge is fetched only once a visitor starts filling the form in, so a page view does not contact Cloudflare</li>
         </ul>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The two forms that ask for an email address and nothing else never show the challenge: a schedule's sign-up panel and an event's <strong>Notify me</strong> list. Both are guarded by a hidden honeypot field and by rate limits on the visitor's IP address and on the email address instead.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">An event's <strong>Notify me</strong> list never shows the challenge. It is guarded by a hidden honeypot field and by rate limits on the visitor's IP address and on the email address instead.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">With or without Turnstile, a schedule's owner can also hold every new sign-up for approval before any confirmation email is sent, which keeps made-up addresses from costing your mail server its reputation. See <a href="{{ route('marketing.docs.managing_schedules') }}#followers-review" class="doc-link">Reviewing sign-ups</a>.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Create a free Turnstile widget for your domain, then set both values in your <code class="doc-inline-code">.env</code>:</p>
         <div class="doc-code-block">
             <div class="doc-code-header">

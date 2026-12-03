@@ -1,12 +1,15 @@
 @php
     $hasSubscribers = $subscribers && $subscribers->total() > 0;
+    // Sign-ups held for review (issue #144) are not on the list yet, but the tab is about them.
+    $hasHeldSubscribers = $heldSubscribers && $heldSubscribers->total() > 0;
+    $canManageSubscribers = auth()->user() && auth()->user()->isEditor($role->subdomain);
     $followerSortBy = $sortBy ?? '';
     $followerSortDir = $sortDir ?? 'desc';
     $sortMark = fn (string $column) => $followerSortBy === $column ? ($followerSortDir === 'asc' ? ' ↑' : ' ↓') : '';
     $initialOf = fn ($name, $email) => mb_strtoupper(mb_substr(trim((string) ($name ?: $email)), 0, 1));
 @endphp
 
-@if($followers->isEmpty() && ! $hasSubscribers)
+@if($followers->isEmpty() && ! $hasSubscribers && ! $hasHeldSubscribers)
 
 {{-- Nobody yet: what to share to get the first one. A link the organizer can copy, deep-linked
      straight to the subscribe form; the QR code points at the same place. --}}
@@ -36,6 +39,10 @@
         <x-copy-link id="subscribe-share-url" :value="$subscribeShareUrl" />
         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.audience_share_link_help') }}</p>
     </div>
+</div>
+
+<div class="mt-4">
+    @include('role.partials.subscriber-review')
 </div>
 
 @else
@@ -83,6 +90,10 @@
     </div>
 </div>
 
+<div class="space-y-4 mb-4">
+    @include('role.partials.subscriber-review')
+</div>
+
 @if ($hasSubscribers)
 {{--
     Account-less subscribers: people who gave this schedule an email address on the guest portal
@@ -90,7 +101,6 @@
     surface, an embed or public stats.
 --}}
 @php
-    $canManageSubscribers = auth()->user() && auth()->user()->isEditor($role->subdomain);
     $subscriberPending = $subscriberStats['pending'] ?? 0;
 @endphp
 <div class="page-subhead">

@@ -83,6 +83,7 @@ use App\Http\Controllers\RoleMailTestController;
 use App\Http\Controllers\RoleMergeController;
 use App\Http\Controllers\RoleSearchController;
 use App\Http\Controllers\RoleSubscriberController;
+use App\Http\Controllers\RoleSubscriberReviewController;
 use App\Http\Controllers\RoleTeamController;
 use App\Http\Controllers\RoleTransferController;
 use App\Http\Controllers\RoleVerificationController;
@@ -529,6 +530,12 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/{subdomain}/followers/qr-code', [RoleFollowController::class, 'qrCode'])->name('role.qr_code');
     Route::delete('/{subdomain}/subscribers/{hash}', [RoleSubscriberController::class, 'remove'])
         ->name('role.subscribers.remove')->where('hash', '[A-Za-z0-9+=]+');
+    // Reviewing sign-ups before anybody is mailed (issue #144). Paths of their own, outside
+    // /subscribers/{hash}, whose pattern would take "held" for a subscriber.
+    Route::post('/{subdomain}/subscribers/{hash}/approve', [RoleSubscriberReviewController::class, 'approve'])
+        ->name('role.subscribers.approve')->where('hash', '[A-Za-z0-9+=]+');
+    Route::delete('/{subdomain}/subscribers-held', [RoleSubscriberReviewController::class, 'deleteHeld'])->name('role.subscribers.delete_held');
+    Route::post('/{subdomain}/subscribers-review', [RoleSubscriberReviewController::class, 'saveSettings'])->name('role.subscribers.review_settings');
     Route::get('/{subdomain}/team/add-member', [RoleTeamController::class, 'createMember'])->name('role.create_member');
     Route::post('/{subdomain}/team/add-member', [RoleTeamController::class, 'storeMember'])->name('role.store_member');
     Route::delete('/{subdomain}/team/remove-member/{hash}', [RoleTeamController::class, 'removeMember'])->name('role.remove_member');

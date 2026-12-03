@@ -281,7 +281,7 @@ class RoleAdminController extends Controller
         }
 
         ['teamSortBy' => $teamSortBy, 'teamSortDir' => $teamSortDir, 'members' => $members] = (new TeamTab)->load($role, $tab, $request->get('sort_by', ''), $request->get('sort_dir', 'asc'));
-        ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount] = (new AudienceSummary)->load($role);
+        ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount, 'heldSubscribersCount' => $heldSubscribersCount, 'heldSubscribers' => $heldSubscribers, 'reviewSignups' => $reviewSignups] = (new AudienceSummary)->load($role);
 
         ['openTransfer' => $openTransfer] = (new TransferPanel)->load($role, $tab, auth()->user());
 
@@ -325,7 +325,7 @@ class RoleAdminController extends Controller
         if ($tab == 'schedule' || $tab == 'availability') {
             ['events' => $events, 'unscheduled' => $unscheduled, 'datesUnavailable' => $datesUnavailable, 'unavailableMembers' => $unavailableMembers] = (new CalendarTab)->load($request->user(), $request->graphic, $role, $tab, $month, $year, $members, $events, $unscheduled, $datesUnavailable, $unavailableMembers);
         } elseif ($tab == 'followers') {
-            ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats] = (new FollowersTab)->load($role, $request->get('sort_by', 'pivot_created_at'), $request->get('sort_dir', 'desc'));
+            ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats, 'heldSubscribers' => $heldSubscribers, 'reviewSignups' => $reviewSignups] = (new FollowersTab)->load($role, $request->get('sort_by', 'pivot_created_at'), $request->get('sort_dir', 'desc'), $heldSubscribersCount);
         } elseif ($tab == 'templates') {
             $eventTemplates = $role->eventTemplates;
         } elseif ($tab == 'seating') {
@@ -388,6 +388,9 @@ class RoleAdminController extends Controller
             'subscribersCount',
             'subscriberStats',
             'subscriberAccountEmails',
+            'heldSubscribers',
+            'heldSubscribersCount',
+            'reviewSignups',
             'requests',
             'month',
             'year',

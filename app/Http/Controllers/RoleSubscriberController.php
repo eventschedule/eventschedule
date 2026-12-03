@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SendQueuedEmail;
-use App\Mail\SubscriptionConfirmation;
+use App\Models\AudienceSetting;
 use App\Models\NewsletterRecipient;
 use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
@@ -11,6 +10,8 @@ use App\Models\RoleSubscriber;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
+use App\Rules\ValidTurnstile;
+use App\Services\Audience\SubscriberConfirmation;
 use App\Services\AuditService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\GuestFunnel;
@@ -114,11 +115,8 @@ class RoleSubscriberController extends Controller
 
     public function store(Request $request, $subdomain)
     {
-        // Honeypot first, before validation, so a bot learns nothing from field-level errors.
-        // 200 rather than an error status on the JSON path: the caller throws a generic
-        // "Request failed" on !response.ok and only renders data.message on a 200.
-        if (HoneypotUtils::isTripped($request)) {
-            return $this->respond($request, $subdomain, __('messages.invalid_request'), false);
+        if ($refused = $this->refuseBot($request, $subdomain)) {
+            return $refused;
         }
 
         // Validated by hand rather than $request->validate(), because a ValidationException is
@@ -181,6 +179,10 @@ class RoleSubscriberController extends Controller
 
         $email = strtolower(trim($request->email));
 
+        // Reviewing sign-ups (issue #144): the row waits for the owner, nobody is mailed from here.
+        $reviewing = AudienceSetting::reviewsSignups($role);
+        $okMessage = __($reviewing ? 'messages.subscription_awaiting_review' : 'messages.subscription_check_your_email');
+
         // Deliberately the SAME response as success. A distinct "slow down" message would leak
         // that the address exists, and the point of the limit is to bound outbound mail, not to
         // tell the caller anything.
@@ -189,7 +191,7 @@ class RoleSubscriberController extends Controller
 
         if (RateLimiter::tooManyAttempts($rateKey, self::PER_EMAIL_HOURLY_LIMIT)
             || RateLimiter::tooManyAttempts($roleKey, self::PER_ROLE_DAILY_LIMIT)) {
-            return $this->respond($request, $subdomain, __('messages.subscription_check_your_email'), true);
+            return $this->respond($request, $subdomain, $okMessage, true);
         }
 
         $existing = RoleSubscriber::where('role_id', $role->id)->where('email', $email)->first();
@@ -209,14 +211,14 @@ class RoleSubscriberController extends Controller
             // itself deliberately never lifts a suppression. Re-sending the confirmation is that
             // way back - it costs one email to an address that already asked for it once.
             if ($existing->isConfirmed() && ! $suppressed) {
-                return $this->respond($request, $subdomain, __('messages.subscription_check_your_email'), true);
+                return $this->respond($request, $subdomain, $okMessage, true);
             }
 
             RateLimiter::hit($rateKey, 3600);
             RateLimiter::hit($roleKey, 86400);
-            $this->sendConfirmation($role, $existing);
+            $reviewing ? $existing->hold() : $this->sendConfirmation($role, $existing);
 
-            return $this->respond($request, $subdomain, __('messages.subscription_check_your_email'), true);
+            return $this->respond($request, $subdomain, $okMessage, true);
         }
 
         try {
@@ -233,13 +235,14 @@ class RoleSubscriberController extends Controller
                     : ($request->input('source') === 'modal' ? 'guest_modal' : 'guest_panel'),
                 'token' => RoleSubscriber::newToken(),
                 'ip_address' => $request->ip(),
+                'held_at' => $reviewing ? now() : null,
                 // confirm_token is issued by sendConfirmation(), so every send gets a fresh one.
             ]);
         } catch (QueryException $e) {
             // Lost a race with a concurrent identical submit. Indistinguishable from success, and
             // it genuinely is one.
             if (($e->errorInfo[1] ?? null) == 1062) {
-                return $this->respond($request, $subdomain, __('messages.subscription_check_your_email'), true);
+                return $this->respond($request, $subdomain, $okMessage, true);
             }
 
             report($e);
@@ -249,14 +252,37 @@ class RoleSubscriberController extends Controller
 
         RateLimiter::hit($rateKey, 3600);
         RateLimiter::hit($roleKey, 86400);
-        $this->sendConfirmation($role, $subscriber);
+        if (! $reviewing) {
+            $this->sendConfirmation($role, $subscriber);
+        }
 
         // A new name on the list, from the schedule's own pages (the embedded form is not counted).
         if (! $request->attributes->get('subscribe_embed')) {
             GuestFunnel::count('follow', $request, $role);
         }
 
-        return $this->respond($request, $subdomain, __('messages.subscription_check_your_email'), true);
+        return $this->respond($request, $subdomain, $okMessage, true);
+    }
+
+    /**
+     * Before validation, so a bot learns nothing from field-level errors. 200 rather than an error
+     * status on the JSON path: the caller throws a generic "Request failed" on !response.ok and only
+     * renders data.message on a 200.
+     */
+    private function refuseBot(Request $request, string $subdomain)
+    {
+        if (HoneypotUtils::isTripped($request)) {
+            return $this->respond($request, $subdomain, __('messages.invalid_request'), false);
+        }
+
+        // The challenge, where the install has one (issue #144). ValidTurnstile lets everything
+        // through where no widget is drawn: no keys, a custom domain, the test suite.
+        $challenge = $request->input('cf-turnstile-response');
+        if (! (new ValidTurnstile)->passes('cf-turnstile-response', is_string($challenge) ? $challenge : null)) {
+            return $this->respond($request, $subdomain, __('messages.turnstile_verification_failed'), false);
+        }
+
+        return null;
     }
 
     /**
@@ -1065,51 +1091,10 @@ class RoleSubscriberController extends Controller
         return response()->view('subscriber.link-expired', [], 410);
     }
 
+    /** The double opt-in email, a fresh confirm link each time (see SubscriberConfirmation). */
     private function sendConfirmation(Role $role, RoleSubscriber $subscriber): void
     {
-        // A fresh single-use token per send, so an earlier confirmation email stops working the
-        // moment a newer one goes out.
-        $subscriber->forceFill(['confirm_token' => RoleSubscriber::newToken()])->save();
-
-        $mailable = new SubscriptionConfirmation(
-            $role,
-            $subscriber,
-            route('subscriber.show_confirm', ['token' => $subscriber->confirm_token]),
-            route('subscriber.show_unsubscribe', ['token' => $subscriber->token]),
-        );
-
-        // roleId is passed so it goes out from the schedule's own SMTP where one is configured.
-        //
-        // The try/catch is not defensive padding. This used to read "Queued, never Mail::send(),
-        // so a synchronous send cannot block the request on SMTP" - which is exactly backwards on
-        // the install it named. Under QUEUE_CONNECTION=sync (the .env.example default, so most
-        // selfhost installs) dispatch() IS the send: SyncQueue runs handle() inline and rethrows,
-        // SendQueuedEmail has no catch of its own, and on selfhost RoleMailerService::sendForRole()
-        // takes its non-role-mailer branch whose Mail::send() sits outside that method's try. So a
-        // dead or misconfigured SMTP host rendered a 500 to an anonymous visitor on a public form -
-        // with the transport exception on the page wherever APP_DEBUG is on - for a subscriber row
-        // that had already been committed a few lines above.
-        //
-        // Swallowed to the same neutral response every other outcome returns, so a send failure
-        // reveals nothing either. It is reported, so it is not silent.
-        //
-        // Residual, deliberately not chased here: under sync the SMTP round trip is still inside
-        // the request, and store()'s already-confirmed branch is the one path that skips this call,
-        // so response LATENCY still distinguishes "already a confirmed subscriber" from every other
-        // state. Closing that means deferring the send past the response, which on sync would take
-        // it out of the queue the tests fake and off the retry path queue-backed installs rely on.
-        // The response body is identical in every case, which is the enumeration vector that
-        // matters for an endpoint reachable on every schedule page.
-        try {
-            SendQueuedEmail::dispatch(
-                $mailable,
-                $subscriber->email,
-                $role->id,
-                $subscriber->locale ?: ($role->language_code ?: app()->getLocale()),
-            );
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        SubscriberConfirmation::send($role, $subscriber);
     }
 
     /** The one suppression list, shared with the newsletter composer. */

@@ -136,7 +136,10 @@
             // Shown once the schedule has a feed, and while the page itself is open (which is how
             // the first one is added). Its count is what waits for somebody: drafts and decisions.
             'feeds' => $mayOpen('feeds') && (($feedsCount ?? 0) > 0 || $tab == 'feeds') ? ['label' => __('messages.feeds_tab'), 'count' => $feedsWaiting ?? 0, 'waiting' => true] : null,
-            'followers' => $mayOpen('followers') && (config('app.hosted') || config('app.is_testing') || $subscribersCount) ? ['label' => __('messages.followers'), 'count' => count($followers) + $subscribersCount] : null,
+            'followers' => $mayOpen('followers') && (config('app.hosted') || config('app.is_testing') || $subscribersCount) ? (($heldSubscribersCount ?? 0) > 0
+                // Sign-ups waiting for the owner's review (issue #144) are what the count says then.
+                ? ['label' => __('messages.followers'), 'count' => $heldSubscribersCount, 'waiting' => true]
+                : ['label' => __('messages.followers'), 'count' => count($followers) + $subscribersCount]) : null,
             'team' => $mayOpen('team') ? ['label' => __('messages.team'), 'count' => count($members) > 1 ? count($members) : 0] : null,
             // Pro. Kept for a schedule that has links from when it was, so what they earned stays readable.
             'promoters' => $mayOpen('promoters') && ($role->isPro() || $tab == 'promoters' || \App\Models\PromoterLink::where('role_id', $role->id)->exists()) ? ['label' => __('messages.promoters')] : null,

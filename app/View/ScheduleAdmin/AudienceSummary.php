@@ -29,8 +29,16 @@ final class AudienceSummary
         // otherwise hosted-only, which stranded selfhost - the subscribe panel has no hosted gate,
         // so a selfhoster could collect an audience into a tab they could only reach by hand-typing
         // ?tab=followers. The tab CONTENT was never gated; only the way in was.
-        $subscribersCount = RoleSubscriber::where('role_id', $role->id)->count();
+        //
+        // In the same query: the sign-ups waiting for the owner to approve (issue #144), which is
+        // what the tab's count says while there are any, as a count that waits on an answer.
+        $counts = RoleSubscriber::where('role_id', $role->id)
+            ->selectRaw('COUNT(*) AS total, COALESCE(SUM(held_at IS NOT NULL), 0) AS held')
+            ->toBase()
+            ->first();
+        $subscribersCount = (int) $counts->total;
+        $heldSubscribersCount = (int) $counts->held;
 
-        return ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount];
+        return ['followers' => $followers, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberStats' => $subscriberStats, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscribersCount' => $subscribersCount, 'heldSubscribersCount' => $heldSubscribersCount, 'heldSubscribers' => null, 'reviewSignups' => false];
     }
 }

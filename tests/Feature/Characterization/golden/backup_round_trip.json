@@ -3138,7 +3138,8 @@
                         "ip_address": null,
                         "created_at": "2031-01-01 00:00:00",
                         "updated_at": "2031-03-14 10:00:00",
-                        "origin": "restore"
+                        "origin": "restore",
+                        "held_at": null
                     },
                     {
                         "id": "role_subscribers#3",
@@ -3153,7 +3154,8 @@
                         "ip_address": null,
                         "created_at": "2031-01-03 00:00:00",
                         "updated_at": "2031-03-14 10:00:00",
-                        "origin": "restore"
+                        "origin": "restore",
+                        "held_at": null
                     }
                 ]
             },
@@ -10981,7 +10983,8 @@
                         "ip_address": null,
                         "created_at": "2031-01-01 00:00:00",
                         "updated_at": "2031-03-14 10:00:00",
-                        "origin": "restore"
+                        "origin": "restore",
+                        "held_at": null
                     },
                     {
                         "id": "role_subscribers#3",
@@ -10996,7 +10999,8 @@
                         "ip_address": null,
                         "created_at": "2031-01-03 00:00:00",
                         "updated_at": "2031-03-14 10:00:00",
-                        "origin": "restore"
+                        "origin": "restore",
+                        "held_at": null
                     }
                 ]
             },

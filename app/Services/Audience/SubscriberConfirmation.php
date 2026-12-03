@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Services\Audience;
+
+use App\Jobs\SendQueuedEmail;
+use App\Mail\SubscriptionConfirmation;
+use App\Models\Role;
+use App\Models\RoleSubscriber;
+
+/**
+ * The double opt-in email for an account-less subscriber: sent when somebody signs up on a
+ * schedule's public forms (RoleSubscriberController::store()) and, on a schedule that reviews its
+ * sign-ups, when the owner approves one (RoleSubscriberReviewController::approve()).
+ */
+final class SubscriberConfirmation
+{
+    public static function send(Role $role, RoleSubscriber $subscriber): void
+    {
+        // A fresh single-use token per send, so an earlier confirmation email stops working the
+        // moment a newer one goes out.
+        $subscriber->forceFill(['confirm_token' => RoleSubscriber::newToken()])->save();
+
+        $mailable = new SubscriptionConfirmation(
+            $role,
+            $subscriber,
+            route('subscriber.show_confirm', ['token' => $subscriber->confirm_token]),
+            route('subscriber.show_unsubscribe', ['token' => $subscriber->token]),
+        );
+
+        // roleId is passed so it goes out from the schedule's own SMTP where one is configured.
+        //
+        // The try/catch is not defensive padding. This used to read "Queued, never Mail::send(),
+        // so a synchronous send cannot block the request on SMTP" - which is exactly backwards on
+        // the install it named. Under QUEUE_CONNECTION=sync (the .env.example default, so most
+        // selfhost installs) dispatch() IS the send: SyncQueue runs handle() inline and rethrows,
+        // SendQueuedEmail has no catch of its own, and on selfhost RoleMailerService::sendForRole()
+        // takes its non-role-mailer branch whose Mail::send() sits outside that method's try. So a
+        // dead or misconfigured SMTP host rendered a 500 to an anonymous visitor on a public form -
+        // with the transport exception on the page wherever APP_DEBUG is on - for a subscriber row
+        // that had already been committed a few lines above.
+        //
+        // Swallowed to the same neutral response every other outcome returns, so a send failure
+        // reveals nothing either. It is reported, so it is not silent.
+        //
+        // Residual, deliberately not chased here: under sync the SMTP round trip is still inside
+        // the request, and store()'s already-confirmed branch is the one path that skips this call,
+        // so response LATENCY still distinguishes "already a confirmed subscriber" from every other
+        // state. Closing that means deferring the send past the response, which on sync would take
+        // it out of the queue the tests fake and off the retry path queue-backed installs rely on.
+        // The response body is identical in every case, which is the enumeration vector that
+        // matters for an endpoint reachable on every schedule page.
+        try {
+            SendQueuedEmail::dispatch(
+                $mailable,
+                $subscriber->email,
+                $role->id,
+                $subscriber->locale ?: ($role->language_code ?: app()->getLocale()),
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+}

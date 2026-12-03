@@ -10,6 +10,11 @@
     <follow-consent-modal></follow-consent-modal>
 </div>
 
+{{-- The install's challenge for the guest's subscribe form below (issue #144). --}}
+@if ($followIsGuest)
+@include('partials.turnstile-lazy')
+@endif
+
 <script {!! nonce_attr() !!}>window.Vue || document.write('<script src="{{ asset('js/vue.global.prod.js') }}"{!! nonce_attr() !!}><\/script>')</script>
 <script {!! nonce_attr() !!}>
 // Following changes something, so it is sent as a form with the page's token and never opened
@@ -76,6 +81,13 @@ document.addEventListener('DOMContentLoaded', function() {
             // compiles component tags anywhere in the file, JS comments included, which silently
             // emits a second real honeypot into the page.
             const website = ref('');
+            // The install's Turnstile challenge (issue #144), drawn into turnstileBox when the
+            // guest's form opens and taken away when it closes. A submit that beats the token waits
+            // for it (sendWhenReady) and then goes on by itself.
+            const turnstileOn = @json(\App\Utils\TurnstileUtils::isActiveForRequest());
+            const turnstileBox = ref(null);
+            const turnstileToken = ref('');
+            let sendWhenReady = false;
             const resultMessage = ref('');
             const resultSuccess = ref(false);
             const done = ref(false);
@@ -132,10 +144,32 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.body.style.overflow = 'hidden';
                 nextTick(() => {
                     if (confirmButtonRef.value) confirmButtonRef.value.focus();
+                    startTurnstile();
                 });
             };
 
+            const startTurnstile = () => {
+                if (!turnstileOn || !window.esTurnstile || !turnstileBox.value) return;
+                window.esTurnstile.render(turnstileBox.value, {
+                    callback: (token) => {
+                        turnstileToken.value = token;
+                        if (sendWhenReady) {
+                            sendWhenReady = false;
+                            submitSubscribe();
+                        }
+                    },
+                    'expired-callback': () => { turnstileToken.value = ''; },
+                }).catch(() => {});
+            };
+
+            const stopTurnstile = () => {
+                if (window.esTurnstile && turnstileBox.value) window.esTurnstile.remove(turnstileBox.value);
+                turnstileToken.value = '';
+                sendWhenReady = false;
+            };
+
             const close = () => {
+                stopTurnstile();
                 open.value = false;
                 document.body.style.overflow = '';
                 if (triggerEl) {
@@ -192,6 +226,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
 
+                if (turnstileOn && window.esTurnstile && !turnstileToken.value) {
+                    sendWhenReady = true;
+                    startTurnstile();
+                    return;
+                }
+
                 submitting.value = true;
                 resultMessage.value = '';
 
@@ -211,6 +251,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             // JSON payload.
                             website: website.value,
                             source: 'modal',
+                            'cf-turnstile-response': turnstileToken.value,
                         }),
                     });
 
@@ -223,12 +264,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     const data = await response.json();
                     resultSuccess.value = !!data.success;
                     resultMessage.value = data.message || '';
-                    if (data.success) done.value = true;
+                    if (data.success) {
+                        stopTurnstile();
+                        done.value = true;
+                    }
                 } catch (e) {
                     resultSuccess.value = false;
                     resultMessage.value = @json(__('messages.invalid_request'), JSON_UNESCAPED_UNICODE);
                 } finally {
                     submitting.value = false;
+                    // The token was spent on this answer: a refused one needs a fresh one.
+                    if (!done.value && turnstileToken.value && window.esTurnstile && turnstileBox.value) {
+                        turnstileToken.value = '';
+                        window.esTurnstile.reset(turnstileBox.value);
+                    }
                 }
             };
 
@@ -272,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 scheduleName, scheduleImage, accentColor, contrastColor,
                 isGuest, confirmButtonRef,
                 subscribeUrl, subscribeLabel, email, subscriberName, website, subscribeBody,
+                turnstileOn, turnstileBox,
                 accountNote,
                 resultMessage, resultSuccess, done,
                 close, confirm, submitSubscribe,
@@ -340,6 +390,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="hidden" aria-hidden="true">
                         <input type="text" v-model="website" tabindex="-1" autocomplete="off">
                     </div>
+                    <div v-if="turnstileOn" ref="turnstileBox"></div>
                     {{-- The signed-in branch above discloses that the schedule sees the name and
                          email (follow_consent_body_privacy). The guest branch is the one that
                          COLLECTS an address from somebody with no account, and it disclosed

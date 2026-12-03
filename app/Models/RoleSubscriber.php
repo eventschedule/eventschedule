@@ -22,10 +22,12 @@ class RoleSubscriber extends Model
         'token',
         'confirm_token',
         'ip_address',
+        'held_at',
     ];
 
     protected $casts = [
         'confirmed_at' => 'datetime',
+        'held_at' => 'datetime',
     ];
 
     /**
@@ -52,6 +54,37 @@ class RoleSubscriber extends Model
     public function isConfirmed(): bool
     {
         return ! is_null($this->confirmed_at);
+    }
+
+    /**
+     * Held for the owner to look at (issue #144, AudienceSetting::reviewsSignups()): nothing has been
+     * mailed for it, and it carries no live confirm link, until the owner approves it.
+     */
+    public function scopeHeld($query)
+    {
+        return $query->whereNotNull('role_subscribers.held_at');
+    }
+
+    public function scopeNotHeld($query)
+    {
+        return $query->whereNull('role_subscribers.held_at');
+    }
+
+    public function isHeld(): bool
+    {
+        return ! is_null($this->held_at);
+    }
+
+    /**
+     * Put the row in the owner's review queue instead of mailing it. The confirm link an earlier
+     * email carried stops working too: until the owner approves, nobody joins from this row.
+     */
+    public function hold(): void
+    {
+        $this->forceFill([
+            'held_at' => $this->held_at ?: now(),
+            'confirm_token' => null,
+        ])->save();
     }
 
     public static function newToken(): string

@@ -114,6 +114,11 @@
     </div>
 
     @if ($subscribeDone)
+    @php
+        // A schedule that reviews its sign-ups (issue #144) has mailed nothing yet. Asked only
+        // here, after a sign-up, so an ordinary page view costs no query.
+        $subscribeHeld = \App\Models\AudienceSetting::reviewsSignups($subscribePanelRole);
+    @endphp
     {{-- Replaces the form rather than sitting above it. An empty form under "check your email"
          invites a second submit, which is rate limited and sends a second email. --}}
     <div role="status" class="gk-note gk-note-ok">
@@ -121,14 +126,16 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
         </svg>
         <div class="gk-note-body">
-            <p style="font-weight: 650">{{ __('messages.subscribe_done_heading') }}</p>
+            <p style="font-weight: 650">{{ __($subscribeHeld ? 'messages.subscribe_review_heading' : 'messages.subscribe_done_heading') }}</p>
             {{-- Deliberately does NOT name the address, even though it is the visitor's own and
                  would help them spot a typo. CLAUDE.md's rule is that a follower email never
                  appears on a guest-facing surface, and this panel is one;
                  RoleSubscriberTest::test_subscriber_emails_never_reach_a_guest_surface pins it.
                  The "use a different address" link below covers the typo case instead. --}}
-            <p style="margin-top: .25rem">{{ __('messages.subscribe_done_body') }}</p>
+            <p style="margin-top: .25rem">{{ __($subscribeHeld ? 'messages.subscribe_review_body' : 'messages.subscribe_done_body') }}</p>
+            @unless ($subscribeHeld)
             <p style="margin-top: .25rem; font-size: .8125rem">{{ __('messages.subscribe_done_note') }}</p>
+            @endunless
             {{-- The no-JS way back to the form: ?subscribe=1 re-renders it and the deep-link script
                  below scrolls and focuses it. --}}
             <p style="margin-top: .5rem; font-size: .8125rem">
@@ -201,6 +208,13 @@
         <button type="submit" class="gk-sub-btn">
             {{ $subscribePanelRole->customLabel('email_me_new_events') }}
         </button>
+
+        @if (\App\Utils\TurnstileUtils::isActiveForRequest())
+        {{-- The install's challenge (issue #144), drawn by the script at the foot of this file
+             once the visitor starts on the form. Its hidden token input lands in here, inside the
+             form, so a plain submit carries it. --}}
+        <div class="gk-sub-turnstile" data-subscribe-turnstile></div>
+        @endif
     </form>
 
     @if ($subscribeError)
@@ -274,7 +288,48 @@
     .gk-sub-feed a { font-weight: 600; color: var(--es-accent-readable); text-decoration: underline; text-underline-offset: 3px; }
     .gk-sub-err { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--gk-bad); }
     .gk-sub .gk-note p { margin: 0; }
+    .gk-sub-turnstile { flex: 1 1 100%; }
+    .gk-sub-turnstile:empty { display: none; }
 </style>
+
+@if (\App\Utils\TurnstileUtils::isActiveForRequest() && ! $subscribeDone)
+@include('partials.turnstile-lazy')
+{{-- The challenge is fetched when the visitor first touches the form, not with the page (see
+     partials/turnstile-lazy). A submit that beats the token waits for it and then goes on by
+     itself, so nobody is told to press the button twice. --}}
+<script {!! nonce_attr() !!}>
+(function () {
+    var form = document.querySelector('#gp-subscribe form');
+    var box = form && form.querySelector('[data-subscribe-turnstile]');
+    if (!box || !window.esTurnstile) return;
+    var started = false;
+    var sendWhenReady = false;
+    function token() {
+        var input = form.querySelector('[name="cf-turnstile-response"]');
+        return input ? input.value : '';
+    }
+    function start() {
+        if (started) return;
+        started = true;
+        window.esTurnstile.render(box, {
+            callback: function () {
+                if (!sendWhenReady) return;
+                sendWhenReady = false;
+                if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+            },
+        }).catch(function () { started = false; });
+    }
+    form.addEventListener('focusin', start);
+    form.addEventListener('pointerdown', start);
+    form.addEventListener('submit', function (e) {
+        if (token()) return;
+        e.preventDefault();
+        sendWhenReady = true;
+        start();
+    });
+})();
+</script>
+@endif
 
 @if (request()->boolean('subscribe') && ! $subscribeEmbed)
 {{-- Arrived from a scanned QR code or a shared link. Scroll rather than anchor-jump so the

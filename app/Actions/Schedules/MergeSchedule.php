@@ -385,7 +385,8 @@ final class MergeSchedule
             ->where('dst.role_id', $target->id)
             ->whereNull('dst.confirmed_at')
             ->whereNotNull('src.confirmed_at')
-            ->update(['dst.confirmed_at' => DB::raw('src.confirmed_at')]);
+            // A confirmation outranks a sign-up held for review (issue #144) on the target too.
+            ->update(['dst.confirmed_at' => DB::raw('src.confirmed_at'), 'dst.held_at' => null]);
 
         foreach (['role_subscribers', 'newsletter_unsubscribes'] as $table) {
             DB::table($table.' as src')

@@ -2,6 +2,7 @@
 
 namespace App\View\ScheduleAdmin;
 
+use App\Models\AudienceSetting;
 use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
@@ -20,8 +21,10 @@ final class FollowersTab
      *
      * @param  mixed  $sortBy  the address's sort_by ('pivot_created_at' when absent)
      * @param  mixed  $sortDir  the address's sort_dir ('desc' when absent)
+     * @param  int  $heldCount  how many sign-ups wait for review (AudienceSummary), so a schedule
+     *                          with none asks nothing more for that list
      */
-    public function load(Role $role, $sortBy, $sortDir): array
+    public function load(Role $role, $sortBy, $sortDir, int $heldCount = 0): array
     {
         $followerSortBy = $sortBy;
         $followerSortDir = strtolower($sortDir) === 'asc' ? 'asc' : 'desc';
@@ -50,6 +53,9 @@ final class FollowersTab
         // because a mirrored flag is a second source of truth that will drift.
         $subscribers = RoleSubscriber::query()
             ->where('role_subscribers.role_id', $role->id)
+            // A held sign-up is listed on its own, above (issue #144): nobody has been mailed for
+            // it, and it is not on the list until the owner approves it.
+            ->notHeld()
             ->leftJoin('newsletter_unsubscribes', function ($join) use ($role) {
                 $join->on('newsletter_unsubscribes.email', '=', 'role_subscribers.email')
                     ->where('newsletter_unsubscribes.role_id', '=', $role->id);
@@ -61,6 +67,15 @@ final class FollowersTab
             ])
             ->paginate(10, ['*'], 'subscribers_page')
             ->withQueryString();
+
+        // Sign-ups waiting for the owner (AudienceSetting::reviewsSignups()), oldest first, so a
+        // page of them is the order they arrived in.
+        $heldSubscribers = $heldCount ? RoleSubscriber::where('role_id', $role->id)
+            ->held()
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'review_page')
+            ->withQueryString() : null;
 
         // Breakdown for the panel above the table. Owners cannot otherwise answer "how many
         // people can I actually email?" - the table paginates at 10 and the three states are
@@ -84,6 +99,7 @@ final class FollowersTab
                 ->count(),
             'pending' => RoleSubscriber::where('role_id', $role->id)
                 ->whereNull('confirmed_at')
+                ->notHeld()
                 ->count(),
             'unsubscribed' => $suppressed
                 ? RoleSubscriber::where('role_id', $role->id)
@@ -92,6 +108,6 @@ final class FollowersTab
                 : 0,
         ];
 
-        return ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats];
+        return ['followerSortBy' => $followerSortBy, 'followerSortDir' => $followerSortDir, 'followersWithRoles' => $followersWithRoles, 'subscribers' => $subscribers, 'subscriberAccountEmails' => $subscriberAccountEmails, 'subscriberStats' => $subscriberStats, 'heldSubscribers' => $heldSubscribers, 'reviewSignups' => AudienceSetting::reviewsSignups($role)];
     }
 }

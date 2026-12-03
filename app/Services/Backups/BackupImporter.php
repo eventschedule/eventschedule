@@ -743,6 +743,7 @@ final class BackupImporter
                         'locale' => $subData['locale'] ?? null,
                         'source' => $subData['source'] ?? 'import',
                         'confirmed_at' => $subData['confirmed_at'] ?? null,
+                        'held_at' => ($subData['held_at'] ?? null) ?: null,
                         // Kept confirmed, so a migrating schedule keeps its list, and marked:
                         // a backup is a file its owner can edit, so a restored subscriber is
                         // mailed only once the owner has paid (AudienceMailGuard, rule A),

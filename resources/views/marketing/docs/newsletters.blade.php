@@ -472,6 +472,10 @@
             </div>
         </div>
 
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            If the sign-up form is collecting fake addresses, you can hold every new sign-up for your approval before any confirmation email goes out. See <a href="{{ route('marketing.docs.managing_schedules') }}#followers-review" class="doc-link">Reviewing sign-ups</a>.
+        </p>
+
         <h3 class="doc-subheading">Automatic New-Event Emails</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">
             This is the promise made to people when they sign up, and it is kept for you. When you publish new events, your confirmed subscribers are sent a single short digest listing them.

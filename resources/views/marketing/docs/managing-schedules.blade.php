@@ -773,6 +773,18 @@
             <li><strong>Delete</strong>, for owners and admins, removes a subscriber after a confirmation. It removes them from both lists at once, so they stop receiving newsletters as well as the digest</li>
         </ul>
 
+        <h3 id="followers-review" class="doc-subheading">Reviewing sign-ups</h3>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            If your sign-up form starts collecting addresses nobody really typed, switch on <strong class="text-gray-900 dark:text-white">Review new sign-ups before anybody is emailed</strong> on the Followers tab. While it is on, a sign-up from the panel, the Follow dialog or the form on your website waits under <strong class="text-gray-900 dark:text-white">Awaiting your review</strong> and no email goes out for it, so made-up addresses cannot get confirmation emails sent in your name. The person who signed up is told that you look at each sign-up first.
+        </p>
+        <ul class="doc-list mb-6">
+            <li><strong>Approve</strong> sends that person the usual confirmation email. They join your list once they open the link, as before</li>
+            <li><strong>Delete</strong> removes one sign-up, and the button under the list deletes everything awaiting review at once</li>
+            <li>While anything is waiting, the tab's count shows how many</li>
+            <li>Turning the switch off stops holding new sign-ups. Those already waiting stay until you approve or delete them</li>
+            <li>Owners and admins can change the switch and review sign-ups. It is free on every plan</li>
+        </ul>
+
         <h3 id="followers-accounts" class="doc-subheading">Followers</h3>
         <ul class="doc-list mb-6">
             <li>Each row has the follower's <strong>name</strong> with their <strong>email address</strong> under it, their own schedule if they run one, and the <strong>date</strong> they followed you</li>
@@ -798,6 +810,9 @@
         @else
         <p class="text-gray-600 dark:text-gray-300 mb-4">
             The <strong class="text-gray-900 dark:text-white">Follow</strong> button is part of the hosted version of Event Schedule (eventschedule.com). <a href="{{ route('marketing.docs.newsletters') }}#email-subscribers" class="doc-link">Email subscribers</a> work on every installation, though: the sign-up panel on your schedule and event pages is the capture surface here, and the <strong class="text-gray-900 dark:text-white">Followers</strong> tab appears as soon as you have your first subscriber, listing each address with its status and sign-up date. If your install lets people create accounts, confirming a sign-up also sets up one that follows the schedule, marked with an <strong class="text-gray-900 dark:text-white">Account</strong> badge.
+        </p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">
+            If made-up addresses start arriving, switch on <strong class="text-gray-900 dark:text-white">Review new sign-ups before anybody is emailed</strong> on that tab. New sign-ups then wait under <strong class="text-gray-900 dark:text-white">Awaiting your review</strong>, nothing is mailed until you press <strong class="text-gray-900 dark:text-white">Approve</strong>, and the fakes can be deleted in one go. The server's administrator can also put a <a href="{{ route('marketing.docs.selfhost.installation') }}#spam-protection" class="doc-link">Turnstile challenge</a> on the sign-up forms.
         </p>
         @endif
     </section>
