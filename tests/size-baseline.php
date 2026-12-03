@@ -26,7 +26,6 @@ return [
     'App\\Http\\Controllers\\AdminScheduleController::schedules' => 189,
     'App\\Http\\Controllers\\AdminSettingsController::settings' => 153,
     'App\\Http\\Controllers\\AdminSettingsController::updateSettings' => 158,
-    'App\\Http\\Controllers\\AdminUsageController::usage' => 270,
     'App\\Http\\Controllers\\AdminUserController::users' => 229,
     'App\\Http\\Controllers\\Api\\ApiSaleController::store' => 203,
     'App\\Http\\Controllers\\Api\\ApiSaleController::update' => 175,
