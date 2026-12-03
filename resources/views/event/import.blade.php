@@ -79,6 +79,11 @@
     </div>
 </div>
 @else
+{{-- The script below starts the descriptions' Markdown editors, so a guest's page asks its layout
+     for the bundle that has them (`page_editors`). --}}
+@php
+    request()->attributes->set('page_editors', true);
+@endphp
 <form method="post"
     action="{{ isset($isGuest) && $isGuest ? route('event.guest_import.store', ['subdomain' => $role->subdomain]) : route('event.import', ['subdomain' => $role->subdomain]) }}"
     enctype="multipart/form-data"

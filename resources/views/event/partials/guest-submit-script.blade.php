@@ -1,5 +1,9 @@
 {{-- The Vue app behind event/guest-submit.blade.php. Included from it, so it shares that view's
-     variables ($role, $words, $labels, the request-form questions). --}}
+     variables ($role, $words, $labels, the request-form questions). It starts the description's
+     Markdown editor, so it asks the layout for the bundle that has them (`page_editors`). --}}
+@php
+    request()->attributes->set('page_editors', true);
+@endphp
   <script {!! nonce_attr() !!}>
     const { createApp } = Vue;
 

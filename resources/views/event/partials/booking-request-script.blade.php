@@ -1,6 +1,11 @@
 {{-- The Vue app behind event/booking-request.blade.php. Included from it, so it shares that view's
      variables. The time boxes, the clock note, the bar and the emailed-code step come from
-     partials/request-form-kit; this file is the booking form's own fields, problems and submit. --}}
+     partials/request-form-kit; this file is the booking form's own fields, problems and submit. It
+     starts the description's Markdown editor, so it asks the layout for the bundle that has them
+     (`page_editors`). --}}
+@php
+    request()->attributes->set('page_editors', true);
+@endphp
   <script {!! nonce_attr() !!}>
     const { createApp } = Vue;
 

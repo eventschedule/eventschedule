@@ -1,10 +1,12 @@
 {{-- A page with no Markdown editor on it is served the bundle without the editors (resources/js/
-     guest.js). Decided from what the page drew, which is rendered before this layout, so a guest
-     page that gains an editor (the submit and booking forms, the import page) keeps them without
-     anyone having to list it. --}}
+     guest.js). A page that starts editors says so on the request (`page_editors`), which works
+     because a page's body is rendered before its layout: the submit and booking forms' scripts and
+     the import page's set it where they are printed. It was read off the page's text (the class
+     html-editor and the names initTinyMDE and initHtmlEditors) until 2026-12, and a script moved
+     into a Vite module takes those names off the page with it: the import page would have been
+     served guest.js, where window.initTinyMDE does not exist, with nothing said. --}}
 @php
-    $pageText = (string) $slot;
-    $needsEditors = str_contains($pageText, 'html-editor') || str_contains($pageText, 'initTinyMDE') || str_contains($pageText, 'initHtmlEditors');
+    $needsEditors = (bool) request()->attributes->get('page_editors');
 @endphp
 <x-app-layout :light-scripts="! $needsEditors" :title="$guestTitle()" :icon="$role->isPro() && $role->profile_image_url ? $role->profile_image_url : null" realtime-surface="gp" :realtime-role="$role" :realtime-event="$event" :force-mode="request()->embed ? null : \App\Utils\GuestTheme::pageMode($role, $otherRole ?? null, $event ?? null)" :mode-chosen="! request()->embed && \App\Utils\GuestTheme::pagePalette($role, $otherRole ?? null, $event ?? null) !== null" :carry-hosts="request()->embed ? [] : \App\Utils\GuestTheme::carryHosts($role, $otherRole ?? null, $event ?? null)">
 
