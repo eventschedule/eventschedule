@@ -93,7 +93,7 @@ class EventObserver
         // internal either, which would stop its calendar sync and its accept flow (see
         // SaveEvent). First, so everything below sees the state that is written:
         // a listing reverted here is no change for the federation check to act on.
-        // BackupImporter::importEvent() saves quietly, so it repeats this.
+        // BackupImporter::importEvent() saves quietly, so linkAppointmentType() repeats this.
         if ($model->appointment_type_id) {
             $model->setVisibilityState('unlisted');
         }
@@ -162,7 +162,7 @@ class EventObserver
         // overflow on a fresh assignment, and re-clamping an untouched legacy value would
         // rewrite stored data during an unrelated save. clamp() is identity below the ceiling,
         // so an in-range password or coupon code is returned byte-for-byte. saveQuietly() fires
-        // no events and so skips all of this - see BackupImporter::importEvent().
+        // no events and so skips all of this - see BackupImporter::cleanRestoredEvent().
         foreach (Event::CLAMPED_COLUMNS as $column => $width) {
             if ($model->exists && ! $model->isDirty($column)) {
                 continue;

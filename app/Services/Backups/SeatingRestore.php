@@ -80,6 +80,21 @@ final class SeatingRestore
      */
     private static function importSeatingStructure(array $data, array $ownerAttrs, array &$idMap, bool $isMap = false): void
     {
+        $levelIds = self::importLevels($data, $ownerAttrs);
+
+        self::importDecorations($data, $ownerAttrs, $levelIds);
+
+        $sectionIds = self::importSections($data, $ownerAttrs, $idMap, $isMap, $levelIds);
+
+        $tableIds = self::importTables($data, $sectionIds);
+
+        [$rows, $refIds] = self::seatRows($data, $ownerAttrs, $idMap, $isMap, $sectionIds, $tableIds);
+
+        self::insertSeats($rows, $refIds, $ownerAttrs, $idMap, $isMap);
+    }
+
+    private static function importLevels(array $data, array $ownerAttrs): array
+    {
         $levelIds = [];
         foreach ($data['levels'] ?? [] as $row) {
             $level = SeatingLevel::create($ownerAttrs + [
@@ -93,6 +108,11 @@ final class SeatingRestore
             }
         }
 
+        return $levelIds;
+    }
+
+    private static function importDecorations(array $data, array $ownerAttrs, array $levelIds): void
+    {
         // No _ref_id of their own: nothing else in the archive points at a decoration, so there is
         // no id to resolve later. The level reference is the only link it needs.
         foreach ($data['decorations'] ?? [] as $row) {
@@ -113,7 +133,10 @@ final class SeatingRestore
                 'position' => $row['position'] ?? 0,
             ]);
         }
+    }
 
+    private static function importSections(array $data, array $ownerAttrs, array $idMap, bool $isMap, array $levelIds): array
+    {
         $sectionIds = [];
         foreach ($data['sections'] ?? [] as $row) {
             $levelRef = $row['_level_ref_id'] ?? null;
@@ -142,6 +165,11 @@ final class SeatingRestore
             }
         }
 
+        return $sectionIds;
+    }
+
+    private static function importTables(array $data, array $sectionIds): array
+    {
         $tableIds = [];
         foreach ($data['tables'] ?? [] as $row) {
             $sectionRef = $row['_section_ref_id'] ?? null;
@@ -166,6 +194,11 @@ final class SeatingRestore
             }
         }
 
+        return $tableIds;
+    }
+
+    private static function seatRows(array $data, array $ownerAttrs, array $idMap, bool $isMap, array $sectionIds, array $tableIds): array
+    {
         $now = now();
         $rows = [];
         $refIds = [];
@@ -221,6 +254,11 @@ final class SeatingRestore
             $refIds[] = $isMap ? null : ($row['_ref_id'] ?? null);
         }
 
+        return [$rows, $refIds];
+    }
+
+    private static function insertSeats(array $rows, array $refIds, array $ownerAttrs, array &$idMap, bool $isMap): void
+    {
         foreach (array_chunk($rows, 500) as $chunk) {
             SeatingSeat::insert($chunk);
         }

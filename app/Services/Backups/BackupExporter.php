@@ -99,6 +99,57 @@ final class BackupExporter
     {
         $stripNewsletterPii = config('app.hosted');
 
+        $roleData = $this->exportRoleData($role, $includeImages, $imageFiles);
+
+        $groupsData = $this->exportGroups($role);
+
+        $events = $role->events()->get();
+        $eventsData = [];
+        foreach ($events as $event) {
+            $eventsData[] = $this->exportEvent($event, $role, $includeImages, $imageFiles);
+        }
+
+        $newsletters = Newsletter::where('role_id', $role->id)->get();
+        $newslettersData = [];
+        foreach ($newsletters as $newsletter) {
+            $newslettersData[] = $this->exportNewsletter($newsletter, $stripNewsletterPii);
+        }
+
+        $segmentsData = $this->exportSegments($role, $stripNewsletterPii);
+
+        $abTestsData = $this->exportAbTests($role);
+
+        $unsubscribesData = $this->exportUnsubscribes($role, $stripNewsletterPii);
+
+        $subscribersData = $this->exportSubscribers($role, $stripNewsletterPii);
+
+        return [
+            'role' => $roleData,
+            'groups' => $groupsData,
+            'events' => $eventsData,
+            'newsletters' => $newslettersData,
+            'newsletter_segments' => $segmentsData,
+            'newsletter_ab_tests' => $abTestsData,
+            'newsletter_unsubscribes' => $unsubscribesData,
+            'role_subscribers' => $subscribersData,
+            'gift_cards' => $this->exportGiftCards($role),
+            'promoter_links' => $this->exportPromoterLinks($role),
+            'participant_bookings' => $this->exportParticipantBookings($role),
+            'appointment_types' => $this->exportAppointmentTypes($role),
+            // Templates, exported with the schedule that owns them. The per-occurrence snapshots
+            // travel with their event, because that is what they belong to.
+            'seating_plans' => $this->exportSeatingPlans($role),
+        ];
+
+        // Curator event sources are deliberately NOT carried in a backup. A restore always
+        // creates a new schedule whose events are fresh copies, so re-establishing a live
+        // link to the source as well would list every event twice - once as the imported
+        // copy, once as the live original. The exported events already hold the calendar;
+        // the source list is re-added by hand on the restored schedule.
+    }
+
+    private function exportRoleData(Role $role, bool $includeImages, array &$imageFiles): array
+    {
         $roleData = [];
         foreach (BackupFields::ROLE_EXPORT_FIELDS as $field) {
             $roleData[$field] = $role->getAttributes()[$field] ?? null;
@@ -140,6 +191,11 @@ final class BackupExporter
             BackupImages::collectRoleImages($role, $roleData, $imageFiles);
         }
 
+        return $roleData;
+    }
+
+    private function exportGroups(Role $role): array
+    {
         $groups = $role->groups()->get();
         $groupsData = [];
         foreach ($groups as $group) {
@@ -152,18 +208,11 @@ final class BackupExporter
             ];
         }
 
-        $events = $role->events()->get();
-        $eventsData = [];
-        foreach ($events as $event) {
-            $eventsData[] = $this->exportEvent($event, $role, $includeImages, $imageFiles);
-        }
+        return $groupsData;
+    }
 
-        $newsletters = Newsletter::where('role_id', $role->id)->get();
-        $newslettersData = [];
-        foreach ($newsletters as $newsletter) {
-            $newslettersData[] = $this->exportNewsletter($newsletter, $stripNewsletterPii);
-        }
-
+    private function exportSegments(Role $role, bool $stripNewsletterPii): array
+    {
         $segments = NewsletterSegment::where('role_id', $role->id)->get();
         $segmentsData = [];
         foreach ($segments as $segment) {
@@ -187,6 +236,11 @@ final class BackupExporter
             $segmentsData[] = $segmentData;
         }
 
+        return $segmentsData;
+    }
+
+    private function exportAbTests(Role $role): array
+    {
         $abTests = NewsletterAbTest::where('role_id', $role->id)->get();
         $abTestsData = $abTests->map(function ($test) {
             return [
@@ -202,6 +256,11 @@ final class BackupExporter
             ];
         })->toArray();
 
+        return $abTestsData;
+    }
+
+    private function exportUnsubscribes(Role $role, bool $stripNewsletterPii): array
+    {
         if ($stripNewsletterPii) {
             $unsubscribesData = [];
         } else {
@@ -214,6 +273,11 @@ final class BackupExporter
             })->toArray();
         }
 
+        return $unsubscribesData;
+    }
+
+    private function exportSubscribers(Role $role, bool $stripNewsletterPii): array
+    {
         // Account-less audience. Schedule data, not user data - and without it a restore silently
         // loses the schedule's whole subscriber list. Honours the same PII gate as the
         // unsubscribes above, and carries confirmed_at so a restore cannot promote somebody who
@@ -235,29 +299,7 @@ final class BackupExporter
                 })->toArray();
         }
 
-        return [
-            'role' => $roleData,
-            'groups' => $groupsData,
-            'events' => $eventsData,
-            'newsletters' => $newslettersData,
-            'newsletter_segments' => $segmentsData,
-            'newsletter_ab_tests' => $abTestsData,
-            'newsletter_unsubscribes' => $unsubscribesData,
-            'role_subscribers' => $subscribersData,
-            'gift_cards' => $this->exportGiftCards($role),
-            'promoter_links' => $this->exportPromoterLinks($role),
-            'participant_bookings' => $this->exportParticipantBookings($role),
-            'appointment_types' => $this->exportAppointmentTypes($role),
-            // Templates, exported with the schedule that owns them. The per-occurrence snapshots
-            // travel with their event, because that is what they belong to.
-            'seating_plans' => $this->exportSeatingPlans($role),
-        ];
-
-        // Curator event sources are deliberately NOT carried in a backup. A restore always
-        // creates a new schedule whose events are fresh copies, so re-establishing a live
-        // link to the source as well would list every event twice - once as the imported
-        // copy, once as the live original. The exported events already hold the calendar;
-        // the source list is re-added by hand on the restored schedule.
+        return $subscribersData;
     }
 
     /**
@@ -514,7 +556,7 @@ final class BackupExporter
 
     /**
      * Booking details (the Participants tab): their text, contacts and links. The participant is
-     * named and not referenced, because a backup carries no participants (importEvent() attaches
+     * named and not referenced, because a backup carries no participants (attachToSchedule() attaches
      * only the restored schedule), so a restore brings them back as "not on an event yet".
      * Files and photos are not in the archive, which the user guide says.
      */

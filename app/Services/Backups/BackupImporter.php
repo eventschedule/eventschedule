@@ -731,7 +731,7 @@ final class BackupImporter
                 RoleSubscriber::withoutEvents(function () use ($role, $subData) {
                     // forceFill, not create(): created_at is not in $fillable, so create()
                     // dropped it silently and every restored subscriber came back dated the
-                    // restore - while exportRole() has always written it, and the followers
+                    // restore - while exportSubscribers() has always written it, and the followers
                     // tab renders it as that subscriber's "Date". An explicitly set
                     // created_at survives updateTimestamps(), which only stamps when the
                     // column is not already dirty. The mutator on email still runs, because
@@ -793,6 +793,41 @@ final class BackupImporter
             throw new \InvalidArgumentException('Invalid schedule data: '.$validator->errors()->first());
         }
 
+        [$baseSubdomain, $subdomain, $counter] = $this->uniqueSubdomain($data);
+
+        if (config('app.hosted')) {
+            $user = User::find($userId);
+            if ($user && $user->owner()->count() >= 50) {
+                throw new \Exception(__('messages.schedule_limit'));
+            }
+        }
+
+        $role = new Role;
+        $this->fillRole($role, $data);
+        $role->subdomain = $subdomain;
+        $role->user_id = $userId;
+
+        $this->cleanRestoredRole($role);
+
+        $this->saveRole($role, $baseSubdomain, $counter);
+
+        // Auto-confirm email if it matches the importing user's verified email
+        $user = User::find($userId);
+        if ($role->email && $user && $user->email === $role->email && $user->email_verified_at) {
+            $role->email_verified_at = now();
+            $role->saveQuietly();
+        }
+
+        // Attach user as owner
+        $role->users()->attach($userId, ['level' => 'owner']);
+
+        $this->importRoleSettings($role, $data);
+
+        return $role;
+    }
+
+    private function uniqueSubdomain(array $data): array
+    {
         // Generate unique subdomain. cleanSubdomain() rather than a bare Str::slug(): the loop
         // below guarantees uniqueness but not non-emptiness, and "" is a perfectly unique first
         // value - a Hebrew-named schedule restored that way is reachable at no URL at all.
@@ -818,14 +853,11 @@ final class BackupImporter
             $counter++;
         }
 
-        if (config('app.hosted')) {
-            $user = User::find($userId);
-            if ($user && $user->owner()->count() >= 50) {
-                throw new \Exception(__('messages.schedule_limit'));
-            }
-        }
+        return [$baseSubdomain, $subdomain, $counter];
+    }
 
-        $role = new Role;
+    private function fillRole(Role $role, array $data): void
+    {
         foreach (BackupFields::ROLE_EXPORT_FIELDS as $field) {
             if (array_key_exists($field, $data)) {
                 $role->$field = $this->restorableValue($role, $field, $data[$field]);
@@ -857,9 +889,10 @@ final class BackupImporter
         $role->list_animation = in_array($data['list_animation'] ?? null, Role::LIST_ANIMATIONS, true)
             ? $data['list_animation']
             : null;
-        $role->subdomain = $subdomain;
-        $role->user_id = $userId;
+    }
 
+    private function cleanRestoredRole(Role $role): void
+    {
         // A backup taken before timezone aliases were canonicalized can carry Asia/Calcutta and the
         // like, which the schedule form's timezone select has no option for.
         if (is_string($role->timezone) && $role->timezone !== '') {
@@ -888,7 +921,7 @@ final class BackupImporter
         $role->banner_message_html = MarkdownUtils::convertToHtml($role->banner_message);
         $role->banner_message_html_en = MarkdownUtils::convertToHtml($role->banner_message_en);
 
-        // saveQuietly() below skips the Role saving hook, so re-apply its country_code
+        // saveQuietly() in saveRole() skips the Role saving hook, so re-apply its country_code
         // normalization here. An old or self-hosted backup can carry an alpha-3 value
         // ("ISR") that would otherwise persist un-normalized and crash the country picker.
         $role->country_code = CountryUtils::normalizeCountryCode($role->country_code);
@@ -910,7 +943,10 @@ final class BackupImporter
         if ($role->custom_css) {
             $role->custom_css = CssUtils::sanitizeCss($role->custom_css);
         }
+    }
 
+    private function saveRole(Role $role, string $baseSubdomain, int $counter): void
+    {
         // Retry on unique constraint violation (race condition with concurrent imports)
         $saved = false;
         $maxRetries = 100;
@@ -930,17 +966,10 @@ final class BackupImporter
                 }
             }
         }
+    }
 
-        // Auto-confirm email if it matches the importing user's verified email
-        $user = User::find($userId);
-        if ($role->email && $user && $user->email === $role->email && $user->email_verified_at) {
-            $role->email_verified_at = now();
-            $role->saveQuietly();
-        }
-
-        // Attach user as owner
-        $role->users()->attach($userId, ['level' => 'owner']);
-
+    private function importRoleSettings(Role $role, array $data): void
+    {
         // Aurora's palette, arrangement and motion, through the same door the form uses, which
         // keeps only what it understands.
         if (is_array($data['aurora_settings'] ?? null)) {
@@ -981,8 +1010,6 @@ final class BackupImporter
         if (is_array($data['translation_glossary'] ?? null)) {
             TranslationGlossary::save($role, $data['translation_glossary']);
         }
-
-        return $role;
     }
 
     private function importGroup(array $data, Role $role): Group
@@ -1014,6 +1041,41 @@ final class BackupImporter
 
         $event = new Event;
 
+        $this->fillEvent($event, $data);
+
+        $this->cleanRestoredEvent($event);
+
+        $event->creator_role_id = $role->id;
+        $event->user_id = $userId;
+
+        $this->restoreUnfillableFields($event, $data, $role);
+
+        $this->restoreTranslationOverrides($event, $data);
+
+        $this->linkAppointmentType($event, $data, $idMap);
+
+        // Regenerate HTML fields
+        $event->description_html = MarkdownUtils::convertToHtml($event->description);
+        $event->description_html_en = MarkdownUtils::convertToHtml($event->description_en);
+        $event->ticket_notes_html = MarkdownUtils::convertToHtml($event->ticket_notes);
+        $event->payment_instructions_html = MarkdownUtils::convertToHtml($event->payment_instructions);
+
+        // Excluded from the raw field walk on purpose; resolved through the plans imported just
+        // above so the event points at ITS OWN restored plan, not whatever id used to be there.
+        $planRefId = $data['_seating_plan_ref_id'] ?? null;
+        $event->seating_plan_id = $planRefId ? ($idMap['seating_plans'][$planRefId] ?? null) : null;
+
+        $this->clearLocalImages($event);
+
+        $event->saveQuietly();
+
+        $this->attachToSchedule($event, $role, $data, $idMap);
+
+        return $event;
+    }
+
+    private function fillEvent(Event $event, array $data): void
+    {
         $excludeFields = array_merge(BackupFields::EVENT_EXPORT_EXCLUDE, [
             '_ref_id', '_group_ref_id', '_order_ref_id', '_is_accepted', '_flyer_image',
             'tickets', 'promo_codes', 'sales', 'parts', 'faqs', 'polls',
@@ -1033,7 +1095,10 @@ final class BackupImporter
                 $event->$field = $this->restorableValue($event, $field, $value);
             }
         }
+    }
 
+    private function cleanRestoredEvent(Event $event): void
+    {
         // Re-assert the visibility invariant: is_internal implies is_draft (and excludes is_private).
         // saveQuietly() fires no model hooks, so a hand-edited or legacy backup carrying
         // is_internal=true without is_draft would otherwise restore an event that leaks through every
@@ -1051,10 +1116,10 @@ final class BackupImporter
         foreach (Event::CLAMPED_COLUMNS as $column => $width) {
             $event->{$column} = TextUtils::clamp($event->{$column}, $width);
         }
+    }
 
-        $event->creator_role_id = $role->id;
-        $event->user_id = $userId;
-
+    private function restoreUnfillableFields(Event $event, array $data, Role $role): void
+    {
         // Handle non-fillable fields
         $event->days_of_week = $data['days_of_week'] ?? null;
         if (! empty($data['recurring_include_dates'])) {
@@ -1084,12 +1149,15 @@ final class BackupImporter
         $event->is_guest_submission = (bool) ($data['is_guest_submission'] ?? false);
 
         // Clamped by hand: importEvent() persists with saveQuietly(), so the model's clamping hook
-        // never runs, and the loop above only walks CLAMPED_COLUMNS. A hand-edited archive with an
+        // never runs, and cleanRestoredEvent() only walks CLAMPED_COLUMNS. A hand-edited archive with an
         // over-long value would otherwise be a MySQL 1406 that fails the whole restore.
         $event->contact_name = TextUtils::clamp($data['contact_name'] ?? null, 255);
         $event->contact_email = TextUtils::clamp($data['contact_email'] ?? null, 255);
         $event->contact_phone = TextUtils::clamp($data['contact_phone'] ?? null, 255);
+    }
 
+    private function restoreTranslationOverrides(Event $event, array $data): void
+    {
         // Corrections made by hand (not fillable), read back through the model so an archive edited
         // by hand cannot carry anything but known fields and hashes. Only where a translation came
         // back with it.
@@ -1103,7 +1171,10 @@ final class BackupImporter
                 }
             }
         }
+    }
 
+    private function linkAppointmentType(Event $event, array $data, array $idMap): void
+    {
         // Remap the appointment type (not fillable). Drop the link if the type didn't import.
         $apptRefId = $data['_appointment_type_ref_id'] ?? null;
         if ($apptRefId && isset($idMap['appointment_types'][$apptRefId])) {
@@ -1116,29 +1187,22 @@ final class BackupImporter
         if ($apptRefId) {
             $event->setVisibilityState('unlisted');
         }
+    }
 
-        // Regenerate HTML fields
-        $event->description_html = MarkdownUtils::convertToHtml($event->description);
-        $event->description_html_en = MarkdownUtils::convertToHtml($event->description_en);
-        $event->ticket_notes_html = MarkdownUtils::convertToHtml($event->ticket_notes);
-        $event->payment_instructions_html = MarkdownUtils::convertToHtml($event->payment_instructions);
-
-        // Excluded from the raw field walk on purpose; resolved through the plans imported just
-        // above so the event points at ITS OWN restored plan, not whatever id used to be there.
-        $planRefId = $data['_seating_plan_ref_id'] ?? null;
-        $event->seating_plan_id = $planRefId ? ($idMap['seating_plans'][$planRefId] ?? null) : null;
-
-        // The flyer is not fillable, so the walk above never restores it; only importEventImages()
-        // sets one, under a new name. Read raw all the same, for the reason importRole() gives.
+    private function clearLocalImages(Event $event): void
+    {
+        // The flyer is not fillable, so fillEvent() never restores it; only importEventImages()
+        // sets one, under a new name. Read raw all the same, for the reason cleanRestoredRole() gives.
         if (! BackupImages::isExternalImageUrl($event->getAttributes()['flyer_image_url'] ?? null)) {
             $event->flyer_image_url = null;
         }
 
-        // Sponsor logos are fillable, so the walk above restored the list as it came.
+        // Sponsor logos are fillable, so fillEvent() restored the list as it came.
         $event->sponsor_logos = BackupImages::withoutLocalLogos($event->getAttributes()['sponsor_logos'] ?? null);
+    }
 
-        $event->saveQuietly();
-
+    private function attachToSchedule(Event $event, Role $role, array $data, array $idMap): void
+    {
         // Attach to role via pivot. Prefer the raw tri-state (null = pending approval) when present
         // so pending appointment bookings restore pending; fall back to the legacy bool.
         $pivotData = ['is_accepted' => array_key_exists('_is_accepted_raw', $data) ? $data['_is_accepted_raw'] : ($data['_is_accepted'] ?? true)];
@@ -1152,8 +1216,6 @@ final class BackupImporter
             $pivotData['group_id'] = $idMap['groups'][$groupRefId];
         }
         $event->roles()->attach($role->id, $pivotData);
-
-        return $event;
     }
 
     private function importTicket(array $data, Event $event): Ticket
@@ -1292,7 +1354,7 @@ final class BackupImporter
     {
         // No allowance gate here - see the note on is_pass in importTicket(). A restored schedule is
         // always brand new and therefore always free, so this dropped every type after the first on
-        // every hosted restore. Worse, importEvent() only remaps appointment_type_id when the type
+        // every hosted restore. Worse, linkAppointmentType() only remaps appointment_type_id when the type
         // made it into $idMap, so the bookings for the dropped types came back as ORDINARY events -
         // out of the Bookings tab, into the normal listings, and counting against the ticket
         // allowance, which excludes bookings via whereNull('events.appointment_type_id').

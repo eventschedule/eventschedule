@@ -79,7 +79,7 @@ final class BackupFields
         // Non-fillable, so the round-trip already skips it; listed so that stays a decision.
         'ticket_preset_id',
         // Points at a seating_plans row on THIS install. It is fillable so event cloning
-        // carries it, and both the exporter and importEvent() walk getFillable() - so a raw id
+        // carries it, and both the exporter and fillEvent() walk getFillable() - so a raw id
         // would either abort the WHOLE restore on the foreign key, or (restoring onto the same
         // install) silently point the event at another schedule's seat map. The plan travels
         // instead as `_seating_plan_ref_id` and is remapped through $idMap['seating_plans'].

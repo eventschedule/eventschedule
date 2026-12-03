@@ -101,7 +101,7 @@ class Role extends Model implements MustVerifyEmail
         // saving hook - and RoleController::store() and update() fill from $request->all(). With
         // them here, posting geo_address equal to the real address plus any coordinates made the
         // hook read the row as already geocoded and keep the forgery: on the map, in the JSON-LD,
-        // on a wallet pass. The one other writer is BackupImporter::importRole(), which restores
+        // on a wallet pass. The one other writer is BackupImporter::fillRole(), which restores
         // them from the archive by direct assignment like every other column: a keyless install
         // has no other way to get coordinates, and an owner who edits their own backup can do no
         // more than type a false address would.

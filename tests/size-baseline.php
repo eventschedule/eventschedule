@@ -65,10 +65,6 @@ return [
     'App\\Services\\AdminAlertService::items' => 338,
     'App\\Services\\AnalyticsService::getCheckinStats' => 197,
     'App\\Services\\AppointmentService::reschedule' => 183,
-    'App\\Services\\Backups\\BackupExporter::exportRole' => 164, // lane 18c: BackupService filed by what each part is about, moved verbatim
-    'App\\Services\\Backups\\BackupImporter::importEvent' => 155, // lane 18c, as above
-    'App\\Services\\Backups\\BackupImporter::importRole' => 205, // lane 18c, as above
-    'App\\Services\\Backups\\SeatingRestore::importSeatingStructure' => 159, // lane 18c, as above
     'App\\Services\\BoostPartnerService::edit' => 156,
     'App\\Services\\Dashboard\\NextSteps::items' => 390, // moved from HomeController::getNextStepItems (S1.3)
     'App\\Services\\Dashboard\\PendingActions::items' => 278, // moved from HomeController::getPendingActionItems (S1.3)
