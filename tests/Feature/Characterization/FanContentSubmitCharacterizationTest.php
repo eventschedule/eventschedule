@@ -17,9 +17,9 @@ use Tests\TestCase;
 
 /**
  * What a comment, video or photo posted on an event page stores and where it lands
- * (EventFanContentController's submitComment(), submitVideo() and submitPhoto()), pinned before the
- * store they share with the post that waits for sign-in (PendingFanContentCharacterizationTest) is
- * folded into one (lane 12e). GuestFanContentTest holds the guest's name and address, HoneypotTest
+ * (EventFanContentController's submitComment(), submitVideo() and submitPhoto()), and so the
+ * duplicate check and the row of App\Actions\Events\AddFanContent, which they share with the post
+ * that waits for sign-in (PendingFanContentCharacterizationTest). GuestFanContentTest holds the guest's name and address, HoneypotTest
  * and ThrottleRequestsTest the doors' guards.
  */
 class FanContentSubmitCharacterizationTest extends TestCase

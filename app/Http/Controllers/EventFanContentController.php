@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Events\AddFanContent;
+use App\Actions\Events\AddFanContentInput;
+use App\Actions\Events\AddFanContentRefused;
 use App\Http\Controllers\Traits\RendersGuestNotFound;
 use App\Http\Requests\EventCommentSubmitRequest;
 use App\Http\Requests\EventPhotoSubmitRequest;
@@ -187,38 +190,24 @@ class EventFanContentController extends Controller
 
         $eventDate = $event->days_of_week ? $request->input('event_date') : null;
 
-        // Check for duplicate by video ID (normalizes different URL formats)
-        $submittedVideoId = basename(parse_url($embedUrl, PHP_URL_PATH));
-        $query = EventVideo::where('event_id', $event->id);
-        if ($eventPartId) {
-            $query->where('event_part_id', $eventPartId);
-        } else {
-            $query->whereNull('event_part_id');
-        }
-        if ($eventDate) {
-            $query->where('event_date', $eventDate);
-        }
-        $exists = $query->get()->contains(function ($video) use ($submittedVideoId) {
-            $existingEmbed = YouTubeLinks::getYouTubeEmbed($video->youtube_url);
-
-            return $existingEmbed && basename(parse_url($existingEmbed, PHP_URL_PATH)) === $submittedVideoId;
-        });
-
-        if ($exists) {
-            return redirect()->back()->with('error', __('messages.video_already_submitted'));
-        }
-
         // Auto-approve if user is a member of any schedule associated with this event
         $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
 
-        $video = EventVideo::create(array_merge([
-            'event_id' => $event->id,
-            'event_part_id' => $eventPartId ?: null,
-            'event_date' => $eventDate,
-            'user_id' => $request->user()?->id,
-            'youtube_url' => $youtubeUrl,
-            'is_approved' => $isApproved,
-        ], $guestAttributes));
+        $video = app(AddFanContent::class)->handle(new AddFanContentInput(
+            kind: AddFanContentInput::VIDEO,
+            event: $event,
+            eventPartId: $eventPartId ?: null,
+            eventDate: $eventDate,
+            userId: $request->user()?->id,
+            isApproved: $isApproved,
+            content: $youtubeUrl,
+            guest: $guestAttributes,
+        ));
+
+        // The same video (by its YouTube id) is already on the event, its part and on a series its date.
+        if ($video instanceof AddFanContentRefused) {
+            return redirect()->back()->with('error', __('messages.video_already_submitted'));
+        }
 
         // Posting a comment, photo or video does not make anyone a follower: followers get the
         // schedule's newsletters, and only an explicit Follow says they want them.
@@ -306,14 +295,16 @@ class EventFanContentController extends Controller
         // Auto-approve if user is a member of any schedule associated with this event
         $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
 
-        $eventComment = EventComment::create(array_merge([
-            'event_id' => $event->id,
-            'event_part_id' => $eventPartId ?: null,
-            'event_date' => $eventDate,
-            'user_id' => $request->user()?->id,
-            'comment' => $comment,
-            'is_approved' => $isApproved,
-        ], $guestAttributes));
+        $eventComment = app(AddFanContent::class)->handle(new AddFanContentInput(
+            kind: AddFanContentInput::COMMENT,
+            event: $event,
+            eventPartId: $eventPartId ?: null,
+            eventDate: $eventDate,
+            userId: $request->user()?->id,
+            isApproved: $isApproved,
+            content: $comment,
+            guest: $guestAttributes,
+        ));
 
         // Posting a comment, photo or video does not make anyone a follower: followers get the
         // schedule's newsletters, and only an explicit Follow says they want them.
@@ -485,14 +476,16 @@ class EventFanContentController extends Controller
 
         $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
 
-        $photo = EventPhoto::create(array_merge([
-            'event_id' => $event->id,
-            'event_part_id' => $eventPartId ?: null,
-            'event_date' => $eventDate,
-            'user_id' => $request->user()?->id,
-            'photo_url' => $filename,
-            'is_approved' => $isApproved,
-        ], $guestAttributes));
+        $photo = app(AddFanContent::class)->handle(new AddFanContentInput(
+            kind: AddFanContentInput::PHOTO,
+            event: $event,
+            eventPartId: $eventPartId ?: null,
+            eventDate: $eventDate,
+            userId: $request->user()?->id,
+            isApproved: $isApproved,
+            content: $filename,
+            guest: $guestAttributes,
+        ));
 
         // Posting a comment, photo or video does not make anyone a follower: followers get the
         // schedule's newsletters, and only an explicit Follow says they want them.

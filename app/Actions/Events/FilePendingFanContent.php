@@ -3,9 +3,6 @@
 namespace App\Actions\Events;
 
 use App\Models\Event;
-use App\Models\EventComment;
-use App\Models\EventPhoto;
-use App\Models\EventVideo;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventUrls;
@@ -22,7 +19,11 @@ use Illuminate\Support\Str;
  * on the dashboard (HomeController::home()). Answers where to send the browser, or null to go on.
  *
  * The person is the one who just signed in; what to tell them comes back with where to send them, and
- * the door flashes it (PendingFanContentFiled).
+ * the door flashes it (PendingFanContentFiled). The duplicate check and the row are AddFanContent's, as
+ * on the event page. Three things differ from the event page's doors, and are kept as they are until
+ * the owner decides (lane 12f): a post here is never approved at once, even for someone who edits the
+ * event; a video the event already has is told "submitted" where the event page refuses it; and a part
+ * of another event is dropped where the event page refuses the post.
  */
 final class FilePendingFanContent
 {
@@ -65,32 +66,19 @@ final class FilePendingFanContent
             // Store only the canonical watch URL so no guest-controlled query string is persisted
             $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
 
-            // Check for duplicate
-            $submittedVideoId = basename(parse_url($embedUrl, PHP_URL_PATH));
-            $query = EventVideo::where('event_id', $event->id);
-            if ($eventPartId) {
-                $query->where('event_part_id', $eventPartId);
-            } else {
-                $query->whereNull('event_part_id');
-            }
-            if ($eventDate) {
-                $query->where('event_date', $eventDate);
-            }
-            $exists = $query->get()->contains(function ($video) use ($submittedVideoId) {
-                $existingEmbed = YouTubeLinks::getYouTubeEmbed($video->youtube_url);
+            // Never approved here, even for someone who edits the event, and a repeat is not refused:
+            // it is told "submitted" like a new one (the owner's to decide, lane 12f).
+            $video = app(AddFanContent::class)->handle(new AddFanContentInput(
+                kind: AddFanContentInput::VIDEO,
+                event: $event,
+                eventPartId: $eventPartId ?: null,
+                eventDate: $eventDate,
+                userId: $user->id,
+                isApproved: false,
+                content: $youtubeUrl,
+            ));
 
-                return $existingEmbed && basename(parse_url($existingEmbed, PHP_URL_PATH)) === $submittedVideoId;
-            });
-
-            if (! $exists) {
-                $video = EventVideo::create([
-                    'event_id' => $event->id,
-                    'event_part_id' => $eventPartId ?: null,
-                    'event_date' => $eventDate,
-                    'user_id' => $user->id,
-                    'youtube_url' => $youtubeUrl,
-                    'is_approved' => false,
-                ]);
+            if (! $video instanceof AddFanContentRefused) {
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
                 $flash['scroll_to'] = 'pending-video-'.$video->id;
             }
@@ -102,14 +90,15 @@ final class FilePendingFanContent
                 return new PendingFanContentFiled($returnUrl, $flash);
             }
 
-            $comment = EventComment::create([
-                'event_id' => $event->id,
-                'event_part_id' => $eventPartId ?: null,
-                'event_date' => $eventDate,
-                'user_id' => $user->id,
-                'comment' => $commentText,
-                'is_approved' => false,
-            ]);
+            $comment = app(AddFanContent::class)->handle(new AddFanContentInput(
+                kind: AddFanContentInput::COMMENT,
+                event: $event,
+                eventPartId: $eventPartId ?: null,
+                eventDate: $eventDate,
+                userId: $user->id,
+                isApproved: false,
+                content: $commentText,
+            ));
             $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
             $flash['scroll_to'] = 'pending-comment-'.$comment->id;
 
@@ -142,14 +131,15 @@ final class FilePendingFanContent
             $filename = 'photo_'.Str::random(32).'.'.$extension;
             Storage::move('temp/'.$tempFilename, StoredFiles::path($filename));
 
-            $photo = EventPhoto::create([
-                'event_id' => $event->id,
-                'event_part_id' => $eventPartId ?: null,
-                'event_date' => $eventDate,
-                'user_id' => $user->id,
-                'photo_url' => $filename,
-                'is_approved' => false,
-            ]);
+            $photo = app(AddFanContent::class)->handle(new AddFanContentInput(
+                kind: AddFanContentInput::PHOTO,
+                event: $event,
+                eventPartId: $eventPartId ?: null,
+                eventDate: $eventDate,
+                userId: $user->id,
+                isApproved: false,
+                content: $filename,
+            ));
 
             if (($pending['return_to'] ?? null) === 'gallery') {
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
