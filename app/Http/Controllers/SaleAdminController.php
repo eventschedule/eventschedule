@@ -274,7 +274,7 @@ class SaleAdminController extends Controller
 
         $filter = strtolower(request()->filter ?? '');
         $includePast = request()->query('include_past') == 1;
-        $sales = (new SalesQuery)->build(auth()->user(), $filter, primaryOnly: false, includePast: $includePast)->with('promoterLink')->orderBy('created_at', 'DESC')->get();
+        $sales = (new SalesQuery)->build(auth()->user(), $filter, primaryOnly: false, includePast: $includePast)->with('promoterLink', 'giftCard')->orderBy('created_at', 'DESC')->get();
 
         // First pass: collect unique custom field names
         $customFieldNames = [];
