@@ -17,7 +17,6 @@ return [
     'App\\Observers\\RoleObserver::normalizeAndGeocode' => 156, // P-B (P16): Role::boot()'s first saving closure, moved whole into its own observer method as rule 5(f) requires (never split one closure across methods), not new code
     'App\\Actions\\Schedules\\UpdateSchedule\\SaveCustomFields::handle' => 158, // S2.3(a): a section of update(), moved out verbatim; S2.3(b) made it a step, +4 for the notices it returns instead of appending
     'App\\Services\\Schedules\\ScheduleSaveGuard::apply' => 165, // S2.2: the prelude of RoleController::update() (1431), moved verbatim, not new code
-    'App\\Actions\\Events\\FilePendingFanContent::handle' => 152, // Lane 12e: HomeController::processPendingFanContent() (152) moved whole, not new code
     'App\\Actions\\Events\\SubmitBookingRequest::handle' => 161, // Stage 4 (events): the second half of EventSubmissionController::bookingRequest() (340), moved as it was, not new code
     'App\\Actions\\Accounts\\RegisterUser::handle' => 200, // S1.5: the second half of RegisteredUserController::store() (372), moved verbatim, not new code
     'App\\Http\\Controllers\\AdminBoostController::boost' => 252,

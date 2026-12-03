@@ -16,7 +16,6 @@ use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\SetupGuide;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 
 /**
  * The dashboard's page (home): a page view-model for HomeController::home(), which keeps the door (the
@@ -25,47 +24,25 @@ use Illuminate\Http\Request;
  */
 final class DashboardPage
 {
-    public function load(Request $request, User $user): array
+    /**
+     * @param  mixed  $month  the address's `month`, normalized here
+     * @param  mixed  $year  the address's `year`, normalized here
+     * @param  mixed  $graphic  the address's `graphic`: the month drawn as a picture (calendarEvents())
+     */
+    public function load(User $user, $month, $year, $graphic): array
     {
-        $events = [];
-        $month = DateUtils::normalizeMonth($request->month);
-        $year = DateUtils::normalizeYear($request->year);
-        $startOfMonth = '';
+        $month = DateUtils::normalizeMonth($month);
+        $year = DateUtils::normalizeYear($year);
 
         $timezone = $user->timezone ?? 'UTC';
 
         // Calculate month boundaries in user's timezone, then convert to UTC for database query
         $startOfMonth = Carbon::create($year, $month, 1, 0, 0, 0, $timezone)->startOfMonth();
 
-        // Convert to UTC for database query
-        $startOfMonthUtc = $startOfMonth->copy()->setTimezone('UTC');
-        // Upper-bound the query to the visible grid window so a user with many future events
-        // doesn't hydrate their entire event table (matches buildCalendarResponse's default grid).
-        $endOfGridUtc = $startOfMonth->copy()->endOfMonth()->endOfWeek(6)->addDays(2)->setTimezone('UTC');
-
         $roleIds = $user->editor()->pluck('roles.id');
 
         // Events will be loaded via Ajax in the calendar partial
-        if (request()->graphic) {
-            $events = Event::with('roles')
-                ->where(function ($query) use ($roleIds, $user) {
-                    $query->where(function ($query) use ($roleIds) {
-                        $query->whereIn('id', function ($query) use ($roleIds) {
-                            $query->select('event_id')
-                                ->from('event_role')
-                                ->whereIn('role_id', $roleIds)
-                                ->where('is_accepted', true);
-                        });
-                    })->orWhere(function ($query) use ($user) {
-                        $query->where('user_id', $user->id);
-                    });
-                })
-                ->inMonth($startOfMonthUtc, $endOfGridUtc)
-                ->orderBy('starts_at')
-                ->get();
-        } else {
-            $events = collect();
-        }
+        $events = $graphic ? $this->calendarEvents($user, $roleIds, $startOfMonth) : collect();
 
         // Dashboard config
         $dashboardConfig = $this->getDashboardConfig($user);
@@ -85,6 +62,85 @@ final class DashboardPage
         $viewsChange = $dashboard['views']['change'] ?? 0;
         $viewsChangeLabel = 'vs_previous_'.$period.'_days';
 
+        [$topEvents, $latestNewsletters, $boostCampaigns, $trafficSources]
+            = $this->optionalCards($user, $dashboard, $visiblePanels, $panelSettings, $period, $roleIds);
+
+        // The month calendar. An organizer may switch it off. Anyone else gets it only when it
+        // would have something on it: it lists the events of schedules a person EDITS and events
+        // they submitted to somebody else's, so for someone who may only view a schedule, or
+        // who runs nothing, it is otherwise an empty grid under what they came for.
+        $showCalendar = $dashboard['state'] === 'organizer'
+            ? in_array('calendar', $visiblePanels)
+            : Event::where('user_id', $user->id)->exists();
+
+        $canCreateSchedule = ! config('app.hosted') || $user->owner()->count() < 50;
+
+        $defaultCurrency = $this->defaultCurrency();
+
+        // Pending items the user needs to act on, aggregated across every schedule
+        // they can edit. Rendered as a "Needs attention" to-do list at the top of the
+        // dashboard, and only shown when something is pending.
+        $pendingActionItems = PendingActions::items($roleIds);
+
+        // Suggestions, kept OUT of the list above. PendingActions::items() is deliberately
+        // reactive - "a to-do list is for things that need doing" - and mixing growth
+        // suggestions into it would make a real queue impossible to trust. Same component,
+        // different heading, the way AdminAlertService reuses it.
+        //
+        // Minus the rows a new organizer's setup guide is already asking for itself, so the
+        // dashboard does not say "add your first event" twice (SetupGuide::withoutCoveredSteps()).
+        $nextStepItems = SetupGuide::withoutCoveredSteps(($nextSteps = new NextSteps)->items($roleIds));
+        $nextStepsDismissedBefore = $nextSteps->nextStepsDismissedBefore;
+
+        $appUpdate = $this->appUpdate($user);
+
+        // The schedule lists (schedules, venues, curators) are the 'home' view composer's
+        // (AppServiceProvider::registerPortalComposers()), which writes them for this view.
+        return compact(
+            'events', 'month', 'year', 'startOfMonth', 'roleIds', 'dashboard', 'showCalendar', 'viewsInPeriod',
+            'viewsChange', 'viewsChangeLabel', 'dashboardConfig', 'panelSettings', 'topEvents', 'latestNewsletters',
+            'boostCampaigns', 'trafficSources', 'canCreateSchedule', 'defaultCurrency',
+            'pendingActionItems', 'nextStepItems', 'nextStepsDismissedBefore', 'appUpdate',
+        );
+    }
+
+    /**
+     * The month's events for ?graphic=1, which draws the month as a picture (role/partials/calendar-graphic):
+     * accepted on a schedule the person edits, or submitted by them anywhere, in the grid's window. The
+     * picture partial reads a schedule the dashboard does not have, so today this page fails before it
+     * draws them (DashboardPageCharacterizationTest).
+     */
+    private function calendarEvents(User $user, $roleIds, Carbon $startOfMonth)
+    {
+        // Convert to UTC for database query
+        $startOfMonthUtc = $startOfMonth->copy()->setTimezone('UTC');
+        // Upper-bound the query to the visible grid window so a user with many future events
+        // doesn't hydrate their entire event table (matches buildCalendarResponse's default grid).
+        $endOfGridUtc = $startOfMonth->copy()->endOfMonth()->endOfWeek(6)->addDays(2)->setTimezone('UTC');
+
+        return Event::with('roles')
+            ->where(function ($query) use ($roleIds, $user) {
+                $query->where(function ($query) use ($roleIds) {
+                    $query->whereIn('id', function ($query) use ($roleIds) {
+                        $query->select('event_id')
+                            ->from('event_role')
+                            ->whereIn('role_id', $roleIds)
+                            ->where('is_accepted', true);
+                    });
+                })->orWhere(function ($query) use ($user) {
+                    $query->where('user_id', $user->id);
+                });
+            })
+            ->inMonth($startOfMonthUtc, $endOfGridUtc)
+            ->orderBy('starts_at')
+            ->get();
+    }
+
+    /**
+     * The cards someone switched on in Customize: Top events, Newsletters, Boosts, Traffic sources.
+     */
+    private function optionalCards(User $user, array $dashboard, array $visiblePanels, array $panelSettings, int $period, $roleIds): array
+    {
         // The cards someone switched on in Customize. Skipped while they are off, and for anyone
         // who is not an organizer with something to count: nothing renders them then.
         $topEvents = collect();
@@ -119,49 +175,17 @@ final class DashboardPage
             }
         }
 
-        // The month calendar. An organizer may switch it off. Anyone else gets it only when it
-        // would have something on it: it lists the events of schedules a person EDITS and events
-        // they submitted to somebody else's, so for someone who may only view a schedule, or
-        // who runs nothing, it is otherwise an empty grid under what they came for.
-        $showCalendar = $dashboard['state'] === 'organizer'
-            ? in_array('calendar', $visiblePanels)
-            : Event::where('user_id', $user->id)->exists();
+        return [$topEvents, $latestNewsletters, $boostCampaigns, $trafficSources];
+    }
 
-        $canCreateSchedule = ! config('app.hosted') || $user->owner()->count() < 50;
-
+    private function defaultCurrency()
+    {
         $allRoles = app('userRoles');
-        $schedules = $allRoles->where('type', 'talent')->whereIn('pivot.level', ['owner', 'admin', 'viewer']);
-        $venues = $allRoles->where('type', 'venue')->whereIn('pivot.level', ['owner', 'admin', 'viewer']);
-        $curators = $allRoles->where('type', 'curator')->whereIn('pivot.level', ['owner', 'admin', 'viewer']);
 
         // Default currency for empty-state revenue display (no sales yet): use the first
         // role's country to guess. Falls back to USD if no roles have a country set.
-        $defaultCurrency = MoneyUtils::getCurrencyForCountry(
+        return MoneyUtils::getCurrencyForCountry(
             $allRoles->firstWhere(fn ($r) => ! empty($r->country_code))->country_code ?? null
-        );
-
-        // Pending items the user needs to act on, aggregated across every schedule
-        // they can edit. Rendered as a "Needs attention" to-do list at the top of the
-        // dashboard, and only shown when something is pending.
-        $pendingActionItems = PendingActions::items($roleIds);
-
-        // Suggestions, kept OUT of the list above. PendingActions::items() is deliberately
-        // reactive - "a to-do list is for things that need doing" - and mixing growth
-        // suggestions into it would make a real queue impossible to trust. Same component,
-        // different heading, the way AdminAlertService reuses it.
-        //
-        // Minus the rows a new organizer's setup guide is already asking for itself, so the
-        // dashboard does not say "add your first event" twice (SetupGuide::withoutCoveredSteps()).
-        $nextStepItems = SetupGuide::withoutCoveredSteps(($nextSteps = new NextSteps)->items($roleIds));
-        $nextStepsDismissedBefore = $nextSteps->nextStepsDismissedBefore;
-
-        $appUpdate = $this->appUpdate($user);
-
-        return compact(
-            'events', 'month', 'year', 'startOfMonth', 'roleIds', 'dashboard', 'showCalendar', 'viewsInPeriod', 'viewsChange',
-            'viewsChangeLabel', 'dashboardConfig', 'panelSettings', 'topEvents', 'latestNewsletters', 'boostCampaigns',
-            'trafficSources', 'canCreateSchedule', 'schedules', 'venues', 'curators', 'defaultCurrency', 'pendingActionItems',
-            'nextStepItems', 'nextStepsDismissedBefore', 'appUpdate',
         );
     }
 

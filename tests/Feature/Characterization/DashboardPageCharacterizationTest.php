@@ -69,14 +69,15 @@ class DashboardPageCharacterizationTest extends TestCase
         $this->assertSame([
             'events', 'month', 'year', 'startOfMonth', 'roleIds', 'dashboard', 'showCalendar', 'viewsInPeriod',
             'viewsChange', 'viewsChangeLabel', 'dashboardConfig', 'panelSettings', 'topEvents', 'latestNewsletters',
-            'boostCampaigns', 'trafficSources', 'canCreateSchedule', 'schedules', 'venues', 'curators', 'defaultCurrency',
+            'boostCampaigns', 'trafficSources', 'canCreateSchedule', 'defaultCurrency',
             'pendingActionItems', 'nextStepItems', 'nextStepsDismissedBefore',
             // A release waiting for a selfhost install (lane 23c, DashboardPage::appUpdate()).
             'appUpdate',
             'federationListingSchedules', 'homeSchedulePrompt',
             'federationInvite', 'federationLiveCount',
-            // Shared with every view by AppServiceProvider's composers.
-            'hasTickets', 'hasCarpoolActivity', 'siteDefaults',
+            // Written by AppServiceProvider's composers. The 'home' composer's schedule lists were
+            // also computed by home() with the same expressions until lane 12e (b), and written over.
+            'schedules', 'venues', 'curators', 'hasTickets', 'hasCarpoolActivity', 'siteDefaults',
         ], array_values(array_filter(array_keys($data), fn ($key) => ! in_array($key, ['__env', 'app', 'errors'], true))));
     }
 

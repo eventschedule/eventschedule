@@ -111,10 +111,47 @@ class HomeController extends Controller
 
     public function home(Request $request)
     {
+        if ($handOff = $this->handOff($request)) {
+            return $handOff;
+        }
+
+        $user = $request->user();
+
+        if ($request->boolean('skip_onboarding')) {
+            session(['onboarding_skipped' => true]);
+        }
+
+        // Pull (and thereby clean up) any marketing-page type choice.
+        $signupType = session()->pull('signup_role_type');
+
+        if ($this->needsOnboarding($user)) {
+            if (in_array($signupType, ['talent', 'venue', 'curator'], true)) {
+                return redirect()->route('new', ['type' => $signupType]);
+            }
+
+            return redirect()->route('getting-started');
+        }
+
+        $page = (new DashboardPage)->load($user, $request->month, $request->year, $request->graphic);
+        $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems']);
+
+        return view('home', array_merge($page, $asks));
+    }
+
+    /**
+     * What a sign-in came back here to finish, before the dashboard: a post that waited for an
+     * account, a handover, a claim, a vendor's stall, a follow or a booking request. Null when
+     * there is none.
+     */
+    private function handOff(Request $request)
+    {
         if ($pending = session()->pull('pending_fan_content')) {
-            $returnUrl = app(FilePendingFanContent::class)->handle($pending);
-            if ($returnUrl) {
-                return redirect($returnUrl);
+            $filed = app(FilePendingFanContent::class)->handle($pending, $request->user());
+            foreach ($filed->flash as $key => $value) {
+                session()->flash($key, $value);
+            }
+            if ($filed->url) {
+                return redirect($filed->url);
             }
         }
 
@@ -158,47 +195,34 @@ class HomeController extends Controller
             return app(RoleFollowController::class)->follow($request, $subdomain, app(FollowSchedule::class));
         }
 
-        $user = $request->user();
+        return null;
+    }
 
-        if ($request->boolean('skip_onboarding')) {
-            session(['onboarding_skipped' => true]);
-        }
-
-        // Pull (and thereby clean up) any marketing-page type choice.
-        $signupType = session()->pull('signup_role_type');
-
-        // Focused onboarding: brand-new organizer-intent users go to the type
-        // chooser (or straight to the create form when they already picked a
-        // type on the marketing site) instead of an empty dashboard. Attendee
-        // signups (follow/ticket/etc.) keep their dashboard.
-        //
-        // roles() (any pivot level), not member(): a user who only follows a schedule
-        // has a real dashboard and must not be bounced to the "create your first
-        // schedule" chooser. Matches post_signup_redirect_url(), and stays loop-safe
-        // because member() is a subset of roles(), so gettingStarted()'s member() guard
-        // never bounces a user this forwards.
-        // The incoming-handover check is last because it is the only extra query, and the
-        // cheaper conditions in front of it already exclude almost everybody. Someone who
-        // has been offered a schedule must not be pushed into "create your first
-        // schedule": they are about to receive one, and the dashboard is where the offer
-        // is waiting for them.
-        if (! is_demo_mode()
+    /**
+     * Focused onboarding: brand-new organizer-intent users go to the type
+     * chooser (or straight to the create form when they already picked a
+     * type on the marketing site) instead of an empty dashboard. Attendee
+     * signups (follow/ticket/etc.) keep their dashboard.
+     *
+     * roles() (any pivot level), not member(): a user who only follows a schedule
+     * has a real dashboard and must not be bounced to the "create your first
+     * schedule" chooser. Matches post_signup_redirect_url(), and stays loop-safe
+     * because member() is a subset of roles(), so gettingStarted()'s member() guard
+     * never bounces a user this forwards.
+     * The incoming-handover check is last because it is the only extra query, and the
+     * cheaper conditions in front of it already exclude almost everybody. Someone who
+     * has been offered a schedule must not be pushed into "create your first
+     * schedule": they are about to receive one, and the dashboard is where the offer
+     * is waiting for them.
+     */
+    private function needsOnboarding($user): bool
+    {
+        return ! is_demo_mode()
             && ! session('onboarding_skipped')
             && in_array($user->signup_intent, [null, 'organizer'], true)
             && ! $user->roles()->exists()
             && ! $user->holdsTickets()
-            && PendingActions::incomingTransfers($user)->isEmpty()) {
-            if (in_array($signupType, ['talent', 'venue', 'curator'], true)) {
-                return redirect()->route('new', ['type' => $signupType]);
-            }
-
-            return redirect()->route('getting-started');
-        }
-
-        $page = (new DashboardPage)->load($request, $user);
-        $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems']);
-
-        return view('home', array_merge($page, $asks));
+            && PendingActions::incomingTransfers($user)->isEmpty();
     }
 
     public function calendarEvents(Request $request): JsonResponse

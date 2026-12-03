@@ -7,6 +7,7 @@ use App\Models\EventComment;
 use App\Models\EventPhoto;
 use App\Models\EventVideo;
 use App\Models\Role;
+use App\Models\User;
 use App\Services\Events\EventUrls;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Schedules\ScheduleLimits;
@@ -20,20 +21,23 @@ use Illuminate\Support\Str;
  * in, because the schedule asks for an account first (EventFanContentController): filed once they land
  * on the dashboard (HomeController::home()). Answers where to send the browser, or null to go on.
  *
- * Moved verbatim out of HomeController (lane 12e): it still reads auth() and flashes to the session.
+ * The person is the one who just signed in; what to tell them comes back with where to send them, and
+ * the door flashes it (PendingFanContentFiled).
  */
 final class FilePendingFanContent
 {
-    public function handle(array $pending): ?string
+    public function handle(array $pending, User $user): PendingFanContentFiled
     {
+        $flash = [];
+
         $eventId = UrlUtils::decodeId($pending['event_hash'] ?? '');
         if (! $eventId) {
-            return null;
+            return new PendingFanContentFiled(null, $flash);
         }
 
         $event = Event::with(['parts', 'roles'])->find($eventId);
         if (! $event) {
-            return null;
+            return new PendingFanContentFiled(null, $flash);
         }
 
         $role = Role::where('subdomain', $pending['subdomain'] ?? '')->first();
@@ -49,30 +53,13 @@ final class FilePendingFanContent
 
         $eventDate = $event->days_of_week ? ($pending['event_date'] ?? null) : null;
         $returnUrl = $pending['return_url'] ?? null;
-        if ($returnUrl) {
-            $parsedUrl = parse_url($returnUrl);
-            $appHost = parse_url(config('app.url'), PHP_URL_HOST);
-            if (isset($parsedUrl['host']) && $parsedUrl['host'] !== $appHost && ! str_ends_with($parsedUrl['host'], '.'.$appHost)) {
-                // Allow return URLs on valid custom domains
-                $isCustomDomain = Role::where('custom_domain_host', $parsedUrl['host'])
-                    ->where('custom_domain_mode', 'direct')
-                    ->where('custom_domain_status', 'active')
-                    ->exists();
-                if (! $isCustomDomain) {
-                    $returnUrl = null;
-                }
-            }
-            $lowerUrl = strtolower(trim($returnUrl ?? ''));
-            if (str_starts_with($lowerUrl, 'javascript:') || str_starts_with($lowerUrl, 'data:')) {
-                $returnUrl = null;
-            }
-        }
+        $returnUrl = $this->wayBack($returnUrl);
 
         if ($pending['type'] === 'video') {
             $youtubeUrl = $pending['youtube_url'] ?? '';
             $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
             if (! $embedUrl) {
-                return $returnUrl;
+                return new PendingFanContentFiled($returnUrl, $flash);
             }
 
             // Store only the canonical watch URL so no guest-controlled query string is persisted
@@ -100,42 +87,42 @@ final class FilePendingFanContent
                     'event_id' => $event->id,
                     'event_part_id' => $eventPartId ?: null,
                     'event_date' => $eventDate,
-                    'user_id' => auth()->id(),
+                    'user_id' => $user->id,
                     'youtube_url' => $youtubeUrl,
                     'is_approved' => false,
                 ]);
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                session()->flash('scroll_to', 'pending-video-'.$video->id);
+                $flash['scroll_to'] = 'pending-video-'.$video->id;
             }
 
-            session()->flash('message', __('messages.video_submitted'));
+            $flash['message'] = __('messages.video_submitted');
         } elseif ($pending['type'] === 'comment') {
             $commentText = $pending['comment'] ?? '';
             if (! $commentText) {
-                return $returnUrl;
+                return new PendingFanContentFiled($returnUrl, $flash);
             }
 
             $comment = EventComment::create([
                 'event_id' => $event->id,
                 'event_part_id' => $eventPartId ?: null,
                 'event_date' => $eventDate,
-                'user_id' => auth()->id(),
+                'user_id' => $user->id,
                 'comment' => $commentText,
                 'is_approved' => false,
             ]);
             $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-            session()->flash('scroll_to', 'pending-comment-'.$comment->id);
+            $flash['scroll_to'] = 'pending-comment-'.$comment->id;
 
-            session()->flash('message', __('messages.comment_submitted'));
+            $flash['message'] = __('messages.comment_submitted');
         } elseif ($pending['type'] === 'photo') {
             if ($role && ! (new ScheduleLimits($role))->canUploadPhoto()) {
                 $tempFilename = $pending['temp_filename'] ?? '';
                 if ($tempFilename) {
                     Storage::delete('temp/'.$tempFilename);
                 }
-                session()->flash('error', __('messages.photo_limit_reached'));
+                $flash['error'] = __('messages.photo_limit_reached');
 
-                return $returnUrl;
+                return new PendingFanContentFiled($returnUrl, $flash);
             }
 
             $tempFilename = $pending['temp_filename'] ?? '';
@@ -145,11 +132,11 @@ final class FilePendingFanContent
                     Storage::delete('temp/'.$tempFilename);
                 }
 
-                return $returnUrl;
+                return new PendingFanContentFiled($returnUrl, $flash);
             }
 
             if (! Storage::exists('temp/'.$tempFilename)) {
-                return $returnUrl;
+                return new PendingFanContentFiled($returnUrl, $flash);
             }
 
             $filename = 'photo_'.Str::random(32).'.'.$extension;
@@ -159,7 +146,7 @@ final class FilePendingFanContent
                 'event_id' => $event->id,
                 'event_part_id' => $eventPartId ?: null,
                 'event_date' => $eventDate,
-                'user_id' => auth()->id(),
+                'user_id' => $user->id,
                 'photo_url' => $filename,
                 'is_approved' => false,
             ]);
@@ -168,10 +155,38 @@ final class FilePendingFanContent
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
             } else {
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                session()->flash('scroll_to', 'pending-photo-'.$photo->id);
+                $flash['scroll_to'] = 'pending-photo-'.$photo->id;
             }
 
-            session()->flash('message', __('messages.photo_submitted'));
+            $flash['message'] = __('messages.photo_submitted');
+        }
+
+        return new PendingFanContentFiled($returnUrl, $flash);
+    }
+
+    /**
+     * The address the post was made from, kept only when it is this install's own (its host, a
+     * subdomain of it, or a schedule's custom domain that answers) and not a script.
+     */
+    private function wayBack($returnUrl)
+    {
+        if ($returnUrl) {
+            $parsedUrl = parse_url($returnUrl);
+            $appHost = parse_url(config('app.url'), PHP_URL_HOST);
+            if (isset($parsedUrl['host']) && $parsedUrl['host'] !== $appHost && ! str_ends_with($parsedUrl['host'], '.'.$appHost)) {
+                // Allow return URLs on valid custom domains
+                $isCustomDomain = Role::where('custom_domain_host', $parsedUrl['host'])
+                    ->where('custom_domain_mode', 'direct')
+                    ->where('custom_domain_status', 'active')
+                    ->exists();
+                if (! $isCustomDomain) {
+                    $returnUrl = null;
+                }
+            }
+            $lowerUrl = strtolower(trim($returnUrl ?? ''));
+            if (str_starts_with($lowerUrl, 'javascript:') || str_starts_with($lowerUrl, 'data:')) {
+                $returnUrl = null;
+            }
         }
 
         return $returnUrl;
