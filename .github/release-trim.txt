@@ -1,0 +1,58 @@
+# What the selfhost release zip leaves out (.github/workflows/build.yml reads this file).
+#
+# Every update downloads the whole zip, and these paths are read only by eventschedule.com (the
+# nexus), whose marketing site, user guide, /examples page and blog are nexus-only routes
+# (routes/web/marketing.php and routes/web/blog.php register them inside `if (config('app.is_nexus'))`;
+# a selfhost install gets redirects to its home page instead). The updater copies over and deletes
+# nothing, so an install that has these files keeps them; a new one simply has none.
+#
+# One path per line, from the repository root, no wildcards:
+#   "- path"  is left out of the zip, file or folder
+#   "+ path"  is kept although a folder above it is left out
+#
+# tests/Feature/ReleaseZipTrimTest.php holds the list: it renders every selfhost page that needs no
+# data against a tree without these paths, and fails the build if a shipped file names one of them.
+# Adding a path here means checking that nothing a selfhost install runs reads it.
+
+# The asset build's own; public/build is what it built, and the updater never copies it in anyway
+# (config/self-update.php exclude_folders).
+- node_modules
+
+# The marketing site's showreel films and the user guide's screenshots.
+- public/videos
+- public/images/docs
+
+# The marketing pages and the user guide. A selfhost install renders only the layout's header and
+# footer (the 404 page is drawn in the marketing layout) and the bundled privacy policy and terms
+# (LegalController, when APP_MARKETING_URL points at the install itself).
+- resources/views/marketing
++ resources/views/marketing/privacy.blade.php
++ resources/views/marketing/terms.blade.php
++ resources/views/marketing/partials/header.blade.php
++ resources/views/marketing/partials/footer.blade.php
++ resources/views/marketing/partials/hp-head.blade.php
++ resources/views/marketing/partials/hp-kit.blade.php
+# Named by components/marketing/fee-calculator, which ships with the other components.
++ resources/views/marketing/partials/ticket-fee-math.blade.php
+
+# The /examples page's pictures (App\Utils\ExampleSchedules, read by MarketingController alone).
+- public/images/examples
+
+# The marketing pages' own pictures and screenshots, and two never named at all.
+- public/images/marketing
+- public/images/screenshots
+- public/images/landing.jpg
+- public/images/landing.webp
+- public/images/play-button.png
+
+# One share picture per marketing page. The app's own layouts name home.jpg only (as og:image);
+# the marketing layout asks file_exists() for a page's own and falls back to it.
+- public/images/social
++ public/images/social/home.jpg
+
+# The blog's share pictures (App\Models\BlogPost::socialImageUrl()); the schedule headers beside
+# them, and their thumbs, are every schedule's and stay.
+- public/images/headers/social
+
+# The launch film's and the showreel's sources, read by no code.
+- resources/promo

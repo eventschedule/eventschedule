@@ -82,19 +82,24 @@ jobs:
 
       - name: Create Release Build
         run: |
+          # Leave out what only eventschedule.com reads: every path, and why, is in
+          # .github/release-trim.txt ("- path" is left out, "+ path" is kept inside a folder left
+          # out). Every update downloads the whole zip. ReleaseZipTrimTest holds the list.
+          keep=$(mktemp -d)
+          for path in $(sed -n 's/^+ //p' .github/release-trim.txt); do
+            mkdir -p "$keep/$(dirname "$path")"
+            mv "$path" "$keep/$path"
+          done
+          sed -n 's/^- //p' .github/release-trim.txt | xargs rm -rf
+          cp -R "$keep/." .
+          rm -rf "$keep"
+
           # Remove unnecessary files. A package Composer could only clone (codedge/laravel-selfupdater
           # has no archive on codeberg.org) arrives with its .git, whose pack files git writes
           # read-only; shipped, they stopped the in-app updater on installs owned by the PHP user.
           rm -rf .git .github tests
           find vendor -type d -name .git -prune -exec rm -rf {} +
           rm -f .gitattributes .gitignore phpunit.xml
-
-          # Nothing a selfhost install reads at run time, and about a quarter of the zip every
-          # update downloads: node_modules is the asset build's own (public/build is what it built,
-          # and the updater never copies it in: exclude_folders), and public/videos and
-          # public/images/docs belong to the marketing site and the user guide, which only
-          # eventschedule.com serves. AdminAppUpdateTest holds that nothing else names them.
-          rm -rf node_modules public/videos public/images/docs
 
           # Create zip file
           zip -r eventschedule.zip .
