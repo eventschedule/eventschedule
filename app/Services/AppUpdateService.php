@@ -761,6 +761,24 @@ class AppUpdateService
         return null;
     }
 
+    /** The top-level folders a release zip ships, so the only ones the copy can add a file to. */
+    private const RELEASE_FOLDERS = ['app', 'bootstrap', 'config', 'database', 'docs', 'lang', 'public', 'resources', 'routes', 'storage', 'tests', 'tools', 'vendor'];
+
+    /**
+     * Whether the copy can add a file to this folder ($relative to the install, with a trailing
+     * slash): one under a top-level folder the release ships, and with no hidden folder on the way.
+     * A folder the install's own server put there (public/.well-known left by a certificate tool
+     * run as root, lost+found on a mount of its own) is never in a release, so the copy writes
+     * nothing into it, and refusing it hid the Update button from an install that updated before.
+     */
+    private function releaseWritesInto(string $relative): bool
+    {
+        $segments = explode('/', trim($relative, '/'));
+
+        return in_array($segments[0], self::RELEASE_FOLDERS, true)
+            && ! collect($segments)->contains(fn ($segment) => str_starts_with($segment, '.'));
+    }
+
     /**
      * Every file (as the updater's own check walks them) and every folder the copy writes into
      * (exclude_folders are never written), the first this process cannot write. A package's .git
@@ -796,7 +814,8 @@ class AppUpdateService
                 if ($path->isDir()) {
                     $folder = $path->getPathname().'/';
 
-                    if (! $path->isWritable() && ! collect($excluded)->contains(fn ($skip) => str_starts_with($folder, $skip))) {
+                    if (! $path->isWritable() && $this->releaseWritesInto(substr($folder, strlen(rtrim($directory, '/')) + 1))
+                        && ! collect($excluded)->contains(fn ($skip) => str_starts_with($folder, $skip))) {
                         return $path->getPathname();
                     }
 

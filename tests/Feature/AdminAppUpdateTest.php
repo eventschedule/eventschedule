@@ -1256,6 +1256,35 @@ class AdminAppUpdateTest extends TestCase
         $this->assertStringContainsString('Nothing was downloaded', $result['detail']);
     }
 
+    /**
+     * A folder no release ships (a certificate tool's public/.well-known left owned by root, a
+     * mount's lost+found) is never written by the copy, so it stops nothing: refused, it hid the
+     * Update button from an install that had always updated. The same walk still finds a folder
+     * the release does write into.
+     */
+    public function test_a_folder_no_release_ships_does_not_stop_the_update(): void
+    {
+        $this->selfhost();
+        $base = $this->installWithReadOnly('app/Models');
+        chmod($base.'/app/Models', 0755);
+        foreach (['public/.well-known/acme-challenge', 'lost+found'] as $dir) {
+            File::ensureDirectoryExists($base.'/'.$dir);
+        }
+        chmod($base.'/public/.well-known/acme-challenge', 0555);
+        chmod($base.'/public/.well-known', 0555);
+        chmod($base.'/lost+found', 0555);
+        $this->beforeApplicationDestroyed(function () use ($base) {
+            @chmod($base.'/public/.well-known', 0755);
+            @chmod($base.'/public/.well-known/acme-challenge', 0755);
+            @chmod($base.'/lost+found', 0755);
+        });
+
+        $this->assertNull(app(AppUpdateService::class)->filesBlocked(), 'folders the release never writes into are not asked about');
+
+        chmod($base.'/app/Models', 0555);
+        $this->assertSame($base.'/app/Models', app(AppUpdateService::class)->filesBlocked()['path'] ?? null, 'a folder the release writes into still is');
+    }
+
     /** Both pages say it before the click, with the commands to copy, and offer no Update button. */
     public function test_the_pages_say_before_the_click_that_the_files_cannot_be_written(): void
     {
