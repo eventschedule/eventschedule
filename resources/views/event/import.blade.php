@@ -1464,7 +1464,7 @@ window.EventImportConfig = {
     defaultCurrency: '{{ $defaultCurrency }}',
     defaultCouponDiscountType: '{{ \App\Models\Event::DEFAULT_COUPON_DISCOUNT_TYPE }}',
     languageCode: '{{ $role->language_code }}',
-    curatorCity: "{{ $role->isCurator() ? $role->city : '' }}",
+    curatorCity: @json($role->isCurator() ? (string) $role->city : ''),
     importUrl: '{{ isset($isGuest) && $isGuest ? route("event.guest_import.store", ["subdomain" => $role->subdomain]) : route("event.import", ["subdomain" => $role->subdomain]) }}',
     countryCode: '{{ $role->country_code }}',
     curatorListing: @json((bool) ($role->isCurator() && !isset($isGuest))),
