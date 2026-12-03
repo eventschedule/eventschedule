@@ -1158,6 +1158,8 @@ if (EventEditConfig.saveAsTemplate) {
         roleIsTalent: EventEditConfig.roleIsTalent,
         roleEncodedId: EventEditConfig.roleEncodedId,
         selectedMembers: EventEditConfig.selectedMembers,
+        // "Keep them" on the copied-lineup notice (copiedLineupNotice). Saves nothing.
+        copiedLineupKept: false,
         memberSearchResults: [],
         selectedMember: "",
         editMemberId: "",
@@ -4110,6 +4112,23 @@ if (EventEditConfig.saveAsTemplate) {
       },
     },
     computed: {
+      // The performers' names when this form is a Duplicate (EventFormPage::copiedLineup()) whose
+      // name was changed while its lineup was not, and '' otherwise. An organiser who made each
+      // week's show from last week's credited one band on five events. Quiet for a residency:
+      // a new name that names one of the performers, or the lineup changed in any way.
+      copiedLineupNotice() {
+        var copied = EventEditConfig.copiedLineup;
+        if (!copied || this.copiedLineupKept) return '';
+        var own = this.roleEncodedId;
+        var members = this.selectedMembers.filter(function (m) { return m && m.id && m.id !== own; });
+        var ids = members.map(function (m) { return m.id; });
+        if (ids.length !== copied.ids.length || copied.ids.some(function (id) { return ids.indexOf(id) === -1; })) return '';
+        var name = (this.eventName || '').trim();
+        if (name === '' || name === String(copied.name || '').trim()) return '';
+        var lower = name.toLocaleLowerCase();
+        if (members.some(function (m) { var n = String(m.name || '').trim().toLocaleLowerCase(); return n !== '' && lower.indexOf(n) !== -1; })) return '';
+        return members.map(function (m) { return m.name; }).filter(Boolean).join(', ');
+      },
       ticketsNeedPro() {
         return this.cannotSellPaid
           && this.event.tickets_enabled
@@ -4519,7 +4538,7 @@ if (EventEditConfig.saveAsTemplate) {
           'section-details': details,
           'section-tickets': tickets,
           'section-participants': this.selectedMembers.length
-            ? { text: names(this.selectedMembers, 'name'), empty: false }
+            ? { text: names(this.selectedMembers, 'name'), empty: false, warn: !!this.copiedLineupNotice }
             : { text: L.participants_prompt, empty: true },
           'section-agenda': this.eventParts.length
             ? { text: names(this.eventParts, 'name') || L.parts + ': ' + this.eventParts.length, empty: false }

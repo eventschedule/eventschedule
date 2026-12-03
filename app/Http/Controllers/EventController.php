@@ -433,6 +433,10 @@ class EventController extends Controller
         $payload = ClonePayload::of($event);
         $payload['curators'] = [];
         $payload['curator_groups'] = [];
+        // What the copy came from, for the form's word when it is renamed and still lists the
+        // source's performers (EventFormPage::copiedLineup()). Never on a template, which is
+        // saved on purpose with its lineup.
+        $payload['copied_from'] = ['name' => (string) $event->name];
         session(['cloned_event' => $payload]);
 
         return redirect(route('event.create', ['subdomain' => $subdomain]));

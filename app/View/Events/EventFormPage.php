@@ -108,6 +108,7 @@ final class EventFormPage
             'selectedMembers' => $selectedMembers,
             'event_categories' => get_translated_categories($role ?? null),
             'isCloned' => $clonedData !== null,
+            'copiedLineup' => $this->copiedLineup($clonedData, $role),
             'clonedParts' => $clonedParts,
             // The FAQ row (event/partials/faq-editor): a copy's questions, or none.
             'faqEditor' => (new FaqEditor($user, $role, $event, $isFirstEventRun))->state($clonedData['faqs'] ?? null),
@@ -116,6 +117,32 @@ final class EventFormPage
             'polls' => collect(),
             'defaultPromoCodes' => $defaultPromoCodes,
         ];
+    }
+
+    /**
+     * The source of a Duplicate and the performers it carried over, or null: the form says so
+     * when the copy is renamed and still lists them (event-edit.js, copiedLineupNotice). An
+     * organiser who made each week's show from last week's credited one band on five events.
+     * Null for a template and for a copy with no performers but the schedule itself.
+     *
+     * @return array{name: string, ids: array<int, string>}|null
+     */
+    private function copiedLineup(?array $clonedData, Role $role): ?array
+    {
+        $name = $clonedData['copied_from']['name'] ?? null;
+
+        if (! is_string($name) || trim($name) === '') {
+            return null;
+        }
+
+        $own = UrlUtils::encodeId($role->id);
+        $ids = collect($clonedData['selected_members'] ?? [])
+            ->pluck('id')
+            ->filter(fn ($id) => is_string($id) && $id !== '' && $id !== $own)
+            ->values()
+            ->all();
+
+        return $ids === [] ? null : ['name' => $name, 'ids' => $ids];
     }
 
     /**

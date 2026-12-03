@@ -239,5 +239,50 @@ class EventDuplicateTest extends TestCase
 
         $this->assertSame([UrlUtils::encodeId($listing->id)], $this->tickedBoxes($html));
         $this->assertSame(UrlUtils::encodeId($this->venueA->id), $this->pickedVenue($html));
+        // A template is saved on purpose with its lineup: no word about a copied one.
+        $this->assertNull($this->copiedLineup($html));
+        $this->assertStringNotContainsString('id="copied-lineup-notice"', $html);
+    }
+
+    /** The page's copiedLineup seed (EventFormPage::copiedLineup()), decoded. */
+    private function copiedLineup(string $html): ?array
+    {
+        $this->assertSame(1, preg_match('/^\s*copiedLineup: (.*),\s*$/m', $html, $seed), 'the copiedLineup seed was not found on the page');
+
+        return json_decode($seed[1], true);
+    }
+
+    /**
+     * An organiser made each week's show from last week's and credited one band on five events.
+     * A Duplicate tells its form what it came from and which performers it carried, so the form
+     * can say so when the copy is renamed and still lists them (copiedLineupNotice).
+     */
+    public function test_a_duplicate_tells_the_form_which_performers_it_carried(): void
+    {
+        $act = $this->createRole($this->owner, 'talent', ['name' => 'Fortune']);
+        $source = $this->sourceEvent(['name' => 'Fortune live', 'members' => $this->member($this->band) + $this->member($act)]);
+
+        $html = $this->duplicateForm($source);
+
+        // The schedule itself is on every one of its events, so it is not a performer carried over.
+        $this->assertSame(['name' => 'Fortune live', 'ids' => [UrlUtils::encodeId($act->id)]], $this->copiedLineup($html));
+        $this->assertStringContainsString('id="copied-lineup-notice"', $html);
+        $this->assertStringContainsString(e(__('messages.copied_lineup_change')), $html);
+    }
+
+    public function test_a_duplicate_with_no_performer_but_the_schedule_says_nothing(): void
+    {
+        $html = $this->duplicateForm($this->sourceEvent(['name' => 'Open mic']));
+
+        $this->assertNull($this->copiedLineup($html));
+        $this->assertStringNotContainsString('id="copied-lineup-notice"', $html);
+    }
+
+    public function test_a_new_event_says_nothing_about_a_copied_lineup(): void
+    {
+        $html = $this->actingAs($this->owner)->get(route('event.create', ['subdomain' => $this->band->subdomain]))->assertOk()->getContent();
+
+        $this->assertNull($this->copiedLineup($html));
+        $this->assertStringNotContainsString('id="copied-lineup-notice"', $html);
     }
 }

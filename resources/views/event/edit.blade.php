@@ -2192,6 +2192,28 @@
                                 v-model="eventName" @keydown.enter="onNameEnter"
                                 required autocomplete="off" />
                             <x-input-error class="mt-2" :messages="$errors->get('name')" />
+                            {{-- A Duplicate that was renamed and still lists the source's performers
+                                 (EventFormPage::copiedLineup(), copiedLineupNotice in event-edit.js):
+                                 an organiser who made each week's show from last week's credited one
+                                 band on five events. Quiet when the lineup changed or the new name
+                                 names one of them, which is a residency. The names are somebody's
+                                 text, so they are printed with v-text inside a bdi. --}}
+                            @if (! empty($copiedLineup))
+                            @php
+                                [$copiedBefore, $copiedAfter] = array_pad(explode(':names', __('messages.copied_lineup_still'), 2), 2, '');
+                            @endphp
+                            <div id="copied-lineup-notice" v-cloak v-if="copiedLineupNotice" role="status"
+                                class="mt-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3 flex items-start gap-2">
+                                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+                                <div class="min-w-0 text-sm text-amber-800 dark:text-amber-200">
+                                    <p><span v-pre>{{ $copiedBefore }}</span><bdi class="font-semibold" v-text="copiedLineupNotice"></bdi><span v-pre>{{ $copiedAfter }}</span></p>
+                                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                        <button type="button" class="event-link" @click="goToTab('section-participants')">{{ __('messages.copied_lineup_change') }}</button>
+                                        <button type="button" class="event-link" @click="copiedLineupKept = true">{{ __('messages.copied_lineup_keep') }}</button>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
                             {{-- An event a feed keeps up to date: said where it is edited, because
                                  what is changed here stops following the source. The feed's name
                                  is somebody's own text inside the form's Vue mount: v-pre. --}}
@@ -6810,6 +6832,7 @@
     roleIsTalent: {{ $role->isTalent() ? 'true' : 'false' }},
     roleEncodedId: '{{ \App\Utils\UrlUtils::encodeId($role->id) }}',
     selectedMembers: @json($selectedMembersNow),
+    copiedLineup: @json($copiedLineup ?? null),
     showMemberTypeRadio: @json(empty($selectedMembers)),
     eventName: @json($eventNameNow, $scriptSafe),
     refusedEventName: @json(old('name')),

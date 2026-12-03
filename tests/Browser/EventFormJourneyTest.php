@@ -1010,6 +1010,61 @@ class EventFormJourneyTest extends DuskTestCase
      * A participant typed into the add form but not added used to be left out of the save
      * without a word, and changing tab could throw away what was typed.
      */
+    /**
+     * An organiser made each week's show from last week's and credited one band on five events.
+     * A renamed Duplicate that still lists the source's performer says so under its name; the
+     * word goes when the lineup changes, comes back when it is put back, and stays away for a
+     * residency, whose new name names the act.
+     */
+    public function test_a_renamed_duplicate_says_it_still_lists_the_copied_performer(): void
+    {
+        $act = $this->makeRole($this->owner, 'talent', 'journeyfortune', ['name' => 'Fortune']);
+        $event = $this->makeEvent(['name' => 'Fortune live', 'slug' => 'fortune-live']);
+        $event->roles()->attach($act->id, ['is_accepted' => true]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->leave($browser);
+            $browser->loginAs($this->owner)
+                ->visit('/journeytalent/clone-event/'.UrlUtils::encodeId($event->id))
+                ->waitFor('#event_name', 15)
+                ->waitUntil('window.vueApp !== undefined', 15);
+
+            $notice = 'document.getElementById("copied-lineup-notice")';
+            // clear() leaves a Vue-bound field's model as it was, so empty it as a person does.
+            $rename = function (string $name) use ($browser) {
+                $browser->script('var f = document.getElementById("event_name"); f.value = ""; f.dispatchEvent(new Event("input", { bubbles: true }));');
+                $browser->keys('#event_name', $name)->pause(300);
+            };
+
+            // Untouched: the copy is the same show, nothing to say.
+            $this->assertFalse($browser->script('return !! '.$notice.';')[0]);
+
+            // Renamed for another band: said, with the performer's name, and on the tab.
+            $rename('Relative Claws live');
+            $this->assertTrue($browser->script('return !! '.$notice.';')[0]);
+            $this->assertStringContainsString('Fortune', $browser->script('return '.$notice.'.textContent;')[0]);
+            $this->assertTrue($browser->script('return window.vueApp.tabSummaries["section-participants"].warn;')[0]);
+
+            // A residency: the new name names the act.
+            $rename('Fortune, week 2');
+            $this->assertFalse($browser->script('return !! '.$notice.';')[0]);
+
+            // The lineup changed: nothing to say. Put back: said again.
+            $rename('Relative Claws live');
+            $browser->script('window.__keptLineup = window.vueApp.selectedMembers.slice(); window.vueApp.selectedMembers = window.__keptLineup.filter(function (m) { return m.name !== "Fortune"; });');
+            $browser->pause(300);
+            $this->assertFalse($browser->script('return !! '.$notice.';')[0]);
+            $browser->script('window.vueApp.selectedMembers = window.__keptLineup;');
+            $browser->pause(300);
+            $this->assertTrue($browser->script('return !! '.$notice.';')[0]);
+
+            // Keep them: gone, and nothing about the form changed.
+            $browser->script($notice.'.querySelectorAll("button")[1].click();');
+            $browser->pause(300);
+            $this->assertFalse($browser->script('return !! '.$notice.';')[0]);
+        });
+    }
+
     public function test_a_participant_typed_but_not_added_is_saved_and_survives_a_tab_change(): void
     {
         $event = $this->makeEvent();
