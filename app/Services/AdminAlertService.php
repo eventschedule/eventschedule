@@ -144,7 +144,7 @@ class AdminAlertService
      * How far back a boost failure or ad rejection still counts as actionable.
      * Nothing ever transitions a campaign out of 'failed', and Meta's DISAPPROVED
      * is never cleared, so an unbounded count would pin a permanent badge.
-     * Public because AdminBoostController::boost() windows its lists to match.
+     * Public because App\View\Admin\BoostPage::alerts() windows its lists to match.
      */
     public const BOOST_ALERT_DAYS = 30;
 
@@ -347,7 +347,7 @@ class AdminAlertService
             'domains_failed' => fn () => $isHosted ? (int) self::roleCounts()->domains_failed : 0,
 
             // "pending_payment" is normal for a few minutes; past that the Stripe
-            // callback never arrived and someone has to look. Mirrors AdminBoostController::boost().
+            // callback never arrived and someone has to look. Mirrors App\View\Admin\BoostPage::alerts().
             'boosts_stuck' => fn () => BoostCampaign::where('status', 'pending_payment')
                 ->where('created_at', '<', now()->subMinutes(30))
                 ->count(),
