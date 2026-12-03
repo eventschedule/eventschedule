@@ -139,7 +139,7 @@ class CheckData extends Command
      * This is the one state no arm of Event::scopeManagedThrough() can rescue: the owner still
      * reads the event through events.user_id, so nobody notices, while every team member on that
      * schedule silently loses its sales, check-in stats and scan picker. creator_role_id is
-     * write-once (SaveEvent, $isNewEvent block) but event_role is fully replaced by
+     * write-once (SaveEvent::newEvent()) but event_role is fully replaced by
      * sync() on every save, so the two drift and nothing else reconciles them.
      */
     /**

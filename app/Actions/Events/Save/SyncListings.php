@@ -181,8 +181,8 @@ final class SyncListings
         // The creator schedule's own pivot row is not optional. $roleIds is assembled from the
         // form - talent members[], the venue field, curators[] - and none of those sections
         // necessarily names the schedule that CREATED the event, so sync() below would delete its
-        // event_role row while events.creator_role_id, written once at insert (see the $isNewEvent
-        // block above), keeps pointing at it.
+        // event_role row while events.creator_role_id, written once at insert (see
+        // SaveEvent::newEvent()), keeps pointing at it.
         //
         // That divergence is invisible to the owner, who reads sales through events.user_id, and
         // total for a team member, whose only route is the event_role EXISTS in

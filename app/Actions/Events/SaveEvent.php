@@ -326,52 +326,14 @@ final class SaveEvent
 
         $keptNotNamed = $this->begin($input);
 
-        // Someone who may not see an event's ticket setup is not shown the Tickets panel, so their
-        // save carries none of its fields. Reading that absence as "remove every ticket" is how a
-        // curator editing an event it merely lists wiped the creator's ticket types and promo
-        // codes. Their save leaves the whole ticket setup exactly as stored: the three blocks
-        // below are skipped, and the panel's fields are dropped first so nothing hand-posted
-        // reaches fill() either. Same predicate as the panel itself (event/edit.blade.php).
-        //
-        // A new event, and a caller with no signed-in user (imports, calendar sync, the console),
-        // are not affected: there is nothing stored to protect, or nobody to refuse.
-        $mayEditTickets = ! $event || ! $actor || $actor->canViewEventData($event);
-        if (! $mayEditTickets) {
-            $this->dropTicketPanelInput($fields);
-        }
-
-        // Ticket presets (issue #130). Read before anything can drop the two fields, and settled
-        // before any write: a refusal here must leave nothing behind.
-        [$presetLocked, $appliedPreset, $presetOwningRole, $presetKeepsTickets] = $this->settleTicketPreset($currentRole, $fields, $event, $mayEditTickets, $actor);
-        if ($presetKeepsTickets) {
-            $mayEditTickets = false;
-        }
+        [$mayEditTickets, $presetLocked, $appliedPreset, $presetOwningRole] = $this->ticketRights($fields, $event, $actor, $currentRole);
 
         $this->validatePassConfiguration($fields);
 
         $user = $actor;
         $venue = null;
 
-        // Anti-abuse: reject a brand-new event when the target schedule or the acting user has hit
-        // its daily creation cap. Hosted-only (canCreateEvent() returns true on selfhost). Checked
-        // up front, before any side effects (venue creation, etc.), so a blocked request writes
-        // nothing. Legitimate bulk flows (calendar sync, backup restore, demo) bypass saveEvent().
-        // Ticketing basics (types, checkout, sales) are available on every plan, but the extras are
-        // Pro: passes and subscriptions, individual tickets, add-ons and promo codes. Until the free
-        // plan could sell, none of these needed a gate here - a free schedule could persist them and
-        // they simply never became reachable. Now they would work, so the scrub has to be explicit.
-        // Matches the request-scrub idiom RoleController uses for gift cards and custom CSS.
-        // Fails CLOSED: a caller that omits the schedule gets the free-tier ruleset rather than
-        // silently unlocking every Pro extra.
-        $ticketExtrasAllowed = $currentRole && $currentRole->isPro();
-
-        // Allocated seating is Enterprise. Same fail-closed shape: no schedule in hand means
-        // the free ruleset, never a silently unlocked seat map.
-        $seatingAllowed = $currentRole && (new ScheduleSelling($currentRole))->seatingEnabled();
-
-        if ($event === null && $currentRole && ! (new ScheduleLimits($currentRole))->canCreateEvent($user)) {
-            throw new EventCreationLimitException;
-        }
+        [$ticketExtrasAllowed, $seatingAllowed] = $this->planGates($currentRole, $event, $user);
 
         // The timezone the entered wall-clock is anchored to, and the timezone any schedule created
         // along the way inherits. Normally the schedule being saved onto, but guest submissions save
@@ -399,19 +361,7 @@ final class SaveEvent
             $isGuestSubmission = true;
         }
 
-        // The "I manage this venue" checkbox. A brand-new venue is the submitter's own creation,
-        // so any signed-in user may claim it (unchanged). Claiming a venue that ALREADY EXISTS
-        // is a capability the CALLER grants, never something inferred from $currentRole: the
-        // public submission paths save onto the submitter's OWN talent schedule, which
-        // createTalentSchedule() hands them owner on, so "is an editor of $currentRole" is
-        // unconditionally true there and would gate nothing. Only EventController::import()
-        // passes the flag, and it is already isEditor()-gated on the schedule in the URL.
-        //
-        // Demo mode is excluded outright: DemoAutoLogin signs any anonymous visitor into the
-        // shared demo account, and a claim writes a globally shared roles row that
-        // DemoService::resetDemoData() would never undo.
-        $wantsClaim = $venueChoice->boolean('claim_venue_ownership') && $actor && ! is_demo_mode();
-        $mayClaimExisting = $wantsClaim && $allowExistingVenueClaim;
+        [$wantsClaim, $mayClaimExisting] = $this->venueClaim($venueChoice, $actor, $allowExistingVenueClaim);
 
         $venue = $this->resolveVenue->handle($venueChoice, $currentRole, $venue, $user, $followNewRoles, $captureTimezone, $postedVenueIsGone, $wantsClaim, $mayClaimExisting, $actor);
 
@@ -427,31 +377,7 @@ final class SaveEvent
 
         $isNewEvent = ! $event;
         if ($isNewEvent) {
-            $event = new Event;
-            $event->user_id = $user->id;
-            // A team member the owner's preset switch binds adds events on the owner's account:
-            // payment gateways pay events.user_id (Stripe Connect, Invoice Ninja, a payment link),
-            // and the prices are the owner's. TicketPresets::lockedFor().
-            if ($presetLocked && $presetOwningRole?->user_id) {
-                $event->user_id = $presetOwningRole->user_id;
-            }
-            $event->is_guest_submission = $isGuestSubmission;
-            $event->creator_role_id = $creatorRoleId;
-            // Which import made this event, and in which sitting. Stamped here, once, from what
-            // the calling controller passed - neither column is fillable, so the fill() below
-            // cannot write them from the request. Only when there is an import to name: an
-            // event made by hand does not mention the columns at all.
-            if (in_array($importSource, Event::IMPORT_SOURCES, true)) {
-                $event->import_source = $importSource;
-                $event->import_batch = $importBatch;
-            }
-            // The id the caller's own system knows this event by. Here rather than after the
-            // save, so that the event.created webhook built further down already carries it.
-            // Like the two above it is only mentioned when there is one: a new row that names
-            // the column would fail on an install that has not run the migration yet.
-            if ($externalId !== null && $externalId !== '') {
-                $event->external_id = $externalId;
-            }
+            $event = $this->newEvent($user, $isGuestSubmission, $creatorRoleId, $presetLocked, $presetOwningRole, $importSource, $importBatch, $externalId);
         }
 
         $this->applyOrderCustomFields($fields, $currentRole, $event);
@@ -468,28 +394,9 @@ final class SaveEvent
             EventTranslationEdits::apply($event, $fields);
         }
 
-        // Which preset the event's tickets came from. Not fillable: a preset applied above names
-        // itself; otherwise the event form names the preset its tab still matches (or none, after a
-        // hand edit) and the API's carry-over never mentions it, so absent keeps what is stored.
-        if ($appliedPreset) {
-            $event->ticket_preset_id = $appliedPreset->id;
-        } elseif (! $presetLocked && $mayEditTickets && $fields->has('ticket_preset_id')) {
-            $presetNamed = TicketPresets::find($presetOwningRole, $fields->input('ticket_preset_id'));
-            // The link the event already has is kept as it is, even when the preset changed since:
-            // that is what tells the team "older prices". Only a NEW link is checked against what
-            // was saved.
-            $presetToConfirm = $presetNamed && (int) $presetNamed->id !== (int) $event->getOriginal('ticket_preset_id') ? $presetNamed : null;
-            $event->ticket_preset_id = $presetNamed?->id;
-        }
+        $presetToConfirm = $this->linkTicketPreset($fields, $event, $appliedPreset, $presetLocked, $mayEditTickets, $presetOwningRole);
 
-        // Record whose field definitions key those values: this form showed $currentRole's fields,
-        // and it need not be the creator (a venue editing a talent's event). Not fillable, so set
-        // here rather than merged. See CustomFieldDisplay::customFieldValuesBelongTo().
-        if ($keepOtherScheduleCustomFieldValues) {
-            $event->custom_field_values = $event->getOriginal('custom_field_values');
-        } elseif ($fields->has('custom_field_values')) {
-            $event->custom_field_values_role_id = $event->custom_field_values ? $currentRole->id : null;
-        }
+        $this->recordCustomFieldValuesOwner($fields, $event, $currentRole, $keepOtherScheduleCustomFieldValues);
 
         $this->coerceBooleanFlags($fields, $event);
 
@@ -497,12 +404,7 @@ final class SaveEvent
 
         $this->scrubTicketExtras($fields, $event, $ticketExtrasAllowed);
 
-        if ($isNewEvent && ! $event->category_id && $currentRole) {
-            $defaultId = DefaultCategory::idFor($currentRole);
-            if ($defaultId) {
-                $event->category_id = $defaultId;
-            }
-        }
+        $this->applyDefaultCategory($event, $isNewEvent, $currentRole);
 
         $this->applyVisibility($event, $currentRole);
 
@@ -529,6 +431,211 @@ final class SaveEvent
 
         $this->applySponsors($fields, $event, $currentRole);
 
+        [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested] = $this->beforeSave($fields, $event, $isNewEvent);
+
+        $this->saveTakingSeatMap($event);
+
+        // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
+        // Hosted-only and silent-fail inside track(); mirrors the enforcement guard above.
+        if ($isNewEvent && $currentRole) {
+            UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
+        }
+
+        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds, $keptNotNamed);
+
+        $this->saveFlyerImage($fields, $event, $currentRole, $flyer);
+
+        $this->inviteUnclaimedSchedules($fields, $event, $roles);
+
+        $this->syncTicketSetup->handle($input->tickets ?? TicketSetup::fromFields($fields), $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
+
+        $this->confirmTicketPreset($presetToConfirm, $event);
+
+        $this->syncParts($fields, $event, $input);
+
+        $this->afterSave($fields, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
+
+        return new SaveEventOutcome($event, $this->lastNotifiedCount, $this->lastNotifiedInterestCount, $this->aiImageRejected, $this->memberKeyMap());
+    }
+
+    /**
+     * What this save may do to the event's tickets, settled before any write: whether the person
+     * may change them at all, and what the ticket presets decide (settleTicketPreset()).
+     *
+     * @return array{0: bool, 1: bool, 2: ?TicketPreset, 3: ?Role}
+     */
+    private function ticketRights(EventFields $fields, ?Event $event, ?User $actor, $currentRole): array
+    {
+        // Someone who may not see an event's ticket setup is not shown the Tickets panel, so their
+        // save carries none of its fields. Reading that absence as "remove every ticket" is how a
+        // curator editing an event it merely lists wiped the creator's ticket types and promo
+        // codes. Their save leaves the whole ticket setup exactly as stored: the three blocks
+        // below are skipped, and the panel's fields are dropped first so nothing hand-posted
+        // reaches fill() either. Same predicate as the panel itself (event/edit.blade.php).
+        //
+        // A new event, and a caller with no signed-in user (imports, calendar sync, the console),
+        // are not affected: there is nothing stored to protect, or nobody to refuse.
+        $mayEditTickets = ! $event || ! $actor || $actor->canViewEventData($event);
+        if (! $mayEditTickets) {
+            $this->dropTicketPanelInput($fields);
+        }
+
+        // Ticket presets (issue #130). Read before anything can drop the two fields, and settled
+        // before any write: a refusal here must leave nothing behind.
+        [$presetLocked, $appliedPreset, $presetOwningRole, $presetKeepsTickets] = $this->settleTicketPreset($currentRole, $fields, $event, $mayEditTickets, $actor);
+        if ($presetKeepsTickets) {
+            $mayEditTickets = false;
+        }
+
+        return [$mayEditTickets, $presetLocked, $appliedPreset, $presetOwningRole];
+    }
+
+    /**
+     * What the schedule's plan lets this save keep (the Pro ticket extras, Enterprise seating), and
+     * the daily cap on new events, refused before any write.
+     *
+     * @return array{0: bool, 1: bool}
+     */
+    private function planGates($currentRole, ?Event $event, ?User $user): array
+    {
+        // Anti-abuse: reject a brand-new event when the target schedule or the acting user has hit
+        // its daily creation cap. Hosted-only (canCreateEvent() returns true on selfhost). Checked
+        // up front, before any side effects (venue creation, etc.), so a blocked request writes
+        // nothing. Legitimate bulk flows (calendar sync, backup restore, demo) bypass saveEvent().
+        // Ticketing basics (types, checkout, sales) are available on every plan, but the extras are
+        // Pro: passes and subscriptions, individual tickets, add-ons and promo codes. Until the free
+        // plan could sell, none of these needed a gate here - a free schedule could persist them and
+        // they simply never became reachable. Now they would work, so the scrub has to be explicit.
+        // Matches the request-scrub idiom RoleController uses for gift cards and custom CSS.
+        // Fails CLOSED: a caller that omits the schedule gets the free-tier ruleset rather than
+        // silently unlocking every Pro extra.
+        $ticketExtrasAllowed = $currentRole && $currentRole->isPro();
+
+        // Allocated seating is Enterprise. Same fail-closed shape: no schedule in hand means
+        // the free ruleset, never a silently unlocked seat map.
+        $seatingAllowed = $currentRole && (new ScheduleSelling($currentRole))->seatingEnabled();
+
+        if ($event === null && $currentRole && ! (new ScheduleLimits($currentRole))->canCreateEvent($user)) {
+            throw new EventCreationLimitException;
+        }
+
+        return [$ticketExtrasAllowed, $seatingAllowed];
+    }
+
+    /**
+     * Whether the save claims the venue it names, and whether it may claim one that already exists.
+     *
+     * @return array{0: bool, 1: bool}
+     */
+    private function venueClaim(VenueChoice $venueChoice, ?User $actor, bool $allowExistingVenueClaim): array
+    {
+        // The "I manage this venue" checkbox. A brand-new venue is the submitter's own creation,
+        // so any signed-in user may claim it (unchanged). Claiming a venue that ALREADY EXISTS
+        // is a capability the CALLER grants, never something inferred from $currentRole: the
+        // public submission paths save onto the submitter's OWN talent schedule, which
+        // createTalentSchedule() hands them owner on, so "is an editor of $currentRole" is
+        // unconditionally true there and would gate nothing. Only EventController::import()
+        // passes the flag, and it is already isEditor()-gated on the schedule in the URL.
+        //
+        // Demo mode is excluded outright: DemoAutoLogin signs any anonymous visitor into the
+        // shared demo account, and a claim writes a globally shared roles row that
+        // DemoService::resetDemoData() would never undo.
+        $wantsClaim = $venueChoice->boolean('claim_venue_ownership') && $actor && ! is_demo_mode();
+        $mayClaimExisting = $wantsClaim && $allowExistingVenueClaim;
+
+        return [$wantsClaim, $mayClaimExisting];
+    }
+
+    /**
+     * A new event's row before the form is laid over it: whose account it is on, whether a guest
+     * sent it, the schedule that owns it, and the import that made it.
+     */
+    private function newEvent($user, bool $isGuestSubmission, $creatorRoleId, bool $presetLocked, ?Role $presetOwningRole, ?string $importSource, ?string $importBatch, ?string $externalId): Event
+    {
+        $event = new Event;
+        $event->user_id = $user->id;
+        // A team member the owner's preset switch binds adds events on the owner's account:
+        // payment gateways pay events.user_id (Stripe Connect, Invoice Ninja, a payment link),
+        // and the prices are the owner's. TicketPresets::lockedFor().
+        if ($presetLocked && $presetOwningRole?->user_id) {
+            $event->user_id = $presetOwningRole->user_id;
+        }
+        $event->is_guest_submission = $isGuestSubmission;
+        $event->creator_role_id = $creatorRoleId;
+        // Which import made this event, and in which sitting. Stamped here, once, from what
+        // the calling controller passed - neither column is fillable, so the fill() below
+        // cannot write them from the request. Only when there is an import to name: an
+        // event made by hand does not mention the columns at all.
+        if (in_array($importSource, Event::IMPORT_SOURCES, true)) {
+            $event->import_source = $importSource;
+            $event->import_batch = $importBatch;
+        }
+        // The id the caller's own system knows this event by. Here rather than after the
+        // save, so that the event.created webhook built further down already carries it.
+        // Like the two above it is only mentioned when there is one: a new row that names
+        // the column would fail on an install that has not run the migration yet.
+        if ($externalId !== null && $externalId !== '') {
+            $event->external_id = $externalId;
+        }
+
+        return $event;
+    }
+
+    /**
+     * The preset the event's tickets came from. Returns a preset the form named that is new to the
+     * event, which confirmTicketPreset() checks against the tickets once they are saved.
+     */
+    private function linkTicketPreset(EventFields $fields, Event $event, ?TicketPreset $appliedPreset, bool $presetLocked, bool $mayEditTickets, ?Role $presetOwningRole): ?TicketPreset
+    {
+        $presetToConfirm = null;
+
+        // Which preset the event's tickets came from. Not fillable: a preset applied above names
+        // itself; otherwise the event form names the preset its tab still matches (or none, after a
+        // hand edit) and the API's carry-over never mentions it, so absent keeps what is stored.
+        if ($appliedPreset) {
+            $event->ticket_preset_id = $appliedPreset->id;
+        } elseif (! $presetLocked && $mayEditTickets && $fields->has('ticket_preset_id')) {
+            $presetNamed = TicketPresets::find($presetOwningRole, $fields->input('ticket_preset_id'));
+            // The link the event already has is kept as it is, even when the preset changed since:
+            // that is what tells the team "older prices". Only a NEW link is checked against what
+            // was saved.
+            $presetToConfirm = $presetNamed && (int) $presetNamed->id !== (int) $event->getOriginal('ticket_preset_id') ? $presetNamed : null;
+            $event->ticket_preset_id = $presetNamed?->id;
+        }
+
+        return $presetToConfirm;
+    }
+
+    private function recordCustomFieldValuesOwner(EventFields $fields, Event $event, $currentRole, bool $keepOtherScheduleCustomFieldValues): void
+    {
+        // Record whose field definitions key those values: this form showed $currentRole's fields,
+        // and it need not be the creator (a venue editing a talent's event). Not fillable, so set
+        // here rather than merged. See CustomFieldDisplay::customFieldValuesBelongTo().
+        if ($keepOtherScheduleCustomFieldValues) {
+            $event->custom_field_values = $event->getOriginal('custom_field_values');
+        } elseif ($fields->has('custom_field_values')) {
+            $event->custom_field_values_role_id = $event->custom_field_values ? $currentRole->id : null;
+        }
+    }
+
+    private function applyDefaultCategory(Event $event, bool $isNewEvent, $currentRole): void
+    {
+        if ($isNewEvent && ! $event->category_id && $currentRole) {
+            $defaultId = DefaultCategory::idFor($currentRole);
+            if ($defaultId) {
+                $event->category_id = $defaultId;
+            }
+        }
+    }
+
+    /**
+     * What afterSave() needs to know about the event as it was, read before save() resets the
+     * dirty tracking: whether it leaves or enters draft, and what attendees would be told changed.
+     *
+     * @return array{0: bool, 1: bool, 2: ?array, 3: bool}
+     */
+    private function beforeSave(EventFields $fields, Event $event, bool $isNewEvent): array
+    {
         // Capture draft transition before save() resets dirty tracking
         $wasDraftBeforeSave = $event->isDirty('is_draft') && $event->getOriginal('is_draft');
         $wasJustUnpublished = $event->isDirty('is_draft') && $event->getOriginal('is_draft') === false && $event->is_draft;
@@ -553,6 +660,11 @@ final class SaveEvent
             ];
         }
 
+        return [$wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested];
+    }
+
+    private function saveTakingSeatMap(Event $event): void
+    {
         // A one-time event that moves takes its seat map with it. Recurring events are excluded:
         // their occurrences are generated from the pattern and each date already has its own map,
         // so shifting starts_at is not a rename of a single occurrence.
@@ -566,21 +678,10 @@ final class SaveEvent
             app(SeatingMapService::class)
                 ->rekeyOccurrence($event, $seatingOldDate, $event->saleEventDateFromStartsAt());
         }
+    }
 
-        // Anti-abuse: count this newly-created event toward the schedule's / user's daily cap.
-        // Hosted-only and silent-fail inside track(); mirrors the enforcement guard above.
-        if ($isNewEvent && $currentRole) {
-            UsageTrackingService::track(UsageTrackingService::EVENT_CREATE, $currentRole->id);
-        }
-
-        $roles = $this->syncListings->handle($input->listing ?? ListingChoice::fromFields($fields), $event, $currentRole, $user, $venue, $roles, $roleIds, $reusedMemberIds, $keptNotNamed);
-
-        $this->saveFlyerImage($fields, $event, $currentRole, $flyer);
-
-        $this->inviteUnclaimedSchedules($fields, $event, $roles);
-
-        $this->syncTicketSetup->handle($input->tickets ?? TicketSetup::fromFields($fields), $event, $currentRole, $mayEditTickets, $ticketExtrasAllowed, $seatingAllowed);
-
+    private function confirmTicketPreset(?TicketPreset $presetToConfirm, Event $event): void
+    {
         // The preset the form named is kept only if the tickets just saved still are that preset: a
         // chip left lit over a payment method this person's account could not take, or a change
         // the page did not see, would otherwise link the event to prices it does not have.
@@ -592,12 +693,6 @@ final class SaveEvent
                 $event->syncOriginalAttribute('ticket_preset_id');
             }
         }
-
-        $this->syncParts($fields, $event, $input);
-
-        $this->afterSave($fields, $event, $currentRole, $user, $wasDraftBeforeSave, $wasJustUnpublished, $notifyOld, $notifyRequested);
-
-        return new SaveEventOutcome($event, $this->lastNotifiedCount, $this->lastNotifiedInterestCount, $this->aiImageRejected, $this->memberKeyMap());
     }
 
     private function applyOrderCustomFields(EventFields $fields, $currentRole, Event $event): void

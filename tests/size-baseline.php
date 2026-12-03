@@ -58,7 +58,6 @@ return [
     'App\\Http\\Controllers\\SubscriptionController::store' => 166,
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
-    'App\\Actions\\Events\\SaveEvent::handle' => 280, // S2.7(b): SaveEvent (293) moved verbatim; +3 lines read the input into the old parameter names
     'App\\Actions\\Events\\Save\\ResolveVenue::handle' => 174, // S2.7(a), a step since S2.7(b)2: the venue section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Actions\\Events\\Save\\SyncListings::handle' => 247, // S2.7(a), a step since S2.7(b)5: the schedules and curators section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Services\\AdminAlertService::items' => 338,
