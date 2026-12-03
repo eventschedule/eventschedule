@@ -45,3 +45,8 @@ if (config('app.hosted')) {
 Route::post('/update', [AppController::class, 'update'])
     ->name('app.update')
     ->middleware($updateMiddleware);
+// Check again: both App Update pages keep their walk of the files for a few minutes
+// (AppUpdateService::pageFilesCheck()); this forgets it. POST, as it changes what they show.
+Route::post('/update/check-files', [AppController::class, 'checkFilesAgain'])
+    ->name('app.update.check_files')
+    ->middleware($updateMiddleware);

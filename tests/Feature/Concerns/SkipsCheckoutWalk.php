@@ -9,8 +9,8 @@ namespace Tests\Feature\Concerns;
  */
 trait SkipsCheckoutWalk
 {
-    protected function firstUnwritablePath(string $directory): ?string
+    protected function firstUnwritablePath(string $directory, ?float $until = null): ?string
     {
-        return realpath($directory) === realpath(dirname(__DIR__, 3)) ? null : parent::firstUnwritablePath($directory);
+        return realpath($directory) === realpath(dirname(__DIR__, 3)) ? null : parent::firstUnwritablePath($directory, $until);
     }
 }

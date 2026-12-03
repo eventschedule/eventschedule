@@ -1272,7 +1272,7 @@ class AdminAppUpdateTest extends TestCase
 
         $settings = $this->adminActing($admin)->get(route('profile.edit'))->assertOk();
         $settings->assertSee('sudo chown -R '.$user.':'.$group.' '.$base, false);
-        $settings->assertDontSee(route('app.update'), false);
+        $settings->assertDontSee('action="'.route('app.update').'"', false);
     }
 
     /**
@@ -1290,6 +1290,141 @@ class AdminAppUpdateTest extends TestCase
         $settings = $this->actingAs($member)->get(route('profile.edit'))->assertOk();
         $settings->assertSee(__('messages.app_update_files_not_writable'));
         $settings->assertDontSee($base, false);
+    }
+
+    /**
+     * The pages looked only at the files and folders every update replaces, so a file deeper in
+     * the install that the website cannot write was found only once Update was pressed. They walk
+     * every file now, as the click does, and offer Check again beside what they found.
+     */
+    public function test_the_pages_find_a_file_deep_in_the_install_before_the_click(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $base = $this->installWithReadOnly('app/Models/Role.php');
+
+        foreach ([route('admin.app_update'), route('profile.edit')] as $page) {
+            $html = $this->adminActing($admin)->get($page)->assertOk()->getContent();
+            $this->assertStringContainsString('<bdi dir="ltr">'.$base.'/app/Models/Role.php</bdi>', $html, $page);
+            $this->assertStringContainsString('action="'.route('app.update.check_files').'"', $html, $page);
+            $this->assertStringNotContainsString('action="'.route('admin.app_update.run').'"', $html, $page);
+        }
+    }
+
+    /**
+     * The walk takes seconds on a real install, so its answer is kept for a few minutes. The path
+     * it names is looked at again on every view, so fixing that shows at the next reload, as the
+     * page says; anything else shows when the kept answer runs out, or at once with Check again.
+     */
+    public function test_the_walk_is_kept_a_few_minutes_and_check_again_looks_now(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 3600);
+        $admin = $this->createOwner(true);
+        $base = $this->installWithReadOnly('app/Models/Role.php');
+        $file = $base.'/app/Models/Role.php';
+
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertSee($file, false);
+
+        // The path shown, fixed: the next view walks again and offers the update.
+        chmod($file, 0644);
+        $this->adminActing($admin)->get(route('admin.app_update'))
+            ->assertDontSee($file, false)
+            ->assertSee(route('admin.app_update.run'), false);
+
+        // Anything else is kept: a file that stops being writable is not seen until the kept
+        // answer runs out, or until Check again.
+        chmod($file, 0444);
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertDontSee($file, false);
+
+        $this->adminActing($admin)->post(route('app.update.check_files'), ['from' => 'admin'])
+            ->assertRedirect(route('admin.app_update'));
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertSee($file, false);
+
+        chmod($file, 0644);
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertDontSee($file, false);
+        chmod($file, 0444);
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertDontSee($file, false);
+        $this->travel(AppUpdateService::FILES_CHECK_SECONDS + 1)->seconds();
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertSee($file, false);
+    }
+
+    /** Check again changes what the pages show: a POST, for whoever may update, and nobody else. */
+    public function test_check_again_is_a_post_for_whoever_may_update(): void
+    {
+        $this->selfhost();
+        $admin = $this->createOwner(true);
+        $member = $this->createOwner();
+        $key = AppUpdateService::FILES_CHECK_KEY.'v1.0.100';
+        $kept = ['blocked' => null, 'complete' => true, 'checked_at' => now()->timestamp];
+
+        Cache::put($key, $kept, 300);
+        $this->assertContains($this->adminActing($admin)->get('/update/check-files')->getStatusCode(), [404, 405]);
+        // Refused: a 404 from can_self_update(), or, where the route carries the admin middleware
+        // (registered under IS_HOSTED=true, as a developer's .env may say), sent to the dashboard.
+        $refused = $this->actingAs($member)->post(route('app.update.check_files'));
+        $this->assertTrue($refused->isNotFound() || $refused->isRedirect(route('home')), 'a member who may not update is refused');
+        $this->assertSame($kept, Cache::get($key));
+
+        $this->adminActing($admin)->post(route('app.update.check_files'))
+            ->assertRedirect(route('profile.edit').'#section-app');
+        $this->assertNull(Cache::get($key));
+    }
+
+    /**
+     * A walk is bounded in time, so a huge install or a slow disk never holds the page up; what it
+     * did not reach is left to the click, which walks every file before downloading, and the page
+     * says so.
+     */
+    public function test_a_walk_that_runs_out_of_time_says_so_and_leaves_the_rest_to_the_click(): void
+    {
+        $this->selfhost();
+        $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
+        {
+            use SkipsCheckoutWalk;
+
+            protected float $filesCheckBudget = 0.0;
+
+            protected function clearStaleCaches(): void {}
+        });
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $base = $this->installWithReadOnly('app/Models/Role.php');
+
+        foreach ([route('admin.app_update') => route('admin.app_update.run'), route('profile.edit') => route('app.update')] as $page => $run) {
+            $html = $this->adminActing($admin)->get($page)->assertOk()->getContent();
+            $this->assertStringContainsString(e(__('messages.app_update_files_check_cut_short')), $html, $page);
+            $this->assertStringContainsString('action="'.$run.'"', $html, $page);
+            $this->assertStringNotContainsString($base.'/app/Models/Role.php', $html, $page);
+        }
+    }
+
+    /** The nexus deploys from git and has no App Update page: it never walks its files. */
+    public function test_the_nexus_never_walks_the_files(): void
+    {
+        $this->selfhost(['app.is_nexus' => true]);
+        $service = new class extends AppUpdateService
+        {
+            public int $walks = 0;
+
+            protected function firstUnwritablePath(string $directory, ?float $until = null): ?string
+            {
+                $this->walks++;
+
+                return null;
+            }
+
+            protected function firstUnwritableKnownPath(): ?string
+            {
+                $this->walks++;
+
+                return null;
+            }
+        };
+
+        $this->assertNull($service->pageFilesCheck()['blocked']);
+        $this->assertSame(0, $service->walks);
     }
 
     /**
