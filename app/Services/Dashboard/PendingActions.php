@@ -165,11 +165,9 @@ final class PendingActions
         // non-owner, so showing an editor a to-do they cannot act on repeats a mistake this
         // dashboard already avoids elsewhere.
         if (config('app.hosted')) {
+            // Upcoming, non-draft, non-cancelled events each schedule created that carry a priced
+            // row and were not grandfathered by the 2026_09_20 migration: one query for them all.
             $quotaRoles = $rolesById->reject(fn ($role) => $role->user_id !== auth()->id() || (new SchedulePlan($role))->canSellPaidTickets() || is_demo_role($role));
-
-            // Upcoming, non-draft, non-cancelled events these schedules created that carry a
-            // priced row and were not grandfathered by the 2026_09_20 migration. One query for
-            // every schedule: an owner with many free schedules used to ask once for each.
             $blockedCounts = $quotaRoles->isEmpty() ? collect() : Event::whereIn('creator_role_id', $quotaRoles->keys())
                 ->where('is_draft', false)
                 ->where('is_cancelled', false)
@@ -191,8 +189,7 @@ final class PendingActions
                     ->where('tickets.is_deleted', false)
                     ->where('tickets.is_addon', false)
                     ->where('tickets.price', '>', 0))
-                ->groupBy('creator_role_id')
-                ->selectRaw('creator_role_id, COUNT(*) as blocked')
+                ->groupBy('creator_role_id')->selectRaw('creator_role_id, COUNT(*) as blocked')
                 ->pluck('blocked', 'creator_role_id');
 
             foreach ($quotaRoles as $role) {
