@@ -3,12 +3,12 @@
         "status": 200,
         "view": "admin.users",
         "data": {
-            "activeUsers30Days": 0,
+            "activeUsers30Days": 2,
             "activeUsers30Estimate": true,
-            "activeUsers7Days": 0,
-            "activeUsers7Estimate": true,
-            "emailOrganizersInPeriod": 22,
-            "emailUsers": 26,
+            "activeUsers7Days": 1,
+            "activeUsers7Estimate": false,
+            "emailOrganizersInPeriod": 21,
+            "emailUsers": 28,
             "emailUsersInPeriod": 24,
             "funnel": {
                 "stages": [
@@ -55,7 +55,7 @@
                     {
                         "key": "account",
                         "group": "cohort",
-                        "count": 25,
+                        "count": 24,
                         "width": 100,
                         "step_conv": null,
                         "drop_count": null
@@ -64,15 +64,15 @@
                         "key": "reached_schedule",
                         "group": "cohort",
                         "count": 4,
-                        "width": 16.0,
-                        "step_conv": 16.0,
-                        "drop_count": 21
+                        "width": 16.7,
+                        "step_conv": 16.7,
+                        "drop_count": 20
                     },
                     {
                         "key": "saved_schedule",
                         "group": "cohort",
                         "count": 3,
-                        "width": 12.0,
+                        "width": 12.5,
                         "step_conv": 75.0,
                         "drop_count": 1
                     },
@@ -80,7 +80,7 @@
                         "key": "reached_event",
                         "group": "cohort",
                         "count": 3,
-                        "width": 12.0,
+                        "width": 12.5,
                         "step_conv": 100.0,
                         "drop_count": 0
                     },
@@ -88,7 +88,7 @@
                         "key": "saved_event",
                         "group": "cohort",
                         "count": 2,
-                        "width": 8.0,
+                        "width": 8.3,
                         "step_conv": 66.7,
                         "drop_count": 1
                     },
@@ -133,22 +133,22 @@
                         "drop_count": null
                     }
                 ],
-                "cohort_size": 25,
+                "cohort_size": 24,
                 "excluded_intents": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": {
-                        "buyer": 1,
+                        "buyer": 2,
                         "follower": 1
                     }
                 },
-                "first_event_conv": 8.0,
-                "first_event_conv_change": -92.0,
+                "first_event_conv": 8.3,
+                "first_event_conv_change": -25.0,
                 "visitor_to_event_conv": null,
                 "biggest_drop": {
                     "from_key": "account",
                     "to_key": "reached_schedule",
-                    "lost": 21,
-                    "drop_pct": 84.0
+                    "lost": 20,
+                    "drop_pct": 83.3
                 },
                 "traffic_tracked": false,
                 "tracking_started_at": null
@@ -161,7 +161,6 @@
                     "Nov 06",
                     "Nov 07",
                     "Nov 08",
-                    "Nov 25",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -174,7 +173,6 @@
                     "2026-11-06",
                     "2026-11-07",
                     "2026-11-08",
-                    "2026-11-25",
                     "2026-11-27",
                     "2026-11-28",
                     "2026-11-29",
@@ -182,7 +180,6 @@
                 ],
                 "granularity": "daily",
                 "visitors_basis": [
-                    "beacon",
                     "beacon",
                     "beacon",
                     "beacon",
@@ -204,11 +201,9 @@
                     null,
                     null,
                     null,
-                    null,
                     null
                 ],
                 "signup_to_schedule": [
-                    0.0,
                     0.0,
                     0.0,
                     0.0,
@@ -229,11 +224,10 @@
                     0.0,
                     0.0,
                     0.0,
-                    0.0,
                     100.0,
                     100.0
                 ],
-                "last_index": 10,
+                "last_index": 9,
                 "has_traffic": false
             },
             "googleOrganizersInPeriod": 1,
@@ -242,7 +236,7 @@
             "hybridOrganizersInPeriod": 1,
             "hybridUsers": 2,
             "hybridUsersInPeriod": 2,
-            "newsletterSubscribed": 30,
+            "newsletterSubscribed": 32,
             "newsletterUnsubscribed": 1,
             "onboardingProgress": {
                 "@pager": "Illuminate\\Pagination\\LengthAwarePaginator",
@@ -257,7 +251,7 @@
                             "email": "ada.email@gmail.com",
                             "email_verified_at": "2026-12-01 10:00:00",
                             "event_form_viewed_at": null,
-                            "events_count": 3,
+                            "events_count": 4,
                             "google_oauth_id": null,
                             "id": "users#2",
                             "is_admin": 0,
@@ -331,7 +325,7 @@
                             "event_form_viewed_at": "2026-11-27 12:10:00",
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#12",
+                            "id": "users#14",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Jo Phone",
@@ -349,37 +343,13 @@
                             "@model": "users",
                             "admin_newsletter_unsubscribed_at": null,
                             "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "email_verified_at": "2026-11-25 04:00:00",
-                            "event_form_viewed_at": null,
-                            "events_count": 0,
-                            "google_oauth_id": null,
-                            "id": "users#8",
-                            "is_admin": 0,
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "schedule_form_viewed_at": null,
-                            "schedules_count": 0,
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "admin_newsletter_unsubscribed_at": null,
-                            "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
                             "email_verified_at": "2026-11-08 20:00:00",
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#32",
+                            "id": "users#34",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 20",
@@ -403,7 +373,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#31",
+                            "id": "users#33",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 19",
@@ -427,7 +397,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#30",
+                            "id": "users#32",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 18",
@@ -451,7 +421,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#29",
+                            "id": "users#31",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 17",
@@ -475,7 +445,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#28",
+                            "id": "users#30",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 16",
@@ -499,7 +469,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#27",
+                            "id": "users#29",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 15",
@@ -523,7 +493,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#26",
+                            "id": "users#28",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 14",
@@ -547,7 +517,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#25",
+                            "id": "users#27",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 13",
@@ -571,7 +541,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#24",
+                            "id": "users#26",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 12",
@@ -595,10 +565,34 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#23",
+                            "id": "users#25",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 11",
+                            "referrer_url": null,
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-11-05 22:00:00",
+                            "email": "filler.10@gmail.com",
+                            "email_verified_at": "2026-11-05 22:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#24",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Filler 10",
                             "referrer_url": null,
                             "schedule_form_viewed_at": null,
                             "schedules_count": 0,
@@ -615,7 +609,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?onboarding_page=2",
                 "pageName": "onboarding_page",
-                "total": 28,
+                "total": 29,
                 "page2": "https://eventschedule.test/admin/users?onboarding_page=2"
             },
             "range": "last_30_days",
@@ -677,7 +671,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-27 12:00:00",
                             "email": "jo.phone@gmail.com",
-                            "id": "users#12",
+                            "id": "users#14",
                             "landing_page": null,
                             "name": "Jo Phone",
                             "referrer_url": null,
@@ -686,22 +680,6 @@
                             "utm_content": null,
                             "utm_medium": null,
                             "utm_source": null,
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "id": "users#8",
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
                             "utm_term": null
                         },
                         {
@@ -718,6 +696,22 @@
                             "utm_content": null,
                             "utm_medium": "social",
                             "utm_source": "reddit",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-11-18 10:00:00",
+                            "email": "mo.mid@gmail.com",
+                            "id": "users#35",
+                            "landing_page": null,
+                            "name": "Mo Mid",
+                            "referrer_url": null,
+                            "signup_intent": "buyer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -757,7 +751,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
-                            "id": "users#32",
+                            "id": "users#34",
                             "landing_page": null,
                             "name": "Filler 20",
                             "referrer_url": null,
@@ -773,7 +767,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 13:00:00",
                             "email": "filler.19@gmail.com",
-                            "id": "users#31",
+                            "id": "users#33",
                             "landing_page": null,
                             "name": "Filler 19",
                             "referrer_url": null,
@@ -789,7 +783,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 06:00:00",
                             "email": "filler.18@gmail.com",
-                            "id": "users#30",
+                            "id": "users#32",
                             "landing_page": null,
                             "name": "Filler 18",
                             "referrer_url": null,
@@ -805,7 +799,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 23:00:00",
                             "email": "filler.17@gmail.com",
-                            "id": "users#29",
+                            "id": "users#31",
                             "landing_page": null,
                             "name": "Filler 17",
                             "referrer_url": null,
@@ -821,7 +815,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 16:00:00",
                             "email": "filler.16@gmail.com",
-                            "id": "users#28",
+                            "id": "users#30",
                             "landing_page": null,
                             "name": "Filler 16",
                             "referrer_url": null,
@@ -837,7 +831,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 09:00:00",
                             "email": "filler.15@gmail.com",
-                            "id": "users#27",
+                            "id": "users#29",
                             "landing_page": null,
                             "name": "Filler 15",
                             "referrer_url": null,
@@ -853,7 +847,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 02:00:00",
                             "email": "filler.14@gmail.com",
-                            "id": "users#26",
+                            "id": "users#28",
                             "landing_page": null,
                             "name": "Filler 14",
                             "referrer_url": null,
@@ -869,7 +863,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 19:00:00",
                             "email": "filler.13@gmail.com",
-                            "id": "users#25",
+                            "id": "users#27",
                             "landing_page": null,
                             "name": "Filler 13",
                             "referrer_url": null,
@@ -885,7 +879,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 12:00:00",
                             "email": "filler.12@gmail.com",
-                            "id": "users#24",
+                            "id": "users#26",
                             "landing_page": null,
                             "name": "Filler 12",
                             "referrer_url": null,
@@ -901,7 +895,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 05:00:00",
                             "email": "filler.11@gmail.com",
-                            "id": "users#23",
+                            "id": "users#25",
                             "landing_page": null,
                             "name": "Filler 11",
                             "referrer_url": null,
@@ -917,7 +911,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 22:00:00",
                             "email": "filler.10@gmail.com",
-                            "id": "users#22",
+                            "id": "users#24",
                             "landing_page": null,
                             "name": "Filler 10",
                             "referrer_url": null,
@@ -933,7 +927,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 15:00:00",
                             "email": "filler.09@gmail.com",
-                            "id": "users#21",
+                            "id": "users#23",
                             "landing_page": null,
                             "name": "Filler 09",
                             "referrer_url": null,
@@ -950,7 +944,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?page=2",
                 "pageName": "page",
-                "total": 31,
+                "total": 33,
                 "page2": "https://eventschedule.test/admin/users?page=2"
             },
             "topReferrerDomains": {
@@ -959,7 +953,7 @@
                     {
                         "@object": "stdClass",
                         "domain": "www.reddit.com",
-                        "count": 3
+                        "count": 2
                     },
                     {
                         "@object": "stdClass",
@@ -970,6 +964,11 @@
                         "@object": "stdClass",
                         "domain": "news.ycombinator.com",
                         "count": 1
+                    },
+                    {
+                        "@object": "stdClass",
+                        "domain": "example.org",
+                        "count": 1
                     }
                 ]
             },
@@ -978,12 +977,14 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_campaign": "launch",
                         "utm_medium": "social",
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_campaign": "fall",
                         "utm_medium": "email",
                         "utm_source": "newsletter"
@@ -995,31 +996,37 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
             },
-            "totalUsers": 31,
+            "totalUsers": 33,
             "trendData": {
                 "labels": [
                     "Nov 03",
@@ -1031,9 +1038,10 @@
                     "Nov 10",
                     "Nov 12",
                     "Nov 15",
+                    "Nov 18",
                     "Nov 20",
                     "Nov 21",
-                    "Nov 25",
+                    "Nov 22",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -1051,8 +1059,9 @@
                     0,
                     1,
                     1,
-                    0,
                     1,
+                    0,
+                    0,
                     1,
                     1,
                     1,
@@ -1075,6 +1084,7 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0
                 ],
@@ -1089,8 +1099,9 @@
                     0,
                     0,
                     0,
-                    1,
                     0,
+                    1,
+                    1,
                     0,
                     0,
                     0,
@@ -1107,9 +1118,10 @@
                     1,
                     0,
                     1,
-                    0,
-                    0,
                     1,
+                    0,
+                    0,
+                    0,
                     0,
                     0,
                     0,
@@ -1130,12 +1142,14 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0,
                     0,
                     0
                 ],
                 "hybridUsers": [
+                    0,
                     0,
                     0,
                     0,
@@ -1166,7 +1180,8 @@
                     0,
                     0,
                     0,
-                    1,
+                    0,
+                    0,
                     0,
                     0,
                     0,
@@ -1174,6 +1189,7 @@
                     1
                 ],
                 "googleOrganizers": [
+                    0,
                     0,
                     0,
                     0,
@@ -1207,6 +1223,7 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0,
                     0
@@ -1221,9 +1238,10 @@
                     0.0,
                     0.0,
                     0.0,
+                    0.0,
                     100.0,
                     0.0,
-                    0.0,
+                    6.5,
                     0.0,
                     0.0,
                     0.0,
@@ -1231,31 +1249,36 @@
                     0.0
                 ]
             },
-            "usersChangePercent": 2700.0,
+            "usersChangePercent": 833.3,
             "usersInPeriod": 28,
-            "usersWithUtmInPeriod": 9,
-            "usersWithoutUtmInPeriod": 19,
+            "usersWithUtmInPeriod": 8,
+            "usersWithoutUtmInPeriod": 20,
             "utmSourcesInPeriod": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
@@ -1266,13 +1289,13 @@
         "status": 200,
         "view": "admin.users",
         "data": {
-            "activeUsers30Days": 1,
+            "activeUsers30Days": 3,
             "activeUsers30Estimate": true,
-            "activeUsers7Days": 1,
-            "activeUsers7Estimate": true,
-            "emailOrganizersInPeriod": 2,
-            "emailUsers": 26,
-            "emailUsersInPeriod": 2,
+            "activeUsers7Days": 2,
+            "activeUsers7Estimate": false,
+            "emailOrganizersInPeriod": 1,
+            "emailUsers": 28,
+            "emailUsersInPeriod": 1,
             "funnel": {
                 "stages": [
                     {
@@ -1318,7 +1341,7 @@
                     {
                         "key": "account",
                         "group": "cohort",
-                        "count": 5,
+                        "count": 4,
                         "width": 100,
                         "step_conv": null,
                         "drop_count": null
@@ -1327,15 +1350,15 @@
                         "key": "reached_schedule",
                         "group": "cohort",
                         "count": 4,
-                        "width": 80.0,
-                        "step_conv": 80.0,
-                        "drop_count": 1
+                        "width": 100,
+                        "step_conv": 100.0,
+                        "drop_count": 0
                     },
                     {
                         "key": "saved_schedule",
                         "group": "cohort",
                         "count": 3,
-                        "width": 60.0,
+                        "width": 75.0,
                         "step_conv": 75.0,
                         "drop_count": 1
                     },
@@ -1343,7 +1366,7 @@
                         "key": "reached_event",
                         "group": "cohort",
                         "count": 3,
-                        "width": 60.0,
+                        "width": 75.0,
                         "step_conv": 100.0,
                         "drop_count": 0
                     },
@@ -1351,7 +1374,7 @@
                         "key": "saved_event",
                         "group": "cohort",
                         "count": 2,
-                        "width": 40.0,
+                        "width": 50.0,
                         "step_conv": 66.7,
                         "drop_count": 1
                     },
@@ -1396,12 +1419,12 @@
                         "drop_count": null
                     }
                 ],
-                "cohort_size": 5,
+                "cohort_size": 4,
                 "excluded_intents": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": []
                 },
-                "first_event_conv": 40.0,
+                "first_event_conv": 50.0,
                 "first_event_conv_change": null,
                 "visitor_to_event_conv": null,
                 "biggest_drop": {
@@ -1415,14 +1438,12 @@
             },
             "funnelTrend": {
                 "labels": [
-                    "Nov 25",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
                     "Dec 01"
                 ],
                 "periods": [
-                    "2026-11-25",
                     "2026-11-27",
                     "2026-11-28",
                     "2026-11-29",
@@ -1433,18 +1454,15 @@
                     "beacon",
                     "beacon",
                     "beacon",
-                    "beacon",
                     "beacon"
                 ],
                 "visitor_to_signup": [
                     null,
                     null,
                     null,
-                    null,
                     null
                 ],
                 "signup_to_schedule": [
-                    0.0,
                     0.0,
                     100.0,
                     100.0,
@@ -1453,11 +1471,10 @@
                 "signup_to_event": [
                     0.0,
                     0.0,
-                    0.0,
                     100.0,
                     100.0
                 ],
-                "last_index": 4,
+                "last_index": 3,
                 "has_traffic": false
             },
             "googleOrganizersInPeriod": 1,
@@ -1466,7 +1483,7 @@
             "hybridOrganizersInPeriod": 1,
             "hybridUsers": 2,
             "hybridUsersInPeriod": 1,
-            "newsletterSubscribed": 30,
+            "newsletterSubscribed": 32,
             "newsletterUnsubscribed": 1,
             "onboardingProgress": {
                 "@pager": "Illuminate\\Pagination\\LengthAwarePaginator",
@@ -1481,7 +1498,7 @@
                             "email": "ada.email@gmail.com",
                             "email_verified_at": "2026-12-01 10:00:00",
                             "event_form_viewed_at": null,
-                            "events_count": 3,
+                            "events_count": 4,
                             "google_oauth_id": null,
                             "id": "users#2",
                             "is_admin": 0,
@@ -1555,7 +1572,7 @@
                             "event_form_viewed_at": "2026-11-27 12:10:00",
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#12",
+                            "id": "users#14",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Jo Phone",
@@ -1573,37 +1590,13 @@
                             "@model": "users",
                             "admin_newsletter_unsubscribed_at": null,
                             "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "email_verified_at": "2026-11-25 04:00:00",
-                            "event_form_viewed_at": null,
-                            "events_count": 0,
-                            "google_oauth_id": null,
-                            "id": "users#8",
-                            "is_admin": 0,
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "schedule_form_viewed_at": null,
-                            "schedules_count": 0,
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "admin_newsletter_unsubscribed_at": null,
-                            "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
                             "email_verified_at": "2026-11-08 20:00:00",
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#32",
+                            "id": "users#34",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 20",
@@ -1627,7 +1620,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#31",
+                            "id": "users#33",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 19",
@@ -1651,7 +1644,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#30",
+                            "id": "users#32",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 18",
@@ -1675,7 +1668,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#29",
+                            "id": "users#31",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 17",
@@ -1699,7 +1692,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#28",
+                            "id": "users#30",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 16",
@@ -1723,7 +1716,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#27",
+                            "id": "users#29",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 15",
@@ -1747,7 +1740,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#26",
+                            "id": "users#28",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 14",
@@ -1771,7 +1764,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#25",
+                            "id": "users#27",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 13",
@@ -1795,7 +1788,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#24",
+                            "id": "users#26",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 12",
@@ -1819,10 +1812,34 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#23",
+                            "id": "users#25",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 11",
+                            "referrer_url": null,
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-11-05 22:00:00",
+                            "email": "filler.10@gmail.com",
+                            "email_verified_at": "2026-11-05 22:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#24",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Filler 10",
                             "referrer_url": null,
                             "schedule_form_viewed_at": null,
                             "schedules_count": 0,
@@ -1839,7 +1856,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=last_7_days&onboarding_page=2",
                 "pageName": "onboarding_page",
-                "total": 28,
+                "total": 29,
                 "page2": "https://eventschedule.test/admin/users?range=last_7_days&onboarding_page=2"
             },
             "range": "last_7_days",
@@ -1901,7 +1918,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-27 12:00:00",
                             "email": "jo.phone@gmail.com",
-                            "id": "users#12",
+                            "id": "users#14",
                             "landing_page": null,
                             "name": "Jo Phone",
                             "referrer_url": null,
@@ -1910,22 +1927,6 @@
                             "utm_content": null,
                             "utm_medium": null,
                             "utm_source": null,
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "id": "users#8",
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
                             "utm_term": null
                         },
                         {
@@ -1942,6 +1943,22 @@
                             "utm_content": null,
                             "utm_medium": "social",
                             "utm_source": "reddit",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-11-18 10:00:00",
+                            "email": "mo.mid@gmail.com",
+                            "id": "users#35",
+                            "landing_page": null,
+                            "name": "Mo Mid",
+                            "referrer_url": null,
+                            "signup_intent": "buyer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -1981,7 +1998,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
-                            "id": "users#32",
+                            "id": "users#34",
                             "landing_page": null,
                             "name": "Filler 20",
                             "referrer_url": null,
@@ -1997,7 +2014,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 13:00:00",
                             "email": "filler.19@gmail.com",
-                            "id": "users#31",
+                            "id": "users#33",
                             "landing_page": null,
                             "name": "Filler 19",
                             "referrer_url": null,
@@ -2013,7 +2030,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 06:00:00",
                             "email": "filler.18@gmail.com",
-                            "id": "users#30",
+                            "id": "users#32",
                             "landing_page": null,
                             "name": "Filler 18",
                             "referrer_url": null,
@@ -2029,7 +2046,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 23:00:00",
                             "email": "filler.17@gmail.com",
-                            "id": "users#29",
+                            "id": "users#31",
                             "landing_page": null,
                             "name": "Filler 17",
                             "referrer_url": null,
@@ -2045,7 +2062,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 16:00:00",
                             "email": "filler.16@gmail.com",
-                            "id": "users#28",
+                            "id": "users#30",
                             "landing_page": null,
                             "name": "Filler 16",
                             "referrer_url": null,
@@ -2061,7 +2078,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 09:00:00",
                             "email": "filler.15@gmail.com",
-                            "id": "users#27",
+                            "id": "users#29",
                             "landing_page": null,
                             "name": "Filler 15",
                             "referrer_url": null,
@@ -2077,7 +2094,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 02:00:00",
                             "email": "filler.14@gmail.com",
-                            "id": "users#26",
+                            "id": "users#28",
                             "landing_page": null,
                             "name": "Filler 14",
                             "referrer_url": null,
@@ -2093,7 +2110,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 19:00:00",
                             "email": "filler.13@gmail.com",
-                            "id": "users#25",
+                            "id": "users#27",
                             "landing_page": null,
                             "name": "Filler 13",
                             "referrer_url": null,
@@ -2109,7 +2126,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 12:00:00",
                             "email": "filler.12@gmail.com",
-                            "id": "users#24",
+                            "id": "users#26",
                             "landing_page": null,
                             "name": "Filler 12",
                             "referrer_url": null,
@@ -2125,7 +2142,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 05:00:00",
                             "email": "filler.11@gmail.com",
-                            "id": "users#23",
+                            "id": "users#25",
                             "landing_page": null,
                             "name": "Filler 11",
                             "referrer_url": null,
@@ -2141,7 +2158,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 22:00:00",
                             "email": "filler.10@gmail.com",
-                            "id": "users#22",
+                            "id": "users#24",
                             "landing_page": null,
                             "name": "Filler 10",
                             "referrer_url": null,
@@ -2157,7 +2174,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 15:00:00",
                             "email": "filler.09@gmail.com",
-                            "id": "users#21",
+                            "id": "users#23",
                             "landing_page": null,
                             "name": "Filler 09",
                             "referrer_url": null,
@@ -2174,7 +2191,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=last_7_days&page=2",
                 "pageName": "page",
-                "total": 31,
+                "total": 33,
                 "page2": "https://eventschedule.test/admin/users?range=last_7_days&page=2"
             },
             "topReferrerDomains": {
@@ -2183,7 +2200,7 @@
                     {
                         "@object": "stdClass",
                         "domain": "www.reddit.com",
-                        "count": 3
+                        "count": 2
                     },
                     {
                         "@object": "stdClass",
@@ -2194,6 +2211,11 @@
                         "@object": "stdClass",
                         "domain": "news.ycombinator.com",
                         "count": 1
+                    },
+                    {
+                        "@object": "stdClass",
+                        "domain": "example.org",
+                        "count": 1
                     }
                 ]
             },
@@ -2202,12 +2224,14 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_campaign": "launch",
                         "utm_medium": "social",
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_campaign": "fall",
                         "utm_medium": "email",
                         "utm_source": "newsletter"
@@ -2219,34 +2243,39 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
             },
-            "totalUsers": 31,
+            "totalUsers": 33,
             "trendData": {
                 "labels": [
-                    "Nov 25",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -2257,12 +2286,10 @@
                     1,
                     1,
                     1,
-                    1,
                     0,
                     1
                 ],
                 "schedules": [
-                    0,
                     0,
                     0,
                     0,
@@ -2273,12 +2300,10 @@
                     0,
                     0,
                     0,
-                    0,
                     1,
                     0
                 ],
                 "emailUsers": [
-                    1,
                     0,
                     0,
                     0,
@@ -2286,7 +2311,6 @@
                     1
                 ],
                 "googleUsers": [
-                    0,
                     0,
                     1,
                     0,
@@ -2296,13 +2320,11 @@
                 "hybridUsers": [
                     0,
                     0,
-                    0,
                     1,
                     0,
                     0
                 ],
                 "emailOrganizers": [
-                    1,
                     0,
                     0,
                     0,
@@ -2311,14 +2333,12 @@
                 ],
                 "googleOrganizers": [
                     0,
-                    0,
                     1,
                     0,
                     0,
                     0
                 ],
                 "hybridOrganizers": [
-                    0,
                     0,
                     0,
                     1,
@@ -2329,25 +2349,26 @@
                     0.0,
                     0.0,
                     0.0,
-                    0.0,
                     12.5,
                     0.0
                 ]
             },
-            "usersChangePercent": 400.0,
-            "usersInPeriod": 5,
-            "usersWithUtmInPeriod": 3,
+            "usersChangePercent": 100.0,
+            "usersInPeriod": 4,
+            "usersWithUtmInPeriod": 2,
             "usersWithoutUtmInPeriod": 2,
             "utmSourcesInPeriod": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
                     {
                         "@model": "users",
-                        "utm_source": "reddit"
+                        "count": 1,
+                        "utm_source": "google"
                     },
                     {
                         "@model": "users",
-                        "utm_source": "google"
+                        "count": 1,
+                        "utm_source": "reddit"
                     }
                 ]
             }
@@ -2357,13 +2378,13 @@
         "status": 200,
         "view": "admin.users",
         "data": {
-            "activeUsers30Days": 1,
+            "activeUsers30Days": 3,
             "activeUsers30Estimate": true,
-            "activeUsers7Days": 1,
-            "activeUsers7Estimate": true,
-            "emailOrganizersInPeriod": 23,
-            "emailUsers": 26,
-            "emailUsersInPeriod": 25,
+            "activeUsers7Days": 2,
+            "activeUsers7Estimate": false,
+            "emailOrganizersInPeriod": 24,
+            "emailUsers": 28,
+            "emailUsersInPeriod": 27,
             "funnel": {
                 "stages": [
                     {
@@ -2409,7 +2430,7 @@
                     {
                         "key": "account",
                         "group": "cohort",
-                        "count": 26,
+                        "count": 27,
                         "width": 100,
                         "step_conv": null,
                         "drop_count": null
@@ -2418,15 +2439,15 @@
                         "key": "reached_schedule",
                         "group": "cohort",
                         "count": 5,
-                        "width": 19.2,
-                        "step_conv": 19.2,
-                        "drop_count": 21
+                        "width": 18.5,
+                        "step_conv": 18.5,
+                        "drop_count": 22
                     },
                     {
                         "key": "saved_schedule",
                         "group": "cohort",
                         "count": 4,
-                        "width": 15.4,
+                        "width": 14.8,
                         "step_conv": 80.0,
                         "drop_count": 1
                     },
@@ -2434,7 +2455,7 @@
                         "key": "reached_event",
                         "group": "cohort",
                         "count": 4,
-                        "width": 15.4,
+                        "width": 14.8,
                         "step_conv": 100.0,
                         "drop_count": 0
                     },
@@ -2442,7 +2463,7 @@
                         "key": "saved_event",
                         "group": "cohort",
                         "count": 3,
-                        "width": 11.5,
+                        "width": 11.1,
                         "step_conv": 75.0,
                         "drop_count": 1
                     },
@@ -2487,22 +2508,22 @@
                         "drop_count": null
                     }
                 ],
-                "cohort_size": 26,
+                "cohort_size": 27,
                 "excluded_intents": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": {
-                        "buyer": 1,
+                        "buyer": 2,
                         "follower": 1
                     }
                 },
-                "first_event_conv": 11.5,
-                "first_event_conv_change": 11.5,
+                "first_event_conv": 11.1,
+                "first_event_conv_change": 11.1,
                 "visitor_to_event_conv": null,
                 "biggest_drop": {
                     "from_key": "account",
                     "to_key": "reached_schedule",
-                    "lost": 21,
-                    "drop_pct": 80.8
+                    "lost": 22,
+                    "drop_pct": 81.5
                 },
                 "traffic_tracked": false,
                 "tracking_started_at": null
@@ -2530,13 +2551,13 @@
                     null
                 ],
                 "signup_to_schedule": [
-                    100.0,
-                    8.3,
+                    33.3,
+                    8.7,
                     100.0
                 ],
                 "signup_to_event": [
-                    100.0,
-                    4.2,
+                    33.3,
+                    4.3,
                     100.0
                 ],
                 "last_index": 2,
@@ -2548,7 +2569,7 @@
             "hybridOrganizersInPeriod": 1,
             "hybridUsers": 2,
             "hybridUsersInPeriod": 2,
-            "newsletterSubscribed": 30,
+            "newsletterSubscribed": 32,
             "newsletterUnsubscribed": 1,
             "onboardingProgress": {
                 "@pager": "Illuminate\\Pagination\\LengthAwarePaginator",
@@ -2563,7 +2584,7 @@
                             "email": "ada.email@gmail.com",
                             "email_verified_at": "2026-12-01 10:00:00",
                             "event_form_viewed_at": null,
-                            "events_count": 3,
+                            "events_count": 4,
                             "google_oauth_id": null,
                             "id": "users#2",
                             "is_admin": 0,
@@ -2637,7 +2658,7 @@
                             "event_form_viewed_at": "2026-11-27 12:10:00",
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#12",
+                            "id": "users#14",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Jo Phone",
@@ -2655,37 +2676,13 @@
                             "@model": "users",
                             "admin_newsletter_unsubscribed_at": null,
                             "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "email_verified_at": "2026-11-25 04:00:00",
-                            "event_form_viewed_at": null,
-                            "events_count": 0,
-                            "google_oauth_id": null,
-                            "id": "users#8",
-                            "is_admin": 0,
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "schedule_form_viewed_at": null,
-                            "schedules_count": 0,
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "admin_newsletter_unsubscribed_at": null,
-                            "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
                             "email_verified_at": "2026-11-08 20:00:00",
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#32",
+                            "id": "users#34",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 20",
@@ -2709,7 +2706,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#31",
+                            "id": "users#33",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 19",
@@ -2733,7 +2730,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#30",
+                            "id": "users#32",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 18",
@@ -2757,7 +2754,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#29",
+                            "id": "users#31",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 17",
@@ -2781,7 +2778,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#28",
+                            "id": "users#30",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 16",
@@ -2805,7 +2802,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#27",
+                            "id": "users#29",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 15",
@@ -2829,7 +2826,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#26",
+                            "id": "users#28",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 14",
@@ -2853,7 +2850,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#25",
+                            "id": "users#27",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 13",
@@ -2877,7 +2874,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#24",
+                            "id": "users#26",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 12",
@@ -2901,10 +2898,34 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#23",
+                            "id": "users#25",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 11",
+                            "referrer_url": null,
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-11-05 22:00:00",
+                            "email": "filler.10@gmail.com",
+                            "email_verified_at": "2026-11-05 22:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#24",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Filler 10",
                             "referrer_url": null,
                             "schedule_form_viewed_at": null,
                             "schedules_count": 0,
@@ -2921,7 +2942,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=last_90_days&onboarding_page=2",
                 "pageName": "onboarding_page",
-                "total": 28,
+                "total": 29,
                 "page2": "https://eventschedule.test/admin/users?range=last_90_days&onboarding_page=2"
             },
             "range": "last_90_days",
@@ -2983,7 +3004,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-27 12:00:00",
                             "email": "jo.phone@gmail.com",
-                            "id": "users#12",
+                            "id": "users#14",
                             "landing_page": null,
                             "name": "Jo Phone",
                             "referrer_url": null,
@@ -2992,22 +3013,6 @@
                             "utm_content": null,
                             "utm_medium": null,
                             "utm_source": null,
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "id": "users#8",
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
                             "utm_term": null
                         },
                         {
@@ -3024,6 +3029,22 @@
                             "utm_content": null,
                             "utm_medium": "social",
                             "utm_source": "reddit",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-11-18 10:00:00",
+                            "email": "mo.mid@gmail.com",
+                            "id": "users#35",
+                            "landing_page": null,
+                            "name": "Mo Mid",
+                            "referrer_url": null,
+                            "signup_intent": "buyer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -3063,7 +3084,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
-                            "id": "users#32",
+                            "id": "users#34",
                             "landing_page": null,
                             "name": "Filler 20",
                             "referrer_url": null,
@@ -3079,7 +3100,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 13:00:00",
                             "email": "filler.19@gmail.com",
-                            "id": "users#31",
+                            "id": "users#33",
                             "landing_page": null,
                             "name": "Filler 19",
                             "referrer_url": null,
@@ -3095,7 +3116,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 06:00:00",
                             "email": "filler.18@gmail.com",
-                            "id": "users#30",
+                            "id": "users#32",
                             "landing_page": null,
                             "name": "Filler 18",
                             "referrer_url": null,
@@ -3111,7 +3132,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 23:00:00",
                             "email": "filler.17@gmail.com",
-                            "id": "users#29",
+                            "id": "users#31",
                             "landing_page": null,
                             "name": "Filler 17",
                             "referrer_url": null,
@@ -3127,7 +3148,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 16:00:00",
                             "email": "filler.16@gmail.com",
-                            "id": "users#28",
+                            "id": "users#30",
                             "landing_page": null,
                             "name": "Filler 16",
                             "referrer_url": null,
@@ -3143,7 +3164,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 09:00:00",
                             "email": "filler.15@gmail.com",
-                            "id": "users#27",
+                            "id": "users#29",
                             "landing_page": null,
                             "name": "Filler 15",
                             "referrer_url": null,
@@ -3159,7 +3180,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 02:00:00",
                             "email": "filler.14@gmail.com",
-                            "id": "users#26",
+                            "id": "users#28",
                             "landing_page": null,
                             "name": "Filler 14",
                             "referrer_url": null,
@@ -3175,7 +3196,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 19:00:00",
                             "email": "filler.13@gmail.com",
-                            "id": "users#25",
+                            "id": "users#27",
                             "landing_page": null,
                             "name": "Filler 13",
                             "referrer_url": null,
@@ -3191,7 +3212,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 12:00:00",
                             "email": "filler.12@gmail.com",
-                            "id": "users#24",
+                            "id": "users#26",
                             "landing_page": null,
                             "name": "Filler 12",
                             "referrer_url": null,
@@ -3207,7 +3228,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 05:00:00",
                             "email": "filler.11@gmail.com",
-                            "id": "users#23",
+                            "id": "users#25",
                             "landing_page": null,
                             "name": "Filler 11",
                             "referrer_url": null,
@@ -3223,7 +3244,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 22:00:00",
                             "email": "filler.10@gmail.com",
-                            "id": "users#22",
+                            "id": "users#24",
                             "landing_page": null,
                             "name": "Filler 10",
                             "referrer_url": null,
@@ -3239,7 +3260,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 15:00:00",
                             "email": "filler.09@gmail.com",
-                            "id": "users#21",
+                            "id": "users#23",
                             "landing_page": null,
                             "name": "Filler 09",
                             "referrer_url": null,
@@ -3256,7 +3277,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=last_90_days&page=2",
                 "pageName": "page",
-                "total": 31,
+                "total": 33,
                 "page2": "https://eventschedule.test/admin/users?range=last_90_days&page=2"
             },
             "topReferrerDomains": {
@@ -3265,7 +3286,7 @@
                     {
                         "@object": "stdClass",
                         "domain": "www.reddit.com",
-                        "count": 3
+                        "count": 2
                     },
                     {
                         "@object": "stdClass",
@@ -3276,6 +3297,11 @@
                         "@object": "stdClass",
                         "domain": "news.ycombinator.com",
                         "count": 1
+                    },
+                    {
+                        "@object": "stdClass",
+                        "domain": "example.org",
+                        "count": 1
                     }
                 ]
             },
@@ -3284,12 +3310,14 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_campaign": "launch",
                         "utm_medium": "social",
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_campaign": "fall",
                         "utm_medium": "email",
                         "utm_source": "newsletter"
@@ -3301,31 +3329,37 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
             },
-            "totalUsers": 31,
+            "totalUsers": 33,
             "trendData": {
                 "labels": [
                     "Oct 2026",
@@ -3333,7 +3367,7 @@
                     "Dec 2026"
                 ],
                 "users": [
-                    1,
+                    3,
                     27,
                     1
                 ],
@@ -3344,11 +3378,11 @@
                 ],
                 "events": [
                     1,
-                    3,
+                    4,
                     0
                 ],
                 "emailUsers": [
-                    1,
+                    3,
                     23,
                     1
                 ],
@@ -3363,8 +3397,8 @@
                     0
                 ],
                 "emailOrganizers": [
-                    1,
-                    21,
+                    3,
+                    20,
                     1
                 ],
                 "googleOrganizers": [
@@ -3379,39 +3413,45 @@
                 ],
                 "revenue": [
                     7.25,
-                    112.5,
-                    0.0
+                    119.0,
+                    2.25
                 ]
             },
-            "usersChangePercent": 2800.0,
-            "usersInPeriod": 29,
-            "usersWithUtmInPeriod": 10,
-            "usersWithoutUtmInPeriod": 19,
+            "usersChangePercent": 3000.0,
+            "usersInPeriod": 31,
+            "usersWithUtmInPeriod": 9,
+            "usersWithoutUtmInPeriod": 22,
             "utmSourcesInPeriod": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
@@ -3422,13 +3462,13 @@
         "status": 200,
         "view": "admin.users",
         "data": {
-            "activeUsers30Days": 1,
+            "activeUsers30Days": 3,
             "activeUsers30Estimate": true,
-            "activeUsers7Days": 1,
-            "activeUsers7Estimate": true,
-            "emailOrganizersInPeriod": 24,
-            "emailUsers": 26,
-            "emailUsersInPeriod": 26,
+            "activeUsers7Days": 2,
+            "activeUsers7Estimate": false,
+            "emailOrganizersInPeriod": 25,
+            "emailUsers": 28,
+            "emailUsersInPeriod": 28,
             "funnel": {
                 "stages": [
                     {
@@ -3474,7 +3514,7 @@
                     {
                         "key": "account",
                         "group": "cohort",
-                        "count": 28,
+                        "count": 29,
                         "width": 100,
                         "step_conv": null,
                         "drop_count": null
@@ -3483,15 +3523,15 @@
                         "key": "reached_schedule",
                         "group": "cohort",
                         "count": 5,
-                        "width": 17.9,
-                        "step_conv": 17.9,
-                        "drop_count": 23
+                        "width": 17.2,
+                        "step_conv": 17.2,
+                        "drop_count": 24
                     },
                     {
                         "key": "saved_schedule",
                         "group": "cohort",
                         "count": 4,
-                        "width": 14.3,
+                        "width": 13.8,
                         "step_conv": 80.0,
                         "drop_count": 1
                     },
@@ -3499,7 +3539,7 @@
                         "key": "reached_event",
                         "group": "cohort",
                         "count": 4,
-                        "width": 14.3,
+                        "width": 13.8,
                         "step_conv": 100.0,
                         "drop_count": 0
                     },
@@ -3507,7 +3547,7 @@
                         "key": "saved_event",
                         "group": "cohort",
                         "count": 3,
-                        "width": 10.7,
+                        "width": 10.3,
                         "step_conv": 75.0,
                         "drop_count": 1
                     },
@@ -3552,22 +3592,22 @@
                         "drop_count": null
                     }
                 ],
-                "cohort_size": 28,
+                "cohort_size": 29,
                 "excluded_intents": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": {
-                        "buyer": 1,
+                        "buyer": 2,
                         "follower": 1
                     }
                 },
-                "first_event_conv": 10.7,
+                "first_event_conv": 10.3,
                 "first_event_conv_change": null,
                 "visitor_to_event_conv": null,
                 "biggest_drop": {
                     "from_key": "account",
                     "to_key": "reached_schedule",
-                    "lost": 23,
-                    "drop_pct": 82.1
+                    "lost": 24,
+                    "drop_pct": 82.8
                 },
                 "traffic_tracked": false,
                 "tracking_started_at": null
@@ -3605,15 +3645,15 @@
                 "signup_to_schedule": [
                     0.0,
                     0.0,
-                    100.0,
-                    8.3,
+                    33.3,
+                    8.7,
                     100.0
                 ],
                 "signup_to_event": [
                     0.0,
                     0.0,
-                    100.0,
-                    4.2,
+                    33.3,
+                    4.3,
                     100.0
                 ],
                 "last_index": 4,
@@ -3625,7 +3665,7 @@
             "hybridOrganizersInPeriod": 1,
             "hybridUsers": 2,
             "hybridUsersInPeriod": 2,
-            "newsletterSubscribed": 30,
+            "newsletterSubscribed": 32,
             "newsletterUnsubscribed": 1,
             "onboardingProgress": {
                 "@pager": "Illuminate\\Pagination\\LengthAwarePaginator",
@@ -3640,7 +3680,7 @@
                             "email": "ada.email@gmail.com",
                             "email_verified_at": "2026-12-01 10:00:00",
                             "event_form_viewed_at": null,
-                            "events_count": 3,
+                            "events_count": 4,
                             "google_oauth_id": null,
                             "id": "users#2",
                             "is_admin": 0,
@@ -3714,7 +3754,7 @@
                             "event_form_viewed_at": "2026-11-27 12:10:00",
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#12",
+                            "id": "users#14",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Jo Phone",
@@ -3732,37 +3772,13 @@
                             "@model": "users",
                             "admin_newsletter_unsubscribed_at": null,
                             "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "email_verified_at": "2026-11-25 04:00:00",
-                            "event_form_viewed_at": null,
-                            "events_count": 0,
-                            "google_oauth_id": null,
-                            "id": "users#8",
-                            "is_admin": 0,
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "schedule_form_viewed_at": null,
-                            "schedules_count": 0,
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "admin_newsletter_unsubscribed_at": null,
-                            "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
                             "email_verified_at": "2026-11-08 20:00:00",
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#32",
+                            "id": "users#34",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 20",
@@ -3786,7 +3802,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#31",
+                            "id": "users#33",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 19",
@@ -3810,7 +3826,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#30",
+                            "id": "users#32",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 18",
@@ -3834,7 +3850,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#29",
+                            "id": "users#31",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 17",
@@ -3858,7 +3874,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#28",
+                            "id": "users#30",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 16",
@@ -3882,7 +3898,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#27",
+                            "id": "users#29",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 15",
@@ -3906,7 +3922,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#26",
+                            "id": "users#28",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 14",
@@ -3930,7 +3946,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#25",
+                            "id": "users#27",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 13",
@@ -3954,7 +3970,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#24",
+                            "id": "users#26",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 12",
@@ -3978,10 +3994,34 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#23",
+                            "id": "users#25",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 11",
+                            "referrer_url": null,
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-11-05 22:00:00",
+                            "email": "filler.10@gmail.com",
+                            "email_verified_at": "2026-11-05 22:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#24",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Filler 10",
                             "referrer_url": null,
                             "schedule_form_viewed_at": null,
                             "schedules_count": 0,
@@ -3998,7 +4038,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=all&onboarding_page=2",
                 "pageName": "onboarding_page",
-                "total": 28,
+                "total": 29,
                 "page2": "https://eventschedule.test/admin/users?range=all&onboarding_page=2"
             },
             "range": "all",
@@ -4060,7 +4100,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-27 12:00:00",
                             "email": "jo.phone@gmail.com",
-                            "id": "users#12",
+                            "id": "users#14",
                             "landing_page": null,
                             "name": "Jo Phone",
                             "referrer_url": null,
@@ -4069,22 +4109,6 @@
                             "utm_content": null,
                             "utm_medium": null,
                             "utm_source": null,
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "id": "users#8",
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
                             "utm_term": null
                         },
                         {
@@ -4101,6 +4125,22 @@
                             "utm_content": null,
                             "utm_medium": "social",
                             "utm_source": "reddit",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-11-18 10:00:00",
+                            "email": "mo.mid@gmail.com",
+                            "id": "users#35",
+                            "landing_page": null,
+                            "name": "Mo Mid",
+                            "referrer_url": null,
+                            "signup_intent": "buyer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -4140,7 +4180,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
-                            "id": "users#32",
+                            "id": "users#34",
                             "landing_page": null,
                             "name": "Filler 20",
                             "referrer_url": null,
@@ -4156,7 +4196,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 13:00:00",
                             "email": "filler.19@gmail.com",
-                            "id": "users#31",
+                            "id": "users#33",
                             "landing_page": null,
                             "name": "Filler 19",
                             "referrer_url": null,
@@ -4172,7 +4212,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 06:00:00",
                             "email": "filler.18@gmail.com",
-                            "id": "users#30",
+                            "id": "users#32",
                             "landing_page": null,
                             "name": "Filler 18",
                             "referrer_url": null,
@@ -4188,7 +4228,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 23:00:00",
                             "email": "filler.17@gmail.com",
-                            "id": "users#29",
+                            "id": "users#31",
                             "landing_page": null,
                             "name": "Filler 17",
                             "referrer_url": null,
@@ -4204,7 +4244,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 16:00:00",
                             "email": "filler.16@gmail.com",
-                            "id": "users#28",
+                            "id": "users#30",
                             "landing_page": null,
                             "name": "Filler 16",
                             "referrer_url": null,
@@ -4220,7 +4260,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 09:00:00",
                             "email": "filler.15@gmail.com",
-                            "id": "users#27",
+                            "id": "users#29",
                             "landing_page": null,
                             "name": "Filler 15",
                             "referrer_url": null,
@@ -4236,7 +4276,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 02:00:00",
                             "email": "filler.14@gmail.com",
-                            "id": "users#26",
+                            "id": "users#28",
                             "landing_page": null,
                             "name": "Filler 14",
                             "referrer_url": null,
@@ -4252,7 +4292,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 19:00:00",
                             "email": "filler.13@gmail.com",
-                            "id": "users#25",
+                            "id": "users#27",
                             "landing_page": null,
                             "name": "Filler 13",
                             "referrer_url": null,
@@ -4268,7 +4308,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 12:00:00",
                             "email": "filler.12@gmail.com",
-                            "id": "users#24",
+                            "id": "users#26",
                             "landing_page": null,
                             "name": "Filler 12",
                             "referrer_url": null,
@@ -4284,7 +4324,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 05:00:00",
                             "email": "filler.11@gmail.com",
-                            "id": "users#23",
+                            "id": "users#25",
                             "landing_page": null,
                             "name": "Filler 11",
                             "referrer_url": null,
@@ -4300,7 +4340,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 22:00:00",
                             "email": "filler.10@gmail.com",
-                            "id": "users#22",
+                            "id": "users#24",
                             "landing_page": null,
                             "name": "Filler 10",
                             "referrer_url": null,
@@ -4316,7 +4356,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 15:00:00",
                             "email": "filler.09@gmail.com",
-                            "id": "users#21",
+                            "id": "users#23",
                             "landing_page": null,
                             "name": "Filler 09",
                             "referrer_url": null,
@@ -4333,7 +4373,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=all&page=2",
                 "pageName": "page",
-                "total": 31,
+                "total": 33,
                 "page2": "https://eventschedule.test/admin/users?range=all&page=2"
             },
             "topReferrerDomains": {
@@ -4342,7 +4382,7 @@
                     {
                         "@object": "stdClass",
                         "domain": "www.reddit.com",
-                        "count": 3
+                        "count": 2
                     },
                     {
                         "@object": "stdClass",
@@ -4353,6 +4393,11 @@
                         "@object": "stdClass",
                         "domain": "news.ycombinator.com",
                         "count": 1
+                    },
+                    {
+                        "@object": "stdClass",
+                        "domain": "example.org",
+                        "count": 1
                     }
                 ]
             },
@@ -4361,12 +4406,14 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_campaign": "launch",
                         "utm_medium": "social",
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_campaign": "fall",
                         "utm_medium": "email",
                         "utm_source": "newsletter"
@@ -4378,31 +4425,37 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
             },
-            "totalUsers": 31,
+            "totalUsers": 33,
             "trendData": {
                 "labels": [
                     "Jan 2024",
@@ -4416,7 +4469,7 @@
                     1,
                     0,
                     1,
-                    1,
+                    3,
                     27,
                     1
                 ],
@@ -4433,14 +4486,14 @@
                     0,
                     0,
                     1,
-                    3,
+                    4,
                     0
                 ],
                 "emailUsers": [
                     1,
                     0,
                     0,
-                    1,
+                    3,
                     23,
                     1
                 ],
@@ -4464,8 +4517,8 @@
                     1,
                     0,
                     0,
-                    1,
-                    21,
+                    3,
+                    20,
                     1
                 ],
                 "googleOrganizers": [
@@ -4489,39 +4542,45 @@
                     0.0,
                     3.0,
                     7.25,
-                    112.5,
-                    0.0
+                    119.0,
+                    2.25
                 ]
             },
             "usersChangePercent": 100,
-            "usersInPeriod": 31,
-            "usersWithUtmInPeriod": 11,
-            "usersWithoutUtmInPeriod": 20,
+            "usersInPeriod": 33,
+            "usersWithUtmInPeriod": 10,
+            "usersWithoutUtmInPeriod": 23,
             "utmSourcesInPeriod": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
@@ -4532,12 +4591,12 @@
         "status": 200,
         "view": "admin.users",
         "data": {
-            "activeUsers30Days": 1,
+            "activeUsers30Days": 3,
             "activeUsers30Estimate": true,
-            "activeUsers7Days": 1,
-            "activeUsers7Estimate": true,
-            "emailOrganizersInPeriod": 22,
-            "emailUsers": 26,
+            "activeUsers7Days": 2,
+            "activeUsers7Estimate": false,
+            "emailOrganizersInPeriod": 21,
+            "emailUsers": 28,
             "emailUsersInPeriod": 24,
             "funnel": {
                 "stages": [
@@ -4584,7 +4643,7 @@
                     {
                         "key": "account",
                         "group": "cohort",
-                        "count": 25,
+                        "count": 24,
                         "width": 100,
                         "step_conv": null,
                         "drop_count": null
@@ -4593,15 +4652,15 @@
                         "key": "reached_schedule",
                         "group": "cohort",
                         "count": 4,
-                        "width": 16.0,
-                        "step_conv": 16.0,
-                        "drop_count": 21
+                        "width": 16.7,
+                        "step_conv": 16.7,
+                        "drop_count": 20
                     },
                     {
                         "key": "saved_schedule",
                         "group": "cohort",
                         "count": 3,
-                        "width": 12.0,
+                        "width": 12.5,
                         "step_conv": 75.0,
                         "drop_count": 1
                     },
@@ -4609,7 +4668,7 @@
                         "key": "reached_event",
                         "group": "cohort",
                         "count": 3,
-                        "width": 12.0,
+                        "width": 12.5,
                         "step_conv": 100.0,
                         "drop_count": 0
                     },
@@ -4617,7 +4676,7 @@
                         "key": "saved_event",
                         "group": "cohort",
                         "count": 2,
-                        "width": 8.0,
+                        "width": 8.3,
                         "step_conv": 66.7,
                         "drop_count": 1
                     },
@@ -4662,22 +4721,22 @@
                         "drop_count": null
                     }
                 ],
-                "cohort_size": 25,
+                "cohort_size": 24,
                 "excluded_intents": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": {
-                        "buyer": 1,
+                        "buyer": 2,
                         "follower": 1
                     }
                 },
-                "first_event_conv": 8.0,
-                "first_event_conv_change": -92.0,
+                "first_event_conv": 8.3,
+                "first_event_conv_change": -25.0,
                 "visitor_to_event_conv": null,
                 "biggest_drop": {
                     "from_key": "account",
                     "to_key": "reached_schedule",
-                    "lost": 21,
-                    "drop_pct": 84.0
+                    "lost": 20,
+                    "drop_pct": 83.3
                 },
                 "traffic_tracked": false,
                 "tracking_started_at": null
@@ -4690,7 +4749,6 @@
                     "Nov 06",
                     "Nov 07",
                     "Nov 08",
-                    "Nov 25",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -4703,7 +4761,6 @@
                     "2026-11-06",
                     "2026-11-07",
                     "2026-11-08",
-                    "2026-11-25",
                     "2026-11-27",
                     "2026-11-28",
                     "2026-11-29",
@@ -4711,7 +4768,6 @@
                 ],
                 "granularity": "daily",
                 "visitors_basis": [
-                    "beacon",
                     "beacon",
                     "beacon",
                     "beacon",
@@ -4733,11 +4789,9 @@
                     null,
                     null,
                     null,
-                    null,
                     null
                 ],
                 "signup_to_schedule": [
-                    0.0,
                     0.0,
                     0.0,
                     0.0,
@@ -4758,11 +4812,10 @@
                     0.0,
                     0.0,
                     0.0,
-                    0.0,
                     100.0,
                     100.0
                 ],
-                "last_index": 10,
+                "last_index": 9,
                 "has_traffic": false
             },
             "googleOrganizersInPeriod": 1,
@@ -4771,7 +4824,7 @@
             "hybridOrganizersInPeriod": 1,
             "hybridUsers": 2,
             "hybridUsersInPeriod": 2,
-            "newsletterSubscribed": 30,
+            "newsletterSubscribed": 32,
             "newsletterUnsubscribed": 1,
             "onboardingProgress": {
                 "@pager": "Illuminate\\Pagination\\LengthAwarePaginator",
@@ -4786,7 +4839,7 @@
                             "email": "ada.email@gmail.com",
                             "email_verified_at": "2026-12-01 10:00:00",
                             "event_form_viewed_at": null,
-                            "events_count": 3,
+                            "events_count": 4,
                             "google_oauth_id": null,
                             "id": "users#2",
                             "is_admin": 0,
@@ -4860,7 +4913,7 @@
                             "event_form_viewed_at": "2026-11-27 12:10:00",
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#12",
+                            "id": "users#14",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Jo Phone",
@@ -4878,37 +4931,13 @@
                             "@model": "users",
                             "admin_newsletter_unsubscribed_at": null,
                             "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "email_verified_at": "2026-11-25 04:00:00",
-                            "event_form_viewed_at": null,
-                            "events_count": 0,
-                            "google_oauth_id": null,
-                            "id": "users#8",
-                            "is_admin": 0,
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "schedule_form_viewed_at": null,
-                            "schedules_count": 0,
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "admin_newsletter_unsubscribed_at": null,
-                            "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
                             "email_verified_at": "2026-11-08 20:00:00",
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#32",
+                            "id": "users#34",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 20",
@@ -4932,7 +4961,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#31",
+                            "id": "users#33",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 19",
@@ -4956,7 +4985,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#30",
+                            "id": "users#32",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 18",
@@ -4980,7 +5009,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#29",
+                            "id": "users#31",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 17",
@@ -5004,7 +5033,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#28",
+                            "id": "users#30",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 16",
@@ -5028,7 +5057,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#27",
+                            "id": "users#29",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 15",
@@ -5052,7 +5081,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#26",
+                            "id": "users#28",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 14",
@@ -5076,7 +5105,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#25",
+                            "id": "users#27",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 13",
@@ -5100,7 +5129,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#24",
+                            "id": "users#26",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 12",
@@ -5124,10 +5153,34 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#23",
+                            "id": "users#25",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 11",
+                            "referrer_url": null,
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-11-05 22:00:00",
+                            "email": "filler.10@gmail.com",
+                            "email_verified_at": "2026-11-05 22:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#24",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Filler 10",
                             "referrer_url": null,
                             "schedule_form_viewed_at": null,
                             "schedules_count": 0,
@@ -5144,7 +5197,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=last_30_days&page=2&onboarding_page=2",
                 "pageName": "onboarding_page",
-                "total": 28,
+                "total": 29,
                 "page2": "https://eventschedule.test/admin/users?range=last_30_days&page=2&onboarding_page=2"
             },
             "range": "last_30_days",
@@ -5158,7 +5211,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 08:00:00",
                             "email": "filler.08@gmail.com",
-                            "id": "users#20",
+                            "id": "users#22",
                             "landing_page": null,
                             "name": "Filler 08",
                             "referrer_url": null,
@@ -5174,7 +5227,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 01:00:00",
                             "email": "filler.07@gmail.com",
-                            "id": "users#19",
+                            "id": "users#21",
                             "landing_page": null,
                             "name": "Filler 07",
                             "referrer_url": null,
@@ -5190,7 +5243,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-04 18:00:00",
                             "email": "filler.06@gmail.com",
-                            "id": "users#18",
+                            "id": "users#20",
                             "landing_page": null,
                             "name": "Filler 06",
                             "referrer_url": null,
@@ -5206,7 +5259,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-04 11:00:00",
                             "email": "filler.05@gmail.com",
-                            "id": "users#17",
+                            "id": "users#19",
                             "landing_page": null,
                             "name": "Filler 05",
                             "referrer_url": null,
@@ -5222,7 +5275,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-04 04:00:00",
                             "email": "filler.04@gmail.com",
-                            "id": "users#16",
+                            "id": "users#18",
                             "landing_page": null,
                             "name": "Filler 04",
                             "referrer_url": null,
@@ -5238,7 +5291,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-03 21:00:00",
                             "email": "filler.03@gmail.com",
-                            "id": "users#15",
+                            "id": "users#17",
                             "landing_page": null,
                             "name": "Filler 03",
                             "referrer_url": null,
@@ -5254,7 +5307,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-03 14:00:00",
                             "email": "filler.02@gmail.com",
-                            "id": "users#14",
+                            "id": "users#16",
                             "landing_page": null,
                             "name": "Filler 02",
                             "referrer_url": null,
@@ -5270,7 +5323,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-03 07:00:00",
                             "email": "filler.01@gmail.com",
-                            "id": "users#13",
+                            "id": "users#15",
                             "landing_page": null,
                             "name": "Filler 01",
                             "referrer_url": null,
@@ -5295,6 +5348,38 @@
                             "utm_content": null,
                             "utm_medium": "email",
                             "utm_source": "newsletter",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-10-10 06:00:00",
+                            "email": "lou.prev@gmail.com",
+                            "id": "users#13",
+                            "landing_page": null,
+                            "name": "Lou Prev",
+                            "referrer_url": "https://example.org?ref=1",
+                            "signup_intent": null,
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-10-05 06:00:00",
+                            "email": "kim.prev@gmail.com",
+                            "id": "users#12",
+                            "landing_page": null,
+                            "name": "Kim Prev",
+                            "referrer_url": null,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -5335,7 +5420,7 @@
                 "currentPage": 2,
                 "next": null,
                 "pageName": "page",
-                "total": 31,
+                "total": 33,
                 "page2": "https://eventschedule.test/admin/users?range=last_30_days&page=2"
             },
             "topReferrerDomains": {
@@ -5344,7 +5429,7 @@
                     {
                         "@object": "stdClass",
                         "domain": "www.reddit.com",
-                        "count": 3
+                        "count": 2
                     },
                     {
                         "@object": "stdClass",
@@ -5355,6 +5440,11 @@
                         "@object": "stdClass",
                         "domain": "news.ycombinator.com",
                         "count": 1
+                    },
+                    {
+                        "@object": "stdClass",
+                        "domain": "example.org",
+                        "count": 1
                     }
                 ]
             },
@@ -5363,12 +5453,14 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_campaign": "launch",
                         "utm_medium": "social",
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_campaign": "fall",
                         "utm_medium": "email",
                         "utm_source": "newsletter"
@@ -5380,31 +5472,37 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
             },
-            "totalUsers": 31,
+            "totalUsers": 33,
             "trendData": {
                 "labels": [
                     "Nov 03",
@@ -5416,9 +5514,10 @@
                     "Nov 10",
                     "Nov 12",
                     "Nov 15",
+                    "Nov 18",
                     "Nov 20",
                     "Nov 21",
-                    "Nov 25",
+                    "Nov 22",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -5436,8 +5535,9 @@
                     0,
                     1,
                     1,
-                    0,
                     1,
+                    0,
+                    0,
                     1,
                     1,
                     1,
@@ -5460,6 +5560,7 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0
                 ],
@@ -5474,8 +5575,9 @@
                     0,
                     0,
                     0,
-                    1,
                     0,
+                    1,
+                    1,
                     0,
                     0,
                     0,
@@ -5492,9 +5594,10 @@
                     1,
                     0,
                     1,
-                    0,
-                    0,
                     1,
+                    0,
+                    0,
+                    0,
                     0,
                     0,
                     0,
@@ -5515,12 +5618,14 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0,
                     0,
                     0
                 ],
                 "hybridUsers": [
+                    0,
                     0,
                     0,
                     0,
@@ -5551,7 +5656,8 @@
                     0,
                     0,
                     0,
-                    1,
+                    0,
+                    0,
                     0,
                     0,
                     0,
@@ -5559,6 +5665,7 @@
                     1
                 ],
                 "googleOrganizers": [
+                    0,
                     0,
                     0,
                     0,
@@ -5592,6 +5699,7 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0,
                     0
@@ -5606,9 +5714,10 @@
                     0.0,
                     0.0,
                     0.0,
+                    0.0,
                     100.0,
                     0.0,
-                    0.0,
+                    6.5,
                     0.0,
                     0.0,
                     0.0,
@@ -5616,31 +5725,36 @@
                     0.0
                 ]
             },
-            "usersChangePercent": 2700.0,
+            "usersChangePercent": 833.3,
             "usersInPeriod": 28,
-            "usersWithUtmInPeriod": 9,
-            "usersWithoutUtmInPeriod": 19,
+            "usersWithUtmInPeriod": 8,
+            "usersWithoutUtmInPeriod": 20,
             "utmSourcesInPeriod": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
@@ -5651,12 +5765,12 @@
         "status": 200,
         "view": "admin.users",
         "data": {
-            "activeUsers30Days": 1,
+            "activeUsers30Days": 3,
             "activeUsers30Estimate": true,
-            "activeUsers7Days": 1,
-            "activeUsers7Estimate": true,
-            "emailOrganizersInPeriod": 22,
-            "emailUsers": 26,
+            "activeUsers7Days": 2,
+            "activeUsers7Estimate": false,
+            "emailOrganizersInPeriod": 21,
+            "emailUsers": 28,
             "emailUsersInPeriod": 24,
             "funnel": {
                 "stages": [
@@ -5703,7 +5817,7 @@
                     {
                         "key": "account",
                         "group": "cohort",
-                        "count": 25,
+                        "count": 24,
                         "width": 100,
                         "step_conv": null,
                         "drop_count": null
@@ -5712,15 +5826,15 @@
                         "key": "reached_schedule",
                         "group": "cohort",
                         "count": 4,
-                        "width": 16.0,
-                        "step_conv": 16.0,
-                        "drop_count": 21
+                        "width": 16.7,
+                        "step_conv": 16.7,
+                        "drop_count": 20
                     },
                     {
                         "key": "saved_schedule",
                         "group": "cohort",
                         "count": 3,
-                        "width": 12.0,
+                        "width": 12.5,
                         "step_conv": 75.0,
                         "drop_count": 1
                     },
@@ -5728,7 +5842,7 @@
                         "key": "reached_event",
                         "group": "cohort",
                         "count": 3,
-                        "width": 12.0,
+                        "width": 12.5,
                         "step_conv": 100.0,
                         "drop_count": 0
                     },
@@ -5736,7 +5850,7 @@
                         "key": "saved_event",
                         "group": "cohort",
                         "count": 2,
-                        "width": 8.0,
+                        "width": 8.3,
                         "step_conv": 66.7,
                         "drop_count": 1
                     },
@@ -5781,22 +5895,22 @@
                         "drop_count": null
                     }
                 ],
-                "cohort_size": 25,
+                "cohort_size": 24,
                 "excluded_intents": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": {
-                        "buyer": 1,
+                        "buyer": 2,
                         "follower": 1
                     }
                 },
-                "first_event_conv": 8.0,
-                "first_event_conv_change": -92.0,
+                "first_event_conv": 8.3,
+                "first_event_conv_change": -25.0,
                 "visitor_to_event_conv": null,
                 "biggest_drop": {
                     "from_key": "account",
                     "to_key": "reached_schedule",
-                    "lost": 21,
-                    "drop_pct": 84.0
+                    "lost": 20,
+                    "drop_pct": 83.3
                 },
                 "traffic_tracked": false,
                 "tracking_started_at": null
@@ -5809,7 +5923,6 @@
                     "Nov 06",
                     "Nov 07",
                     "Nov 08",
-                    "Nov 25",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -5822,7 +5935,6 @@
                     "2026-11-06",
                     "2026-11-07",
                     "2026-11-08",
-                    "2026-11-25",
                     "2026-11-27",
                     "2026-11-28",
                     "2026-11-29",
@@ -5830,7 +5942,6 @@
                 ],
                 "granularity": "daily",
                 "visitors_basis": [
-                    "beacon",
                     "beacon",
                     "beacon",
                     "beacon",
@@ -5852,11 +5963,9 @@
                     null,
                     null,
                     null,
-                    null,
                     null
                 ],
                 "signup_to_schedule": [
-                    0.0,
                     0.0,
                     0.0,
                     0.0,
@@ -5877,11 +5986,10 @@
                     0.0,
                     0.0,
                     0.0,
-                    0.0,
                     100.0,
                     100.0
                 ],
-                "last_index": 10,
+                "last_index": 9,
                 "has_traffic": false
             },
             "googleOrganizersInPeriod": 1,
@@ -5890,7 +5998,7 @@
             "hybridOrganizersInPeriod": 1,
             "hybridUsers": 2,
             "hybridUsersInPeriod": 2,
-            "newsletterSubscribed": 30,
+            "newsletterSubscribed": 32,
             "newsletterUnsubscribed": 1,
             "onboardingProgress": {
                 "@pager": "Illuminate\\Pagination\\LengthAwarePaginator",
@@ -5901,37 +6009,13 @@
                             "@model": "users",
                             "admin_newsletter_unsubscribed_at": null,
                             "blocked_at": null,
-                            "created_at": "2026-11-05 22:00:00",
-                            "email": "filler.10@gmail.com",
-                            "email_verified_at": "2026-11-05 22:00:00",
-                            "event_form_viewed_at": null,
-                            "events_count": 0,
-                            "google_oauth_id": null,
-                            "id": "users#22",
-                            "is_admin": 0,
-                            "landing_page": null,
-                            "name": "Filler 10",
-                            "referrer_url": null,
-                            "schedule_form_viewed_at": null,
-                            "schedules_count": 0,
-                            "signup_intent": "organizer",
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": null,
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "admin_newsletter_unsubscribed_at": null,
-                            "blocked_at": null,
                             "created_at": "2026-11-05 15:00:00",
                             "email": "filler.09@gmail.com",
                             "email_verified_at": "2026-11-05 15:00:00",
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#21",
+                            "id": "users#23",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 09",
@@ -5955,7 +6039,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#20",
+                            "id": "users#22",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 08",
@@ -5979,7 +6063,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#19",
+                            "id": "users#21",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 07",
@@ -6003,7 +6087,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#18",
+                            "id": "users#20",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 06",
@@ -6027,7 +6111,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#17",
+                            "id": "users#19",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 05",
@@ -6051,7 +6135,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#16",
+                            "id": "users#18",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 04",
@@ -6075,7 +6159,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#15",
+                            "id": "users#17",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 03",
@@ -6099,7 +6183,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#14",
+                            "id": "users#16",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 02",
@@ -6123,7 +6207,7 @@
                             "event_form_viewed_at": null,
                             "events_count": 0,
                             "google_oauth_id": null,
-                            "id": "users#13",
+                            "id": "users#15",
                             "is_admin": 0,
                             "landing_page": null,
                             "name": "Filler 01",
@@ -6159,6 +6243,54 @@
                             "utm_content": null,
                             "utm_medium": "email",
                             "utm_source": "newsletter",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-10-10 06:00:00",
+                            "email": "lou.prev@gmail.com",
+                            "email_verified_at": "2026-10-10 06:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#13",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Lou Prev",
+                            "referrer_url": "https://example.org?ref=1",
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": null,
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "admin_newsletter_unsubscribed_at": null,
+                            "blocked_at": null,
+                            "created_at": "2026-10-05 06:00:00",
+                            "email": "kim.prev@gmail.com",
+                            "email_verified_at": "2026-10-05 06:00:00",
+                            "event_form_viewed_at": null,
+                            "events_count": 0,
+                            "google_oauth_id": null,
+                            "id": "users#12",
+                            "is_admin": 0,
+                            "landing_page": null,
+                            "name": "Kim Prev",
+                            "referrer_url": null,
+                            "schedule_form_viewed_at": null,
+                            "schedules_count": 0,
+                            "signup_intent": "organizer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -6215,7 +6347,7 @@
                 "currentPage": 2,
                 "next": null,
                 "pageName": "onboarding_page",
-                "total": 28,
+                "total": 29,
                 "page2": "https://eventschedule.test/admin/users?range=last_30_days&onboarding_page=2"
             },
             "range": "last_30_days",
@@ -6277,7 +6409,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-27 12:00:00",
                             "email": "jo.phone@gmail.com",
-                            "id": "users#12",
+                            "id": "users#14",
                             "landing_page": null,
                             "name": "Jo Phone",
                             "referrer_url": null,
@@ -6286,22 +6418,6 @@
                             "utm_content": null,
                             "utm_medium": null,
                             "utm_source": null,
-                            "utm_term": null
-                        },
-                        {
-                            "@model": "users",
-                            "blocked_at": null,
-                            "created_at": "2026-11-25 04:00:00",
-                            "email": "gus.unverified@gmail.com",
-                            "id": "users#8",
-                            "landing_page": null,
-                            "name": "Gus Unverified",
-                            "referrer_url": "https://www.reddit.com/",
-                            "signup_intent": null,
-                            "utm_campaign": null,
-                            "utm_content": null,
-                            "utm_medium": null,
-                            "utm_source": "reddit",
                             "utm_term": null
                         },
                         {
@@ -6318,6 +6434,22 @@
                             "utm_content": null,
                             "utm_medium": "social",
                             "utm_source": "reddit",
+                            "utm_term": null
+                        },
+                        {
+                            "@model": "users",
+                            "blocked_at": null,
+                            "created_at": "2026-11-18 10:00:00",
+                            "email": "mo.mid@gmail.com",
+                            "id": "users#35",
+                            "landing_page": null,
+                            "name": "Mo Mid",
+                            "referrer_url": null,
+                            "signup_intent": "buyer",
+                            "utm_campaign": null,
+                            "utm_content": null,
+                            "utm_medium": null,
+                            "utm_source": null,
                             "utm_term": null
                         },
                         {
@@ -6357,7 +6489,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 20:00:00",
                             "email": "filler.20@gmail.com",
-                            "id": "users#32",
+                            "id": "users#34",
                             "landing_page": null,
                             "name": "Filler 20",
                             "referrer_url": null,
@@ -6373,7 +6505,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 13:00:00",
                             "email": "filler.19@gmail.com",
-                            "id": "users#31",
+                            "id": "users#33",
                             "landing_page": null,
                             "name": "Filler 19",
                             "referrer_url": null,
@@ -6389,7 +6521,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-08 06:00:00",
                             "email": "filler.18@gmail.com",
-                            "id": "users#30",
+                            "id": "users#32",
                             "landing_page": null,
                             "name": "Filler 18",
                             "referrer_url": null,
@@ -6405,7 +6537,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 23:00:00",
                             "email": "filler.17@gmail.com",
-                            "id": "users#29",
+                            "id": "users#31",
                             "landing_page": null,
                             "name": "Filler 17",
                             "referrer_url": null,
@@ -6421,7 +6553,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 16:00:00",
                             "email": "filler.16@gmail.com",
-                            "id": "users#28",
+                            "id": "users#30",
                             "landing_page": null,
                             "name": "Filler 16",
                             "referrer_url": null,
@@ -6437,7 +6569,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 09:00:00",
                             "email": "filler.15@gmail.com",
-                            "id": "users#27",
+                            "id": "users#29",
                             "landing_page": null,
                             "name": "Filler 15",
                             "referrer_url": null,
@@ -6453,7 +6585,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-07 02:00:00",
                             "email": "filler.14@gmail.com",
-                            "id": "users#26",
+                            "id": "users#28",
                             "landing_page": null,
                             "name": "Filler 14",
                             "referrer_url": null,
@@ -6469,7 +6601,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 19:00:00",
                             "email": "filler.13@gmail.com",
-                            "id": "users#25",
+                            "id": "users#27",
                             "landing_page": null,
                             "name": "Filler 13",
                             "referrer_url": null,
@@ -6485,7 +6617,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 12:00:00",
                             "email": "filler.12@gmail.com",
-                            "id": "users#24",
+                            "id": "users#26",
                             "landing_page": null,
                             "name": "Filler 12",
                             "referrer_url": null,
@@ -6501,7 +6633,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-06 05:00:00",
                             "email": "filler.11@gmail.com",
-                            "id": "users#23",
+                            "id": "users#25",
                             "landing_page": null,
                             "name": "Filler 11",
                             "referrer_url": null,
@@ -6517,7 +6649,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 22:00:00",
                             "email": "filler.10@gmail.com",
-                            "id": "users#22",
+                            "id": "users#24",
                             "landing_page": null,
                             "name": "Filler 10",
                             "referrer_url": null,
@@ -6533,7 +6665,7 @@
                             "blocked_at": null,
                             "created_at": "2026-11-05 15:00:00",
                             "email": "filler.09@gmail.com",
-                            "id": "users#21",
+                            "id": "users#23",
                             "landing_page": null,
                             "name": "Filler 09",
                             "referrer_url": null,
@@ -6550,7 +6682,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/users?range=last_30_days&onboarding_page=2&page=2",
                 "pageName": "page",
-                "total": 31,
+                "total": 33,
                 "page2": "https://eventschedule.test/admin/users?range=last_30_days&onboarding_page=2&page=2"
             },
             "topReferrerDomains": {
@@ -6559,7 +6691,7 @@
                     {
                         "@object": "stdClass",
                         "domain": "www.reddit.com",
-                        "count": 3
+                        "count": 2
                     },
                     {
                         "@object": "stdClass",
@@ -6570,6 +6702,11 @@
                         "@object": "stdClass",
                         "domain": "news.ycombinator.com",
                         "count": 1
+                    },
+                    {
+                        "@object": "stdClass",
+                        "domain": "example.org",
+                        "count": 1
                     }
                 ]
             },
@@ -6578,12 +6715,14 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_campaign": "launch",
                         "utm_medium": "social",
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_campaign": "fall",
                         "utm_medium": "email",
                         "utm_source": "newsletter"
@@ -6595,31 +6734,37 @@
                 "items": [
                     {
                         "@model": "users",
+                        "count": 3,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "newsletter"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
             },
-            "totalUsers": 31,
+            "totalUsers": 33,
             "trendData": {
                 "labels": [
                     "Nov 03",
@@ -6631,9 +6776,10 @@
                     "Nov 10",
                     "Nov 12",
                     "Nov 15",
+                    "Nov 18",
                     "Nov 20",
                     "Nov 21",
-                    "Nov 25",
+                    "Nov 22",
                     "Nov 27",
                     "Nov 28",
                     "Nov 29",
@@ -6651,8 +6797,9 @@
                     0,
                     1,
                     1,
-                    0,
                     1,
+                    0,
+                    0,
                     1,
                     1,
                     1,
@@ -6675,6 +6822,7 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0
                 ],
@@ -6689,8 +6837,9 @@
                     0,
                     0,
                     0,
-                    1,
                     0,
+                    1,
+                    1,
                     0,
                     0,
                     0,
@@ -6707,9 +6856,10 @@
                     1,
                     0,
                     1,
-                    0,
-                    0,
                     1,
+                    0,
+                    0,
+                    0,
                     0,
                     0,
                     0,
@@ -6730,12 +6880,14 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0,
                     0,
                     0
                 ],
                 "hybridUsers": [
+                    0,
                     0,
                     0,
                     0,
@@ -6766,7 +6918,8 @@
                     0,
                     0,
                     0,
-                    1,
+                    0,
+                    0,
                     0,
                     0,
                     0,
@@ -6774,6 +6927,7 @@
                     1
                 ],
                 "googleOrganizers": [
+                    0,
                     0,
                     0,
                     0,
@@ -6807,6 +6961,7 @@
                     0,
                     0,
                     0,
+                    0,
                     1,
                     0,
                     0
@@ -6821,9 +6976,10 @@
                     0.0,
                     0.0,
                     0.0,
+                    0.0,
                     100.0,
                     0.0,
-                    0.0,
+                    6.5,
                     0.0,
                     0.0,
                     0.0,
@@ -6831,31 +6987,36 @@
                     0.0
                 ]
             },
-            "usersChangePercent": 2700.0,
+            "usersChangePercent": 833.3,
             "usersInPeriod": 28,
-            "usersWithUtmInPeriod": 9,
-            "usersWithoutUtmInPeriod": 19,
+            "usersWithUtmInPeriod": 8,
+            "usersWithoutUtmInPeriod": 20,
             "utmSourcesInPeriod": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "reddit"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src1"
                     },
                     {
                         "@model": "users",
+                        "count": 2,
                         "utm_source": "src2"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "google"
                     },
                     {
                         "@model": "users",
+                        "count": 1,
                         "utm_source": "src0"
                     }
                 ]
@@ -6864,6 +7025,9 @@
     },
     "/admin/users as a member": {
         "status": 302,
-        "location": "https://eventschedule.test/dashboard"
+        "location": "https://eventschedule.test/dashboard",
+        "flash": {
+            "error": "You are not authorized to perform this action"
+        }
     }
 }

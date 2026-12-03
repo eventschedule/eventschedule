@@ -19,6 +19,12 @@ use Tests\TestCase;
  * status counts, the spend and markup series (daily, weekly, monthly), the top boosters, credit
  * and limits, the campaigns pager and its status filter, the billing records and the promotions
  * waiting for review. A golden master: see AdminReportGolden.
+ *
+ * Four changes it cannot see, because they change nothing: the click rate's `impressions > 0`
+ * (MySQL answers NULL to a division by zero and AVG() skips it), the markup series' days merged
+ * into the chart's (both series read the same charges, so they have the same days), sorting those
+ * days (both arrive ordered and unique() keeps the first), and the label's fallback to the bare
+ * period (Carbon parses every daily and monthly period, and a weekly one is labelled before it).
  */
 class AdminBoostPageCharacterizationTest extends TestCase
 {
@@ -68,13 +74,14 @@ class AdminBoostPageCharacterizationTest extends TestCase
         $campaign('rejected', ['status' => 'rejected', 'created_at' => '2026-11-21 10:00:00']);
         $campaign('rejected-old', ['status' => 'rejected', 'created_at' => '2026-07-21 10:00:00']);
         $campaign('failed-new', ['status' => 'failed', 'created_at' => '2026-11-25 10:00:00']);
+        $campaign('failed-newer', ['status' => 'failed', 'created_at' => '2026-11-26 09:00:00']);
         $campaign('failed-old', ['status' => 'failed', 'created_at' => '2026-10-01 10:00:00']);
         $campaign('stuck', ['status' => 'pending_payment', 'created_at' => '2026-12-02 14:00:00']);
         $campaign('not-stuck', ['status' => 'pending_payment', 'created_at' => '2026-12-02 14:45:00']);
         $campaign('network', ['status' => 'active', 'channel' => 'network', 'actual_spend' => 500, 'moderation_status' => 'pending', 'role_id' => $club->id, 'event_id' => $gig->id, 'created_at' => '2026-11-26 10:00:00']);
         $campaign('network-decided', ['status' => 'active', 'channel' => 'network', 'moderation_status' => 'approved', 'created_at' => '2026-11-26 11:00:00']);
         $campaign('partner', ['status' => 'active', 'actual_spend' => 700, 'boost_partner_id' => $partner, 'created_at' => '2026-11-27 10:00:00']);
-        $campaign('club-big', ['status' => 'draft', 'user_budget' => 400, 'role_id' => $club->id, 'event_id' => $gig->id, 'impressions' => 10, 'clicks' => 1, 'actual_spend' => 1, 'created_at' => '2026-11-27 11:00:00']);
+        $campaign('club-big', ['status' => 'draft', 'user_budget' => 4000, 'role_id' => $club->id, 'event_id' => $gig->id, 'impressions' => 10, 'clicks' => 1, 'actual_spend' => 1, 'created_at' => '2026-11-27 11:00:00']);
         $campaign('hall-one', ['status' => 'draft', 'user_budget' => 10, 'role_id' => $hall->id, 'currency_code' => 'EUR', 'created_at' => '2026-11-27 12:00:00']);
         $disapproved = $campaign('disapproved', ['status' => 'active', 'created_at' => '2026-11-24 10:00:00']);
         $disapprovedOld = $campaign('disapproved-old', ['status' => 'active', 'created_at' => '2026-09-24 10:00:00']);
@@ -86,7 +93,7 @@ class AdminBoostPageCharacterizationTest extends TestCase
         }
 
         $bill = fn (int $on, string $type, string $status, $amount, $spend, $markup, string $at) => DB::table('boost_billing_records')->insert(['boost_campaign_id' => $on, 'type' => $type,
-            'amount' => $amount, 'meta_spend' => $spend, 'markup_amount' => $markup, 'status' => $status, 'created_at' => $at, 'updated_at' => $at]);
+            'amount' => $amount, 'meta_spend' => $spend, 'markup_amount' => $markup, 'status' => $status, 'created_at' => $at, 'updated_at' => '2026-12-02 14:00:00']);
         $bill($active, 'charge', 'completed', 60, 50, 10, '2026-11-21 10:00:00');
         $bill($active, 'charge', 'completed', 24, 20, 4, '2026-11-22 10:00:00');
         $bill($active, 'charge', 'completed', 12, 10, 2, '2026-10-15 10:00:00');
@@ -95,6 +102,10 @@ class AdminBoostPageCharacterizationTest extends TestCase
         $bill($active, 'refund', 'completed', 30, null, 1.5, '2026-11-24 10:00:00');
         $bill($active, 'refund', 'failed', 31, null, 7, '2026-11-24 11:00:00');
         $bill($active, 'refund', 'completed', 5, null, 0, '2026-08-24 11:00:00');
+        // Most of all the markup ever kept was in euros, long ago (200 against 116 in dollars); the
+        // window's is in dollars.
+        $euros = $campaign('euro-old', ['status' => 'completed', 'currency_code' => 'EUR', 'created_at' => '2026-03-01 10:00:00']);
+        $bill($euros, 'charge', 'completed', 900, 700, 200, '2026-03-01 10:00:00');
 
         // The promotions network on, so its review queue is read: one waiting, one already decided.
         config(['ads.enabled' => true]);

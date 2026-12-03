@@ -32,6 +32,12 @@ use Tests\TestCase;
  * footer card and for the network card (switched on to each answer the network can give, kept on
  * with a new address, switched off, with schedules ticked, and the demo account, refused).
  * A golden master: see AdminReportGolden.
+ *
+ * Four changes to the save it cannot see, because they change nothing: trimming the contact
+ * address (the TrimStrings middleware has trimmed it), `$nowEnabled` before sending a stale
+ * registration again and before listing the ticked schedules (register() and listSchedulesFor()
+ * each stop while sharing is off, which the save has already stored), and naming the first listed
+ * schedule rather than the last (the message names one only when one was listed).
  */
 class AdminSettingsPageCharacterizationTest extends TestCase
 {
@@ -80,6 +86,13 @@ class AdminSettingsPageCharacterizationTest extends TestCase
         Setting::set('federation_instance_id', 'inst-1');
         Setting::set('federation_status', 'approved');
         Setting::set('plan_price_pro_monthly', '9');
+        Setting::set('platform_currency', 'EUR');
+        // The operator's own schedule that is not verified yet (held back from the checklist), and
+        // somebody's shared schedule that is not verified (counted under the preview).
+        $this->createRole($admin, 'venue', ['subdomain' => 'gamma', 'name' => 'Gamma', 'email_verified_at' => null]);
+        DB::table('roles')->where('subdomain', 'gamma')->update(['email_verified_at' => null]);
+        $waiting = $this->createRole($owner, 'venue', ['subdomain' => 'waiting', 'name' => 'Waiting']);
+        DB::table('roles')->where('id', $waiting->id)->update(['email_verified_at' => null, 'federation_enabled' => true]);
         $gone = $this->createRole($owner, 'venue', ['subdomain' => 'gone', 'name' => 'Gone']);
         DB::table('roles')->where('id', $gone->id)->update(['is_deleted' => true]);
         Setting::set(HomeQuotes::SETTING, json_encode([
@@ -103,6 +116,15 @@ class AdminSettingsPageCharacterizationTest extends TestCase
 
         config(['app.is_nexus' => true]);
         $this->goldenRecordResponse('nexus', $this->goldenGet($admin, '/admin/settings'), [], [], $keyed);
+
+        config(['app.hosted' => false]);
+        $this->goldenRecordResponse('nexus, not hosted', $this->goldenGet($admin, '/admin/settings'), [], [], $keyed);
+
+        config(['app.hosted' => true, 'app.is_nexus' => false]);
+        $demo = User::factory()->create(['name' => 'Demo', 'email' => DemoService::DEMO_EMAIL, 'is_admin' => true]);
+        $this->createRole($demo, 'venue', ['subdomain' => 'dvenue', 'name' => 'Demo Venue']);
+        $this->goldenLabel(['users', 'roles']);
+        $this->goldenRecordResponse('demo account', $this->goldenGet($demo, '/admin/settings'), [], [], $keyed);
 
         config(['app.is_nexus' => false, 'app.hosted' => false]);
         $this->goldenRecordResponse('selfhost', $this->goldenGet($admin, '/admin/settings'), [], [], $keyed);

@@ -26,7 +26,7 @@
                             "created_at": "2026-12-02 14:45:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#10",
+                            "id": "boost_campaigns#11",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "not-stuck",
@@ -62,7 +62,7 @@
                             "created_at": "2026-12-02 14:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#9",
+                            "id": "boost_campaigns#10",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "stuck",
@@ -170,7 +170,7 @@
                             "created_at": "2026-11-27 12:00:00",
                             "currency_code": "EUR",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#15",
+                            "id": "boost_campaigns#16",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "hall-one",
@@ -206,13 +206,13 @@
                             "created_at": "2026-11-27 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#14",
+                            "id": "boost_campaigns#15",
                             "impressions": 10,
                             "moderation_status": null,
                             "name": "club-big",
                             "role_id": "roles#2",
                             "status": "draft",
-                            "user_budget": "400.00",
+                            "user_budget": "4000.00",
                             "user_id": "users#2",
                             "@event": {
                                 "@model": "events",
@@ -242,7 +242,7 @@
                             "created_at": "2026-11-27 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#13",
+                            "id": "boost_campaigns#14",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "partner",
@@ -278,7 +278,7 @@
                             "created_at": "2026-11-26 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#12",
+                            "id": "boost_campaigns#13",
                             "impressions": 0,
                             "moderation_status": "approved",
                             "name": "network-decided",
@@ -314,7 +314,7 @@
                             "created_at": "2026-11-26 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#11",
+                            "id": "boost_campaigns#12",
                             "impressions": 0,
                             "moderation_status": "pending",
                             "name": "network",
@@ -332,6 +332,42 @@
                                 "id": "roles#2",
                                 "name": "Club",
                                 "subdomain": "club"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-11-26 09:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#8",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "failed-newer",
+                            "role_id": "roles#1",
+                            "status": "failed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
                             },
                             "@user": {
                                 "@model": "users",
@@ -386,7 +422,7 @@
                             "created_at": "2026-11-24 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#16",
+                            "id": "boost_campaigns#17",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "disapproved",
@@ -494,7 +530,7 @@
                             "created_at": "2026-11-01 21:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#38",
+                            "id": "boost_campaigns#39",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-21",
@@ -530,7 +566,7 @@
                             "created_at": "2026-11-01 20:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#37",
+                            "id": "boost_campaigns#38",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-20",
@@ -566,7 +602,7 @@
                             "created_at": "2026-11-01 19:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#36",
+                            "id": "boost_campaigns#37",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-19",
@@ -602,7 +638,7 @@
                             "created_at": "2026-11-01 18:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#35",
+                            "id": "boost_campaigns#36",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-18",
@@ -638,7 +674,7 @@
                             "created_at": "2026-11-01 17:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#34",
+                            "id": "boost_campaigns#35",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-17",
@@ -674,46 +710,10 @@
                             "created_at": "2026-11-01 16:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#33",
+                            "id": "boost_campaigns#34",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-16",
-                            "role_id": "roles#1",
-                            "status": "draft",
-                            "user_budget": "1.00",
-                            "user_id": "users#2",
-                            "@event": {
-                                "@model": "events",
-                                "id": "events#1",
-                                "name": "Show"
-                            },
-                            "@role": {
-                                "@model": "roles",
-                                "id": "roles#1",
-                                "name": "Shop",
-                                "subdomain": "shop"
-                            },
-                            "@user": {
-                                "@model": "users",
-                                "email": "olive.owner@gmail.com",
-                                "id": "users#2",
-                                "name": "Olive Owner"
-                            }
-                        },
-                        {
-                            "@model": "boost_campaigns",
-                            "actual_spend": null,
-                            "billing_status": "pending",
-                            "boost_partner_id": null,
-                            "channel": "meta",
-                            "clicks": 0,
-                            "created_at": "2026-11-01 15:00:00",
-                            "currency_code": "USD",
-                            "event_id": "events#1",
-                            "id": "boost_campaigns#32",
-                            "impressions": 0,
-                            "moderation_status": null,
-                            "name": "filler-15",
                             "role_id": "roles#1",
                             "status": "draft",
                             "user_budget": "1.00",
@@ -742,7 +742,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/boost?page=2",
                 "pageName": "page",
-                "total": 38,
+                "total": 40,
                 "page2": "https://eventschedule.test/admin/boost?page=2"
             },
             "disapprovedCampaigns": {
@@ -758,7 +758,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -783,6 +783,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -834,7 +864,7 @@
                         "created_at": "2026-11-26 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#2",
-                        "id": "boost_campaigns#11",
+                        "id": "boost_campaigns#12",
                         "impressions": 0,
                         "moderation_status": "pending",
                         "name": "network",
@@ -941,7 +971,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -962,7 +992,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -983,7 +1013,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -1004,7 +1034,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -1025,7 +1055,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -1046,7 +1076,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -1067,7 +1097,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -1088,12 +1118,33 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
+                        }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
                         }
                     }
                 ]
@@ -1131,9 +1182,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -1152,7 +1203,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -1295,21 +1346,36 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "29.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 13,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 14,
             "totalRefunds": "30.00",
             "trendLabels": [
                 "Nov 21",
@@ -1341,7 +1407,7 @@
                             "created_at": "2026-12-02 14:45:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#10",
+                            "id": "boost_campaigns#11",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "not-stuck",
@@ -1377,7 +1443,7 @@
                             "created_at": "2026-12-02 14:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#9",
+                            "id": "boost_campaigns#10",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "stuck",
@@ -1485,7 +1551,7 @@
                             "created_at": "2026-11-27 12:00:00",
                             "currency_code": "EUR",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#15",
+                            "id": "boost_campaigns#16",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "hall-one",
@@ -1521,13 +1587,13 @@
                             "created_at": "2026-11-27 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#14",
+                            "id": "boost_campaigns#15",
                             "impressions": 10,
                             "moderation_status": null,
                             "name": "club-big",
                             "role_id": "roles#2",
                             "status": "draft",
-                            "user_budget": "400.00",
+                            "user_budget": "4000.00",
                             "user_id": "users#2",
                             "@event": {
                                 "@model": "events",
@@ -1557,7 +1623,7 @@
                             "created_at": "2026-11-27 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#13",
+                            "id": "boost_campaigns#14",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "partner",
@@ -1593,7 +1659,7 @@
                             "created_at": "2026-11-26 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#12",
+                            "id": "boost_campaigns#13",
                             "impressions": 0,
                             "moderation_status": "approved",
                             "name": "network-decided",
@@ -1629,7 +1695,7 @@
                             "created_at": "2026-11-26 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#11",
+                            "id": "boost_campaigns#12",
                             "impressions": 0,
                             "moderation_status": "pending",
                             "name": "network",
@@ -1647,6 +1713,42 @@
                                 "id": "roles#2",
                                 "name": "Club",
                                 "subdomain": "club"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-11-26 09:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#8",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "failed-newer",
+                            "role_id": "roles#1",
+                            "status": "failed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
                             },
                             "@user": {
                                 "@model": "users",
@@ -1701,7 +1803,7 @@
                             "created_at": "2026-11-24 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#16",
+                            "id": "boost_campaigns#17",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "disapproved",
@@ -1809,7 +1911,7 @@
                             "created_at": "2026-11-01 21:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#38",
+                            "id": "boost_campaigns#39",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-21",
@@ -1845,7 +1947,7 @@
                             "created_at": "2026-11-01 20:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#37",
+                            "id": "boost_campaigns#38",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-20",
@@ -1881,7 +1983,7 @@
                             "created_at": "2026-11-01 19:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#36",
+                            "id": "boost_campaigns#37",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-19",
@@ -1917,7 +2019,7 @@
                             "created_at": "2026-11-01 18:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#35",
+                            "id": "boost_campaigns#36",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-18",
@@ -1953,7 +2055,7 @@
                             "created_at": "2026-11-01 17:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#34",
+                            "id": "boost_campaigns#35",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-17",
@@ -1989,46 +2091,10 @@
                             "created_at": "2026-11-01 16:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#33",
+                            "id": "boost_campaigns#34",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-16",
-                            "role_id": "roles#1",
-                            "status": "draft",
-                            "user_budget": "1.00",
-                            "user_id": "users#2",
-                            "@event": {
-                                "@model": "events",
-                                "id": "events#1",
-                                "name": "Show"
-                            },
-                            "@role": {
-                                "@model": "roles",
-                                "id": "roles#1",
-                                "name": "Shop",
-                                "subdomain": "shop"
-                            },
-                            "@user": {
-                                "@model": "users",
-                                "email": "olive.owner@gmail.com",
-                                "id": "users#2",
-                                "name": "Olive Owner"
-                            }
-                        },
-                        {
-                            "@model": "boost_campaigns",
-                            "actual_spend": null,
-                            "billing_status": "pending",
-                            "boost_partner_id": null,
-                            "channel": "meta",
-                            "clicks": 0,
-                            "created_at": "2026-11-01 15:00:00",
-                            "currency_code": "USD",
-                            "event_id": "events#1",
-                            "id": "boost_campaigns#32",
-                            "impressions": 0,
-                            "moderation_status": null,
-                            "name": "filler-15",
                             "role_id": "roles#1",
                             "status": "draft",
                             "user_budget": "1.00",
@@ -2057,7 +2123,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/boost?range=last_7_days&page=2",
                 "pageName": "page",
-                "total": 38,
+                "total": 40,
                 "page2": "https://eventschedule.test/admin/boost?range=last_7_days&page=2"
             },
             "disapprovedCampaigns": {
@@ -2073,7 +2139,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -2098,6 +2164,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -2146,7 +2242,7 @@
                         "created_at": "2026-11-26 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#2",
-                        "id": "boost_campaigns#11",
+                        "id": "boost_campaigns#12",
                         "impressions": 0,
                         "moderation_status": "pending",
                         "name": "network",
@@ -2253,7 +2349,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2274,7 +2370,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2295,7 +2391,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2316,7 +2412,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2337,7 +2433,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2358,7 +2454,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2379,7 +2475,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -2400,12 +2496,33 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
+                        }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
                         }
                     }
                 ]
@@ -2443,9 +2560,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -2464,7 +2581,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -2607,21 +2724,36 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "9.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 10,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 11,
             "totalRefunds": 0,
             "trendLabels": []
         }
@@ -2653,7 +2785,7 @@
                             "created_at": "2026-12-02 14:45:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#10",
+                            "id": "boost_campaigns#11",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "not-stuck",
@@ -2689,7 +2821,7 @@
                             "created_at": "2026-12-02 14:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#9",
+                            "id": "boost_campaigns#10",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "stuck",
@@ -2797,7 +2929,7 @@
                             "created_at": "2026-11-27 12:00:00",
                             "currency_code": "EUR",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#15",
+                            "id": "boost_campaigns#16",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "hall-one",
@@ -2833,13 +2965,13 @@
                             "created_at": "2026-11-27 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#14",
+                            "id": "boost_campaigns#15",
                             "impressions": 10,
                             "moderation_status": null,
                             "name": "club-big",
                             "role_id": "roles#2",
                             "status": "draft",
-                            "user_budget": "400.00",
+                            "user_budget": "4000.00",
                             "user_id": "users#2",
                             "@event": {
                                 "@model": "events",
@@ -2869,7 +3001,7 @@
                             "created_at": "2026-11-27 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#13",
+                            "id": "boost_campaigns#14",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "partner",
@@ -2905,7 +3037,7 @@
                             "created_at": "2026-11-26 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#12",
+                            "id": "boost_campaigns#13",
                             "impressions": 0,
                             "moderation_status": "approved",
                             "name": "network-decided",
@@ -2941,7 +3073,7 @@
                             "created_at": "2026-11-26 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#11",
+                            "id": "boost_campaigns#12",
                             "impressions": 0,
                             "moderation_status": "pending",
                             "name": "network",
@@ -2959,6 +3091,42 @@
                                 "id": "roles#2",
                                 "name": "Club",
                                 "subdomain": "club"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-11-26 09:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#8",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "failed-newer",
+                            "role_id": "roles#1",
+                            "status": "failed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
                             },
                             "@user": {
                                 "@model": "users",
@@ -3013,7 +3181,7 @@
                             "created_at": "2026-11-24 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#16",
+                            "id": "boost_campaigns#17",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "disapproved",
@@ -3121,7 +3289,7 @@
                             "created_at": "2026-11-01 21:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#38",
+                            "id": "boost_campaigns#39",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-21",
@@ -3157,7 +3325,7 @@
                             "created_at": "2026-11-01 20:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#37",
+                            "id": "boost_campaigns#38",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-20",
@@ -3193,7 +3361,7 @@
                             "created_at": "2026-11-01 19:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#36",
+                            "id": "boost_campaigns#37",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-19",
@@ -3229,7 +3397,7 @@
                             "created_at": "2026-11-01 18:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#35",
+                            "id": "boost_campaigns#36",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-18",
@@ -3265,7 +3433,7 @@
                             "created_at": "2026-11-01 17:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#34",
+                            "id": "boost_campaigns#35",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-17",
@@ -3301,46 +3469,10 @@
                             "created_at": "2026-11-01 16:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#33",
+                            "id": "boost_campaigns#34",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-16",
-                            "role_id": "roles#1",
-                            "status": "draft",
-                            "user_budget": "1.00",
-                            "user_id": "users#2",
-                            "@event": {
-                                "@model": "events",
-                                "id": "events#1",
-                                "name": "Show"
-                            },
-                            "@role": {
-                                "@model": "roles",
-                                "id": "roles#1",
-                                "name": "Shop",
-                                "subdomain": "shop"
-                            },
-                            "@user": {
-                                "@model": "users",
-                                "email": "olive.owner@gmail.com",
-                                "id": "users#2",
-                                "name": "Olive Owner"
-                            }
-                        },
-                        {
-                            "@model": "boost_campaigns",
-                            "actual_spend": null,
-                            "billing_status": "pending",
-                            "boost_partner_id": null,
-                            "channel": "meta",
-                            "clicks": 0,
-                            "created_at": "2026-11-01 15:00:00",
-                            "currency_code": "USD",
-                            "event_id": "events#1",
-                            "id": "boost_campaigns#32",
-                            "impressions": 0,
-                            "moderation_status": null,
-                            "name": "filler-15",
                             "role_id": "roles#1",
                             "status": "draft",
                             "user_budget": "1.00",
@@ -3369,7 +3501,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/boost?range=last_90_days&page=2",
                 "pageName": "page",
-                "total": 38,
+                "total": 40,
                 "page2": "https://eventschedule.test/admin/boost?range=last_90_days&page=2"
             },
             "disapprovedCampaigns": {
@@ -3385,7 +3517,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -3410,6 +3542,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -3461,7 +3623,7 @@
                         "created_at": "2026-11-26 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#2",
-                        "id": "boost_campaigns#11",
+                        "id": "boost_campaigns#12",
                         "impressions": 0,
                         "moderation_status": "pending",
                         "name": "network",
@@ -3568,7 +3730,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3589,7 +3751,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3610,7 +3772,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3631,7 +3793,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3652,7 +3814,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3673,7 +3835,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3694,7 +3856,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -3715,12 +3877,33 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
+                        }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
                         }
                     }
                 ]
@@ -3758,9 +3941,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -3779,7 +3962,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -3922,21 +4105,36 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "29.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 36,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 37,
             "totalRefunds": "30.00",
             "trendLabels": [
                 "Oct 2026",
@@ -3950,6 +4148,7 @@
         "data": {
             "activeCampaigns": 6,
             "adSpendData": [
+                700.0,
                 500.0,
                 10.0,
                 70.0
@@ -3972,7 +4171,7 @@
                             "created_at": "2026-12-02 14:45:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#10",
+                            "id": "boost_campaigns#11",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "not-stuck",
@@ -4008,7 +4207,7 @@
                             "created_at": "2026-12-02 14:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#9",
+                            "id": "boost_campaigns#10",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "stuck",
@@ -4116,7 +4315,7 @@
                             "created_at": "2026-11-27 12:00:00",
                             "currency_code": "EUR",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#15",
+                            "id": "boost_campaigns#16",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "hall-one",
@@ -4152,13 +4351,13 @@
                             "created_at": "2026-11-27 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#14",
+                            "id": "boost_campaigns#15",
                             "impressions": 10,
                             "moderation_status": null,
                             "name": "club-big",
                             "role_id": "roles#2",
                             "status": "draft",
-                            "user_budget": "400.00",
+                            "user_budget": "4000.00",
                             "user_id": "users#2",
                             "@event": {
                                 "@model": "events",
@@ -4188,7 +4387,7 @@
                             "created_at": "2026-11-27 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#13",
+                            "id": "boost_campaigns#14",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "partner",
@@ -4224,7 +4423,7 @@
                             "created_at": "2026-11-26 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#12",
+                            "id": "boost_campaigns#13",
                             "impressions": 0,
                             "moderation_status": "approved",
                             "name": "network-decided",
@@ -4260,7 +4459,7 @@
                             "created_at": "2026-11-26 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#11",
+                            "id": "boost_campaigns#12",
                             "impressions": 0,
                             "moderation_status": "pending",
                             "name": "network",
@@ -4278,6 +4477,42 @@
                                 "id": "roles#2",
                                 "name": "Club",
                                 "subdomain": "club"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-11-26 09:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#8",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "failed-newer",
+                            "role_id": "roles#1",
+                            "status": "failed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
                             },
                             "@user": {
                                 "@model": "users",
@@ -4332,7 +4567,7 @@
                             "created_at": "2026-11-24 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#16",
+                            "id": "boost_campaigns#17",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "disapproved",
@@ -4440,7 +4675,7 @@
                             "created_at": "2026-11-01 21:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#38",
+                            "id": "boost_campaigns#39",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-21",
@@ -4476,7 +4711,7 @@
                             "created_at": "2026-11-01 20:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#37",
+                            "id": "boost_campaigns#38",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-20",
@@ -4512,7 +4747,7 @@
                             "created_at": "2026-11-01 19:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#36",
+                            "id": "boost_campaigns#37",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-19",
@@ -4548,7 +4783,7 @@
                             "created_at": "2026-11-01 18:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#35",
+                            "id": "boost_campaigns#36",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-18",
@@ -4584,7 +4819,7 @@
                             "created_at": "2026-11-01 17:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#34",
+                            "id": "boost_campaigns#35",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-17",
@@ -4620,46 +4855,10 @@
                             "created_at": "2026-11-01 16:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#33",
+                            "id": "boost_campaigns#34",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-16",
-                            "role_id": "roles#1",
-                            "status": "draft",
-                            "user_budget": "1.00",
-                            "user_id": "users#2",
-                            "@event": {
-                                "@model": "events",
-                                "id": "events#1",
-                                "name": "Show"
-                            },
-                            "@role": {
-                                "@model": "roles",
-                                "id": "roles#1",
-                                "name": "Shop",
-                                "subdomain": "shop"
-                            },
-                            "@user": {
-                                "@model": "users",
-                                "email": "olive.owner@gmail.com",
-                                "id": "users#2",
-                                "name": "Olive Owner"
-                            }
-                        },
-                        {
-                            "@model": "boost_campaigns",
-                            "actual_spend": null,
-                            "billing_status": "pending",
-                            "boost_partner_id": null,
-                            "channel": "meta",
-                            "clicks": 0,
-                            "created_at": "2026-11-01 15:00:00",
-                            "currency_code": "USD",
-                            "event_id": "events#1",
-                            "id": "boost_campaigns#32",
-                            "impressions": 0,
-                            "moderation_status": null,
-                            "name": "filler-15",
                             "role_id": "roles#1",
                             "status": "draft",
                             "user_budget": "1.00",
@@ -4688,7 +4887,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/boost?range=all&page=2",
                 "pageName": "page",
-                "total": 38,
+                "total": 40,
                 "page2": "https://eventschedule.test/admin/boost?range=all&page=2"
             },
             "disapprovedCampaigns": {
@@ -4704,7 +4903,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -4729,6 +4928,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -4761,13 +4990,14 @@
                     }
                 ]
             },
-            "markupCurrency": "USD",
+            "markupCurrency": "EUR",
             "markupData": [
+                200.0,
                 100.0,
                 2.0,
                 14.0
             ],
-            "markupRevenue": 114.5,
+            "markupRevenue": 314.5,
             "pendingPromotions": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
@@ -4781,7 +5011,7 @@
                         "created_at": "2026-11-26 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#2",
-                        "id": "boost_campaigns#11",
+                        "id": "boost_campaigns#12",
                         "impressions": 0,
                         "moderation_status": "pending",
                         "name": "network",
@@ -4888,7 +5118,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -4909,7 +5139,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -4930,7 +5160,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -4951,7 +5181,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -4972,7 +5202,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -4993,7 +5223,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5014,7 +5244,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5035,17 +5265,38 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
                         }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
+                        }
                     }
                 ]
             },
-            "rejectionRate": 18.181818181818183,
+            "rejectionRate": 16.666666666666664,
             "rolesWithCredit": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
@@ -5078,9 +5329,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -5099,7 +5350,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -5242,23 +5493,39 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "329.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 38,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 40,
             "totalRefunds": "35.00",
             "trendLabels": [
+                "Mar 2026",
                 "Jun 2026",
                 "Oct 2026",
                 "Nov 2026"
@@ -5282,6 +5549,42 @@
                 "items": {
                     "@collection": "Illuminate\\Support\\Collection",
                     "items": [
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-11-26 09:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#8",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "failed-newer",
+                            "role_id": "roles#1",
+                            "status": "failed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
                         {
                             "@model": "boost_campaigns",
                             "actual_spend": null,
@@ -5328,7 +5631,7 @@
                             "created_at": "2026-10-01 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#8",
+                            "id": "boost_campaigns#9",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "failed-old",
@@ -5360,7 +5663,7 @@
                 "currentPage": 1,
                 "next": null,
                 "pageName": "page",
-                "total": 2,
+                "total": 3,
                 "page2": "https://eventschedule.test/admin/boost?status=failed&page=2"
             },
             "disapprovedCampaigns": {
@@ -5376,7 +5679,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -5401,6 +5704,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -5452,7 +5785,7 @@
                         "created_at": "2026-11-26 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#2",
-                        "id": "boost_campaigns#11",
+                        "id": "boost_campaigns#12",
                         "impressions": 0,
                         "moderation_status": "pending",
                         "name": "network",
@@ -5559,7 +5892,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5580,7 +5913,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5601,7 +5934,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5622,7 +5955,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5643,7 +5976,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5664,7 +5997,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5685,7 +6018,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -5706,12 +6039,33 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
+                        }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
                         }
                     }
                 ]
@@ -5749,9 +6103,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -5770,7 +6124,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -5913,21 +6267,36 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "29.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 13,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 14,
             "totalRefunds": "30.00",
             "trendLabels": [
                 "Nov 21",
@@ -5959,10 +6328,46 @@
                             "boost_partner_id": null,
                             "channel": "meta",
                             "clicks": 0,
+                            "created_at": "2026-11-01 15:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#33",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "filler-15",
+                            "role_id": "roles#1",
+                            "status": "draft",
+                            "user_budget": "1.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
                             "created_at": "2026-11-01 14:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#31",
+                            "id": "boost_campaigns#32",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-14",
@@ -5998,7 +6403,7 @@
                             "created_at": "2026-11-01 13:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#30",
+                            "id": "boost_campaigns#31",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-13",
@@ -6034,7 +6439,7 @@
                             "created_at": "2026-11-01 12:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#29",
+                            "id": "boost_campaigns#30",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-12",
@@ -6070,7 +6475,7 @@
                             "created_at": "2026-11-01 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#28",
+                            "id": "boost_campaigns#29",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-11",
@@ -6106,7 +6511,7 @@
                             "created_at": "2026-11-01 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#27",
+                            "id": "boost_campaigns#28",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-10",
@@ -6142,7 +6547,7 @@
                             "created_at": "2026-11-01 09:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#26",
+                            "id": "boost_campaigns#27",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-09",
@@ -6178,7 +6583,7 @@
                             "created_at": "2026-11-01 08:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#25",
+                            "id": "boost_campaigns#26",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-08",
@@ -6214,7 +6619,7 @@
                             "created_at": "2026-11-01 07:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#24",
+                            "id": "boost_campaigns#25",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-07",
@@ -6250,7 +6655,7 @@
                             "created_at": "2026-11-01 06:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#23",
+                            "id": "boost_campaigns#24",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-06",
@@ -6286,7 +6691,7 @@
                             "created_at": "2026-11-01 05:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#22",
+                            "id": "boost_campaigns#23",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-05",
@@ -6322,7 +6727,7 @@
                             "created_at": "2026-11-01 04:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#21",
+                            "id": "boost_campaigns#22",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-04",
@@ -6358,7 +6763,7 @@
                             "created_at": "2026-11-01 03:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#20",
+                            "id": "boost_campaigns#21",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-03",
@@ -6394,7 +6799,7 @@
                             "created_at": "2026-11-01 02:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#19",
+                            "id": "boost_campaigns#20",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-02",
@@ -6430,7 +6835,7 @@
                             "created_at": "2026-11-01 01:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#18",
+                            "id": "boost_campaigns#19",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-01",
@@ -6466,7 +6871,7 @@
                             "created_at": "2026-10-01 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#8",
+                            "id": "boost_campaigns#9",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "failed-old",
@@ -6502,7 +6907,7 @@
                             "created_at": "2026-09-24 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#17",
+                            "id": "boost_campaigns#18",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "disapproved-old",
@@ -6599,6 +7004,42 @@
                                 "id": "users#2",
                                 "name": "Olive Owner"
                             }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-03-01 10:00:00",
+                            "currency_code": "EUR",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#40",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "euro-old",
+                            "role_id": "roles#1",
+                            "status": "completed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
                         }
                     ]
                 },
@@ -6606,7 +7047,7 @@
                 "currentPage": 2,
                 "next": null,
                 "pageName": "page",
-                "total": 38,
+                "total": 40,
                 "page2": "https://eventschedule.test/admin/boost?page=2"
             },
             "disapprovedCampaigns": {
@@ -6622,7 +7063,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -6647,6 +7088,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -6698,7 +7169,7 @@
                         "created_at": "2026-11-26 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#2",
-                        "id": "boost_campaigns#11",
+                        "id": "boost_campaigns#12",
                         "impressions": 0,
                         "moderation_status": "pending",
                         "name": "network",
@@ -6805,7 +7276,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6826,7 +7297,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6847,7 +7318,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6868,7 +7339,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6889,7 +7360,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6910,7 +7381,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6931,7 +7402,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -6952,12 +7423,33 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
+                        }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
                         }
                     }
                 ]
@@ -6995,9 +7487,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -7016,7 +7508,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -7159,21 +7651,36 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "29.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 13,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 14,
             "totalRefunds": "30.00",
             "trendLabels": [
                 "Nov 21",
@@ -7183,7 +7690,10 @@
     },
     "/admin/boost as a member": {
         "status": 302,
-        "location": "https://eventschedule.test/dashboard"
+        "location": "https://eventschedule.test/dashboard",
+        "flash": {
+            "error": "You are not authorized to perform this action"
+        }
     },
     "/admin/boost promotions off": {
         "status": 200,
@@ -7212,7 +7722,7 @@
                             "created_at": "2026-12-02 14:45:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#10",
+                            "id": "boost_campaigns#11",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "not-stuck",
@@ -7248,7 +7758,7 @@
                             "created_at": "2026-12-02 14:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#9",
+                            "id": "boost_campaigns#10",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "stuck",
@@ -7356,7 +7866,7 @@
                             "created_at": "2026-11-27 12:00:00",
                             "currency_code": "EUR",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#15",
+                            "id": "boost_campaigns#16",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "hall-one",
@@ -7392,13 +7902,13 @@
                             "created_at": "2026-11-27 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#14",
+                            "id": "boost_campaigns#15",
                             "impressions": 10,
                             "moderation_status": null,
                             "name": "club-big",
                             "role_id": "roles#2",
                             "status": "draft",
-                            "user_budget": "400.00",
+                            "user_budget": "4000.00",
                             "user_id": "users#2",
                             "@event": {
                                 "@model": "events",
@@ -7428,7 +7938,7 @@
                             "created_at": "2026-11-27 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#13",
+                            "id": "boost_campaigns#14",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "partner",
@@ -7464,7 +7974,7 @@
                             "created_at": "2026-11-26 11:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#12",
+                            "id": "boost_campaigns#13",
                             "impressions": 0,
                             "moderation_status": "approved",
                             "name": "network-decided",
@@ -7500,7 +8010,7 @@
                             "created_at": "2026-11-26 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#2",
-                            "id": "boost_campaigns#11",
+                            "id": "boost_campaigns#12",
                             "impressions": 0,
                             "moderation_status": "pending",
                             "name": "network",
@@ -7518,6 +8028,42 @@
                                 "id": "roles#2",
                                 "name": "Club",
                                 "subdomain": "club"
+                            },
+                            "@user": {
+                                "@model": "users",
+                                "email": "olive.owner@gmail.com",
+                                "id": "users#2",
+                                "name": "Olive Owner"
+                            }
+                        },
+                        {
+                            "@model": "boost_campaigns",
+                            "actual_spend": null,
+                            "billing_status": "pending",
+                            "boost_partner_id": null,
+                            "channel": "meta",
+                            "clicks": 0,
+                            "created_at": "2026-11-26 09:00:00",
+                            "currency_code": "USD",
+                            "event_id": "events#1",
+                            "id": "boost_campaigns#8",
+                            "impressions": 0,
+                            "moderation_status": null,
+                            "name": "failed-newer",
+                            "role_id": "roles#1",
+                            "status": "failed",
+                            "user_budget": "50.00",
+                            "user_id": "users#2",
+                            "@event": {
+                                "@model": "events",
+                                "id": "events#1",
+                                "name": "Show"
+                            },
+                            "@role": {
+                                "@model": "roles",
+                                "id": "roles#1",
+                                "name": "Shop",
+                                "subdomain": "shop"
                             },
                             "@user": {
                                 "@model": "users",
@@ -7572,7 +8118,7 @@
                             "created_at": "2026-11-24 10:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#16",
+                            "id": "boost_campaigns#17",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "disapproved",
@@ -7680,7 +8226,7 @@
                             "created_at": "2026-11-01 21:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#38",
+                            "id": "boost_campaigns#39",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-21",
@@ -7716,7 +8262,7 @@
                             "created_at": "2026-11-01 20:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#37",
+                            "id": "boost_campaigns#38",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-20",
@@ -7752,7 +8298,7 @@
                             "created_at": "2026-11-01 19:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#36",
+                            "id": "boost_campaigns#37",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-19",
@@ -7788,7 +8334,7 @@
                             "created_at": "2026-11-01 18:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#35",
+                            "id": "boost_campaigns#36",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-18",
@@ -7824,7 +8370,7 @@
                             "created_at": "2026-11-01 17:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#34",
+                            "id": "boost_campaigns#35",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-17",
@@ -7860,46 +8406,10 @@
                             "created_at": "2026-11-01 16:00:00",
                             "currency_code": "USD",
                             "event_id": "events#1",
-                            "id": "boost_campaigns#33",
+                            "id": "boost_campaigns#34",
                             "impressions": 0,
                             "moderation_status": null,
                             "name": "filler-16",
-                            "role_id": "roles#1",
-                            "status": "draft",
-                            "user_budget": "1.00",
-                            "user_id": "users#2",
-                            "@event": {
-                                "@model": "events",
-                                "id": "events#1",
-                                "name": "Show"
-                            },
-                            "@role": {
-                                "@model": "roles",
-                                "id": "roles#1",
-                                "name": "Shop",
-                                "subdomain": "shop"
-                            },
-                            "@user": {
-                                "@model": "users",
-                                "email": "olive.owner@gmail.com",
-                                "id": "users#2",
-                                "name": "Olive Owner"
-                            }
-                        },
-                        {
-                            "@model": "boost_campaigns",
-                            "actual_spend": null,
-                            "billing_status": "pending",
-                            "boost_partner_id": null,
-                            "channel": "meta",
-                            "clicks": 0,
-                            "created_at": "2026-11-01 15:00:00",
-                            "currency_code": "USD",
-                            "event_id": "events#1",
-                            "id": "boost_campaigns#32",
-                            "impressions": 0,
-                            "moderation_status": null,
-                            "name": "filler-15",
                             "role_id": "roles#1",
                             "status": "draft",
                             "user_budget": "1.00",
@@ -7928,7 +8438,7 @@
                 "currentPage": 1,
                 "next": "https://eventschedule.test/admin/boost?page=2",
                 "pageName": "page",
-                "total": 38,
+                "total": 40,
                 "page2": "https://eventschedule.test/admin/boost?page=2"
             },
             "disapprovedCampaigns": {
@@ -7944,7 +8454,7 @@
                         "created_at": "2026-11-24 10:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#16",
+                        "id": "boost_campaigns#17",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "disapproved",
@@ -7969,6 +8479,36 @@
             "failedCampaigns": {
                 "@collection": "Illuminate\\Database\\Eloquent\\Collection",
                 "items": [
+                    {
+                        "@model": "boost_campaigns",
+                        "actual_spend": null,
+                        "billing_status": "pending",
+                        "boost_partner_id": null,
+                        "channel": "meta",
+                        "clicks": 0,
+                        "created_at": "2026-11-26 09:00:00",
+                        "currency_code": "USD",
+                        "event_id": "events#1",
+                        "id": "boost_campaigns#8",
+                        "impressions": 0,
+                        "moderation_status": null,
+                        "name": "failed-newer",
+                        "role_id": "roles#1",
+                        "status": "failed",
+                        "user_budget": "50.00",
+                        "user_id": "users#2",
+                        "@event": {
+                            "@model": "events",
+                            "id": "events#1",
+                            "name": "Show"
+                        },
+                        "@user": {
+                            "@model": "users",
+                            "email": "olive.owner@gmail.com",
+                            "id": "users#2",
+                            "name": "Olive Owner"
+                        }
+                    },
                     {
                         "@model": "boost_campaigns",
                         "actual_spend": null,
@@ -8028,7 +8568,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8049,7 +8589,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-11-24 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8070,7 +8610,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-23 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8091,7 +8631,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-22 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8112,7 +8652,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-11-21 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8133,7 +8673,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-10-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8154,7 +8694,7 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "refund",
-                        "updated_at": "2026-08-24 11:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
@@ -8175,12 +8715,33 @@
                         "stripe_payment_intent_id": null,
                         "stripe_refund_id": null,
                         "type": "charge",
-                        "updated_at": "2026-06-15 10:00:00",
+                        "updated_at": "2026-12-02 14:00:00",
                         "@campaign": {
                             "@model": "boost_campaigns",
                             "currency_code": "USD",
                             "id": "boost_campaigns#1",
                             "name": "active"
+                        }
+                    },
+                    {
+                        "@model": "boost_billing_records",
+                        "amount": "900.00",
+                        "boost_campaign_id": "boost_campaigns#40",
+                        "created_at": "2026-03-01 10:00:00",
+                        "id": "boost_billing_records#9",
+                        "markup_amount": "200.00",
+                        "meta_spend": "700.00",
+                        "notes": null,
+                        "status": "completed",
+                        "stripe_payment_intent_id": null,
+                        "stripe_refund_id": null,
+                        "type": "charge",
+                        "updated_at": "2026-12-02 14:00:00",
+                        "@campaign": {
+                            "@model": "boost_campaigns",
+                            "currency_code": "EUR",
+                            "id": "boost_campaigns#40",
+                            "name": "euro-old"
                         }
                     }
                 ]
@@ -8218,9 +8779,9 @@
             },
             "statusDistribution": {
                 "active": 6,
-                "completed": 2,
+                "completed": 3,
                 "draft": 23,
-                "failed": 2,
+                "failed": 3,
                 "paused": 1,
                 "pending_payment": 2,
                 "rejected": 2
@@ -8239,7 +8800,7 @@
                         "created_at": "2026-12-02 14:00:00",
                         "currency_code": "USD",
                         "event_id": "events#1",
-                        "id": "boost_campaigns#9",
+                        "id": "boost_campaigns#10",
                         "impressions": 0,
                         "moderation_status": null,
                         "name": "stuck",
@@ -8382,21 +8943,36 @@
                 "items": [
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#1"
+                        "campaign_count": 2,
+                        "role_id": "roles#2",
+                        "total_budget": "4050.00",
+                        "total_clicks": "1",
+                        "total_impressions": "10",
+                        "total_spend": "501.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#2"
+                        "campaign_count": 37,
+                        "role_id": "roles#1",
+                        "total_budget": "891.00",
+                        "total_clicks": "550",
+                        "total_impressions": "6400",
+                        "total_spend": "1028.00"
                     },
                     {
                         "@model": "boost_campaigns",
-                        "role_id": "roles#3"
+                        "campaign_count": 1,
+                        "role_id": "roles#3",
+                        "total_budget": "10.00",
+                        "total_clicks": "0",
+                        "total_impressions": "0",
+                        "total_spend": null
                     }
                 ]
             },
             "totalAdSpend": "29.00",
-            "totalCampaignsAllTime": 38,
-            "totalCampaignsInPeriod": 13,
+            "totalCampaignsAllTime": 40,
+            "totalCampaignsInPeriod": 14,
             "totalRefunds": "30.00",
             "trendLabels": [
                 "Nov 21",

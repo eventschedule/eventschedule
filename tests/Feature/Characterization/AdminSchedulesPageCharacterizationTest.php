@@ -52,7 +52,7 @@ class AdminSchedulesPageCharacterizationTest extends TestCase
         $n = 0;
         $role = function (string $subdomain, array $attrs = [], array $raw = []) use ($owner, &$n): Role {
             $n++;
-            $role = $this->createRole($owner, $attrs['type'] ?? 'venue', ['subdomain' => $subdomain, 'name' => ucfirst($subdomain), 'email' => $subdomain.'@gmail.com', 'plan_type' => 'free', 'plan_expires' => null] + $attrs);
+            $role = $this->createRole($owner, $attrs['type'] ?? 'venue', $attrs + ['subdomain' => $subdomain, 'name' => ucfirst($subdomain), 'email' => $subdomain.'@gmail.com', 'plan_type' => 'free', 'plan_expires' => null]);
             DB::table('roles')->where('id', $role->id)->update($raw + ['created_at' => Carbon::parse('2026-11-01 00:00:00')->addHours($n)->format('Y-m-d H:i:s')]);
 
             return $role->fresh();
@@ -66,6 +66,9 @@ class AdminSchedulesPageCharacterizationTest extends TestCase
         $role('pro-expired', ['plan_type' => 'pro', 'plan_expires' => '2026-11-01']);
         $role('ent-granted', ['plan_type' => 'enterprise', 'plan_expires' => '2027-05-01']);
         $role('ent-expiring', ['plan_type' => 'enterprise', 'plan_expires' => '2026-12-31']);
+        $role('pro-ends-today', ['plan_type' => 'pro', 'plan_expires' => '2026-12-02']);
+        $role('pro-three-weeks', ['plan_type' => 'pro', 'plan_expires' => '2026-12-25']);
+        $role('free-dated', ['plan_type' => 'free', 'plan_expires' => '2026-12-15']);
         $sub($role('pro-stripe'), 'active');
         $sub($role('pro-stripe-grace', ['plan_type' => 'pro', 'plan_expires' => '2026-10-01']), 'canceled', ['ends_at' => '2026-12-10 00:00:00']);
         $sub($role('pro-stripe-ended'), 'canceled', ['ends_at' => '2026-11-10 00:00:00']);
@@ -90,13 +93,15 @@ class AdminSchedulesPageCharacterizationTest extends TestCase
         for ($i = 1; $i <= 12; $i++) {
             $role(sprintf('filler-%02d', $i));
         }
+        // Paid through Stripe with a plan date too, as the billing sync leaves one: never "granted by hand".
+        $sub($role('pro-stripe-dated', ['plan_type' => 'pro', 'plan_expires' => '2027-02-01']), 'active');
         $other = $this->createOwner();
         DB::table('users')->where('id', $other->id)->update(['name' => 'Otto Other', 'email' => 'otto@gmail.com']);
         $proGranted->users()->attach($other->id, ['level' => 'admin']);
 
         $this->goldenLabel(['users', 'roles', 'subscriptions']);
 
-        $queries = ['', '?page=2', '?owner=unclaimed', '?owner=any', '?owner=nonsense', '?search=alpha', '?search=gmail', '?search=100%25', '?search=beta_', '?search=Olive',
+        $queries = ['', '?page=2', '?owner=unclaimed', '?owner=any', '?owner=nonsense', '?search=alpha', '?search=gmail', '?search=100%25', '?search=%25', '?search=_', '?search=beta_', '?search=Olive',
             '?plan_type=pro', '?plan_type=enterprise', '?status=deleted', '?status=active', '?status=expired', '?status=trial', '?status=deleted&verification=unverified',
             '?source=stripe', '?source=manual', '?source=trial', '?verification=verified', '?verification=unverified', '?verification=unverified&owner=any',
             '?status=active&source=manual&plan_type=pro'];

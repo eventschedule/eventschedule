@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Models\AnalyticsEventsDaily;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\User;
 use App\Services\DemoService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,6 +22,9 @@ use Tests\TestCase;
  * the trend series, and the lists the alerts link to (amount mismatches, unconfirmed refunds,
  * subscriptions on a price no longer sold, subscriptions still billing for a deleted schedule),
  * with the demo's sales left out. A golden master: see AdminReportGolden.
+ *
+ * One change it cannot see, because it changes nothing: upper-casing platform_currency() again
+ * (PlatformCurrency::code() already does).
  */
 class AdminRevenuePageCharacterizationTest extends TestCase
 {
@@ -95,6 +100,22 @@ class AdminRevenuePageCharacterizationTest extends TestCase
         $sale($demoShow, $demo, 'unpaid', 700, '2026-11-30 12:00:00', 'demo-unpaid');
         $sale($demoShow, $demo, 'refunded', 70, '2026-11-30 12:30:00', 'demo-refunded');
         $sale($legacyShow, $legacy, 'paid', 20, '2026-11-29 13:00:00', 'legacy-paid');
+        // A currency left blank is the event's USD.
+        $blank = $event($shop, 'blank-show');
+        DB::table('events')->where('id', $blank->id)->update(['ticket_currency_code' => '']);
+        $sale($blank->fresh(), $shop, 'paid', 13, '2026-11-28 11:00:00', 'p-blank');
+        // The trend series reads analytics, from the window's first day on.
+        foreach ([['2026-11-02', 4.5], ['2026-11-01', 9], ['2026-12-02', 1.25]] as [$day, $revenue]) {
+            AnalyticsEventsDaily::create(['event_id' => $usd->id, 'date' => $day, 'revenue' => $revenue, 'sales_count' => 1]);
+        }
+        // Accounts for the trend's sign-up series: one signs in with Google only, and so does the demo account.
+        $google = User::factory()->create(['name' => 'Gia Google', 'email' => 'gia.google@gmail.com', 'password' => null, 'google_oauth_id' => 'g-gia']);
+        $demoUser = User::factory()->create(['name' => 'Demo', 'email' => DemoService::DEMO_EMAIL, 'password' => null, 'google_oauth_id' => 'g-demo']);
+        DB::table('users')->whereIn('id', [$google->id, $demoUser->id])->update(['created_at' => '2026-11-27 09:00:00']);
+        // One on the window's first day: the series' days are the days something was made, so without
+        // her the first day's revenue above would have no day to show on.
+        $early = User::factory()->create(['name' => 'Eve Early', 'email' => 'eve.early@gmail.com', 'email_verified_at' => '2026-11-02 08:00:00']);
+        DB::table('users')->where('id', $early->id)->update(['created_at' => '2026-11-02 08:00:00']);
 
         $refund = function (Sale $of, string $status, string $at, string $key) use ($admin): void {
             DB::table('sale_refunds')->insert(['sale_id' => $of->id, 'amount' => 9, 'currency_code' => 'USD', 'gateway' => 'stripe', 'status' => $status,
@@ -118,6 +139,10 @@ class AdminRevenuePageCharacterizationTest extends TestCase
         $bill('charge', 'completed', 4, '2026-09-01 10:00:00');
         $bill('charge', 'pending', 10, '2026-11-21 11:00:00');
         $bill('refund', 'completed', 1, '2026-11-22 10:00:00');
+        // Most of all the markup ever taken was in euros, long ago: the label is over all of it.
+        $euros = $campaign('euro-boost', ['status' => 'completed', 'billing_status' => 'charged', 'currency_code' => 'EUR', 'created_at' => '2026-03-01 10:00:00']);
+        DB::table('boost_billing_records')->insert(['boost_campaign_id' => $euros, 'type' => 'charge', 'amount' => 900, 'meta_spend' => 800,
+            'markup_amount' => 100, 'status' => 'completed', 'created_at' => '2026-03-01 10:00:00', 'updated_at' => '2026-03-01 10:00:00']);
 
         // Subscriptions and trials (hosted only).
         $billed = function (string $subdomain, ?string $price, string $status, array $roleAttrs = [], array $subAttrs = []) use ($role): Role {
@@ -133,6 +158,9 @@ class AdminRevenuePageCharacterizationTest extends TestCase
         $billed('pro-canceled', 'price_pro_m', 'canceled', [], ['ends_at' => '2026-11-01 00:00:00']);
         $billed('old-price', 'price_retired', 'active', ['name' => 'Old Price Co']);
         $billed('no-price', null, 'active');
+        $billed('past-due-trial', 'price_pro_m', 'past_due', ['trial_ends_at' => '2026-10-15 00:00:00']);
+        $other = $role('other-type');
+        $other->subscriptions()->create(['type' => 'addon', 'stripe_id' => 'sub_other_type', 'stripe_status' => 'active', 'stripe_price' => 'price_retired_addon', 'quantity' => 1]);
         $gone = $billed('gone', 'price_pro_m', 'active', ['name' => 'Gone Co']);
         DB::table('roles')->where('id', $gone->id)->update(['is_deleted' => true, 'subdomain_before_delete' => 'gone', 'subdomain' => 'gone-deleted-1']);
         $goneOld = $billed('gone-old', 'price_pro_m', 'past_due');
@@ -149,6 +177,9 @@ class AdminRevenuePageCharacterizationTest extends TestCase
             $url = '/admin/revenue'.($range ? '?range='.$range : '');
             $this->goldenRecordResponse($url, $this->goldenGet($admin, $url), ['unrecognizedSubscriptions' => 'subscriptions', 'orphanedSubscriptions' => 'subscriptions']);
         }
+        // An install that sells no plans has no subscription on a withdrawn price.
+        config(['services.stripe_platform.price_monthly' => null, 'services.stripe_platform.price_yearly' => null, 'services.stripe_platform.enterprise_price_monthly' => null]);
+        $this->goldenRecordResponse('/admin/revenue no plans sold', $this->goldenGet($admin, '/admin/revenue'), ['unrecognizedSubscriptions' => 'subscriptions', 'orphanedSubscriptions' => 'subscriptions']);
         config(['app.hosted' => false]);
         $this->goldenRecordResponse('/admin/revenue selfhost', $this->goldenGet($admin, '/admin/revenue'), ['unrecognizedSubscriptions' => 'subscriptions', 'orphanedSubscriptions' => 'subscriptions']);
         $this->goldenRecordResponse('/admin/revenue as a member', $this->goldenGet($owner, '/admin/revenue'));

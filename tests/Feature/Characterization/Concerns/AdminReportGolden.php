@@ -6,8 +6,10 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 
 /**
@@ -113,6 +115,17 @@ trait AdminReportGolden
         $entry = ['status' => $response->getStatusCode()];
         if ($response->isRedirect()) {
             $entry['location'] = $response->headers->get('Location');
+            $session = $response->baseResponse instanceof RedirectResponse ? $response->baseResponse->getSession() : null;
+            if ($session) {
+                $flash = [];
+                // The session is saved before the response is handed back, and saving ages the
+                // flash: what this request flashed is listed under `old` by then.
+                foreach (array_unique([...$session->get('_flash.old', []), ...$session->get('_flash.new', [])]) as $key) {
+                    $flash[$key] = $this->goldenPlain($session->get($key), $key, null);
+                }
+                ksort($flash);
+                $entry['flash'] = $flash;
+            }
         }
         $original = $response->original ?? null;
         if (is_object($original) && method_exists($original, 'getData')) {
@@ -220,7 +233,9 @@ trait AdminReportGolden
             if (in_array($k, $this->goldenVolatile, true)) {
                 continue;
             }
-            if (isset($this->goldenSlim[$table]) && ! in_array($k, $this->goldenSlim[$table], true)) {
+            // Only the table's own columns are left out: an aggregate a query adds (a count, a
+            // sum) is the page's work and is always written.
+            if (isset($this->goldenSlim[$table]) && ! in_array($k, $this->goldenSlim[$table], true) && in_array($k, $this->goldenColumns($table), true)) {
                 continue;
             }
             $out[$k] = $k === 'id' ? $this->goldenId($v, $table) : $this->goldenScalar($v, $k, null);
@@ -232,6 +247,14 @@ trait AdminReportGolden
         }
 
         return $out;
+    }
+
+    /** @var array<string, array<int, string>> */
+    private array $goldenColumnCache = [];
+
+    private function goldenColumns(string $table): array
+    {
+        return $this->goldenColumnCache[$table] ??= Schema::getColumnListing($table);
     }
 
     private function goldenScalar(mixed $value, string $key, ?string $table): mixed

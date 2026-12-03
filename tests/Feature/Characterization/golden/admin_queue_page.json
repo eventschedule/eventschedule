@@ -50,10 +50,10 @@
                         "@object": "stdClass",
                         "id": "batch-1",
                         "name": "Import",
-                        "total_jobs": 8,
+                        "total_jobs": 9,
                         "pending_jobs": 2,
                         "failed_jobs": 1,
-                        "progress": 75.0,
+                        "progress": 77.8,
                         "created_at": "2026-12-02 09:00:00",
                         "finished_at": null
                     },
@@ -74,15 +74,17 @@
             "lastTaskActivityAt": "2026-12-02 14:59:00",
             "lastTaskHost": "worker-1",
             "lastTaskRail": "worker",
-            "oldestJobAge": "2026-12-02 13:30:00",
+            "oldestJobAge": "2026-12-02 13:30:27",
             "pendingByClass": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": {
+                    "SendMail": 4,
                     "SendTicket": 2,
                     "Unknown": 1,
                     "SyncCalendar": 1,
                     "TranslateRole": 1,
-                    "SendNewsletter": 1
+                    "SendNewsletter": 1,
+                    "SendReminder": 1
                 }
             },
             "pendingByQueue": {
@@ -90,23 +92,23 @@
                 "items": [
                     {
                         "@object": "stdClass",
-                        "queue": "default",
-                        "count": 4
+                        "queue": "emails",
+                        "count": 6
                     },
                     {
                         "@object": "stdClass",
-                        "queue": "emails",
-                        "count": 2
+                        "queue": "default",
+                        "count": 5
                     }
                 ]
             },
-            "pendingJobsCount": 6,
+            "pendingJobsCount": 11,
             "pendingJobsTable": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": [
                     {
                         "@object": "stdClass",
-                        "id": "jobs#6",
+                        "id": "jobs#11",
                         "class_name": "Unknown",
                         "queue": "default",
                         "attempts": 0,
@@ -115,7 +117,43 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#5",
+                        "id": "jobs#10",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:44:00",
+                        "available_at": "2026-12-02 14:44:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#9",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:43:00",
+                        "available_at": "2026-12-02 14:43:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#8",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:42:00",
+                        "available_at": "2026-12-02 14:42:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#7",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:41:00",
+                        "available_at": "2026-12-02 14:41:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#6",
                         "class_name": "SyncCalendar",
                         "queue": "default",
                         "attempts": 0,
@@ -124,7 +162,7 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#4",
+                        "id": "jobs#5",
                         "class_name": "TranslateRole",
                         "queue": "emails",
                         "attempts": 0,
@@ -133,7 +171,7 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#3",
+                        "id": "jobs#4",
                         "class_name": "SendNewsletter",
                         "queue": "emails",
                         "attempts": 0,
@@ -142,7 +180,7 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#2",
+                        "id": "jobs#3",
                         "class_name": "SendTicket",
                         "queue": "default",
                         "attempts": 0,
@@ -151,12 +189,21 @@
                     },
                     {
                         "@object": "stdClass",
+                        "id": "jobs#2",
+                        "class_name": "SendReminder",
+                        "queue": "default",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 12:30:00",
+                        "available_at": "2026-12-02 14:20:00"
+                    },
+                    {
+                        "@object": "stdClass",
                         "id": "jobs#1",
                         "class_name": "SendTicket",
                         "queue": "default",
                         "attempts": 1,
                         "created_at": "2026-12-02 13:00:00",
-                        "available_at": "2026-12-02 13:30:00"
+                        "available_at": "2026-12-02 13:30:27"
                     }
                 ]
             },
@@ -768,7 +815,17 @@
                 ]
             },
             "tasksReporting": 4,
-            "translationRate": null,
+            "translationRate": {
+                "@object": "stdClass",
+                "taskHealthy": false,
+                "at": "2026-12-02 14:45:00",
+                "seconds": 0.0,
+                "translated": 12,
+                "failed": 0,
+                "parked": 0,
+                "budgetReached": false,
+                "perHour": 48
+            },
             "workBacklog": {
                 "measured_at": 1796223600,
                 "translation": {
@@ -899,10 +956,10 @@
                         "@object": "stdClass",
                         "id": "batch-1",
                         "name": "Import",
-                        "total_jobs": 8,
+                        "total_jobs": 9,
                         "pending_jobs": 2,
                         "failed_jobs": 1,
-                        "progress": 75.0,
+                        "progress": 77.8,
                         "created_at": "2026-12-02 09:00:00",
                         "finished_at": null
                     },
@@ -923,15 +980,17 @@
             "lastTaskActivityAt": "2026-12-02 14:59:00",
             "lastTaskHost": "worker-1",
             "lastTaskRail": "worker",
-            "oldestJobAge": "2026-12-02 13:30:00",
+            "oldestJobAge": "2026-12-02 13:30:27",
             "pendingByClass": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": {
+                    "SendMail": 4,
                     "SendTicket": 2,
                     "Unknown": 1,
                     "SyncCalendar": 1,
                     "TranslateRole": 1,
-                    "SendNewsletter": 1
+                    "SendNewsletter": 1,
+                    "SendReminder": 1
                 }
             },
             "pendingByQueue": {
@@ -939,23 +998,23 @@
                 "items": [
                     {
                         "@object": "stdClass",
-                        "queue": "default",
-                        "count": 4
+                        "queue": "emails",
+                        "count": 6
                     },
                     {
                         "@object": "stdClass",
-                        "queue": "emails",
-                        "count": 2
+                        "queue": "default",
+                        "count": 5
                     }
                 ]
             },
-            "pendingJobsCount": 6,
+            "pendingJobsCount": 11,
             "pendingJobsTable": {
                 "@collection": "Illuminate\\Support\\Collection",
                 "items": [
                     {
                         "@object": "stdClass",
-                        "id": "jobs#6",
+                        "id": "jobs#11",
                         "class_name": "Unknown",
                         "queue": "default",
                         "attempts": 0,
@@ -964,7 +1023,43 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#5",
+                        "id": "jobs#10",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:44:00",
+                        "available_at": "2026-12-02 14:44:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#9",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:43:00",
+                        "available_at": "2026-12-02 14:43:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#8",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:42:00",
+                        "available_at": "2026-12-02 14:42:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#7",
+                        "class_name": "SendMail",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 14:41:00",
+                        "available_at": "2026-12-02 14:41:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#6",
                         "class_name": "SyncCalendar",
                         "queue": "default",
                         "attempts": 0,
@@ -973,7 +1068,7 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#4",
+                        "id": "jobs#5",
                         "class_name": "TranslateRole",
                         "queue": "emails",
                         "attempts": 0,
@@ -982,7 +1077,7 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#3",
+                        "id": "jobs#4",
                         "class_name": "SendNewsletter",
                         "queue": "emails",
                         "attempts": 0,
@@ -991,7 +1086,7 @@
                     },
                     {
                         "@object": "stdClass",
-                        "id": "jobs#2",
+                        "id": "jobs#3",
                         "class_name": "SendTicket",
                         "queue": "default",
                         "attempts": 0,
@@ -1000,12 +1095,21 @@
                     },
                     {
                         "@object": "stdClass",
+                        "id": "jobs#2",
+                        "class_name": "SendReminder",
+                        "queue": "default",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 12:30:00",
+                        "available_at": "2026-12-02 14:20:00"
+                    },
+                    {
+                        "@object": "stdClass",
                         "id": "jobs#1",
                         "class_name": "SendTicket",
                         "queue": "default",
                         "attempts": 1,
                         "created_at": "2026-12-02 13:00:00",
-                        "available_at": "2026-12-02 13:30:00"
+                        "available_at": "2026-12-02 13:30:27"
                     }
                 ]
             },
@@ -1593,7 +1697,798 @@
                 ]
             },
             "tasksReporting": 4,
-            "translationRate": null,
+            "translationRate": {
+                "@object": "stdClass",
+                "taskHealthy": false,
+                "at": "2026-12-02 14:45:00",
+                "seconds": 0.0,
+                "translated": 12,
+                "failed": 0,
+                "parked": 0,
+                "budgetReached": false,
+                "perHour": 48
+            },
+            "workBacklog": {
+                "measured_at": 1796223600,
+                "translation": {
+                    "roles": {
+                        "label": "Schedules",
+                        "pending": 0,
+                        "recheck": 0,
+                        "never_attempted": 0,
+                        "cooling_off": 0,
+                        "oldest": null
+                    },
+                    "events": {
+                        "label": "Events",
+                        "pending": 0,
+                        "recheck": 0,
+                        "never_attempted": 0,
+                        "cooling_off": 0,
+                        "oldest": null
+                    },
+                    "curator_events": {
+                        "label": "Curator / Events",
+                        "pending": 0,
+                        "recheck": 0,
+                        "never_attempted": 0,
+                        "cooling_off": 0,
+                        "oldest": null
+                    },
+                    "event_parts": {
+                        "label": "Agenda",
+                        "pending": 0,
+                        "recheck": 0,
+                        "never_attempted": 0,
+                        "cooling_off": 0,
+                        "oldest": null
+                    },
+                    "event_faqs": {
+                        "label": "FAQ",
+                        "pending": 0,
+                        "recheck": 0,
+                        "never_attempted": 0,
+                        "cooling_off": 0,
+                        "oldest": null
+                    }
+                },
+                "entries": [
+                    {
+                        "key": "newsletters",
+                        "label": "Newsletters to send",
+                        "task": "process-scheduled-newsletters",
+                        "count": 0
+                    },
+                    {
+                        "key": "announcements",
+                        "label": "Schedules to announce",
+                        "task": "send-event-announcements",
+                        "count": 0
+                    },
+                    {
+                        "key": "installments",
+                        "label": "Installments to charge",
+                        "task": "charge-installments",
+                        "count": 0
+                    },
+                    {
+                        "key": "release_tickets",
+                        "label": "Unpaid tickets to release",
+                        "task": "app-release-tickets",
+                        "count": 0
+                    },
+                    {
+                        "key": "waitlist",
+                        "label": "Waitlist holds to expire",
+                        "task": "app-expire-waitlist",
+                        "count": 0
+                    }
+                ]
+            }
+        }
+    },
+    "/admin/queue only delayed": {
+        "status": 200,
+        "view": "admin.queue",
+        "data": {
+            "cacheHidesScheduler": true,
+            "cacheStore": "array",
+            "cacheStoreIsShared": false,
+            "failedJobs": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "id": "failed_jobs#2",
+                        "uuid": "uuid-2",
+                        "class_name": "SyncCalendar",
+                        "queue": "default",
+                        "exception": "Short failure",
+                        "exception_excerpt": "Short failure",
+                        "failed_at": "2026-12-02 10:00:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "failed_jobs#1",
+                        "uuid": "uuid-1",
+                        "class_name": "SendTicket",
+                        "queue": "default",
+                        "exception": "RuntimeException: a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace ",
+                        "exception_excerpt": "RuntimeException: a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace a long trace...",
+                        "failed_at": "2026-12-01 10:00:00"
+                    }
+                ]
+            },
+            "failedJobsCount": 2,
+            "jobBatches": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "id": "batch-2",
+                        "name": "Empty",
+                        "total_jobs": 0,
+                        "pending_jobs": 0,
+                        "failed_jobs": 0,
+                        "progress": 0,
+                        "created_at": "2026-12-02 10:00:00",
+                        "finished_at": "2026-12-02 10:05:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "batch-1",
+                        "name": "Import",
+                        "total_jobs": 9,
+                        "pending_jobs": 2,
+                        "failed_jobs": 1,
+                        "progress": 77.8,
+                        "created_at": "2026-12-02 09:00:00",
+                        "finished_at": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "id": "batch-3",
+                        "name": "Done",
+                        "total_jobs": 3,
+                        "pending_jobs": 0,
+                        "failed_jobs": 0,
+                        "progress": 100.0,
+                        "created_at": "2026-12-01 10:00:00",
+                        "finished_at": "2026-12-01 10:01:00"
+                    }
+                ]
+            },
+            "jobBatchesCount": 3,
+            "lastTaskActivityAt": "2026-12-02 14:59:00",
+            "lastTaskHost": "worker-1",
+            "lastTaskRail": "worker",
+            "oldestJobAge": null,
+            "pendingByClass": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": {
+                    "SendNewsletter": 1
+                }
+            },
+            "pendingByQueue": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "queue": "emails",
+                        "count": 1
+                    }
+                ]
+            },
+            "pendingJobsCount": 1,
+            "pendingJobsTable": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "id": "jobs#?",
+                        "class_name": "SendNewsletter",
+                        "queue": "emails",
+                        "attempts": 0,
+                        "created_at": "2026-12-02 12:00:00",
+                        "available_at": "2026-12-03 12:00:00"
+                    }
+                ]
+            },
+            "scheduledTasks": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "name": "retry-failed-jobs",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": {
+                            "@model": "scheduled_task_runs",
+                            "consecutive_failures": 2,
+                            "created_at": "2026-11-01 00:00:00",
+                            "id": "scheduled_task_runs#?",
+                            "last_error": "boom",
+                            "last_finished_at": "2026-12-02 14:00:05",
+                            "last_host": "worker-1",
+                            "last_runtime_seconds": null,
+                            "last_skipped_at": null,
+                            "last_started_at": "2026-12-02 14:00:00",
+                            "last_status": "failed",
+                            "last_via": "worker",
+                            "name": "retry-failed-jobs",
+                            "updated_at": "2026-12-02 14:00:00"
+                        },
+                        "state": "failed",
+                        "lastSeenAt": "2026-12-02 14:00:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-release-tickets",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-expire-waitlist",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-sync-curator-sources",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-check-github-stars",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "translations-publish",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "google-refresh-webhooks",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "microsoft-refresh-webhooks",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-send-graphic-emails",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "send-feedback-requests",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "send-appointment-reminders",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "send-event-announcements",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "send-event-interest-mail",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "send-ticket-reminders",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "charge-installments",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "federation-maintain",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "caldav-sync",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "microsoft-sync",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "google-sync",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "calendar-exposure-scan",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-generate-sub-audience-blog",
+                        "expression": "0 3 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "process-scheduled-newsletters",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "audit-prune",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-cleanup-webhook-deliveries",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-cleanup-backups",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-gallery-drafts",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-personal-data",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "recheck-video-embeds",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "boost-charge-statements",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "boost-sync",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "boost-expire-pending",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "promo-sync",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-sync-domain-statuses",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-send-subscription-reminders",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "send-onboarding-nudges",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-send-activation-nudges",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-send-owner-digests",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-notify-pending-changes",
+                        "expression": "0 12 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-send-carpool-reminders",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-record-mrr",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-cache",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-send-vendor-map-notices",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-prune-vendor-map-drafts",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-generate-daily-blog-post",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-check-marketing-copies",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-process-referral-credits",
+                        "expression": "0 0 * * *",
+                        "interval": 86400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-update-geoip",
+                        "expression": "0 0 1 * *",
+                        "interval": 2678400,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-setup-demo",
+                        "expression": "0 * * * *",
+                        "interval": 3600,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-import-feeds",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": null,
+                        "state": "unknown",
+                        "lastSeenAt": null
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "app-translate",
+                        "expression": "*/15 * * * *",
+                        "interval": 900,
+                        "row": {
+                            "@model": "scheduled_task_runs",
+                            "consecutive_failures": 0,
+                            "created_at": "2026-11-01 00:00:00",
+                            "id": "scheduled_task_runs#?",
+                            "last_error": null,
+                            "last_finished_at": null,
+                            "last_host": "web-1",
+                            "last_runtime_seconds": null,
+                            "last_skipped_at": null,
+                            "last_started_at": "2026-12-02 10:00:00",
+                            "last_status": null,
+                            "last_via": "cron",
+                            "name": "app-translate",
+                            "updated_at": "2026-12-02 14:00:00"
+                        },
+                        "state": "unknown",
+                        "lastSeenAt": "2026-12-02 10:00:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "realtime-prune",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": {
+                            "@model": "scheduled_task_runs",
+                            "consecutive_failures": 0,
+                            "created_at": "2026-11-01 00:00:00",
+                            "id": "scheduled_task_runs#?",
+                            "last_error": null,
+                            "last_finished_at": "2026-12-02 14:58:01",
+                            "last_host": "worker-1",
+                            "last_runtime_seconds": null,
+                            "last_skipped_at": null,
+                            "last_started_at": "2026-12-02 14:58:00",
+                            "last_status": "success",
+                            "last_via": "worker",
+                            "name": "realtime-prune",
+                            "updated_at": "2026-12-02 14:00:00"
+                        },
+                        "state": "unknown",
+                        "lastSeenAt": "2026-12-02 14:58:00"
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "process-queue",
+                        "expression": "* * * * *",
+                        "interval": 60,
+                        "row": {
+                            "@model": "scheduled_task_runs",
+                            "consecutive_failures": 0,
+                            "created_at": "2026-11-01 00:00:00",
+                            "id": "scheduled_task_runs#?",
+                            "last_error": null,
+                            "last_finished_at": "2026-12-02 14:59:10",
+                            "last_host": "worker-1",
+                            "last_runtime_seconds": "10.00",
+                            "last_skipped_at": null,
+                            "last_started_at": "2026-12-02 14:59:00",
+                            "last_status": "success",
+                            "last_via": "worker",
+                            "name": "process-queue",
+                            "updated_at": "2026-12-02 14:00:00"
+                        },
+                        "state": "unknown",
+                        "lastSeenAt": "2026-12-02 14:59:00"
+                    }
+                ]
+            },
+            "schedulerHttpRailOnly": false,
+            "schedulerLastRunAt": "2026-12-02 13:00:00",
+            "schedulerRails": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "name": "worker",
+                        "at": "2026-12-02 13:00:00",
+                        "stale": true
+                    },
+                    {
+                        "@object": "stdClass",
+                        "name": "http",
+                        "at": "2026-12-02 13:00:00",
+                        "stale": true
+                    }
+                ]
+            },
+            "schedulerStaleMinutes": 10,
+            "schedulerStalled": true,
+            "taskExceptions": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": [
+                    {
+                        "@object": "stdClass",
+                        "name": "retry-failed-jobs",
+                        "expression": "*/5 * * * *",
+                        "interval": 300,
+                        "row": {
+                            "@model": "scheduled_task_runs",
+                            "consecutive_failures": 2,
+                            "created_at": "2026-11-01 00:00:00",
+                            "id": "scheduled_task_runs#?",
+                            "last_error": "boom",
+                            "last_finished_at": "2026-12-02 14:00:05",
+                            "last_host": "worker-1",
+                            "last_runtime_seconds": null,
+                            "last_skipped_at": null,
+                            "last_started_at": "2026-12-02 14:00:00",
+                            "last_status": "failed",
+                            "last_via": "worker",
+                            "name": "retry-failed-jobs",
+                            "updated_at": "2026-12-02 14:00:00"
+                        },
+                        "state": "failed",
+                        "lastSeenAt": "2026-12-02 14:00:00"
+                    }
+                ]
+            },
+            "tasksReporting": 4,
+            "translationRate": {
+                "@object": "stdClass",
+                "taskHealthy": false,
+                "at": "2026-12-02 14:45:00",
+                "seconds": 0.0,
+                "translated": 12,
+                "failed": 0,
+                "parked": 0,
+                "budgetReached": false,
+                "perHour": 48
+            },
             "workBacklog": {
                 "measured_at": 1796223600,
                 "translation": {
@@ -1724,10 +2619,10 @@
                         "@object": "stdClass",
                         "id": "batch-1",
                         "name": "Import",
-                        "total_jobs": 8,
+                        "total_jobs": 9,
                         "pending_jobs": 2,
                         "failed_jobs": 1,
-                        "progress": 75.0,
+                        "progress": 77.8,
                         "created_at": "2026-12-02 09:00:00",
                         "finished_at": null
                     },
@@ -2346,7 +3241,17 @@
                 ]
             },
             "tasksReporting": 4,
-            "translationRate": null,
+            "translationRate": {
+                "@object": "stdClass",
+                "taskHealthy": false,
+                "at": "2026-12-02 14:45:00",
+                "seconds": 0.0,
+                "translated": 12,
+                "failed": 0,
+                "parked": 0,
+                "budgetReached": false,
+                "perHour": 48
+            },
             "workBacklog": {
                 "measured_at": 1796223600,
                 "translation": {

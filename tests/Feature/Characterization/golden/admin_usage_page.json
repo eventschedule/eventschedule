@@ -7255,6 +7255,9 @@
     },
     "/admin/usage as a member": {
         "status": 302,
-        "location": "https://eventschedule.test/dashboard"
+        "location": "https://eventschedule.test/dashboard",
+        "flash": {
+            "error": "You are not authorized to perform this action"
+        }
     }
 }
