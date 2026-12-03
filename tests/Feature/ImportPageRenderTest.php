@@ -44,6 +44,33 @@ class ImportPageRenderTest extends TestCase
             ->getContent();
     }
 
+    /** The page's script, resources/js/pages/event-import.js, which the page names on the request. */
+    private function script(): string
+    {
+        $this->assertContains('resources/js/pages/event-import.js', app('request')->attributes->get('page_vite_entries', []), 'the page asks for its script');
+
+        return file_get_contents(resource_path('js/pages/event-import.js'));
+    }
+
+    /**
+     * The part of the script a guest's page runs without (`...(! EventImportConfig.isGuestPage ? {`
+     * to its `} : {}),`, or the `else` of `if (EventImportConfig.isGuestPage) {`), joined.
+     */
+    private function editorsOnly(string $script): string
+    {
+        $parts = [];
+        foreach (explode('...(! EventImportConfig.isGuestPage ? {', $script) as $i => $piece) {
+            if ($i > 0) {
+                $parts[] = substr($piece, 0, strpos($piece, '} : {}),'));
+            }
+        }
+        $at = strpos($script, 'if (EventImportConfig.isGuestPage) {');
+        $else = strpos($script, '} else {', $at);
+        $parts[] = substr($script, $else, strpos($script, "\n                    }\n", $else) - $else);
+
+        return implode("\n", $parts);
+    }
+
     private function guestPage(): string
     {
         auth()->logout();
@@ -101,13 +128,14 @@ class ImportPageRenderTest extends TestCase
         $this->assertStringContainsString('Read link', $html);
         $this->assertStringContainsString('Read flyer', $html);
         $this->assertStringContainsString('Read text', $html);
-        // A link is sent as a link, by name.
-        $this->assertStringContainsString("formData.append('source_url', this.linkUrl)", $html);
+        // A link is sent as a link, by name (the page's script, on an editor's page).
+        $editors = $this->editorsOnly($this->script());
+        $this->assertStringContainsString("formData.append('source_url', this.linkUrl)", $editors);
         $this->assertStringContainsString('isGuestPage: false', $html);
         $this->assertStringContainsString('linksOnly: false', $html);
         // And a row is saved as what it is: with its repeat, and naming the import it came from.
-        $this->assertStringContainsString('parsed.recurrence.fields', $html);
-        $this->assertStringContainsString('import_token: (this.preview.meta', $html);
+        $this->assertStringContainsString('parsed.recurrence.fields', $editors);
+        $this->assertStringContainsString('import_token: (this.preview.meta', $editors);
         // The notice about the AI service says what happens to a link too.
         $this->assertStringContainsString('A link is read directly when it is a calendar', $html);
         // The other ways in are on the page, not behind a button.
@@ -199,6 +227,12 @@ class ImportPageRenderTest extends TestCase
         $this->assertStringNotContainsString('parsed.recurrence', $html);
         $this->assertStringNotContainsString('import_token', $html);
         $this->assertStringNotContainsString('source_url', $html);
+        // The script both pages share sends those only where the island says it is no guest's page.
+        $script = $this->script();
+        $editors = $this->editorsOnly($script);
+        foreach (['parsed.recurrence', 'import_token', 'source_url'] as $editorsOnly) {
+            $this->assertSame(substr_count($script, $editorsOnly), substr_count($editors, $editorsOnly), $editorsOnly.' is sent from a guest page');
+        }
         // It still posts to the endpoint that never fetches.
         $this->assertStringContainsString('guest-parse', $html);
     }

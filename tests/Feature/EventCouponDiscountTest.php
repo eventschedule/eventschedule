@@ -303,8 +303,11 @@ class EventCouponDiscountTest extends TestCase
             ->assertOk()->getContent();
 
         // e(), not json_encode(), matching the currency default seeded beside it - so the
-        // rendered value carries single quotes rather than the double quotes above.
-        $this->assertStringContainsString("event.coupon_discount_type = 'fixed'", $html);
+        // rendered value carries single quotes rather than the double quotes above. The page's
+        // data island prints it, and its script (resources/js/pages/event-import.js) seeds it.
+        $this->assertStringContainsString("defaultCouponDiscountType: 'fixed',", $html);
+        $this->assertContains('resources/js/pages/event-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('event.coupon_discount_type = EventImportConfig.defaultCouponDiscountType;', file_get_contents(resource_path('js/pages/event-import.js')));
     }
 
     /**

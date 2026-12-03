@@ -10,9 +10,10 @@ use Tests\TestCase;
 /**
  * What the import page does with a list, by running the page's own script.
  *
- * The page is rendered as an editor gets it, the script that mounts #event-import-app is lifted
- * out, and it is run in Node with a stand-in for Vue: the page's data, its computed properties as
- * getters and its methods, on one object. `fetch` answers a preview and records every save. No
+ * The page is rendered as an editor gets it, its data island (window.EventImportConfig) is lifted
+ * out and run, and then the page's script, resources/js/pages/event-import.js (which mounts
+ * #event-import-app), in strict mode as a module runs, in Node with a stand-in for Vue: the page's
+ * data, its computed properties as getters and its methods, on one object. `fetch` answers a preview and records every save. No
  * DOM and no rendering, which none of this needs: ImportPageRenderTest holds the markup.
  *
  * Every scenario was a defect found by reading the page after it shipped to `main` unpushed:
@@ -52,8 +53,12 @@ class ImportPageBehaviourTest extends TestCase
         const realClear = clearTimeout;
 
         const html = fs.readFileSync(process.argv[2], 'utf8');
-        const code = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes("mount('#event-import-app')"));
-        if (! code) { throw new Error('the script that mounts #event-import-app was not found'); }
+        // The island the page prints, then the module, which reads it.
+        const island = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('window.EventImportConfig = {'));
+        if (! island) { throw new Error('the page prints no window.EventImportConfig'); }
+        const moduleSource = fs.readFileSync(process.argv[3], 'utf8');
+        if (! moduleSource.includes("mount('#event-import-app')")) { throw new Error('the module does not mount #event-import-app'); }
+        const code = '(function () { "use strict";\n' + moduleSource + '\n})();';
 
         // One page per scenario: its own data, its own record of what was sent.
         function page() {
@@ -112,7 +117,9 @@ class ImportPageBehaviourTest extends TestCase
             sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.addEventListener = () => {}; sandbox.removeEventListener = () => {};
             sandbox.location = { get href() { return 'https://app.test/s/import/ai'; }, set href(value) { box.nav.push(value); }, search: '', pathname: '/s/import/ai', origin: 'https://app.test' };
             sandbox.history = { back() { box.nav.push('history.back'); }, replaceState() {} };
-            vm.runInContext(code, vm.createContext(sandbox));
+            const context = vm.createContext(sandbox);
+            vm.runInContext(island, context);
+            vm.runInContext(code, context);
 
             const computed = box.options.computed || {};
             const methods = box.options.methods || {};
@@ -532,7 +539,7 @@ class ImportPageBehaviourTest extends TestCase
             file_put_contents($harnessFile, $harness);
 
             // West of UTC, where a date with no time handed to the browser is the day before.
-            $process = new Process(['node', $harnessFile, $pageFile], null, ['TZ' => 'America/Los_Angeles']);
+            $process = new Process(['node', $harnessFile, $pageFile, resource_path('js/pages/event-import.js')], null, ['TZ' => 'America/Los_Angeles']);
             $process->setTimeout(60);
             $process->run();
 

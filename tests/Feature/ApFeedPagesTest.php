@@ -270,7 +270,7 @@ class ApFeedPagesTest extends TestCase
         $this->assertGreaterThan(strpos($html, 'id="event-import-app"'), strpos($html, 'id="feed-keep-form"'));
         $this->assertSame(1, substr_count(substr($html, strpos($html, 'id="event-import-app"'), strpos($html, 'id="feed-keep-form"') - strpos($html, 'id="event-import-app"')), '</form>'));
         // Only for what a feed can read, and never an address in a link.
-        $this->assertStringContainsString("['ics', 'page'].includes(this.preview.meta.source) && this.isLink", $html);
+        $this->assertStringContainsString("['ics', 'page'].includes(this.preview.meta.source) && this.isLink", file_get_contents(resource_path('js/pages/event-import.js')));
         $this->assertStringNotContainsString('feeds/check?', $html);
 
         // Off the plan the button says so in place, and nothing is posted.
@@ -278,7 +278,15 @@ class ApFeedPagesTest extends TestCase
         $html = $page($pro);
         $this->assertStringContainsString('feedsAllowed: false', $html);
         $this->assertStringContainsString(__('messages.feeds_need_enterprise'), $html);
-        $this->assertStringContainsString('if (! this.feedsAllowed) {', $html);
+        // The page's script (resources/js/pages/event-import.js), where keepInSync() is an editor's alone.
+        $this->assertContains('resources/js/pages/event-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $script = file_get_contents(resource_path('js/pages/event-import.js'));
+        $keep = strpos($script, 'keepInSync() {');
+        $this->assertNotFalse($keep);
+        $gate = strrpos(substr($script, 0, $keep), '...(! EventImportConfig.isGuestPage ? {');
+        $this->assertNotFalse($gate, 'keepInSync() is an editor\'s alone');
+        $this->assertStringNotContainsString('} : {}),', substr($script, $gate, $keep - $gate));
+        $this->assertStringContainsString('if (! this.feedsAllowed) {', substr($script, $keep, 400));
 
         // The guest form.
         $curator = $this->createRole($this->owner, 'curator', ['accept_requests' => true, 'require_account' => false]);

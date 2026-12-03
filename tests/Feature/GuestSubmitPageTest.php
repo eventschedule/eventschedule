@@ -287,11 +287,14 @@ class GuestSubmitPageTest extends TestCase
             '/<input type="checkbox" :id="\'terms_\' \+ idx" v-model="acceptedTerms" required\s+class="h-4 w-4 rounded [a-z0-9:\- ]+">/',
             $html
         );
-        $this->assertStringContainsString('terms: this.acceptedTerms', $html);
+        // The page's script (resources/js/pages/event-import.js) sends the box.
+        $this->assertContains('resources/js/pages/event-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $script = file_get_contents(resource_path('js/pages/event-import.js'));
+        $this->assertStringContainsString('terms: this.acceptedTerms', $script);
         $this->assertStringContainsString('<div v-if="guestSent" v-cloak', $html);
         $this->assertStringContainsString('v-text="guestSent.message"', $html);
         // It goes to the event only when the event has an address to go to.
-        $this->assertStringContainsString('this.guestSent = data.event;', $html);
+        $this->assertStringContainsString('this.guestSent = data.event;', $script);
     }
 
     public function test_the_import_pages_account_needs_the_terms_where_they_are_recorded(): void

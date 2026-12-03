@@ -40,6 +40,7 @@ export default defineConfig({
                 'resources/js/pages/role-edit.js',
                 'resources/js/pages/schedule-calendar.js',
                 'resources/js/pages/graphic.js',
+                'resources/js/pages/event-import.js',
                 //'resources/js/leaflet.js',
                 'resources/css/app.css',
                 'resources/css/marketing-app.css',

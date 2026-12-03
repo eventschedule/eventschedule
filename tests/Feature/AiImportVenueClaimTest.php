@@ -331,11 +331,13 @@ class AiImportVenueClaimTest extends TestCase
         $this->assertStringContainsString('v-if="canClaimVenue(idx)"', $html);
         // venueIdx is idx, except for the dates of a listed series, which take the venue chosen
         // on the series' card.
-        $this->assertStringContainsString('claim_venue_ownership: this.canClaimVenue(venueIdx)', $html);
+        // (the page's script, resources/js/pages/event-import.js)
+        $this->assertContains('resources/js/pages/event-import.js', app('request')->attributes->get('page_vite_entries', []));
+        $this->assertStringContainsString('claim_venue_ownership: this.canClaimVenue(venueIdx)', file_get_contents(resource_path('js/pages/event-import.js')));
 
-        // Every dropdown venue carries the flag, and it tracks ownership.
+        // Every dropdown venue carries the flag, and it tracks ownership (the page's data island).
         $venues = collect(json_decode(
-            (string) preg_replace('/^.*?venues:\s*(\[.*?\]),\n.*$/s', '$1', $html),
+            (string) preg_replace('/^.*?get venues\(\) \{ return (\[.*?\]); \},\n.*$/s', '$1', $html),
             true
         ) ?: []);
 

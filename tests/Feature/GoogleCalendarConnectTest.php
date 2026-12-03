@@ -454,12 +454,13 @@ class GoogleCalendarConnectTest extends TestCase
         $this->assertStringContainsString('@click="openGoogle"', $html);
         $this->assertStringContainsString($connect, $html);
         $this->assertStringContainsString(__('messages.import_google_read_only'), $html);
-        // It opens on the box unless asked for Google, and says what went wrong on the way back.
-        $this->assertStringContainsString('source: "box"', $html);
-        $this->assertStringContainsString('source: "google"', $page(['source' => 'google']));
+        // It opens on the box unless asked for Google, and says what went wrong on the way back (the
+        // page's data island, which resources/js/pages/event-import.js reads).
+        $this->assertStringContainsString('get source() { return "box"; }', $html);
+        $this->assertStringContainsString('get source() { return "google"; }', $page(['source' => 'google']));
         $failed = $this->withSession(['google_import_error' => 'It did not connect.'])
             ->get(route('event.show_import_ai', ['subdomain' => $this->role->subdomain, 'source' => 'google']))->getContent();
-        $this->assertStringContainsString('error: "It did not connect."', $failed);
+        $this->assertStringContainsString('get googleError() { return "It did not connect."; }', $failed);
 
         // An editor who is not the owner: the connection would not be theirs to use.
         $admin = $this->createOwner();
@@ -467,13 +468,13 @@ class GoogleCalendarConnectTest extends TestCase
         $theirs = $this->actingAs($admin)->get(route('event.show_import_ai', ['subdomain' => $this->role->subdomain, 'source' => 'google']))->assertOk()->getContent();
         $this->assertStringNotContainsString('@click="openGoogle"', $theirs);
         $this->assertStringNotContainsString($connect, $theirs);
-        $this->assertStringContainsString('source: "box"', $theirs);
+        $this->assertStringContainsString('get source() { return "box"; }', $theirs);
 
         // An install with no Google credentials offers nothing it could not do.
         config(['services.google.client_id' => null]);
         $without = $this->actingAs($this->owner)->get(route('event.show_import_ai', ['subdomain' => $this->role->subdomain, 'source' => 'google']))->assertOk()->getContent();
         $this->assertStringNotContainsString('@click="openGoogle"', $without);
-        $this->assertStringContainsString('source: "box"', $without);
+        $this->assertStringContainsString('get source() { return "box"; }', $without);
     }
 
     public function test_the_calendars_are_listed_for_the_owner_with_googles_own_left_out(): void
