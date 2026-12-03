@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Schedules\ScheduleListColumns;
 use App\Services\Events\EventUrls;
 use App\Utils\IcsUtils;
 use Carbon\Carbon;
 
 class FeedController extends Controller
 {
-    private const ICAL_PAGE_SIZE = 200;
+    private const ICAL_PAGE_SIZE = 100;
 
     public function icalFeed($subdomain)
     {
@@ -39,7 +40,7 @@ class FeedController extends Controller
             ->where('is_draft', false)
             ->where('is_cancelled', false)
             ->whereNull('event_password')
-            ->with(['roles', 'venue', 'creatorRole'])
+            ->with($this->scheduleRelations())
             ->orderBy('starts_at')
             ->orderBy('id')
             // In pages, so what is held at once is one page of events and the text written so far,
@@ -58,7 +59,16 @@ class FeedController extends Controller
         $ical .= 'X-WR-CALNAME:'.$this->escapeIcalText($calName)."\r\n";
         $ical .= 'X-WR-TIMEZONE:'.$timezone."\r\n";
 
+        $written = 0;
+
         foreach ($events as $event) {
+            // A page's events are freed only when PHP looks for reference cycles (an event and its
+            // schedules' pivots point at each other), which it does by its own count, not ours: so
+            // several pages were held at once. Look once a page.
+            if (++$written % self::ICAL_PAGE_SIZE === 0) {
+                gc_collect_cycles();
+            }
+
             if ($event->days_of_week) {
                 // Recurring event: generate individual entries for next 90 days
                 $checkDate = Carbon::now($timezone)->startOfDay();
@@ -96,6 +106,12 @@ class FeedController extends Controller
 
         // hasUpcomingOccurrence() rather than "any series": every item is now expanded before the
         // cut below, so a finished series would cost 91 matchesDate() calls to find nothing.
+        //
+        // Two passes, so memory does not grow with the schedule: the first walks every upcoming
+        // event a page at a time with only its own schedule (for the timezone) and keeps when each
+        // item starts; the second loads the 50 that make the cut with what the page shows. Loading
+        // every event with its schedules at once took a curator's feed past 250 MB.
+        $relations = $this->scheduleRelations();
         $events = Event::hasUpcomingOccurrence($now)
             ->whereIn('id', function ($query) use ($role) {
                 $query->select('event_id')
@@ -107,44 +123,52 @@ class FeedController extends Controller
             ->where('is_draft', false)
             ->where('is_cancelled', false)
             ->whereNull('event_password')
-            ->with(['roles', 'venue', 'creatorRole'])
+            ->with(['creatorRole' => $relations['creatorRole']])
             ->orderBy('starts_at')
-            ->get();
+            ->orderBy('id')
+            ->lazy(self::ICAL_PAGE_SIZE);
 
-        // One item per one-off event, and the next occurrence of each series
-        $items = collect();
+        // One item per one-off event, and the next occurrence of each series: [id, date, starts].
+        $items = [];
+        $seen = 0;
 
         foreach ($events as $event) {
+            if (++$seen % self::ICAL_PAGE_SIZE === 0) {
+                gc_collect_cycles();
+            }
+
             if ($event->days_of_week) {
                 $checkDate = Carbon::now($timezone)->startOfDay();
                 $endDate = $checkDate->copy()->addDays(90);
 
                 while ($checkDate->lte($endDate)) {
                     if ($event->matchesDate($checkDate)) {
-                        $items->push([
-                            'event' => $event,
-                            'date' => $checkDate->format('Y-m-d'),
-                        ]);
+                        $date = $checkDate->format('Y-m-d');
+                        $items[] = [$event->id, $date, $event->occurrenceStartUtc($date)->getTimestamp()];
                         break;
                     }
                     $checkDate->addDay();
                 }
             } else {
-                $items->push([
-                    'event' => $event,
-                    'date' => null,
-                ]);
+                $items[] = [$event->id, null, $event->getStartDateTime()->getTimestamp()];
             }
         }
 
         // Soonest 50 by when each item actually starts - the instant pubDate shows. The query's
         // starts_at order is a series' FIRST date, which put every running series ahead of every
-        // one-off and let them crowd the one-offs out of the cut.
-        $items = $items
-            ->sortBy(fn (array $item) => ($item['date']
-                ? $item['event']->occurrenceStartUtc($item['date'])
-                : $item['event']->getStartDateTime())->getTimestamp())
-            ->take(50)
+        // one-off and let them crowd the one-offs out of the cut. usort() is stable, so a tie
+        // keeps the query's order, as sortBy() did.
+        usort($items, fn (array $a, array $b) => $a[2] <=> $b[2]);
+        $items = array_slice($items, 0, 50);
+
+        $chosen = Event::whereIn('id', array_column($items, 0))
+            ->with($relations)
+            ->get()
+            ->keyBy('id');
+
+        $items = collect($items)
+            ->filter(fn (array $item) => $chosen->has($item[0]))
+            ->map(fn (array $item) => ['event' => $chosen[$item[0]], 'date' => $item[1]])
             ->values();
 
         return response()
@@ -153,6 +177,19 @@ class FeedController extends Controller
                 'items' => $items,
             ])
             ->header('Content-Type', 'application/rss+xml; charset=UTF-8');
+    }
+
+    /**
+     * The schedules each event is on, without their long texts (ScheduleListColumns): a feed reads
+     * their names, addresses, links and pictures, and a schedule's row comes back once per event it
+     * is on, so the descriptions alone ran a big curator's feed out of memory.
+     */
+    private function scheduleRelations(): array
+    {
+        $columns = ScheduleListColumns::select();
+        $narrow = fn ($query) => $query->select($columns);
+
+        return ['roles' => $narrow, 'venue' => $narrow, 'creatorRole' => $narrow];
     }
 
     private function buildVevent(Event $event, string $domain, Role $role, ?string $date = null): string
