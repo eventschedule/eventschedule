@@ -723,6 +723,10 @@ echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
         {!! $lastmodTag('/docs/selfhost/docker') !!}
     </url>
     <url>
+        <loc>{{ url('/docs/selfhost/synology') }}</loc>
+        {!! $lastmodTag('/docs/selfhost/synology') !!}
+    </url>
+    <url>
         <loc>{{ url('/docs/selfhost/stripe') }}</loc>
         {!! $lastmodTag('/docs/selfhost/stripe') !!}
     </url>

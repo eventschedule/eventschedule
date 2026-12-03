@@ -57,7 +57,7 @@
             </table>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-6">A Docker install is a full selfhosted install: every feature is on, with no plan or license key. The <a href="{{ route('marketing.docs.selfhost') }}#differences" class="doc-link">Selfhost overview</a> lists how it differs from the hosted service. To install without Docker, follow the <a href="{{ route('marketing.docs.selfhost.installation') }}" class="doc-link">manual installation guide</a>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">A Docker install is a full selfhosted install: every feature is on, with no plan or license key. The <a href="{{ route('marketing.docs.selfhost') }}#differences" class="doc-link">Selfhost overview</a> lists how it differs from the hosted service. To install without Docker, follow the <a href="{{ route('marketing.docs.selfhost.installation') }}" class="doc-link">manual installation guide</a>. On a Synology NAS, the <a href="{{ route('marketing.docs.selfhost.synology') }}" class="doc-link">Synology guide</a> walks through the same setup in Container Manager.</p>
     </section>
 
     <section id="requirements" class="doc-section">

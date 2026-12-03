@@ -525,6 +525,18 @@ return [
             'modified' => '2026-11-06',
         ],
 
+        'selfhost/synology' => [
+            'group' => 'selfhost',
+            'route' => 'marketing.docs.selfhost.synology',
+            'path' => '/docs/selfhost/synology',
+            'feature' => 'marketing.open_source',
+            'title' => 'Synology NAS',
+            'blurb' => 'Run the Docker setup in Container Manager, with HTTPS from DSM\'s reverse proxy and backups to Hyper Backup.',
+            'icon' => 'server',
+            'published' => '2026-12-04',
+            'modified' => '2026-12-04',
+        ],
+
         'selfhost/stripe' => [
             'group' => 'selfhost',
             'route' => 'marketing.docs.selfhost.stripe',

@@ -293,6 +293,7 @@ if (config('app.is_nexus')) {
         Route::get('/docs/selfhost', [MarketingController::class, 'docsSelfhostIndex'])->name('marketing.docs.selfhost');
         Route::get('/docs/selfhost/installation', [MarketingController::class, 'docsSelfhostInstallation'])->name('marketing.docs.selfhost.installation');
         Route::get('/docs/selfhost/docker', [MarketingController::class, 'docsSelfhostDocker'])->name('marketing.docs.selfhost.docker');
+        Route::get('/docs/selfhost/synology', [MarketingController::class, 'docsSelfhostSynology'])->name('marketing.docs.selfhost.synology');
         Route::get('/docs/selfhost/stripe', [MarketingController::class, 'docsSelfhostStripe'])->name('marketing.docs.selfhost.stripe');
         Route::get('/docs/selfhost/google-calendar', [MarketingController::class, 'docsSelfhostGoogleCalendar'])->name('marketing.docs.selfhost.google_calendar');
         Route::get('/docs/selfhost/google-wallet', [MarketingController::class, 'docsSelfhostGoogleWallet'])->name('marketing.docs.selfhost.google_wallet');
@@ -518,6 +519,7 @@ if (config('app.is_nexus')) {
             Route::get('/docs/selfhost', fn () => redirect('https://'._base_domain().'/docs/selfhost', 301));
             Route::get('/docs/selfhost/installation', fn () => redirect('https://'._base_domain().'/docs/selfhost/installation', 301));
             Route::get('/docs/selfhost/docker', fn () => redirect('https://'._base_domain().'/docs/selfhost/docker', 301));
+            Route::get('/docs/selfhost/synology', fn () => redirect('https://'._base_domain().'/docs/selfhost/synology', 301));
             Route::get('/docs/selfhost/saas', fn () => redirect('https://'._base_domain().'/docs/saas', 301));
             Route::get('/docs/selfhost/stripe', fn () => redirect('https://'._base_domain().'/docs/selfhost/stripe', 301));
             Route::get('/docs/selfhost/google-calendar', fn () => redirect('https://'._base_domain().'/docs/selfhost/google-calendar', 301));
@@ -700,6 +702,7 @@ if (config('app.is_nexus')) {
     Route::get('/docs/selfhost', fn () => redirect()->route('home'))->name('marketing.docs.selfhost');
     Route::get('/docs/selfhost/installation', fn () => redirect()->route('home'))->name('marketing.docs.selfhost.installation');
     Route::get('/docs/selfhost/docker', fn () => redirect()->route('home'))->name('marketing.docs.selfhost.docker');
+    Route::get('/docs/selfhost/synology', fn () => redirect()->route('home'))->name('marketing.docs.selfhost.synology');
     Route::get('/docs/selfhost/saas', fn () => redirect()->route('home'));
     Route::get('/docs/selfhost/stripe', fn () => redirect()->route('home'))->name('marketing.docs.selfhost.stripe');
     Route::get('/docs/selfhost/google-calendar', fn () => redirect()->route('home'))->name('marketing.docs.selfhost.google_calendar');

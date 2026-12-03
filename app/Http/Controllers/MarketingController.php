@@ -1701,6 +1701,11 @@ class MarketingController extends Controller
         return view('marketing.docs.selfhost.docker');
     }
 
+    public function docsSelfhostSynology()
+    {
+        return view('marketing.docs.selfhost.synology');
+    }
+
     /**
      * SaaS setup documentation page
      */
