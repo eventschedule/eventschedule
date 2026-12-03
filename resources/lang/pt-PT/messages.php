@@ -3104,4 +3104,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_cannot_write_root' => 'Ou mantenha as permissões atuais: atualize no servidor como root e depois devolva ao servidor web as respetivas pastas:',
     'app_update_backup_warning' => 'Isto transfere a nova versão, instala-a e executa as novas migrações da base de dados. Faça antes uma cópia de segurança da base de dados, da pasta storage e do ficheiro .env.',
     'app_update_note' => 'Demora alguns minutos e continua mesmo que saia desta página. Também pode executar php artisan app:update no servidor.',
+    'app_update_unfinished_failed' => 'A versão :version foi instalada, mas as alterações na base de dados falharam, por isso não foi concluída. Nada foi desfeito. O erro está no registo: corrija o que indica e depois execute php artisan migrate --force no servidor.',
+    'app_update_unfinished_manual' => 'A versão :version está instalada, mas algumas das alterações na base de dados não foram executadas. Esta instalação é uma cópia git, que não as executa sozinha: execute php artisan migrate --force no servidor.',
+    'app_update_unfinished_stale' => 'A versão :version acabou de ser instalada, mas este servidor ainda indica :installed. Costuma atualizar-se num minuto; caso contrário, execute php artisan config:clear no servidor e reinicie o PHP (PHP-FPM ou o servidor web).',
 ]);

@@ -743,9 +743,12 @@ class AdminAppUpdateTest extends TestCase
         $this->assertNull(Cache::get(AppUpdateService::FINISHED_KEY));
         $this->assertSame(1, Cache::get(AppUpdateService::CLEAR_KEY));
 
-        // Installed, and said to be unfinished, with what failed for whoever runs the command.
+        // Installed, with what failed for whoever runs the command. The message says only which
+        // version is in: the page it lands on finishes the rest and says how it stands, and it
+        // used to be flashed in green with words saying it had not finished.
         $this->assertSame('updated', $result['status']);
-        $this->assertSame(__('messages.app_updated_unfinished', ['version' => 'v9.9.9']), $result['message']);
+        $this->assertSame(__('messages.app_updated_to', ['version' => 'v9.9.9']), $result['message']);
+        $this->assertTrue($result['unfinished']);
         $this->assertStringContainsString('MySqlBuilder::$defaultTimePrecision', $result['detail']);
         $this->assertStringContainsString('php artisan migrate --force', $result['detail']);
     }
@@ -1395,6 +1398,78 @@ class AdminAppUpdateTest extends TestCase
         $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCopies());
 
         $this->assertSame(__('messages.app_updated_to', ['version' => 'v9.9.9']), $result['message']);
+    }
+
+    /** Both App Update pages for the admin, as they render now. */
+    private function bothUpdatePages(): array
+    {
+        $admin = User::where('is_admin', true)->first() ?? $this->createOwner(true);
+
+        return [
+            'admin' => $this->adminActing($admin)->get(route('admin.app_update'))->assertOk(),
+            'settings' => $this->adminActing($admin)->get(route('profile.edit'))->assertOk(),
+        ];
+    }
+
+    /**
+     * A finish that failed (a migration that throws) was shown nowhere: both pages said "You're up
+     * to date!" over a schedule of half-run migrations. They say what happened and what to run.
+     */
+    public function test_a_finish_that_failed_is_said_on_both_pages_never_up_to_date(): void
+    {
+        $this->selfhost(['self-update.version_installed' => 'v1.0.140']);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.140', 600);
+        Cache::forget(AppUpdateService::FINISHED_KEY);
+        $this->pendingMigration(fails: true);
+        $this->app->make(ExceptionHandler::class)->reportable(fn (\Throwable $e) => false);
+
+        foreach ($this->bothUpdatePages() as $name => $page) {
+            $page->assertSee(__('messages.app_update_unfinished_failed', ['version' => '<bdi dir="ltr">v1.0.140</bdi>']), false);
+            $page->assertDontSee(e(__('messages.up_to_date')), false);
+            $page->assertSee(e(__('messages.app_update_not_finished')), false);
+        }
+        $this->bothUpdatePages()['admin']->assertSee(route('admin.logs'), false);
+    }
+
+    /** Waiting for its turn (a tick holds the lock), it says what will finish it. */
+    public function test_a_finish_still_to_come_says_what_will_finish_it(): void
+    {
+        $this->selfhost(['self-update.version_installed' => 'v1.0.140']);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.140', 600);
+        Cache::forget(AppUpdateService::FINISHED_KEY);
+        $this->pendingMigration();
+        $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 600)->get(), 'a scheduler tick is finishing it');
+
+        foreach ($this->bothUpdatePages() as $page) {
+            $page->assertSee(__('messages.app_updated_unfinished', ['version' => '<bdi dir="ltr">v1.0.140</bdi>']), false);
+            $page->assertDontSee(e(__('messages.up_to_date')), false);
+        }
+    }
+
+    /** A git checkout runs its migrations by hand, so the page says to. */
+    public function test_a_git_checkout_with_migrations_to_run_is_told_to_run_them(): void
+    {
+        $this->selfhost(['self-update.version_installed' => 'v1.0.140', 'self-update.finish_updates' => false]);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.140', 600);
+        $this->pendingMigration();
+
+        foreach ($this->bothUpdatePages() as $page) {
+            $page->assertSee(__('messages.app_update_unfinished_manual', ['version' => '<bdi dir="ltr">v1.0.140</bdi>']), false);
+            $page->assertDontSee(e(__('messages.up_to_date')), false);
+        }
+    }
+
+    /** Files copied in and this server still reading the old version: said, with what helps. */
+    public function test_a_server_still_reading_the_old_version_says_so(): void
+    {
+        $this->selfhost(['self-update.version_installed' => 'v1.0.140']);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.141', 600);
+        Cache::put(AppUpdateService::JUST_INSTALLED_KEY, 'v1.0.141', 600);
+
+        foreach ($this->bothUpdatePages() as $page) {
+            $page->assertSee(__('messages.app_update_unfinished_stale', ['version' => '<bdi dir="ltr">v1.0.141</bdi>', 'installed' => '<bdi dir="ltr">v1.0.140</bdi>']), false);
+            $page->assertDontSee(route('admin.app_update.run'), false);
+        }
     }
 
     /** This PHP, as the given runner last saw it. */

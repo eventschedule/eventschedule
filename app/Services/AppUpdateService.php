@@ -246,6 +246,7 @@ class AppUpdateService
             'last_checked_at' => $this->lastCheckedAt(),
             'update_running_since' => $this->updateRunningSince(),
             'files_blocked' => $this->blockedForPage(),
+            'unfinished' => $this->unfinishedUpdate(),
             'notes_available_url' => $available !== null ? $this->releaseNotesUrl($available) : null,
             'notes_installed_url' => $this->releaseNotesUrl($installed),
             'notes_all_url' => $this->releaseNotesUrl(),
@@ -441,10 +442,14 @@ class AppUpdateService
             cache()->forget(self::CACHE_KEY);
             cache()->forget(self::CHECKED_AT_KEY);
 
+            // The message says only which version is in: the page an update lands on finishes the
+            // rest before it draws, and says how it stands (unfinishedUpdate()). Flashed in green
+            // with words saying it had not finished, it was usually wrong by the time it showed.
             if ($unfinished !== null) {
                 return [
                     'status' => 'updated',
-                    'message' => __('messages.app_updated_unfinished', ['version' => $versionAvailable]),
+                    'unfinished' => true,
+                    'message' => __('messages.app_updated_to', ['version' => $versionAvailable]),
                     'detail' => 'The files of '.$versionAvailable.' are in, but its migrations and cache clears failed here ('
                         .get_class($unfinished).': '.substr($unfinished->getMessage(), 0, 500).'). '
                         .(self::finishes() ? 'The next scheduler run finishes them, as does opening App Update; to finish now, run' : 'This install does not finish its own updates (a git checkout), so run')
@@ -872,14 +877,11 @@ class AppUpdateService
                 @set_time_limit(900);
             }
 
-            $migrator = app('migrator');
+            $pending = self::pendingMigrations();
 
-            if (! $migrator->repositoryExists()) {
+            if ($pending === null) {
                 return;
             }
-
-            $files = $migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths()));
-            $pending = array_diff(array_keys($files), $migrator->getRepository()->getRan());
 
             if ($pending !== [] || Cache::get(self::CLEAR_KEY) || self::configCacheIsStale()) {
                 app(self::class)->clearStaleCaches();
@@ -899,6 +901,65 @@ class AppUpdateService
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * The migrations on disk that have not run, or null when there is no migrations table yet.
+     *
+     * @return list<string>|null
+     */
+    private static function pendingMigrations(): ?array
+    {
+        $migrator = app('migrator');
+
+        if (! $migrator->repositoryExists()) {
+            return null;
+        }
+
+        $files = $migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths()));
+
+        return array_values(array_diff(array_keys($files), $migrator->getRepository()->getRan()));
+    }
+
+    /**
+     * An update that is in but not finished, as the App Update pages say it, or null when there is
+     * none: `stale` (files copied in, and this server still reports the version before them),
+     * `failed` (finishing it failed; the error is in the log), `pending` (migrations still to run,
+     * which the scheduler or opening the page will do) or `manual` (migrations still to run on an
+     * install that does not finish its own updates, a git checkout). The pages used to say "You're
+     * up to date!" over all four. Read after the page's own finishUpdate(), so it is how it stands.
+     *
+     * @return array{state: string, version: string}|null
+     */
+    public function unfinishedUpdate(): ?array
+    {
+        if (config('app.is_nexus')) {
+            return null;
+        }
+
+        $installed = $this->versionInstalled();
+
+        if (($just = $this->justInstalled()) !== null) {
+            return ['state' => 'stale', 'version' => $just];
+        }
+
+        try {
+            $pending = self::pendingMigrations();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        if (! $pending) {
+            return null;
+        }
+
+        if (! self::finishes()) {
+            return ['state' => 'manual', 'version' => $installed];
+        }
+
+        return ['state' => Cache::get(self::FAILED_KEY) === self::marker($installed) ? 'failed' : 'pending', 'version' => $installed];
     }
 
     /**

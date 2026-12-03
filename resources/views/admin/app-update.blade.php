@@ -37,7 +37,9 @@
 
         <x-page-card :title="__('messages.app_update')">
             <x-slot name="aside">
-                @if ($update_available)
+                @if ($unfinished)
+                    <span class="event-status is-warn">{{ __('messages.app_update_not_finished') }}</span>
+                @elseif ($update_available)
                     <span class="event-status is-warn">{{ __('messages.app_update_available') }}</span>
                 @elseif ($version_available !== null)
                     <span class="event-status is-on">@lang('messages.up_to_date')</span>
@@ -45,6 +47,10 @@
             </x-slot>
 
             <div class="page-form-fields">
+                @if ($unfinished)
+                    @include('partials.app-update-unfinished')
+                @endif
+
                 @if ($update_running_since)
                     {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
                     <x-page-notice tone="info">{{ __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) }}</x-page-notice>

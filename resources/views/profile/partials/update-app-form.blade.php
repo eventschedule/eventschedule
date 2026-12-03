@@ -24,6 +24,10 @@
         {{-- $update_available, not a string comparison of the two versions. A failed lookup leaves
              $version_available null, and comparing that against the installed version used to render
              an Update button during any GitHub outage. --}}
+        @if ($unfinished ?? null)
+            <div class="mt-4">@include('partials.app-update-unfinished')</div>
+        @endif
+
         @if ($update_running_since ?? null)
             {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
             @include('profile.partials.notice', ['noticeText' => __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]), 'noticeClass' => 'mt-4 mb-0'])
@@ -43,7 +47,9 @@
         @elseif ($version_available === null)
             @include('profile.partials.notice', ['noticeText' => __('messages.version_check_failed'), 'noticeClass' => 'mt-4 mb-0'])
         @else
-            <p class="mt-4"><span class="event-status is-on">{{ __('messages.up_to_date') }}</span></p>
+            @unless ($unfinished ?? null)
+                <p class="mt-4"><span class="event-status is-on">{{ __('messages.up_to_date') }}</span></p>
+            @endunless
             <div class="mt-3">@include('partials.app-update-copy', ['docsUrl' => marketing_url('/docs/account-settings#app-update')])</div>
         @endif
     </div>
