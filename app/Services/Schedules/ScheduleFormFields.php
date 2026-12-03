@@ -121,6 +121,14 @@ final class ScheduleFormFields
                 // nothing is still reportable. It must never reach the column.
                 unset($link->slug_input);
 
+                // Kept off the page (Role::isShownSocialLink()): stored only as `true`, so a link
+                // that is shown stays byte-identical to how it was stored before the switch.
+                if (empty($link->hidden)) {
+                    unset($link->hidden);
+                } else {
+                    $link->hidden = true;
+                }
+
                 if (! isset($link->slug)) {
                     continue;
                 }

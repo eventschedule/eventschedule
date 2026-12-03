@@ -11,7 +11,7 @@
     // Owner-typed hrefs only through WebAddresses::safeHref(), as in the banner header.
     $websiteHref = \App\Services\Links\WebAddresses::safeHref($role->website);
     $hasWebsite = $websiteHref !== null;
-    $hasSocial = $role->social_links && $role->social_links != '[]';
+    $hasSocial = $role->shownSocialLinks() !== [];
     $hasPayment = $role->payment_links && $role->payment_links != '[]';
     $hasContact = $hasEmail || $hasPhone || $hasWebsite || $hasSocial || $hasPayment;
     $hasDescription = (bool) $role->translatedDescription();

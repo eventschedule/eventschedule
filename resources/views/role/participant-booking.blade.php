@@ -10,7 +10,7 @@
         $takenDown = (bool) $participant?->is_deleted;
         $runsIt = $participant && ! $takenDown && auth()->user()->isEditor($participant->subdomain);
         $nobodyRuns = $participant && ! $takenDown && \App\Services\Participants\ParticipantBookings::nobodyRuns($participant);
-        $publicLinks = $participant && ! $takenDown ? $participant->decodeLinks('social_links') : [];
+        $publicLinks = $participant && ! $takenDown ? $participant->shownSocialLinks() : [];
         $publicVideo = $participant && ! $takenDown ? ($participant->decodeLinks('youtube_links')[0] ?? null) : null;
         $publicText = $participant && ! $takenDown ? trim(strip_tags((string) $participant->description_html)) : '';
         $contacts = old('contacts', $booking

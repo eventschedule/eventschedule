@@ -276,8 +276,9 @@ class Newsletter extends Model
         $socialLinks = is_string($role->social_links) ? json_decode($role->social_links, true) : $role->social_links;
         if (is_array($socialLinks)) {
             foreach ($socialLinks as $link) {
-                $url = $link['url'] ?? '';
-                if ($url) {
+                $url = is_array($link) ? ($link['url'] ?? '') : '';
+                // A link the owner keeps off the schedule's page stays out of its newsletters too.
+                if ($url && Role::isShownSocialLink($link)) {
                     $links[] = ['platform' => self::detectPlatform($url), 'url' => $url];
                 }
             }

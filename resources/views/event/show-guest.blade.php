@@ -394,7 +394,7 @@
           $venueBare = $event->venue
               && ! $event->venue->headerImageUrl() && ! $event->venue->profile_image_url
               && ! $event->venue->textInLanguage('description_html', $displayLang)
-              && ! $event->venue->decodeLinks('social_links') && ! $event->venue->website
+              && ! $event->venue->shownSocialLinks() && ! $event->venue->website
               && ! ($event->venue->email && $event->venue->show_email) && ! $event->venue->showsPhone()
               && ! (! $event->is_draft && $event->tickets_enabled)
               && ! ($event->venue->formatted_address && config('services.google.maps') && ! request()->attributes->get('custom_domain_host'));
@@ -516,7 +516,7 @@
               </div>
               @endif
 
-              @if ($event->venue->social_links)
+              @if ($event->venue->shownSocialLinks())
               <div id="gp-venue-socials" class="flex flex-row flex-wrap gap-2 items-center mt-3 {{ $role->isRtl() ? 'rtl' : '' }}">
                 @foreach ($event->venue->decodeLinks('social_links') as $link)
                   {{-- No icon for a link a browser should not open - see Role::socialLinkHref(). --}}

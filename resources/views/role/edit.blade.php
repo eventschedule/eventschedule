@@ -2336,6 +2336,7 @@
                                     // second WhatsApp group its own.
                                     $linkClickKey = $socialClickKeys[$loop->index] ?? '';
                                     $linkClicks = $linkClickKey !== '' ? ($socialClickTotals[$linkClickKey] ?? 0) : 0;
+                                    $linkShown = \App\Models\Role::isShownSocialLink($link);
                                 @endphp
                                 <li class="p-4 bg-white dark:bg-gray-800" data-link-url="{{ $link->url }}"
                                     data-link-custom="{{ $linkCustom }}"
@@ -2343,7 +2344,8 @@
                                     data-link-platform="{{ $linkPlatform }}"
                                     data-asked-platform="{{ \App\Services\Links\SocialPlatforms::askedAccountPlatform($link->url) }}"
                                     data-link-suggestion="{{ $linkSuggestion }}"
-                                    data-link-clicks="{{ $linkClicks }}">
+                                    data-link-clicks="{{ $linkClicks }}"
+                                    data-link-hidden="{{ $linkShown ? '' : '1' }}">
                                     <div class="flex items-center gap-4">
                                         <div class="flex-shrink-0 text-gray-500 dark:text-gray-400">
                                             <x-url-icon class="w-5 h-5" color="currentColor">
@@ -2355,6 +2357,8 @@
                                                 <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ \App\Services\Links\SocialPlatforms::getBrand($link->url) }}</h4>
                                                 <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ \App\Services\Links\WebAddresses::clean($link->url) }}</p>
                                             </a>
+                                            {{-- Kept off the page by the owner (Role::isShownSocialLink()); its short link still works. --}}
+                                            <p class="link-hidden-note text-xs text-gray-500 dark:text-gray-400 mt-1" @if ($linkShown) hidden @endif>{{ __('messages.link_hidden_from_page') }}</p>
                                             {{-- Short link. Nearly every link has a live one - typed,
                                                  or given free by its domain - shown with copy and edit.
                                                  A row only falls back to a greyed SUGGESTION when its
@@ -2396,11 +2400,17 @@
                                                 @endif
                                             </div>
                                         </div>
-                                        <button type="button"
-                                            class="btn-remove-link flex-shrink-0 text-red-600 hover:text-red-800 dark:text-red-400 text-sm"
-                                            data-link-type="social_links" data-link-url="{{ $link->url }}">
-                                            {{ __('messages.remove') }}
-                                        </button>
+                                        <div class="flex flex-shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                                            <button type="button"
+                                                class="btn-toggle-link-shown text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)] transition-colors">
+                                                {{ $linkShown ? __('messages.link_hide_from_page') : __('messages.link_show_on_page') }}
+                                            </button>
+                                            <button type="button"
+                                                class="btn-remove-link text-red-600 hover:text-red-800 dark:text-red-400 text-sm"
+                                                data-link-type="social_links" data-link-url="{{ $link->url }}">
+                                                {{ __('messages.remove') }}
+                                            </button>
+                                        </div>
                                     </div>
                                 </li>
                                 @endforeach
@@ -5858,6 +5868,9 @@ window.RoleEditConfig = {
         add: @json(__('messages.add')),
         cancel: @json(__('messages.cancel')),
         short_link_help: @json(__('messages.short_link_help')),
+        link_hide_from_page: @json(__('messages.link_hide_from_page')),
+        link_show_on_page: @json(__('messages.link_show_on_page')),
+        link_hidden_from_page: @json(__('messages.link_hidden_from_page')),
         field_required: @json(__('messages.field_required')),
         social_link_handle_required: @json(__('messages.social_link_handle_required')),
         checking: @json(__('messages.checking')),

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\AnalyticsSocialClicksDaily;
+use App\Models\Newsletter;
+use App\Services\Schedules\ScheduleFormFields;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -239,6 +241,94 @@ class SocialShortLinkTest extends TestCase
             ->assertOk()
             ->assertSee($role->getGuestUrl().'/whatsapp', false)
             ->assertSee('href="'.self::WHATSAPP_2.'"', false);
+    }
+
+    /**
+     * A link the owner keeps off the page: no icon on the schedule page, yet its short link
+     * forwards and counts, which is the point (a WhatsApp group handed out on a flyer).
+     */
+    public function test_a_hidden_link_is_not_drawn_but_its_short_link_still_works(): void
+    {
+        $role = $this->scheduleWithLinks([
+            ['name' => 'Chat', 'url' => self::WHATSAPP],
+            ['name' => 'Chat', 'url' => self::WHATSAPP_2, 'slug' => 'second-group', 'hidden' => true],
+        ]);
+
+        $this->get("/{$role->subdomain}")
+            ->assertOk()
+            ->assertSee($role->getGuestUrl().'/whatsapp', false)
+            ->assertDontSee($role->getGuestUrl().'/second-group', false)
+            ->assertDontSee(self::WHATSAPP_2, false);
+
+        $this->visit("/{$role->subdomain}/second-group")->assertRedirect(self::WHATSAPP_2);
+
+        $this->assertDatabaseHas('analytics_social_clicks_daily', [
+            'role_id' => $role->id, 'platform' => 'second-group', 'clicks' => 1,
+        ]);
+    }
+
+    /** With every link hidden, the header draws no empty row of icons. */
+    public function test_a_schedule_whose_links_are_all_hidden_shows_none(): void
+    {
+        $role = $this->scheduleWithLinks([
+            ['name' => 'Promee', 'url' => self::PROMEE, 'hidden' => true],
+        ]);
+
+        $this->assertSame([], $role->shownSocialLinks());
+
+        $this->get("/{$role->subdomain}")
+            ->assertOk()
+            ->assertDontSee('class="gk-head-social-link', false)
+            ->assertDontSee($role->getGuestUrl().'/promee', false);
+        $this->get("/{$role->subdomain}/promee")->assertRedirect(self::PROMEE);
+    }
+
+    /** Stored only as `true`, so a link that is shown stays as it was stored before the switch. */
+    public function test_the_switch_is_stored_only_when_a_link_is_hidden(): void
+    {
+        $stored = json_decode(ScheduleFormFields::sanitizeLinksJson(json_encode([
+            ['name' => 'a', 'url' => self::WHATSAPP, 'hidden' => false],
+            ['name' => 'b', 'url' => self::WHATSAPP_2, 'hidden' => 'yes'],
+        ]), true), true);
+
+        $this->assertArrayNotHasKey('hidden', $stored[0]);
+        $this->assertTrue($stored[1]['hidden']);
+    }
+
+    public function test_the_links_tab_offers_to_show_a_hidden_link_again(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'venue');
+        $role->social_links = json_encode([
+            ['name' => 'Chat', 'url' => self::WHATSAPP, 'hidden' => true],
+        ]);
+        $role->save();
+
+        $html = $this->actingAs($owner)
+            ->get(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('data-link-hidden="1"', $html);
+        $this->assertMatchesRegularExpression('/btn-toggle-link-shown[^>]*>\s*'.preg_quote(e(__('messages.link_show_on_page')), '/').'\s*</', $html);
+        $this->assertMatchesRegularExpression('/<p class="link-hidden-note[^"]*"\s*>/', $html);
+    }
+
+    /** A hidden link stays out of a new newsletter's links block and the page's structured data. */
+    public function test_a_hidden_link_stays_out_of_newsletters_and_structured_data(): void
+    {
+        $role = $this->scheduleWithLinks([
+            ['name' => 'Facebook', 'url' => self::FACEBOOK],
+            ['name' => 'Chat', 'url' => self::WHATSAPP, 'hidden' => true],
+        ]);
+
+        $urls = array_column(Newsletter::buildSocialLinksForRole($role), 'url');
+        $this->assertContains(self::FACEBOOK, $urls);
+        $this->assertNotContains(self::WHATSAPP, $urls);
+
+        $this->get("/{$role->subdomain}")
+            ->assertOk()
+            ->assertDontSee(str_replace('/', '\/', self::WHATSAPP), false);
     }
 
     public function test_an_owner_visiting_their_own_short_link_is_not_counted(): void

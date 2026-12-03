@@ -1957,6 +1957,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'link_import_no_events' => 'Não encontrámos próximos eventos nesse link. Se estiverem atrás de um início de sessão ou só aparecerem depois de a página carregar, cole o texto deles ou adicione uma captura de ecrã.',
     'link_import_google_private' => 'Esse Google Calendar não é público, por isso não pode ser lido a partir de um link. Ligue o Google Calendar para trazer os eventos, ou torne o calendário público e tente novamente.',
     'link_import_failed' => 'Algo correu mal ao ler esse link. Cole o texto da página ou adicione uma captura de ecrã.',
+    'link_hidden_from_page' => 'Não aparece na sua página. A ligação curta continua a funcionar.',
     'import_reading_host' => 'A ler :host',
     'import_reading' => 'A ler os seus eventos',
     'import_reading_slow' => 'Ainda a ler. Uma página sem dados de eventos pode demorar até um minuto.',

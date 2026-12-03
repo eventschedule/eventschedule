@@ -5527,6 +5527,14 @@ document.addEventListener('DOMContentLoaded', function() {
             a.appendChild(p);
             content.appendChild(a);
 
+            if (linkType === 'social_links') {
+                var hiddenNote = document.createElement('p');
+                hiddenNote.className = 'link-hidden-note text-xs text-gray-500 dark:text-gray-400 mt-1';
+                hiddenNote.textContent = RoleEditConfig.t.link_hidden_from_page;
+                hiddenNote.hidden = true;
+                content.appendChild(hiddenNote);
+            }
+
             // Short-link row, matching the Blade markup above so the shared handlers and
             // renderSlugRow() work on a link added without a page reload.
             var platform = link.platform || '';
@@ -5634,7 +5642,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
             row.appendChild(iconWrap);
             row.appendChild(content);
-            row.appendChild(removeBtn);
+            if (linkType === 'social_links') {
+                li.setAttribute('data-link-hidden', '');
+                var actions = document.createElement('div');
+                actions.className = 'flex flex-shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1';
+                var shownBtn = document.createElement('button');
+                shownBtn.type = 'button';
+                shownBtn.className = 'btn-toggle-link-shown text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)] transition-colors';
+                shownBtn.textContent = RoleEditConfig.t.link_hide_from_page;
+                removeBtn.classList.remove('flex-shrink-0');
+                actions.appendChild(shownBtn);
+                actions.appendChild(removeBtn);
+                row.appendChild(actions);
+            } else {
+                row.appendChild(removeBtn);
+            }
             li.appendChild(row);
             return li;
         }
@@ -5910,6 +5932,32 @@ document.addEventListener('DOMContentLoaded', function() {
             parts.copy.dataset.url = guestUrl + '/' + slug;
             parts.toggle.textContent = slug ? RoleEditConfig.t.edit : RoleEditConfig.t.add;
         }
+
+        // Hide a social link from the page, or show it again. The link keeps its short link and
+        // its clicks either way (Role::isShownSocialLink()); only `hidden: true` is stored.
+        document.querySelectorAll('.links-tab-content').forEach(function(tab) {
+            tab.addEventListener('click', function(e) {
+                var btn = e.target.closest('.btn-toggle-link-shown');
+                if (!btn) return;
+
+                var li = btn.closest('li');
+                if (!li) return;
+                var hide = li.dataset.linkHidden !== '1';
+                var linkUrl = li.dataset.linkUrl;
+
+                linkData.social_links.forEach(function (l) {
+                    if (!l || l.url !== linkUrl) return;
+                    if (hide) l.hidden = true; else delete l.hidden;
+                });
+
+                li.dataset.linkHidden = hide ? '1' : '';
+                btn.textContent = hide ? RoleEditConfig.t.link_show_on_page : RoleEditConfig.t.link_hide_from_page;
+                var note = li.querySelector('.link-hidden-note');
+                if (note) note.hidden = !hide;
+
+                updateLinkInput('social_links');
+            });
+        });
 
         // Remove link (event delegation for both Blade-rendered and JS-appended items)
         document.querySelectorAll('.links-tab-content').forEach(function(tab) {

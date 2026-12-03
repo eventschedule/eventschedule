@@ -18,7 +18,7 @@
     // this page. Without a safe link the icon is left out.
     $websiteHref = \App\Services\Links\WebAddresses::safeHref($role->website);
     $hasWebsite = $websiteHref !== null;
-    $hasSocial = $role->social_links && $role->social_links != '[]';
+    $hasSocial = $role->shownSocialLinks() !== [];
     $hasPayment = $role->payment_links && $role->payment_links != '[]';
 
     $headWall = $role->header_image === 'logos' && ($logoWallRoles ?? collect())->isNotEmpty();

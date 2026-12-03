@@ -322,7 +322,7 @@ final class ScheduleSchema
     /** @return array<int, string> the social links' URLs */
     private function schemaSameAs(): array
     {
-        return collect($this->role->decodeLinks('social_links'))
+        return collect($this->role->shownSocialLinks())
             ->map(fn ($link) => is_string($link->url ?? null) ? trim($link->url) : '')
             ->filter()
             ->unique()

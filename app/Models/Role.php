@@ -1103,6 +1103,27 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
+     * Whether a social link is drawn on the schedule's pages. An owner may keep one off them
+     * (`hidden` on the link) and still hand out its short link, which resolves and counts its
+     * clicks as before: a second WhatsApp group printed on a flyer, say.
+     */
+    public static function isShownSocialLink(object|array $link): bool
+    {
+        return empty(((array) $link)['hidden']);
+    }
+
+    /**
+     * The social links drawn on the schedule's pages, re-indexed. Never index shortLinkSlugs()
+     * with these positions; loop over decodeLinks() and let socialLinkHref() skip a hidden one.
+     *
+     * @return array<int, object>
+     */
+    public function shownSocialLinks(): array
+    {
+        return array_values(array_filter($this->decodeLinks('social_links'), [self::class, 'isShownSocialLink']));
+    }
+
+    /**
      * The key each social link's clicks are counted under, by position (ShortLinks::clickKeys()).
      *
      * @return array<int, string>
@@ -1116,10 +1137,15 @@ class Role extends Model implements MustVerifyEmail
      * The href of the social link at $index in decodeLinks('social_links'): its short link on this
      * schedule when it has one, else the link itself. Null - leave the icon out - when the link is
      * not one a browser should open (WebAddresses::safeHref()), since the short-link resolver refuses
-     * those and their short address would be a dead end.
+     * those and their short address would be a dead end, and when the owner keeps the link off the
+     * page (isShownSocialLink()): every guest renderer draws its icons through here.
      */
     public function socialLinkHref(object $link, int $index): ?string
     {
+        if (! self::isShownSocialLink($link)) {
+            return null;
+        }
+
         $href = WebAddresses::safeHref($link->url ?? null);
         $slug = $this->shortLinkSlugs()[$index] ?? '';
 
