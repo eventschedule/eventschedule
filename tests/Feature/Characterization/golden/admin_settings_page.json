@@ -1,0 +1,1999 @@
+{
+    "install": {
+        "status": 200,
+        "view": "admin.settings",
+        "data": {
+            "adsAdsenseClientId": "ca-pub-1",
+            "adsAdsenseEnabled": false,
+            "adsAdsenseSlotId": null,
+            "adsAvailable": true,
+            "adsNativeCpc": "0.4",
+            "adsNativeCpm": "2.5",
+            "adsNativeEnabled": false,
+            "adsNativePriority": true,
+            "adsPersonalized": false,
+            "currencies": [
+                {
+                    "@object": "stdClass",
+                    "value": "USD",
+                    "label": "US Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "EUR",
+                    "label": "Euro"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "AUD",
+                    "label": "Australian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "BRL",
+                    "label": "Brazilian Real"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "GBP",
+                    "label": "British Pound"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CAD",
+                    "label": "Canadian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CHF",
+                    "label": "Swiss Franc"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CZK",
+                    "label": "Czech Koruna"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "DKK",
+                    "label": "Danish Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HKD",
+                    "label": "Hong Kong Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HUF",
+                    "label": "Hungarian Forint"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "IDR",
+                    "label": "Indonesian Rupiah"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ILS",
+                    "label": "Israeli New Shekel"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "INR",
+                    "label": "Indian Rupee"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "JPY",
+                    "label": "Japanese Yen"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "KRW",
+                    "label": "South Korean Won"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MXN",
+                    "label": "Mexican Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MYR",
+                    "label": "Malaysian Ringgit"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NOK",
+                    "label": "Norwegian Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NZD",
+                    "label": "New Zealand Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PHP",
+                    "label": "Philippine Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PLN",
+                    "label": "Polish Zloty"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "RON",
+                    "label": "Romanian Leu"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SEK",
+                    "label": "Swedish Krona"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SGD",
+                    "label": "Singapore Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "THB",
+                    "label": "Thai Baht"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "TRY",
+                    "label": "Turkish Lira"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ZAR",
+                    "label": "South African Rand"
+                }
+            ],
+            "custom_footer_code": null,
+            "custom_header_code": "<!-- head -->",
+            "federationAddressPending": false,
+            "federationAvailable": true,
+            "federationConnected": true,
+            "federationContactEmail": null,
+            "federationEnabled": true,
+            "federationFromInvite": false,
+            "federationLastError": null,
+            "federationLastSyncedAt": null,
+            "federationListingsUrl": null,
+            "federationMyCounts": [],
+            "federationMyHeldBack": [],
+            "federationMySchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#1",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Alpha",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "alpha",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#1"
+                    },
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#2",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Beta",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "beta",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "talent",
+                        "user_id": "users#1"
+                    }
+                ]
+            },
+            "federationNetworkUrl": null,
+            "federationOwnUrl": "https://eventschedule.test",
+            "federationPreview": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "events",
+                        "created_at": "2026-12-02 15:00:00",
+                        "creator_role_id": "roles#3",
+                        "description": null,
+                        "description_en": null,
+                        "id": "events#1",
+                        "is_private": 0,
+                        "last_translated_at": null,
+                        "name": "Listed",
+                        "name_en": null,
+                        "slug": "listed",
+                        "starts_at": "2026-12-09 12:00:00",
+                        "ticket_currency_code": "USD",
+                        "translation_attempts": 0,
+                        "user_id": "users#2",
+                        "@roles": {
+                            "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                            "items": [
+                                {
+                                    "@model": "roles",
+                                    "address1": null,
+                                    "address1_en": null,
+                                    "boost_credit": "0.00",
+                                    "boost_max_budget": null,
+                                    "city": null,
+                                    "city_en": null,
+                                    "created_at": "2026-12-02 15:00:00",
+                                    "description": null,
+                                    "description_en": null,
+                                    "email": "schedule@gmail.com",
+                                    "email_settings": null,
+                                    "email_verified_at": "2026-12-02 15:00:00",
+                                    "federation_enabled": 1,
+                                    "id": "roles#3",
+                                    "is_deleted": 0,
+                                    "language_code": "en",
+                                    "last_translated_at": null,
+                                    "name": "Shared",
+                                    "name_en": null,
+                                    "phone_verified_at": null,
+                                    "plan_expires": "2027-12-02",
+                                    "plan_type": "enterprise",
+                                    "pm_type": null,
+                                    "request_terms": null,
+                                    "request_terms_en": null,
+                                    "state": null,
+                                    "state_en": null,
+                                    "subdomain": "shared",
+                                    "subdomain_before_delete": null,
+                                    "translation_attempts": 0,
+                                    "trial_ends_at": null,
+                                    "type": "venue",
+                                    "user_id": "users#2",
+                                    "@pivot": {
+                                        "@model": "event_role",
+                                        "caldav_event_etag": null,
+                                        "caldav_event_uid": null,
+                                        "description_html_translated": null,
+                                        "description_translated": null,
+                                        "event_id": "events#1",
+                                        "google_event_id": null,
+                                        "group_id": null,
+                                        "id": "event_role#?",
+                                        "is_accepted": 1,
+                                        "is_auto_sourced": 0,
+                                        "name_translated": null,
+                                        "role_id": "roles#3",
+                                        "short_description_translated": null
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "federationPreviewSchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": 1,
+                        "id": "roles#3",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Shared",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "shared",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#2"
+                    }
+                ]
+            },
+            "federationPreviewSchedulesTotal": 1,
+            "federationPreviewStates": {
+                "events#1": "next_sync"
+            },
+            "federationPreviewTotal": 1,
+            "federationSentTotal": 0,
+            "federationStatus": "approved",
+            "federationUndecided": 0,
+            "federationUnverified": 0,
+            "federationVisits": 42,
+            "homeQuoteRows": [
+                {
+                    "role_id": "roles#2",
+                    "subdomain": "beta",
+                    "quote": "Loved it",
+                    "title": "Organizer",
+                    "name": "Bea"
+                },
+                {
+                    "role_id": "roles#4",
+                    "subdomain": "",
+                    "quote": "Was here",
+                    "title": "",
+                    "name": "Gil"
+                },
+                {
+                    "role_id": null,
+                    "subdomain": "",
+                    "quote": "",
+                    "title": "",
+                    "name": ""
+                }
+            ],
+            "homeQuotesAvailable": false,
+            "homeScheduleAdopted": null,
+            "homeScheduleAvailable": false,
+            "homeScheduleChoices": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "homeScheduleId": null,
+            "planPricingAvailable": true,
+            "planPricingEffective": {
+                "pro_monthly": 9.0,
+                "pro_yearly": 50.0,
+                "enterprise_monthly": 15.0,
+                "enterprise_yearly": 150.0
+            },
+            "planPricingStored": {
+                "pro_monthly": "9",
+                "pro_yearly": null,
+                "enterprise_monthly": null,
+                "enterprise_yearly": null
+            },
+            "platformCurrency": "USD",
+            "realtimeEnabled": true,
+            "realtimeOwnerView": false,
+            "siteAddressCard": null,
+            "stay22Aid": "aid-7",
+            "stay22Available": true
+        }
+    },
+    "card=federation": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation"
+    },
+    "card=federation&from=invite": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation"
+    },
+    "card=home-schedule": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#home-schedule"
+    },
+    "card=site-address": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#site-address"
+    },
+    "card=ads": {
+        "status": 200,
+        "view": "admin.settings",
+        "data": {
+            "adsAdsenseClientId": "ca-pub-1",
+            "adsAdsenseEnabled": false,
+            "adsAdsenseSlotId": null,
+            "adsAvailable": true,
+            "adsNativeCpc": "0.4",
+            "adsNativeCpm": "2.5",
+            "adsNativeEnabled": false,
+            "adsNativePriority": true,
+            "adsPersonalized": false,
+            "currencies": [
+                {
+                    "@object": "stdClass",
+                    "value": "USD",
+                    "label": "US Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "EUR",
+                    "label": "Euro"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "AUD",
+                    "label": "Australian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "BRL",
+                    "label": "Brazilian Real"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "GBP",
+                    "label": "British Pound"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CAD",
+                    "label": "Canadian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CHF",
+                    "label": "Swiss Franc"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CZK",
+                    "label": "Czech Koruna"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "DKK",
+                    "label": "Danish Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HKD",
+                    "label": "Hong Kong Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HUF",
+                    "label": "Hungarian Forint"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "IDR",
+                    "label": "Indonesian Rupiah"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ILS",
+                    "label": "Israeli New Shekel"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "INR",
+                    "label": "Indian Rupee"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "JPY",
+                    "label": "Japanese Yen"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "KRW",
+                    "label": "South Korean Won"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MXN",
+                    "label": "Mexican Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MYR",
+                    "label": "Malaysian Ringgit"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NOK",
+                    "label": "Norwegian Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NZD",
+                    "label": "New Zealand Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PHP",
+                    "label": "Philippine Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PLN",
+                    "label": "Polish Zloty"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "RON",
+                    "label": "Romanian Leu"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SEK",
+                    "label": "Swedish Krona"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SGD",
+                    "label": "Singapore Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "THB",
+                    "label": "Thai Baht"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "TRY",
+                    "label": "Turkish Lira"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ZAR",
+                    "label": "South African Rand"
+                }
+            ],
+            "custom_footer_code": null,
+            "custom_header_code": "<!-- head -->",
+            "federationAddressPending": false,
+            "federationAvailable": true,
+            "federationConnected": true,
+            "federationContactEmail": null,
+            "federationEnabled": true,
+            "federationFromInvite": false,
+            "federationLastError": null,
+            "federationLastSyncedAt": null,
+            "federationListingsUrl": null,
+            "federationMyCounts": [],
+            "federationMyHeldBack": [],
+            "federationMySchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#1",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Alpha",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "alpha",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#1"
+                    },
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#2",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Beta",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "beta",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "talent",
+                        "user_id": "users#1"
+                    }
+                ]
+            },
+            "federationNetworkUrl": null,
+            "federationOwnUrl": "https://eventschedule.test",
+            "federationPreview": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "events",
+                        "created_at": "2026-12-02 15:00:00",
+                        "creator_role_id": "roles#3",
+                        "description": null,
+                        "description_en": null,
+                        "id": "events#1",
+                        "is_private": 0,
+                        "last_translated_at": null,
+                        "name": "Listed",
+                        "name_en": null,
+                        "slug": "listed",
+                        "starts_at": "2026-12-09 12:00:00",
+                        "ticket_currency_code": "USD",
+                        "translation_attempts": 0,
+                        "user_id": "users#2",
+                        "@roles": {
+                            "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                            "items": [
+                                {
+                                    "@model": "roles",
+                                    "address1": null,
+                                    "address1_en": null,
+                                    "boost_credit": "0.00",
+                                    "boost_max_budget": null,
+                                    "city": null,
+                                    "city_en": null,
+                                    "created_at": "2026-12-02 15:00:00",
+                                    "description": null,
+                                    "description_en": null,
+                                    "email": "schedule@gmail.com",
+                                    "email_settings": null,
+                                    "email_verified_at": "2026-12-02 15:00:00",
+                                    "federation_enabled": 1,
+                                    "id": "roles#3",
+                                    "is_deleted": 0,
+                                    "language_code": "en",
+                                    "last_translated_at": null,
+                                    "name": "Shared",
+                                    "name_en": null,
+                                    "phone_verified_at": null,
+                                    "plan_expires": "2027-12-02",
+                                    "plan_type": "enterprise",
+                                    "pm_type": null,
+                                    "request_terms": null,
+                                    "request_terms_en": null,
+                                    "state": null,
+                                    "state_en": null,
+                                    "subdomain": "shared",
+                                    "subdomain_before_delete": null,
+                                    "translation_attempts": 0,
+                                    "trial_ends_at": null,
+                                    "type": "venue",
+                                    "user_id": "users#2",
+                                    "@pivot": {
+                                        "@model": "event_role",
+                                        "caldav_event_etag": null,
+                                        "caldav_event_uid": null,
+                                        "description_html_translated": null,
+                                        "description_translated": null,
+                                        "event_id": "events#1",
+                                        "google_event_id": null,
+                                        "group_id": null,
+                                        "id": "event_role#?",
+                                        "is_accepted": 1,
+                                        "is_auto_sourced": 0,
+                                        "name_translated": null,
+                                        "role_id": "roles#3",
+                                        "short_description_translated": null
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "federationPreviewSchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": 1,
+                        "id": "roles#3",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Shared",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "shared",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#2"
+                    }
+                ]
+            },
+            "federationPreviewSchedulesTotal": 1,
+            "federationPreviewStates": {
+                "events#1": "next_sync"
+            },
+            "federationPreviewTotal": 1,
+            "federationSentTotal": 0,
+            "federationStatus": "approved",
+            "federationUndecided": 0,
+            "federationUnverified": 0,
+            "federationVisits": 42,
+            "homeQuoteRows": [
+                {
+                    "role_id": "roles#2",
+                    "subdomain": "beta",
+                    "quote": "Loved it",
+                    "title": "Organizer",
+                    "name": "Bea"
+                },
+                {
+                    "role_id": "roles#4",
+                    "subdomain": "",
+                    "quote": "Was here",
+                    "title": "",
+                    "name": "Gil"
+                },
+                {
+                    "role_id": null,
+                    "subdomain": "",
+                    "quote": "",
+                    "title": "",
+                    "name": ""
+                }
+            ],
+            "homeQuotesAvailable": false,
+            "homeScheduleAdopted": null,
+            "homeScheduleAvailable": false,
+            "homeScheduleChoices": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "homeScheduleId": null,
+            "planPricingAvailable": true,
+            "planPricingEffective": {
+                "pro_monthly": 9.0,
+                "pro_yearly": 50.0,
+                "enterprise_monthly": 15.0,
+                "enterprise_yearly": 150.0
+            },
+            "planPricingStored": {
+                "pro_monthly": "9",
+                "pro_yearly": null,
+                "enterprise_monthly": null,
+                "enterprise_yearly": null
+            },
+            "platformCurrency": "USD",
+            "realtimeEnabled": true,
+            "realtimeOwnerView": false,
+            "siteAddressCard": null,
+            "stay22Aid": "aid-7",
+            "stay22Available": true
+        }
+    },
+    "from the invite": {
+        "status": 200,
+        "view": "admin.settings",
+        "data": {
+            "adsAdsenseClientId": "ca-pub-1",
+            "adsAdsenseEnabled": false,
+            "adsAdsenseSlotId": null,
+            "adsAvailable": true,
+            "adsNativeCpc": "0.4",
+            "adsNativeCpm": "2.5",
+            "adsNativeEnabled": false,
+            "adsNativePriority": true,
+            "adsPersonalized": false,
+            "currencies": [
+                {
+                    "@object": "stdClass",
+                    "value": "USD",
+                    "label": "US Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "EUR",
+                    "label": "Euro"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "AUD",
+                    "label": "Australian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "BRL",
+                    "label": "Brazilian Real"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "GBP",
+                    "label": "British Pound"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CAD",
+                    "label": "Canadian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CHF",
+                    "label": "Swiss Franc"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CZK",
+                    "label": "Czech Koruna"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "DKK",
+                    "label": "Danish Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HKD",
+                    "label": "Hong Kong Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HUF",
+                    "label": "Hungarian Forint"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "IDR",
+                    "label": "Indonesian Rupiah"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ILS",
+                    "label": "Israeli New Shekel"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "INR",
+                    "label": "Indian Rupee"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "JPY",
+                    "label": "Japanese Yen"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "KRW",
+                    "label": "South Korean Won"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MXN",
+                    "label": "Mexican Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MYR",
+                    "label": "Malaysian Ringgit"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NOK",
+                    "label": "Norwegian Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NZD",
+                    "label": "New Zealand Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PHP",
+                    "label": "Philippine Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PLN",
+                    "label": "Polish Zloty"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "RON",
+                    "label": "Romanian Leu"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SEK",
+                    "label": "Swedish Krona"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SGD",
+                    "label": "Singapore Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "THB",
+                    "label": "Thai Baht"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "TRY",
+                    "label": "Turkish Lira"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ZAR",
+                    "label": "South African Rand"
+                }
+            ],
+            "custom_footer_code": null,
+            "custom_header_code": "<!-- head -->",
+            "federationAddressPending": false,
+            "federationAvailable": true,
+            "federationConnected": true,
+            "federationContactEmail": null,
+            "federationEnabled": true,
+            "federationFromInvite": true,
+            "federationLastError": null,
+            "federationLastSyncedAt": null,
+            "federationListingsUrl": null,
+            "federationMyCounts": [],
+            "federationMyHeldBack": [],
+            "federationMySchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#1",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Alpha",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "alpha",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#1"
+                    },
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#2",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Beta",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "beta",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "talent",
+                        "user_id": "users#1"
+                    }
+                ]
+            },
+            "federationNetworkUrl": null,
+            "federationOwnUrl": "https://eventschedule.test",
+            "federationPreview": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "events",
+                        "created_at": "2026-12-02 15:00:00",
+                        "creator_role_id": "roles#3",
+                        "description": null,
+                        "description_en": null,
+                        "id": "events#1",
+                        "is_private": 0,
+                        "last_translated_at": null,
+                        "name": "Listed",
+                        "name_en": null,
+                        "slug": "listed",
+                        "starts_at": "2026-12-09 12:00:00",
+                        "ticket_currency_code": "USD",
+                        "translation_attempts": 0,
+                        "user_id": "users#2",
+                        "@roles": {
+                            "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                            "items": [
+                                {
+                                    "@model": "roles",
+                                    "address1": null,
+                                    "address1_en": null,
+                                    "boost_credit": "0.00",
+                                    "boost_max_budget": null,
+                                    "city": null,
+                                    "city_en": null,
+                                    "created_at": "2026-12-02 15:00:00",
+                                    "description": null,
+                                    "description_en": null,
+                                    "email": "schedule@gmail.com",
+                                    "email_settings": null,
+                                    "email_verified_at": "2026-12-02 15:00:00",
+                                    "federation_enabled": 1,
+                                    "id": "roles#3",
+                                    "is_deleted": 0,
+                                    "language_code": "en",
+                                    "last_translated_at": null,
+                                    "name": "Shared",
+                                    "name_en": null,
+                                    "phone_verified_at": null,
+                                    "plan_expires": "2027-12-02",
+                                    "plan_type": "enterprise",
+                                    "pm_type": null,
+                                    "request_terms": null,
+                                    "request_terms_en": null,
+                                    "state": null,
+                                    "state_en": null,
+                                    "subdomain": "shared",
+                                    "subdomain_before_delete": null,
+                                    "translation_attempts": 0,
+                                    "trial_ends_at": null,
+                                    "type": "venue",
+                                    "user_id": "users#2",
+                                    "@pivot": {
+                                        "@model": "event_role",
+                                        "caldav_event_etag": null,
+                                        "caldav_event_uid": null,
+                                        "description_html_translated": null,
+                                        "description_translated": null,
+                                        "event_id": "events#1",
+                                        "google_event_id": null,
+                                        "group_id": null,
+                                        "id": "event_role#?",
+                                        "is_accepted": 1,
+                                        "is_auto_sourced": 0,
+                                        "name_translated": null,
+                                        "role_id": "roles#3",
+                                        "short_description_translated": null
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "federationPreviewSchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": 1,
+                        "id": "roles#3",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Shared",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "shared",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#2"
+                    }
+                ]
+            },
+            "federationPreviewSchedulesTotal": 1,
+            "federationPreviewStates": {
+                "events#1": "next_sync"
+            },
+            "federationPreviewTotal": 1,
+            "federationSentTotal": 0,
+            "federationStatus": "approved",
+            "federationUndecided": 0,
+            "federationUnverified": 0,
+            "federationVisits": 42,
+            "homeQuoteRows": [
+                {
+                    "role_id": "roles#2",
+                    "subdomain": "beta",
+                    "quote": "Loved it",
+                    "title": "Organizer",
+                    "name": "Bea"
+                },
+                {
+                    "role_id": "roles#4",
+                    "subdomain": "",
+                    "quote": "Was here",
+                    "title": "",
+                    "name": "Gil"
+                },
+                {
+                    "role_id": null,
+                    "subdomain": "",
+                    "quote": "",
+                    "title": "",
+                    "name": ""
+                }
+            ],
+            "homeQuotesAvailable": false,
+            "homeScheduleAdopted": null,
+            "homeScheduleAvailable": false,
+            "homeScheduleChoices": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "homeScheduleId": null,
+            "planPricingAvailable": true,
+            "planPricingEffective": {
+                "pro_monthly": 9.0,
+                "pro_yearly": 50.0,
+                "enterprise_monthly": 15.0,
+                "enterprise_yearly": 150.0
+            },
+            "planPricingStored": {
+                "pro_monthly": "9",
+                "pro_yearly": null,
+                "enterprise_monthly": null,
+                "enterprise_yearly": null
+            },
+            "platformCurrency": "USD",
+            "realtimeEnabled": true,
+            "realtimeOwnerView": false,
+            "siteAddressCard": null,
+            "stay22Aid": "aid-7",
+            "stay22Available": true
+        }
+    },
+    "nexus": {
+        "status": 200,
+        "view": "admin.settings",
+        "data": {
+            "adsAdsenseClientId": "ca-pub-1",
+            "adsAdsenseEnabled": false,
+            "adsAdsenseSlotId": null,
+            "adsAvailable": false,
+            "adsNativeCpc": "0.4",
+            "adsNativeCpm": "2.5",
+            "adsNativeEnabled": false,
+            "adsNativePriority": true,
+            "adsPersonalized": false,
+            "currencies": [
+                {
+                    "@object": "stdClass",
+                    "value": "USD",
+                    "label": "US Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "EUR",
+                    "label": "Euro"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "AUD",
+                    "label": "Australian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "BRL",
+                    "label": "Brazilian Real"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "GBP",
+                    "label": "British Pound"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CAD",
+                    "label": "Canadian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CHF",
+                    "label": "Swiss Franc"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CZK",
+                    "label": "Czech Koruna"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "DKK",
+                    "label": "Danish Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HKD",
+                    "label": "Hong Kong Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HUF",
+                    "label": "Hungarian Forint"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "IDR",
+                    "label": "Indonesian Rupiah"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ILS",
+                    "label": "Israeli New Shekel"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "INR",
+                    "label": "Indian Rupee"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "JPY",
+                    "label": "Japanese Yen"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "KRW",
+                    "label": "South Korean Won"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MXN",
+                    "label": "Mexican Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MYR",
+                    "label": "Malaysian Ringgit"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NOK",
+                    "label": "Norwegian Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NZD",
+                    "label": "New Zealand Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PHP",
+                    "label": "Philippine Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PLN",
+                    "label": "Polish Zloty"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "RON",
+                    "label": "Romanian Leu"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SEK",
+                    "label": "Swedish Krona"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SGD",
+                    "label": "Singapore Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "THB",
+                    "label": "Thai Baht"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "TRY",
+                    "label": "Turkish Lira"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ZAR",
+                    "label": "South African Rand"
+                }
+            ],
+            "custom_footer_code": null,
+            "custom_header_code": "<!-- head -->",
+            "federationAddressPending": false,
+            "federationAvailable": false,
+            "federationConnected": true,
+            "federationContactEmail": null,
+            "federationEnabled": true,
+            "federationFromInvite": true,
+            "federationLastError": null,
+            "federationLastSyncedAt": null,
+            "federationListingsUrl": null,
+            "federationMyCounts": [],
+            "federationMyHeldBack": [],
+            "federationMySchedules": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "federationNetworkUrl": null,
+            "federationOwnUrl": "https://eventschedule.test",
+            "federationPreview": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "federationPreviewSchedules": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "federationPreviewSchedulesTotal": 0,
+            "federationPreviewStates": [],
+            "federationPreviewTotal": 0,
+            "federationSentTotal": 0,
+            "federationStatus": "approved",
+            "federationUndecided": 0,
+            "federationUnverified": 0,
+            "federationVisits": 42,
+            "homeQuoteRows": [
+                {
+                    "role_id": "roles#2",
+                    "subdomain": "beta",
+                    "quote": "Loved it",
+                    "title": "Organizer",
+                    "name": "Bea"
+                },
+                {
+                    "role_id": "roles#4",
+                    "subdomain": "",
+                    "quote": "Was here",
+                    "title": "",
+                    "name": "Gil"
+                },
+                {
+                    "role_id": null,
+                    "subdomain": "",
+                    "quote": "",
+                    "title": "",
+                    "name": ""
+                }
+            ],
+            "homeQuotesAvailable": true,
+            "homeScheduleAdopted": null,
+            "homeScheduleAvailable": false,
+            "homeScheduleChoices": {
+                "@collection": "Illuminate\\Support\\Collection",
+                "items": []
+            },
+            "homeScheduleId": null,
+            "planPricingAvailable": true,
+            "planPricingEffective": {
+                "pro_monthly": 9.0,
+                "pro_yearly": 50.0,
+                "enterprise_monthly": 15.0,
+                "enterprise_yearly": 150.0
+            },
+            "planPricingStored": {
+                "pro_monthly": "9",
+                "pro_yearly": null,
+                "enterprise_monthly": null,
+                "enterprise_yearly": null
+            },
+            "platformCurrency": "USD",
+            "realtimeEnabled": true,
+            "realtimeOwnerView": true,
+            "siteAddressCard": null,
+            "stay22Aid": "aid-7",
+            "stay22Available": true
+        }
+    },
+    "selfhost": {
+        "status": 200,
+        "view": "admin.settings",
+        "data": {
+            "adsAdsenseClientId": "ca-pub-1",
+            "adsAdsenseEnabled": false,
+            "adsAdsenseSlotId": null,
+            "adsAvailable": false,
+            "adsNativeCpc": "0.4",
+            "adsNativeCpm": "2.5",
+            "adsNativeEnabled": false,
+            "adsNativePriority": true,
+            "adsPersonalized": false,
+            "currencies": [
+                {
+                    "@object": "stdClass",
+                    "value": "USD",
+                    "label": "US Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "EUR",
+                    "label": "Euro"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "AUD",
+                    "label": "Australian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "BRL",
+                    "label": "Brazilian Real"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "GBP",
+                    "label": "British Pound"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CAD",
+                    "label": "Canadian Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CHF",
+                    "label": "Swiss Franc"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "CZK",
+                    "label": "Czech Koruna"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "DKK",
+                    "label": "Danish Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HKD",
+                    "label": "Hong Kong Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "HUF",
+                    "label": "Hungarian Forint"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "IDR",
+                    "label": "Indonesian Rupiah"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ILS",
+                    "label": "Israeli New Shekel"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "INR",
+                    "label": "Indian Rupee"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "JPY",
+                    "label": "Japanese Yen"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "KRW",
+                    "label": "South Korean Won"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MXN",
+                    "label": "Mexican Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "MYR",
+                    "label": "Malaysian Ringgit"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NOK",
+                    "label": "Norwegian Krone"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "NZD",
+                    "label": "New Zealand Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PHP",
+                    "label": "Philippine Peso"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "PLN",
+                    "label": "Polish Zloty"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "RON",
+                    "label": "Romanian Leu"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SEK",
+                    "label": "Swedish Krona"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "SGD",
+                    "label": "Singapore Dollar"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "THB",
+                    "label": "Thai Baht"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "TRY",
+                    "label": "Turkish Lira"
+                },
+                {
+                    "@object": "stdClass",
+                    "value": "ZAR",
+                    "label": "South African Rand"
+                }
+            ],
+            "custom_footer_code": null,
+            "custom_header_code": "<!-- head -->",
+            "federationAddressPending": false,
+            "federationAvailable": true,
+            "federationConnected": true,
+            "federationContactEmail": null,
+            "federationEnabled": true,
+            "federationFromInvite": true,
+            "federationLastError": null,
+            "federationLastSyncedAt": null,
+            "federationListingsUrl": null,
+            "federationMyCounts": [],
+            "federationMyHeldBack": [],
+            "federationMySchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#1",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Alpha",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "alpha",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#1"
+                    },
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": null,
+                        "id": "roles#2",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Beta",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "beta",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "talent",
+                        "user_id": "users#1"
+                    }
+                ]
+            },
+            "federationNetworkUrl": null,
+            "federationOwnUrl": "https://eventschedule.test",
+            "federationPreview": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "events",
+                        "created_at": "2026-12-02 15:00:00",
+                        "creator_role_id": "roles#3",
+                        "description": null,
+                        "description_en": null,
+                        "id": "events#1",
+                        "is_private": 0,
+                        "last_translated_at": null,
+                        "name": "Listed",
+                        "name_en": null,
+                        "slug": "listed",
+                        "starts_at": "2026-12-09 12:00:00",
+                        "ticket_currency_code": "USD",
+                        "translation_attempts": 0,
+                        "user_id": "users#2",
+                        "@roles": {
+                            "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                            "items": [
+                                {
+                                    "@model": "roles",
+                                    "address1": null,
+                                    "address1_en": null,
+                                    "boost_credit": "0.00",
+                                    "boost_max_budget": null,
+                                    "city": null,
+                                    "city_en": null,
+                                    "created_at": "2026-12-02 15:00:00",
+                                    "description": null,
+                                    "description_en": null,
+                                    "email": "schedule@gmail.com",
+                                    "email_settings": null,
+                                    "email_verified_at": "2026-12-02 15:00:00",
+                                    "federation_enabled": 1,
+                                    "id": "roles#3",
+                                    "is_deleted": 0,
+                                    "language_code": "en",
+                                    "last_translated_at": null,
+                                    "name": "Shared",
+                                    "name_en": null,
+                                    "phone_verified_at": null,
+                                    "plan_expires": "2027-12-02",
+                                    "plan_type": "enterprise",
+                                    "pm_type": null,
+                                    "request_terms": null,
+                                    "request_terms_en": null,
+                                    "state": null,
+                                    "state_en": null,
+                                    "subdomain": "shared",
+                                    "subdomain_before_delete": null,
+                                    "translation_attempts": 0,
+                                    "trial_ends_at": null,
+                                    "type": "venue",
+                                    "user_id": "users#2",
+                                    "@pivot": {
+                                        "@model": "event_role",
+                                        "caldav_event_etag": null,
+                                        "caldav_event_uid": null,
+                                        "description_html_translated": null,
+                                        "description_translated": null,
+                                        "event_id": "events#1",
+                                        "google_event_id": null,
+                                        "group_id": null,
+                                        "id": "event_role#?",
+                                        "is_accepted": 1,
+                                        "is_auto_sourced": 0,
+                                        "name_translated": null,
+                                        "role_id": "roles#3",
+                                        "short_description_translated": null
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "federationPreviewSchedules": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "address1": null,
+                        "address1_en": null,
+                        "boost_credit": "0.00",
+                        "boost_max_budget": null,
+                        "city": null,
+                        "city_en": null,
+                        "created_at": "2026-12-02 15:00:00",
+                        "description": null,
+                        "description_en": null,
+                        "email": "schedule@gmail.com",
+                        "email_settings": null,
+                        "email_verified_at": "2026-12-02 15:00:00",
+                        "federation_enabled": 1,
+                        "id": "roles#3",
+                        "is_deleted": 0,
+                        "language_code": "en",
+                        "last_translated_at": null,
+                        "name": "Shared",
+                        "name_en": null,
+                        "phone_verified_at": null,
+                        "plan_expires": "2027-12-02",
+                        "plan_type": "enterprise",
+                        "pm_type": null,
+                        "request_terms": null,
+                        "request_terms_en": null,
+                        "state": null,
+                        "state_en": null,
+                        "subdomain": "shared",
+                        "subdomain_before_delete": null,
+                        "translation_attempts": 0,
+                        "trial_ends_at": null,
+                        "type": "venue",
+                        "user_id": "users#2"
+                    }
+                ]
+            },
+            "federationPreviewSchedulesTotal": 1,
+            "federationPreviewStates": {
+                "events#1": "next_sync"
+            },
+            "federationPreviewTotal": 1,
+            "federationSentTotal": 0,
+            "federationStatus": "approved",
+            "federationUndecided": 0,
+            "federationUnverified": 0,
+            "federationVisits": 42,
+            "homeQuoteRows": [
+                {
+                    "role_id": "roles#2",
+                    "subdomain": "beta",
+                    "quote": "Loved it",
+                    "title": "Organizer",
+                    "name": "Bea"
+                },
+                {
+                    "role_id": "roles#4",
+                    "subdomain": "",
+                    "quote": "Was here",
+                    "title": "",
+                    "name": "Gil"
+                },
+                {
+                    "role_id": null,
+                    "subdomain": "",
+                    "quote": "",
+                    "title": "",
+                    "name": ""
+                }
+            ],
+            "homeQuotesAvailable": false,
+            "homeScheduleAdopted": null,
+            "homeScheduleAvailable": true,
+            "homeScheduleChoices": {
+                "@collection": "Illuminate\\Database\\Eloquent\\Collection",
+                "items": [
+                    {
+                        "@model": "roles",
+                        "id": "roles#1",
+                        "name": "Alpha",
+                        "subdomain": "alpha"
+                    },
+                    {
+                        "@model": "roles",
+                        "id": "roles#2",
+                        "name": "Beta",
+                        "subdomain": "beta"
+                    },
+                    {
+                        "@model": "roles",
+                        "id": "roles#3",
+                        "name": "Shared",
+                        "subdomain": "shared"
+                    }
+                ]
+            },
+            "homeScheduleId": null,
+            "planPricingAvailable": false,
+            "planPricingEffective": {
+                "pro_monthly": 9.0,
+                "pro_yearly": 50.0,
+                "enterprise_monthly": 15.0,
+                "enterprise_yearly": 150.0
+            },
+            "planPricingStored": {
+                "pro_monthly": "9",
+                "pro_yearly": null,
+                "enterprise_monthly": null,
+                "enterprise_yearly": null
+            },
+            "platformCurrency": "USD",
+            "realtimeEnabled": true,
+            "realtimeOwnerView": false,
+            "siteAddressCard": null,
+            "stay22Aid": "aid-7",
+            "stay22Available": true
+        }
+    },
+    "as a member": {
+        "status": 302,
+        "location": "https://eventschedule.test/dashboard"
+    }
+}

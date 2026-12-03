@@ -1,0 +1,948 @@
+{
+    "header and footer": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings",
+        "flash": {
+            "success": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "custom_footer_code": "<p>foot</p>",
+            "custom_header_code": "<script>h()</script>",
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "custom_footer_code": null,
+                    "custom_header_code": null
+                },
+                "new": {
+                    "custom_footer_code": "<p>foot</p>",
+                    "custom_header_code": "<script>h()</script>"
+                },
+                "metadata": "Updated site header/footer code"
+            }
+        ],
+        "sent": []
+    },
+    "header and footer emptied": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings",
+        "flash": {
+            "success": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "custom_footer_code": null,
+            "custom_header_code": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "custom_footer_code": "old",
+                    "custom_header_code": "old"
+                },
+                "new": {
+                    "custom_footer_code": null,
+                    "custom_header_code": null
+                },
+                "metadata": "Updated site header/footer code"
+            }
+        ],
+        "sent": []
+    },
+    "header too long": {
+        "status": 302,
+        "location": "https://eventschedule.test",
+        "flash": [],
+        "errors": {
+            "custom_header_code": [
+                "The custom header code field must not be greater than 65535 characters."
+            ]
+        },
+        "settings": [],
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [],
+        "sent": []
+    },
+    "bad email": {
+        "status": 302,
+        "location": "https://eventschedule.test",
+        "flash": [],
+        "errors": {
+            "federation_contact_email": [
+                "The federation contact email field must be a valid email address."
+            ]
+        },
+        "settings": [],
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [],
+        "sent": []
+    },
+    "switched on, network pending": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is on. eventschedule.com will review your install and email ops@example.org when it is approved."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "ops@example.org",
+            "federation_status": "pending",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched on, no email": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is on. eventschedule.com will review your install. Add a contact email so you hear when it is approved."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": null,
+            "federation_enabled": "1",
+            "federation_registered_email": "",
+            "federation_status": "pending",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched on, approved": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is on again. This install is already approved, so events from listed schedules return to eventschedule.com within a couple of hours."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "ops@example.org",
+            "federation_status": "approved",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched on, suspended": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Suspended. Your events are hidden from the network."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "ops@example.org",
+            "federation_status": "suspended",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched on, network down": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is on. eventschedule.com will review your install and email ops@example.org when it is approved."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched on with schedules": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is on. eventschedule.com will review your install and email ops@example.org when it is approved. Alpha is now listed."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "ops@example.org",
+            "federation_status": "pending",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                true
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "schedule.update",
+                "user": "users#1",
+                "model_type": "Role",
+                "model_id": "roles#1",
+                "old": {
+                    "federation_enabled": null
+                },
+                "new": {
+                    "federation_enabled": true
+                },
+                "metadata": "Listed on the Event Schedule network"
+            },
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 1,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched on with both schedules": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is on. eventschedule.com will review your install and email ops@example.org when it is approved. 2 schedules are now listed."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "ops@example.org",
+            "federation_status": "pending",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                true
+            ],
+            [
+                "roles#2",
+                true
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "schedule.update",
+                "user": "users#1",
+                "model_type": "Role",
+                "model_id": "roles#1",
+                "old": {
+                    "federation_enabled": null
+                },
+                "new": {
+                    "federation_enabled": true
+                },
+                "metadata": "Listed on the Event Schedule network"
+            },
+            {
+                "action": "schedule.update",
+                "user": "users#1",
+                "model_type": "Role",
+                "model_id": "roles#2",
+                "old": {
+                    "federation_enabled": null
+                },
+                "new": {
+                    "federation_enabled": true
+                },
+                "metadata": "Listed on the Event Schedule network"
+            },
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 2,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "kept on, same address": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "ops@example.org",
+            "federation_status": "approved"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": true
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": []
+    },
+    "kept on, new address": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "new@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "new@example.org",
+            "federation_status": "approved"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": true
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "kept on, new address, back to review": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "warning": "The network is reviewing this install again, so its listings are paused until it is approved. Beta is now listed."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "new@example.org",
+            "federation_enabled": "1",
+            "federation_registered_email": "new@example.org",
+            "federation_status": "pending"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                true
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "schedule.update",
+                "user": "users#1",
+                "model_type": "Role",
+                "model_id": "roles#2",
+                "old": {
+                    "federation_enabled": null
+                },
+                "new": {
+                    "federation_enabled": true
+                },
+                "metadata": "Listed on the Event Schedule network"
+            },
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": true
+                },
+                "new": {
+                    "listed_schedules": 1,
+                    "federation_enabled": true
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/register"
+        ]
+    },
+    "switched off": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "warning": "The network is reviewing this install again, so its listings are paused until it is approved."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": null,
+            "federation_enabled": null,
+            "federation_status": "pending",
+            "federation_withdraw_pending": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": true
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": false
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/reconcile"
+        ]
+    },
+    "switched off, network down": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Sharing is off. Your listings are being removed from eventschedule.com."
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": null,
+            "federation_enabled": null,
+            "federation_status": "approved",
+            "federation_withdraw_pending": "1"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": true
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": false
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": [
+            "POST /api/federation/reconcile"
+        ]
+    },
+    "stays off": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings#federation",
+        "flash": {
+            "message": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "federation_contact_email": "ops@example.org",
+            "federation_enabled": null
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "federation_enabled": false
+                },
+                "new": {
+                    "listed_schedules": 0,
+                    "federation_enabled": false
+                },
+                "metadata": "Updated network sharing settings"
+            }
+        ],
+        "sent": []
+    },
+    "marker false": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings",
+        "flash": {
+            "success": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "custom_footer_code": null,
+            "custom_header_code": "h",
+            "federation_enabled": "1"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "custom_footer_code": null,
+                    "custom_header_code": null
+                },
+                "new": {
+                    "custom_footer_code": null,
+                    "custom_header_code": "h"
+                },
+                "metadata": "Updated site header/footer code"
+            }
+        ],
+        "sent": []
+    },
+    "nexus ignores the network card": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings",
+        "flash": {
+            "success": "Settings saved successfully"
+        },
+        "errors": [],
+        "settings": {
+            "custom_footer_code": null,
+            "custom_header_code": "nexus head",
+            "federation_enabled": "1"
+        },
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [
+            {
+                "action": "admin.settings_update",
+                "user": "users#1",
+                "model_type": null,
+                "model_id": null,
+                "old": {
+                    "custom_footer_code": null,
+                    "custom_header_code": null
+                },
+                "new": {
+                    "custom_footer_code": null,
+                    "custom_header_code": "nexus head"
+                },
+                "metadata": "Updated site header/footer code"
+            }
+        ],
+        "sent": []
+    },
+    "demo account": {
+        "status": 302,
+        "location": "https://eventschedule.test/admin/settings",
+        "flash": {
+            "error": "Some settings are disabled in demo mode."
+        },
+        "errors": [],
+        "settings": [],
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [],
+        "sent": []
+    },
+    "member": {
+        "status": 302,
+        "location": "https://eventschedule.test/dashboard",
+        "flash": {
+            "error": "You are not authorized to perform this action"
+        },
+        "errors": [],
+        "settings": [],
+        "listed": [
+            [
+                "roles#1",
+                null
+            ],
+            [
+                "roles#2",
+                null
+            ],
+            [
+                "roles#3",
+                null
+            ]
+        ],
+        "audit": [],
+        "sent": []
+    }
+}
