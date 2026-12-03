@@ -19,7 +19,7 @@ use Tests\TestCase;
  * The platform admin's users page (/admin/users), held before its reads move to a page view-model
  * (lane 14h): the counts of accounts in and before the window, by sign-up method and for
  * organizers, the newsletter and attribution figures, the referrers, both pagers, the funnel, and
- * the trend series (AdminReportPeriods::getTrendData(), daily, weekly and monthly), with the demo
+ * the trend series (App\Queries\Admin\PlatformTrends::series(), daily and monthly), with the demo
  * account, unverified accounts and the demo's schedules and events left out.
  * A golden master: see AdminReportGolden.
  *

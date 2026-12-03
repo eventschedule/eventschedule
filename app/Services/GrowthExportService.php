@@ -414,7 +414,7 @@ class GrowthExportService
         }
 
         // $column is always a hardcoded literal ('created_at' or 'date'), never user input;
-        // the format string is whitelisted by $formatKey (mirrors getTrendData()).
+        // the format string is whitelisted by $formatKey (mirrors PlatformTrends::series()).
         //
         // Weeks are ISO (%x-W%v: ISO year + Monday-based week 01-53). %Y-%u was neither - a Monday
         // week numbered within the CALENDAR year, so the days around New Year split into a week 00
