@@ -373,7 +373,9 @@
              Both are gated on @guest: a signed-in visitor is not a funnel prospect and needs
              no signup attribution. --}}
 
-        @php($esVisitRoute = \App\Http\Middleware\TrackMarketingVisit::isCountableRouteName(\Illuminate\Support\Facades\Route::currentRouteName()) ? \Illuminate\Support\Facades\Route::currentRouteName() : null)
+        {{-- Only where the route it posts to exists: marketing.visit is the nexus's, and a
+             selfhost install draws its bundled privacy policy and terms in this layout too. --}}
+        @php($esVisitRoute = \Illuminate\Support\Facades\Route::has('marketing.visit') && \App\Http\Middleware\TrackMarketingVisit::isCountableRouteName(\Illuminate\Support\Facades\Route::currentRouteName()) ? \Illuminate\Support\Facades\Route::currentRouteName() : null)
 
         @if ($esVisitRoute)
             {{-- Page-view beacon. Flagging the request here is what makes TrackMarketingVisit

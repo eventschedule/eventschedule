@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Illuminate\View\FileViewFinder;
@@ -359,6 +360,31 @@ class ReleaseZipTrimTest extends TestCase
                 $this->assertContains($page, $drawn);
             }
             $this->assertGreaterThan(60, count($drawn));
+        } finally {
+            $this->closeTransaction();
+        }
+    }
+
+    /**
+     * The bundled privacy policy and terms are drawn in the marketing layout, whose page-view
+     * beacon posts to marketing.visit. That route is the nexus's alone, so on a selfhost install
+     * every view of either page posted to an address that answers 405, an error in the visitor's
+     * console (found by the v1.0.153 update rehearsal). The layout prints the beacon only where
+     * the route it posts to exists.
+     */
+    public function test_a_bundled_legal_page_posts_nothing_to_a_route_the_install_lacks(): void
+    {
+        $this->bootSelfhost();
+
+        try {
+            $this->assertFalse(Route::has('marketing.visit'), 'a selfhost install has no visit beacon route');
+
+            foreach (['/privacy', '/terms-of-service'] as $uri) {
+                $html = (string) $this->get($uri)->assertOk()->getContent();
+                // As the layout prints it: @json escapes the slashes.
+                $this->assertStringNotContainsString('marketing\\/visit', $html, $uri);
+                $this->assertStringNotContainsString('marketing/visit', $html, $uri);
+            }
         } finally {
             $this->closeTransaction();
         }
