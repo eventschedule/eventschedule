@@ -684,6 +684,7 @@ return [
     'app_update_unfinished_stale' => 'Versie :version is net geïnstalleerd, maar deze server meldt nog :installed. Meestal is dat binnen een minuut bijgewerkt; zo niet, voer dan php artisan config:clear uit op de server en herstart PHP (PHP-FPM of de webserver).',
     'app_update_card_body' => 'Deze installatie draait op :installed. Updaten is één klik op de pagina App-update en duurt een paar minuten.',
     'app_update_card_action' => 'Bekijken en updaten',
+    'app_update_card_dismiss' => 'Verbergen tot de volgende versie',
     'no_new_version_available' => 'Geen nieuwe versie beschikbaar',
     'driver' => 'Driver',
     'mysql_host' => 'MySQL-host',

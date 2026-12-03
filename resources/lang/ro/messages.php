@@ -1218,6 +1218,7 @@ return [
     'app_update_unfinished_stale' => 'Versiunea :version tocmai a fost instalată, dar acest server raportează încă :installed. De obicei se actualizează într-un minut; dacă nu, rulați php artisan config:clear pe server și reporniți PHP (PHP-FPM sau serverul web).',
     'app_update_card_body' => 'Această instalare rulează :installed. Actualizarea este un clic pe pagina Actualizare aplicație și durează câteva minute.',
     'app_update_card_action' => 'Verificați și actualizați',
+    'app_update_card_dismiss' => 'Ascunde până la următoarea versiune',
     'no_new_version_available' => 'Nicio versiune nouă disponibilă',
     'driver' => 'Driver',
     'mysql_host' => 'Gazdă MySQL',

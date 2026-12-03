@@ -689,6 +689,7 @@ return [
     'app_update_unfinished_stale' => 'La versione :version è appena stata installata, ma questo server indica ancora :installed. Di solito si allinea entro un minuto; altrimenti esegui php artisan config:clear sul server e riavvia PHP (PHP-FPM o il server web).',
     'app_update_card_body' => 'Questa installazione usa la versione :installed. L\'aggiornamento è un clic nella pagina Aggiornamento app e richiede qualche minuto.',
     'app_update_card_action' => 'Controlla e aggiorna',
+    'app_update_card_dismiss' => 'Nascondi fino alla prossima versione',
     'no_new_version_available' => 'Nessuna nuova versione disponibile',
     'driver' => 'Driver',
     'mysql_host' => 'Host MySQL',

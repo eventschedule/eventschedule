@@ -32,6 +32,7 @@ use App\Http\Controllers\AdminUsageController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Api\ApiSettingsController;
+use App\Http\Controllers\AppController;
 use App\Http\Controllers\AppointmentTypeController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BlogController;
@@ -131,6 +132,10 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     // would answer the dashboard's background check with a redirect; both ask isAdmin() themselves.
     Route::post('/dashboard/site-address/check', [SiteAddressController::class, 'browserCheck'])->name('site_address.browser_check')->middleware('throttle:20,1,site_address_check');
     Route::post('/dashboard/site-address/dismiss', [SiteAddressController::class, 'dismiss'])->name('site_address.dismiss');
+    // The update card's "Hide until the next version" (AppUpdateService::hideCardFor()), here for the
+    // same reason: the admin middleware's password re-check would answer it with a redirect.
+    // AppController::hideUpdateCard() asks can_self_update() itself.
+    Route::post('/dashboard/app-update/hide', [AppController::class, 'hideUpdateCard'])->name('home.app_update_hide');
     Route::post('/dashboard/federation/list', [HomeController::class, 'listOnFederation'])->name('home.federation_list');
     Route::post('/dashboard/federation/list/dismiss', [HomeController::class, 'dismissFederationListing'])->name('home.federation_list_dismiss');
     Route::post('/dashboard/next-steps/dismiss', [HomeController::class, 'dismissNextStep'])->name('home.next_steps_dismiss');

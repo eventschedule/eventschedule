@@ -1274,6 +1274,7 @@ return [
     'app_update_unfinished_stale' => 'Версия :version только что установлена, но сервер всё ещё сообщает :installed. Обычно это исправляется в течение минуты; если нет, выполните php artisan config:clear на сервере и перезапустите PHP (PHP-FPM или веб-сервер).',
     'app_update_card_body' => 'Эта установка работает на версии :installed. Обновление делается одним нажатием на странице обновления приложения и занимает несколько минут.',
     'app_update_card_action' => 'Просмотреть и обновить',
+    'app_update_card_dismiss' => 'Скрыть до следующей версии',
     'no_new_version_available' => 'Новая версия недоступна',
     'driver' => 'Водитель',
     'mysql_host' => 'MySQL-хост',

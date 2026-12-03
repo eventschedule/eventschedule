@@ -1213,6 +1213,7 @@ return [
     'app_update_unfinished_stale' => 'Versioon :version paigaldati just, kuid see server näitab endiselt :installed. Tavaliselt jõuab see minutiga järele; kui mitte, käivitage serveris php artisan config:clear ja taaskäivitage PHP (PHP-FPM või veebiserver).',
     'app_update_card_body' => 'See paigaldus kasutab versiooni :installed. Värskendamine on üks klõps rakenduse värskenduse lehel ja võtab mõne minuti.',
     'app_update_card_action' => 'Vaata üle ja värskenda',
+    'app_update_card_dismiss' => 'Peida kuni järgmise versioonini',
     'no_new_version_available' => 'Uut versiooni pole saadaval',
     'driver' => 'Juht',
     'mysql_host' => 'MySQL-i host',

@@ -1553,6 +1553,7 @@ return [
     'app_update_unfinished_stale' => 'Version :version was just installed, but this server still reports :installed. It usually catches up within a minute; if it does not, run php artisan config:clear on the server and restart PHP (PHP-FPM or the web server).',
     'app_update_card_body' => 'This install runs :installed. Updating is one click on the App Update page and takes a few minutes.',
     'app_update_card_action' => 'Review and update',
+    'app_update_card_dismiss' => 'Hide until the next version',
     'no_new_version_available' => 'No new version available',
     'driver' => 'Driver',
     'mysql_host' => 'MySQL host',

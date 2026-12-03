@@ -566,6 +566,7 @@ return [
     'app_update_unfinished_stale' => 'גרסה :version הותקנה זה עתה, אבל השרת עדיין מדווח על :installed. בדרך כלל זה מתעדכן תוך דקה; אם לא, יש להריץ php artisan config:clear בשרת ולהפעיל מחדש את PHP (PHP-FPM או שרת האינטרנט).',
     'app_update_card_body' => 'ההתקנה הזו רצה על :installed. העדכון הוא לחיצה אחת בדף עדכון האפליקציה ונמשך כמה דקות.',
     'app_update_card_action' => 'לבדיקה ולעדכון',
+    'app_update_card_dismiss' => 'הסתרה עד הגרסה הבאה',
     'no_new_version_available' => 'גרסה חדשה אינה זמינה',
     'driver' => 'דרייבר',
     'mysql_host' => 'שרת MySQL',

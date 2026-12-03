@@ -3112,4 +3112,5 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_unfinished_stale' => 'A versão :version acabou de ser instalada, mas este servidor ainda indica :installed. Costuma atualizar-se num minuto; caso contrário, execute php artisan config:clear no servidor e reinicie o PHP (PHP-FPM ou o servidor web).',
     'app_update_card_body' => 'Esta instalação usa a versão :installed. Atualizar é um clique na página Atualização da aplicação e demora alguns minutos.',
     'app_update_card_action' => 'Rever e atualizar',
+    'app_update_card_dismiss' => 'Ocultar até à próxima versão',
 ]);

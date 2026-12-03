@@ -194,7 +194,8 @@ final class DashboardPage
      * an admin, or anybody signed in on an old install with no admin), or null. The admin used to
      * hear of it only inside /admin, behind the password re-check, and on a Settings tab: the
      * dashboard, where they land, said nothing. From cache only (isUpdateAvailable()), so no page
-     * load waits on GitHub; never on the nexus.
+     * load waits on GitHub; never on the nexus; and not for somebody who hid it for this version
+     * (AppUpdateService::hideCardFor(): it comes back for the next one).
      *
      * @return array{version: string, installed: string, notes: string, url: string}|null
      */
@@ -211,6 +212,10 @@ final class DashboardPage
         }
 
         $version = (string) $updates->cachedVersionAvailable();
+
+        if ($updates->cardHiddenFor($user, $version)) {
+            return null;
+        }
 
         return [
             'version' => $version,

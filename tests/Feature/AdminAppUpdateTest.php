@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\AdminAlertService;
 use App\Services\AppUpdateService;
@@ -1596,6 +1597,68 @@ class AdminAppUpdateTest extends TestCase
         config(['app.is_nexus' => true]);
         $this->actingAs($admin)->get(route('home'))->assertOk()->assertDontSee($card, false);
         Http::assertNothingSent();
+    }
+
+    /**
+     * An admin can hide the card for the version it names: it stays hidden for that version and
+     * comes back for the next one. The App Update page and the System tab's badge are untouched,
+     * and so is another admin's dashboard.
+     */
+    public function test_an_admin_can_hide_the_card_until_the_next_version(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $this->createRole($admin, 'talent');
+        $other = $this->createOwner(true);
+        $this->createRole($other, 'talent');
+        $card = e(__('messages.app_update_card_action'));
+
+        $page = $this->actingAs($admin)->get(route('home'))->assertOk();
+        $page->assertSee($card, false);
+        $page->assertSee('action="'.route('home.app_update_hide').'"', false);
+        $page->assertSee('name="version" value="v1.0.101"', false);
+
+        $this->actingAs($admin)->post(route('home.app_update_hide'), ['version' => 'v1.0.101'])
+            ->assertRedirect(route('home'));
+
+        $this->actingAs($admin)->get(route('home'))->assertOk()->assertDontSee($card, false);
+        $this->actingAs($other)->get(route('home'))->assertOk()->assertSee($card, false);
+
+        // The update itself is still offered, and still badged.
+        $this->adminActing($admin)->get(route('admin.app_update'))->assertOk()
+            ->assertSee(route('admin.app_update.run'), false);
+        AdminAlertService::flush();
+        $this->assertSame(1, AdminAlertService::badges()['tab']['app-update']['count'] ?? 0);
+
+        // The next release brings it back.
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.102', 600);
+        $page = $this->actingAs($admin)->get(route('home'))->assertOk();
+        $page->assertSee($card, false);
+        $page->assertSee('name="version" value="v1.0.102"', false);
+    }
+
+    /**
+     * Hiding is a POST, for whoever may update, and hides only the version that is waiting: a
+     * page drawn before a newer release came out cannot hide that one.
+     */
+    public function test_hiding_the_card_is_a_post_for_the_waiting_version_only(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.102', 600);
+        $admin = $this->createOwner(true);
+        $this->createRole($admin, 'talent');
+        $member = $this->createOwner();
+        $card = e(__('messages.app_update_card_action'));
+
+        $this->assertContains($this->actingAs($admin)->get('/dashboard/app-update/hide')->getStatusCode(), [404, 405]);
+
+        $this->actingAs($admin)->post(route('home.app_update_hide'), ['version' => 'v1.0.101']);
+        $this->actingAs($admin)->get(route('home'))->assertOk()->assertSee($card, false);
+
+        $refused = $this->actingAs($member)->post(route('home.app_update_hide'), ['version' => 'v1.0.102']);
+        $this->assertTrue($refused->isNotFound() || $refused->isRedirect(route('home')), 'a member who may not update is refused');
+        $this->assertNull(Setting::get(AppUpdateService::CARD_HIDDEN_SETTING));
     }
 
     /** This PHP, as the given runner last saw it. */

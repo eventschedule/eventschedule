@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
+use App\Models\User;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -95,6 +97,13 @@ class AppUpdateService
     public const FILES_CHECK_KEY = 'app_update.files_check.';
 
     public const FILES_CHECK_SECONDS = 300;
+
+    /**
+     * Who hid the dashboard's update card, and for which version: a Setting holding a JSON object
+     * of user id to version (hideCardFor()). A row of the settings table, not a column of users,
+     * and not the cache, which `cache:clear` empties.
+     */
+    public const CARD_HIDDEN_SETTING = 'app_update_card_hidden';
 
     /** Set when an in-place update could not clear its caches: the next finish clears them. */
     public const CLEAR_KEY = 'app_update.caches_stale';
@@ -678,6 +687,35 @@ class AppUpdateService
                 'checked_at' => now()->timestamp,
             ];
         });
+    }
+
+    /**
+     * The dashboard's card is hidden for this person until a release newer than $version is out
+     * (cardHiddenFor()). The App Update pages, the System tab's badge and the alert row are not
+     * touched: they say what the install needs, the card is a reminder.
+     */
+    public function hideCardFor(User $user, string $version): void
+    {
+        $hidden = $this->hiddenCards();
+        $hidden[(string) $user->id] = $version;
+
+        Setting::set(self::CARD_HIDDEN_SETTING, json_encode($hidden));
+    }
+
+    /** Whether this person hid the card for $version (or a later one). */
+    public function cardHiddenFor(User $user, string $version): bool
+    {
+        $hidden = $this->hiddenCards()[(string) $user->id] ?? null;
+
+        return is_string($hidden) && version_compare($this->normalize($hidden), $this->normalize($version), '>=');
+    }
+
+    /** @return array<string, string> */
+    private function hiddenCards(): array
+    {
+        $hidden = json_decode((string) Setting::get(self::CARD_HIDDEN_SETTING), true);
+
+        return is_array($hidden) ? $hidden : [];
     }
 
     /** Check again: the next page view walks the files afresh. */

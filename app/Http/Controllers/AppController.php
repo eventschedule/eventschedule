@@ -77,6 +77,26 @@ class AppController extends Controller
             : redirect()->to(route('profile.edit').'#section-app');
     }
 
+    /**
+     * The dashboard's update card, hidden by this person for the version it showed: only that
+     * version, and only while it is the one waiting, so a release that came out after the page was
+     * drawn is still announced.
+     */
+    public function hideUpdateCard(Request $request, AppUpdateService $appUpdate)
+    {
+        if (! can_self_update()) {
+            abort(404);
+        }
+
+        $version = (string) $request->input('version');
+
+        if ($appUpdate->isUpdateAvailable() && $version === (string) $appUpdate->cachedVersionAvailable()) {
+            $appUpdate->hideCardFor($request->user(), $version);
+        }
+
+        return redirect()->route('home');
+    }
+
     public function setup()
     {
         return view('setup');
