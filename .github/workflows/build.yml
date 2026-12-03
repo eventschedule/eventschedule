@@ -88,7 +88,14 @@ jobs:
           rm -rf .git .github tests
           find vendor -type d -name .git -prune -exec rm -rf {} +
           rm -f .gitattributes .gitignore phpunit.xml
-          
+
+          # Nothing a selfhost install reads at run time, and about a quarter of the zip every
+          # update downloads: node_modules is the asset build's own (public/build is what it built,
+          # and the updater never copies it in: exclude_folders), and public/videos and
+          # public/images/docs belong to the marketing site and the user guide, which only
+          # eventschedule.com serves. AdminAppUpdateTest holds that nothing else names them.
+          rm -rf node_modules public/videos public/images/docs
+
           # Create zip file
           zip -r eventschedule.zip .
 

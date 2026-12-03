@@ -809,6 +809,57 @@ class AdminAppUpdateTest extends TestCase
     }
 
     /**
+     * Every update downloads the whole zip (493 MB for v1.0.152). It carried the asset build's
+     * node_modules, which nothing reads at run time and the updater never copies in, and the
+     * marketing site's videos and the user guide's screenshots, which only eventschedule.com
+     * serves. They are left out after the build, and the zip keeps its name (the updater of every
+     * install looks for it, CLAUDE.md "Raising the PHP minimum").
+     */
+    public function test_the_release_zip_leaves_out_what_a_selfhost_install_never_reads(): void
+    {
+        $workflow = (string) file_get_contents(base_path('.github/workflows/build.yml'));
+        $strip = strpos($workflow, 'rm -rf node_modules public/videos public/images/docs');
+
+        $this->assertNotFalse($strip, 'build.yml leaves them out');
+        $this->assertGreaterThan(strpos($workflow, 'npm run build'), $strip, 'after the assets are built');
+        $this->assertLessThan(strpos($workflow, 'zip -r eventschedule.zip .'), $strip, 'before the zip');
+        $this->assertMatchesRegularExpression('#files: \|\s+eventschedule\.zip\s#', $workflow, 'the zip keeps its name');
+    }
+
+    /**
+     * What the release zip leaves out must stay out of reach of a selfhost install: only the pages
+     * of the marketing site and the user guide (nexus-only routes) and the tools that make their
+     * pictures may name those folders. Rendered, 194 pages of the snapshot set (the guest pages,
+     * every schedule tab, the dashboard, hosted and flat) named neither but the marketing home.
+     */
+    public function test_only_the_nexus_pages_name_the_folders_the_release_zip_leaves_out(): void
+    {
+        $allowed = [
+            'app/Utils/DocsContents.php', 'app/Console/Commands/GenerateDocScreenshots.php', 'config/docs.php',
+            'resources/views/components/doc-screenshot.blade.php', 'resources/views/components/marketing/feature-banner.blade.php',
+        ];
+        $found = [];
+
+        foreach (['app', 'config', 'routes', 'resources/views', 'resources/js', 'resources/css'] as $dir) {
+            foreach (File::allFiles(base_path($dir)) as $file) {
+                $relative = $dir.'/'.str_replace('\\', '/', $file->getRelativePathname());
+
+                if (str_starts_with($relative, 'resources/views/marketing/') || in_array($relative, $allowed, true)) {
+                    continue;
+                }
+
+                if (preg_match('#(?<![\w-])videos/|images/docs\b|node_modules/#', $file->getContents())) {
+                    $found[] = $relative;
+                }
+            }
+        }
+
+        // resources/css/app.css names node_modules in a comment about where a rule came from.
+        $this->assertSame(['resources/css/app.css'], $found);
+        $this->assertStringNotContainsString("url('node_modules", (string) file_get_contents(resource_path('css/app.css')));
+    }
+
+    /**
      * A git checkout is deployed and migrated by hand: finishing on the next tick would race the
      * deploy's own `composer install` and `migrate`, and the version moves at every release commit.
      */
