@@ -24,6 +24,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\SkipsCheckoutWalk;
 use Tests\TestCase;
 
 /**
@@ -65,6 +66,8 @@ class AdminAppUpdateTest extends TestCase
         // compiled views and package manifest under every other test run that shares it.
         $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected function clearStaleCaches(): void {}
         });
 
@@ -587,6 +590,8 @@ class AdminAppUpdateTest extends TestCase
         // views and package manifest under every other test run that shares it.
         $service = new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             public int $cleared = 0;
 
             protected function clearStaleCaches(): void
@@ -622,6 +627,8 @@ class AdminAppUpdateTest extends TestCase
         $dir = $this->pendingMigration();
         $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected function clearStaleCaches(): void {}
         });
         AppUpdateService::finishUpdate();
@@ -640,6 +647,8 @@ class AdminAppUpdateTest extends TestCase
         $this->pendingMigration();
         $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected function clearStaleCaches(): void {}
         });
         Http::fake();
@@ -857,6 +866,8 @@ class AdminAppUpdateTest extends TestCase
     {
         $service = new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             public int $cleared = 0;
 
             protected function clearStaleCaches(): void
@@ -922,6 +933,8 @@ class AdminAppUpdateTest extends TestCase
         $this->pendingMigration();
         $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected function clearStaleCaches(): void {}
         });
 
@@ -938,6 +951,8 @@ class AdminAppUpdateTest extends TestCase
         $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 600)->get(), 'the finish in progress');
         $service = new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected int $lockWaitSeconds = 0;
         };
 
@@ -962,6 +977,8 @@ class AdminAppUpdateTest extends TestCase
         Artisan::shouldReceive('call')->with('migrate', ['--force' => true])->once()->andReturn(0);
         $service = new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected function clearStaleCaches(): void {}
         };
 
@@ -1026,6 +1043,8 @@ class AdminAppUpdateTest extends TestCase
         $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 600)->get(), 'the finish in progress');
         $service = new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             protected int $lockWaitSeconds = 0;
         };
 
@@ -1047,6 +1066,8 @@ class AdminAppUpdateTest extends TestCase
         Artisan::shouldReceive('call')->andReturn(0);
         $service = new class extends AppUpdateService
         {
+            use SkipsCheckoutWalk;
+
             public array $calls = [];
 
             protected function clearStaleCaches(): void {}
@@ -1143,6 +1164,129 @@ class AdminAppUpdateTest extends TestCase
 
         $layout = (string) file_get_contents(resource_path('views/layouts/app.blade.php'));
         $this->assertStringContainsString('form[data-busy]', $layout, 'the layout\'s one submit handler marks the form busy');
+    }
+
+    /**
+     * An install laid out as the app, with one thing this process may not write ($readOnly, a
+     * path under it: a file is made 0444, a folder 0555). The test runs with it as base_path().
+     */
+    private function installWithReadOnly(string $readOnly): string
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write anything');
+        }
+
+        $base = sys_get_temp_dir().'/app-update-install-'.bin2hex(random_bytes(6));
+        foreach (['app/Models', 'config', 'public', 'routes', 'vendor', 'storage/app'] as $dir) {
+            File::ensureDirectoryExists($base.'/'.$dir);
+        }
+        foreach (['artisan', 'composer.json', 'config/self-update.php', 'public/index.php', 'routes/web.php', 'vendor/autoload.php', 'app/Models/Role.php'] as $file) {
+            file_put_contents($base.'/'.$file, '<?php');
+        }
+        // The pages read a few files of their own from resources/ (consent_state_script()).
+        symlink(resource_path(), $base.'/resources');
+        chmod($base.'/'.$readOnly, is_dir($base.'/'.$readOnly) ? 0555 : 0444);
+
+        $real = base_path();
+        $this->app->setBasePath($base);
+        // In this order: the read-only path back to writable, or deleting under it fails. The link
+        // to resources/ is removed as a link (deleteDirectory() does not follow one).
+        $this->beforeApplicationDestroyed(function () use ($base, $readOnly, $real) {
+            $this->app->setBasePath($real);
+            @chmod($base.'/'.$readOnly, 0755);
+            File::deleteDirectory($base);
+        });
+
+        return $base;
+    }
+
+    /** An updater that must not be asked to download or copy anything. */
+    private function updaterThatMustNotDownload(): UpdaterManager
+    {
+        $source = Mockery::mock(SourceRepositoryTypeContract::class);
+        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
+        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
+        $source->shouldNotReceive('fetch', 'update');
+        $updater = app(UpdaterManager::class);
+        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        Artisan::shouldReceive('call')->never();
+
+        return $updater;
+    }
+
+    /**
+     * The guide's permissions step makes only storage, bootstrap and public writable, so every
+     * install that followed it was refused, and only after half a gigabyte had been downloaded and
+     * extracted; the message named a command, not the files or the user. Asked before the download
+     * now, and answered with what to run, for this server's user and folder.
+     */
+    public function test_an_install_the_website_cannot_write_downloads_nothing_and_says_what_to_run(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        $base = $this->installWithReadOnly('artisan');
+        Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
+
+        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatMustNotDownload());
+
+        [$user, $group] = app(AppUpdateService::class)->processOwner();
+        $this->assertSame('error', $result['status']);
+        $this->assertSame(__('messages.app_update_cannot_write', ['user' => $user, 'path' => $base.'/artisan']), $result['message']);
+        $this->assertSame($base.'/artisan', $result['blocked']['path']);
+        $this->assertSame('sudo chown -R '.$user.':'.$group.' '.$base.' && sudo chmod -R u+w '.$base, $result['blocked']['own']);
+        $this->assertSame('cd '.$base.' && sudo php artisan app:update && sudo chown -R '.$user.':'.$group.' storage bootstrap public', $result['blocked']['root']);
+        $this->assertSame('v9.9.9', Cache::get(AppUpdateService::CACHE_KEY), 'the update is still waiting');
+    }
+
+    /** A folder the copy could not add a file to fails the copy half way: it is asked about too. */
+    public function test_a_folder_the_update_could_not_add_to_is_found_before_the_download(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        $base = $this->installWithReadOnly('app/Models');
+
+        $result = app(AppUpdateService::class)->performUpdate($this->updaterThatMustNotDownload(), forConsole: true);
+
+        $this->assertSame($base.'/app/Models', $result['blocked']['path']);
+        $this->assertStringContainsString('sudo php artisan app:update', $result['detail']);
+        $this->assertStringContainsString('Nothing was downloaded', $result['detail']);
+    }
+
+    /** Both pages say it before the click, with the commands to copy, and offer no Update button. */
+    public function test_the_pages_say_before_the_click_that_the_files_cannot_be_written(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $base = $this->installWithReadOnly('artisan');
+        [$user, $group] = app(AppUpdateService::class)->processOwner();
+
+        $page = $this->adminActing($admin)->get(route('admin.app_update'))->assertOk();
+        // The user and the path are left-to-right tokens in any language (bdi).
+        $page->assertSee(__('messages.app_update_cannot_write', ['user' => '<bdi dir="ltr">'.$user.'</bdi>', 'path' => '<bdi dir="ltr">'.$base.'/artisan</bdi>']), false);
+        $page->assertSee('sudo chown -R '.$user.':'.$group.' '.$base, false);
+        $page->assertDontSee(route('admin.app_update.run'), false);
+
+        $settings = $this->adminActing($admin)->get(route('profile.edit'))->assertOk();
+        $settings->assertSee('sudo chown -R '.$user.':'.$group.' '.$base, false);
+        $settings->assertDontSee(route('app.update'), false);
+    }
+
+    /**
+     * On an old install with no admin account, Settings > App Update is open to every signed-in
+     * account, which is not told the server's folder or user (as the refusal never was).
+     */
+    public function test_an_account_that_is_not_an_admin_is_not_told_the_folder(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $member = $this->createOwner();
+        User::query()->update(['is_admin' => false]);
+        $base = $this->installWithReadOnly('artisan');
+
+        $settings = $this->actingAs($member)->get(route('profile.edit'))->assertOk();
+        $settings->assertSee(__('messages.app_update_files_not_writable'));
+        $settings->assertDontSee($base, false);
     }
 
     /** This PHP, as the given runner last saw it. */

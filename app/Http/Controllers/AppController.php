@@ -51,6 +51,11 @@ class AppController extends Controller
 
         $result = $appUpdate->performUpdate($updater);
 
+        // Files it cannot write: the section says so, with the commands, in place of the button.
+        if (isset($result['blocked'])) {
+            return redirect()->to(route('profile.edit').'#section-app')->with(AppUpdateService::BLOCKED_FLASH, $result['blocked']);
+        }
+
         return redirect()->to(route('profile.edit').'#section-app')
             ->with($result['status'] === 'updated' ? 'message' : 'error', $result['message']);
     }

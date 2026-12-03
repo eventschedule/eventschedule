@@ -21,6 +21,8 @@
         @if ($update_running_since ?? null)
             {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
             @include('profile.partials.notice', ['noticeText' => __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]), 'noticeClass' => 'mt-4 mb-0'])
+        @elseif ($files_blocked ?? null)
+            <div class="mt-4">@include('partials.app-update-blocked', ['blocked' => $files_blocked])</div>
         @elseif ($update_available)
             {{-- It downloads a release, replaces the app's files and migrates the database, so it
                  asks first. It used to start on the click. data-busy: once confirmed, the layout's

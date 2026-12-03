@@ -74,6 +74,7 @@ class ProfileController extends Controller
             $data['version_available'] = $appUpdate->versionAvailable($updater, $request->has('clear_cache'));
             $data['update_available'] = $appUpdate->isUpdateAvailable();
             $data['update_running_since'] = $appUpdate->updateRunningSince();
+            $data['files_blocked'] = $appUpdate->blockedForPage();
         }
 
         return view('profile.edit', $data);

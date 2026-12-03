@@ -84,6 +84,9 @@ class AppUpdateService
 
     public const JUST_INSTALLED_SECONDS = 3600;
 
+    /** The session key an update refused for unwritable files is flashed under (blockedForPage()). */
+    public const BLOCKED_FLASH = 'app_update_blocked';
+
     /** Set when an in-place update could not clear its caches: the next finish clears them. */
     public const CLEAR_KEY = 'app_update.caches_stale';
 
@@ -322,33 +325,15 @@ class AppUpdateService
                 return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => 'An earlier update is still being finished. Nothing was changed; try again in a few minutes.'];
             }
 
+            // Before anything is downloaded: a copy this process cannot make would fail half way.
+            if ($refused = $this->refusedUnwritable($forConsole)) {
+                return $refused;
+            }
+
             $release = $updater->source()->fetch($versionAvailable);
 
-            // fetch() has extracted the release; nothing of the install is replaced yet. A
-            // release built for a newer PHP than this server runs would be copied in and then
-            // stop the app on its next boot (Composer's platform check), so it is refused here.
-            $required = $this->phpRequiredBy(createFolderFromFile((string) $release->getStoragePath()));
-            $runtimes = $this->phpRuntimes();
-            $oldest = $this->oldestOf($runtimes);
-
-            if ($required !== null && version_compare($oldest, $required, '<')) {
-                try {
-                    $this->forgetFetchedRelease($release);
-                } catch (\Exception $e) {
-                    report($e);
-                }
-
-                $seen = collect($runtimes)->map(fn ($version, $where) => str_replace('_', ' ', $where).' '.$version)->implode(', ');
-
-                return [
-                    'status' => 'error',
-                    'message' => __('messages.app_update_needs_newer_php', ['version' => $versionAvailable, 'required' => $required, 'current' => $oldest]),
-                    'detail' => $versionAvailable.' needs PHP '.$required.' or newer, and this install runs on PHP '.$seen
-                        .'. Nothing was changed. Upgrade PHP for both the web server and the cron job, then run the update again.'
-                        .(isset($runtimes['web_assumed'])
-                            ? ' The web server\'s PHP has not been seen in the last month, so it is taken to be the oldest this version allows: open Settings > App Update in a browser first if it is newer.'
-                            : ''),
-                ];
+            if ($refused = $this->refusedForPhp($release, $versionAvailable)) {
+                return $refused;
             }
 
             // The updater copies nothing unless every file of the app is writable, and says so
@@ -443,6 +428,204 @@ class AppUpdateService
                 $lock->release();
             }
         }
+    }
+
+    /**
+     * A release built for a newer PHP than this server runs, refused, or null. fetch() has
+     * extracted the release; nothing of the install is replaced yet. Copied in, it would stop the
+     * app on its next boot (Composer's platform check).
+     */
+    protected function refusedForPhp(Release $release, string $versionAvailable): ?array
+    {
+        $required = $this->phpRequiredBy(createFolderFromFile((string) $release->getStoragePath()));
+        $runtimes = $this->phpRuntimes();
+        $oldest = $this->oldestOf($runtimes);
+
+        if ($required !== null && version_compare($oldest, $required, '<')) {
+            try {
+                $this->forgetFetchedRelease($release);
+            } catch (\Exception $e) {
+                report($e);
+            }
+
+            $seen = collect($runtimes)->map(fn ($version, $where) => str_replace('_', ' ', $where).' '.$version)->implode(', ');
+
+            return [
+                'status' => 'error',
+                'message' => __('messages.app_update_needs_newer_php', ['version' => $versionAvailable, 'required' => $required, 'current' => $oldest]),
+                'detail' => $versionAvailable.' needs PHP '.$required.' or newer, and this install runs on PHP '.$seen
+                    .'. Nothing was changed. Upgrade PHP for both the web server and the cron job, then run the update again.'
+                    .(isset($runtimes['web_assumed'])
+                        ? ' The web server\'s PHP has not been seen in the last month, so it is taken to be the oldest this version allows: open Settings > App Update in a browser first if it is newer.'
+                        : ''),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * An install this process cannot write, refused before anything is downloaded, or null. The
+     * guide's permissions step makes only storage, bootstrap and public writable for the web
+     * server, so every install that followed it was refused, and only after the release (about
+     * half a gigabyte) had been downloaded and extracted, with a message that named neither the
+     * files nor the user. The cached version is kept: the update is still waiting.
+     */
+    protected function refusedUnwritable(bool $forConsole): ?array
+    {
+        $blocked = $this->filesBlocked();
+
+        if ($blocked === null) {
+            return null;
+        }
+
+        return [
+            'status' => 'error',
+            'message' => __('messages.app_update_cannot_write', ['user' => $blocked['user'], 'path' => $blocked['path']]),
+            'blocked' => $blocked,
+            'detail' => ($forConsole ? 'This command runs as ' : 'The website runs as ').$blocked['user'].', which cannot write to '.$blocked['path']
+                .'. Nothing was downloaded or changed. The update replaces every file under '.base_path()
+                .($forConsole
+                    ? ', so run it as root (sudo php artisan app:update), then give the web server its folders back with the chown from the installation guide\'s file permissions step.'
+                    : ': give that user the app\'s files ('.$blocked['own'].'), or update on the server as root ('.$blocked['root'].').'),
+        ];
+    }
+
+    /**
+     * What stops this process from replacing the app's files, or null when nothing does: the first
+     * path it cannot write, the user and group it runs as, and two commands to copy. `own` gives
+     * that user the app's files, so the button works from then on; `root` updates on the server as
+     * root and hands the web server back the folders the guide gives it, keeping the permissions
+     * the install chose.
+     *
+     * $thorough walks every file, as the updater's own check does (every file under base_path(),
+     * nothing left out), and every folder the copy writes into (one it cannot add a file to fails
+     * the copy half way); that takes seconds, so it runs when Update is pressed. Without it, the
+     * files and folders the update always replaces are looked at, which is what a page can afford
+     * on every view and is enough for the common case (an install that kept the app root-owned).
+     *
+     * @return array{path: string, user: string, group: string, own: string, root: string}|null
+     */
+    public function filesBlocked(bool $thorough = true): ?array
+    {
+        $path = $thorough ? $this->firstUnwritablePath(base_path()) : $this->firstUnwritableKnownPath();
+
+        if ($path === null) {
+            return null;
+        }
+
+        [$user, $group] = $this->processOwner();
+        $owner = $user.':'.$group;
+        $base = self::shellWord(base_path());
+
+        return [
+            'path' => $path,
+            'user' => $user,
+            'group' => $group,
+            'own' => 'sudo chown -R '.$owner.' '.$base.' && sudo chmod -R u+w '.$base,
+            'root' => 'cd '.$base.' && sudo php artisan app:update && sudo chown -R '.$owner.' storage bootstrap public',
+        ];
+    }
+
+    /**
+     * What an App Update page says stands in the way of the update it offers, before the click:
+     * nothing unless an update is waiting and none is running; then what the last click found
+     * (flashed as BLOCKED_FLASH, from the walk of every file), or else the quick look.
+     *
+     * @return array{path: string, user: string, group: string, own: string, root: string}|null
+     */
+    public function blockedForPage(): ?array
+    {
+        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null) {
+            return null;
+        }
+
+        $flashed = session(self::BLOCKED_FLASH);
+
+        return is_array($flashed) && isset($flashed['path'], $flashed['user'], $flashed['own'], $flashed['root'])
+            ? $flashed
+            : $this->filesBlocked(thorough: false);
+    }
+
+    /** The user and group this process runs as, by name where the system has one. */
+    public function processOwner(): array
+    {
+        if (! function_exists('posix_geteuid')) {
+            // posix is missing on hardly any server; www-data is the guide's own example.
+            return ['www-data', 'www-data'];
+        }
+
+        $uid = posix_geteuid();
+        $gid = posix_getegid();
+
+        return [
+            (posix_getpwuid($uid) ?: [])['name'] ?? (string) $uid,
+            (posix_getgrgid($gid) ?: [])['name'] ?? (string) $gid,
+        ];
+    }
+
+    /** A path as one word for a shell, quoted only when it needs to be. */
+    protected static function shellWord(string $path): string
+    {
+        return preg_match('#^[A-Za-z0-9_./:@%+=,-]+$#', $path) ? $path : escapeshellarg($path);
+    }
+
+    /** The files and folders every update replaces, the first this process cannot write. */
+    protected function firstUnwritableKnownPath(): ?string
+    {
+        foreach (['', 'artisan', 'composer.json', 'app', 'config', 'config/self-update.php', 'database', 'public', 'public/index.php', 'resources', 'routes', 'routes/web.php', 'vendor', 'vendor/autoload.php'] as $relative) {
+            $path = $relative === '' ? base_path() : base_path($relative);
+
+            if (file_exists($path) && ! is_writable($path)) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Every file (as the updater's own check walks them) and every folder the copy writes into
+     * (exclude_folders are never written), the first this process cannot write. A package's .git
+     * that only needs its owner's chmod is fixed first (makeVendorGitWritable()).
+     */
+    protected function firstUnwritablePath(string $directory): ?string
+    {
+        if (! is_writable($directory)) {
+            return $directory;
+        }
+
+        $this->makeVendorGitWritable($directory.'/vendor');
+        $excluded = array_map(fn ($folder) => rtrim($directory, '/').'/'.trim((string) $folder, '/').'/', (array) config('self-update.exclude_folders', []));
+
+        try {
+            $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST, \RecursiveIteratorIterator::CATCH_GET_CHILD);
+
+            foreach ($paths as $path) {
+                if ($path->isLink()) {
+                    continue;
+                }
+
+                if ($path->isDir()) {
+                    $folder = $path->getPathname().'/';
+
+                    if (! $path->isWritable() && ! collect($excluded)->contains(fn ($skip) => str_starts_with($folder, $skip))) {
+                        return $path->getPathname();
+                    }
+
+                    continue;
+                }
+
+                if (! $path->isWritable()) {
+                    return $path->getPathname();
+                }
+            }
+        } catch (\UnexpectedValueException $e) {
+            // The folder itself cannot be read, so nothing in it can be replaced.
+            return $directory;
+        }
+
+        return null;
     }
 
     /**

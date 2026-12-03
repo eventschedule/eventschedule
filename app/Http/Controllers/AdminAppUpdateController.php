@@ -44,6 +44,7 @@ class AdminAppUpdateController extends Controller
             'update_available' => $appUpdate->isUpdateAvailable(),
             'last_checked_at' => $appUpdate->lastCheckedAt(),
             'update_running_since' => $appUpdate->updateRunningSince(),
+            'files_blocked' => $appUpdate->blockedForPage(),
         ]);
     }
 
@@ -69,6 +70,11 @@ class AdminAppUpdateController extends Controller
         }
 
         $result = $appUpdate->performUpdate($updater);
+
+        // Files it cannot write: the page says so, with the commands, in place of the button.
+        if (isset($result['blocked'])) {
+            return redirect()->route('admin.app_update')->with(AppUpdateService::BLOCKED_FLASH, $result['blocked']);
+        }
 
         return redirect()->route('admin.app_update')
             ->with($result['status'] === 'updated' ? 'success' : 'error', $result['message']);

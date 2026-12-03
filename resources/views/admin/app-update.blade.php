@@ -48,6 +48,8 @@
                 @if ($update_running_since)
                     {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
                     <x-page-notice tone="info">{{ __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) }}</x-page-notice>
+                @elseif ($files_blocked)
+                    @include('partials.app-update-blocked', ['blocked' => $files_blocked])
                 @elseif ($update_available)
                     <p class="text-sm text-gray-600 dark:text-gray-400">
                         {!! __('messages.app_update_tip', ['link' => '<a href="https://github.com/eventschedule/eventschedule/releases/download/' . e($version_available) . '/eventschedule.zip" class="event-link">eventschedule.zip</a>']) !!}
@@ -70,7 +72,7 @@
                     </button>
                 </form>
 
-                @if ($update_available && ! $update_running_since)
+                @if ($update_available && ! $update_running_since && ! $files_blocked)
                 {{-- data-busy: once confirmed, the layout's submit handler says it is working and
                      refuses a second send (the server refuses one too). --}}
                 <form method="POST" action="{{ route('admin.app_update.run') }}" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy>
