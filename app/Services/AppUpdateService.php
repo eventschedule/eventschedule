@@ -87,6 +87,15 @@ class AppUpdateService
     /** The session key an update refused for unwritable files is flashed under (blockedForPage()). */
     public const BLOCKED_FLASH = 'app_update_blocked';
 
+    /**
+     * What the pages' walk of every file found (pageFilesCheck()), kept for FILES_CHECK_SECONDS:
+     * a fix on the server shows when it runs out, or at once with Check again (forgetFilesCheck()).
+     * The installed version is part of the key, so an update starts a new one.
+     */
+    public const FILES_CHECK_KEY = 'app_update.files_check.';
+
+    public const FILES_CHECK_SECONDS = 300;
+
     /** Set when an in-place update could not clear its caches: the next finish clears them. */
     public const CLEAR_KEY = 'app_update.caches_stale';
 
@@ -105,6 +114,16 @@ class AppUpdateService
 
     /** How long an update waits for a finish in progress (finishUpdate()) before giving up. */
     protected int $lockWaitSeconds = 120;
+
+    /**
+     * Seconds a page's walk of the files may take before it stops (pageFilesCheck()): a server
+     * with a slow disk, or an install that has grown a large storage folder, must not hold the page
+     * up. The click walks every file whatever it takes.
+     */
+    protected float $filesCheckBudget = 8.0;
+
+    /** Set by firstUnwritablePath() when it ran out of time before it had seen every file. */
+    protected bool $walkCutShort = false;
 
     /**
      * The version this install is running, per the config file the release zip ships.
@@ -246,6 +265,7 @@ class AppUpdateService
             'last_checked_at' => $this->lastCheckedAt(),
             'update_running_since' => $this->updateRunningSince(),
             'files_blocked' => $this->blockedForPage(),
+            'files_check' => $this->filesCheckShown(),
             'unfinished' => $this->unfinishedUpdate(),
             'notes_available_url' => $available !== null ? $this->releaseNotesUrl($available) : null,
             'notes_installed_url' => $this->releaseNotesUrl($installed),
@@ -551,10 +571,17 @@ class AppUpdateService
     {
         $path = $thorough ? $this->firstUnwritablePath(base_path()) : $this->firstUnwritableKnownPath();
 
-        if ($path === null) {
-            return null;
-        }
+        return $path === null ? null : $this->blockedAt($path);
+    }
 
+    /**
+     * The first path this process cannot write, the user and group it runs as, and the two
+     * commands (see filesBlocked()).
+     *
+     * @return array{path: string, user: string, group: string, own: string, root: string}
+     */
+    protected function blockedAt(string $path): array
+    {
         [$user, $group] = $this->processOwner();
         $owner = $user.':'.$group;
         $base = self::shellWord(base_path());
@@ -571,7 +598,7 @@ class AppUpdateService
     /**
      * What an App Update page says stands in the way of the update it offers, before the click:
      * nothing unless an update is waiting and none is running; then what the last click found
-     * (flashed as BLOCKED_FLASH, from the walk of every file), or else the quick look.
+     * (flashed as BLOCKED_FLASH), or else what the page's own walk of the files found.
      *
      * @return array{path: string, user: string, group: string, own: string, root: string}|null
      */
@@ -585,7 +612,78 @@ class AppUpdateService
 
         return is_array($flashed) && isset($flashed['path'], $flashed['user'], $flashed['own'], $flashed['root'])
             ? $flashed
-            : $this->filesBlocked(thorough: false);
+            : $this->pageFilesCheck()['blocked'];
+    }
+
+    /**
+     * When the pages last walked the files and whether that walk saw them all, for the line under
+     * the Update button: null when no walk stands behind what the page shows (nothing is waiting,
+     * one is running, or the click's own answer was flashed).
+     *
+     * @return array{checked_at: Carbon, complete: bool}|null
+     */
+    public function filesCheckShown(): ?array
+    {
+        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || is_array(session(self::BLOCKED_FLASH))) {
+            return null;
+        }
+
+        $check = $this->pageFilesCheck();
+
+        return $check['checked_at'] === null ? null : [
+            'checked_at' => Carbon::createFromTimestamp($check['checked_at']),
+            'complete' => $check['complete'],
+        ];
+    }
+
+    /**
+     * The walk of every file the click makes (filesBlocked()), made for the pages too, so a file
+     * deep in the install that this process cannot write is said before the click and not only
+     * after it: first the files and folders every update replaces (instant), then every file, for
+     * at most $filesCheckBudget seconds. Kept for FILES_CHECK_SECONDS, so the pages open at once
+     * and a walk runs at most once in that time; Check again forgets it. The one path a kept
+     * answer names is looked at again on every view (one stat), so the page's "then reload this
+     * page" holds: once it can be written, the files are walked again. Never on the nexus, which
+     * deploys from git and has no such page.
+     *
+     * @return array{blocked: array{path: string, user: string, group: string, own: string, root: string}|null, complete: bool, checked_at: int|null}
+     */
+    public function pageFilesCheck(): array
+    {
+        if (config('app.is_nexus')) {
+            return ['blocked' => null, 'complete' => true, 'checked_at' => null];
+        }
+
+        $kept = Cache::get(self::FILES_CHECK_KEY.$this->versionInstalled());
+        $path = is_array($kept) ? ($kept['blocked']['path'] ?? null) : null;
+
+        if (is_string($path) && (! file_exists($path) || is_writable($path))) {
+            $this->forgetFilesCheck();
+        }
+
+        return Cache::remember(self::FILES_CHECK_KEY.$this->versionInstalled(), self::FILES_CHECK_SECONDS, function () {
+            $path = $this->firstUnwritableKnownPath();
+            $complete = true;
+
+            if ($path === null) {
+                $this->walkCutShort = false;
+                $path = $this->firstUnwritablePath(base_path(), microtime(true) + $this->filesCheckBudget);
+                // A path found is an answer, however far the walk had got.
+                $complete = $path !== null || ! $this->walkCutShort;
+            }
+
+            return [
+                'blocked' => $path === null ? null : $this->blockedAt($path),
+                'complete' => $complete,
+                'checked_at' => now()->timestamp,
+            ];
+        });
+    }
+
+    /** Check again: the next page view walks the files afresh. */
+    public function forgetFilesCheck(): void
+    {
+        Cache::forget(self::FILES_CHECK_KEY.$this->versionInstalled());
     }
 
     /** The user and group this process runs as, by name where the system has one. */
@@ -628,9 +726,10 @@ class AppUpdateService
     /**
      * Every file (as the updater's own check walks them) and every folder the copy writes into
      * (exclude_folders are never written), the first this process cannot write. A package's .git
-     * that only needs its owner's chmod is fixed first (makeVendorGitWritable()).
+     * that only needs its owner's chmod is fixed first (makeVendorGitWritable()). Given $until (a
+     * microtime), it stops there and sets $walkCutShort.
      */
-    protected function firstUnwritablePath(string $directory): ?string
+    protected function firstUnwritablePath(string $directory, ?float $until = null): ?string
     {
         if (! is_writable($directory)) {
             return $directory;
@@ -642,7 +741,16 @@ class AppUpdateService
         try {
             $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST, \RecursiveIteratorIterator::CATCH_GET_CHILD);
 
+            $seen = 0;
+
             foreach ($paths as $path) {
+                // The clock is read at the first entry and every 256th: dearer than a stat.
+                if ($until !== null && ($seen++ & 255) === 0 && microtime(true) >= $until) {
+                    $this->walkCutShort = true;
+
+                    return null;
+                }
+
                 if ($path->isLink()) {
                     continue;
                 }

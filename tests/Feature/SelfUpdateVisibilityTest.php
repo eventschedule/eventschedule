@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\RedirectToAppSubdomain;
+use App\Models\User;
 use App\Services\AppUpdateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\SkipsCheckoutWalk;
 use Tests\TestCase;
 
 /**
@@ -48,13 +51,19 @@ class SelfUpdateVisibilityTest extends TestCase
         ], $overrides));
 
         Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        // The page walks the install's files (AppUpdateService::pageFilesCheck()); a git checkout's
+        // own .git holds read-only pack files, so the walk of the checkout is skipped here.
+        $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
+        {
+            use SkipsCheckoutWalk;
+        });
     }
 
     /**
      * Hosted mode sends every non-app.* host to the app subdomain, which is orthogonal to the
      * App Update gate under test here and would turn every assertion into a 302.
      */
-    private function actingAsOnHosted(\App\Models\User $user)
+    private function actingAsOnHosted(User $user)
     {
         return $this->withoutMiddleware(RedirectToAppSubdomain::class)->actingAs($user);
     }
@@ -194,7 +203,7 @@ class SelfUpdateVisibilityTest extends TestCase
         // Registered unconditionally on purpose: a route-cached install would otherwise freeze
         // whatever the old registration-time condition evaluated to, and the Blade partial
         // calls route('app.update') whenever the section renders.
-        $this->assertTrue(\Illuminate\Support\Facades\Route::has('app.update'));
+        $this->assertTrue(Route::has('app.update'));
     }
 
     public function test_the_update_route_404s_where_self_update_is_not_allowed(): void

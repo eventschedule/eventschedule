@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
+use Tests\Feature\Concerns\SkipsCheckoutWalk;
 use Tests\TestCase;
 
 /**
@@ -265,6 +266,12 @@ class ApAdminSystemPagesTest extends TestCase
         ]);
         AdminAlertService::flush();
         Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        // The page walks the install's files (AppUpdateService::pageFilesCheck()); a git checkout's
+        // own .git holds read-only pack files, so the walk of the checkout is skipped here.
+        $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
+        {
+            use SkipsCheckoutWalk;
+        });
 
         $html = $this->page(route('admin.app_update'));
 
