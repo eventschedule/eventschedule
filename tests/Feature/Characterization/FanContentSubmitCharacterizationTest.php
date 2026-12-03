@@ -132,6 +132,43 @@ class FanContentSubmitCharacterizationTest extends TestCase
         $this->assertSame(3, EventVideo::count());
     }
 
+    public function test_a_repeat_is_this_events_own_and_a_series_post_with_no_date_meets_every_date(): void
+    {
+        [$role, $event, , $poster] = $this->fixture();
+        $part = EventPart::create(['event_id' => $event->id, 'name' => 'Opening', 'sort_order' => 1]);
+        EventVideo::create(['event_id' => $this->createEvent($role)->id, 'youtube_url' => self::VIDEO]);
+        EventVideo::create(['event_id' => $event->id, 'event_part_id' => $part->id, 'youtube_url' => self::VIDEO]);
+
+        // Another event's copy, and this event's copy on a part, do not count against the event itself.
+        $this->submit('video', $role, $event, ['youtube_url' => self::VIDEO], $poster)->assertSessionMissing('error');
+        $this->assertSame(3, EventVideo::count());
+
+        // With no date on a series, a copy on any date is the same video.
+        $series = $this->createEvent($role, ['days_of_week' => '0000001', 'creator_role_id' => $role->id]);
+        EventVideo::create(['event_id' => $series->id, 'event_date' => '2030-01-05', 'youtube_url' => self::VIDEO]);
+        $this->submit('video', $role, $series, ['youtube_url' => self::VIDEO], $poster)
+            ->assertSessionHas('error', __('messages.video_already_submitted'));
+        $this->assertSame(4, EventVideo::count());
+    }
+
+    public function test_a_comment_and_a_photo_keep_their_part_and_on_a_series_their_date(): void
+    {
+        Storage::fake(config('filesystems.default'));
+        [$role, $event, , $poster] = $this->fixture(['days_of_week' => '0000001']);
+        $part = EventPart::create(['event_id' => $event->id, 'name' => 'Opening', 'sort_order' => 1]);
+        $where = ['event_date' => '2030-01-12', 'event_part_id' => UrlUtils::encodeId($part->id)];
+
+        $this->submit('comment', $role, $event, ['comment' => 'Encore'] + $where, $poster);
+        $comment = EventComment::sole();
+        $this->assertSame($part->id, $comment->event_part_id);
+        $this->assertSame('2030-01-12', $comment->event_date);
+
+        $this->submit('photo', $role, $event, ['photo' => UploadedFile::fake()->image('stage.png', 400, 300)] + $where, $poster);
+        $photo = EventPhoto::sole();
+        $this->assertSame($part->id, $photo->event_part_id);
+        $this->assertSame('2030-01-12', $photo->event_date);
+    }
+
     public function test_a_date_is_kept_only_on_a_series_and_a_part_must_be_the_events(): void
     {
         [$role, $event, , $poster] = $this->fixture();
