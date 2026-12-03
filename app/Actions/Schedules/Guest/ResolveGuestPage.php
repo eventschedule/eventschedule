@@ -142,21 +142,7 @@ final class ResolveGuestPage
             // An event id identifies an event, so resolve it before treating the slug as a group
             // slug. Otherwise an event sharing its sub-schedule's slug is shadowed by the group.
             if ($eventIdParam) {
-                $event = $this->guestEvents->getEvent($subdomain, $slug, $date, $eventIdParam, $role);
-
-                // Fallback: allow schedule members to view pending (not yet accepted) or draft events
-                if (! $event && $user && $user->isMember($subdomain)) {
-                    $event = Event::with(['roles', 'parts.approvedVideos.user', 'parts.approvedComments.user', 'parts.approvedPhotos.user', 'tickets', 'addons', 'user', 'approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')])
-                        ->where('id', $eventIdParam)
-                        ->where(function ($q) use ($role) {
-                            $q->whereHas('roles', fn ($q) => $q->where('role_id', $role->id)->whereNull('is_accepted'))
-                                ->orWhere(function ($q) use ($role) {
-                                    $q->where('is_draft', true)
-                                        ->whereHas('roles', fn ($q) => $q->where('role_id', $role->id));
-                                });
-                        })
-                        ->first();
-                }
+                $event = $this->eventById($subdomain, $slug, $date, $eventIdParam, $role, $user);
             }
 
             // No event resolved, so check if slug is a group slug
@@ -217,45 +203,7 @@ final class ResolveGuestPage
                 // $date is null here for a path date isOccurrenceDate() rejected above, so an
                 // impossible date (2026-13-45) redirects exactly like a well-formed non-occurrence.
                 if ($routeDate && ! $isOccurrence) {
-                    // Redirect rather than 404. Stored dates build user-facing URLs all over
-                    // the app - Sale::getEventUrl() on the buyer's tickets page and the
-                    // owner's sales table, the Stripe cancel URL, waitlist mail, the
-                    // ticket-confirmation push - and every one of them stops matching the
-                    // moment an owner edits the recurrence. Excluding a single date IS the
-                    // "cancel this occurrence" feature, which is precisely when a ticket
-                    // holder is most likely to click their link, so 404ing here would break a
-                    // paying customer's own confirmation.
-                    //
-                    // 302 rather than 301: the state is revocable (an owner can re-include an
-                    // excluded date) and a cached 301 would strand that visitor on the undated
-                    // page for good. Either way the duplicate 200 is gone, which is all the
-                    // crawl problem needed - Googlebot only follows dates it finds linked.
-                    //
-                    // To the UNDATED URL, never getGuestUrl($subdomain). Handed no date, that one
-                    // re-adds the series' first date, and when the first date is not an occurrence
-                    // either (excluded, or a starts_at weekday outside days_of_week) the target was
-                    // this very request: 25 of the 159 dated recurring URLs in the sitemap 302'd
-                    // to themselves forever. The undated URL has no date to reject, so this is
-                    // always the last hop.
-                    //
-                    // Same host as the request, not getCanonicalUrl(), which can name another one
-                    // (the custom domain, or whichever schedule accepted the event) - a subdomain
-                    // visitor must not be thrown onto it mid-checkout. The canonical tag does the
-                    // consolidating: it names this same undated series URL, on the home host.
-                    //
-                    // reflash(): this can be the second hop of a redirect that already carries a
-                    // flash - a stored link followed after its date was excluded, say - and without
-                    // it the flash would expire here, one request before the page that shows it.
-                    // The fan-content confirmations used to come this way, landing on the
-                    // first-date URL; EventUrls::fanContentReturnUrl() now names a real occurrence or
-                    // none.
-                    $target = (new EventUrls($event))->getUndatedGuestUrl($subdomain);
-
-                    if ($query = $asked->queryString) {
-                        $target .= (str_contains($target, '?') ? '&' : '?').$query;
-                    }
-
-                    return GuestPageOutcome::redirect($target, 302, reflash: true);
+                    return $this->toUndatedAddress($event, $asked, $subdomain);
                 }
 
                 if (! $isOccurrence) {
@@ -274,62 +222,171 @@ final class ResolveGuestPage
                 // reason - see AppGuestLayout::$occurrenceDate.
                 $requestedOccurrence = $date;
 
-                // Direct registration: the event's address with a trailing slash goes straight to
-                // its registration link. Only to a link a browser should open, and only for a
-                // visitor the password gate below would let through - this runs before that gate,
-                // and used to hand a password event's link to anybody who added the slash.
-                // Otherwise the request falls through to the page, which asks for the password.
-                $registrationHref = $asked->trailingSlash ? $event->registrationHref() : null;
-
-                if ($registrationHref && (! $event->isPasswordProtected() || $bypassesPassword($event))) {
-                    return GuestPageOutcome::registration($registrationHref, $event);
+                if ($registration = $this->directRegistration($event, $asked, $bypassesPassword)) {
+                    return $registration;
                 }
 
-                if (! $date && $event->days_of_week) {
-                    // The next REAL occurrence, not merely the next matching weekday.
-                    //
-                    // This used to scan days_of_week alone, and EventRepo::saveEvent() writes
-                    // '1111111' for daily, monthly_date, monthly_weekday and yearly "for query
-                    // compatibility" (:1066) - so for a monthly or yearly event it answered TODAY,
-                    // a day the event does not occur on. Nothing then re-checked it: the
-                    // matchesDate() guard above runs on the URL-SUPPLIED date and this backfill
-                    // runs after it.
-                    //
-                    // That date is not cosmetic. It is what event/tickets.blade.php:1180 and
-                    // event/rsvp.blade.php:341 post as event_date, and guest checkout does not
-                    // validate it - so a monthly event booked sales against a non-occurrence, and
-                    // the buyer's ticket URL, the door scanner's QR and the calendar entry all
-                    // inherited it.
-                    //
-                    // Null when there is no occurrence within a year (a recurrence that has already
-                    // ended), which is the honest answer and what the rest of this method already
-                    // handles. The old loop had no bound at all and spun forever on '0000000'.
-                    $date = $event->nextOccurrenceFrom();
-                }
+                $date = $this->nextOccurrenceIfUndated($event, $date);
             } elseif (! $selectedGroup) {
-                // Last rung: a link whose domain we do not recognise answers to its brand name.
-                // Deliberately BELOW the sub-schedule and event lookups above - a slug nobody
-                // asked for must never cost the schedule a page of its own - and still behind the
-                // $eventIdParam guard, because an id in the URL means the slug names an event.
-                if (! $eventIdParam && ($social = $this->resolveSocialLink($role, $slug, true))) {
-                    return GuestPageOutcome::social($social);
-                }
-
-                // Bottom of the ladder: not a short link, not a sub-schedule, not an event. This
-                // used to 302 to the schedule home, which made a dead event address look alive -
-                // the visitor got a working calendar, and recordView() below booked the hit
-                // against the schedule and against NO event, so the event the address was
-                // supposed to name sat at zero views forever. That is indistinguishable from
-                // "analytics is broken", and is how it was reported.
-                //
-                // Safe to 404 here precisely because of the rungs above: owned and platform short
-                // links returned at the top of this method, a sub-schedule slug set
-                // $selectedGroup (which this arm's elseif excludes), and suggested short links
-                // returned immediately above. SocialShortLinkTest pins all of them.
-                return GuestPageOutcome::missing($slug);
+                return $this->lastRung($role, $slug, $eventIdParam);
             }
         }
 
+        $selectedGroup = $this->groupFromQuery($asked, $role, $selectedGroup);
+
+        return ['otherRole' => $otherRole, 'event' => $event, 'selectedGroup' => $selectedGroup, 'requestedOccurrence' => $requestedOccurrence, 'date' => $date, 'month' => $month, 'year' => $year, 'slug' => $slug];
+    }
+
+    /**
+     * The event an id in the address names: a published one through the guest lookup, or for one
+     * of the schedule's own people, one still waiting for the schedule's answer or a draft.
+     */
+    private function eventById($subdomain, $slug, $date, $eventIdParam, Role $role, $user): ?Event
+    {
+        $event = $this->guestEvents->getEvent($subdomain, $slug, $date, $eventIdParam, $role);
+
+        // Fallback: allow schedule members to view pending (not yet accepted) or draft events
+        if (! $event && $user && $user->isMember($subdomain)) {
+            $event = Event::with(['roles', 'parts.approvedVideos.user', 'parts.approvedComments.user', 'parts.approvedPhotos.user', 'tickets', 'addons', 'user', 'approvedVideos.user', 'approvedComments.user', 'approvedPhotos.user', 'polls' => fn ($q) => $q->withCount('votes')])
+                ->where('id', $eventIdParam)
+                ->where(function ($q) use ($role) {
+                    $q->whereHas('roles', fn ($q) => $q->where('role_id', $role->id)->whereNull('is_accepted'))
+                        ->orWhere(function ($q) use ($role) {
+                            $q->where('is_draft', true)
+                                ->whereHas('roles', fn ($q) => $q->where('role_id', $role->id));
+                        });
+                })
+                ->first();
+        }
+
+        return $event;
+    }
+
+    /**
+     * A path date that is not an occurrence of the event goes to the event's undated address.
+     */
+    private function toUndatedAddress(Event $event, GuestAddressQuery $asked, $subdomain): GuestPageOutcome
+    {
+        // Redirect rather than 404. Stored dates build user-facing URLs all over
+        // the app - Sale::getEventUrl() on the buyer's tickets page and the
+        // owner's sales table, the Stripe cancel URL, waitlist mail, the
+        // ticket-confirmation push - and every one of them stops matching the
+        // moment an owner edits the recurrence. Excluding a single date IS the
+        // "cancel this occurrence" feature, which is precisely when a ticket
+        // holder is most likely to click their link, so 404ing here would break a
+        // paying customer's own confirmation.
+        //
+        // 302 rather than 301: the state is revocable (an owner can re-include an
+        // excluded date) and a cached 301 would strand that visitor on the undated
+        // page for good. Either way the duplicate 200 is gone, which is all the
+        // crawl problem needed - Googlebot only follows dates it finds linked.
+        //
+        // To the UNDATED URL, never getGuestUrl($subdomain). Handed no date, that one
+        // re-adds the series' first date, and when the first date is not an occurrence
+        // either (excluded, or a starts_at weekday outside days_of_week) the target was
+        // this very request: 25 of the 159 dated recurring URLs in the sitemap 302'd
+        // to themselves forever. The undated URL has no date to reject, so this is
+        // always the last hop.
+        //
+        // Same host as the request, not getCanonicalUrl(), which can name another one
+        // (the custom domain, or whichever schedule accepted the event) - a subdomain
+        // visitor must not be thrown onto it mid-checkout. The canonical tag does the
+        // consolidating: it names this same undated series URL, on the home host.
+        //
+        // reflash(): this can be the second hop of a redirect that already carries a
+        // flash - a stored link followed after its date was excluded, say - and without
+        // it the flash would expire here, one request before the page that shows it.
+        // The fan-content confirmations used to come this way, landing on the
+        // first-date URL; EventUrls::fanContentReturnUrl() now names a real occurrence or
+        // none.
+        $target = (new EventUrls($event))->getUndatedGuestUrl($subdomain);
+
+        if ($query = $asked->queryString) {
+            $target .= (str_contains($target, '?') ? '&' : '?').$query;
+        }
+
+        return GuestPageOutcome::redirect($target, 302, reflash: true);
+    }
+
+    private function directRegistration(Event $event, GuestAddressQuery $asked, Closure $bypassesPassword): ?GuestPageOutcome
+    {
+        // Direct registration: the event's address with a trailing slash goes straight to
+        // its registration link. Only to a link a browser should open, and only for a
+        // visitor the password gate below would let through - this runs before that gate,
+        // and used to hand a password event's link to anybody who added the slash.
+        // Otherwise the request falls through to the page, which asks for the password.
+        $registrationHref = $asked->trailingSlash ? $event->registrationHref() : null;
+
+        if ($registrationHref && (! $event->isPasswordProtected() || $bypassesPassword($event))) {
+            return GuestPageOutcome::registration($registrationHref, $event);
+        }
+
+        return null;
+    }
+
+    /**
+     * The date an undated series page opens on.
+     */
+    private function nextOccurrenceIfUndated(Event $event, $date)
+    {
+        if (! $date && $event->days_of_week) {
+            // The next REAL occurrence, not merely the next matching weekday.
+            //
+            // This used to scan days_of_week alone, and EventRepo::saveEvent() writes
+            // '1111111' for daily, monthly_date, monthly_weekday and yearly "for query
+            // compatibility" (:1066) - so for a monthly or yearly event it answered TODAY,
+            // a day the event does not occur on. Nothing then re-checked it: the
+            // matchesDate() guard above runs on the URL-SUPPLIED date and this backfill
+            // runs after it.
+            //
+            // That date is not cosmetic. It is what event/tickets.blade.php:1180 and
+            // event/rsvp.blade.php:341 post as event_date, and guest checkout does not
+            // validate it - so a monthly event booked sales against a non-occurrence, and
+            // the buyer's ticket URL, the door scanner's QR and the calendar entry all
+            // inherited it.
+            //
+            // Null when there is no occurrence within a year (a recurrence that has already
+            // ended), which is the honest answer and what the rest of this method already
+            // handles. The old loop had no bound at all and spun forever on '0000000'.
+            $date = $event->nextOccurrenceFrom();
+        }
+
+        return $date;
+    }
+
+    /**
+     * A slug that is no sub-schedule and no event: a short link to a platform the schedule has a
+     * link on, or the address is missing.
+     */
+    private function lastRung(Role $role, $slug, $eventIdParam): GuestPageOutcome
+    {
+        // Last rung: a link whose domain we do not recognise answers to its brand name.
+        // Deliberately BELOW the sub-schedule and event lookups above - a slug nobody
+        // asked for must never cost the schedule a page of its own - and still behind the
+        // $eventIdParam guard, because an id in the URL means the slug names an event.
+        if (! $eventIdParam && ($social = $this->resolveSocialLink($role, $slug, true))) {
+            return GuestPageOutcome::social($social);
+        }
+
+        // Bottom of the ladder: not a short link, not a sub-schedule, not an event. This
+        // used to 302 to the schedule home, which made a dead event address look alive -
+        // the visitor got a working calendar, and recordView() below booked the hit
+        // against the schedule and against NO event, so the event the address was
+        // supposed to name sat at zero views forever. That is indistinguishable from
+        // "analytics is broken", and is how it was reported.
+        //
+        // Safe to 404 here precisely because of the rungs above: owned and platform short
+        // links returned at the top of this method, a sub-schedule slug set
+        // $selectedGroup (which this arm's elseif excludes), and suggested short links
+        // returned immediately above. SocialShortLinkTest pins all of them.
+        return GuestPageOutcome::missing($slug);
+    }
+
+    /**
+     * The sub-schedule a ?schedule= names, when the path named none.
+     */
+    private function groupFromQuery(GuestAddressQuery $asked, Role $role, $selectedGroup)
+    {
         // Also check for schedule parameter in query string
         if (! $selectedGroup && $asked->hasSchedule) {
             $scheduleSlug = $asked->schedule;
@@ -341,7 +398,7 @@ final class ResolveGuestPage
             }
         }
 
-        return ['otherRole' => $otherRole, 'event' => $event, 'selectedGroup' => $selectedGroup, 'requestedOccurrence' => $requestedOccurrence, 'date' => $date, 'month' => $month, 'year' => $year, 'slug' => $slug];
+        return $selectedGroup;
     }
 
     private function display(Role $role, $event, $subdomain, $slug, $date, $month, $year, $otherRole): array
