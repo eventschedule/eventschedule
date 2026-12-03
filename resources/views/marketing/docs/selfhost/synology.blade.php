@@ -1,7 +1,7 @@
 <x-docs-page
     key="selfhost/synology"
     title="Selfhost Event Schedule on a Synology NAS - Event Schedule"
-    description="Run Event Schedule on a Synology NAS with Container Manager: get the Docker files, keep the app key, serve it over HTTPS with DSM's reverse proxy, back up with Hyper Backup and update."
+    description="Run Event Schedule on a Synology NAS with Container Manager: HTTPS from DSM's reverse proxy, nightly backups to Hyper Backup, and updates."
     lede="Run your own event calendar and ticketing on a Synology NAS: the Docker setup in Container Manager, HTTPS from DSM's own reverse proxy and certificate, and backups that Hyper Backup picks up."
 >
     <x-slot:toc>
