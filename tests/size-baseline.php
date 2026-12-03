@@ -58,7 +58,6 @@ return [
     'App\\Http\\Controllers\\SubscriptionController::store' => 166,
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
-    'App\\Actions\\Events\\Save\\ResolveVenue::handle' => 174, // S2.7(a), a step since S2.7(b)2: the venue section of saveEvent() (2149), moved out verbatim, not new code
     'App\\Services\\AdminAlertService::items' => 338,
     'App\\Services\\AnalyticsService::getCheckinStats' => 197,
     'App\\Services\\AppointmentService::reschedule' => 183,

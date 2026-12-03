@@ -51,176 +51,219 @@ final class ResolveVenue
     public function handle(VenueChoice $choice, $currentRole, ?Role $venue, $user, $followNewRoles, $captureTimezone, bool $postedVenueIsGone, bool $wantsClaim, bool $mayClaimExisting, ?User $claimant): ?Role
     {
         if ($choice->venue_name || $choice->venue_address1 || $choice->venue_address2 || $choice->venue_city || $choice->venue_state || $choice->venue_postal_code || $choice->venue_email || $choice->venue_phone || $choice->venue_website) {
-            // Safety-net dedup: if no venue was selected, try a normalized lookup
-            // before creating a new record. Catches dups regardless of how the
-            // request arrived (AI import, manual create, guest import).
-            $matchedExisting = false;
-            if (! $venue && $choice->venue_name) {
-                $normName = NameMatch::normalizeForMatch($choice->venue_name);
-                $normCity = NameMatch::normalizeForMatch($choice->venue_city);
-                $countryCode = $choice->venue_country_code
-                    ? strtolower($choice->venue_country_code)
-                    : ($currentRole && $currentRole->country_code ? strtolower($currentRole->country_code) : null);
-
-                if ($normName !== '') {
-                    $venue = Role::where('type', 'venue')
-                        ->where('is_deleted', false)
-                        ->where('name_normalized', $normName)
-                        ->when($normCity !== '', function ($q) use ($normCity) {
-                            $q->where('city_normalized', $normCity);
-                        })
-                        ->when($countryCode, function ($q) use ($countryCode) {
-                            $q->where('country_code', $countryCode);
-                        })
-                        ->withCount('events')
-                        ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
-                        ->orderBy('events_count', 'desc')
-                        ->orderBy('id', 'asc')
-                        ->first();
-
-                    if ($venue) {
-                        $matchedExisting = true;
-                    }
-                }
-            }
+            [$venue, $matchedExisting] = $this->lookupExisting($choice, $currentRole, $venue);
 
             if (! $venue && $postedVenueIsGone) {
                 // The form posted a venue that has since been deleted, and nothing live matches
                 // its details. Save the event without a venue rather than resurrecting the row
                 // the user just got rid of - the venue_* fields here are a stale echo of it.
             } elseif (! $venue) {
-                $venue = $this->newVenue->make([
-                    'name' => $choice->venue_name,
-                    'name_en' => $choice->venue_name_en,
-                    'email' => $choice->venue_email,
-                    'phone' => $choice->venue_phone,
-                    'address1' => $choice->venue_address1,
-                    'address2' => $choice->venue_address2,
-                    'city' => $choice->venue_city,
-                    'state' => $choice->venue_state,
-                    'postal_code' => $choice->venue_postal_code,
-                    'country_code' => $choice->venue_country_code,
-                    'language_code' => $choice->venue_language_code,
-                    'website' => $choice->venue_website,
-                ], $currentRole, $captureTimezone);
-
-                // Authenticated user explicitly claimed ownership via the AI import checkbox.
-                // Wins over the email/phone auto-match below.
-                $matchingUser = $wantsClaim
-                    ? $this->claimVenueOwnership($venue, $claimant)
-                    : null;
-
-                if (! $matchingUser) {
-                    if ($venue->email && $matchingUser = User::whereEmail($venue->email)->first()) {
-                        $venue->user_id = $matchingUser->id;
-                        $venue->email_verified_at = $matchingUser->email_verified_at;
-                        if ($venue->phone && $matchingUser->phone === $venue->phone) {
-                            $venue->phone_verified_at = $matchingUser->phone_verified_at;
-                        }
-                        $venue->save();
-
-                        $matchingUser->roles()->attach($venue->id, ['level' => 'owner', 'created_at' => now()]);
-
-                        if (! $matchingUser->default_role_id) {
-                            $matchingUser->default_role_id = $venue->id;
-                            $matchingUser->save();
-                        }
-                    } elseif ($venue->phone && $matchingUser = User::where('phone', $venue->phone)->whereNotNull('phone_verified_at')->first()) {
-                        $venue->user_id = $matchingUser->id;
-                        $venue->phone_verified_at = $matchingUser->phone_verified_at;
-                        $venue->save();
-
-                        $matchingUser->roles()->attach($venue->id, ['level' => 'owner', 'created_at' => now()]);
-
-                        if (! $matchingUser->default_role_id) {
-                            $matchingUser->default_role_id = $venue->id;
-                            $matchingUser->save();
-                        }
-                    }
-                }
-
-                if ($followNewRoles && (! $matchingUser || $matchingUser->id != $user->id)) {
-                    $user->roles()->attach($venue->id, ['level' => 'follower', 'created_at' => now()]);
-                }
+                $venue = $this->makeVenue($choice, $currentRole, $user, $followNewRoles, $captureTimezone, $wantsClaim, $claimant);
             } elseif ($matchedExisting) {
-                // The claim checkbox has to be honoured here too: the user ticked "I manage
-                // this venue" and the dedup happened to land them on an existing UNCLAIMED
-                // row, which is exactly the venue they meant. Without this the tick was
-                // silently dropped and they were left a mere follower, so every event they
-                // imported sat pending on a venue they thought was theirs.
-                $claimer = $mayClaimExisting
-                    ? $this->claimVenueOwnership($venue, $claimant)
-                    : null;
-
-                // Venue was found via the normalized safety-net lookup (not via
-                // a user-picked venue_id). Attach as follower so it appears in
-                // the user's dropdown for future imports - skipped when they just
-                // became its owner.
-                if ($followNewRoles && (! $claimer || $claimer->id != $user->id)) {
-                    $alreadyFollows = $user->roles()->where('roles.id', $venue->id)->exists();
-                    if (! $alreadyFollows) {
-                        $user->roles()->attach($venue->id, ['level' => 'follower', 'created_at' => now()]);
-                    }
-                }
+                $this->followMatchedVenue($venue, $user, $followNewRoles, $mayClaimExisting, $claimant);
             } elseif (! $venue->user_id) {
-                // Venue was explicitly selected via venue_id and has no owner: persist the edits the
-                // event edit form allows for unclaimed venues. The interactive form pre-loads each
-                // field from the selected venue, so when it sets venue_details_editable (only while
-                // the address fields are shown) a blank is an intentional clear -> has(). Programmatic
-                // callers (API, the import preview, WhatsApp/curator AI imports) never set the flag and
-                // may send partial/blank fields parsed from a source that merely matched this venue via
-                // venue_id, so they keep filled() and a blank never wipes shared venue data. venue_name
-                // (shared identity) and venue_country_code (the country selector cannot be cleared via
-                // the UI) always stay on filled(). Unchanged values stay non-dirty (a true no-op, no
-                // verification email) via Eloquent dirty checking.
-                $clearBlanks = $choice->boolean('venue_details_editable');
-                $shouldSet = fn ($field) => $clearBlanks ? $choice->has($field) : $choice->filled($field);
-
-                if ($choice->filled('venue_name')) {
-                    $venue->name = $choice->venue_name;
-                }
-                if ($shouldSet('venue_email')) {
-                    $venue->email = $choice->venue_email;
-                }
-                if ($shouldSet('venue_phone')) {
-                    $venue->phone = $choice->venue_phone;
-                }
-                if ($shouldSet('venue_website')) {
-                    $venue->website = $choice->venue_website;
-                }
-                if ($shouldSet('venue_address1')) {
-                    $venue->address1 = $choice->venue_address1;
-                }
-                if ($shouldSet('venue_city')) {
-                    $venue->city = $choice->venue_city;
-                }
-                if ($shouldSet('venue_state')) {
-                    $venue->state = $choice->venue_state;
-                }
-                if ($shouldSet('venue_postal_code')) {
-                    $venue->postal_code = $choice->venue_postal_code;
-                }
-                if ($choice->filled('venue_country_code')) {
-                    $venue->country_code = strtolower($choice->venue_country_code);
-                }
-                $venue->save();
-
-                // Honour the claim checkbox here too - this branch is already gated on an
-                // unclaimed venue. It must run AFTER the field edits above: the claim
-                // overwrites the contact with the claimer's own verified values and saves
-                // quietly, so a later write of the parsed venue_email would re-dirty email and
-                // trip the Role::updating hook that nulls email_verified_at, undoing it.
-                //
-                // Reachable only because the import client resends venue_name/address/city for
-                // a selected venue, which is what satisfies the outer gate above. A caller that
-                // sent venue_id alone would never get here.
-                if ($mayClaimExisting) {
-                    $this->claimVenueOwnership($venue, $claimant);
-                }
+                $this->editUnownedVenue($choice, $venue, $mayClaimExisting, $claimant);
             }
         }
 
         return $venue;
+    }
+
+    /**
+     * The live venue a normalized lookup of the posted name, city and country finds, when the form
+     * picked none, and whether it was found that way.
+     *
+     * @return array{0: ?Role, 1: bool}
+     */
+    private function lookupExisting(VenueChoice $choice, $currentRole, ?Role $venue): array
+    {
+        // Safety-net dedup: if no venue was selected, try a normalized lookup
+        // before creating a new record. Catches dups regardless of how the
+        // request arrived (AI import, manual create, guest import).
+        $matchedExisting = false;
+        if (! $venue && $choice->venue_name) {
+            $normName = NameMatch::normalizeForMatch($choice->venue_name);
+            $normCity = NameMatch::normalizeForMatch($choice->venue_city);
+            $countryCode = $choice->venue_country_code
+                ? strtolower($choice->venue_country_code)
+                : ($currentRole && $currentRole->country_code ? strtolower($currentRole->country_code) : null);
+
+            if ($normName !== '') {
+                $venue = Role::where('type', 'venue')
+                    ->where('is_deleted', false)
+                    ->where('name_normalized', $normName)
+                    ->when($normCity !== '', function ($q) use ($normCity) {
+                        $q->where('city_normalized', $normCity);
+                    })
+                    ->when($countryCode, function ($q) use ($countryCode) {
+                        $q->where('country_code', $countryCode);
+                    })
+                    ->withCount('events')
+                    ->orderByRaw('CASE WHEN email IS NOT NULL THEN 0 ELSE 1 END')
+                    ->orderBy('events_count', 'desc')
+                    ->orderBy('id', 'asc')
+                    ->first();
+
+                if ($venue) {
+                    $matchedExisting = true;
+                }
+            }
+        }
+
+        return [$venue, $matchedExisting];
+    }
+
+    /**
+     * A new venue made from the posted details: claimed by the saver who ticked "I manage this
+     * venue", else owned by the account its email or verified phone belongs to, and followed by
+     * the saver when the door asks for it.
+     */
+    private function makeVenue(VenueChoice $choice, $currentRole, $user, $followNewRoles, $captureTimezone, bool $wantsClaim, ?User $claimant): Role
+    {
+        $venue = $this->newVenue->make([
+            'name' => $choice->venue_name,
+            'name_en' => $choice->venue_name_en,
+            'email' => $choice->venue_email,
+            'phone' => $choice->venue_phone,
+            'address1' => $choice->venue_address1,
+            'address2' => $choice->venue_address2,
+            'city' => $choice->venue_city,
+            'state' => $choice->venue_state,
+            'postal_code' => $choice->venue_postal_code,
+            'country_code' => $choice->venue_country_code,
+            'language_code' => $choice->venue_language_code,
+            'website' => $choice->venue_website,
+        ], $currentRole, $captureTimezone);
+
+        // Authenticated user explicitly claimed ownership via the AI import checkbox.
+        // Wins over the email/phone auto-match below.
+        $matchingUser = $wantsClaim
+            ? $this->claimVenueOwnership($venue, $claimant)
+            : null;
+
+        if (! $matchingUser) {
+            if ($venue->email && $matchingUser = User::whereEmail($venue->email)->first()) {
+                $venue->user_id = $matchingUser->id;
+                $venue->email_verified_at = $matchingUser->email_verified_at;
+                if ($venue->phone && $matchingUser->phone === $venue->phone) {
+                    $venue->phone_verified_at = $matchingUser->phone_verified_at;
+                }
+                $venue->save();
+
+                $matchingUser->roles()->attach($venue->id, ['level' => 'owner', 'created_at' => now()]);
+
+                if (! $matchingUser->default_role_id) {
+                    $matchingUser->default_role_id = $venue->id;
+                    $matchingUser->save();
+                }
+            } elseif ($venue->phone && $matchingUser = User::where('phone', $venue->phone)->whereNotNull('phone_verified_at')->first()) {
+                $venue->user_id = $matchingUser->id;
+                $venue->phone_verified_at = $matchingUser->phone_verified_at;
+                $venue->save();
+
+                $matchingUser->roles()->attach($venue->id, ['level' => 'owner', 'created_at' => now()]);
+
+                if (! $matchingUser->default_role_id) {
+                    $matchingUser->default_role_id = $venue->id;
+                    $matchingUser->save();
+                }
+            }
+        }
+
+        if ($followNewRoles && (! $matchingUser || $matchingUser->id != $user->id)) {
+            $user->roles()->attach($venue->id, ['level' => 'follower', 'created_at' => now()]);
+        }
+
+        return $venue;
+    }
+
+    /**
+     * A venue the lookup found: claimed where the door allows claiming one that exists, else
+     * followed by the saver when the door asks for it.
+     */
+    private function followMatchedVenue(Role $venue, $user, $followNewRoles, bool $mayClaimExisting, ?User $claimant): void
+    {
+        // The claim checkbox has to be honoured here too: the user ticked "I manage
+        // this venue" and the dedup happened to land them on an existing UNCLAIMED
+        // row, which is exactly the venue they meant. Without this the tick was
+        // silently dropped and they were left a mere follower, so every event they
+        // imported sat pending on a venue they thought was theirs.
+        $claimer = $mayClaimExisting
+            ? $this->claimVenueOwnership($venue, $claimant)
+            : null;
+
+        // Venue was found via the normalized safety-net lookup (not via
+        // a user-picked venue_id). Attach as follower so it appears in
+        // the user's dropdown for future imports - skipped when they just
+        // became its owner.
+        if ($followNewRoles && (! $claimer || $claimer->id != $user->id)) {
+            $alreadyFollows = $user->roles()->where('roles.id', $venue->id)->exists();
+            if (! $alreadyFollows) {
+                $user->roles()->attach($venue->id, ['level' => 'follower', 'created_at' => now()]);
+            }
+        }
+    }
+
+    /**
+     * A venue picked by id that nobody owns: the details the form may change are written to it,
+     * then the claim checkbox is honoured.
+     */
+    private function editUnownedVenue(VenueChoice $choice, Role $venue, bool $mayClaimExisting, ?User $claimant): void
+    {
+        // Venue was explicitly selected via venue_id and has no owner: persist the edits the
+        // event edit form allows for unclaimed venues. The interactive form pre-loads each
+        // field from the selected venue, so when it sets venue_details_editable (only while
+        // the address fields are shown) a blank is an intentional clear -> has(). Programmatic
+        // callers (API, the import preview, WhatsApp/curator AI imports) never set the flag and
+        // may send partial/blank fields parsed from a source that merely matched this venue via
+        // venue_id, so they keep filled() and a blank never wipes shared venue data. venue_name
+        // (shared identity) and venue_country_code (the country selector cannot be cleared via
+        // the UI) always stay on filled(). Unchanged values stay non-dirty (a true no-op, no
+        // verification email) via Eloquent dirty checking.
+        $clearBlanks = $choice->boolean('venue_details_editable');
+        $shouldSet = fn ($field) => $clearBlanks ? $choice->has($field) : $choice->filled($field);
+
+        if ($choice->filled('venue_name')) {
+            $venue->name = $choice->venue_name;
+        }
+        if ($shouldSet('venue_email')) {
+            $venue->email = $choice->venue_email;
+        }
+        if ($shouldSet('venue_phone')) {
+            $venue->phone = $choice->venue_phone;
+        }
+        if ($shouldSet('venue_website')) {
+            $venue->website = $choice->venue_website;
+        }
+        if ($shouldSet('venue_address1')) {
+            $venue->address1 = $choice->venue_address1;
+        }
+        if ($shouldSet('venue_city')) {
+            $venue->city = $choice->venue_city;
+        }
+        if ($shouldSet('venue_state')) {
+            $venue->state = $choice->venue_state;
+        }
+        if ($shouldSet('venue_postal_code')) {
+            $venue->postal_code = $choice->venue_postal_code;
+        }
+        if ($choice->filled('venue_country_code')) {
+            $venue->country_code = strtolower($choice->venue_country_code);
+        }
+        $venue->save();
+
+        // Honour the claim checkbox here too - this branch is already gated on an
+        // unclaimed venue. It must run AFTER the field edits above: the claim
+        // overwrites the contact with the claimer's own verified values and saves
+        // quietly, so a later write of the parsed venue_email would re-dirty email and
+        // trip the Role::updating hook that nulls email_verified_at, undoing it.
+        //
+        // Reachable only because the import client resends venue_name/address/city for
+        // a selected venue, which is what satisfies the outer gate above. A caller that
+        // sent venue_id alone would never get here.
+        if ($mayClaimExisting) {
+            $this->claimVenueOwnership($venue, $claimant);
+        }
     }
 
     /**
