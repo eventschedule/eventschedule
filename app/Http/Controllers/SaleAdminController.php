@@ -2,6 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Ticketing\CancelSale;
+use App\Actions\Ticketing\CancelSaleInput;
+use App\Actions\Ticketing\DeleteSale;
+use App\Actions\Ticketing\DeleteSaleInput;
+use App\Actions\Ticketing\MarkSalePaid;
+use App\Actions\Ticketing\MarkSalePaidInput;
+use App\Actions\Ticketing\RefundSale;
+use App\Actions\Ticketing\RefundSaleInput;
 use App\Jobs\SendFeedbackEmail;
 use App\Mail\FeedbackRequest;
 use App\Models\Event;
@@ -10,11 +18,9 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Models\TicketWaitlist;
-use App\Services\AuditService;
 use App\Services\EmailService;
 use App\Services\RoleMailerService;
 use App\Services\SaleRefundResult;
-use App\Services\SaleRefundService;
 use App\Services\UsageTrackingService;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\CsvUtils;
@@ -485,23 +491,12 @@ class SaleAdminController extends Controller
             }
         }
 
-        // Each status-changing action re-fetches the sale under lockForUpdate and re-asserts its
-        // precondition INSIDE the transaction. Without this, a concurrent transition (a webhook
-        // marking the sale paid, or the ReleaseTickets cron expiring it) between this request's
-        // read and its save would let a stale-status overwrite fire the Sale::booted restore hook
-        // a second time - double-crediting a redeemed gift card (and misreporting analytics).
-        // $previousStatus captures the locked pre-transition status for the audit log.
-        $previousStatus = $sale->status;
-        $actionPerformed = false;
-        $refundResult = null;
-
+        // Each action is an Action shared with the API (docs/REFACTOR_PLAN.md, lane 14j). The Sales
+        // page mails: the tickets on mark paid, and an appointment booking's guest and owner on a
+        // cancel, refund or delete. A sale the action does not apply to is still answered as done.
         switch ($request->action) {
             case 'mark_paid':
-                $prev = $this->markSalePaid($sale, __('messages.manual_payment'));
-                if ($prev !== null) {
-                    $previousStatus = $prev;
-                    $actionPerformed = true;
-                }
+                $outcome = app(MarkSalePaid::class)->handle(new MarkSalePaidInput($sale, $user->id, __('messages.manual_payment'), mail: true));
                 break;
 
             case 'refund':
@@ -524,70 +519,33 @@ class SaleAdminController extends Controller
                     return response()->json(['error' => __('messages.refund_amount_invalid')], 422);
                 }
 
-                $refundResult = app(SaleRefundService::class)->refund(
+                $outcome = app(RefundSale::class)->handle(new RefundSaleInput(
                     $sale,
-                    $request->filled('refund_amount') ? (float) $request->input('refund_amount') : null,
                     $user->id,
-                    null,
-                    null,
+                    $request->filled('refund_amount') ? (float) $request->input('refund_amount') : null,
                     $request->input('idempotency_key'),
-                );
-
-                // The second clause is the belt-and-braces one. UNSUPPORTED normally means "this
-                // rail never held any money", but the installment walk can also raise it after
-                // some legs have already been refunded - and flipping the status there would hand
-                // back every seat and the whole gift card on a sale we had just paid out on.
-                if ($refundResult->shouldFallBackToStatusOnly() && ! $sale->refunds()->exists()) {
-                    // Cash, an RSVP, or a sale marked paid by hand: nothing is held at a gateway,
-                    // so this stays the status-only transition it has always been. The button that
-                    // got here says "Mark as Refunded" rather than "Refund".
-                    $prev = $this->refundSale($sale);
-                    if ($prev !== null) {
-                        $previousStatus = $prev;
-                        $actionPerformed = true;
-                    }
-                    break;
-                }
-
-                if ($refundResult->status === SaleRefundResult::PARTIALLY_REFUNDED) {
-                    // Deliberately NOT $actionPerformed. The sale is still paid, so it must not
-                    // reach the sale.refunded webhook, the appointment cancellation mail, or
-                    // Sale::booted's released branch - that branch hands back every seat, the whole
-                    // promo redemption and the entire gift card, all of which assume the sale is
-                    // dead. Audited here instead, since nothing below will do it.
-                    AuditService::log(AuditService::SALE_REFUND, $user->id, 'Sale', $sale->id,
-                        null,
-                        ['refunded' => $refundResult->refund?->amount],
-                        'partial_refund:event_id:'.$sale->event_id
-                    );
-                    break;
-                }
-
-                if ($refundResult->status === SaleRefundResult::REFUNDED) {
-                    $actionPerformed = true;
-                }
+                    mail: true,
+                ));
                 break;
 
             case 'cancel':
-                $prev = $this->cancelSale($sale);
-                if ($prev !== null) {
-                    $previousStatus = $prev;
-                    $actionPerformed = true;
-                }
+                $outcome = app(CancelSale::class)->handle(new CancelSaleInput($sale, $user->id, mail: true));
                 break;
 
             case 'delete':
-                $prev = $this->deleteSale($sale);
-                if ($prev !== null) {
-                    $previousStatus = $prev;
-                    $actionPerformed = true;
-                }
+                $outcome = app(DeleteSale::class)->handle(new DeleteSaleInput($sale, $user->id, mail: true));
                 break;
+
+            default:
+                $outcome = null;
         }
+
+        $refundResult = $outcome?->refund;
 
         // A refund that reached the gateway and did not move money must not report success. The
         // message is already translated and deliberately generic: SaleRefundService reported the
-        // underlying exception to Sentry rather than handing it to an owner.
+        // underlying exception to Sentry rather than handing it to an owner. A rail that cannot
+        // send money back (the status-only fallback) is answered as done, whatever it came to.
         if ($refundResult && ! $refundResult->moved() && ! $refundResult->shouldFallBackToStatusOnly()) {
             $status = in_array($refundResult->status, [
                 SaleRefundResult::NEEDS_RECONCILIATION,
@@ -599,53 +557,6 @@ class SaleAdminController extends Controller
             }
 
             return back()->with('error', $refundResult->message ?? __('messages.error'));
-        }
-
-        // Reflect the committed status change on the outer instance for the audit/webhook/email below.
-        if ($actionPerformed) {
-            $sale->refresh();
-        }
-
-        // Appointment bookings cancelled/refunded from the generic Sales page: tell the guest
-        // (every appointment-native cancel path does) and remind the owner to refund real money.
-        // Only when the booking was still live: 'delete' reports success even for an already
-        // cancelled/refunded/expired sale, which would otherwise re-send the cancellation email.
-        if ($actionPerformed
-            && in_array($request->action, ['cancel', 'refund', 'delete'], true)
-            && ! in_array($previousStatus, ['cancelled', 'refunded', 'expired'], true)
-            && $sale->event?->appointment_type_id) {
-            $wasPaidMoney = $previousStatus === 'paid' && (float) $sale->payment_amount > 0;
-            app(EmailService::class)->sendAppointmentGuestCancellation($sale);
-            if ($wasPaidMoney && $request->action !== 'refund') {
-                // A refund action means the owner is already handling the money; cancel/delete get the reminder.
-                app(EmailService::class)->sendAppointmentOwnerCancellation($sale, true);
-            }
-        }
-
-        if ($actionPerformed) {
-            $auditAction = match ($request->action) {
-                'refund' => AuditService::SALE_REFUND,
-                default => AuditService::SALE_CHECKIN,
-            };
-            AuditService::log($auditAction, $user->id, 'Sale', $sale->id,
-                ['status' => $previousStatus],
-                ['status' => $sale->status],
-                $request->action.':event_id:'.$sale->event_id
-            );
-
-            $webhookEvent = match ($request->action) {
-                'mark_paid' => 'sale.paid',
-                'refund' => 'sale.refunded',
-                'cancel' => 'sale.cancelled',
-                default => null,
-            };
-            if ($webhookEvent) {
-                $this->dispatchSaleWebhookAcrossOrder($webhookEvent, $sale);
-            }
-
-            if ($request->action === 'mark_paid') {
-                (new EmailService)->sendSaleConfirmationEmails($sale->refresh());
-            }
         }
 
         if ($request->ajax()) {

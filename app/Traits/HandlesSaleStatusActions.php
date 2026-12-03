@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The status transitions an owner can drive on a sale, shared by the admin portal
- * (SaleAdminController::handleAction) and the API (ApiSaleController).
+ * (SaleAdminController::handleAction) and the API (ApiSaleController) through the Actions that
+ * use this trait, App\Actions\Ticketing\MarkSalePaid, RefundSale, CancelSale and DeleteSale
+ * (docs/REFACTOR_PLAN.md, lane 14j); the API's DELETE still calls deleteSale() itself.
  *
  * These two used to carry their own copies, and the copies had drifted in two ways that both
  * cost money:

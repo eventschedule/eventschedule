@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Ticketing\CancelSale;
+use App\Actions\Ticketing\CancelSaleInput;
 use App\Actions\Ticketing\CheckOut;
 use App\Actions\Ticketing\CheckOutInput;
+use App\Actions\Ticketing\MarkSalePaid;
+use App\Actions\Ticketing\MarkSalePaidInput;
+use App\Actions\Ticketing\RefundSale;
+use App\Actions\Ticketing\RefundSaleInput;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Services\AuditService;
 use App\Services\SaleRefundResult;
-use App\Services\SaleRefundService;
 use App\Services\Ticketing\Checkout\LegGate;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Traits\HandlesSaleStatusActions;
@@ -177,55 +182,39 @@ class ApiSaleController extends Controller
             return response()->json(['error' => 'Cannot modify non-primary grouped sales'], 403);
         }
 
-        $previousStatus = $sale->status;
-        $actionPerformed = false;
-        $refundResult = null;
-
+        // The Sales page's Actions (docs/REFACTOR_PLAN.md, lane 14j), with this API's own reference
+        // and no mail: the API has never mailed a buyer or an owner.
         switch ($request->action) {
             case 'mark_paid':
-                $prev = $this->markSalePaid($sale, 'Manual payment (API)');
+                $outcome = app(MarkSalePaid::class)->handle(new MarkSalePaidInput($sale, auth()->id(), 'Manual payment (API)', mail: false));
                 break;
 
             case 'refund':
-                $refundResult = app(SaleRefundService::class)->refund(
+                $outcome = app(RefundSale::class)->handle(new RefundSaleInput(
                     $sale,
-                    $request->filled('amount') ? (float) $request->input('amount') : null,
                     auth()->id(),
-                    null,
-                    null,
+                    $request->filled('amount') ? (float) $request->input('amount') : null,
                     $request->input('idempotency_key'),
-                );
+                    mail: false,
+                ));
 
-                // The second clause guards the installment walk raising UNSUPPORTED after some
-                // legs have already been refunded; flipping the status there would release the
-                // seats and the gift card on a sale we had just paid out on.
-                if ($refundResult->shouldFallBackToStatusOnly() && ! $sale->refunds()->exists()) {
-                    // Nothing is held at a gateway for this rail, so the status flip is the whole
-                    // job - the behaviour this endpoint had before refunds moved money.
-                    $prev = $this->refundSale($sale);
-                    break;
-                }
-
-                if (! $refundResult->moved()) {
+                // A status-only refund (nothing is held at a gateway for this rail) is answered
+                // below like the other actions. Any other refund that did not move money is an
+                // error, including a rail that cannot refund the rest of a sale some legs of which
+                // were already refunded.
+                if (! $outcome->statusOnly && ! $outcome->refund->moved()) {
                     return response()->json(
-                        ['error' => $refundResult->message ?? 'Refund failed'],
-                        in_array($refundResult->status, [
+                        ['error' => $outcome->refund->message ?? 'Refund failed'],
+                        in_array($outcome->refund->status, [
                             SaleRefundResult::NEEDS_RECONCILIATION,
                             SaleRefundResult::IN_PROGRESS,
                         ], true) ? 409 : 422,
                     );
                 }
 
-                if ($refundResult->status === SaleRefundResult::PARTIALLY_REFUNDED) {
-                    // Returns early rather than falling through to $prev. A partial refund leaves
-                    // the sale `paid` on purpose, and the code below reads a null $prev as "the
-                    // action could not be performed" and would 422 a refund that just succeeded.
-                    AuditService::log(AuditService::SALE_REFUND, auth()->id(), 'Sale', $sale->id,
-                        null,
-                        ['refunded' => $refundResult->refund?->amount],
-                        'partial_refund:event_id:'.$sale->event_id
-                    );
-
+                if ($outcome->refund->status === SaleRefundResult::PARTIALLY_REFUNDED) {
+                    // A partial refund leaves the sale `paid` on purpose: answered here, not as an
+                    // action that could not be performed.
                     $sale->refresh()->load(['saleTickets.ticket', 'event']);
 
                     return response()->json([
@@ -233,30 +222,17 @@ class ApiSaleController extends Controller
                         'meta' => ['message' => 'Partial refund sent'],
                     ], 200, [], JSON_PRETTY_PRINT);
                 }
-
-                // The status this refund was actually issued against, not a hardcoded 'paid'.
-                // REFUNDABLE_STATUSES also accepts amount_mismatch, so quoting 'paid' logged a
-                // transition that never happened. Read before the service call, which is the same
-                // instant the trait methods capture for the other actions.
-                $prev = $previousStatus;
                 break;
 
             case 'cancel':
-                $prev = $this->cancelSale($sale);
+                $outcome = app(CancelSale::class)->handle(new CancelSaleInput($sale, auth()->id(), mail: false));
                 break;
 
             default:
-                $prev = null;
+                $outcome = null;
         }
 
-        if ($prev !== null) {
-            $previousStatus = $prev;
-            $actionPerformed = true;
-            // The transition happened on the locked copy inside the transaction.
-            $sale->refresh();
-        }
-
-        if (! $actionPerformed) {
+        if (! $outcome?->performed()) {
             // Report the status the refusal was actually based on. The decision is made against a
             // lockForUpdate re-read inside the trait, so quoting the copy we held before the
             // request can contradict itself - "cannot mark_paid, status is unpaid" - when a webhook
@@ -266,26 +242,6 @@ class ApiSaleController extends Controller
             return response()->json([
                 'error' => 'Action "'.$request->action.'" cannot be performed on a sale with status "'.$current->status.'"',
             ], 422);
-        }
-
-        $auditAction = match ($request->action) {
-            'refund' => AuditService::SALE_REFUND,
-            default => AuditService::SALE_CHECKIN,
-        };
-        AuditService::log($auditAction, auth()->id(), 'Sale', $sale->id,
-            ['status' => $previousStatus],
-            ['status' => $sale->status],
-            $request->action.':event_id:'.$sale->event_id
-        );
-
-        $webhookEvent = match ($request->action) {
-            'mark_paid' => 'sale.paid',
-            'refund' => 'sale.refunded',
-            'cancel' => 'sale.cancelled',
-            default => null,
-        };
-        if ($webhookEvent) {
-            $this->dispatchSaleWebhookAcrossOrder($webhookEvent, $sale);
         }
 
         $sale->load(['saleTickets.ticket', 'event']);
