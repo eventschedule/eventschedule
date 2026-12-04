@@ -568,8 +568,12 @@ class RoleGuestController extends Controller
         if ($role->require_account) {
             $user = auth()->user();
 
-            // Editors of this schedule go straight to AP add-event for this schedule
-            if ($user && $user->isEditor($subdomain)) {
+            // Editors of this schedule go straight to AP add-event for this schedule, unless they
+            // asked to see what a visitor gets ("Preview the form" on the schedule form). The
+            // booking-form path below is a sign-up for a visitor, which a signed-in editor cannot
+            // be shown, so it keeps the redirect.
+            $previewing = $request->boolean('preview') && ! (new BookingForm($role))->usesBookingForm();
+            if ($user && $user->isEditor($subdomain) && ! $previewing) {
                 return redirect(app_url(route('event.create', ['subdomain' => $role->subdomain], false)));
             }
 

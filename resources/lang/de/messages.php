@@ -4078,6 +4078,7 @@ return [
     'ai_import' => 'KI-Import',
     'ai_import_description' => 'Ein Feld, in das Besucher die Details einfügen oder einen Flyer ziehen, und das Formular füllt sich selbst aus. Besucher können auch das Buchungsformular selbst ausfüllen.',
     'ai_import_needs_key' => 'Erfordert einen KI-Schlüssel auf dieser Installation. Bis einer hinzugefügt ist, erhalten Besucher das Buchungsformular.',
+    'preview_request_form' => 'Formular in der Vorschau ansehen',
     'fill_in_details_yourself' => 'Kein Flyer? Details selbst ausfüllen',
     'event_request_form' => 'Veranstaltungseinreichungsformular',
     'event_request_form_help' => 'Was Besucher sehen, wenn sie ohne Konto einreichen.',

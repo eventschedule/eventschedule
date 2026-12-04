@@ -85,4 +85,27 @@ class GuestRequestFormChoiceTest extends TestCase
             ->assertOk()
             ->assertDontSee(__('messages.ai_import_needs_key'));
     }
+
+    public function test_an_editor_previewing_the_form_sees_what_a_visitor_gets(): void
+    {
+        config(['services.google.gemini_key' => 'test-key']);
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'curator', [
+            'accept_requests' => true,
+            'require_account' => true,
+            'event_request_form' => 'import',
+        ]);
+
+        // Without the flag an editor is sent to their own Add event form, as before.
+        $this->actingAs($owner)->get(route('role.request', ['subdomain' => $role->subdomain]))
+            ->assertRedirectContains('/add-event');
+
+        $this->actingAs($owner)->get(route('role.request', ['subdomain' => $role->subdomain, 'preview' => 1]))
+            ->assertRedirect(route('event.guest_submit', ['subdomain' => $role->subdomain]));
+
+        $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))
+            ->assertOk()
+            ->assertSee(__('messages.preview_request_form'))
+            ->assertSee(route('role.request', ['subdomain' => $role->subdomain, 'preview' => 1]), false);
+    }
 }

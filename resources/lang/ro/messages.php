@@ -4098,6 +4098,7 @@ return [
     'ai_import' => 'Import AI',
     'ai_import_description' => 'O casetă în care se lipesc detaliile sau se trage un afiș, iar formularul se completează singur. Vizitatorii pot completa și singuri formularul de rezervare.',
     'ai_import_needs_key' => 'Necesită o cheie AI pe această instalare. Până la adăugarea ei, vizitatorii primesc formularul de rezervare.',
+    'preview_request_form' => 'Previzualizează formularul',
     'fill_in_details_yourself' => 'Nu ai afiș? Completează singur detaliile',
     'event_request_form' => 'Formular de trimitere a evenimentului',
     'event_request_form_help' => 'Ce văd vizitatorii când trimit fără cont.',

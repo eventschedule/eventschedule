@@ -4078,6 +4078,7 @@ return [
     'ai_import' => 'Importación con IA',
     'ai_import_description' => 'Un cuadro para pegar los detalles o soltar un folleto, y el formulario se rellena solo. Los visitantes también pueden rellenar el formulario de reserva ellos mismos.',
     'ai_import_needs_key' => 'Necesita una clave de IA en esta instalación. Hasta que se añada una, los visitantes ven el formulario de reserva.',
+    'preview_request_form' => 'Ver una vista previa del formulario',
     'fill_in_details_yourself' => '¿Sin folleto? Rellena los detalles tú mismo',
     'event_request_form' => 'Formulario de envío de eventos',
     'event_request_form_help' => 'Lo que ven los visitantes cuando envían sin cuenta.',

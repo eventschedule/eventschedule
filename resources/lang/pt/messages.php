@@ -4078,6 +4078,7 @@ return [
     'ai_import' => 'Importação por IA',
     'ai_import_description' => 'Uma caixa para colar os detalhes ou arrastar um panfleto, e o formulário se preenche sozinho. Os visitantes também podem preencher o formulário de reserva.',
     'ai_import_needs_key' => 'Precisa de uma chave de IA nesta instalação. Até ser adicionada, os visitantes recebem o formulário de reserva.',
+    'preview_request_form' => 'Pré-visualizar o formulário',
     'fill_in_details_yourself' => 'Sem panfleto? Preencha os detalhes',
     'event_request_form' => 'Formulário de envio de evento',
     'event_request_form_help' => 'O que os visitantes veem quando enviam sem conta.',

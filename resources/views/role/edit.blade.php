@@ -3556,6 +3556,13 @@
                                 checked="{{ old('accept_requests', $role->accept_requests) }}"
                                 help="{{ __($role->isTalent() ? 'messages.accept_requests_help_talent' : 'messages.accept_requests_help') }}" />
                             <x-input-error class="mt-2" :messages="$errors->get('accept_requests')" />
+                            {{-- What a visitor gets, as last saved: the router skips its editor redirect
+                                 for ?preview=1 (RoleGuestController::request()). --}}
+                            @if ($role->exists && $role->accept_requests)
+                            <p class="mt-2 text-sm">
+                                <x-link href="{{ route('role.request', ['subdomain' => $role->subdomain, 'preview' => 1]) }}" target="_blank">{{ __('messages.preview_request_form') }}</x-link>
+                            </p>
+                            @endif
                         </div>
                         @if (! $role->isTalent())
                         <div class="mb-6" id="require_account_section">

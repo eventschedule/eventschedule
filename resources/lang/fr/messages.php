@@ -4079,6 +4079,7 @@ return [
     'ai_import' => 'Importation IA',
     'ai_import_description' => 'Une zone pour coller les détails ou déposer une affiche, et le formulaire se remplit tout seul. Les visiteurs peuvent aussi remplir eux-mêmes le formulaire de réservation.',
     'ai_import_needs_key' => 'Nécessite une clé d\'IA sur cette installation. En attendant, les visiteurs voient le formulaire de réservation.',
+    'preview_request_form' => 'Aperçu du formulaire',
     'fill_in_details_yourself' => 'Pas d\'affiche ? Remplissez les détails vous-même',
     'event_request_form' => 'Formulaire de soumission d\'événement',
     'event_request_form_help' => 'Ce que voient les visiteurs qui envoient sans compte.',

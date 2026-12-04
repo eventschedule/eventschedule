@@ -4597,6 +4597,7 @@ return [
     'ai_import' => 'AI import',
     'ai_import_description' => 'A box to paste the details or drop a flyer, and the form fills itself in. Visitors can also fill in the booking form themselves.',
     'ai_import_needs_key' => 'Needs an AI key on this install. Until one is added, visitors get the booking form.',
+    'preview_request_form' => 'Preview the form',
     'fill_in_details_yourself' => 'No flyer? Fill in the details yourself',
     'event_request_form' => 'Event submission form',
     'event_request_form_help' => 'What visitors see when they submit without an account.',

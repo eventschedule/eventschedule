@@ -156,10 +156,11 @@ const RoleEditConfig = window.RoleEditConfig;
             // Hidden, the section still posts its values, so they are saved back unchanged.
             const bookingFormSection = document.getElementById('booking_form_section');
             if (acceptRequestsCheckbox && bookingFormSection) {
-                const bookingRadio = document.querySelector('input[name="event_request_form"][value="booking"]');
+                // With Require Account off the booking form is in use on either choice: picked, or
+                // behind "Fill in the details yourself" under the AI box (BookingForm::bookingFormOpens()).
                 function toggleBookingFormSection() {
                     const usesBookingForm = bookingFormSection.dataset.alwaysBooking === '1'
-                        || (!(requireAccountCheckbox && requireAccountCheckbox.checked) && !!(bookingRadio && bookingRadio.checked));
+                        || !(requireAccountCheckbox && requireAccountCheckbox.checked);
                     bookingFormSection.style.display = acceptRequestsCheckbox.checked && usesBookingForm ? 'block' : 'none';
                 }
                 toggleBookingFormSection();

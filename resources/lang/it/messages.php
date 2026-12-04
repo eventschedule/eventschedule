@@ -4077,6 +4077,7 @@ return [
     'ai_import' => 'Importazione IA',
     'ai_import_description' => 'Un riquadro dove incollare i dettagli o trascinare una locandina, e il modulo si compila da solo. I visitatori possono anche compilare da soli il modulo di prenotazione.',
     'ai_import_needs_key' => 'Richiede una chiave IA su questa installazione. Finché non viene aggiunta, i visitatori vedono il modulo di prenotazione.',
+    'preview_request_form' => 'Anteprima del modulo',
     'fill_in_details_yourself' => 'Nessuna locandina? Compila tu i dettagli',
     'event_request_form' => 'Modulo di invio dell\'evento',
     'event_request_form_help' => 'Ciò che vedono i visitatori quando inviano senza account.',

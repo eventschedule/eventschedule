@@ -4078,6 +4078,7 @@ return [
     'ai_import' => 'AI-import',
     'ai_import_description' => 'Een vak om de details te plakken of een flyer in te slepen, en het formulier vult zichzelf in. Bezoekers kunnen het boekingsformulier ook zelf invullen.',
     'ai_import_needs_key' => 'Vereist een AI-sleutel op deze installatie. Tot die is toegevoegd, krijgen bezoekers het boekingsformulier.',
+    'preview_request_form' => 'Voorbeeld van het formulier bekijken',
     'fill_in_details_yourself' => 'Geen flyer? Vul de details zelf in',
     'event_request_form' => 'Evenement indieningsformulier',
     'event_request_form_help' => 'Wat bezoekers zien als ze zonder account insturen.',

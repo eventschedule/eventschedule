@@ -4075,6 +4075,7 @@ return [
     'ai_import' => 'AI-import',
     'ai_import_description' => 'Kast, kuhu kleepida üksikasjad või lohistada plakat, ja vorm täidab end ise. Külastajad saavad ka broneerimisvormi ise täita.',
     'ai_import_needs_key' => 'Vajab sellel paigaldusel tehisintellekti võtit. Kuni seda pole, näevad külastajad broneerimisvormi.',
+    'preview_request_form' => 'Vaata vormi eelvaadet',
     'fill_in_details_yourself' => 'Plakatit pole? Täida üksikasjad ise',
     'event_request_form' => 'Sündmuse esitamise vorm',
     'event_request_form_help' => 'Mida külastajad näevad, kui saadavad ilma kontota.',
