@@ -125,6 +125,9 @@ class UnclaimedScheduleGuardsTest extends TestCase
         $venue = $this->placeholder(['type' => 'venue', 'require_account' => false]);
         $this->assertNull($talent->user_id, 'fixture: nobody to stand in');
 
+        // The AI import page is drawn only where there is an AI key to read with.
+        config(['services.google.gemini_key' => 'test-key']);
+
         // What each one's GET offers: the booking form for the act, the AI import for the venue.
         // The act's page says an account is the way through before anything is typed: there the
         // account is not a box to tick, it is already on.
