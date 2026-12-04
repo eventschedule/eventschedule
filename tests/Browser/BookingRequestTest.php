@@ -233,21 +233,21 @@ class BookingRequestTest extends DuskTestCase
                 document.querySelector(\'input[name="event_request_form"][value="import"]\').click();
             ');
 
-            // The form picker is visible, so the tab is showing and a hidden section below means hidden
-            // by the rule, not by an inactive tab.
+            // With no account required the options show on AI Import too, whose box links to the
+            // booking form ("Fill in the details yourself"), without a Location row on a venue.
             $browser->waitFor('#event_request_form_section', 10)
-                ->waitUntilMissing('#booking_form_section', 10);
-
-            // Picking the Booking Form shows the options, without a Location row on a venue.
-            $browser->script('document.querySelector(\'input[name="event_request_form"][value="booking"]\').click();');
-            $browser->waitFor('#booking_form_section', 10)
+                ->waitFor('#booking_form_section', 10)
                 ->assertPresent('#booking_required_description')
                 ->assertNotPresent('#booking_required_location');
 
-            // Require Account hides them again: those guests are sent to sign up instead.
+            // Require Account hides them: those guests are sent to sign up instead.
             $browser->script('document.getElementById("require_account").click();');
             $browser->waitUntilMissing('#booking_form_section', 10);
             $browser->script('document.getElementById("require_account").click();');
+            $browser->waitFor('#booking_form_section', 10);
+
+            // Picking the Booking Form keeps them.
+            $browser->script('document.querySelector(\'input[name="event_request_form"][value="booking"]\').click();');
             $browser->waitFor('#booking_form_section', 10);
 
             $browser->script('
