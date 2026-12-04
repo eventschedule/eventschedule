@@ -3,6 +3,7 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
+use App\Utils\ImportOptions;
 
 /**
  * A schedule's booking form: whether it uses one and wants an account for it, its options read with
@@ -21,6 +22,27 @@ final class BookingForm
         }
 
         return $this->role->event_request_form === 'booking';
+    }
+
+    /**
+     * Whether a visitor who submits without an account is sent to the booking form. The owner's
+     * choice, except that "AI import" with no AI key on the install would only show the visitor the
+     * operator's setup steps, so the booking form stands in for it.
+     */
+    public function guestsGetBookingForm(): bool
+    {
+        return $this->usesBookingForm() || ! ImportOptions::aiAvailable();
+    }
+
+    /**
+     * Whether the booking form opens for a visitor at all. Beside the schedules that chose it, a
+     * venue or curator on "AI import" with no account required offers it too, as the "fill in the
+     * details yourself" way past the AI box (a visitor with nothing to paste, or a day's AI reads
+     * used up). One that requires an account still goes through RoleGuestController::request().
+     */
+    public function bookingFormOpens(): bool
+    {
+        return $this->usesBookingForm() || ! $this->role->require_account;
     }
 
     /**

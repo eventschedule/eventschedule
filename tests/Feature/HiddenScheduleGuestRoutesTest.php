@@ -214,6 +214,8 @@ class HiddenScheduleGuestRoutesTest extends TestCase
     /** Its own people can do something about an unpublished schedule, so its pages still answer them. */
     public function test_an_unpublished_schedule_still_answers_its_own_people(): void
     {
+        // /guest-add is drawn only where there is an AI key to read with.
+        config(['services.google.gemini_key' => 'test-key']);
         $owner = $this->createOwner();
         [$role, $event] = $this->schedule($owner, ['email_verified_at' => null]);
         $admin = $this->createOwner(admin: true);

@@ -30,6 +30,7 @@ use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Utils\HoneypotUtils;
+use App\Utils\ImportOptions;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -67,6 +68,15 @@ class EventSubmissionController extends Controller
         // only for curators that do not require an account. Forward a valid ?lang= so shared
         // localized links keep their language across the hop.
         if ($role->require_account) {
+            return redirect(route('role.request', array_filter([
+                'subdomain' => $subdomain,
+                'lang' => $lang && is_valid_language_code($lang) ? $lang : null,
+            ])));
+        }
+
+        // With no AI key this page has nothing to read with, and would show a visitor the
+        // operator's setup steps: the router sends them to the booking form instead.
+        if (! ImportOptions::aiAvailable()) {
             return redirect(route('role.request', array_filter([
                 'subdomain' => $subdomain,
                 'lang' => $lang && is_valid_language_code($lang) ? $lang : null,
@@ -720,7 +730,7 @@ class EventSubmissionController extends Controller
     {
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! (new BookingForm($role))->usesBookingForm() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
+        if (! (new BookingForm($role))->bookingFormOpens() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(404);
         }
 
@@ -804,7 +814,7 @@ class EventSubmissionController extends Controller
 
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
 
-        if (! (new BookingForm($role))->usesBookingForm() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
+        if (! (new BookingForm($role))->bookingFormOpens() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
             abort(403, __('messages.not_authorized'));
         }
 

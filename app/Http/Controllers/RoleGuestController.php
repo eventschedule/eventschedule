@@ -652,8 +652,9 @@ class RoleGuestController extends Controller
             );
         }
 
-        // require_account=false → guest booking form OR guest AI-import form
-        if ((new BookingForm($role))->usesBookingForm()) {
+        // require_account=false → guest booking form OR guest AI-import form (the booking form when
+        // there is no AI key to read with, rather than the operator's setup steps)
+        if ((new BookingForm($role))->guestsGetBookingForm()) {
             return redirect(route('event.booking_request', ['subdomain' => $role->subdomain]));
         }
 

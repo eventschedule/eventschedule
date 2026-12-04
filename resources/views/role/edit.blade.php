@@ -3576,6 +3576,9 @@
                                     <div>
                                         <div class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.ai_import') }}</div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('messages.ai_import_description') }}</div>
+                                        @unless (\App\Utils\ImportOptions::aiAvailable())
+                                        <div class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ __('messages.ai_import_needs_key') }}</div>
+                                        @endunless
                                     </div>
                                 </label>
                                 <label class="flex items-start gap-3 p-3 rounded-lg border border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors duration-200">

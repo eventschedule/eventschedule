@@ -70,7 +70,9 @@ class BookingRequestDoorCharacterizationTest extends TestCase
 
     public function test_only_a_schedule_with_the_booking_form_that_takes_requests_is_asked(): void
     {
-        $this->sendRequest($this->bookingSchedule('curator', ['event_request_form' => 'default']), [])->assertForbidden();
+        // A schedule on AI import offers the booking form beside its AI box ("Fill in the details
+        // yourself", 2026-12-04), unless it requires an account, which goes through the router.
+        $this->sendRequest($this->bookingSchedule('curator', ['event_request_form' => 'default', 'require_account' => true]), [])->assertForbidden();
         $this->sendRequest($this->bookingSchedule('curator', ['accept_requests' => false]), [])->assertForbidden();
         $this->assertSame(0, Event::count());
     }

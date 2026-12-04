@@ -379,6 +379,13 @@
                                     <span class="ms-1 inline-flex animate-[ellipsis_1.5s_steps(4,end)_infinite]">...</span>
                                 </div>
                             </div>
+
+                            {{-- The way past the box: the same schedule's booking form, for a visitor with
+                                 nothing to paste or once the day's AI reads are used up
+                                 (BookingForm::bookingFormOpens()). --}}
+                            <p v-show="!isLoading" class="mt-4 text-sm text-gray-600 dark:text-gray-400">
+                                <x-link href="{{ route('event.booking_request', array_filter(['subdomain' => $role->subdomain, 'lang' => is_string(request()->lang) && is_valid_language_code(request()->lang) ? request()->lang : null])) }}">{{ __('messages.fill_in_details_yourself') }}</x-link>
+                            </p>
                             @else
                             {{-- What went wrong and what to do instead, in place and until the next try.
                                  What the person typed stays in the box. --}}

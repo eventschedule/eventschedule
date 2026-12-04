@@ -96,17 +96,6 @@ class GuestScriptBundleTest extends TestCase
         $this->assertNotContains('resources/js/guest.js', self::$entries);
     }
 
-    public function test_the_guest_import_page_with_no_form_has_no_editors_to_start(): void
-    {
-        // No AI key: a guest is shown the setup notice, and no form.
-        config(['services.google.gemini_key' => null, 'services.openai.api_key' => null]);
-        $curator = $this->createCurator($this->createOwner(), ['accept_requests' => true, 'require_account' => false]);
-        $this->get(route('event.guest_import', ['subdomain' => $curator->subdomain]))->assertOk()->assertDontSee('id="event-import-app"', false);
-
-        $this->assertContains('resources/js/guest.js', self::$entries);
-        $this->assertNotContains('resources/js/app.js', self::$entries);
-    }
-
     public function test_the_admin_portal_keeps_the_full_bundle(): void
     {
         $owner = $this->createOwner();

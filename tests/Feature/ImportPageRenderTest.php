@@ -213,7 +213,7 @@ class ImportPageRenderTest extends TestCase
     {
         $html = $this->guestPage();
 
-        $this->assertStringContainsString('placeholder="Type event details or drag &amp; drop an image here..."', $html);
+        $this->assertStringContainsString('placeholder="Paste the event details (name, date and time, place, a short description) or drop a flyer here"', $html);
         $this->assertStringContainsString('isGuestPage: true', $html);
         $this->assertStringContainsString('are read by an AI service to fill in the event details.</p>', $html);
         $this->assertStringNotContainsString('A link is read directly', $html);
@@ -237,14 +237,15 @@ class ImportPageRenderTest extends TestCase
         $this->assertStringContainsString('guest-parse', $html);
     }
 
-    public function test_a_guest_with_no_ai_key_sees_the_setup_notice_and_no_form(): void
+    public function test_a_guest_with_no_ai_key_is_sent_to_the_booking_form_not_the_setup_notice(): void
     {
-        config(['services.google.gemini_key' => null]);
+        // The operator's setup steps are no use to a visitor: with nothing to read with, the
+        // request router gives them the booking form (GuestRequestFormChoiceTest).
+        config(['services.google.gemini_key' => null, 'services.openai.api_key' => null]);
+        auth()->logout();
 
-        $html = $this->guestPage();
-
-        $this->assertStringContainsString('Setup Required', $html);
-        $this->assertStringNotContainsString('id="event-import-app"', $html);
+        $this->get(route('event.guest_import', ['subdomain' => $this->role->subdomain]))
+            ->assertRedirect(route('role.request', ['subdomain' => $this->role->subdomain]));
     }
 
     /**
