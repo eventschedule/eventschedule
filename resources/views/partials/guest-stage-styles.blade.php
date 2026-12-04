@@ -689,6 +689,11 @@
     @media (max-width: 47.99rem) {
         .gk-stage .gk-days.gk-img-m .gk-row:not(.gk-row-bare) { grid-template-columns: minmax(0, 1fr) min(10rem, 42%); }
         .gk-stage .gk-days.gk-img-l .gk-row:not(.gk-row-bare) { grid-template-columns: minmax(0, 1fr) min(13rem, 50%); }
+        {{-- On a phone the picture keeps its own shape, as it does from a tablet up: stretched to
+             the row's height in a narrow column, a landscape flyer lost both sides (a 1.17:1 poster
+             in a 108x168 box, its date and title cut), at every size (2026-12-04). --}}
+        .gk-stage .gk-days .gk-row:not(.gk-row-bare) .gk-row-media { align-self: center; min-height: 0; height: auto; margin-block: 0; border-radius: .625rem; }
+        .gk-stage .gk-days .gk-row:not(.gk-row-bare) .gk-row-media .gk-row-img { height: auto; }
     }
     {{-- The slim bar that follows the schedule page down keeps to the page's column, as the
          language switch does (it spread to a 96rem container, wider than everything under it). --}}
