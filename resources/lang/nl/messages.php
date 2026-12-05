@@ -5198,6 +5198,7 @@ return [
     'federation_resend_welcome' => 'Opnieuw versturen',
     'federation_welcome_preview' => 'Voorbeeld van welkomstmail',
     'federation_welcome_queued_at' => 'Welkomstmail :time in de wachtrij gezet',
+    'federation_welcome_sent_at' => 'Welkomstmail :time verstuurd',
     'federation_welcome_queued' => 'Welkomstmail in de wachtrij gezet.',
     'federation_welcome_bulk_queued' => '{0} Er zijn geen welkomstmails in de wachtrij gezet. Alleen goedgekeurde installaties met een contact-e-mailadres die nog nooit een welkomstmail kregen, krijgen er een.|{1} :count welkomstmail in de wachtrij gezet.|[2,*] :count welkomstmails in de wachtrij gezet.',
     'federation_welcome_not_sent' => 'Er is een paar minuten geleden al een welkomstmail in de wachtrij gezet. Probeer het later opnieuw.',

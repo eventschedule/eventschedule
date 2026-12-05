@@ -49,6 +49,25 @@ class SendFederationWelcome extends SendQueuedEmail
     }
 
     /**
+     * Send it, then record that it went: the admin screen says "sent" from this, and "queued"
+     * until then. A throw records nothing (failed() hands the claim back after the last try), and
+     * neither does a 4xx answer, which the parent releases for a retry without throwing. Only the
+     * row that still holds THIS claim is marked, so a resend queued since stays "queued".
+     */
+    public function handle(): void
+    {
+        parent::handle();
+
+        if ($this->job && $this->job->isReleased()) {
+            return;
+        }
+
+        FederatedInstance::whereKey($this->instanceId)
+            ->where('welcomed_at', $this->claimedAt)
+            ->update(['welcome_sent_at' => now()]);
+    }
+
+    /**
      * Every retry failed. Put the row back the way it was - but only if it still holds THIS
      * claim, so a newer send that has claimed it since is left alone.
      */

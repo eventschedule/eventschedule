@@ -5196,6 +5196,7 @@ return [
     'federation_resend_welcome' => 'Reenviar',
     'federation_welcome_preview' => 'Vista previa del correo de bienvenida',
     'federation_welcome_queued_at' => 'Correo de bienvenida puesto en cola :time',
+    'federation_welcome_sent_at' => 'Correo de bienvenida enviado :time',
     'federation_welcome_queued' => 'Correo de bienvenida puesto en cola.',
     'federation_welcome_bulk_queued' => '{0} No se puso en cola ningún correo de bienvenida. Solo lo reciben las instalaciones aprobadas con correo de contacto que nunca han recibido uno.|{1} :count correo de bienvenida puesto en cola.|[2,*] :count correos de bienvenida puestos en cola.',
     'federation_welcome_not_sent' => 'Se puso en cola un correo de bienvenida hace unos minutos. Inténtalo de nuevo más tarde.',

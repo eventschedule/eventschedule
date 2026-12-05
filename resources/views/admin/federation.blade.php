@@ -195,16 +195,22 @@
 
                                     {{-- The welcome's state. Installs approved before the welcome existed
                                          have never had one, and the button beside this is how they get it.
-                                         "Queued" rather than "sent": delivery happens later, on the worker,
-                                         and a send that fails every retry hands the claim back. The preview
-                                         is on pending rows too - approving is what sends it. --}}
+                                         "Queued" until the worker has handed it to the mail server, "sent"
+                                         after (welcome_sent_at); a send that fails every retry hands the
+                                         claim back, so the line goes. Sent means our mail server took it,
+                                         not that it reached the inbox. The preview is on pending rows too -
+                                         approving is what sends it. --}}
                                     @if ($instance->status !== 'suspended')
                                         @php
                                             $welcomeService = app(\App\Services\FederationWelcomeService::class);
                                         @endphp
                                         <p class="fed-meta">
                                             @if ($instance->isApproved() && $instance->welcomed_at)
-                                                {{ __('messages.federation_welcome_queued_at', ['time' => $instance->welcomed_at->diffForHumans()]) }}
+                                                @if ($instance->welcomeSent())
+                                                    {{ __('messages.federation_welcome_sent_at', ['time' => $instance->welcome_sent_at->diffForHumans()]) }}
+                                                @else
+                                                    {{ __('messages.federation_welcome_queued_at', ['time' => $instance->welcomed_at->diffForHumans()]) }}
+                                                @endif
                                                 @if ($welcomeService->addressChangedSinceWelcome($instance))
                                                     &middot; <span class="event-status is-warn">{{ __('messages.federation_welcome_email_changed') }}</span>
                                                 @endif

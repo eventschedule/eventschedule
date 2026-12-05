@@ -5216,6 +5216,7 @@ return [
     'federation_resend_welcome' => 'Retrimite',
     'federation_welcome_preview' => 'Previzualizează e-mailul de bun venit',
     'federation_welcome_queued_at' => 'E-mail de bun venit pus în coadă :time',
+    'federation_welcome_sent_at' => 'E-mail de bun venit trimis :time',
     'federation_welcome_queued' => 'E-mailul de bun venit a fost pus în coadă.',
     'federation_welcome_bulk_queued' => '{0} Niciun e-mail de bun venit nu a fost pus în coadă. Îl primesc doar instalările aprobate care au un e-mail de contact și nu au primit încă mesajul de bun venit.|{1} A fost pus în coadă :count e-mail de bun venit.|[2,*] Au fost puse în coadă :count e-mailuri de bun venit.',
     'federation_welcome_not_sent' => 'Un e-mail de bun venit a fost pus în coadă acum câteva minute. Încearcă din nou mai târziu.',

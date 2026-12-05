@@ -5197,6 +5197,7 @@ return [
     'federation_resend_welcome' => 'Reenviar',
     'federation_welcome_preview' => 'Pré-visualizar email de boas-vindas',
     'federation_welcome_queued_at' => 'Email de boas-vindas colocado na fila :time',
+    'federation_welcome_sent_at' => 'Email de boas-vindas enviado :time',
     'federation_welcome_queued' => 'Email de boas-vindas colocado na fila.',
     'federation_welcome_bulk_queued' => '{0} Nenhum email de boas-vindas foi colocado na fila. Só o recebem instalações aprovadas com email de contacto que nunca receberam as boas-vindas.|{1} :count email de boas-vindas colocado na fila.|[2,*] :count emails de boas-vindas colocados na fila.',
     'federation_welcome_not_sent' => 'Foi colocado na fila um email de boas-vindas há poucos minutos. Tente novamente mais tarde.',

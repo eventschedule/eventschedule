@@ -5197,6 +5197,7 @@ return [
     'federation_resend_welcome' => 'Saada uuesti',
     'federation_welcome_preview' => 'Tervituskirja eelvaade',
     'federation_welcome_queued_at' => 'Tervituskiri pandi järjekorda :time',
+    'federation_welcome_sent_at' => 'Tervituskiri saadeti :time',
     'federation_welcome_queued' => 'Tervituskiri pandi järjekorda.',
     'federation_welcome_bulk_queued' => '{0} Ühtegi tervituskirja ei pandud järjekorda. Tervituskirja saavad ainult kinnitatud paigaldused, millel on kontakti e-post ja mida pole veel tervitatud.|{1} Järjekorda pandi :count tervituskiri.|[2,*] Järjekorda pandi :count tervituskirja.',
     'federation_welcome_not_sent' => 'Tervituskiri pandi järjekorda mõni minut tagasi. Proovi hiljem uuesti.',

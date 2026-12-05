@@ -56,7 +56,20 @@ class FederatedInstance extends Model
         'last_seen_at' => 'datetime',
         'flagged_at' => 'datetime',
         'welcomed_at' => 'datetime',
+        // Not fillable: only SendFederationWelcome writes it, once the mail server took the mail.
+        'welcome_sent_at' => 'datetime',
     ];
+
+    /**
+     * Has the welcome now on record gone out? welcomed_at is when it was queued (the claim), and a
+     * resend moves it, so a send recorded before the latest claim belongs to an older welcome.
+     */
+    public function welcomeSent(): bool
+    {
+        return $this->welcomed_at
+            && $this->welcome_sent_at
+            && $this->welcome_sent_at->gte($this->welcomed_at);
+    }
 
     public function events()
     {

@@ -5195,6 +5195,7 @@ return [
     'federation_resend_welcome' => 'Invia di nuovo',
     'federation_welcome_preview' => 'Anteprima dell\'email di benvenuto',
     'federation_welcome_queued_at' => 'Email di benvenuto messa in coda :time',
+    'federation_welcome_sent_at' => 'Email di benvenuto inviata :time',
     'federation_welcome_queued' => 'Email di benvenuto messa in coda.',
     'federation_welcome_bulk_queued' => '{0} Nessuna email di benvenuto messa in coda. La ricevono solo le installazioni approvate con un\'email di contatto che non hanno mai ricevuto il benvenuto.|{1} :count email di benvenuto messa in coda.|[2,*] :count email di benvenuto messe in coda.',
     'federation_welcome_not_sent' => 'Un\'email di benvenuto è stata messa in coda pochi minuti fa. Riprova più tardi.',

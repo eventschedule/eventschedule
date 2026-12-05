@@ -656,6 +656,57 @@ class FederationWelcomeTest extends TestCase
         $this->assertNull($instance->fresh()->welcomed_email);
     }
 
+    /**
+     * "Queued 3 weeks ago" read as though the mail had never left. The screen says sent once the
+     * worker handed it to the mail server, queued only before that, and queued again for a resend
+     * until it too has gone.
+     */
+    public function test_the_admin_screen_says_sent_once_the_mail_server_took_it(): void
+    {
+        $this->adminActing();
+        Mail::fake();
+
+        $instance = $this->makeInstance(['status' => FederatedInstance::STATUS_APPROVED]);
+        $claimedAt = now()->subHour()->startOfSecond();
+        $instance->forceFill(['welcomed_at' => $claimedAt, 'welcomed_email' => $instance->contact_email])->save();
+
+        $page = fn () => $this->get(route('admin.federation', ['status' => 'approved']))->assertOk();
+        $sentLine = fn ($at) => __('messages.federation_welcome_sent_at', ['time' => $at->diffForHumans()]);
+        $queuedLine = fn ($at) => __('messages.federation_welcome_queued_at', ['time' => $at->diffForHumans()]);
+
+        $page()->assertSee($queuedLine($claimedAt))->assertDontSee(__('messages.federation_welcome_sent_at', ['time' => '']));
+
+        (new SendFederationWelcome($instance, $claimedAt->format('Y-m-d H:i:s')))->handle();
+        Mail::assertSent(FederationInstanceWelcome::class);
+        $instance->refresh();
+        $this->assertTrue($instance->welcomeSent());
+        $page()->assertSee($sentLine($instance->welcome_sent_at))->assertDontSee($queuedLine($claimedAt));
+
+        // A resend claims the row again: queued until its own job has run.
+        $this->travel(20)->minutes();
+        Queue::fake();
+        $this->assertTrue(app(FederationWelcomeService::class)->resend($instance->fresh()));
+        Queue::assertPushed(SendFederationWelcome::class);
+        $this->assertFalse($instance->fresh()->welcomeSent());
+    }
+
+    /** A job whose claim was taken by a newer send does not mark that newer send as sent. */
+    public function test_a_send_marks_only_its_own_claim_as_sent(): void
+    {
+        Mail::fake();
+        $oldClaim = now()->subMinutes(30)->startOfSecond();
+        $instance = $this->makeInstance([
+            'status' => FederatedInstance::STATUS_APPROVED,
+            'welcomed_at' => now()->subMinute()->startOfSecond(),
+            'welcomed_email' => 'ops@operator.test',
+        ]);
+
+        (new SendFederationWelcome($instance, $oldClaim->format('Y-m-d H:i:s')))->handle();
+
+        $this->assertNull($instance->fresh()->welcome_sent_at);
+        $this->assertFalse($instance->fresh()->welcomeSent());
+    }
+
     public function test_two_resends_for_the_same_install_mail_once(): void
     {
         Mail::fake();

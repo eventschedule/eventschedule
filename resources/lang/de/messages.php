@@ -5196,6 +5196,7 @@ return [
     'federation_resend_welcome' => 'Erneut senden',
     'federation_welcome_preview' => 'Vorschau der Willkommens-E-Mail',
     'federation_welcome_queued_at' => 'Willkommens-E-Mail :time in die Warteschlange gestellt',
+    'federation_welcome_sent_at' => 'Willkommens-E-Mail :time gesendet',
     'federation_welcome_queued' => 'Willkommens-E-Mail in die Warteschlange gestellt.',
     'federation_welcome_bulk_queued' => '{0} Es wurden keine Willkommens-E-Mails in die Warteschlange gestellt. Nur genehmigte Installationen mit Kontakt-E-Mail, die noch nie eine Willkommens-E-Mail erhalten haben, bekommen eine.|{1} :count Willkommens-E-Mail in die Warteschlange gestellt.|[2,*] :count Willkommens-E-Mails in die Warteschlange gestellt.',
     'federation_welcome_not_sent' => 'Vor wenigen Minuten wurde bereits eine Willkommens-E-Mail in die Warteschlange gestellt. Versuche es später erneut.',

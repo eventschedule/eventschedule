@@ -5201,6 +5201,7 @@ return [
     'federation_resend_welcome' => 'Renvoyer',
     'federation_welcome_preview' => 'Aperçu de l\'e-mail de bienvenue',
     'federation_welcome_queued_at' => 'E-mail de bienvenue mis en file d\'attente :time',
+    'federation_welcome_sent_at' => 'E-mail de bienvenue envoyé :time',
     'federation_welcome_queued' => 'E-mail de bienvenue mis en file d\'attente.',
     'federation_welcome_bulk_queued' => '{0} Aucun e-mail de bienvenue n\'a été mis en file d\'attente. Seules les installations approuvées ayant un e-mail de contact et n\'ayant jamais reçu d\'e-mail de bienvenue en reçoivent un.|{1} :count e-mail de bienvenue mis en file d\'attente.|[2,*] :count e-mails de bienvenue mis en file d\'attente.',
     'federation_welcome_not_sent' => 'Un e-mail de bienvenue a été mis en file d\'attente il y a quelques minutes. Réessayez plus tard.',

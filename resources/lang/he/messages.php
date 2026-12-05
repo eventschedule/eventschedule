@@ -5195,6 +5195,7 @@ return [
     'federation_resend_welcome' => 'שליחה חוזרת',
     'federation_welcome_preview' => 'תצוגה מקדימה של מייל ברוכים הבאים',
     'federation_welcome_queued_at' => 'מייל ברוכים הבאים נוסף לתור :time',
+    'federation_welcome_sent_at' => 'מייל ברוכים הבאים נשלח :time',
     'federation_welcome_queued' => 'מייל ברוכים הבאים נוסף לתור.',
     'federation_welcome_bulk_queued' => '{0} לא נוספו לתור מיילי ברוכים הבאים. רק התקנות מאושרות עם אימייל ליצירת קשר שעוד לא קיבלו מייל כזה מקבלות אותו.|{1} מייל ברוכים הבאים אחד נוסף לתור.|[2,*] :count מיילי ברוכים הבאים נוספו לתור.',
     'federation_welcome_not_sent' => 'מייל ברוכים הבאים נוסף לתור לפני כמה דקות. נסו שוב מאוחר יותר.',

@@ -5587,6 +5587,7 @@ return [
     'federation_resend_welcome' => 'Resend',
     'federation_welcome_preview' => 'Preview welcome email',
     'federation_welcome_queued_at' => 'Welcome email queued :time',
+    'federation_welcome_sent_at' => 'Welcome email sent :time',
     'federation_welcome_queued' => 'Welcome email queued.',
     'federation_welcome_bulk_queued' => '{0} No welcome emails were queued. Only approved installs with a contact email that were never welcomed get one.|{1} Queued :count welcome email.|[2,*] Queued :count welcome emails.',
     'federation_welcome_not_sent' => 'A welcome email was queued a few minutes ago. Try again later.',
