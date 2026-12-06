@@ -5,8 +5,8 @@ namespace App\Services\Schedules;
 use App\Models\Role;
 use App\Services\Admin\AuditService;
 use App\Services\CuratorSourceService;
+use App\Services\GuestPages\ListWording;
 use App\Services\Links\ShortLinks;
-use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 
 /**
@@ -18,7 +18,7 @@ use App\Utils\UrlUtils;
 final class ScheduleFormFields
 {
     /**
-     * "Event list wording" (Style, Events; App\Utils\ListWording): how the schedule's list
+     * "Event list wording" (Style, Events; App\Services\GuestPages\ListWording): how the schedule's list
      * words each event. Kept in graphic_settings, which no fill reaches (SERVER_OWNED_FIELDS), so it
      * is written here, by key, and only from a save whose form carried the field: absent is not
      * "standard". A wording of the list's own is kept when another choice is made, so choosing it

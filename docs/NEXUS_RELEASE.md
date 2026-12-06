@@ -373,7 +373,7 @@ links still answer on the custom domain. Then set it back if it was a test.
   `body` or `:root` keeps the old rule on `body` (`Role::customCssStylesPageBackground()`).
 - Uploaded backgrounds gain a 3840 derivative (`ImageUtils::PAGE_VARIANT_WIDTHS`), used from a
   1280px window on a retina screen when the original is wider than 1920. Never the original.
-- A new background type, Aurora (`App\Utils\Aurora`, table `aurora_settings`): lights drawn by
+- A new background type, Aurora (`App\Services\GuestPages\Aurora`, table `aurora_settings`): lights drawn by
   the browser from the schedule's colours. New schedules (the form and the API) start on it with
   a random palette and that palette's accent; existing schedules are unchanged. A partner that
   creates schedules through the API now gets that too, a random accent instead of `#007bff`.

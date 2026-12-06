@@ -102,7 +102,7 @@ function start() {
         read,
         theme,
         // Aurora's colours for an accent, a palette and a seed, in one mode: what the browser test
-        // compares with App\Utils\Aurora.
+        // compares with App\Services\GuestPages\Aurora.
         aurora: (accent, palette, colors, seed, mode) => {
             const data = auroraConfig();
             const sources = AuroraEngine.sources(palette, accent, colors || [], seed, data.palettes, data.compositions.length);

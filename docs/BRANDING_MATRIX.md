@@ -97,7 +97,7 @@ the head, and `servesOnCustomDomain()` removes that one too.
 | Embed snippet line | `resources/views/components/embed-modal.blade.php`, `components/embed-ticket-modal.blade.php` | `SchedulePlan::showBranding()` |
 | Ticket embed frame | `resources/views/event/show-guest-ticket-embed.blade.php` | `SchedulePlan::showBranding()` |
 | Newsletter footer | `resources/views/emails/newsletter.blade.php` via `NewsletterService` | `SchedulePlan::showBranding()` |
-| `<title>` | `App\View\Components\AppGuestLayout::guestTitle()`, built by `App\Utils\GuestSeo` | none - never branded |
+| `<title>` | `App\View\Components\AppGuestLayout::guestTitle()`, built by `App\Services\GuestPages\GuestSeo` | none - never branded |
 | `og:site_name` | `resources/views/layouts/app-guest.blade.php` (4 branches) | none - never branded |
 | `twitter:site` | `resources/views/layouts/marketing.blade.php` only | never on a guest page; the marketing layout keeps it (`GuestBrandingTest` renders every branch of the guest layout's head and scans its source) |
 | `BreadcrumbList` root | `resources/views/layouts/app-guest.blade.php` (2 branches) | `! ScheduleUrls::servesOnCustomDomain()` |

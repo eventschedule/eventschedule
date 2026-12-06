@@ -1,7 +1,7 @@
 {{--
     The header's buttons, drawn in one place for both header styles and the slim bar.
 
-    Expects $role and $headActions (App\Utils\GuestHeader::actions(), worked out once by the
+    Expects $role and $headActions (App\Services\GuestPages\GuestHeader::actions(), worked out once by the
     header that includes this). $actionPart picks what is drawn:
       'main'  the one main button and, for a member, Manage (the banner, beside the logo)
       'rest'  whatever else a visitor may do (the banner's second row). On a phone Manage is

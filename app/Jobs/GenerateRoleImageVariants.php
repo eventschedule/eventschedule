@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Role;
-use App\Utils\Aurora;
+use App\Services\GuestPages\Aurora;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -50,7 +50,7 @@ class GenerateRoleImageVariants extends GenerateImageVariants
     /**
      * The variants, then, for a new header, the colours of a schedule whose Aurora matches its
      * header: sampled from the 960 derivative this run just made rather than from the original
-     * the form had to read (App\Utils\Aurora::refreshHeaderColors()).
+     * the form had to read (App\Services\GuestPages\Aurora::refreshHeaderColors()).
      */
     public function handle(): void
     {

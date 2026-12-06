@@ -28,7 +28,7 @@
         </div>
         <div class="gk-row-body" data-reveal-body>
             {{-- In the owner's own words where the schedule has chosen that (Style, Events,
-                 "Event list wording"; App\Utils\ListWording): the wording's line with the name, as
+                 "Event list wording"; App\Services\GuestPages\ListWording): the wording's line with the name, as
                  written, and up to three of its lines under it. The time line above, the chips and
                  the picture stay the list's own. --}}
             <div class="gk-row-title" data-reveal-title>

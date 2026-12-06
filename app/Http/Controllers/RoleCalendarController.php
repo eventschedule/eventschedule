@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\GuestPages\ListWording;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Media\ImageUtils;
 use App\Utils\DateUtils;
-use App\Utils\ListWording;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
 use App\View\Events\EventImages;

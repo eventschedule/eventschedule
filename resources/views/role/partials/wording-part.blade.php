@@ -1,4 +1,4 @@
-{{-- One part of a card's line in the schedule's caption wording (App\Utils\ListWording), inside a
+{{-- One part of a card's line in the schedule's caption wording (App\Services\GuestPages\ListWording), inside a
      v-for whose item is `part` and whose event is `event`. The name is the card's link and the
      venue links to the venue's page, as on the standard card; a value is isolated, and drawn left
      to right when it has no letters (18+, 50 ₪, which a right-to-left line turned into +18); a

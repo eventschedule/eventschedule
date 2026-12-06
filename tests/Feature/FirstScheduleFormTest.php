@@ -202,11 +202,11 @@ class FirstScheduleFormTest extends TestCase
 
         $this->assertSame('aurora', $role->background);
         $setting = \App\Models\AuroraSetting::where('role_id', $role->id)->firstOrFail();
-        $this->assertArrayHasKey($setting->palette, \App\Utils\Aurora::PALETTES);
+        $this->assertArrayHasKey($setting->palette, \App\Services\GuestPages\Aurora::PALETTES);
         $this->assertNotNull($setting->seed);
         $this->assertTrue($setting->motion);
         $this->assertSame(
-            strtolower(\App\Utils\Aurora::PALETTES[$setting->palette]['accent']),
+            strtolower(\App\Services\GuestPages\Aurora::PALETTES[$setting->palette]['accent']),
             strtolower($role->accent_color),
             'the buttons take the palette\'s accent'
         );

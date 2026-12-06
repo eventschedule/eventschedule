@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\GuestTheme;
+use App\Services\GuestPages\GuestTheme;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;

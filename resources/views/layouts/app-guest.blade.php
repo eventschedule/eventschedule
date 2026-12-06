@@ -8,7 +8,7 @@
 @php
     $needsEditors = (bool) request()->attributes->get('page_editors');
 @endphp
-<x-app-layout :light-scripts="! $needsEditors" :title="$guestTitle()" :icon="$role->isPro() && $role->profile_image_url ? $role->profile_image_url : null" realtime-surface="gp" :realtime-role="$role" :realtime-event="$event" :force-mode="request()->embed ? null : \App\Utils\GuestTheme::pageMode($role, $otherRole ?? null, $event ?? null)" :mode-chosen="! request()->embed && \App\Utils\GuestTheme::pagePalette($role, $otherRole ?? null, $event ?? null) !== null" :carry-hosts="request()->embed ? [] : \App\Utils\GuestTheme::carryHosts($role, $otherRole ?? null, $event ?? null)">
+<x-app-layout :light-scripts="! $needsEditors" :title="$guestTitle()" :icon="$role->isPro() && $role->profile_image_url ? $role->profile_image_url : null" realtime-surface="gp" :realtime-role="$role" :realtime-event="$event" :force-mode="request()->embed ? null : \App\Services\GuestPages\GuestTheme::pageMode($role, $otherRole ?? null, $event ?? null)" :mode-chosen="! request()->embed && \App\Services\GuestPages\GuestTheme::pagePalette($role, $otherRole ?? null, $event ?? null) !== null" :carry-hosts="request()->embed ? [] : \App\Services\GuestPages\GuestTheme::carryHosts($role, $otherRole ?? null, $event ?? null)">
 
     <noscript>
       <div class="bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 p-4 text-center text-base">
@@ -106,7 +106,7 @@
             $bg = $role;
         }
         $bgLegacy = ! $paintBackground || (in_array($bg->background, ['gradient', 'image'], true) && (new \App\View\Schedules\ScheduleLook($role))->customCssStylesPageBackground());
-        $bgAurora = ($paintBackground && $bg->background === 'aurora') ? \App\Utils\Aurora::for($bg) : null;
+        $bgAurora = ($paintBackground && $bg->background === 'aurora') ? \App\Services\GuestPages\Aurora::for($bg) : null;
         $bgLayer = $bgAurora !== null || (! $bgLegacy && in_array($bg->background, ['gradient', 'image'], true));
         // The 2026-11 redesign: a guest page is drawn on the stage's own dark ground, edge to
         // edge, with the schedule's colour as a glow (partials/guest-stage-styles), never on the
@@ -151,8 +151,8 @@
 
         $guestMetaDescription = match (true) {
             ($passwordGate ?? false) || $galleryMode => '',
-            $event && $event->exists && ! $event->is_draft => \App\Utils\GuestSeo::eventDescription($event, $occurrenceDate, $guestLang, $role),
-            $role->exists => \App\Utils\GuestSeo::scheduleDescription($role, $upcoming),
+            $event && $event->exists && ! $event->is_draft => \App\Services\GuestPages\GuestSeo::eventDescription($event, $occurrenceDate, $guestLang, $role),
+            $role->exists => \App\Services\GuestPages\GuestSeo::scheduleDescription($role, $upcoming),
             default => '',
         };
     @endphp
@@ -264,7 +264,7 @@
                 @php
                     // A dated gallery names its night (GuestSeo::galleryDate()), or every one of a
                     // series' galleries had this same title and description.
-                    $galleryDate = \App\Utils\GuestSeo::galleryDate($event, $occurrenceDate);
+                    $galleryDate = \App\Services\GuestPages\GuestSeo::galleryDate($event, $occurrenceDate);
                     $galleryTitle = $guestEventName . ' - ' . __('messages.photo_gallery') . ($galleryDate ? ' - ' . $galleryDate : '');
                     // The first photo the gallery SHOWS (AppGuestLayout::$galleryImage), never the
                     // event's first photo of any night: that previewed another night's photo.

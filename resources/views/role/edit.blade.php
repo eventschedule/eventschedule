@@ -1363,14 +1363,14 @@
                     $effectiveHeaderImage = array_key_exists('header_image', $styleOld) ? $styleScalar($styleOld['header_image']) : (string) $role->header_image;
                     $headerImageIsNone = $effectiveHeaderImage === 'none' || ($effectiveHeaderImage === '' && ! $role->header_image_url);
                     $effectiveBackgroundImage = array_key_exists('background_image', $styleOld) ? $styleScalar($styleOld['background_image']) : (string) $role->background_image;
-                    // Aurora (App\Utils\Aurora): what the stored schedule draws, and what a refused
+                    // Aurora (App\Services\GuestPages\Aurora): what the stored schedule draws, and what a refused
                     // save had chosen. A schedule with no stored seed shows the one its id gives it,
                     // so the arrangement on the page and in the preview is the same one.
-                    $auroraNow = \App\Utils\Aurora::for($role);
+                    $auroraNow = \App\Services\GuestPages\Aurora::for($role);
                     $auroraSetting = $role->auroraSetting;
                     $auroraPalette = $styleScalar(old('aurora_palette', $auroraSetting->palette ?: 'accent'));
                     $auroraSeed = $styleScalar(old('aurora_seed', (string) $auroraNow->seed));
-                    $auroraOwn = \App\Utils\Aurora::colorList($auroraSetting->palette === 'custom' ? $auroraSetting->colors : null);
+                    $auroraOwn = \App\Services\GuestPages\Aurora::colorList($auroraSetting->palette === 'custom' ? $auroraSetting->colors : null);
                     $auroraCustom = [
                         $styleScalar(old('aurora_color1', $auroraOwn[0] ?? '#14b8a6')),
                         $styleScalar(old('aurora_color2', $auroraOwn[1] ?? '#0ea5e9')),
@@ -1379,15 +1379,15 @@
                     $auroraMotion = old('aurora_submitted') ? (bool) old('aurora_motion') : (bool) $auroraSetting->motion;
                     $auroraPaletteChoices = array_merge(
                         ['accent' => __('messages.aurora_from_accent'), 'header' => __('messages.aurora_match_header')],
-                        collect(\App\Utils\Aurora::PALETTES)->mapWithKeys(fn ($palette, $key) => [$key => __('messages.aurora_palette_'.$key)])->all(),
+                        collect(\App\Services\GuestPages\Aurora::PALETTES)->mapWithKeys(fn ($palette, $key) => [$key => __('messages.aurora_palette_'.$key)])->all(),
                         ['custom' => __('messages.custom')],
                     );
                     $auroraData = $styleProps([
-                        'palettes' => \App\Utils\Aurora::PALETTES,
-                        'compositions' => \App\Utils\Aurora::COMPOSITIONS,
+                        'palettes' => \App\Services\GuestPages\Aurora::PALETTES,
+                        'compositions' => \App\Services\GuestPages\Aurora::COMPOSITIONS,
                         // The header picture's colours as the server reads them (the CDN will not
                         // let the page's canvas read an upload), so Match header previews true.
-                        'headerColors' => $role->exists ? (\App\Utils\Aurora::cachedHeaderColors($role) ?? []) : [],
+                        'headerColors' => $role->exists ? (\App\Services\GuestPages\Aurora::cachedHeaderColors($role) ?? []) : [],
                     ]);
                 @endphp
                 {{-- The pickers of this tab (the font list, the gradients, the two walls of pictures,
@@ -1675,7 +1675,7 @@
                                         <input type="radio" id="page_mode_{{ $modeKey }}" name="page_mode" value="{{ $modeKey }}" {{ $pageMode === $modeKey ? 'checked' : '' }} class="sr-only">
                                         <span class="inline-flex items-center gap-2">
                                             @if ($modeKey !== 'auto')
-                                            @php [, $swGround, $swCard, , $swInk] = \App\Utils\GuestTheme::PALETTES[$modeKey]; @endphp
+                                            @php [, $swGround, $swCard, , $swInk] = \App\Services\GuestPages\GuestTheme::PALETTES[$modeKey]; @endphp
                                             <i aria-hidden="true" class="inline-block h-4 w-4 rounded-full" style="background: linear-gradient(135deg, {{ $swGround }} 50%, {{ $swCard }} 50%); box-shadow: inset 0 0 0 1px {{ $swInk }}33;"></i>
                                             @endif
                                             {{ $modeKey === 'auto' ? __('messages.automatic') : __('messages.variant_'.$modeKey) }}
@@ -2047,7 +2047,7 @@
                             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.list_animation_device_motion') }}</p>
                         </fieldset>
 
-                            {{-- How each event on the schedule's list is worded (App\Utils\ListWording): the
+                            {{-- How each event on the schedule's list is worded (App\Services\GuestPages\ListWording): the
                                  list's own cards, the wording of the Events graphic caption (what the owner
                                  posts to WhatsApp), or a wording of the list's own with the same {variables}.
                                  Stored in graphic_settings, because roles is at its row limit, and written only
@@ -2055,7 +2055,7 @@
                                  schedule's next three events as the list would draw them; nothing of it is
                                  public until Save. --}}
                             @php
-                                $listWordingMode = old('list_wording', \App\Utils\ListWording::mode($role));
+                                $listWordingMode = old('list_wording', \App\Services\GuestPages\ListWording::mode($role));
                                 $listWordingTemplate = old('list_template', ($role->graphic_settings ?? [])['list_template'] ?? '');
                                 // A schedule read in two languages: the owner's words cannot be translated, so
                                 // a visitor reading the other one keeps the usual cards.
@@ -2066,7 +2066,7 @@
                                 <x-input-label for="list_wording" :value="__('messages.list_wording_label')" />
                                 <select name="list_wording" id="list_wording"
                                     class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                    @foreach (\App\Utils\ListWording::MODES as $mode)
+                                    @foreach (\App\Services\GuestPages\ListWording::MODES as $mode)
                                     <option value="{{ $mode }}" {{ $listWordingMode === $mode ? 'selected' : '' }}>{{ __('messages.list_wording_'.$mode) }}</option>
                                     @endforeach
                                 </select>
@@ -2087,7 +2087,7 @@
                                 </div>
                                 <x-input-error class="mt-2" :messages="$errors->get('list_wording')" />
                                 @if ($listWordingTwoLanguages)
-                                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-list-wording-when="caption custom" @if ($listWordingMode === 'standard') hidden @endif>{{ __('messages.list_wording_language', ['language' => __('messages.'.(config('app.supported_languages')[\App\Utils\ListWording::language($role)] ?? 'english'))]) }}</p>
+                                <p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-list-wording-when="caption custom" @if ($listWordingMode === 'standard') hidden @endif>{{ __('messages.list_wording_language', ['language' => __('messages.'.(config('app.supported_languages')[\App\Services\GuestPages\ListWording::language($role)] ?? 'english'))]) }}</p>
                                 @endif
                                 <div class="lw-preview" data-list-wording-preview hidden>
                                     <p class="lw-preview-label">{{ __('messages.list_wording_preview') }}</p>

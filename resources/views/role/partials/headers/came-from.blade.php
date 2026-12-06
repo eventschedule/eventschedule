@@ -2,7 +2,7 @@
      ?from=), in the language the visitor was reading. Both header styles draw it above the name.
      v-pre: a schedule's name is its owner's text, and a header may stand inside a Vue mount. --}}
 @php
-    $cameFrom = $event ? null : \App\Utils\GuestHeader::cameFrom($role, request()->query('from'));
+    $cameFrom = $event ? null : \App\Services\GuestPages\GuestHeader::cameFrom($role, request()->query('from'));
     $cameFromHref = $cameFrom ? $cameFrom->getGuestUrl() : null;
     $cameFromLang = request()->query('lang');
     if ($cameFromHref && is_string($cameFromLang) && array_key_exists($cameFromLang, config('app.supported_languages'))) {

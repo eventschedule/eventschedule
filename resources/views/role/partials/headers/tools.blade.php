@@ -13,7 +13,7 @@
 @php
     $toolsLayout = $role->activeEventLayout();
     // Offered where there is something to filter (GuestHeader::offersFilters()).
-    $toolsFilters = \App\Utils\GuestHeader::offersFilters($role, $upcoming ?? [], request()->query());
+    $toolsFilters = \App\Services\GuestPages\GuestHeader::offersFilters($role, $upcoming ?? [], request()->query());
 @endphp
 <div class="gk-head-tools">
     {{-- A phone's header ends on the list's own heading, with the filter beside it (the owner's

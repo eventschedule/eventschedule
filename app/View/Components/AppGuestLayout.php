@@ -4,7 +4,7 @@ namespace App\View\Components;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\GuestSeo;
+use App\Services\GuestPages\GuestSeo;
 use Illuminate\Support\Collection;
 use Illuminate\View\Component;
 use Illuminate\View\View;

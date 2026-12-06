@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\GuestPageSetting;
+use App\Services\GuestPages\GuestTheme;
 use App\Utils\ColorUtils;
-use App\Utils\GuestTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

@@ -431,7 +431,7 @@ function shiftUntil(colour, backgrounds, darker, ratio) {
     return null;
 }
 
-// A fill and its label, held to 4.5:1 as App\Utils\GuestTheme::labelledFill() holds them: where
+// A fill and its label, held to 4.5:1 as App\Services\GuestPages\GuestTheme::labelledFill() holds them: where
 // white is the pick and falls short, the fill is deepened along its own hue until white reads,
 // unless that would sink it into the panel given (a dark fill lifted to stand out), which then
 // keeps its lift and takes the black label.

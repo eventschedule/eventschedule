@@ -64,8 +64,8 @@
                 ? $rowStart->translatedFormat('M j').' - '.$rowEvent->getEndDateTime($rowDate, true, $rowEvent->scheduleTimezone())->translatedFormat('M j')
                 : $rowStart->format($upUse24 ? 'H:i' : 'g:i A');
             // In the owner's own words where the schedule has chosen that (Style, Events,
-            // "Event list wording"; App\Utils\ListWording); null is the standard card.
-            $rowWording = \App\Utils\ListWording::card($rowEvent, $role, $displayLang);
+            // "Event list wording"; App\Services\GuestPages\ListWording); null is the standard card.
+            $rowWording = \App\Services\GuestPages\ListWording::card($rowEvent, $role, $displayLang);
             // The filter the visitor arrived with rides along, as it did on the list this replaces.
             $rowUrl = $rowEvent->getGuestUrl($role->subdomain, $rowEvent->days_of_week ? $rowDate : null);
             $rowUrl .= empty($filterQuery) ? '' : (str_contains($rowUrl, '?') ? '&' : '?').http_build_query($filterQuery);
@@ -75,9 +75,9 @@
               <span class="gk-row-time"><bdi dir="ltr">{{ $rowTime }}</bdi></span>
               <span class="gk-row-body">
                 @if ($rowWording)
-                  <span class="gk-row-title gk-row-name gk-w-title" dir="{{ $rowWording['dir'] }}">{!! \App\Utils\ListWording::html($rowWording['name']) !!}</span>
+                  <span class="gk-row-title gk-row-name gk-w-title" dir="{{ $rowWording['dir'] }}">{!! \App\Services\GuestPages\ListWording::html($rowWording['name']) !!}</span>
                   @foreach ($rowWording['body'] as $rowLine)
-                    <span class="gk-row-desc gk-w-line" dir="{{ $rowWording['dir'] }}">{!! \App\Utils\ListWording::html($rowLine['p']) !!}</span>
+                    <span class="gk-row-desc gk-w-line" dir="{{ $rowWording['dir'] }}">{!! \App\Services\GuestPages\ListWording::html($rowLine['p']) !!}</span>
                   @endforeach
                 @else
                 <span class="gk-row-title gk-row-name" dir="{{ content_dir_for_language($rowName, $displayLang) }}">{{ $rowName }}</span>

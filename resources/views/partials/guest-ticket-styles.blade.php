@@ -4,7 +4,7 @@
      What it keeps from the ticket it replaces: the dark ground, the soft light behind it, Manrope,
      the coloured icon tiles and the notches of a tear-off stub. What changed: the light was one
      violet for every schedule and is the schedule's own colour now (--es-glow, from
-     App\Utils\GuestTheme), nothing loops, and the code is the largest thing on it.
+     App\Services\GuestPages\GuestTheme), nothing loops, and the code is the largest thing on it.
 
      The PAGE around it is the stage (partials/guest-stage-styles, which the including page loads
      with the kit): the ticket's own dark ground and light stand for the schedule's background,
@@ -20,7 +20,7 @@
     {{-- The ticket is dark in light mode too, so its buttons take the schedule's DARK values
          whatever the visitor's mode (GuestTheme::darkCss()). On the ticket alone, not the page:
          the sheet it stands on follows the visitor's mode. $themeRole is the including page's. --}}
-    {!! \App\Utils\GuestTheme::for(($themeRole ?? null) ? \App\Utils\GuestTheme::lookRole($themeRole, null, null) : null)->darkCss('.gk-ticket, .gk-tk-card') !!}
+    {!! \App\Services\GuestPages\GuestTheme::for(($themeRole ?? null) ? \App\Services\GuestPages\GuestTheme::lookRole($themeRole, null, null) : null)->darkCss('.gk-ticket, .gk-tk-card') !!}
     .gk-tkpage {
         --tk-ink: #ffffff;
         --tk-ink-2: #c3c6d4;
@@ -55,7 +55,7 @@
     {{-- A schedule on Aurora carries it onto its tickets: one still frame of the dark lights,
          where the ticket otherwise has the glow above. Still, because a ticket is read at a door. --}}
     @if (($themeRole ?? null) && $themeRole->background === 'aurora')
-    .gk-tkpage::before { background: {{ \App\Utils\Aurora::for($themeRole)->staticGradient('dark') }}; }
+    .gk-tkpage::before { background: {{ \App\Services\GuestPages\Aurora::for($themeRole)->staticGradient('dark') }}; }
     @endif
     .gk-ticket :focus-visible, .gk-tk-card :focus-visible, .gk-tk-topbar :focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: .375rem; }
     .gk-tk-wrap { display: grid; gap: .875rem; justify-items: start; width: 100%; max-width: 26rem; margin: 0 auto; }

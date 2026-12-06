@@ -8,8 +8,8 @@ use App\Models\CustomDomainSetting;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Models\TicketReminderSetting;
+use App\Services\GuestPages\Aurora;
 use App\Services\Venues\VenueMap;
-use App\Utils\Aurora;
 
 /**
  * A step of UpdateSchedule: what the schedule's guest page shows and how its ticket holders are

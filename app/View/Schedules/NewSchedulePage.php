@@ -5,7 +5,7 @@ namespace App\View\Schedules;
 use App\Models\AuroraSetting;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\Aurora;
+use App\Services\GuestPages\Aurora;
 use App\Utils\ColorUtils;
 use Illuminate\Support\Str;
 

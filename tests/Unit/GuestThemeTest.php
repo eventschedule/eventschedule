@@ -3,13 +3,13 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\GuestPages\GuestTheme;
 use App\Utils\ColorUtils;
-use App\Utils\GuestTheme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The colours a schedule's guest pages take from its one accent (App\Utils\GuestTheme).
+ * The colours a schedule's guest pages take from its one accent (App\Services\GuestPages\GuestTheme).
  */
 class GuestThemeTest extends TestCase
 {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\GuestPages;
 
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\AuroraSetting;

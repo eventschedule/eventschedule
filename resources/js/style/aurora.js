@@ -1,4 +1,4 @@
-// Aurora in the Style tab: a port of the colour arithmetic of App\Utils\Aurora, so the preview and
+// Aurora in the Style tab: a port of the colour arithmetic of App\Services\GuestPages\Aurora, so the preview and
 // the palette swatches draw the colours the public page will. The page hands over the palettes and
 // the compositions (the PHP class is their only source); what is ported is how a seed is read and
 // how a source colour is lit for each mode. tests/fixtures/aurora.json and the browser test hold

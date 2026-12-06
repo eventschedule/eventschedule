@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\GuestPages;
 
 use App\Models\Role;
 use App\Services\Schedules\ScheduleUrls;
+use App\Utils\ColorUtils;
 use App\View\Schedules\ScheduleLook;
 
 /**

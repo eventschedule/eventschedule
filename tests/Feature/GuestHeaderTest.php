@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Queries\Events\UpcomingEvents;
+use App\Services\GuestPages\GuestHeader;
 use App\Services\Schedules\ScheduleSelling;
-use App\Utils\GuestHeader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

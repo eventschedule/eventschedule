@@ -1609,7 +1609,7 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
-     * The schedule's Aurora background settings (App\Utils\Aurora). No row reads as Aurora from
+     * The schedule's Aurora background settings (App\Services\GuestPages\Aurora). No row reads as Aurora from
      * the accent, arranged by the schedule's id, moving.
      */
     public function auroraSetting()

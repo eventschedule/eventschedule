@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\GuestPages;
 
 use App\Models\Event;
 use App\Models\Group;

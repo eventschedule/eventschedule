@@ -1,4 +1,4 @@
-{{-- Aurora, the page background drawn from the schedule's colours (App\Utils\Aurora). One
+{{-- Aurora, the page background drawn from the schedule's colours (App\Services\GuestPages\Aurora). One
      stylesheet for the two places that draw it: the guest pages (partials/guest-background) and
      the Style tab's preview (StylePreview.vue), so the owner sees exactly what visitors will.
 

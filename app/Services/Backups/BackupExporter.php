@@ -38,8 +38,8 @@ use App\Models\SeatingTable;
 use App\Models\Ticket;
 use App\Models\TicketWaitlist;
 use App\Services\CustomFields\CustomFieldDisplay;
+use App\Services\GuestPages\Aurora;
 use App\Services\Translation\TranslationGlossary;
-use App\Utils\Aurora;
 use Illuminate\Support\Facades\Log;
 
 /**

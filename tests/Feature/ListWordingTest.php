@@ -4,14 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\ListWording;
+use App\Services\GuestPages\ListWording;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A schedule's list in its owner's own words (App\Utils\ListWording): the Events graphic
+ * A schedule's list in its owner's own words (App\Services\GuestPages\ListWording): the Events graphic
  * caption's, or a wording of the list's own, chosen in the schedule form (Settings, Advanced,
  * "Event list wording").
  *

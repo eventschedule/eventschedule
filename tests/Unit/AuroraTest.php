@@ -2,11 +2,11 @@
 
 namespace Tests\Unit;
 
-use App\Utils\Aurora;
+use App\Services\GuestPages\Aurora;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Aurora's colour arithmetic (App\Utils\Aurora). The Style tab's preview ports it
+ * Aurora's colour arithmetic (App\Services\GuestPages\Aurora). The Style tab's preview ports it
  * (resources/js/style/aurora.js), so its answers are pinned in tests/fixtures/aurora.json, which
  * the browser test reads too: a change here that the port does not make shows up in both.
  */

@@ -9,8 +9,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
+use App\Services\GuestPages\Aurora;
 use App\Services\Media\ImageUtils;
-use App\Utils\Aurora;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +19,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Aurora, the background drawn from a schedule's colours (App\Utils\Aurora): on the guest pages,
+ * Aurora, the background drawn from a schedule's colours (App\Services\GuestPages\Aurora): on the guest pages,
  * on the schedule form, from the header picture, on a ticket and through a backup.
  */
 class AuroraBackgroundTest extends TestCase

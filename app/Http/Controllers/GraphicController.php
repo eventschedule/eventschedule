@@ -13,10 +13,10 @@ use App\Services\Graphics\EventGraphicGenerator;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Graphics\GraphicEmailService;
 use App\Services\Graphics\GraphicLink;
+use App\Services\GuestPages\ListWording;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Storage\StoredFiles;
-use App\Utils\ListWording;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
@@ -609,7 +609,7 @@ class GraphicController extends Controller
     }
 
     /**
-     * The schedule form's preview of "Event list wording" (App\Utils\ListWording): the next three
+     * The schedule form's preview of "Event list wording" (App\Services\GuestPages\ListWording): the next three
      * events of the schedule's list, with the time and picture the list gives them, in the wording
      * being chosen ('wording', null when that wording names no event) and as the standard card
      * says them ('name', 'about', 'where'). Nothing is saved: the form posts the choice on Save.

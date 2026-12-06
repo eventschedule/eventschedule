@@ -7,9 +7,9 @@ use App\Models\Group;
 use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Models\User;
+use App\Services\GuestPages\GuestTheme;
 use App\Services\TicketPresets;
 use App\Utils\ColorUtils;
-use App\Utils\GuestTheme;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Str;
@@ -893,7 +893,7 @@ class ScheduleFormJourneyTest extends DuskTestCase
     }
 
     /**
-     * Aurora's preview and swatches are drawn by a port of App\Utils\Aurora's colour arithmetic
+     * Aurora's preview and swatches are drawn by a port of App\Services\GuestPages\Aurora's colour arithmetic
      * (resources/js/style/aurora.js). Both are held to tests/fixtures/aurora.json; this asks the
      * port in the browser, as the page runs it.
      */

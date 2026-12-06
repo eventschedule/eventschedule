@@ -8,7 +8,7 @@
      iOS before 14.5 drops; 100lvh so the cover is not fitted again each time the address bar
      slides away.
 
-     Expects $bg (the schedule whose background this is), $bgAurora (App\Utils\Aurora or null) and
+     Expects $bg (the schedule whose background this is), $bgAurora (App\Services\GuestPages\Aurora or null) and
      $showMobileBackground, from layouts/app-guest. --}}
         .gp-bg { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; background-repeat: no-repeat; background-position: center; background-size: cover; }
         @media print { .gp-bg { display: none; } }
@@ -25,7 +25,7 @@
         @endphp
         @if ($bg->background == 'gradient')
             .gp-bg { background-image: linear-gradient({{ $bg->background_rotation }}deg, {{ $bg->background_colors }}); }
-            @php $bgBase = \App\Utils\Aurora::hex(explode(',', (string) $bg->background_colors)[0]); @endphp
+            @php $bgBase = \App\Services\GuestPages\Aurora::hex(explode(',', (string) $bg->background_colors)[0]); @endphp
             @if ($bgBase)
             {{-- The page under the layer, where iOS shows it past the end of a scroll. --}}
             body { background-color: {{ $bgBase }} !important; }

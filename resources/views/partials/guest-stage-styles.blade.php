@@ -2,7 +2,7 @@
 
      The guest pages used to stack a translucent white panel per section on the background, so a
      page read as a pile of cards. Now each page is ONE sheet (.gk-stage), in the stage colours
-     App\Utils\GuestTheme works out from the schedule's accent (a paper in light mode, a deep ink
+     App\Services\GuestPages\GuestTheme works out from the schedule's accent (a paper in light mode, a deep ink
      in dark, both faintly in the accent's hue, every ink checked at 4.5:1 on them), and what was
      a panel is a flat section of it (.gk-sec) divided by a hairline. Big type carries the page:
      a date line in the accent, a large title, the facts in one row, one large button. Pictures

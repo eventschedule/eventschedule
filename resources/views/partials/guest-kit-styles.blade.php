@@ -322,7 +322,7 @@
     .gk-row-edit { position: absolute; bottom: .75rem; inset-inline-start: 1rem; overflow: hidden; max-width: calc(100% - min(10rem, 42%) - 2rem); font-size: .8125rem; color: var(--gk-ink-3); text-decoration: underline; text-underline-offset: 3px; text-overflow: ellipsis; white-space: nowrap; }
     :where(.gk-row-item:has(> .gk-row-bare)) .gk-row-edit { max-width: calc(100% - 2rem); }
     :where(.gk-row-editable) .gk-row-body { padding-bottom: 1.75rem; }
-    {{-- A card in the owner's own words (App\Utils\ListWording, role/partials/wording-part):
+    {{-- A card in the owner's own words (App\Services\GuestPages\ListWording, role/partials/wording-part):
          the wording's own bold, italic and strike-through; a heading balanced so its last word,
          or a 🔥 the wording puts after it, is not left alone on a line; the venue a link as the
          standard card's is. --}}

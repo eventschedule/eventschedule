@@ -4,9 +4,9 @@ namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\GuestPages\GuestSeo;
 use App\Services\Links\ShortLinks;
 use App\Services\Schedules\ScheduleUrls;
-use App\Utils\GuestSeo;
 use App\Utils\UrlUtils;
 
 /**

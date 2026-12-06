@@ -5,14 +5,14 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\GuestSeo;
+use App\Services\GuestPages\GuestSeo;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The guest portal's <title> and meta description (App\Utils\GuestSeo).
+ * The guest portal's <title> and meta description (App\Services\GuestPages\GuestSeo).
  *
  * A crawl of production found event titles of only "{event} | {schedule}" with no date or place,
  * schedule titles of only the name, a third of the event descriptions under 50 characters, a

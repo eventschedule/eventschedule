@@ -4,11 +4,11 @@ namespace App\Services\Graphics;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\GuestPages\Aurora;
 use App\Services\Media\ImageUtils;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
-use App\Utils\Aurora;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;

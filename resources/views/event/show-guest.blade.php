@@ -74,7 +74,7 @@
     // (--es-accent: the schedule's own, turned over only where it would vanish), so the page
     // stays in the schedule's colour. $accentColor is still the raw one, for the few places
     // that need a literal: a hex with an alpha suffix, a value handed to script, a component's own prop.
-    $accentColor = \App\Utils\GuestTheme::lookRole($role, $otherRole ?? null, $selectedGroup ?? null)->accent_color ?? '#4E81FA';
+    $accentColor = \App\Services\GuestPages\GuestTheme::lookRole($role, $otherRole ?? null, $selectedGroup ?? null)->accent_color ?? '#4E81FA';
     $contrastColor = accent_contrast_color($accentColor);
 
     // Whether a refusal that came back with this page is the ticket or sign-up form's own. Both

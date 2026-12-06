@@ -3,7 +3,7 @@
     // does: each is a page of its own (EventUrls::getCanonicalPhotoGalleryUrl()). A gallery showing no
     // approved photo is noindex - pending ones are the poster's alone - and its og:image is the
     // first photo it does show, never another night's.
-    $galleryDate = \App\Utils\GuestSeo::galleryDate($event, $occurrenceDate);
+    $galleryDate = \App\Services\GuestPages\GuestSeo::galleryDate($event, $occurrenceDate);
 @endphp
 <x-app-guest-layout :role="$role" :event="$event" :date="$date" :occurrence-date="$occurrenceDate" :fonts="$fonts" :otherRole="$otherRole" :galleryMode="true" :showMobileBackground="true" :no-index="$allPhotos->isEmpty()" :gallery-image="$allPhotos->first()?->photo_url" :page-title="$event->translatedName() . ' - ' . __('messages.photo_gallery') . ($galleryDate ? ' - ' . $galleryDate : '')">
 

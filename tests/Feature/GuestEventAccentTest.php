@@ -4,14 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\GuestTheme;
+use App\Services\GuestPages\GuestTheme;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The event page takes its colours from the tokens the layout prints (App\Utils\GuestTheme), and
+ * The event page takes its colours from the tokens the layout prints (App\Services\GuestPages\GuestTheme), and
  * decides whose look it wears by the one rule they follow.
  *
  * It used to paste the schedule's raw accent into some sixty style attributes: as the fill of a

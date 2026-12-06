@@ -13,6 +13,7 @@ use App\Rules\NoFakeEmail;
 use App\Rules\SquareImage;
 use App\Rules\UsableTimezone;
 use App\Services\CustomFields\CustomFieldUtils;
+use App\Services\GuestPages\Aurora;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;
@@ -21,7 +22,6 @@ use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\TicketPresets;
 use App\Services\Translation\TranslationGlossary;
-use App\Utils\Aurora;
 use App\Utils\MoneyUtils;
 use App\Utils\TimezoneUtils;
 use App\Utils\UrlUtils;
@@ -372,7 +372,7 @@ class RoleUpdateRequest extends FormRequest
             'profile_image' => ['image', 'max:2500', new SquareImage],
             'background_image_url' => ['image', 'max:2500'],
             // What `roles.background` can hold: anything else used to reach the ENUM and fail the
-            // save there. Aurora's own fields go to aurora_settings (App\Utils\Aurora).
+            // save there. Aurora's own fields go to aurora_settings (App\Services\GuestPages\Aurora).
             'background' => ['sometimes', 'string', Rule::in(Role::BACKGROUNDS)],
             'aurora_palette' => ['nullable', 'string', Rule::in(array_merge(array_keys(Aurora::PALETTES), Aurora::SPECIAL_PALETTES))],
             'aurora_seed' => ['nullable', 'integer', 'min:0', 'max:65535'],
