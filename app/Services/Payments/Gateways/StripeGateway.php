@@ -339,6 +339,10 @@ class StripeGateway extends PaymentGatewayDriver
             return back()->withInput()->with('error', __('messages.error'));
         }
 
+        // What the plan's first part is asked about if its webhook never comes and the buyer never
+        // comes back (FirstInstallment). Settling writes the payment itself over it.
+        $plan?->installments()->where('sequence', 1)->where('status', 'processing')->update(['transaction_reference' => $session->id]);
+
         return redirect($session->url);
     }
 

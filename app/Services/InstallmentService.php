@@ -830,6 +830,13 @@ class InstallmentService
             fn ($stripe, $options) => $stripe->paymentIntents->retrieve($id, [], $options));
     }
 
+    /** The same, with the charge behind it, which is what says whether the money was given back. */
+    public function retrievePaymentWithCharge(SaleInstallmentPlan $plan, string $id): ?\Stripe\PaymentIntent
+    {
+        return $this->stripeRead($plan, 'payment intent', $id,
+            fn ($stripe, $options) => $stripe->paymentIntents->retrieve($id, ['expand' => ['latest_charge']], $options));
+    }
+
     /** The card behind a stored payment method - brand, last4 and expiry all live here. */
     public function retrievePaymentMethod(SaleInstallmentPlan $plan, string $id): ?\Stripe\PaymentMethod
     {

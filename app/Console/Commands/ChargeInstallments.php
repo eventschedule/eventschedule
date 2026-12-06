@@ -16,6 +16,7 @@ use App\Services\AuditService;
 use App\Services\InstallmentService;
 use App\Services\NotificationEmailService;
 use App\Services\Schedules\NotificationEmails;
+use App\Services\Ticketing\FirstInstallment;
 use App\Services\WebhookService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +65,7 @@ class ChargeInstallments extends Command
         $this->recoverStranded();
         $this->remindUpcoming();
         $this->chargeDue();
+        $this->settleFirstParts();
         $this->sweepBeforeEvents();
         $this->escalateStalled();
 
@@ -87,10 +89,14 @@ class ChargeInstallments extends Command
      * so a genuinely in-flight charge is deduplicated by Stripe rather than taken twice. The
      * window is deliberately generous - far longer than any single charge - so this can never
      * race a healthy run.
+     *
+     * Never a plan's FIRST part. That one was paid in Checkout, not by this command and not under
+     * that key, so charging it is a second charge (settleFirstParts()).
      */
     private function recoverStranded(): void
     {
         $recovered = SaleInstallment::query()
+            ->where('sequence', '>', 1)
             ->where('status', 'processing')
             ->where('updated_at', '<', now()->subHours(self::STRANDED_AFTER_HOURS))
             ->whereHas('plan', fn ($q) => $q->whereIn('status', ['active', 'delinquent']))
@@ -99,6 +105,46 @@ class ChargeInstallments extends Command
         if ($recovered) {
             Log::warning('Recovered stranded installment charges', ['count' => $recovered]);
             $this->info("Recovered {$recovered} stranded installment(s).");
+        }
+    }
+
+    /**
+     * A plan's first part is the buyer's own payment in Stripe Checkout, and is never charged here.
+     * One whose webhook has not come is asked about at Stripe instead (FirstInstallment).
+     */
+    private function settleFirstParts(): void
+    {
+        $settled = 0;
+
+        foreach (FirstInstallment::toAskAbout()->get() as $part) {
+            if ($this->outOfTime()) {
+                break;
+            }
+
+            if ($this->option('dry-run')) {
+                $this->line("[dry-run] would ask Stripe about installment {$part->id}");
+
+                continue;
+            }
+
+            $first = new FirstInstallment($part);
+
+            try {
+                $answer = $first->ask();
+            } catch (\Throwable $e) {
+                report($e);
+                $answer = FirstInstallment::UNREADABLE;
+            }
+
+            if ($answer === FirstInstallment::SETTLED) {
+                $settled++;
+            } else {
+                $first->askAgain($answer);
+            }
+        }
+
+        if ($settled) {
+            $this->info("Settled {$settled} first payment(s) that no webhook had reported.");
         }
     }
 
@@ -221,6 +267,10 @@ class ChargeInstallments extends Command
     private function chargeDue(): void
     {
         $due = SaleInstallment::query()
+            // A plan's first part is the buyer's own payment in Checkout, whatever its row says: an
+            // older version put one back in the ladder when its webhook was late, and charged the
+            // saved card for it a second time.
+            ->where('sequence', '>', 1)
             ->where('status', 'scheduled')
             ->where('due_at', '<=', now())
             // Without next_attempt_at this selector would re-attempt a declined card on every

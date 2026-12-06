@@ -26,14 +26,18 @@ final class InstallmentsTab
     {
         $plans = SaleInstallmentPlan::query()
             ->whereHas('sale', function ($q) use ($user) {
+                $q->where('is_deleted', false)
+                    ->whereHas('event', fn ($eq) => $eq->managedBy($user));
+            })
+            ->where(fn ($q) => $q
                 // Paid sales only, matching SubscriptionsTab. An abandoned Stripe session
                 // leaves an `active` plan on an `unpaid` sale, and without this it showed as a
                 // live plan reading "On track, 0 / 4" and its scheduled rows inflated the
                 // "Expected by month" forecast with money nobody ever committed to paying.
-                $q->where('is_deleted', false)
-                    ->where('status', 'paid')
-                    ->whereHas('event', fn ($eq) => $eq->managedBy($user));
-            })
+                ->whereHas('sale', fn ($sale) => $sale->where('status', 'paid'))
+                // But for one whose first payment Stripe and the plan disagree about
+                // (FirstInstallment), which only the organizer can look into.
+                ->orWhereHas('installments', fn ($part) => $part->where('sequence', 1)->where('status', 'awaiting_reconciliation')))
             ->with(['installments', 'sale:id,name,email,event_id,secret', 'sale.event:id,name'])
             ->get();
 

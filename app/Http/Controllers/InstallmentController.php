@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\InstallmentService;
+use App\Services\Ticketing\FirstInstallment;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Stripe\StripeClient;
 
 /**
@@ -136,6 +139,38 @@ class InstallmentController extends Controller
     }
 
     /**
+     * What the buyer is told instead of a second session for a payment that is under way or made.
+     */
+    private function refuseToTakeTwice(Collection $targets, SaleInstallmentPlan $plan): ?RedirectResponse
+    {
+        $inProgress = fn () => back()->with('error', __('messages.installment_payment_in_progress'));
+
+        // The cron has this row at Stripe right now. Letting the buyer open a second session
+        // for it is how one installment gets paid twice, and nothing in this app can refund a
+        // Connect sale afterwards.
+        if ($targets->contains(fn ($i) => $i->sequence > 1 && $i->status === 'processing')) {
+            return $inProgress();
+        }
+
+        // The first part is the buyer's own payment in Checkout, and one that is still unsettled may
+        // have been made all the same. Stripe is asked before it is taken again.
+        $first = $targets->firstWhere('sequence', 1);
+        $first = $first ? new FirstInstallment($first->setRelation('plan', $plan)) : null;
+
+        if (! $first?->isWaiting()) {
+            return null;
+        }
+
+        return match ($first->maybeOnItsWay() ? FirstInstallment::UNREADABLE : $first->ask()) {
+            FirstInstallment::UNPAID => null,
+            FirstInstallment::SETTLED => redirect()->route('installment.view', [
+                'plan_id' => UrlUtils::encodeId($plan->id), 'secret' => $plan->secret, 'paid' => 1,
+            ]),
+            default => $inProgress(),
+        };
+    }
+
+    /**
      * Start a Stripe session for this plan.
      *
      * Which installment gets charged is decided HERE, from the plan, never from anything the
@@ -242,11 +277,8 @@ class InstallmentController extends Controller
                 return back()->with('error', __('messages.installments_not_offered'));
             }
 
-            // The cron has this row at Stripe right now. Letting the buyer open a second session
-            // for it is how one installment gets paid twice, and nothing in this app can refund a
-            // Connect sale afterwards.
-            if ($targets->contains(fn ($i) => $i->status === 'processing')) {
-                return back()->with('error', __('messages.installment_payment_in_progress'));
+            if ($refused = $this->refuseToTakeTwice($targets, $plan)) {
+                return $refused;
             }
 
             $amount = (float) $targets->sum(fn ($i) => (float) $i->amount);

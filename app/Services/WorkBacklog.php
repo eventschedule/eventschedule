@@ -122,6 +122,7 @@ class WorkBacklog
                 'task' => 'charge-installments',
                 'available' => fn () => true,
                 'count' => fn () => SaleInstallment::query()
+                    ->where('sequence', '>', 1)
                     ->where('status', 'scheduled')
                     ->where('due_at', '<=', now())
                     ->where(fn ($q) => $q->whereNull('next_attempt_at')->orWhere('next_attempt_at', '<=', now()))
