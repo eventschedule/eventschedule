@@ -4,8 +4,8 @@ namespace App\Services\Feeds\Readers;
 
 use App\Services\Feeds\FeedReading;
 use App\Services\Feeds\FetchResult;
-use App\Utils\ImportAddress;
-use App\Utils\JsonLdEventUtils;
+use App\Services\Imports\ImportAddress;
+use App\Services\Imports\JsonLdEventUtils;
 
 /**
  * A web page that publishes event data about itself (schema.org JSON-LD), read by

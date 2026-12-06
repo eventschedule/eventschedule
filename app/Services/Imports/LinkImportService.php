@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Imports;
 
 use App\Exceptions\LinkImportException;
 use App\Models\Event;
@@ -10,9 +10,6 @@ use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Media\RemoteImage;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleLimits;
-use App\Utils\IcsImportUtils;
-use App\Utils\ImportAddress;
-use App\Utils\JsonLdEventUtils;
 use App\Utils\UrlUtils;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\Client\ConnectionException;

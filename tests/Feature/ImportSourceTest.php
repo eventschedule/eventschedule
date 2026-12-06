@@ -11,7 +11,7 @@ use App\Services\Backups\BackupFields;
 use App\Services\Calendars\CalDAVService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
-use App\Utils\ImportRun;
+use App\Services\Imports\ImportRun;
 use App\Utils\UrlUtils;
 use Google\Service\Calendar\EventDateTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;

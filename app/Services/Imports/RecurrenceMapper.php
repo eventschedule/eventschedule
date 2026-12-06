@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Imports;
 
 use Sabre\VObject\DateTimeParser;
 use Sabre\VObject\Recur\RRuleIterator;

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\JsonLdEventUtils;
+use App\Services\Imports\JsonLdEventUtils;
 use Carbon\Carbon;
 use Tests\TestCase;
 

@@ -4,7 +4,7 @@ namespace App\View\ScheduleAdmin;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\ImportOptions;
+use App\Services\Imports\ImportOptions;
 
 /**
  * Whether the Schedule tab offers an import (a schedule with no events). A page view-model of the

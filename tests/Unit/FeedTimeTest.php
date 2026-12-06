@@ -104,7 +104,7 @@ class FeedTimeTest extends TestCase
     public function test_times_are_placed_on_the_schedules_clock_whatever_clock_unzoned_times_are_read_on(): void
     {
         $vienna = new \DateTimeImmutable('2026-11-14 19:30', new \DateTimeZone('Europe/Vienna'));
-        $place = fn (string $readOn, bool $statesZone, bool $keep) => \App\Utils\ImportedTime::onClock('Europe/Vienna', fn () => \App\Utils\ImportedTime::place($vienna, $statesZone, $readOn, $keep));
+        $place = fn (string $readOn, bool $statesZone, bool $keep) => \App\Services\Imports\ImportedTime::onClock('Europe/Vienna', fn () => \App\Services\Imports\ImportedTime::place($vienna, $statesZone, $readOn, $keep));
 
         // The schedule is in Vienna. An entry that says "19:30, Vienna" reads 19:30 here, and
         // names no other zone, whatever unzoned times are read as.
@@ -115,13 +115,13 @@ class FeedTimeTest extends TestCase
 
         // An unzoned 19:30 read as London's is 20:30 on the schedule.
         $london = new \DateTimeImmutable('2026-11-14 19:30', new \DateTimeZone('Europe/London'));
-        [$placed] = \App\Utils\ImportedTime::onClock('Europe/Vienna', fn () => \App\Utils\ImportedTime::place($london, false, 'Europe/London', true));
+        [$placed] = \App\Services\Imports\ImportedTime::onClock('Europe/Vienna', fn () => \App\Services\Imports\ImportedTime::place($london, false, 'Europe/London', true));
         $this->assertSame('2026-11-14 20:30', $placed->format('Y-m-d H:i'));
 
         // Outside a feed's read nothing changes: the zone handed in is the clock.
-        [$placed, $other] = \App\Utils\ImportedTime::place($vienna, true, 'Europe/London', true);
+        [$placed, $other] = \App\Services\Imports\ImportedTime::place($vienna, true, 'Europe/London', true);
         $this->assertSame(['2026-11-14 19:30', 'Europe/Vienna'], [$placed->format('Y-m-d H:i'), $other]);
-        [$placed] = \App\Utils\ImportedTime::place($vienna, true, 'Europe/London', false);
+        [$placed] = \App\Services\Imports\ImportedTime::place($vienna, true, 'Europe/London', false);
         $this->assertSame('2026-11-14 18:30', $placed->format('Y-m-d H:i'));
     }
 }

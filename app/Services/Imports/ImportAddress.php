@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Imports;
 
 /**
  * What can be said about an address somebody gives us to read events from, before and after

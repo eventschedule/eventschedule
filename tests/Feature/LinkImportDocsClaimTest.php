@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Services\LinkImportService;
-use App\Utils\IcsImportUtils;
-use App\Utils\ImportRun;
+use App\Services\Imports\IcsImportUtils;
+use App\Services\Imports\ImportRun;
+use App\Services\Imports\LinkImportService;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\Support\MarketingSources;

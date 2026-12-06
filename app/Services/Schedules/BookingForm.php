@@ -3,7 +3,7 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
-use App\Utils\ImportOptions;
+use App\Services\Imports\ImportOptions;
 
 /**
  * A schedule's booking form: whether it uses one and wants an account for it, its options read with

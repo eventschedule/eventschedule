@@ -39,6 +39,8 @@ return [
     'App\\Services\\Growth\\GrowthExportService::build' => 268,
     'App\\Services\\Growth\\GrowthExportService::funnelData' => 253,
     'App\\Services\\Growth\\GrowthExportService::scheduleRows' => 319,
+    'App\\Services\\Imports\\IcsImportUtils::read' => 154, // A5: moved whole out of app/Utils (not budgeted there), not new code
+    'App\\Services\\Imports\\RecurrenceMapper::fromRule' => 152, // A5: moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Marketing\\ComparisonData::for' => 4749,
     'App\\Services\\Marketing\\DocSearchIndex::entries' => 852, // moved from MarketingController::getDocSearchIndex (S1.1); +1 for the vendor map's Saved layouts section, +2 for the selfhost Site address section and its troubleshooting entry, +1 for the event FAQ section, +6 for the Synology NAS guide (its route and five sections), +1 for the API's sale Emails section, +2 for updating a selfhost install and going back: CLAUDE.md lists every doc section here, and the list is data, one row a section
     'App\\Services\\Marketing\\ReplacementData::for' => 1234,

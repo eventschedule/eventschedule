@@ -2,7 +2,7 @@
 
 namespace App\Services\Feeds;
 
-use App\Utils\ImportAddress;
+use App\Services\Imports\ImportAddress;
 
 /**
  * A feed of posts, read into one plain shape whatever it was written as: RSS 2.0, Atom or

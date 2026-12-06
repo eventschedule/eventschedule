@@ -7,9 +7,9 @@ use App\Services\Feeds\FeedReading;
 use App\Services\Feeds\FeedText;
 use App\Services\Feeds\FeedTime;
 use App\Services\Feeds\FetchResult;
-use App\Utils\IcsImportUtils;
-use App\Utils\ImportAddress;
-use App\Utils\ImportedTime;
+use App\Services\Imports\IcsImportUtils;
+use App\Services\Imports\ImportAddress;
+use App\Services\Imports\ImportedTime;
 use Carbon\CarbonImmutable;
 
 /**

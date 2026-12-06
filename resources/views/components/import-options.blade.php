@@ -6,8 +6,8 @@
 ])
 
 @php
-    // Which sources, in which order: App\Utils\ImportOptions, which the import page asks too.
-    $tiles = \App\Utils\ImportOptions::for($role, auth()->user());
+    // Which sources, in which order: App\Services\Imports\ImportOptions, which the import page asks too.
+    $tiles = \App\Services\Imports\ImportOptions::for($role, auth()->user());
 
     // Literal class strings, so Tailwind's scanner can see every one of them. Three across only
     // from xl: between 768px and the sidebar's widths a third of the row left each tile's text a

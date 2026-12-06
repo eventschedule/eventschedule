@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
-use App\Utils\RecurrenceMapper;
+use App\Services\Imports\RecurrenceMapper;
 use Carbon\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Sabre\VObject\Recur\RRuleIterator;

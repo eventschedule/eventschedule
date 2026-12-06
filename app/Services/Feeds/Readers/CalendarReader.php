@@ -4,8 +4,8 @@ namespace App\Services\Feeds\Readers;
 
 use App\Services\Feeds\FeedReading;
 use App\Services\Feeds\FetchResult;
-use App\Utils\IcsImportUtils;
-use App\Utils\ImportAddress;
+use App\Services\Imports\IcsImportUtils;
+use App\Services\Imports\ImportAddress;
 
 /**
  * A calendar: an .ics or webcal address, or a Google or Outlook share link (which

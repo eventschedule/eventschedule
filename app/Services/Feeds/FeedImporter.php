@@ -10,9 +10,9 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Services\EventLifecycleService;
 use App\Services\Feeds\Readers\FeedReader;
-use App\Services\ScheduleEventMatcher;
+use App\Services\Imports\ImportedTime;
+use App\Services\Imports\ScheduleEventMatcher;
 use App\Services\Schedules\ScheduleLimits;
-use App\Utils\ImportedTime;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 

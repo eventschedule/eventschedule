@@ -5,9 +5,9 @@ namespace App\Services\Feeds;
 use App\Models\EventFeed;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\ScheduleEventMatcher;
-use App\Utils\ImportAddress;
-use App\Utils\ImportedTime;
+use App\Services\Imports\ImportAddress;
+use App\Services\Imports\ImportedTime;
+use App\Services\Imports\ScheduleEventMatcher;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 

@@ -3583,7 +3583,7 @@
                                     <div>
                                         <div class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.ai_import') }}</div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">{{ __('messages.ai_import_description') }}</div>
-                                        @unless (\App\Utils\ImportOptions::aiAvailable())
+                                        @unless (\App\Services\Imports\ImportOptions::aiAvailable())
                                         <div class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ __('messages.ai_import_needs_key') }}</div>
                                         @endunless
                                     </div>

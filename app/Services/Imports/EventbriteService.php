@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Imports;
 
 use App\Services\Outbound\SafeFetch;
 use Illuminate\Support\Facades\Http;

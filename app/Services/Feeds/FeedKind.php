@@ -8,7 +8,7 @@ use App\Services\Feeds\Readers\FeedReader;
 use App\Services\Feeds\Readers\ItemsReader;
 use App\Services\Feeds\Readers\JoliooReader;
 use App\Services\Feeds\Readers\PageReader;
-use App\Utils\ImportAddress;
+use App\Services\Imports\ImportAddress;
 
 /**
  * Which kind of source an address is, and the reader for each kind.

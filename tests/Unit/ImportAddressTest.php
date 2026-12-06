@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\ImportAddress;
+use App\Services\Imports\ImportAddress;
 use PHPUnit\Framework\TestCase;
 
 /**

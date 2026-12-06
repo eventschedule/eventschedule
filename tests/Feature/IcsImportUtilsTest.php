@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\IcsImportUtils;
+use App\Services\Imports\IcsImportUtils;
 use Carbon\Carbon;
 use Tests\TestCase;
 

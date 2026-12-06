@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Imports;
 
+use App\Utils\MarkdownUtils;
 use Carbon\CarbonImmutable;
 
 /**

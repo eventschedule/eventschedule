@@ -6,8 +6,8 @@ use App\Services\Feeds\FeedDocument;
 use App\Services\Feeds\FeedReading;
 use App\Services\Feeds\FeedText;
 use App\Services\Feeds\FetchResult;
-use App\Utils\ImportAddress;
-use App\Utils\JsonLdEventUtils;
+use App\Services\Imports\ImportAddress;
+use App\Services\Imports\JsonLdEventUtils;
 
 /**
  * A feed of posts: RSS, Atom or JSON Feed.

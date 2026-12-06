@@ -2,7 +2,7 @@
 
 namespace App\Services\Feeds;
 
-use App\Utils\ImportAddress;
+use App\Services\Imports\ImportAddress;
 use App\Utils\MarkdownUtils;
 
 /**

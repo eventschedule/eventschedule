@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Utils\GoogleImportUtils;
-use App\Utils\IcsImportUtils;
+use App\Services\Imports\GoogleImportUtils;
+use App\Services\Imports\IcsImportUtils;
 use Carbon\Carbon;
 use Tests\TestCase;
 

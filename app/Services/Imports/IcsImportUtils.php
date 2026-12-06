@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Imports;
 
 use App\Services\Calendars\CalendarPrivacy;
+use App\Utils\MarkdownUtils;
 use Carbon\CarbonImmutable;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;

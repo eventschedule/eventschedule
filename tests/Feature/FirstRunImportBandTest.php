@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * The places events can be brought in from, offered while a schedule has none: above the form for
  * someone's first event, and above the calendar on its Schedule tab (<x-import-options>,
- * App\Utils\ImportOptions).
+ * App\Services\Imports\ImportOptions).
  *
  * Organizers who saved a schedule mostly stopped at an empty event form, and a schedule fills from
  * where its events already are far faster than one by hand. So the import page is offered at the

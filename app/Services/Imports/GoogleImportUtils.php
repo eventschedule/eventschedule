@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Imports;
+
+use App\Utils\TimezoneUtils;
 
 /**
  * Google Calendar's own shapes, made into what the import already reads.

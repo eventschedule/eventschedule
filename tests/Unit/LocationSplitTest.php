@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\IcsImportUtils;
+use App\Services\Imports\IcsImportUtils;
 use Tests\TestCase;
 
 /**
