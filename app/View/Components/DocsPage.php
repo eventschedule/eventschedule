@@ -2,7 +2,7 @@
 
 namespace App\View\Components;
 
-use App\Utils\DocsUtils;
+use App\Services\Docs\DocsUtils;
 use App\Utils\SeoUtils;
 use Carbon\Carbon;
 use Illuminate\View\Component;

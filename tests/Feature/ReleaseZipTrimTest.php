@@ -73,7 +73,7 @@ class ReleaseZipTrimTest extends TestCase
         'app/Console/Commands/GenerateMarketingScreenshots.php' => 'a tool',
         'app/Console/Commands/GenerateSocialImages.php' => 'a tool',
         // The user guide's contents and pictures: read by the docs pages, nexus-only routes.
-        'app/Utils/DocsContents.php' => 'the user guide',
+        'app/Services/Docs/DocsContents.php' => 'the user guide',
         'app/View/Components/DocsPage.php' => 'the user guide (and is_file() first)',
         'config/docs.php' => 'the user guide',
         'resources/views/components/doc-screenshot.blade.php' => 'the user guide',

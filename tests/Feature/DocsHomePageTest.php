@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Utils\DocsContents;
-use App\Utils\DocsUtils;
+use App\Services\Docs\DocsContents;
+use App\Services\Docs\DocsUtils;
 use Tests\TestCase;
 
 /**

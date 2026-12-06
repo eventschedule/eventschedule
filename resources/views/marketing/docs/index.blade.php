@@ -1,6 +1,6 @@
 @php
-    use App\Utils\DocsContents;
-    use App\Utils\DocsUtils;
+    use App\Services\Docs\DocsContents;
+    use App\Services\Docs\DocsUtils;
 
     // Both the visible glossary and the DefinedTermSet JSON-LD below read this one array. `guide`
     // is where the term is explained at length: a page key from config/docs.php, with an anchor.

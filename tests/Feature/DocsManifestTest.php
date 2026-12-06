@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\DocsUtils;
+use App\Services\Docs\DocsUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -268,7 +268,7 @@ class DocsManifestTest extends TestCase
      */
     public function test_help_button_doc_paths_all_exist_in_the_manifest(): void
     {
-        $source = file_get_contents(app_path('Utils/HelpUtils.php'));
+        $source = file_get_contents(app_path('Services/Docs/HelpUtils.php'));
         preg_match_all("#'(/docs/[a-z0-9/-]+)(?:\#[a-z0-9-]+)?'#", $source, $matches);
 
         $known = array_column(DocsUtils::pages(), 'path');
@@ -409,7 +409,7 @@ class DocsManifestTest extends TestCase
 
     public function test_help_button_anchors_all_exist(): void
     {
-        $source = file_get_contents(app_path('Utils/HelpUtils.php'));
+        $source = file_get_contents(app_path('Services/Docs/HelpUtils.php'));
         preg_match_all("#'(/docs/[a-z0-9/-]+)\#([a-z0-9-]+)'#", $source, $matches, PREG_SET_ORDER);
 
         $this->assertNotEmpty($matches, 'Expected HelpUtils to deep-link into docs with anchors.');
@@ -448,7 +448,7 @@ class DocsManifestTest extends TestCase
         $this->assertGreaterThanOrEqual(5, count($tabs), 'Expected the Sales tab strip to be found');
         $this->assertSame(1, substr_count($view, 'id="tab-{{ $salesTab[\'id\'] }}" class="ap-tab sales-tab"'), 'the buttons are built from the list, with the class the Help script reads');
 
-        $reflection = new \ReflectionProperty(\App\Utils\HelpUtils::class, 'mappings');
+        $reflection = new \ReflectionProperty(\App\Services\Docs\HelpUtils::class, 'mappings');
         $reflection->setAccessible(true);
         $mappings = $reflection->getValue();
 

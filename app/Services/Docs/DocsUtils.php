@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Docs;
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;

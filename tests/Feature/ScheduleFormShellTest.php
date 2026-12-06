@@ -325,7 +325,7 @@ class ScheduleFormShellTest extends TestCase
         config(['app.hosted' => false]);
         $pages .= $this->formHtml($owner, $this->createRole($owner, 'talent'));
 
-        $helpUtils = file_get_contents(app_path('Utils/HelpUtils.php'));
+        $helpUtils = file_get_contents(app_path('Services/Docs/HelpUtils.php'));
         $start = strpos($helpUtils, "'{subdomain}/edit' => [");
         $block = substr($helpUtils, $start, strpos($helpUtils, "'{subdomain}/edit-event/*'") - $start);
         preg_match_all("/'([a-z_-]+)' => '(\/docs\/[a-z\/-]+)(?:#([a-z0-9-]+))?'/", $block, $entries, PREG_SET_ORDER);

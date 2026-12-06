@@ -96,7 +96,7 @@
 
         {{-- User guide. Keeps the js-help-link hook so the delegated anchor-map driver in
              layouts/navigation.blade.php keeps retargeting it per section and tab. --}}
-        <a href="{{ \App\Utils\HelpUtils::getDocUrl() }}" target="_blank" rel="noopener noreferrer"
+        <a href="{{ \App\Services\Docs\HelpUtils::getDocUrl() }}" target="_blank" rel="noopener noreferrer"
             class="theme-btn js-help-link flex-1 rounded-lg py-2.5 transition-all duration-200"
             aria-label="{{ __('messages.help') }}">
             <svg class="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

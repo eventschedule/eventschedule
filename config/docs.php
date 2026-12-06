@@ -9,7 +9,7 @@
  * RouteLoadTest) and had already drifted - the index card order did not match
  * the prev/next chain.
  *
- * Consumed by App\Utils\DocsUtils, <x-docs-page>, the docs left rail, the
+ * Consumed by App\Services\Docs\DocsUtils, <x-docs-page>, the docs left rail, the
  * /docs index (its line-up and stage) and the docs search index.
  *
  * IMPORTANT: this file is var_export()ed by `php artisan config:cache`.

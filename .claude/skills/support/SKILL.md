@@ -49,7 +49,7 @@ For each question:
 - Find the answer in the code and the user guide, not from memory: `docs/FEATURES.md` for what a
   plan includes, `resources/views/marketing/docs/` for how the guide explains it (link the guide
   page, `https://eventschedule.com/docs/{slug}#{anchor}`, with anchors taken from
-  `App\Services\Marketing\DocSearchIndex` or `app/Utils/HelpUtils.php`, never invented), the
+  `App\Services\Marketing\DocSearchIndex` or `app/Services/Docs/HelpUtils.php`, never invented), the
   controllers and views for what really happens. Tight greps, a few lines each.
 - A bug is not a support answer. Say in the draft's notes that it is one, where, and what the fix
   would be, and ask whether to fix it. Do not fix it unasked. The reply can say it is being looked

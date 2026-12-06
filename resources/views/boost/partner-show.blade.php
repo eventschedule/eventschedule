@@ -21,7 +21,7 @@
             && $campaign->event;
         // Dates are the schedule's, as the request form picks them.
         $bpZone = $campaign->role?->timezone ?: config('app.timezone');
-        \App\Utils\HelpUtils::useDoc(\App\Utils\HelpUtils::BOOST_PARTNER_REQUESTS);
+        \App\Services\Docs\HelpUtils::useDoc(\App\Services\Docs\HelpUtils::BOOST_PARTNER_REQUESTS);
         // How to pay the partner, with its addresses as links: the text around them is escaped
         // here, and each address goes to the linker as it was typed (it escapes what it prints;
         // given escaped text it printed "&amp;amp;" into the link).

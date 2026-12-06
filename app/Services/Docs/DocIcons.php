@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Docs;
 
 /**
  * Outline icon paths for the documentation, keyed by the `icon` names used in

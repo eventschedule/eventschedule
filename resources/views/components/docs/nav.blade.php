@@ -22,9 +22,9 @@
         <x-docs.search variant="rail" />
     </div>
 
-    @foreach (\App\Utils\DocsUtils::groups() as $groupKey => $group)
+    @foreach (\App\Services\Docs\DocsUtils::groups() as $groupKey => $group)
         @php
-            $pages = \App\Utils\DocsUtils::pagesInGroup($groupKey);
+            $pages = \App\Services\Docs\DocsUtils::pagesInGroup($groupKey);
             $isCurrentGroup = $current && ($current['group'] ?? null) === $groupKey;
         @endphp
 
@@ -43,7 +43,7 @@
                         <a href="{{ route($page['route']) }}"
                            class="doc-nav-link"
                            @if ($isCurrent) aria-current="page" @endif>
-                            {{ \App\Utils\DocsUtils::navTitle($page) }}
+                            {{ \App\Services\Docs\DocsUtils::navTitle($page) }}
                         </a>
                     @endforeach
                 </div>

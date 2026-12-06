@@ -30,7 +30,7 @@
     // the guide whose manifest `feature` names this page. Beside the heading rather than as a
     // fifth card, so the grid below stays a complete row of four.
     // Only when there is a strip to put it in: the lookup is for this heading alone.
-    $guide = ! empty($related) ? \App\Utils\DocsUtils::guideForPath($path) : null;
+    $guide = ! empty($related) ? \App\Services\Docs\DocsUtils::guideForPath($path) : null;
     // Six is three across, so that it ends on a full row as four does. Five would not at any
     // width, which is why config/marketing_related.php holds four or six.
     $gridCols = match (true) {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Docs;
 
 /**
  * A guide's own table of contents, read from the page that prints it.

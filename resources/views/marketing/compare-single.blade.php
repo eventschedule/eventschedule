@@ -1350,7 +1350,7 @@
                     'md:grid-cols-3' => count($switchSteps) % 3 === 0,
                 ]) data-reveal-group="100">
                 @foreach ($switchSteps as $index => $step)
-                    @php($stepGuide = ! empty($step['doc']) ? \App\Utils\DocsUtils::guide($step['doc']) : null)
+                    @php($stepGuide = ! empty($step['doc']) ? \App\Services\Docs\DocsUtils::guide($step['doc']) : null)
                     <div class="es-score-card flex flex-col p-7" data-reveal="panel">
                         <p class="es-score-num es-score-accent mb-3 text-2xl">{{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</p>
                         <h3 class="es-score-ink mb-2 text-lg font-bold">{{ $step['title'] }}</h3>

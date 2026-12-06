@@ -34,7 +34,7 @@
 ])
 
 @php
-    $items = $pages ?? ($group ? \App\Utils\DocsUtils::pagesInGroup($group) : []);
+    $items = $pages ?? ($group ? \App\Services\Docs\DocsUtils::pagesInGroup($group) : []);
 
     if ($except) {
         $items = array_values(array_filter($items, fn ($p) => $p['key'] !== $except));

@@ -6,9 +6,9 @@ use App\Models\PlaceLookup;
 use App\Models\Role;
 use App\Models\VenueMapSetting;
 use App\Services\Admin\AdminAlertService;
+use App\Services\Docs\HelpUtils;
 use App\Services\Venues\PlaceLookupService;
 use App\Services\Venues\VenueMap;
-use App\Utils\HelpUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -248,7 +248,7 @@ class VenueMapPageTest extends TestCase
     public function test_the_row_has_a_help_link_into_the_guide(): void
     {
         $anchor = HelpUtils::class;
-        $source = file_get_contents(app_path('Utils/HelpUtils.php'));
+        $source = file_get_contents(app_path('Services/Docs/HelpUtils.php'));
         $this->assertStringContainsString("'page-tab-map' => '/docs/creating-schedules#venue-map'", $source);
         $this->assertStringContainsString('id="venue-map"', file_get_contents(resource_path('views/marketing/docs/creating-schedules.blade.php')));
         $this->assertTrue(class_exists($anchor));

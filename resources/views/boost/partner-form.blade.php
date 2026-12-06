@@ -12,7 +12,7 @@
         $bpEditing = $campaign !== null;
         $bpPageName = $partner->displayName();
         // Help opens the part of the guide on requests: /boost/create looks the same for every boost.
-        \App\Utils\HelpUtils::useDoc(\App\Utils\HelpUtils::BOOST_PARTNER_REQUESTS);
+        \App\Services\Docs\HelpUtils::useDoc(\App\Services\Docs\HelpUtils::BOOST_PARTNER_REQUESTS);
         // Dates are the schedule's: a picked end date is the end of that day where it happens.
         $bpZone = ($bpEditing ? $campaign->role?->timezone : $role->timezone) ?: config('app.timezone');
         $bpField = 'block w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]';
