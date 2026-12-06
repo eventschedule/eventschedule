@@ -79,4 +79,23 @@
         @endif
     </div>
     @endunless
+
+    @if ($update_mail && Route::has('app.update.mail'))
+    {{-- Each admin's own (App\Services\Updates\UpdateMail); saved as it is switched. --}}
+    <form method="POST" action="{{ route('app.update.mail') }}" class="border-t border-gray-200 dark:border-gray-700 pt-4">
+        @csrf
+        <input type="hidden" name="from" value="{{ $from }}">
+        <x-toggle name="email_updates" id="app-update-mail" data-auto-submit :checked="$update_mail['wanted']" :label="e(__('messages.app_update_mail_setting'))" />
+        <div class="ms-14">
+            <p class="event-hint">
+                @if ($update_mail['can_send'])
+                    {!! __('messages.app_update_mail_help', ['email' => '<bdi dir="ltr">'.e($update_mail['email']).'</bdi>']) !!}
+                @else
+                    {{ __('messages.app_update_mail_not_set_up') }}
+                    <x-link :href="marketing_url('/docs/selfhost/email')" target="_blank">{{ __('messages.set_up_email') }}</x-link>
+                @endif
+            </p>
+        </div>
+    </form>
+    @endif
 </div>

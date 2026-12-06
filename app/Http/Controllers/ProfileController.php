@@ -60,7 +60,7 @@ class ProfileController extends Controller
         ];
 
         if (can_self_update($request->user())) {
-            $data += app(AppUpdatePanel::class)->data();
+            $data += app(AppUpdatePanel::class)->data($request->user());
         }
 
         return view('profile.edit', $data);

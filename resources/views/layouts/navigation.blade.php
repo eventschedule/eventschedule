@@ -329,6 +329,9 @@
                             <path d="M13,3V9H21V3M13,21H21V11H13M3,21H11V15H3M3,13H11V3H3V13Z" />
                         </svg>
                         {{ __('messages.admin') }}
+                        @if ($adminLinkBadge ?? null)
+                        <span class="ms-auto"><x-nav-badge :badge="$adminLinkBadge" /><span class="sr-only">{{ __('messages.app_update_available') }}</span></span>
+                        @endif
                     </a>
                 </li>
                 @endif

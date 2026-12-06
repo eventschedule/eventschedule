@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AppUpdateService;
+use App\Services\Updates\UpdateMail;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -112,6 +113,17 @@ class AppUpdateController extends Controller
         }
 
         return redirect()->route('home');
+    }
+
+    /** Email me when an update is available, switched on or off: an admin's own choice. */
+    public function mail(Request $request, UpdateMail $mail): RedirectResponse
+    {
+        $this->assertMayUpdate();
+        abort_unless($request->user()->isAdmin(), 404);
+
+        $mail->want($request->user(), $request->boolean('email_updates'));
+
+        return $this->back($request)->with(self::SAID, __('messages.settings_saved'));
     }
 
     private function assertMayUpdate(): void

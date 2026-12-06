@@ -2,7 +2,9 @@
 
 namespace App\View;
 
+use App\Models\User;
 use App\Services\AppUpdateService;
+use App\Services\Updates\UpdateMail;
 use Codedge\Updater\UpdaterManager;
 
 /**
@@ -13,10 +15,10 @@ use Codedge\Updater\UpdaterManager;
  */
 final class AppUpdatePanel
 {
-    public function __construct(private readonly AppUpdateService $updates, private readonly UpdaterManager $updater) {}
+    public function __construct(private readonly AppUpdateService $updates, private readonly UpdaterManager $updater, private readonly UpdateMail $mail) {}
 
     /** What the panel shows. Asks GitHub when the latest version is not in the cache. */
-    public function data(): array
+    public function data(User $viewer): array
     {
         // The website's PHP, for an update later run from the command line; and what an update left
         // undone, for an install whose cron does not run (finishUpdate()).
@@ -44,6 +46,8 @@ final class AppUpdatePanel
             'notes_available_url' => $available !== null ? $this->updates->releaseNotesUrl($available) : null,
             'notes_installed_url' => $this->updates->releaseNotesUrl($installed),
             'notes_all_url' => $this->updates->releaseNotesUrl(),
+            // Told by email of a new version: the admins are, so only they are asked.
+            'update_mail' => $viewer->isAdmin() ? ['wanted' => $this->mail->wanted($viewer), 'email' => (string) $viewer->email, 'can_send' => UpdateMail::canSend()] : null,
         ];
     }
 }

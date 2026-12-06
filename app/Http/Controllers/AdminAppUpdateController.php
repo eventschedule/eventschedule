@@ -29,6 +29,6 @@ class AdminAppUpdateController extends Controller
             abort(404);
         }
 
-        return view('admin.app-update', $panel->data());
+        return view('admin.app-update', $panel->data(auth()->user()));
     }
 }

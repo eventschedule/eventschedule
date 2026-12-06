@@ -55,3 +55,7 @@ Route::post('/update/check-files', [AppUpdateController::class, 'checkFiles'])
 Route::post('/update/check', [AppUpdateController::class, 'check'])
     ->name('app.update.check')
     ->middleware([...$updateMiddleware, 'throttle:5,1']);
+// Email me when an update is available (App\Services\Updates\UpdateMail), from either page.
+Route::post('/update/mail', [AppUpdateController::class, 'mail'])
+    ->name('app.update.mail')
+    ->middleware($updateMiddleware);

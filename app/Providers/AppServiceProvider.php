@@ -21,6 +21,7 @@ use App\Services\GeoIpService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\ScheduledTaskRecorder;
 use App\Services\Schedules\SchedulePlan;
+use App\Services\Updates\PageVersionCheck;
 use App\Support\BladeJson;
 use App\Support\LocalDate;
 use App\Support\PluralSelector;
@@ -313,6 +314,8 @@ class AppServiceProvider extends ServiceProvider
                 'githubStars' => GitHubUtils::getStars(),
             ]);
 
+            app(PageVersionCheck::class)->after(auth()->user());
+
             // Where the setup guide is about to say "that worked" itself (arriving at the first
             // event form from the wizard, and the page a schedule goes live on), the success
             // toast would say it a second time, in the opposite corner. The flash is dropped
@@ -321,6 +324,14 @@ class AppServiceProvider extends ServiceProvider
             if (session()->has('message') && SetupGuide::speaksForToast()) {
                 session()->forget('message');
             }
+        });
+
+        // A release waiting for a selfhost install, on the sidebar's Admin link: everything inside
+        // /admin that says so is behind it. From the cache alone.
+        View::composer('layouts.navigation', function ($view) {
+            $waiting = ! config('app.is_nexus') && auth()->user()?->isAdmin() && app(AppUpdateService::class)->isUpdateAvailable();
+
+            $view->with('adminLinkBadge', $waiting ? ['count' => 1, 'color' => 'blue'] : null);
         });
 
         // Badge counts for every /admin queue waiting on an admin. The service gates

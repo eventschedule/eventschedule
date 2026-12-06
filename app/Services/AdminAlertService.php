@@ -813,7 +813,10 @@ class AdminAlertService
         return [
             'type' => $type,
             'count' => $count,
-            'title' => trans_choice("messages.admin_alert_{$type}", $count, ['count' => $count]),
+            // Which version: there is only ever one update, and "1 update available" said nothing.
+            'title' => $type === 'app_update_available'
+                ? __('messages.app_update_available').': '.app(AppUpdateService::class)->cachedVersionAvailable()
+                : trans_choice("messages.admin_alert_{$type}", $count, ['count' => $count]),
             'subtitle' => $subtitle,
             'url' => route($name, $params).$fragment,
             'color' => $color,

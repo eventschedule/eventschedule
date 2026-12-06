@@ -1237,7 +1237,7 @@ class AdminAppUpdateTest extends TestCase
 
         $settings = $this->adminActing($admin)->get(route('profile.edit'))->assertOk();
         $settings->assertSee($running);
-        $settings->assertDontSee(route('app.update'), false);
+        $settings->assertDontSee('action="'.route('app.update').'"', false);
 
         $this->adminActing($admin)->post(route('admin.app_update.run'))
             ->assertRedirect(route('admin.app_update'))

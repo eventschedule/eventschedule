@@ -3145,4 +3145,10 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_not_picked_up' => 'O agendador não iniciou a atualização. Clique em Atualizar novamente e será executada a partir desta página.',
     'app_update_git_button' => 'Se o git recusar porque há ficheiros alterados, esta instalação já foi atualizada antes com o botão desta página. Pode continuar a usar o botão: adicione :setting ao ficheiro .env no servidor e recarregue esta página.',
     'app_update_card_body_how' => 'Esta instalação usa a versão :installed. A página Atualização da aplicação explica como a atualizar.',
+    'app_update_mail_why' => 'Recebe este e-mail uma vez por cada nova versão, porque é administrador de :host.',
+    'app_update_mail_stop' => 'Deixar de receber estes e-mails',
+    'app_update_mail_setting' => 'Enviar-me um e-mail quando houver uma atualização disponível',
+    'app_update_mail_help' => 'Um e-mail por cada nova versão, para :email.',
+    'app_update_mail_not_set_up' => 'Este servidor ainda não envia e-mails, por isso nada é enviado até que isso seja configurado.',
+    'app_update_mail_intro' => 'O seu site, :host, usa a versão :installed. A página Atualização da aplicação tem tudo o que é preciso para o atualizar.',
 ]);
