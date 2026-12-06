@@ -214,7 +214,7 @@ sudo docker compose ps</code></pre>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Save it, then go back to <strong>Control Panel &gt; Security &gt; Certificate</strong>, click <strong>Settings</strong>, and pick your new certificate for the <code class="doc-inline-code">events.example.com</code> entry.</p>
 
         <h3 class="doc-subheading">The app's settings</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Event Schedule generates <code class="doc-inline-code">https://</code> links whenever <code class="doc-inline-code">APP_ENV</code> is not <code class="doc-inline-code">local</code>, so these change together in <code class="doc-inline-code">.env</code>:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Outside <code class="doc-inline-code">APP_ENV=local</code>, Event Schedule generates <code class="doc-inline-code">https://</code> links when <code class="doc-inline-code">APP_URL</code> starts with it, and the session cookie is sent over HTTPS only, so these change together in <code class="doc-inline-code">.env</code>:</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">

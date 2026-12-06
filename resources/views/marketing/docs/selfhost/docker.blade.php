@@ -170,7 +170,7 @@ docker compose ps</code></pre>
             </svg>
             4. Serve It Over HTTPS
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Outside a local test, put the app behind a reverse proxy that serves HTTPS. Event Schedule generates <code class="doc-inline-code">https://</code> links whenever <code class="doc-inline-code">APP_ENV</code> is not <code class="doc-inline-code">local</code>, so these settings change together in <code class="doc-inline-code">.env</code>:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Outside a local test, put the app behind a reverse proxy that serves HTTPS. Outside <code class="doc-inline-code">APP_ENV=local</code>, Event Schedule generates <code class="doc-inline-code">https://</code> links when <code class="doc-inline-code">APP_URL</code> starts with it, and the session cookie is sent over HTTPS only, so these settings change together in <code class="doc-inline-code">.env</code>:</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">

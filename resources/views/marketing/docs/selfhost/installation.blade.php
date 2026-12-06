@@ -86,7 +86,7 @@
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">SSL Certificate</span></td>
                         <td>Required</td>
-                        <td>Links are generated as <code class="doc-inline-code">https://</code> outside local environments, and session cookies are secure-only by default</td>
+                        <td>Session cookies are secure-only by default, so signing in needs HTTPS</td>
                     </tr>
                     <tr>
                         <td><span class="font-semibold text-gray-900 dark:text-white">Cron</span></td>
@@ -289,7 +289,7 @@
         </div>
 
         <h3 class="doc-subheading">HTTPS and Session Cookies</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Once <code class="doc-inline-code">APP_ENV</code> is <code class="doc-inline-code">production</code>, which is what the wizard writes, every generated link uses <code class="doc-inline-code">https://</code>, and <code class="doc-inline-code">SESSION_SECURE_COOKIE</code> ships as <code class="doc-inline-code">true</code> so the session cookie is only sent over HTTPS. On a server reached over plain HTTP that combination looks like a broken login: the sign-in form accepts your password and returns you to the login page, because the browser never stored the session. Install a certificate, or for a local test install only, set <code class="doc-inline-code">SESSION_SECURE_COOKIE=false</code>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Once <code class="doc-inline-code">APP_ENV</code> is <code class="doc-inline-code">production</code>, which is what the wizard writes, links follow <code class="doc-inline-code">APP_URL</code>: when it starts with <code class="doc-inline-code">https://</code>, so does every link the app prints or emails. If you add a certificate later, change <code class="doc-inline-code">APP_URL</code> to match. <code class="doc-inline-code">SESSION_SECURE_COOKIE</code> ships as <code class="doc-inline-code">true</code>, so the session cookie is only sent over HTTPS, and on a server reached over plain HTTP that looks like a broken login: the sign-in form accepts your password and returns you to the login page, because the browser never stored the session. Install a certificate, or for a local test install only, set <code class="doc-inline-code">SESSION_SECURE_COOKIE=false</code>.</p>
 
         <h3 id="reverse-proxy" class="doc-subheading">Running Behind a Reverse Proxy</h3>
         <p class="text-gray-600 dark:text-gray-300 mb-4">If Event Schedule sits behind a reverse proxy or CDN (Nginx, Apache, Cloudflare, or a control panel such as HestiaCP), tell it which proxies to trust so it reads the <code class="doc-inline-code">X-Forwarded-Proto</code> and <code class="doc-inline-code">X-Forwarded-For</code> headers those proxies set:</p>

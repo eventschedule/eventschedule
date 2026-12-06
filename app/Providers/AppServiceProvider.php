@@ -162,11 +162,32 @@ class AppServiceProvider extends ServiceProvider
             Artisan::call('key:generate', ['--force' => true]);
         }
 
-        if (config('app.env') !== 'local') {
+        if (config('app.env') !== 'local' && $this->servedOverHttps()) {
             URL::forceScheme('https');
         }
 
         static::defaultHostedSessionDomain();
+    }
+
+    /**
+     * Whether links are https: APP_URL says so, or this visit came in over https. Not APP_ENV, which
+     * the setup wizard writes as production on a plain-http install too, where a forced https left
+     * every page without its styles. The proxy's word is taken whether or not it is trusted: it
+     * decides nothing here but this answer's own links, and behind an untrusted proxy the wizard
+     * wrote an http:// APP_URL for a site that is https.
+     */
+    private function servedOverHttps(): bool
+    {
+        if (str_starts_with(strtolower((string) config('app.url')), 'https://')) {
+            return true;
+        }
+
+        $request = $this->app['request'];
+
+        return $request->isSecure()
+            || str_starts_with(strtolower((string) $request->header('X-Forwarded-Proto')), 'https')
+            || strtolower((string) $request->header('X-Forwarded-Ssl')) === 'on'
+            || str_contains((string) $request->header('CF-Visitor'), '"https"');
     }
 
     /** The Blade directives the app registers over Laravel's own (@json, @context). */
