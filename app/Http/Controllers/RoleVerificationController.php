@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RoleEmailVerificationRequest;
 use App\Models\Role;
+use App\Services\PhoneCodeService;
 use App\Services\SmsService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
@@ -81,15 +82,13 @@ class RoleVerificationController extends Controller
             return response()->json(['success' => false, 'message' => __('messages.code_rate_limit')], 429);
         }
 
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $kept = PhoneCodeService::send($phone);
 
-        $sent = SmsService::sendSms($phone, __('messages.your_verification_code_is', ['code' => $code]));
-
-        if (! $sent) {
+        if ($kept === null) {
             return response()->json(['success' => false, 'message' => __('messages.failed_to_send_sms')], 500);
         }
 
-        Cache::put('role_phone_verify_code_'.$role->id, $code, now()->addMinutes(10));
+        Cache::put('role_phone_verify_code_'.$role->id, $kept, now()->addMinutes(10));
 
         Cache::put($attemptsKey, $attempts + 1, now()->addHour());
 
@@ -116,7 +115,7 @@ class RoleVerificationController extends Controller
 
         $storedCode = Cache::get($cacheKey);
 
-        if (! $storedCode || ! hash_equals($storedCode, $request->code)) {
+        if (! $storedCode || ! PhoneCodeService::matches($storedCode, $request->code)) {
             $failed = Cache::get($failedKey, 0) + 1;
             Cache::put($failedKey, $failed, now()->addMinutes(10));
 

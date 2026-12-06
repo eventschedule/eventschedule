@@ -23,7 +23,7 @@
             </svg>
             Overview
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">Twilio is an optional integration. One Twilio account serves the whole deployment: you configure it once in <code class="doc-inline-code">.env</code>, and every schedule on the platform uses it. There is nothing for an individual schedule owner to connect, and no screen in the platform admin panel for it: the three variables are the whole setup. Twilio powers exactly three things:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">Twilio is an optional integration. One Twilio account serves the whole deployment: you configure it once in <code class="doc-inline-code">.env</code>, and every schedule on the platform uses it. There is nothing for an individual schedule owner to connect, and no screen in the platform admin panel for it: the variables below are the whole setup. Twilio powers exactly three things:</p>
 
         <div class="doc-table-wrap">
             <table class="doc-table">
@@ -103,10 +103,11 @@
             </div>
             <pre><code><span class="code-variable">TWILIO_SID</span>=<span class="code-string">your_account_sid</span>
 <span class="code-variable">TWILIO_AUTH_TOKEN</span>=<span class="code-string">your_auth_token</span>
-<span class="code-variable">TWILIO_FROM_NUMBER</span>=<span class="code-value">+1234567890</span></code></pre>
+<span class="code-variable">TWILIO_FROM_NUMBER</span>=<span class="code-value">+1234567890</span>
+<span class="code-variable">TWILIO_VERIFY_SID</span>=</code></pre>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-6">All three are required. If any one of them is empty, both SMS and WhatsApp stay switched off: the app writes a warning to the log and carries on rather than failing.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">The first three are required. If any one of them is empty, both SMS and WhatsApp stay switched off: the app writes a warning to the log and carries on rather than failing.</p>
 
         <h3 class="doc-subheading">Variable reference</h3>
         <div class="doc-fields">
@@ -122,6 +123,10 @@
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">TWILIO_FROM_NUMBER</h4>
                 <p class="text-sm text-gray-500 dark:text-gray-400">The Twilio phone number to send from, in E.164 format (e.g., <code class="doc-inline-code">+15551234567</code>). This must be a number you have purchased or verified in your Twilio account.</p>
                 <p class="text-sm text-gray-500 dark:text-gray-400">WhatsApp uses this same number, sent as <code class="doc-inline-code">whatsapp:</code> plus the value above. There is no separate WhatsApp variable.</p>
+            </div>
+            <div class="doc-field">
+                <h4 class="font-semibold text-gray-900 dark:text-white mb-2">TWILIO_VERIFY_SID</h4>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Optional, for verification codes to US and Canadian numbers. US carriers block texts from an ordinary number until Twilio has approved an A2P 10DLC campaign for it. <strong>Twilio Verify</strong> needs no campaign: create a Verify service in the Twilio Console and put its SID (it starts with <code class="doc-inline-code">VA</code>) here. Twilio then writes, sends and checks the codes for numbers that start with <code class="doc-inline-code">+1</code>, and charges for each verification. Numbers in other countries are not affected.</p>
             </div>
         </div>
 

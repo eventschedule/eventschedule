@@ -58,7 +58,7 @@ return [
     '/docs/saas/facebook-login' => '2026-10-23',
     '/docs/saas/federation' => '2026-11-23',
     '/docs/saas/monetization' => '2026-11-28',
-    '/docs/saas/twilio' => '2026-10-23',
+    '/docs/saas/twilio' => '2026-12-06',
     '/docs/scan-agenda' => '2026-11-23',
     '/docs/schedule-styling' => '2026-12-01',
     '/docs/selfhost' => '2026-11-28',

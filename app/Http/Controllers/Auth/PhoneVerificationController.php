@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Services\PhoneCodeService;
 use App\Services\SmsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,21 +48,17 @@ class PhoneVerificationController extends Controller
             ], 500);
         }
 
-        // Generate 6-digit code
-        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $kept = PhoneCodeService::send($phone);
 
-        // Send SMS
-        $sent = SmsService::sendSms($phone, __('messages.your_verification_code_is', ['code' => $code]));
-
-        if (! $sent) {
+        if ($kept === null) {
             return response()->json([
                 'success' => false,
                 'message' => __('messages.failed_to_send_sms'),
             ], 500);
         }
 
-        // Store mapping (phone -> code) for validation after successful send
-        Cache::put('phone_verify_code_'.$phone, $code, now()->addMinutes(10));
+        // Kept for the check, after a successful send
+        Cache::put('phone_verify_code_'.$phone, $kept, now()->addMinutes(10));
 
         // Increment attempts counter after successful send
         Cache::put($attemptsKey, $attempts + 1, now()->addHour());
@@ -87,7 +84,7 @@ class PhoneVerificationController extends Controller
 
         $storedCode = Cache::get($cacheKey);
 
-        if (! $storedCode || ! hash_equals($storedCode, $request->code)) {
+        if (! $storedCode || ! PhoneCodeService::matches($storedCode, $request->code)) {
             $failed = Cache::get($failedKey, 0) + 1;
             Cache::put($failedKey, $failed, now()->addMinutes(10));
 

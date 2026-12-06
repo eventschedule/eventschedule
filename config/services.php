@@ -165,6 +165,8 @@ return [
         'sid' => env('TWILIO_SID'),
         'token' => env('TWILIO_AUTH_TOKEN'),
         'from' => env('TWILIO_FROM_NUMBER'),
+        // A Twilio Verify service (VA...), which texts the codes to +1 numbers (PhoneCodeService).
+        'verify_sid' => env('TWILIO_VERIFY_SID'),
     ],
 
     'onesignal' => [
