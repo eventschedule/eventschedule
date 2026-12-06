@@ -705,8 +705,6 @@ class MicrosoftCalendarService
         }
         $results = $changes ?? $results;
 
-        $restarted = false;
-
         try {
             if (! $this->ensureValidToken($user)) {
                 $results['errors']++;
@@ -714,145 +712,7 @@ class MicrosoftCalendarService
                 return $results;
             }
 
-            // The very first read of this calendar, which the owner is told about.
-            $this->inboundFirstPull = ! $role->microsoft_sync_token && empty(CalendarArrival::settings($role)->microsoft_first_pull);
-            CalendarArrival::bindCarriedOver($role, CalendarArrival::MICROSOFT);
-
-            // The one full read (CalendarArrival::needsReread()): the whole window again, so the
-            // privacy filters reach entries read in before them, resuming where a run stopped.
-            $fullRead = $rereading || ! $role->microsoft_sync_token;
-            $resumeFrom = $rereading ? CalendarArrival::rereadCursor($role, CalendarArrival::MICROSOFT) : null;
-            $nextUrl = $rereading
-                ? ($resumeFrom ?: $this->initialDeltaUrl($calendarId))
-                : ($role->microsoft_sync_token ?: $this->initialDeltaUrl($calendarId));
-            $deltaLink = null;
-            $checkpoint = null;
-            $pages = 0;
-            $readStarted = microtime(true);
-
-            while ($nextUrl) {
-                if (++$pages > self::MAX_DELTA_PAGES) {
-                    Log::warning('Microsoft delta pagination cap hit', ['role_id' => $role->id]);
-                    // Persist the next page URL as a resumable checkpoint so the following run CONTINUES
-                    // from here instead of restarting from the initial window forever - otherwise a
-                    // calendar larger than the page cap never syncs past it and never gets a delta token.
-                    $checkpoint = $nextUrl;
-                    break;
-                }
-
-                // The nextLink/deltaLink comes from a Graph response or the stored sync token;
-                // refuse to send the bearer anywhere but graph.microsoft.com.
-                if (! $this->isGraphUrl($nextUrl)) {
-                    Log::error('Microsoft delta URL is off-host, aborting', ['role_id' => $role->id]);
-                    $results['errors']++;
-                    break;
-                }
-
-                $response = $this->graph()->get($nextUrl);
-
-                // Expired delta token - clear it and restart a full-window sync once.
-                if ($response->status() === 410 || in_array($response->json('error.code'), ['resyncRequired', 'syncStateNotFound'], true)) {
-                    if ($restarted) {
-                        $results['errors']++;
-                        break;
-                    }
-                    $restarted = true;
-                    // During a full read it is the saved place that went stale, not the delta
-                    // link the sync goes back to afterwards.
-                    if ($rereading) {
-                        CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, null);
-                    } else {
-                        $role->writeOperationalColumns(['microsoft_sync_token' => null]);
-                    }
-                    $nextUrl = $this->initialDeltaUrl($calendarId);
-
-                    continue;
-                }
-
-                if (! $response->successful()) {
-                    // A full read's saved place that no longer answers is dropped, so the next run
-                    // starts it over instead of failing on the same link every time.
-                    if ($resumeFrom !== null && $nextUrl === $resumeFrom) {
-                        CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, null);
-                    }
-
-                    Log::error('Failed to fetch Microsoft delta', [
-                        'role_id' => $role->id,
-                        'status' => $response->status(),
-                        'retry_after' => $response->header('Retry-After'),
-                    ]);
-                    $results['errors']++;
-                    break;
-                }
-
-                $body = $response->json();
-
-                foreach (($body['value'] ?? []) as $item) {
-                    try {
-                        $this->inboundCounts = [];
-                        $outcome = $this->processDeltaItem($item, $role, $calendarId);
-                        foreach ($this->inboundCounts as $key => $n) {
-                            $results[$key] = ($results[$key] ?? 0) + $n;
-                        }
-                        if ($outcome === 'created') {
-                            $results['created']++;
-                            UsageTrackingService::track(UsageTrackingService::MSCAL_SYNC, $role->id);
-                        } elseif ($outcome === 'updated') {
-                            $results['updated']++;
-                            UsageTrackingService::track(UsageTrackingService::MSCAL_SYNC, $role->id);
-                        }
-                    } catch (\Throwable $e) {
-                        Log::error('Failed to sync individual Microsoft event', [
-                            'microsoft_event_id' => $item['id'] ?? null,
-                            'role_id' => $role->id,
-                            'error' => $e->getMessage(),
-                        ]);
-                        $results['errors']++;
-                    }
-                }
-
-                if (! empty($body['@odata.nextLink']) && $rereading && microtime(true) - $readStarted >= CalendarArrival::rereadPageSeconds()) {
-                    // A full read that has run its time saves its place and goes on in the next run.
-                    if ($this->isGraphUrl($body['@odata.nextLink'])) {
-                        CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, $body['@odata.nextLink']);
-                    }
-                    $nextUrl = null;
-                } elseif (! empty($body['@odata.nextLink'])) {
-                    $nextUrl = $body['@odata.nextLink'];
-                } elseif (! empty($body['@odata.deltaLink'])) {
-                    $deltaLink = $body['@odata.deltaLink'];
-                    $nextUrl = null;
-                } else {
-                    $nextUrl = null;
-                }
-            }
-
-            // Targeted writes, not save(): a cursor is not a reason to run the schedule's saving
-            // hook or to move its updated_at every fifteen minutes.
-            if ($deltaLink) {
-                // Never the full read's link: the one the read of changes left is where the next
-                // read starts.
-                if (! $rereading) {
-                    $role->writeOperationalColumns([
-                        'microsoft_sync_token' => $deltaLink,
-                        'microsoft_last_sync_at' => now(),
-                    ]);
-                }
-                CalendarArrival::recordPull($role, CalendarArrival::MICROSOFT, $results, $this->inboundFirstPull);
-
-                if ($fullRead) {
-                    CalendarArrival::finishReread($role, CalendarArrival::MICROSOFT);
-                }
-            } elseif ($rereading && $checkpoint && $this->isGraphUrl($checkpoint)) {
-                // The full read resumes from here; the delta link it replaces keeps working meanwhile.
-                CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, $checkpoint);
-            } elseif ($checkpoint && $this->isGraphUrl($checkpoint)) {
-                // Page cap hit before the deltaLink: store the mid-cycle nextLink so we resume here.
-                $role->writeOperationalColumns([
-                    'microsoft_sync_token' => $checkpoint,
-                    'microsoft_last_sync_at' => now(),
-                ]);
-            }
+            $this->readMicrosoftCalendar($role, $calendarId, $rereading, $results);
         } catch (\Throwable $e) {
             Log::error('Failed to sync from Microsoft Calendar', [
                 'user_id' => $user->id,
@@ -865,6 +725,167 @@ class MicrosoftCalendarService
         }
 
         return $results;
+    }
+
+    /**
+     * Reads the calendar page by page, from the stored delta link or over the whole window, and keeps
+     * where it got to.
+     */
+    private function readMicrosoftCalendar(Role $role, ?string $calendarId, bool $rereading, array &$results): void
+    {
+        $restarted = false;
+
+        // The very first read of this calendar, which the owner is told about.
+        $this->inboundFirstPull = ! $role->microsoft_sync_token && empty(CalendarArrival::settings($role)->microsoft_first_pull);
+        CalendarArrival::bindCarriedOver($role, CalendarArrival::MICROSOFT);
+
+        // The one full read (CalendarArrival::needsReread()): the whole window again, so the
+        // privacy filters reach entries read in before them, resuming where a run stopped.
+        $fullRead = $rereading || ! $role->microsoft_sync_token;
+        $resumeFrom = $rereading ? CalendarArrival::rereadCursor($role, CalendarArrival::MICROSOFT) : null;
+        $nextUrl = $rereading
+            ? ($resumeFrom ?: $this->initialDeltaUrl($calendarId))
+            : ($role->microsoft_sync_token ?: $this->initialDeltaUrl($calendarId));
+        $deltaLink = null;
+        $checkpoint = null;
+        $pages = 0;
+        $readStarted = microtime(true);
+
+        while ($nextUrl) {
+            if (++$pages > self::MAX_DELTA_PAGES) {
+                Log::warning('Microsoft delta pagination cap hit', ['role_id' => $role->id]);
+                // Persist the next page URL as a resumable checkpoint so the following run CONTINUES
+                // from here instead of restarting from the initial window forever - otherwise a
+                // calendar larger than the page cap never syncs past it and never gets a delta token.
+                $checkpoint = $nextUrl;
+                break;
+            }
+
+            // The nextLink/deltaLink comes from a Graph response or the stored sync token;
+            // refuse to send the bearer anywhere but graph.microsoft.com.
+            if (! $this->isGraphUrl($nextUrl)) {
+                Log::error('Microsoft delta URL is off-host, aborting', ['role_id' => $role->id]);
+                $results['errors']++;
+                break;
+            }
+
+            $response = $this->graph()->get($nextUrl);
+
+            // Expired delta token - clear it and restart a full-window sync once.
+            if ($response->status() === 410 || in_array($response->json('error.code'), ['resyncRequired', 'syncStateNotFound'], true)) {
+                if ($restarted) {
+                    $results['errors']++;
+                    break;
+                }
+                $restarted = true;
+                // During a full read it is the saved place that went stale, not the delta
+                // link the sync goes back to afterwards.
+                if ($rereading) {
+                    CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, null);
+                } else {
+                    $role->writeOperationalColumns(['microsoft_sync_token' => null]);
+                }
+                $nextUrl = $this->initialDeltaUrl($calendarId);
+
+                continue;
+            }
+
+            if (! $response->successful()) {
+                // A full read's saved place that no longer answers is dropped, so the next run
+                // starts it over instead of failing on the same link every time.
+                if ($resumeFrom !== null && $nextUrl === $resumeFrom) {
+                    CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, null);
+                }
+
+                Log::error('Failed to fetch Microsoft delta', [
+                    'role_id' => $role->id,
+                    'status' => $response->status(),
+                    'retry_after' => $response->header('Retry-After'),
+                ]);
+                $results['errors']++;
+                break;
+            }
+
+            $body = $response->json();
+
+            $this->importDeltaPage($body, $role, $calendarId, $results);
+
+            if (! empty($body['@odata.nextLink']) && $rereading && microtime(true) - $readStarted >= CalendarArrival::rereadPageSeconds()) {
+                // A full read that has run its time saves its place and goes on in the next run.
+                if ($this->isGraphUrl($body['@odata.nextLink'])) {
+                    CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, $body['@odata.nextLink']);
+                }
+                $nextUrl = null;
+            } elseif (! empty($body['@odata.nextLink'])) {
+                $nextUrl = $body['@odata.nextLink'];
+            } elseif (! empty($body['@odata.deltaLink'])) {
+                $deltaLink = $body['@odata.deltaLink'];
+                $nextUrl = null;
+            } else {
+                $nextUrl = null;
+            }
+        }
+
+        $this->keepMicrosoftPull($role, $results, $deltaLink, $checkpoint, $fullRead, $rereading);
+    }
+
+    /** One page's entries. One that cannot be read is counted and passed by. */
+    private function importDeltaPage($body, Role $role, ?string $calendarId, array &$results): void
+    {
+        foreach (($body['value'] ?? []) as $item) {
+            try {
+                $this->inboundCounts = [];
+                $outcome = $this->processDeltaItem($item, $role, $calendarId);
+                foreach ($this->inboundCounts as $key => $n) {
+                    $results[$key] = ($results[$key] ?? 0) + $n;
+                }
+                if ($outcome === 'created') {
+                    $results['created']++;
+                    UsageTrackingService::track(UsageTrackingService::MSCAL_SYNC, $role->id);
+                } elseif ($outcome === 'updated') {
+                    $results['updated']++;
+                    UsageTrackingService::track(UsageTrackingService::MSCAL_SYNC, $role->id);
+                }
+            } catch (\Throwable $e) {
+                Log::error('Failed to sync individual Microsoft event', [
+                    'microsoft_event_id' => $item['id'] ?? null,
+                    'role_id' => $role->id,
+                    'error' => $e->getMessage(),
+                ]);
+                $results['errors']++;
+            }
+        }
+    }
+
+    /** What a read leaves behind: the delta link when it reached the end, or the page to go on from. */
+    private function keepMicrosoftPull(Role $role, array $results, ?string $deltaLink, ?string $checkpoint, bool $fullRead, bool $rereading): void
+    {
+        // Targeted writes, not save(): a cursor is not a reason to run the schedule's saving
+        // hook or to move its updated_at every fifteen minutes.
+        if ($deltaLink) {
+            // Never the full read's link: the one the read of changes left is where the next
+            // read starts.
+            if (! $rereading) {
+                $role->writeOperationalColumns([
+                    'microsoft_sync_token' => $deltaLink,
+                    'microsoft_last_sync_at' => now(),
+                ]);
+            }
+            CalendarArrival::recordPull($role, CalendarArrival::MICROSOFT, $results, $this->inboundFirstPull);
+
+            if ($fullRead) {
+                CalendarArrival::finishReread($role, CalendarArrival::MICROSOFT);
+            }
+        } elseif ($rereading && $checkpoint && $this->isGraphUrl($checkpoint)) {
+            // The full read resumes from here; the delta link it replaces keeps working meanwhile.
+            CalendarArrival::saveRereadCursor($role, CalendarArrival::MICROSOFT, $checkpoint);
+        } elseif ($checkpoint && $this->isGraphUrl($checkpoint)) {
+            // Page cap hit before the deltaLink: store the mid-cycle nextLink so we resume here.
+            $role->writeOperationalColumns([
+                'microsoft_sync_token' => $checkpoint,
+                'microsoft_last_sync_at' => now(),
+            ]);
+        }
     }
 
     /**

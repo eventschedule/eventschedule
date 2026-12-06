@@ -22,6 +22,7 @@ use Google\Service\Calendar;
 use Google\Service\Calendar\Channel;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Google\Service\Calendar\EventDateTime;
+use Google\Service\Calendar\Events;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -928,146 +929,7 @@ class GoogleCalendarService
                 return $results;
             }
 
-            $syncToken = $role->google_sync_token ?: null;
-
-            // The very first read of this calendar, which the owner is told about. A token Google
-            // threw away and the read starting over is not one.
-            $this->inboundFirstPull = ! $syncToken && empty(CalendarArrival::settings($role)->google_first_pull);
-            CalendarArrival::bindCarriedOver($role, CalendarArrival::GOOGLE);
-
-            // Compute the initial-sync window ONCE - it must stay identical across paginated
-            // requests (Google rejects a page request whose params differ from the first).
-            $timeMin = now()->subDays(30)->format('c');
-            $timeMax = now()->addDays(365)->format('c');
-
-            $pageToken = null;
-
-            // The one full read (CalendarArrival::needsReread()): the whole window again, so the
-            // privacy filters reach entries read in before them. One too big for a run resumes
-            // where it stopped, with the window it started with.
-            if ($rereading) {
-                $syncToken = null;
-                $cursor = json_decode((string) CalendarArrival::rereadCursor($role, CalendarArrival::GOOGLE), true);
-                if (is_array($cursor) && ! empty($cursor['page']) && ! empty($cursor['min']) && ! empty($cursor['max'])) {
-                    [$pageToken, $timeMin, $timeMax] = [$cursor['page'], $cursor['min'], $cursor['max']];
-                }
-            }
-
-            $restarted = false;
-            $pages = 0;
-            $nextSyncToken = null;
-            $readStarted = microtime(true);
-
-            while (true) {
-                if (++$pages > self::MAX_SYNC_PAGES) {
-                    Log::warning('Google sync pagination cap hit', ['role_id' => $role->id]);
-                    if ($rereading && $pageToken) {
-                        CalendarArrival::saveRereadCursor($role, CalendarArrival::GOOGLE, json_encode(['page' => $pageToken, 'min' => $timeMin, 'max' => $timeMax]));
-                    }
-                    break;
-                }
-
-                // maxResults=2500 (API max) minimizes pages so a large calendar can still finish the
-                // initial sync and establish an incremental token within MAX_SYNC_PAGES.
-                $optParams = ['singleEvents' => true, 'maxResults' => 2500];
-                if ($syncToken) {
-                    // Incremental: showDeleted returns 'cancelled' tombstones. timeMin/timeMax/orderBy
-                    // are not allowed alongside syncToken.
-                    $optParams['syncToken'] = $syncToken;
-                    $optParams['showDeleted'] = true;
-                } else {
-                    // NOTE: do NOT set orderBy here - Google omits nextSyncToken from a list response
-                    // that uses orderBy, which would leave the initial sync unable to establish an
-                    // incremental token. Without the token the sync never enters the showDeleted
-                    // branch, so cancelled tombstones (inbound delete-sync) would never be fetched.
-                    $optParams['timeMin'] = $timeMin;
-                    $optParams['timeMax'] = $timeMax;
-                }
-                if ($pageToken) {
-                    $optParams['pageToken'] = $pageToken;
-                }
-
-                try {
-                    $events = $this->calendarService->events->listEvents($calendarId, $optParams);
-                } catch (\Google\Service\Exception $e) {
-                    // A stored sync token can be rejected as expired (410 Gone) or invalid - e.g.
-                    // after the selected calendar changed (400/410). Clear it and restart a full
-                    // sync once; other errors (auth, rate limit, 5xx) abort and retry later.
-                    if ($syncToken && ! $restarted && in_array($e->getCode(), [400, 410], true)) {
-                        $restarted = true;
-                        $this->clearGoogleSyncToken($role);
-                        $syncToken = null;
-                        $pageToken = null;
-                        $pages = 0;
-
-                        continue;
-                    }
-
-                    // A full read's saved place can go stale the same way: start it over, once,
-                    // with a fresh window, or every run would stop on the same page.
-                    if ($rereading && $pageToken && ! $restarted && in_array($e->getCode(), [400, 410], true)) {
-                        $restarted = true;
-                        CalendarArrival::saveRereadCursor($role, CalendarArrival::GOOGLE, null);
-                        $pageToken = null;
-                        $timeMin = now()->subDays(30)->format('c');
-                        $timeMax = now()->addDays(365)->format('c');
-                        $pages = 0;
-
-                        continue;
-                    }
-
-                    Log::error('Failed to list Google Calendar events', [
-                        'role_id' => $role->id,
-                        'calendar_id' => $calendarId,
-                        'code' => $e->getCode(),
-                        'error' => $e->getMessage(),
-                    ]);
-                    $results['errors']++;
-
-                    // Abort WITHOUT persisting a token so the next run retries from the same point.
-                    return $results;
-                }
-
-                foreach ($events->getItems() as $googleEvent) {
-                    try {
-                        $this->processInboundGoogleEvent($googleEvent, $role, $calendarId, $results);
-                    } catch (\Throwable $e) {
-                        Log::error('Failed to sync individual Google Calendar event', [
-                            'google_event_id' => $googleEvent->getId(),
-                            'role_id' => $role->id,
-                            'error' => $e->getMessage(),
-                        ]);
-                        $results['errors']++;
-                    }
-                }
-
-                $pageToken = $events->getNextPageToken();
-                if (! $pageToken) {
-                    // Google returns the next sync token only on the final page.
-                    $nextSyncToken = $events->getNextSyncToken();
-                    break;
-                }
-
-                // A full read that has run its time saves its place and goes on in the next run.
-                if ($rereading && microtime(true) - $readStarted >= CalendarArrival::rereadPageSeconds()) {
-                    CalendarArrival::saveRereadCursor($role, CalendarArrival::GOOGLE, json_encode(['page' => $pageToken, 'min' => $timeMin, 'max' => $timeMax]));
-                    break;
-                }
-            }
-
-            // Persist the fresh token only after a clean, fully-paginated run, and never the full
-            // read's: the token the read of changes left is what the next read starts from.
-            if ($nextSyncToken) {
-                if (! $rereading) {
-                    $this->storeGoogleSyncToken($role, $nextSyncToken);
-                }
-                CalendarArrival::recordPull($role, CalendarArrival::GOOGLE, $results, $this->inboundFirstPull);
-
-                // A read that started with no token read the whole window: it was the full read.
-                if (! $syncToken) {
-                    CalendarArrival::finishReread($role, CalendarArrival::GOOGLE);
-                }
-            }
+            $this->readGoogleCalendar($role, $calendarId, $rereading, $results);
         } catch (\Exception $e) {
             Log::error('Failed to sync from Google Calendar', [
                 'user_id' => $user->id,
@@ -1081,6 +943,173 @@ class GoogleCalendarService
         }
 
         return $results;
+    }
+
+    /**
+     * Reads the calendar page by page, from the stored token or over the whole window, and keeps where it got to.
+     */
+    private function readGoogleCalendar(Role $role, string $calendarId, bool $rereading, array &$results): void
+    {
+        $syncToken = $role->google_sync_token ?: null;
+
+        // The very first read of this calendar, which the owner is told about. A token Google
+        // threw away and the read starting over is not one.
+        $this->inboundFirstPull = ! $syncToken && empty(CalendarArrival::settings($role)->google_first_pull);
+        CalendarArrival::bindCarriedOver($role, CalendarArrival::GOOGLE);
+
+        // Compute the initial-sync window ONCE - it must stay identical across paginated
+        // requests (Google rejects a page request whose params differ from the first).
+        $timeMin = now()->subDays(30)->format('c');
+        $timeMax = now()->addDays(365)->format('c');
+
+        $pageToken = null;
+
+        // The one full read (CalendarArrival::needsReread()): the whole window again, so the
+        // privacy filters reach entries read in before them. One too big for a run resumes
+        // where it stopped, with the window it started with.
+        if ($rereading) {
+            $syncToken = null;
+            $cursor = json_decode((string) CalendarArrival::rereadCursor($role, CalendarArrival::GOOGLE), true);
+            if (is_array($cursor) && ! empty($cursor['page']) && ! empty($cursor['min']) && ! empty($cursor['max'])) {
+                [$pageToken, $timeMin, $timeMax] = [$cursor['page'], $cursor['min'], $cursor['max']];
+            }
+        }
+
+        $restarted = false;
+        $pages = 0;
+        $nextSyncToken = null;
+        $readStarted = microtime(true);
+
+        while (true) {
+            if (++$pages > self::MAX_SYNC_PAGES) {
+                Log::warning('Google sync pagination cap hit', ['role_id' => $role->id]);
+                if ($rereading && $pageToken) {
+                    CalendarArrival::saveRereadCursor($role, CalendarArrival::GOOGLE, json_encode(['page' => $pageToken, 'min' => $timeMin, 'max' => $timeMax]));
+                }
+                break;
+            }
+
+            $optParams = $this->googleListParams($syncToken, $pageToken, $timeMin, $timeMax);
+
+            try {
+                $events = $this->calendarService->events->listEvents($calendarId, $optParams);
+            } catch (\Google\Service\Exception $e) {
+                // A stored sync token can be rejected as expired (410 Gone) or invalid - e.g.
+                // after the selected calendar changed (400/410). Clear it and restart a full
+                // sync once; other errors (auth, rate limit, 5xx) abort and retry later.
+                if ($syncToken && ! $restarted && in_array($e->getCode(), [400, 410], true)) {
+                    $restarted = true;
+                    $this->clearGoogleSyncToken($role);
+                    $syncToken = null;
+                    $pageToken = null;
+                    $pages = 0;
+
+                    continue;
+                }
+
+                // A full read's saved place can go stale the same way: start it over, once,
+                // with a fresh window, or every run would stop on the same page.
+                if ($rereading && $pageToken && ! $restarted && in_array($e->getCode(), [400, 410], true)) {
+                    $restarted = true;
+                    CalendarArrival::saveRereadCursor($role, CalendarArrival::GOOGLE, null);
+                    $pageToken = null;
+                    $timeMin = now()->subDays(30)->format('c');
+                    $timeMax = now()->addDays(365)->format('c');
+                    $pages = 0;
+
+                    continue;
+                }
+
+                Log::error('Failed to list Google Calendar events', [
+                    'role_id' => $role->id,
+                    'calendar_id' => $calendarId,
+                    'code' => $e->getCode(),
+                    'error' => $e->getMessage(),
+                ]);
+                $results['errors']++;
+
+                // Abort WITHOUT persisting a token so the next run retries from the same point.
+                return;
+            }
+
+            $this->importGooglePage($events, $role, $calendarId, $results);
+
+            $pageToken = $events->getNextPageToken();
+            if (! $pageToken) {
+                // Google returns the next sync token only on the final page.
+                $nextSyncToken = $events->getNextSyncToken();
+                break;
+            }
+
+            // A full read that has run its time saves its place and goes on in the next run.
+            if ($rereading && microtime(true) - $readStarted >= CalendarArrival::rereadPageSeconds()) {
+                CalendarArrival::saveRereadCursor($role, CalendarArrival::GOOGLE, json_encode(['page' => $pageToken, 'min' => $timeMin, 'max' => $timeMax]));
+                break;
+            }
+        }
+
+        $this->keepGooglePull($role, $results, $nextSyncToken, $syncToken, $rereading);
+    }
+
+    /** What Google is asked for one page. */
+    private function googleListParams(?string $syncToken, ?string $pageToken, string $timeMin, string $timeMax): array
+    {
+        // maxResults=2500 (API max) minimizes pages so a large calendar can still finish the
+        // initial sync and establish an incremental token within MAX_SYNC_PAGES.
+        $optParams = ['singleEvents' => true, 'maxResults' => 2500];
+        if ($syncToken) {
+            // Incremental: showDeleted returns 'cancelled' tombstones. timeMin/timeMax/orderBy
+            // are not allowed alongside syncToken.
+            $optParams['syncToken'] = $syncToken;
+            $optParams['showDeleted'] = true;
+        } else {
+            // NOTE: do NOT set orderBy here - Google omits nextSyncToken from a list response
+            // that uses orderBy, which would leave the initial sync unable to establish an
+            // incremental token. Without the token the sync never enters the showDeleted
+            // branch, so cancelled tombstones (inbound delete-sync) would never be fetched.
+            $optParams['timeMin'] = $timeMin;
+            $optParams['timeMax'] = $timeMax;
+        }
+        if ($pageToken) {
+            $optParams['pageToken'] = $pageToken;
+        }
+
+        return $optParams;
+    }
+
+    /** One page's entries. One that cannot be read is counted and passed by. */
+    private function importGooglePage(Events $events, Role $role, string $calendarId, array &$results): void
+    {
+        foreach ($events->getItems() as $googleEvent) {
+            try {
+                $this->processInboundGoogleEvent($googleEvent, $role, $calendarId, $results);
+            } catch (\Throwable $e) {
+                Log::error('Failed to sync individual Google Calendar event', [
+                    'google_event_id' => $googleEvent->getId(),
+                    'role_id' => $role->id,
+                    'error' => $e->getMessage(),
+                ]);
+                $results['errors']++;
+            }
+        }
+    }
+
+    /** What a read that reached the end leaves behind. */
+    private function keepGooglePull(Role $role, array $results, ?string $nextSyncToken, ?string $syncToken, bool $rereading): void
+    {
+        // Persist the fresh token only after a clean, fully-paginated run, and never the full
+        // read's: the token the read of changes left is what the next read starts from.
+        if ($nextSyncToken) {
+            if (! $rereading) {
+                $this->storeGoogleSyncToken($role, $nextSyncToken);
+            }
+            CalendarArrival::recordPull($role, CalendarArrival::GOOGLE, $results, $this->inboundFirstPull);
+
+            // A read that started with no token read the whole window: it was the full read.
+            if (! $syncToken) {
+                CalendarArrival::finishReread($role, CalendarArrival::GOOGLE);
+            }
+        }
     }
 
     /**
