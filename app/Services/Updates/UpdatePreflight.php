@@ -29,7 +29,7 @@ class UpdatePreflight
     {
         return match ($this->installKind()) {
             'docker' => new UpdateObstacle('docker', 'messages.app_update_docker', 'This install runs from a Docker image, which an update inside the container does not change. Build the image again instead, where your docker-compose.yml is: '.self::DOCKER, command: self::DOCKER),
-            'git' => new UpdateObstacle('git', 'messages.app_update_git', 'This install is a git checkout, which is updated with git, not with the release zip: '.self::GIT.'. If the files here came from a release zip and the .git folder is your own, set SELF_UPDATER_FINISH_UPDATES=true in .env and update again.', command: self::GIT),
+            'git' => new UpdateObstacle('git', 'messages.app_update_git', 'This install is a git checkout, which is updated with git, not with the release zip: '.self::GIT.'. If git refuses because files have changed, an update was installed here from the release zip before: keep to those, with SELF_UPDATER_FINISH_UPDATES=true in .env, and update again.', command: self::GIT, hint: 'messages.app_update_git_button'),
             default => $this->forPhp($release, $oldestPhp) ?? $this->forZip() ?? $this->forRoom($release, $folders),
         };
     }

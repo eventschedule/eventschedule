@@ -164,7 +164,7 @@ final class DashboardPage
      * load waits on GitHub; never on the nexus; and not for somebody who hid it for this version
      * (AppUpdateService::hideCardFor(): it comes back for the next one).
      *
-     * @return array{version: string, installed: string, notes: string, url: string}|null
+     * @return array{version: string, installed: string, notes: string, url: string, one_click: bool}|null
      */
     private function appUpdate(User $user): ?array
     {
@@ -188,6 +188,8 @@ final class DashboardPage
             'version' => $version,
             'installed' => $updates->versionInstalled(),
             'notes' => $updates->releaseNotesUrl($version),
+            // Not where something stands in its way: the page it links says what, and what to do.
+            'one_click' => $updates->isOneClick(),
             // The admin page is the operator's copy (it can check again); Settings for an install
             // whose accounts may update without being admins.
             'url' => $user->isAdmin() ? route('admin.app_update') : route('profile.edit').'#section-app',

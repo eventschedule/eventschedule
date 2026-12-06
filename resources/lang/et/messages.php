@@ -1203,6 +1203,8 @@ return [
     'app_update_docker' => 'See paigaldus töötab Dockeris, seega värskendatakse seda tõmmist uuesti ehitades, mitte sellelt lehelt. Käivitage see kaustas, kus on teie docker-compose.yml:',
     'app_update_git' => 'See paigaldus on giti koopia, seega värskendatakse seda gitiga, mitte sellelt lehelt. Käivitage serveris rakenduse kaustas:',
     'app_update_needs_zip' => 'Värskendus vajab PHP zip-laiendust, mida selles serveris pole. Paigaldage see, taaskäivitage PHP ja proovige uuesti.',
+    'app_update_git_button' => 'Kui git keeldub, sest faile on muudetud, on seda paigaldust juba varem selle lehe nupuga värskendatud. Võite nuppu edasi kasutada: lisage :setting serveris faili .env ja laadige see leht uuesti.',
+    'app_update_card_body_how' => 'See paigaldus kasutab versiooni :installed. Rakenduse värskenduse leht ütleb, kuidas seda värskendada.',
     'app_update_no_room' => 'Värskendus vajab umbes :needed vaba kettaruumi, kuid selles serveris on :free. Midagi ei laaditud alla ega muudetud. Vabastage ruumi ja proovige uuesti.',
     'app_update_starting' => 'Värskenduse käivitamine',
     'app_update_step_checking' => 'Kontrollimine, kas värskendust saab paigaldada',

@@ -1156,6 +1156,8 @@ return [
     'app_update_docker' => 'Diese Installation läuft in Docker und wird aktualisiert, indem das Image neu gebaut wird, nicht über diese Seite. Führen Sie dies in dem Ordner aus, in dem Ihre docker-compose.yml liegt:',
     'app_update_git' => 'Diese Installation ist ein Git-Checkout und wird mit Git aktualisiert, nicht über diese Seite. Führen Sie dies auf dem Server im Ordner der App aus:',
     'app_update_needs_zip' => 'Das Update benötigt die PHP-Erweiterung zip, die auf diesem Server fehlt. Installieren Sie sie, starten Sie PHP neu und versuchen Sie es dann erneut.',
+    'app_update_git_button' => 'Wenn Git ablehnt, weil Dateien geändert wurden, ist diese Installation schon einmal mit der Schaltfläche auf dieser Seite aktualisiert worden. Sie können die Schaltfläche weiter nutzen: Tragen Sie :setting in die Datei .env auf dem Server ein und laden Sie diese Seite neu.',
+    'app_update_card_body_how' => 'Diese Installation läuft mit :installed. Wie sie aktualisiert wird, steht auf der Seite App-Update.',
     'app_update_no_room' => 'Das Update benötigt etwa :needed freien Speicherplatz, und auf diesem Server sind :free frei. Es wurde nichts heruntergeladen oder geändert. Geben Sie Speicherplatz frei und versuchen Sie es dann erneut.',
     'app_update_starting' => 'Update wird gestartet',
     'app_update_step_checking' => 'Es wird geprüft, ob das Update installiert werden kann',

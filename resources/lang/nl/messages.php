@@ -671,6 +671,8 @@ return [
     'app_update_docker' => 'Deze installatie draait in Docker en wordt bijgewerkt door de image opnieuw te bouwen, niet vanaf deze pagina. Voer dit uit in de map met je docker-compose.yml:',
     'app_update_git' => 'Deze installatie is een git-checkout en wordt met git bijgewerkt, niet vanaf deze pagina. Voer dit uit op de server, in de map van de app:',
     'app_update_needs_zip' => 'De update heeft de zip-extensie van PHP nodig, en die ontbreekt op deze server. Installeer die, herstart PHP en probeer het daarna opnieuw.',
+    'app_update_git_button' => 'Als git weigert omdat er bestanden zijn gewijzigd, is deze installatie al eens met de knop op deze pagina bijgewerkt. Je kunt de knop blijven gebruiken: zet :setting in het .env-bestand op de server en laad deze pagina opnieuw.',
+    'app_update_card_body_how' => 'Deze installatie draait op :installed. Op de pagina App-update staat hoe je haar bijwerkt.',
     'app_update_no_room' => 'De update heeft ongeveer :needed vrije schijfruimte nodig en deze server heeft :free. Er is niets gedownload of gewijzigd. Maak ruimte vrij en probeer het daarna opnieuw.',
     'app_update_starting' => 'De update wordt gestart',
     'app_update_step_checking' => 'Controleren of de update kan worden geïnstalleerd',

@@ -676,6 +676,8 @@ return [
     'app_update_docker' => 'Esta instalação roda no Docker, então é atualizada criando a imagem novamente, e não por esta página. Execute isto na pasta onde está o seu docker-compose.yml:',
     'app_update_git' => 'Esta instalação é uma cópia do git, então é atualizada com o git, e não por esta página. Execute isto no servidor, na pasta do aplicativo:',
     'app_update_needs_zip' => 'A atualização precisa da extensão zip do PHP, que este servidor não tem. Instale-a, reinicie o PHP e tente novamente.',
+    'app_update_git_button' => 'Se o git recusar porque há arquivos alterados, esta instalação já foi atualizada antes com o botão desta página. Você pode continuar usando o botão: adicione :setting ao arquivo .env no servidor e recarregue esta página.',
+    'app_update_card_body_how' => 'Esta instalação usa a versão :installed. A página Atualização do aplicativo explica como atualizá-la.',
     'app_update_no_room' => 'A atualização precisa de cerca de :needed de espaço livre em disco, e este servidor tem :free. Nada foi baixado nem alterado. Libere espaço e tente novamente.',
     'app_update_starting' => 'Iniciando a atualização',
     'app_update_step_checking' => 'Verificando se a atualização pode ser instalada',

@@ -1208,6 +1208,8 @@ return [
     'app_update_docker' => 'Această instalare rulează în Docker, așa că se actualizează reconstruind imaginea, nu din această pagină. Rulați comanda în folderul în care se află docker-compose.yml:',
     'app_update_git' => 'Această instalare este o copie git, așa că se actualizează cu git, nu din această pagină. Rulați pe server, în folderul aplicației:',
     'app_update_needs_zip' => 'Actualizarea necesită extensia zip a PHP, care lipsește de pe acest server. Instalați-o, reporniți PHP, apoi încercați din nou.',
+    'app_update_git_button' => 'Dacă git refuză pentru că există fișiere modificate, această instalare a mai fost actualizată cu butonul de pe această pagină. Puteți folosi butonul în continuare: adăugați :setting în fișierul .env de pe server, apoi reîncărcați această pagină.',
+    'app_update_card_body_how' => 'Această instalare rulează :installed. Pagina Actualizare aplicație explică cum se actualizează.',
     'app_update_no_room' => 'Actualizarea necesită aproximativ :needed spațiu liber pe disc, iar acest server are :free. Nu s-a descărcat și nu s-a modificat nimic. Eliberați spațiu, apoi încercați din nou.',
     'app_update_starting' => 'Se pornește actualizarea',
     'app_update_step_checking' => 'Se verifică dacă actualizarea poate fi instalată',

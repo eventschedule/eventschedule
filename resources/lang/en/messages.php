@@ -1543,6 +1543,8 @@ return [
     'app_update_docker' => 'This install runs in Docker, so it is updated by building its image again, not from this page. Run this in the folder that holds your docker-compose.yml:',
     'app_update_git' => 'This install is a git checkout, so it is updated with git, not from this page. Run this in the app\'s folder on the server:',
     'app_update_needs_zip' => 'The update needs PHP\'s zip extension, which this server does not have. Install it, restart PHP, then try again.',
+    'app_update_git_button' => 'If git refuses because files have changed, this install was updated with the Update button before. You can keep using the button: add :setting to the .env file on the server, then reload this page.',
+    'app_update_card_body_how' => 'This install runs :installed. The App Update page says how to update it.',
     'app_update_no_room' => 'The update needs about :needed of free disk space, and this server has :free. Nothing was downloaded or changed. Free some space, then try again.',
     'app_update_starting' => 'Starting the update',
     'app_update_step_checking' => 'Checking that the update can be installed',

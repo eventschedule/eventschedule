@@ -2,7 +2,8 @@
 // The App Update pages while an update runs: which step it is on, how much has been downloaded, and
 // when it ends, the page again, which says how it went (partials/app-update-outcome). The words of
 // each step come from the server with the step. The update replaces the app under the page that is
-// watching it, so an answer that does not come, or is an error, is waited out.
+// watching it, so an answer that does not come, or is an error, is waited out; one that goes on
+// saying there is nothing here to watch is not: the page is loaded again, and shows what there is.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
@@ -13,12 +14,15 @@ const props = defineProps({
 });
 
 const EVERY = 2000;
+// This many 403s or 404s in a row: the old version was put back, or the right to update was lost.
+const GONE = 5;
 
 const status = ref(props.status);
 // The click's own request is out. Without a scheduler the whole update happens inside it.
 const sending = ref(false);
 const missed = ref(0);
 let timer = null;
+let gone = 0;
 let forms = [];
 
 const running = computed(() => sending.value || !! (status.value && status.value.active));
@@ -45,6 +49,8 @@ function poll() {
         .then((response) => {
             // Signed out meanwhile: the page itself says so.
             if (response.status === 401) return reload();
+            gone = [403, 404].includes(response.status) ? gone + 1 : 0;
+            if (gone >= GONE) return reload();
             if (! response.ok) throw new Error('not now');
 
             return response.json().then((answer) => {

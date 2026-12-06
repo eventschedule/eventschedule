@@ -249,6 +249,12 @@ class AppUpdateService
         return ! $this->isUpdateAvailable() || $this->updateRunningSince() !== null ? null : $this->obstacleTo($this->cachedRelease());
     }
 
+    /** Whether the update waiting is a click away, as far as can be told at a glance: for the dashboard. */
+    public function isOneClick(): bool
+    {
+        return $this->obstacleForPage() === null && (app(BackgroundUpdate::class)->available() || $this->filesBlocked(thorough: false) === null);
+    }
+
     private function obstacleTo(PublishedRelease $release): ?UpdateObstacle
     {
         return app(UpdatePreflight::class)->obstacle($release, $this->oldestOf($this->phpRuntimes()), $this->downloadFolders());
@@ -1080,30 +1086,29 @@ class AppUpdateService
     /** The user and group this process runs as, by name where the system has one. */
     public function processOwner(): array
     {
-        if (! function_exists('posix_geteuid')) {
+        if (! function_exists('posix_geteuid') || ! function_exists('posix_getegid')) {
             // posix is missing on hardly any server; www-data is the guide's own example.
             return ['www-data', 'www-data'];
         }
 
-        $uid = posix_geteuid();
-        $gid = posix_getegid();
-
-        return [
-            (posix_getpwuid($uid) ?: [])['name'] ?? (string) $uid,
-            (posix_getgrgid($gid) ?: [])['name'] ?? (string) $gid,
-        ];
+        return [$this->userName(posix_geteuid()), $this->groupName(posix_getegid())];
     }
 
     /** Who a folder belongs to, as chown takes it. */
     public function ownerOf(string $folder): string
     {
-        [$user, $group] = [(int) fileowner($folder), (int) filegroup($folder)];
+        return $this->userName((int) fileowner($folder)).':'.$this->groupName((int) filegroup($folder));
+    }
 
-        if (! function_exists('posix_getpwuid')) {
-            return $user.':'.$group;
-        }
+    private function userName(int $id): string
+    {
+        // Each on its own: a host that disables one function of posix leaves the others.
+        return (string) ((function_exists('posix_getpwuid') ? (posix_getpwuid($id) ?: []) : [])['name'] ?? $id);
+    }
 
-        return ((posix_getpwuid($user) ?: [])['name'] ?? $user).':'.((posix_getgrgid($group) ?: [])['name'] ?? $group);
+    private function groupName(int $id): string
+    {
+        return (string) ((function_exists('posix_getgrgid') ? (posix_getgrgid($id) ?: []) : [])['name'] ?? $id);
     }
 
     /** A path as one word for a shell, quoted only when it needs to be. */
@@ -1409,7 +1414,7 @@ class AppUpdateService
 
             // A page request is given the time a migration may take; the command line has no limit,
             // and must not be given one for the rest of its tick.
-            if (! app()->runningInConsole()) {
+            if (! app()->runningInConsole() && function_exists('set_time_limit')) {
                 @set_time_limit(900);
             }
 

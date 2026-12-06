@@ -1582,7 +1582,28 @@ class AdminAppUpdateTest extends TestCase
             $response->assertSee(__('messages.app_update_git'));
             $response->assertSee('git pull &amp;&amp; composer install', false);
             $response->assertDontSee($action, false);
+            // One that took a release zip before is refused by git: what brings the button back.
+            $response->assertSee('<code class="break-all" dir="ltr">SELF_UPDATER_FINISH_UPDATES=true</code>', false);
         }
+    }
+
+    /** "One click" only where it is one: a git checkout, or a release for a newer PHP, is not. */
+    public function test_the_dashboard_promises_one_click_only_where_it_is_one(): void
+    {
+        $this->selfhost(['self-update.finish_updates' => null]);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $this->createRole($admin, 'talent');
+        $installed = ['installed' => '<bdi dir="ltr">v1.0.100</bdi>'];
+        $card = fn () => $this->actingAs($admin)->get(route('home'))->assertOk();
+
+        $card()->assertSee(__('messages.app_update_card_body_how', $installed), false)->assertDontSee(__('messages.app_update_card_body', $installed), false);
+
+        config(['self-update.finish_updates' => true]);
+        $card()->assertSee(__('messages.app_update_card_body', $installed), false)->assertDontSee(__('messages.app_update_card_body_how', $installed), false);
+
+        Cache::put(AppUpdateService::RELEASE_KEY, ['version' => 'v1.0.101', 'name' => 'eventschedule-php99.1.zip'], 600);
+        $card()->assertSee(__('messages.app_update_card_body_how', $installed), false);
     }
 
     /**

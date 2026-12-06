@@ -18,6 +18,7 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -1113,6 +1114,26 @@ class AppUpdateEndToEndTest extends TestCase
         config(['app.is_nexus' => false]);
         $entry->run($this->app);
         $this->assertIsArray(Cache::get(BackgroundUpdate::SCHEDULER_KEY));
+    }
+
+    /**
+     * A host that disables a function of PHP leaves it undefined: what the scheduler asks every
+     * minute, and what the pages say of the files, do without.
+     */
+    public function test_a_host_that_disables_functions_still_runs_the_scheduler(): void
+    {
+        $asks = 'require "vendor/autoload.php"; require "bootstrap/app.php";'
+            .' $scheduler = new App\\Services\\Updates\\BackgroundUpdate(new App\\Services\\Updates\\UpdateProgress);'
+            .' $owner = new App\\Services\\AppUpdateService;'
+            .' echo (new ReflectionMethod($scheduler, "place"))->invoke($scheduler), PHP_EOL, implode(":", $owner->processOwner()), PHP_EOL, $owner->ownerOf("storage");';
+
+        $run = Process::path(dirname(__DIR__, 2))->run([PHP_BINARY, '-d', 'disable_functions=gethostname,posix_getpwuid,posix_getgrgid', '-r', $asks]);
+
+        $this->assertTrue($run->successful(), $run->output().$run->errorOutput());
+        [$place, $process, $owner] = explode(PHP_EOL, $run->output());
+        $this->assertStringStartsWith('|'.dirname(__DIR__, 2).'|', $place);
+        $this->assertMatchesRegularExpression('/^\\d+:\\d+$/', $process);
+        $this->assertMatchesRegularExpression('/^\\d+:\\d+$/', $owner);
     }
 
     public ?User $admin = null;

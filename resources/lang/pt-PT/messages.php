@@ -3143,4 +3143,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_step_queued' => 'A aguardar que o agendador inicie a atualização',
     'app_update_queued' => 'A atualização começa dentro de um ou dois minutos e corre no servidor: pode sair desta página.',
     'app_update_not_picked_up' => 'O agendador não iniciou a atualização. Clique em Atualizar novamente e será executada a partir desta página.',
+    'app_update_git_button' => 'Se o git recusar porque há ficheiros alterados, esta instalação já foi atualizada antes com o botão desta página. Pode continuar a usar o botão: adicione :setting ao ficheiro .env no servidor e recarregue esta página.',
+    'app_update_card_body_how' => 'Esta instalação usa a versão :installed. A página Atualização da aplicação explica como a atualizar.',
 ]);

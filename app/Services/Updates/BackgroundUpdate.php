@@ -114,6 +114,7 @@ class BackgroundUpdate
     /** This copy of the app on this server: a scheduler elsewhere would update a copy of its own. */
     private function place(): string
     {
-        return implode('|', [gethostname(), realpath(base_path()), (int) @fileinode(base_path('config/self-update.php'))]);
+        // A host that disables a function leaves it undefined.
+        return implode('|', [function_exists('gethostname') ? gethostname() : '', realpath(base_path()), (int) @fileinode(base_path('config/self-update.php'))]);
     }
 }
