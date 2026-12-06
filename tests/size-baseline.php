@@ -51,6 +51,5 @@ return [
     'App\\Services\\Payments\\Gateways\\PayfastGateway::startCheckout' => 153,
     'App\\Services\\RealtimeDashboard::expanded' => 153,
     'App\\Services\\RealtimeSoFar::periodSeries' => 153,
-    'App\\Services\\SaleRefundService::claim' => 164,
     'App\\Services\\SeatingStructureService::save' => 170,
 ];

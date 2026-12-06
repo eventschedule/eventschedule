@@ -287,49 +287,13 @@ class SaleRefundService
                 // for more than the capture holds, and the owner was told a valid refund had failed.
                 $requestedFull = true;
             } else {
-                if ($leg) {
-                    // A leg is its own charge, so it meters against itself rather than against the
-                    // sale's balance - and it may be refunded exactly once.
-                    $alreadyClaimed = SaleRefund::where('sale_installment_id', $leg->id)
-                        ->whereIn('status', SaleRefund::CLAIMING_STATUSES)
-                        ->exists();
+                $metered = $this->meter($locked, $amount, $requestedFull, $leg);
 
-                    if ($alreadyClaimed) {
-                        return [SaleRefundResult::INVALID_AMOUNT, false, false];
-                    }
-                }
-
-                $remaining = $leg
-                    ? (float) $leg->amount
-                    : $locked->refundableRemaining();
-
-                $amount = $amount ?? $remaining;
-
-                // Half a minor unit of the sale's own currency: 0.005 where cents exist, 0.5 for
-                // JPY and the other zero-decimal currencies. A fixed 0.0001 was wrong in both
-                // directions - the Sales page publishes the ceiling rounded to 2 decimals while
-                // payment_amount is decimal(13,3), and an unrounded percentage discount routinely
-                // puts a third decimal there. Refunding "everything" then either 422'd on the
-                // prefilled figure or left a thousandth behind, which stops the sale ever reaching
-                // `refunded`.
-                $tolerance = self::toleranceFor($locked);
-
-                // Cast both sides: payment_amount is decimal(13,3) and uncast, so it arrives as a
-                // string, and comparing a string against a fresh float is the trap that stopped
-                // promotion spend ever reconciling.
-                if ((float) $amount <= 0 || round((float) $amount, 3) - $remaining > $tolerance) {
+                if (! $metered) {
                     return [SaleRefundResult::INVALID_AMOUNT, false, false];
                 }
 
-                $amount = round((float) $amount, 3);
-
-                // Asking for the whole remainder IS a full refund, however the caller spelled it.
-                // Matters because $fullCharge is what sends no amount to the gateway, so it gives
-                // back exactly what it holds rather than our rounded idea of it.
-                if (abs($amount - $remaining) <= $tolerance) {
-                    $amount = $remaining;
-                    $requestedFull = true;
-                }
+                [$amount, $requestedFull] = $metered;
             }
 
             return [SaleRefund::create([
@@ -368,6 +332,60 @@ class SaleRefundService
                 // argument above still applies to the first, untouched refund, which still omits it.
             ]), $requestedFull && ! $leg && ($omissionMeansRemainder || ! $hasPriorRefund), false];
         });
+    }
+
+    /**
+     * Hold a refund to what is left of the charge it comes out of: the sale, or one leg of a plan.
+     *
+     * @return array{0: float, 1: bool}|null the amount, and whether it is everything; null when it is not allowed
+     */
+    private function meter(Sale $locked, ?float $amount, bool $requestedFull, ?SaleInstallment $leg): ?array
+    {
+        if ($leg) {
+            // A leg is its own charge, so it meters against itself rather than against the
+            // sale's balance - and it may be refunded exactly once.
+            $alreadyClaimed = SaleRefund::where('sale_installment_id', $leg->id)
+                ->whereIn('status', SaleRefund::CLAIMING_STATUSES)
+                ->exists();
+
+            if ($alreadyClaimed) {
+                return null;
+            }
+        }
+
+        $remaining = $leg
+            ? (float) $leg->amount
+            : $locked->refundableRemaining();
+
+        $amount = $amount ?? $remaining;
+
+        // Half a minor unit of the sale's own currency: 0.005 where cents exist, 0.5 for
+        // JPY and the other zero-decimal currencies. A fixed 0.0001 was wrong in both
+        // directions - the Sales page publishes the ceiling rounded to 2 decimals while
+        // payment_amount is decimal(13,3), and an unrounded percentage discount routinely
+        // puts a third decimal there. Refunding "everything" then either 422'd on the
+        // prefilled figure or left a thousandth behind, which stops the sale ever reaching
+        // `refunded`.
+        $tolerance = self::toleranceFor($locked);
+
+        // Cast both sides: payment_amount is decimal(13,3) and uncast, so it arrives as a
+        // string, and comparing a string against a fresh float is the trap that stopped
+        // promotion spend ever reconciling.
+        if ((float) $amount <= 0 || round((float) $amount, 3) - $remaining > $tolerance) {
+            return null;
+        }
+
+        $amount = round((float) $amount, 3);
+
+        // Asking for the whole remainder IS a full refund, however the caller spelled it.
+        // Matters because $fullCharge is what sends no amount to the gateway, so it gives
+        // back exactly what it holds rather than our rounded idea of it.
+        if (abs($amount - $remaining) <= $tolerance) {
+            $amount = $remaining;
+            $requestedFull = true;
+        }
+
+        return [$amount, $requestedFull];
     }
 
     /**
