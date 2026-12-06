@@ -951,9 +951,9 @@
         $faqCount = count($faqs);
 
         // The rate card. The rows and the rule for which cells take affirmative ink live in
-        // App\Utils\PlanRateCard, because /pricing prints the same table and the two must agree.
-        $rateAffirmative = fn (string $cell) => \App\Utils\PlanRateCard::includes($cell);
-        $rateRows = \App\Utils\PlanRateCard::rows();
+        // App\Services\Plans\PlanRateCard, because /pricing prints the same table and the two must agree.
+        $rateAffirmative = fn (string $cell) => \App\Services\Plans\PlanRateCard::includes($cell);
+        $rateRows = \App\Services\Plans\PlanRateCard::rows();
 
         $quickAnswers = [
             [

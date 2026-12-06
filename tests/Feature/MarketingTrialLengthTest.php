@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\MarketingController;
 use App\Services\Blog\BlogFacts;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use Illuminate\Support\Facades\File;
 use Tests\Support\MarketingSources;
 use Tests\TestCase;

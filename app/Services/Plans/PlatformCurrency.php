@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Plans;
 
 use App\Models\Setting;
+use App\Utils\MoneyUtils;
 
 /**
  * The currency this installation quotes ITS OWN prices in: plan amounts on the

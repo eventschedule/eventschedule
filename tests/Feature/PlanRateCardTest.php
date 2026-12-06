@@ -3,15 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\LegalDocument;
-use App\Utils\PlanRateCard;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlanRateCard;
+use App\Services\Plans\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
  * /faq prints a rate card and /pricing prints "Compare plans". They are the same table, one row
  * per question, and a visitor who reads both must not find them disagreeing about a tier. So
- * both read App\Utils\PlanRateCard, and what each page RENDERS is held to that list here: a row
+ * both read App\Services\Plans\PlanRateCard, and what each page RENDERS is held to that list here: a row
  * typed into either view, or a cell changed in one of them, fails the first test.
  */
 class PlanRateCardTest extends TestCase

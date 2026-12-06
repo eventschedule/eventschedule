@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Plans\PlatformCurrency;
 use App\Utils\MoneyUtils;
-use App\Utils\PlatformCurrency;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;

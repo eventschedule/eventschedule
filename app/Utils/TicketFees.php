@@ -2,6 +2,8 @@
 
 namespace App\Utils;
 
+use App\Services\Plans\PlatformPricing;
+
 /**
  * What ticketing platforms take out of one event's ticket sales, at their published US rates.
  *

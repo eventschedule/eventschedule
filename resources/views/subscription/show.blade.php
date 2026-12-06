@@ -152,8 +152,8 @@
         $planPrices = [];
 
         foreach (['pro', 'enterprise'] as $tier) {
-            $monthly = \App\Utils\PlatformPricing::amount($tier, 'monthly');
-            $yearly = \App\Utils\PlatformPricing::amount($tier, 'yearly');
+            $monthly = \App\Services\Plans\PlatformPricing::amount($tier, 'monthly');
+            $yearly = \App\Services\Plans\PlatformPricing::amount($tier, 'yearly');
             $monthlyTotal = $monthly * 12;
             // Clamped at zero. Nothing stops an operator pricing the year at or above twelve
             // months, and "Save -8%" on an upgrade button is worse than showing no saving.

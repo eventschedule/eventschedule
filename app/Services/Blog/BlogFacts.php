@@ -2,7 +2,7 @@
 
 namespace App\Services\Blog;
 
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 
 /**
  * What a blog post may say about the product, as the prompt receives it (config/blog_facts.php).

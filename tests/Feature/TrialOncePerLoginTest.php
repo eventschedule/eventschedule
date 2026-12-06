@@ -164,7 +164,7 @@ class TrialOncePerLoginTest extends TestCase
         $html = $this->checkoutPage($owner, $role);
         $this->assertStringContainsString(e(__('messages.subscribe_covers_one_schedule', ['name' => 'Harbour Hall'])), $html);
         $this->assertStringContainsString(__('messages.start_free_trial'), $html);
-        $price = plan_price(\App\Utils\PlatformPricing::amount('pro', 'monthly'));
+        $price = plan_price(\App\Services\Plans\PlatformPricing::amount('pro', 'monthly'));
         $this->assertStringContainsString(e(__('messages.subscribe_trial_charge_line', ['date' => now()->addDays(7)->translatedFormat('F j, Y'), 'amount' => $price.'/'.__('messages.month')])), $html);
 
         // The login has had its trial, on a schedule it can name.
@@ -176,7 +176,7 @@ class TrialOncePerLoginTest extends TestCase
         $html = $this->checkoutPage($owner, $role->fresh());
         $this->assertStringContainsString(e(__('messages.subscribe_trial_used_on', ['name' => 'Night Owls', 'amount' => $price])), $html);
         $this->assertStringNotContainsString(__('messages.start_free_trial'), $html);
-        $this->assertStringContainsString(e(__('messages.subscribe_pay_amount', ['amount' => plan_price(\App\Utils\PlatformPricing::amount('pro', 'monthly'))])), $html);
+        $this->assertStringContainsString(e(__('messages.subscribe_pay_amount', ['amount' => plan_price(\App\Services\Plans\PlatformPricing::amount('pro', 'monthly'))])), $html);
 
         // A schedule whose own plan is why: it is named, not another one.
         $this->subscribe($role->fresh(), 'canceled');
@@ -195,7 +195,7 @@ class TrialOncePerLoginTest extends TestCase
         $role = $this->freeSchedule($owner);
 
         $html = $this->checkoutPage($owner, $role);
-        $price = plan_price(\App\Utils\PlatformPricing::amount('pro', 'monthly'));
+        $price = plan_price(\App\Services\Plans\PlatformPricing::amount('pro', 'monthly'));
         $this->assertStringContainsString(e('on the "Pay :amount club" schedule, so you pay '.$price.' today.'), $html);
     }
 
@@ -239,7 +239,7 @@ class TrialOncePerLoginTest extends TestCase
         $this->assertStringContainsString('data-trial-charge', $html);
         $this->assertStringContainsString(e(__('messages.plan_trial_charge_line', [
             'last4' => '4242',
-            'amount' => plan_price(\App\Utils\PlatformPricing::amount('pro', 'monthly')),
+            'amount' => plan_price(\App\Services\Plans\PlatformPricing::amount('pro', 'monthly')),
             'date' => now()->addDays(5)->translatedFormat('F j, Y'),
         ])), $html);
     }

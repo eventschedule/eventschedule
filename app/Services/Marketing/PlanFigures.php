@@ -2,7 +2,7 @@
 
 namespace App\Services\Marketing;
 
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 
 /**
  * The two figures of our own that the marketing copy assembled in PHP quotes: the Pro (or

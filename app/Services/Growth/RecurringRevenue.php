@@ -2,8 +2,8 @@
 
 namespace App\Services\Growth;
 
+use App\Services\Plans\PlanPriceUtils;
 use App\Services\Schedules\ScheduleAccess;
-use App\Utils\PlanPriceUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;

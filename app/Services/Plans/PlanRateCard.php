@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Plans;
 
 /**
  * What each plan includes, one row per question people ask about it.

@@ -882,7 +882,7 @@ class HomepageTest extends TestCase
         $section = $x->query('//section[@id="open-source"]')->item(0);
 
         $this->assertSame('Event ticketing with zero platform fees.', $this->text($x->query('.//h2', $section)->item(0)));
-        $this->assertStringContainsString(plan_price(\App\Utils\PlatformPricing::proMonthly()).' a month', $this->text($x->query('.//p['.$this->has('hp-figs-note').']', $section)->item(0)));
+        $this->assertStringContainsString(plan_price(\App\Services\Plans\PlatformPricing::proMonthly()).' a month', $this->text($x->query('.//p['.$this->has('hp-figs-note').']', $section)->item(0)));
 
         foreach (['marketing.compare_eventbrite', 'marketing.compare_luma', 'marketing.compare', 'marketing.switch_from_eventbrite'] as $route) {
             $this->assertSame(1, $x->query('.//a[@href="'.route($route).'"]', $section)->length, "{$route} is not linked from the money section");

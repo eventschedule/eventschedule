@@ -6,7 +6,7 @@ use App\Models\BlogPost;
 use App\Services\Blog\BlogFacts;
 use App\Services\Blog\BlogGuide;
 use App\Services\Blog\BlogLinks;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use Tests\TestCase;
 
 /**

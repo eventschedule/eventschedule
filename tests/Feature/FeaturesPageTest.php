@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Webhook;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;

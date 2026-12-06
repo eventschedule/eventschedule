@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\SubscriptionWebhookController;
 use App\Models\Role;
-use App\Utils\PlanPriceUtils;
+use App\Services\Plans\PlanPriceUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;

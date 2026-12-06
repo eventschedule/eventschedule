@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Referral;
 use App\Models\User;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;

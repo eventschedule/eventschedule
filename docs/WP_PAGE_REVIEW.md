@@ -37,7 +37,7 @@ A checklist of every WP (marketing) site page, used to track review progress as 
 > other feature pages, the comparison and audience pages) still end the old way.
 >
 > **Pricing** shows what each plan holds on a laptop's first screen and has a "Compare plans"
-> table under the cards. Its rows are the FAQ's rate card: both read `App\Utils\PlanRateCard`,
+> table under the cards. Its rows are the FAQ's rate card: both read `App\Services\Plans\PlanRateCard`,
 > and `PlanRateCardTest` holds what each page renders to that list.
 >
 > **Features** is "The board" (2026-10-09): under a text-only hero, one console holds the product

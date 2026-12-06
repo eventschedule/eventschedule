@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\Role;
-use App\Utils\PlatformCurrency;
+use App\Services\Plans\PlatformCurrency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 

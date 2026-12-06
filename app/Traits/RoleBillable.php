@@ -3,8 +3,8 @@
 namespace App\Traits;
 
 use App\Models\User;
+use App\Services\Plans\PlanPriceUtils;
 use App\Services\Schedules\SchedulePlan;
-use App\Utils\PlanPriceUtils;
 use Carbon\Carbon;
 use Laravel\Cashier\Billable;
 use Laravel\Cashier\Cashier;

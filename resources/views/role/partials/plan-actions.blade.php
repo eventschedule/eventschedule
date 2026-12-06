@@ -30,7 +30,7 @@
                     </button>
                 </form>
                 <span class="ms-3 text-sm text-gray-500 dark:text-gray-400">
-                    {{ $role->currentPlanTerm() == 'yearly' ? plan_price(\App\Utils\PlatformPricing::enterpriseYearly()) . '/' . __('messages.year') : plan_price(\App\Utils\PlatformPricing::enterpriseMonthly()) . '/' . __('messages.month') }}
+                    {{ $role->currentPlanTerm() == 'yearly' ? plan_price(\App\Services\Plans\PlatformPricing::enterpriseYearly()) . '/' . __('messages.year') : plan_price(\App\Services\Plans\PlatformPricing::enterpriseMonthly()) . '/' . __('messages.month') }}
                 </span>
             </div>
             @endif
@@ -49,8 +49,8 @@
             @if ($subscription && $subscription->active() && !$subscription->onGracePeriod())
             @php
                 $swapTierKey = $planTier === 'enterprise' ? 'enterprise' : 'pro';
-                $swapMonthlyAmount = \App\Utils\PlatformPricing::amount($swapTierKey, 'monthly');
-                $swapYearlyAmount = \App\Utils\PlatformPricing::amount($swapTierKey, 'yearly');
+                $swapMonthlyAmount = \App\Services\Plans\PlatformPricing::amount($swapTierKey, 'monthly');
+                $swapYearlyAmount = \App\Services\Plans\PlatformPricing::amount($swapTierKey, 'yearly');
             @endphp
             <div class="flex items-center gap-4">
                 <span class="text-sm text-gray-600 dark:text-gray-400">{{ __('messages.switch_plan') }}:</span>

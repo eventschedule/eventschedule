@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\EventVideo;
 use App\Models\Role;
-use App\Utils\PlatformCurrency;
+use App\Services\Plans\PlatformCurrency;
 use App\Utils\SeoUtils;
 use App\View\Events\EventSchema;
 use App\View\Schedules\ScheduleSchema;

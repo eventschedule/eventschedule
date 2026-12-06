@@ -59,8 +59,8 @@ class WindDownReminderTest extends TestCase
      */
     protected function tearDown(): void
     {
-        \App\Utils\PlatformCurrency::flush();
-        \App\Utils\PlatformPricing::flush();
+        \App\Services\Plans\PlatformCurrency::flush();
+        \App\Services\Plans\PlatformPricing::flush();
 
         parent::tearDown();
     }
@@ -177,7 +177,7 @@ class WindDownReminderTest extends TestCase
     {
         config(['services.stripe_platform.price_monthly_amount' => '9']);
         \App\Models\Setting::set('platform_currency', 'ZAR');
-        \App\Utils\PlatformCurrency::flush();
+        \App\Services\Plans\PlatformCurrency::flush();
 
         $this->windingDown();
         $this->remind();

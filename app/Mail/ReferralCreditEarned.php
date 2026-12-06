@@ -32,7 +32,7 @@ class ReferralCreditEarned extends Mailable
         // From PlatformPricing, like every other price the site quotes. Hardcoded, this email
         // told the referrer their credit was worth one number while /referrals - which reads
         // the same source through a view composer - told them another.
-        $creditValue = plan_price(\App\Utils\PlatformPricing::amount(
+        $creditValue = plan_price(\App\Services\Plans\PlatformPricing::amount(
             $this->referral->plan_type === 'enterprise' ? 'enterprise' : 'pro',
             'monthly'
         ));

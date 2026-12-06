@@ -7,12 +7,12 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\AdsService;
 use App\Services\Federation\FederationService;
+use App\Services\Plans\PlatformCurrency;
+use App\Services\Plans\PlatformPricing;
 use App\Services\Stay22Service;
 use App\Support\HomeSchedule;
 use App\Utils\HomeQuotes;
 use App\Utils\MoneyUtils;
-use App\Utils\PlatformCurrency;
-use App\Utils\PlatformPricing;
 use App\Utils\RealtimeTracker;
 
 /**

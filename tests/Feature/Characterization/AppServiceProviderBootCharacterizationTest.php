@@ -3,8 +3,8 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Setting;
+use App\Services\Plans\PlatformCurrency;
 use App\Services\Scheduler\ScheduledTaskRecorder;
-use App\Utils\PlatformCurrency;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;

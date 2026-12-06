@@ -18,8 +18,8 @@
      price of ours goes through plan_price(). Written in English, like the page it is tested
      against. --}}
 @php
-    $hnPro = plan_price(\App\Utils\PlatformPricing::proMonthly());
-    $hnEnterprise = plan_price(\App\Utils\PlatformPricing::enterpriseMonthly());
+    $hnPro = plan_price(\App\Services\Plans\PlatformPricing::proMonthly());
+    $hnEnterprise = plan_price(\App\Services\Plans\PlatformPricing::enterpriseMonthly());
     $hnCheck = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4 10 4 4 8-8"/></svg>';
     // Two drifting rows of the wall's posters: the first starts with the visitor's own.
     $hnRows = [array_slice($wallCards, 0, 12), array_slice($wallCards, 12)];
@@ -160,7 +160,7 @@
                 <h2 class="hn-pct-cap">0% of your ticket sales, on every plan.</h2>
                 <p class="hn-sub">No platform fee, no per-ticket charge, nothing added at checkout. Your buyers pay the price you set. Move the sliders and see what stays with you.</p>
             </div>
-            <div class="hn-calc" data-hn-calc data-money="{{ plan_price(7) }}" data-pro="{{ \App\Utils\PlatformPricing::proMonthly() }}">
+            <div class="hn-calc" data-hn-calc data-money="{{ plan_price(7) }}" data-pro="{{ \App\Services\Plans\PlatformPricing::proMonthly() }}">
                 <h3>Your night</h3>
                 <div class="hn-sl">
                     <label for="hn-q">Tickets sold <b data-hn-q-out>150</b></label>

@@ -6,7 +6,7 @@ use App\Models\CarpoolOffer;
 use App\Models\CarpoolRequest;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

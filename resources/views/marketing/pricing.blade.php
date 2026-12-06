@@ -20,7 +20,7 @@
         $trialNewsletters = 'During the free trial, newsletters can go to up to ' . number_format(\App\Models\Role::FREE_NEWSLETTER_LIMIT) . ' people a month. End the trial early to send to more.';
 
         // The compare table under the cards: the rate card's rows, shared with /faq.
-        $planRows = \App\Utils\PlanRateCard::rows();
+        $planRows = \App\Services\Plans\PlanRateCard::rows();
 
         // Curated feature lists (CLAUDE.md, "Never modify WP pricing feature lists"). Wording
         // and order are fixed: style them, never edit them.
@@ -100,7 +100,7 @@
             $needRow = $rowsByLabel[$need['row']] ?? null;
             $needs[$needIndex]['plan'] = match (true) {
                 $needRow === null => null,
-                \App\Utils\PlanRateCard::includes($needRow[1]) => 'free',
+                \App\Services\Plans\PlanRateCard::includes($needRow[1]) => 'free',
                 $needRow[2] !== $needRow[1] => 'pro',
                 $needRow[3] !== $needRow[1] => 'enterprise',
                 default => null,
@@ -591,7 +591,7 @@
         #hp .pr-own-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.4rem; }
 
         {{-- ==============================================================
-           Compare plans: the same rows as the rate card on /faq (App\Utils\PlanRateCard)
+           Compare plans: the same rows as the rate card on /faq (App\Services\Plans\PlanRateCard)
            ============================================================== --}}
         #hp .pr-compare > summary { display: none; align-items: center; justify-content: space-between; min-height: 3.6rem; padding: 0 1.4rem; border: 1px solid var(--hp-line-2); border-radius: 1.25rem; background: var(--hp-bg-2); font-size: 1.05rem; font-weight: 700; font-variation-settings: 'wght' 720; cursor: pointer; }
         @media (max-width: 767.98px) {
@@ -1605,7 +1605,7 @@
         <div class="hp-wrap">
             {{-- Compare plans. The three cards say what each plan adds; this says, row by row,
                  what each plan has, including the rows that say no. The rows are the rate card's
-                 (App\Utils\PlanRateCard), so this page and /faq cannot disagree. It ships open,
+                 (App\Services\Plans\PlanRateCard), so this page and /faq cannot disagree. It ships open,
                  so a reader without JavaScript and a crawler get every row; the script below
                  closes it on a phone, where the summary is the way in. --}}
             <details id="compare" class="plan-disc pr-compare" open>
@@ -1632,9 +1632,9 @@
                             @foreach ($planRows as [$rowLabel, $rowFree, $rowPro, $rowEnt])
                                 <tr role="row">
                                     <th scope="row" role="rowheader" @isset($needByRow[$rowLabel]) data-pr-row="{{ $needByRow[$rowLabel] }}" @endisset @if ($sameRows[$rowLabel] ?? false) data-pr-same @endif>{{ $rowLabel }}</th>
-                                    <td role="cell" data-label="Free" class="{{ \App\Utils\PlanRateCard::includes($rowFree) ? 'pc-yes' : 'pc-no' }}">{{ $rowFree }}</td>
-                                    <td role="cell" data-label="Pro" class="{{ \App\Utils\PlanRateCard::includes($rowPro) ? 'pc-yes' : 'pc-no' }}">{{ $rowPro }}</td>
-                                    <td role="cell" data-label="Enterprise" class="{{ \App\Utils\PlanRateCard::includes($rowEnt) ? 'pc-yes' : 'pc-no' }}">{{ $rowEnt }}</td>
+                                    <td role="cell" data-label="Free" class="{{ \App\Services\Plans\PlanRateCard::includes($rowFree) ? 'pc-yes' : 'pc-no' }}">{{ $rowFree }}</td>
+                                    <td role="cell" data-label="Pro" class="{{ \App\Services\Plans\PlanRateCard::includes($rowPro) ? 'pc-yes' : 'pc-no' }}">{{ $rowPro }}</td>
+                                    <td role="cell" data-label="Enterprise" class="{{ \App\Services\Plans\PlanRateCard::includes($rowEnt) ? 'pc-yes' : 'pc-no' }}">{{ $rowEnt }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

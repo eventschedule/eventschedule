@@ -7,7 +7,7 @@ use App\Models\BoostCampaign;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\BoostBillingService;
-use App\Utils\PlatformCurrency;
+use App\Services\Plans\PlatformCurrency;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;

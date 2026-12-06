@@ -45,8 +45,8 @@ abstract class TestCase extends BaseTestCase
         // reset by RefreshDatabase. A test that config()s an amount or a currency and then
         // asserts on rendered output would silently read whatever an earlier test warmed - so
         // the failure lands in an innocent file and only shows up in some orderings.
-        \App\Utils\PlatformCurrency::flush();
-        \App\Utils\PlatformPricing::flush();
+        \App\Services\Plans\PlatformCurrency::flush();
+        \App\Services\Plans\PlatformPricing::flush();
 
         // And this one: which legal documents the operator has written, memoized per process. A
         // test that writes one and removes it with a query (no model event, so no flush) left

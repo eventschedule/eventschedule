@@ -248,8 +248,8 @@
                         @foreach ($qualifiedCredits as $credit)
                         <tr>
                             <td class="c-main">
-                                <div class="referral-credit-value">{{ plan_price(\App\Services\ReferralCreditService::amount($credit->plan_type)) }} {{ __('messages.credit') }}</div>
-                                <div class="referral-credit-what">{{ __('messages.referral_credit_month', ['plan' => $planName(\App\Services\ReferralCreditService::tier($credit->plan_type))]) }}</div>
+                                <div class="referral-credit-value">{{ plan_price(\App\Services\Plans\ReferralCreditService::amount($credit->plan_type)) }} {{ __('messages.credit') }}</div>
+                                <div class="referral-credit-what">{{ __('messages.referral_credit_month', ['plan' => $planName(\App\Services\Plans\ReferralCreditService::tier($credit->plan_type))]) }}</div>
                             </td>
                             <td class="c-actions">
                                 @if ($ownedRoles->isEmpty())
@@ -361,9 +361,9 @@
                             // Escaped here, so the one piece of markup (the schedule's name, set
                             // apart for a right-to-left page) can be put in after.
                             $detail = match ($referral->status) {
-                                'pending' => e(__('messages.referral_detail_pending', ['date' => $day($referral->created_at->copy()->addDays(\App\Services\ReferralCreditService::PENDING_DAYS))])),
+                                'pending' => e(__('messages.referral_detail_pending', ['date' => $day($referral->created_at->copy()->addDays(\App\Services\Plans\ReferralCreditService::PENDING_DAYS))])),
                                 'subscribed' => $referral->subscribed_at
-                                    ? e(__('messages.referral_detail_subscribed', ['date' => $day($referral->subscribed_at->copy()->addDays(\App\Services\ReferralCreditService::DAYS))]))
+                                    ? e(__('messages.referral_detail_subscribed', ['date' => $day($referral->subscribed_at->copy()->addDays(\App\Services\Plans\ReferralCreditService::DAYS))]))
                                     : '',
                                 'qualified' => '<a href="#referral-credits" class="event-link">' . e(__('messages.referral_detail_qualified')) . '</a>',
                                 'credited' => $referral->creditedRole

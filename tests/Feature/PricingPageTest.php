@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\LegalDocument;
-use App\Utils\PlanRateCard;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlanRateCard;
+use App\Services\Plans\PlatformPricing;
 use App\Utils\TicketFees;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

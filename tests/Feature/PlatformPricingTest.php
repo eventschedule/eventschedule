@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Referral;
 use App\Models\Setting;
 use App\Models\User;
-use App\Utils\PlatformCurrency;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformCurrency;
+use App\Services\Plans\PlatformPricing;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -404,7 +404,7 @@ class PlatformPricingTest extends TestCase
         config(['services.stripe_platform.price_monthly' => 'price_pro_monthly_test']);
         $this->usePrices();
 
-        $this->assertSame(9.0, \App\Utils\PlanPriceUtils::amountFor('price_pro_monthly_test'));
+        $this->assertSame(9.0, \App\Services\Plans\PlanPriceUtils::amountFor('price_pro_monthly_test'));
     }
 
     public function test_the_admin_price_does_not_move_revenue_reporting(): void

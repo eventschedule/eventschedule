@@ -6,7 +6,7 @@ use App\Mail\SubscriptionPaymentFailed;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Services\Messaging\OneSignalService;
-use App\Utils\PlanPriceUtils;
+use App\Services\Plans\PlanPriceUtils;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Http\Controllers\WebhookController;

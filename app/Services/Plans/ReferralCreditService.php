@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Plans;
 
 use App\Models\Role;
-use App\Utils\PlatformPricing;
 use Illuminate\Support\Carbon;
 
 /**

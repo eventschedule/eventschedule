@@ -31,8 +31,8 @@
     // Not the marketing.* composer: $tier is a PROP, which a composer cannot see.
     $isEnterprise = $tier === 'enterprise';
     $tierKey = $isEnterprise ? 'enterprise' : 'pro';
-    $monthly = \App\Utils\PlatformPricing::amount($tierKey, 'monthly');
-    $yearly = \App\Utils\PlatformPricing::amount($tierKey, 'yearly');
+    $monthly = \App\Services\Plans\PlatformPricing::amount($tierKey, 'monthly');
+    $yearly = \App\Services\Plans\PlatformPricing::amount($tierKey, 'yearly');
 
     // Nearly every free schedule is trial-eligible, and "start a free trial" converts far better
     // than "subscribe". Demo schedules see the explanation but never a way to buy.

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Referral;
 use App\Models\Role;
-use App\Services\ReferralCreditService;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
+use App\Services\Plans\ReferralCreditService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

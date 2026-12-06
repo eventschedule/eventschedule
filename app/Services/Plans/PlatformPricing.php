@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Plans;
 
 use App\Models\Setting;
+use App\Utils\MoneyUtils;
 
 /**
  * What this installation ADVERTISES its plans at.

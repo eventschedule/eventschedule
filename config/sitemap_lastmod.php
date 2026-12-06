@@ -20,7 +20,7 @@
  */
 
 return [
-    '/' => '2026-12-01',
+    '/' => '2026-12-06',
     '/about' => '2026-11-20',
     '/accelevents-alternative' => '2026-11-28',
     '/accessibility' => '2026-10-08',
@@ -86,7 +86,7 @@ return [
     '/eventzilla-alternative' => '2026-11-28',
     '/examples' => '2026-11-28',
     '/facebook-events-alternative' => '2026-11-28',
-    '/faq' => '2026-12-01',
+    '/faq' => '2026-12-06',
     '/features' => '2026-12-06',
     '/features/ai' => '2026-12-01',
     '/features/allocated-seating' => '2026-11-23',
@@ -189,7 +189,7 @@ return [
     '/paypal' => '2026-12-01',
     '/posh-alternative' => '2026-11-28',
     '/pretix-alternative' => '2026-11-28',
-    '/pricing' => '2026-12-01',
+    '/pricing' => '2026-12-06',
     '/privacy' => '2026-12-06',
     '/qr-code-generator-replacement' => '2026-11-28',
     '/replace' => '2026-11-23',
@@ -197,7 +197,7 @@ return [
     '/sched-alternative' => '2026-11-28',
     '/search' => '2026-11-20',
     '/self-hosting-terms-of-service' => '2026-12-02',
-    '/selfhost' => '2026-12-03',
+    '/selfhost' => '2026-12-06',
     '/songkick-alternative' => '2026-11-28',
     '/splash-alternative' => '2026-11-28',
     '/squarespace-replacement' => '2026-11-28',

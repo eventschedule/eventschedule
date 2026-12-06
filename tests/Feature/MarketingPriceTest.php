@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\MarketingController;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use Illuminate\Support\Facades\File;
 use Tests\Support\MarketingSources;
 use Tests\TestCase;
@@ -688,7 +688,7 @@ class MarketingPriceTest extends TestCase
     /**
      * The display/billing split, from the display side.
      *
-     * Plan amounts are admin-settable through App\Utils\PlatformPricing. If any surface keeps
+     * Plan amounts are admin-settable through App\Services\Plans\PlatformPricing. If any surface keeps
      * reading the raw config key, the admin panel moves /pricing and leaves /faq advertising the
      * old number - the exact desync the view composer was created to prevent.
      */
@@ -697,7 +697,7 @@ class MarketingPriceTest extends TestCase
         // Each entry states WHY, so an exemption cannot be added without one.
         $allowed = [
             'config/services.php' => 'defines the keys',
-            'app/Utils/PlatformPricing.php' => 'is the reader every other caller goes through',
+            'app/Services/Plans/PlatformPricing.php' => 'is the reader every other caller goes through',
             'app/Services/Growth/GrowthExportService.php' => 'is revenue reporting, which must not follow a marketing change',
         ];
 
@@ -718,7 +718,7 @@ class MarketingPriceTest extends TestCase
         }
 
         $this->assertSame([], $offenders,
-            'Raw plan-amount config read outside the allow list. Use App\Utils\PlatformPricing, '
+            'Raw plan-amount config read outside the allow list. Use App\Services\Plans\PlatformPricing, '
             ."or the composer-provided \$proMonthly / \$proYearly / \$entMonthly / \$entYearly:\n"
             .implode("\n", $offenders));
     }
@@ -733,7 +733,7 @@ class MarketingPriceTest extends TestCase
     public function test_the_billing_fact_readers_stay_on_config(): void
     {
         $mustNotUse = [
-            'app/Utils/PlanPriceUtils.php' => app_path('Utils/PlanPriceUtils.php'),
+            'app/Services/Plans/PlanPriceUtils.php' => app_path('Services/Plans/PlanPriceUtils.php'),
             'app/Services/Growth/GrowthExportService.php' => app_path('Services/Growth/GrowthExportService.php'),
             'app/Services/Growth/RecurringRevenue.php' => app_path('Services/Growth/RecurringRevenue.php'),
         ];

@@ -130,7 +130,7 @@
             $isCompedWindDown = $role->plan_source === 'admin'
                 && $role->onGenericTrial()
                 && $isOwner;
-            $windDownPrice = \App\Utils\PlatformPricing::amount(
+            $windDownPrice = \App\Services\Plans\PlatformPricing::amount(
                 $role->plan_type === 'enterprise' ? 'enterprise' : 'pro',
                 'monthly'
             );
@@ -282,8 +282,8 @@
             @php
                 // The price this subscription is on when it is one config names, else today's: a
                 // trial that began before a STRIPE_PRICE_* repoint is the one case that differs.
-                $trialPrice = \App\Utils\PlanPriceUtils::amountFor($subscription->stripe_price)
-                    ?: \App\Utils\PlatformPricing::amount(
+                $trialPrice = \App\Services\Plans\PlanPriceUtils::amountFor($subscription->stripe_price)
+                    ?: \App\Services\Plans\PlatformPricing::amount(
                         $planTier === 'enterprise' ? 'enterprise' : 'pro',
                         $role->currentPlanTerm() === 'yearly' ? 'yearly' : 'monthly'
                     );

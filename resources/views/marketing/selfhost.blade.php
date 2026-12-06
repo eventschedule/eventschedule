@@ -1846,7 +1846,7 @@
         // The two allowances that grow with the plan are read from the rate card /pricing and
         // /faq print, so this page cannot quote another number. Off the hosted service neither
         // is capped (ScheduleLimits::newsletterLimit(), RoleController::storeMember()).
-        $rateRows = collect(\App\Utils\PlanRateCard::rows());
+        $rateRows = collect(\App\Services\Plans\PlanRateCard::rows());
         $rateRow = fn (string $start, array $fallback) => array_slice($rateRows->first(fn ($r) => str_starts_with($r[0], $start)) ?? array_merge([''], $fallback), 1, 3);
         [$mailFree, $mailPro, $mailEnt] = $rateRow('Newsletter emails', ['10', '100', '1,000']);
         [$teamFree, $teamPro, $teamEnt] = $rateRow('Team members', ['1', '1', 'Up to 5']);

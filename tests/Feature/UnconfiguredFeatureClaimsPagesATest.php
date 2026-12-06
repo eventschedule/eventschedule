@@ -224,7 +224,7 @@ class UnconfiguredFeatureClaimsPagesATest extends TestCase
     /**
      * Two pieces these pages print but do not own, both of which still name Outlook: the "Keep
      * exploring" strip (<x-marketing.related-pages />, from config/marketing_related.php) and
-     * the plan rate card row /faq shares with /pricing (App\Utils\PlanRateCard). This file
+     * the plan rate card row /faq shares with /pricing (App\Services\Plans\PlanRateCard). This file
      * holds the pages' own copy.
      */
     private function withoutKeepExploring(string $html): string

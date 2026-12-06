@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\PlanRateCard;
+use App\Services\Plans\PlanRateCard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -65,7 +65,7 @@ class SelfhostPageTest extends TestCase
             $this->assertStringContainsString('data-for="'.$plan.'">'.$row[$column].'</span>', $html);
         }
 
-        $pricing = \App\Utils\PlatformPricing::all();
+        $pricing = \App\Services\Plans\PlatformPricing::all();
         $this->assertStringContainsString('data-for="pro">'.e(plan_price($pricing['proMonthly'])).' <small>a month</small>', $html);
         $this->assertStringContainsString('data-for="ent">'.e(plan_price($pricing['entMonthly'])).' <small>a month</small>', $html);
         $this->assertStringContainsString('data-for="self">'.e(plan_price(0)).' <small>forever</small>', $html);

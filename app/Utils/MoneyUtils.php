@@ -2,6 +2,8 @@
 
 namespace App\Utils;
 
+use App\Services\Plans\PlatformCurrency;
+
 class MoneyUtils
 {
     /**

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Plans;
 
 /**
  * The one place that maps a Stripe Price ID onto a plan tier and term.

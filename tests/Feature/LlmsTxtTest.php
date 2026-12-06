@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\Support\MarketingSources;

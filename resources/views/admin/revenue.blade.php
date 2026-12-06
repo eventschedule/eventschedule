@@ -475,7 +475,7 @@
         // Matches the plan_price() totals in the cards above, so the axis cannot disagree
         // with them. JSON-encoded rather than interpolated, so a glyph is quoted safely.
         // (Do not write the directive name in this comment - Blade compiles it here too.)
-        const REVENUE_CURRENCY_SYMBOL = @json(\App\Utils\PlatformCurrency::symbol());
+        const REVENUE_CURRENCY_SYMBOL = @json(\App\Services\Plans\PlatformCurrency::symbol());
         function initCharts() {
             if (typeof Chart === 'undefined') {
                 setTimeout(initCharts, 50);

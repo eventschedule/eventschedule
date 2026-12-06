@@ -10,7 +10,7 @@ use App\Services\Blog\BlogFacts;
 use App\Services\Blog\BlogGate;
 use App\Services\Blog\BlogLinks;
 use App\Services\Blog\BlogWriter;
-use App\Utils\PlatformPricing;
+use App\Services\Plans\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;

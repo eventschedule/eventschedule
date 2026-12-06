@@ -2768,7 +2768,7 @@
         // One sentence, printed under the three numerals and in the FAQ's answer about selling, so
         // the two cannot come to say different things. It names Pro's price where "Free forever"
         // and the calculator's monthly figure meet.
-        $hpProMonthlyText = plan_price(\App\Utils\PlatformPricing::proMonthly());
+        $hpProMonthlyText = plan_price(\App\Services\Plans\PlatformPricing::proMonthly());
         $hpPricedTicketNote = 'A ticket that carries a price needs the Pro plan, '.$hpProMonthlyText.' a month, while free registration stays unlimited on every plan.';
 
         $hpCasts = [
