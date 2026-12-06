@@ -17,7 +17,7 @@ use App\Services\Events\Occurrences;
 use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCategories;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Utils\GalleryUtils;
 use App\Utils\ImageUtils;

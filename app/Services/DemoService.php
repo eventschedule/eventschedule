@@ -19,6 +19,7 @@ use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Seating\SeatingMapService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;

@@ -174,7 +174,7 @@ class Sale extends Model
                 // the expiry sweep and the group/order cascades all converge on this hook, and the
                 // cascade's raw update fires no model events, so it re-saves each sibling to land
                 // back here. A no-op for a sale that holds no seats.
-                app(\App\Services\SeatHoldService::class)->releaseForSale($sale);
+                app(\App\Services\Seating\SeatHoldService::class)->releaseForSale($sale);
 
                 // Give the redemption back once per LEG, matching how checkout takes it:
                 // priceSaleLeg() increments times_used once per leg, but this hook runs for every

@@ -10,7 +10,7 @@ use App\Models\SeatingLevel;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Utils\UrlUtils;
 use Facebook\WebDriver\WebDriverBy;
 use Illuminate\Foundation\Testing\DatabaseTruncation;

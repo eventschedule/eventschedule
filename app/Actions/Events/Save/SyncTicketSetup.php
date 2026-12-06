@@ -7,7 +7,7 @@ use App\Models\PromoCode;
 use App\Models\SeatingPlan;
 use App\Models\Ticket;
 use App\Services\Ai\Translator;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
 use App\Services\TranslationGlossary;

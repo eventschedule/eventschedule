@@ -17,7 +17,7 @@ use App\Queries\Events\EventStock;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\Events\ClonePayload;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

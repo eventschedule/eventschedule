@@ -10,7 +10,7 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;

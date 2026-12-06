@@ -8,7 +8,7 @@ use App\Models\Sale;
 use App\Models\Ticket;
 use App\Models\TicketWaitlist;
 use App\Services\EmailService;
-use App\Services\SeatHoldService;
+use App\Services\Seating\SeatHoldService;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;

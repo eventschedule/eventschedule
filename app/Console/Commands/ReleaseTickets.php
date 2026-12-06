@@ -31,7 +31,7 @@ class ReleaseTickets extends Command
         // Lapsed cart holds on seat maps. Pure housekeeping: SeatingSeat::scopeAvailable() already
         // treats a lapsed hold as free at read time, so nothing waits on this - but leaving the
         // rows held makes the box-office view and every export read as though seats are still out.
-        $sweptSeats = app(\App\Services\SeatHoldService::class)->sweepExpiredHolds();
+        $sweptSeats = app(\App\Services\Seating\SeatHoldService::class)->sweepExpiredHolds();
         if ($sweptSeats) {
             \Illuminate\Support\Facades\Log::info("Released {$sweptSeats} expired seat holds");
         }

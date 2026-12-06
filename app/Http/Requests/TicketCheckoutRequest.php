@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\ValidTurnstile;
 use App\Services\PromoterLinks;
-use App\Services\SeatHoldService;
+use App\Services\Seating\SeatHoldService;
 use App\Utils\UrlUtils;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\Validator;

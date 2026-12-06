@@ -7,7 +7,7 @@ use App\Models\SaleTicket;
 use App\Models\SeatingPlan;
 use App\Models\SeatingSection;
 use App\Models\Ticket;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 
 /**
  * What an event has left to sell at an occurrence: seats against one shared pool (regular sales

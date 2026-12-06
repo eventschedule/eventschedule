@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Seating;
 
 use App\Models\EventSeatingMap;
 use App\Models\SeatingSeat;

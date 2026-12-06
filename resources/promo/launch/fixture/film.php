@@ -33,7 +33,7 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\SeatingTable;
 use App\Models\Setting;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;

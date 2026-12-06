@@ -14,7 +14,7 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\TicketPreset;
 use App\Models\User;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -15,7 +15,7 @@ use App\Models\SeatingSection;
 use App\Models\SeatingTable;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

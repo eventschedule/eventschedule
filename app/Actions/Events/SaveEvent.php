@@ -51,7 +51,7 @@ use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleSelling;
-use App\Services\SeatingMapService;
+use App\Services\Seating\SeatingMapService;
 use App\Services\SmsService;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
