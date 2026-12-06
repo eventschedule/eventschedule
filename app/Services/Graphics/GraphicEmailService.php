@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Graphics;
 
 use App\Http\Controllers\GraphicController;
 use App\Mail\GraphicEmail;
 use App\Models\Role;
 use App\Services\Ai\GeminiClient;
 use App\Services\Ai\OpenAIUtils;
-use App\Utils\EventTextGenerator;
+use App\Services\RoleMailerService;
+use App\Services\UsageTrackingService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;

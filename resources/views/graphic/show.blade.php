@@ -602,7 +602,7 @@
         $hosted = (bool) config('app.hosted');
         $canEnglish = $role->canForceEnglish();
         $settings = $pageSettings;
-        $defaultTemplate = \App\Utils\EventTextGenerator::getDefaultTemplate();
+        $defaultTemplate = \App\Services\Graphics\EventTextGenerator::getDefaultTemplate();
         // The hour as the schedule writes its own times (the caption says 9:00 PM or 21:00 by the same setting).
         $hours = [];
         for ($i = 0; $i < 24; $i++) {
@@ -629,8 +629,8 @@
             'enterprise' => (bool) $isEnterprise,
             'aiReady' => (bool) $aiReady,
             'hosted' => $hosted,
-            'linkUrl' => \App\Services\GraphicLink::url($role),
-            'linkReady' => \App\Services\GraphicLink::ready($role),
+            'linkUrl' => \App\Services\Graphics\GraphicLink::url($role),
+            'linkReady' => \App\Services\Graphics\GraphicLink::ready($role),
             'userEmail' => auth()->user()->email,
             'file' => $role->subdomain.'-upcoming-events.png',
             // The schedule's list, read in the language its wording is written in: the one in

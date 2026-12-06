@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Services\designs;
+namespace App\Services\Graphics\Designs;
 
 use App\Models\Event;
-use App\Services\AbstractEventDesign;
+use App\Services\Graphics\AbstractEventDesign;
 use App\Services\Schedules\ScheduleAddress;
 use App\Utils\QrCodeUtils;
 use Carbon\Carbon;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Graphics;
 
 use App\Models\Role;
 use App\Services\Schedules\ScheduleAccess;

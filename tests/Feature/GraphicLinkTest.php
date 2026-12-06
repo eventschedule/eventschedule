@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Services\GraphicEmailService;
-use App\Services\GraphicLink;
+use App\Services\Graphics\GraphicEmailService;
+use App\Services\Graphics\GraphicLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -16,7 +16,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The Events graphic at a fixed public address (App\Services\GraphicLink): the saved graphic,
+ * The Events graphic at a fixed public address (App\Services\Graphics\GraphicLink): the saved graphic,
  * drawn ahead of time and handed out by key, for a screen or a website.
  *
  * What has to hold: the key is the server's and never the request's; the address answers only

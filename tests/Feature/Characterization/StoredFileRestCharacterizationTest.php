@@ -3,7 +3,7 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\EventPhoto;
-use App\Services\designs\GridDesign;
+use App\Services\Graphics\Designs\GridDesign;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

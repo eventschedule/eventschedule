@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\GraphicEmailService;
-use App\Services\GraphicLink;
+use App\Services\Graphics\GraphicEmailService;
+use App\Services\Graphics\GraphicLink;
 use App\Services\Schedules\ScheduleMailServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;

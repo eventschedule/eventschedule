@@ -6,7 +6,7 @@ use App\Http\Controllers\GraphicController;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\GeminiClient;
-use App\Utils\EventTextGenerator;
+use App\Services\Graphics\EventTextGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;

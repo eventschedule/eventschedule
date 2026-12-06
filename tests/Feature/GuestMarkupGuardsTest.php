@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Ticket;
+use App\Services\Graphics\EventTextGenerator;
 use App\Utils\CssUtils;
-use App\Utils\EventTextGenerator;
 use App\Utils\SlugPatternUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

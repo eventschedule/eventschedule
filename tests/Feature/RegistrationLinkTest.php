@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\EventTextGenerator;
+use App\Services\Graphics\EventTextGenerator;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

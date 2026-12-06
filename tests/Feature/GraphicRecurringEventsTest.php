@@ -6,7 +6,7 @@ use App\Http\Controllers\GraphicController;
 use App\Mail\GraphicEmail;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\GraphicEmailService;
+use App\Services\Graphics\GraphicEmailService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\EventTextGenerator;
+use App\Services\Graphics\EventTextGenerator;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
@@ -366,7 +366,7 @@ class EventTextGeneratorTest extends TestCase
 
     private function overlay($role, $event, string $template): string
     {
-        $design = new \App\Services\designs\ListDesign($role, collect([$event]));
+        $design = new \App\Services\Graphics\Designs\ListDesign($role, collect([$event]));
         $parse = new \ReflectionMethod($design, 'parseOverlayText');
         $parse->setAccessible(true);
 

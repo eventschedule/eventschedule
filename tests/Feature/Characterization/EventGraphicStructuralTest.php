@@ -3,10 +3,10 @@
 namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
-use App\Services\designs\GridDesign;
-use App\Services\designs\ListDesign;
-use App\Services\designs\RowDesign;
-use App\Services\EventGraphicGenerator;
+use App\Services\Graphics\Designs\GridDesign;
+use App\Services\Graphics\Designs\ListDesign;
+use App\Services\Graphics\Designs\RowDesign;
+use App\Services\Graphics\EventGraphicGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

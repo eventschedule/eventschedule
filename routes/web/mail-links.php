@@ -8,7 +8,7 @@ use App\Http\Controllers\NotificationEmailController;
 use App\Http\Controllers\RoleSubscriberController;
 use App\Http\Controllers\RoleTransferController;
 use App\Http\Controllers\RoleUnsubscribeController;
-use App\Services\GraphicLink;
+use App\Services\Graphics\GraphicLink;
 use Illuminate\Support\Facades\Route;
 
 // Links people open from mail (unsubscribing, newsletter tracking, audience and notification

@@ -4,6 +4,7 @@ namespace App\Utils;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Graphics\EventTextGenerator;
 use Illuminate\Support\Str;
 
 /**

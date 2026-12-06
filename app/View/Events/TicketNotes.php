@@ -4,7 +4,7 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\EventTextGenerator;
+use App\Services\Graphics\EventTextGenerator;
 
 /**
  * An event's ticket notes as a buyer reads them: the owner's markdown with its template variables

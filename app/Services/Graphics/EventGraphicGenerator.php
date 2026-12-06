@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Graphics;
 
 use App\Models\Role;
-use App\Services\designs\GridDesign;
-use App\Services\designs\ListDesign;
-use App\Services\designs\RowDesign;
+use App\Services\Graphics\Designs\GridDesign;
+use App\Services\Graphics\Designs\ListDesign;
+use App\Services\Graphics\Designs\RowDesign;
 use Illuminate\Support\Collection;
 
 class EventGraphicGenerator

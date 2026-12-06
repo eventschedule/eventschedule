@@ -4,8 +4,8 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Queries\Events\EventStock;
+use App\Services\Graphics\EventTextGenerator;
 use App\Services\Ticketing\EventSelling;
-use App\Utils\EventTextGenerator;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 

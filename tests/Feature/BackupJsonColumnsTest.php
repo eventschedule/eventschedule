@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
-use App\Services\GraphicLink;
+use App\Services\Graphics\GraphicLink;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleCustomFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;

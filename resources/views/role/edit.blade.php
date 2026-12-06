@@ -2061,7 +2061,7 @@
                                 // a visitor reading the other one keeps the usual cards.
                                 $listWordingTwoLanguages = ($role->language_code ?: 'en') !== ($role->translation_language_code ?: 'en');
                             @endphp
-                            <div class="mt-6 mb-6" id="list-wording" data-preview="{{ $role->exists ? route('event.graphic_list_preview', ['subdomain' => $role->subdomain]) : '' }}" data-caption="{{ (($role->graphic_settings ?? [])['text_template'] ?? '') ?: \App\Utils\EventTextGenerator::getDefaultTemplate() }}">
+                            <div class="mt-6 mb-6" id="list-wording" data-preview="{{ $role->exists ? route('event.graphic_list_preview', ['subdomain' => $role->subdomain]) : '' }}" data-caption="{{ (($role->graphic_settings ?? [])['text_template'] ?? '') ?: \App\Services\Graphics\EventTextGenerator::getDefaultTemplate() }}">
                                 <input type="hidden" name="list_wording_submitted" value="1">
                                 <x-input-label for="list_wording" :value="__('messages.list_wording_label')" />
                                 <select name="list_wording" id="list_wording"

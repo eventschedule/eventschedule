@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Graphics;
 
 use App\Models\Role;
 use Illuminate\Support\Facades\Cache;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Graphics;
 
 use App\Models\Event;
 use App\Models\Role;
@@ -8,7 +8,6 @@ use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
-use App\Utils\EventTextGenerator;
 use App\Utils\ImageUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -699,9 +698,9 @@ abstract class AbstractEventDesign
     {
         // Use absolute paths to avoid Laravel helper function issues
         $possiblePaths = [
-            __DIR__.'/../../resources/fonts',
-            dirname(__DIR__, 2).'/resources/fonts',
-            dirname(dirname(__DIR__)).'/resources/fonts',
+            __DIR__.'/../../../resources/fonts',
+            dirname(__DIR__, 3).'/resources/fonts',
+            dirname(dirname(dirname(__DIR__))).'/resources/fonts',
         ];
 
         $fontsPath = null;
@@ -714,7 +713,7 @@ abstract class AbstractEventDesign
 
         if (! $fontsPath) {
             // Final fallback: use current directory relative path
-            $fontsPath = __DIR__.'/../../resources/fonts';
+            $fontsPath = __DIR__.'/../../../resources/fonts';
         }
 
         // Default fonts for English and other languages
