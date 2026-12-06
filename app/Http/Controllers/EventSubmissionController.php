@@ -327,95 +327,13 @@ class EventSubmissionController extends Controller
             abort(403, __('messages.not_authorized'));
         }
 
-        // An event needs a name; reject empty/null up front - before guestImportWithAccount()
-        // creates the user account + talent schedule - so a null name can't reach the typed
-        // SlugPatternUtils::generateSlug(string $eventName) inside saveEvent() (TypeError otherwise).
-        // Covers both the non-account save below and the require_account path.
-        // The flyer reader sometimes answers a postal code or a house number as a NUMBER, and
-        // the page posts it as it came. A number under `max:255` is compared by value, so 90210
-        // would be refused on a field that looks fine: these are text, whatever their JSON type.
-        foreach (['venue_name', 'venue_address1', 'venue_address2', 'venue_city', 'venue_state', 'venue_postal_code'] as $venueKey) {
-            if (is_int($request->input($venueKey)) || is_float($request->input($venueKey))) {
-                $request->merge([$venueKey => (string) $request->input($venueKey)]);
-            }
-        }
+        $this->venueLinesAsText($request);
 
-        // Everything below is checked here, before guestImportWithAccount() creates the account
-        // and the schedule: a start time Carbon cannot read threw a 500 from saveEvent(), and a
-        // venue line longer than its column was a 1406 from the venue's own save, each of them
-        // AFTER the visitor had been given an account for an event that was never saved.
-        $request->validate(array_merge([
-            'name' => ['required', 'string', 'max:255'],
-            'name_en' => ['nullable', 'string', 'max:255'],
-            'venue_name_en' => ['nullable', 'string', 'max:255'],
-            'short_description_en' => ['nullable', 'string', 'max:255'],
-            'starts_at' => ['nullable', 'date_format:Y-m-d H:i:s'],
-            'duration' => ['nullable', 'numeric', 'min:0', 'max:8760'],
-            // decimal(13,3) and a TEXT column: the ceilings the save would hit, met here first.
-            // 15,000 characters is the most that fits a TEXT column whatever they are (65,535
-            // bytes, four to a character at worst); `max` counts characters, the column bytes.
-            'ticket_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
-            'description' => ['nullable', 'string', 'max:15000'],
-            // The rest of what these two pages post into a column with a size. The page name
-            // becomes the submitter's own schedule (roles.name), written after their account:
-            // one over 255 characters was a 500 that left the account behind with no schedule.
-            'schedule_name' => ['nullable', 'string', 'max:255'],
-            'event_url' => ['nullable', 'string', 'max:500'],
-            'coupon_code' => ['nullable', 'string', 'max:255'],
-            'category_id' => ['nullable', 'integer'],
-            'venue_name' => ['nullable', 'string', 'max:255'],
-            'venue_address1' => ['nullable', 'string', 'max:255'],
-            'venue_address2' => ['nullable', 'string', 'max:255'],
-            'venue_city' => ['nullable', 'string', 'max:255'],
-            'venue_state' => ['nullable', 'string', 'max:255'],
-            'venue_postal_code' => ['nullable', 'string', 'max:255'],
-        ], $this->couponDiscountRules($request->input('coupon_discount_type'))), [], [
-            'starts_at' => __('messages.start_time'),
-            'ticket_price' => __('messages.price'),
-            'description' => __('messages.description'),
-            'schedule_name' => __('messages.schedule_name'),
-            'event_url' => __('messages.event_url'),
-            'coupon_code' => __('messages.coupon_code'),
-            'category_id' => __('messages.category'),
-            'venue_name' => __('messages.venue_name'),
-            'venue_address1' => __('messages.street_address'),
-            'venue_address2' => __('messages.street_address'),
-            'venue_city' => __('messages.city'),
-            'venue_state' => __('messages.state_province'),
-            'venue_postal_code' => __('messages.postal_code'),
-        ]);
+        $this->validateSubmission($request);
 
-        // Prevent guests from injecting any visibility state. Both callers of this endpoint post
-        // JSON, and Request::getInputSource() reads the JSON bag for those - so removing from
-        // $request->request alone does nothing to what $request->all() (and therefore
-        // $event->fill()) sees. Clear both bags. Unset rather than force false, so the schedule's
-        // default_event_visibility still applies.
-        foreach (['is_draft', 'is_private', 'is_internal'] as $visibilityKey) {
-            $request->json()->remove($visibilityKey);
-            $request->request->remove($visibilityKey);
-        }
+        $this->dropVisibility($request);
 
-        // Custom fields the schedule opted to ask on its request form. Normalizing before the rules
-        // run reconciles the two shapes the request pages send (the AI import page posts a
-        // multiselect as one comma-joined string) and clears AI-guessed values that are not on the
-        // option list, which would otherwise fail on a field the guest sees as blank.
-        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
-        $customFieldValues = $requestCustomFields
-            // Keep only keys for fields actually on the form, so a crafted post cannot set the rest.
-            ? array_intersect_key((array) $request->input('custom_field_values', []), $requestCustomFields)
-            : [];
-        // Merge [] rather than null: input() returns a present null as-is, not the default.
-        $request->merge([
-            'custom_field_values' => (new ScheduleCustomFields($role))->normalizeCustomFieldValues($customFieldValues, $requestCustomFields),
-        ]);
-
-        if ($requestCustomFields) {
-            $request->validate(
-                (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields),
-                [],
-                (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true)
-            );
-        }
+        $this->checkRequestFormAnswers($request, $role);
 
         // Curators that require an account collect the account + schedule + event on this one
         // page and own the event on the submitter's own talent schedule (linked to the curator).
@@ -470,6 +388,112 @@ class EventSubmissionController extends Controller
                     : __('messages.event_request_received', ['name' => $role->getDisplayName(true)]),
             ],
         ]);
+    }
+
+    private function venueLinesAsText(Request $request): void
+    {
+        // The flyer reader sometimes answers a postal code or a house number as a NUMBER, and
+        // the page posts it as it came. A number under `max:255` is compared by value, so 90210
+        // would be refused on a field that looks fine: these are text, whatever their JSON type.
+        foreach (['venue_name', 'venue_address1', 'venue_address2', 'venue_city', 'venue_state', 'venue_postal_code'] as $venueKey) {
+            if (is_int($request->input($venueKey)) || is_float($request->input($venueKey))) {
+                $request->merge([$venueKey => (string) $request->input($venueKey)]);
+            }
+        }
+    }
+
+    /**
+     * What both submit pages post, checked against the columns it is saved into.
+     */
+    private function validateSubmission(Request $request): void
+    {
+        // An event needs a name; reject empty/null up front - before guestImportWithAccount()
+        // creates the user account + talent schedule - so a null name can't reach the typed
+        // SlugPatternUtils::generateSlug(string $eventName) inside saveEvent() (TypeError otherwise).
+        // Covers both the non-account save below and the require_account path.
+        //
+        // Everything below is checked here, before guestImportWithAccount() creates the account
+        // and the schedule: a start time Carbon cannot read threw a 500 from saveEvent(), and a
+        // venue line longer than its column was a 1406 from the venue's own save, each of them
+        // AFTER the visitor had been given an account for an event that was never saved.
+        $request->validate(array_merge([
+            'name' => ['required', 'string', 'max:255'],
+            'name_en' => ['nullable', 'string', 'max:255'],
+            'venue_name_en' => ['nullable', 'string', 'max:255'],
+            'short_description_en' => ['nullable', 'string', 'max:255'],
+            'starts_at' => ['nullable', 'date_format:Y-m-d H:i:s'],
+            'duration' => ['nullable', 'numeric', 'min:0', 'max:8760'],
+            // decimal(13,3) and a TEXT column: the ceilings the save would hit, met here first.
+            // 15,000 characters is the most that fits a TEXT column whatever they are (65,535
+            // bytes, four to a character at worst); `max` counts characters, the column bytes.
+            'ticket_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'description' => ['nullable', 'string', 'max:15000'],
+            // The rest of what these two pages post into a column with a size. The page name
+            // becomes the submitter's own schedule (roles.name), written after their account:
+            // one over 255 characters was a 500 that left the account behind with no schedule.
+            'schedule_name' => ['nullable', 'string', 'max:255'],
+            'event_url' => ['nullable', 'string', 'max:500'],
+            'coupon_code' => ['nullable', 'string', 'max:255'],
+            'category_id' => ['nullable', 'integer'],
+            'venue_name' => ['nullable', 'string', 'max:255'],
+            'venue_address1' => ['nullable', 'string', 'max:255'],
+            'venue_address2' => ['nullable', 'string', 'max:255'],
+            'venue_city' => ['nullable', 'string', 'max:255'],
+            'venue_state' => ['nullable', 'string', 'max:255'],
+            'venue_postal_code' => ['nullable', 'string', 'max:255'],
+        ], $this->couponDiscountRules($request->input('coupon_discount_type'))), [], [
+            'starts_at' => __('messages.start_time'),
+            'ticket_price' => __('messages.price'),
+            'description' => __('messages.description'),
+            'schedule_name' => __('messages.schedule_name'),
+            'event_url' => __('messages.event_url'),
+            'coupon_code' => __('messages.coupon_code'),
+            'category_id' => __('messages.category'),
+            'venue_name' => __('messages.venue_name'),
+            'venue_address1' => __('messages.street_address'),
+            'venue_address2' => __('messages.street_address'),
+            'venue_city' => __('messages.city'),
+            'venue_state' => __('messages.state_province'),
+            'venue_postal_code' => __('messages.postal_code'),
+        ]);
+    }
+
+    private function dropVisibility(Request $request): void
+    {
+        // Prevent guests from injecting any visibility state. Both callers of this endpoint post
+        // JSON, and Request::getInputSource() reads the JSON bag for those - so removing from
+        // $request->request alone does nothing to what $request->all() (and therefore
+        // $event->fill()) sees. Clear both bags. Unset rather than force false, so the schedule's
+        // default_event_visibility still applies.
+        foreach (['is_draft', 'is_private', 'is_internal'] as $visibilityKey) {
+            $request->json()->remove($visibilityKey);
+            $request->request->remove($visibilityKey);
+        }
+    }
+
+    private function checkRequestFormAnswers(Request $request, Role $role): void
+    {
+        // Custom fields the schedule opted to ask on its request form. Normalizing before the rules
+        // run reconciles the two shapes the request pages send (the AI import page posts a
+        // multiselect as one comma-joined string) and clears AI-guessed values that are not on the
+        // option list, which would otherwise fail on a field the guest sees as blank.
+        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
+        $customFieldValues = $requestCustomFields
+            // Keep only keys for fields actually on the form, so a crafted post cannot set the rest.
+            ? array_intersect_key((array) $request->input('custom_field_values', []), $requestCustomFields)
+            : [];
+        // Merge [] rather than null: input() returns a present null as-is, not the default.
+        $request->merge([
+            'custom_field_values' => (new ScheduleCustomFields($role))->normalizeCustomFieldValues($customFieldValues, $requestCustomFields),
+        ]);
+
+        if ($requestCustomFields) {
+            $request->validate(
+                (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields),
+                [],
+                (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true)
+            );
+        }
     }
 
     /**
