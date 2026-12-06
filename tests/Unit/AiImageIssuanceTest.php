@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
-use App\Utils\AiImageIssuance;
+use App\Services\Ai\AiImageIssuance;
 use App\Utils\ImageUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

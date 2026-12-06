@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\AiImageIssuance;
+use App\Services\Ai\AiImageIssuance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;

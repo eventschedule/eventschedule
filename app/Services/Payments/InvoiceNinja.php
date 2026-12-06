@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Payments;
 
 use App\Exceptions\InvoiceNinjaException;
 use App\Services\Outbound\SafeFetch;

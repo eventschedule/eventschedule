@@ -8,10 +8,10 @@ use App\Models\Event;
 use App\Models\EventPoll;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Ai\AiImageIssuance;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
-use App\Utils\AiImageIssuance;
 use App\Utils\GalleryUtils;
 use App\Utils\UrlUtils;
 

@@ -8,7 +8,6 @@ use App\Models\Role;
 use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\MoneyUtils;
-use App\Utils\OpenAIUtils;
 use App\View\Events\EventCategory;
 use Sentry\Severity;
 use Sentry\State\Scope;

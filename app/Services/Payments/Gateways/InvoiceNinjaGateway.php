@@ -5,9 +5,9 @@ namespace App\Services\Payments\Gateways;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Payments\CheckoutContext;
+use App\Services\Payments\InvoiceNinja;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Utils\GuestFunnel;
-use App\Utils\InvoiceNinja;
 use App\Utils\UrlUtils;
 use Symfony\Component\HttpFoundation\Response;
 

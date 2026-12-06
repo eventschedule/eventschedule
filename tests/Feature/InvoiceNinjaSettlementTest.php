@@ -17,7 +17,7 @@ use Tests\TestCase;
  * Invoice Ninja sale ever reaches paid - even though the Payfast work rerouted all three settle sites
  * through SaleSettlementService and restructured eventPurchaseWebhook's transaction.
  *
- * These run entirely offline. App\Utils\InvoiceNinja talks over raw curl and so cannot be faked, but
+ * These run entirely offline. App\Services\Payments\InvoiceNinja talks over raw curl and so cannot be faked, but
  * nothing on the settle path constructs it: the webhooks authenticate against a stored shared secret
  * and read a JSON body.
  */

@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Exceptions\InvoiceNinjaException;
-use App\Utils\InvoiceNinja;
+use App\Services\Payments\InvoiceNinja;
 use Tests\TestCase;
 
 /**

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Ai;
 
-use App\Services\Ai\ImageGenerator;
+use App\Utils\ImageUtils;
 
 class OpenAIUtils
 {

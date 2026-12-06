@@ -4,8 +4,8 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
+use App\Services\Ai\AiImageIssuance;
 use App\Services\Storage\StoredFiles;
-use App\Utils\AiImageIssuance;
 
 /** A step of UpdateSchedule: the pictures the AI generator made for this schedule, put in place when the form chose them. Answers whether one was refused. */
 final class ApplyAiImages

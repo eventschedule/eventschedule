@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Ai;
 
 use App\Models\Role;
 use Illuminate\Support\Facades\Cache;

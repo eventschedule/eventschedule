@@ -4,7 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\AiImageIssuance;
+use App\Services\Ai\AiImageIssuance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;

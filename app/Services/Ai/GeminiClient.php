@@ -3,7 +3,6 @@
 namespace App\Services\Ai;
 
 use App\Utils\ImageUtils;
-use App\Utils\OpenAIUtils;
 use Sentry\Severity;
 use Sentry\State\Scope;
 

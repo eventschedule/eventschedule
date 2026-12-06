@@ -5,7 +5,6 @@ namespace App\Services\Ai;
 use App\Models\Role;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\ImageUtils;
-use App\Utils\OpenAIUtils;
 
 /**
  * A schedule's look suggested by AI: the accent colour and font from the text model, and the
