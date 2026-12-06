@@ -12,12 +12,11 @@ use App\Http\Requests\ProfileUpdateRequest;
 use App\Jobs\ExportPersonalData;
 use App\Models\BackupJob;
 use App\Models\User;
-use App\Services\AppUpdateService;
 use App\Services\PersonalDataExportService;
 use App\Services\Storage\StoredFiles;
 use App\Support\SiteAddress;
 use App\Utils\InvoiceNinja;
-use Codedge\Updater\UpdaterManager;
+use App\View\AppUpdatePanel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +30,7 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      */
-    public function edit(Request $request, UpdaterManager $updater): View
+    public function edit(Request $request): View
     {
         $activeImportJob = BackupJob::where('user_id', $request->user()->id)
             ->where('type', 'import')
@@ -61,14 +60,7 @@ class ProfileController extends Controller
         ];
 
         if (can_self_update($request->user())) {
-            $appUpdate = app(AppUpdateService::class);
-
-            // The website's PHP, for an update later run from the command line; and what an
-            // update left undone, for an install whose cron does not run (finishUpdate()).
-            AppUpdateService::recordPhp('web');
-            AppUpdateService::finishUpdate(fromPage: true);
-
-            $data += $appUpdate->pageData($updater, $request->has('clear_cache'));
+            $data += app(AppUpdatePanel::class)->data();
         }
 
         return view('profile.edit', $data);

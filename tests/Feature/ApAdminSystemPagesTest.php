@@ -277,9 +277,9 @@ class ApAdminSystemPagesTest extends TestCase
 
         $html = $this->page(route('admin.app_update'));
 
-        $this->assertSame(1, substr_count($html, 'class="ap-card rounded-xl page-stats"'));
+        $this->assertSame(1, preg_match_all('/class="[^"]* page-stats"/', $html));
         $this->assertSame(3, substr_count($html, 'class="page-stat"'));
-        $this->assertSame(1, preg_match('/action="[^"]*\/admin\/app-update\/run" data-confirm="[^"]+"/', $html), 'updating asks first');
+        $this->assertSame(1, preg_match('/action="[^"]*\/admin\/app-update\/run" class="contents" data-confirm="[^"]+"/', $html), 'updating asks first');
         $this->assertSame(1, substr_count($html, '<span class="event-status is-warn">'.e(__('messages.app_update_available')).'</span>'));
     }
 }

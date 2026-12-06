@@ -225,7 +225,7 @@ class SelfUpdateVisibilityTest extends TestCase
     /**
      * /update must not answer a GET.
      *
-     * It was Route::match(['get', 'post'], ...), and AppController::update() downloads a release,
+     * It was Route::match(['get', 'post'], ...), and AppUpdateController::run() downloads a release,
      * overwrites application files and runs migrate --force. A state-changing GET is reachable by
      * an <img src="/update">, a link prefetch or a crawler riding an authenticated session, and
      * CSRF does not apply to GET at all. The in-gate counterpart admin.app_update.run has always
@@ -244,7 +244,7 @@ class SelfUpdateVisibilityTest extends TestCase
         $this->assertSame(
             ['POST'],
             array_values(array_diff($route->methods(), ['HEAD'])),
-            'app.update must be POST-only: AppController::update() overwrites application files '
+            'app.update must be POST-only: AppUpdateController::run() overwrites application files '
             .'and runs migrate --force, and CSRF does not apply to a GET.'
         );
     }

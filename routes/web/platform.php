@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AppController;
+use App\Http\Controllers\AppUpdateController;
 use Illuminate\Support\Facades\Route;
 
 // The platform's own web app manifest and the self-update endpoint.
@@ -25,7 +26,7 @@ Route::get('/manifest.webmanifest', [AppController::class, 'manifest'])
 // install's admins may trigger it, or any authenticated user while it has no admin at all.
 //
 // Registered on every install and gated at runtime by can_self_update() inside
-// AppController::update(), rather than wrapped in a registration-time if. Two reasons:
+// AppUpdateController, rather than wrapped in a registration-time if. Two reasons:
 // a route-cached install freezes whatever the condition evaluated to when the cache was
 // written, and phpunit pins IS_NEXUS=true, so a conditional registration made
 // route('app.update') throw while rendering the Settings section - which is why issue #106
@@ -38,15 +39,19 @@ $updateMiddleware = ['auth', 'verified'];
 if (config('app.hosted')) {
     $updateMiddleware[] = 'admin';
 }
-// POST only. AppController::update() downloads a release, overwrites application files and runs
+// POST only. AppUpdateController::run() downloads a release, overwrites application files and runs
 // migrate --force, so a GET made it reachable by an <img src="/update">, a link prefetch or a
 // crawler riding an authenticated session, with CSRF not applying to GET at all. Nothing links to
 // route('app.update'), and the in-gate counterpart admin.app_update.run is already POST-only.
-Route::post('/update', [AppController::class, 'update'])
+Route::post('/update', [AppUpdateController::class, 'run'])
     ->name('app.update')
     ->middleware($updateMiddleware);
 // Check again: both App Update pages keep their walk of the files for a few minutes
 // (AppUpdateService::pageFilesCheck()); this forgets it. POST, as it changes what they show.
-Route::post('/update/check-files', [AppController::class, 'checkFilesAgain'])
+Route::post('/update/check-files', [AppUpdateController::class, 'checkFiles'])
     ->name('app.update.check_files')
     ->middleware($updateMiddleware);
+// Check for updates, from Settings; /admin has its own (admin.app_update.check), as throttled.
+Route::post('/update/check', [AppUpdateController::class, 'check'])
+    ->name('app.update.check')
+    ->middleware([...$updateMiddleware, 'throttle:5,1']);

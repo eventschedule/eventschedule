@@ -1,7 +1,7 @@
 {{-- Both App Update pages: what a waiting release is, where its notes are and what to do before
-     pressing Update; or, up to date, what the installed version brought. $docsUrl is the guide's
-     section for the page it is on (the one its Help button opens). Versions are left-to-right
-     tokens in any language. --}}
+     pressing Update; or, up to date, what the installed version brought. Versions are
+     left-to-right tokens in any language. --}}
+@php($docsUrl = marketing_url('/docs/selfhost/installation#updating'))
 @php($ltrVersion = fn (?string $version) => '<bdi dir="ltr">'.e((string) $version).'</bdi>')
 <div class="space-y-3 text-sm text-gray-600 dark:text-gray-400" data-app-update-offer>
     @if ($update_available)

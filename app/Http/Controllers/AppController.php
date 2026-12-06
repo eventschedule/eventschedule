@@ -13,7 +13,6 @@ use App\Support\SiteDefaults;
 use App\Utils\ReleaseHistory;
 use App\Utils\UrlUtils;
 use App\View\Schedules\ScheduleLook;
-use Codedge\Updater\UpdaterManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -26,107 +25,6 @@ class AppController extends Controller
     public const YOUTUBE_THUMB_CACHE_DIR = 'youtube_thumb_cache';
 
     public const YOUTUBE_THUMB_TTL_DAYS = 30;
-
-    /**
-     * The Settings > App Update action.
-     *
-     * The route is registered on every install and authorized here instead, so a route-cached
-     * selfhost cannot freeze a stale registration and so the section stays renderable under
-     * phpunit (which pins IS_NEXUS=true). On a multi-tenant self-hosted SaaS the route also
-     * carries the 'admin' middleware.
-     *
-     * Every exit lands back on Settings. The admin panel has its own action,
-     * AdminAppUpdateController::appUpdateRun(), because an operator who started in /admin should not be
-     * thrown out to their profile.
-     */
-    public function update(Request $request, UpdaterManager $updater, AppUpdateService $appUpdate)
-    {
-        if (! can_self_update()) {
-            abort(404);
-        }
-
-        if (is_demo_mode()) {
-            return redirect()->to(route('profile.edit').'#section-app')->with('error', __('messages.demo_mode_restriction'));
-        }
-
-        $result = $appUpdate->startUpdate($updater);
-
-        // The page that is watching asks how it is going (updateStatus()), and loads again when it ends.
-        if ($request->expectsJson()) {
-            // An error it has no record of (one is already running, a lock that cannot be taken).
-            if ($result['status'] === 'error' && $appUpdate->progressForPage() === null) {
-                session()->flash('error', $result['message']);
-            }
-
-            return response()->json(['status' => $result['status']]);
-        }
-
-        // Files it cannot write: the section says so, with the commands, in place of the button.
-        if (isset($result['blocked'])) {
-            return redirect()->to(route('profile.edit').'#section-app')->with(AppUpdateService::BLOCKED_FLASH, $result['blocked']);
-        }
-
-        return redirect()->to(route('profile.edit').'#section-app')
-            ->with(in_array($result['status'], ['updated', 'queued'], true) ? 'message' : 'error', $result['message']);
-    }
-
-    /**
-     * How the update is going, for whichever App Update page is watching it. It changes nothing but
-     * what opening the page would: an update whose files are in is finished (finishUpdate()).
-     */
-    public function updateStatus(AppUpdateService $appUpdate)
-    {
-        if (! can_self_update()) {
-            abort(404);
-        }
-
-        $appUpdate->readNewFiles();
-        $status = $appUpdate->progressForPage();
-
-        if (($status['step'] ?? null) === 'finishing') {
-            AppUpdateService::finishUpdate(fromPage: true);
-            $status = $appUpdate->progressForPage();
-        }
-
-        return response()->json(['status' => $status === null ? null : array_intersect_key($status, array_flip(['active', 'label', 'detail', 'percent']))]);
-    }
-
-    /**
-     * Check again, from either App Update page: forget the pages' walk of the files, so a fix made
-     * on the server shows now and not when the walk runs out, and go back to the page it came from.
-     */
-    public function checkFilesAgain(Request $request, AppUpdateService $appUpdate)
-    {
-        if (! can_self_update()) {
-            abort(404);
-        }
-
-        $appUpdate->forgetFilesCheck();
-
-        return $request->input('from') === 'admin' && auth()->user()->isAdmin()
-            ? redirect()->route('admin.app_update')
-            : redirect()->to(route('profile.edit').'#section-app');
-    }
-
-    /**
-     * The dashboard's update card, hidden by this person for the version it showed: only that
-     * version, and only while it is the one waiting, so a release that came out after the page was
-     * drawn is still announced.
-     */
-    public function hideUpdateCard(Request $request, AppUpdateService $appUpdate)
-    {
-        if (! can_self_update()) {
-            abort(404);
-        }
-
-        $version = (string) $request->input('version');
-
-        if ($appUpdate->isUpdateAvailable() && $version === (string) $appUpdate->cachedVersionAvailable()) {
-            $appUpdate->hideCardFor($request->user(), $version);
-        }
-
-        return redirect()->route('home');
-    }
 
     public function setup()
     {

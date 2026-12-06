@@ -102,9 +102,7 @@ class AdminAppUpdateTest extends TestCase
         $response = $this->adminActing($this->createOwner(true))->get(route('admin.app_update'));
 
         $response->assertOk();
-        // false: the admin views use @lang, which echoes unescaped, so the apostrophe in
-        // "You're up to date!" is not entity-encoded on the page.
-        $response->assertSee(__('messages.up_to_date'), false);
+        $response->assertSee(__('messages.up_to_date'));
         $response->assertDontSee(route('admin.app_update.run'), false);
     }
 
@@ -1243,7 +1241,53 @@ class AdminAppUpdateTest extends TestCase
 
         $this->adminActing($admin)->post(route('admin.app_update.run'))
             ->assertRedirect(route('admin.app_update'))
-            ->assertSessionHas('error', __('messages.app_update_already_running'));
+            ->assertSessionHas('app_update_refused', __('messages.app_update_already_running'));
+    }
+
+    /**
+     * The two pages had a copy each of the panel and of what its buttons do, and had drifted: one
+     * could check again and said so in a notice, the other could not and said it in a toast that was
+     * gone in three seconds. They draw one panel, and an answer is said in it, on the page it was
+     * pressed on.
+     */
+    public function test_both_pages_are_one_panel(): void
+    {
+        $this->selfhost();
+        Http::fake(['api.github.com/*' => Http::response([['tag_name' => 'v1.0.101', 'assets' => []]])]);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $panel = function (string $url) use ($admin) {
+            $html = $this->adminActing($admin)->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'data-app-update-panel'), $url);
+            $start = strpos($html, 'data-app-update-panel');
+
+            // To the end of its last form: past the panel, each page goes its own way.
+            return preg_replace('/(action|value)="[^"]*"/', '$1', substr($html, $start, strpos($html, 'data-busy-note', $start) - $start));
+        };
+
+        $one = $panel(route('admin.app_update'));
+        $this->assertStringContainsString(e(__('messages.app_update_backup_warning')), $one);
+        $this->assertSame($one, $panel(route('profile.edit')));
+
+        foreach ([[route('admin.app_update.check'), route('admin.app_update')], [route('app.update.check'), route('profile.edit').'#section-app']] as [$button, $page]) {
+            $this->adminActing($admin)->post($button)->assertRedirect($page);
+            $this->adminActing($admin)->get($page)->assertSee('<span v-pre>'.e(__('messages.version_checked')).'</span>', false);
+        }
+    }
+
+    /** Nobody else checks, and it answers no GET: asking GitHub spends what the install is allowed. */
+    public function test_checking_from_settings_is_for_whoever_may_update(): void
+    {
+        $this->selfhost();
+        Http::fake();
+        $this->createOwner(true);
+
+        $refused = $this->actingAs($this->createOwner())->post(route('app.update.check'));
+        $this->assertTrue($refused->isNotFound() || $refused->isRedirect(route('home')));
+        $route = app('router')->getRoutes()->getByName('app.update.check');
+        $this->assertSame(['POST'], $route->methods());
+        $this->assertContains('throttle:5,1', $route->gatherMiddleware());
+        Http::assertNothingSent();
     }
 
     /** The button says it is working once pressed, and the form cannot be sent twice. */
@@ -1630,10 +1674,8 @@ class AdminAppUpdateTest extends TestCase
             $page->assertDontSee('max_execution_time', false);
         }
 
-        // The guide's own section on each page, as the Help button links it.
-        $this->adminActing($admin)->get(route('admin.app_update'))->assertSee('/docs/selfhost/admin#system-app-update', false);
         $settings = $this->adminActing($admin)->get(route('profile.edit'));
-        $settings->assertSee('/docs/account-settings#app-update', false);
+        $settings->assertSee('/docs/selfhost/installation#updating', false);
         // Settings asks what the admin page asks, and a version reads left to right in any language.
         $settings->assertSee('data-confirm="'.e(__('messages.confirm_app_update')).'"', false);
         $settings->assertSee('<bdi dir="ltr">v1.0.101</bdi>', false);

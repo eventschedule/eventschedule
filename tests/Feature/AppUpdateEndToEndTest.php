@@ -900,7 +900,7 @@ class AppUpdateEndToEndTest extends TestCase
         $this->scratchInstall();
         $this->publishRelease('v1.0.101');
         $this->schedulerRuns();
-        $this->press(route('admin.app_update.run'), json: false)->assertRedirect(route('admin.app_update'))->assertSessionHas('success', __('messages.app_update_queued'));
+        $this->press(route('admin.app_update.run'), json: false)->assertRedirect(route('admin.app_update'))->assertSessionHas('app_update_said', __('messages.app_update_queued'));
     }
 
     /** Anywhere else the button runs the update itself, as it always has. */

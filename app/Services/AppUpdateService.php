@@ -338,36 +338,6 @@ class AppUpdateService
     }
 
     /**
-     * What both App Update pages (Admin > System and Settings) show, in one place so the two say
-     * the same. Asks GitHub when the cached version is cold (or $refresh).
-     */
-    public function pageData(UpdaterManager $updater, bool $refresh = false): array
-    {
-        $installed = $this->versionInstalled();
-        // null when the lookup failed, which the pages render as "unknown" rather than as a
-        // version that differs from the installed one.
-        $available = $this->versionAvailable($updater, $refresh);
-
-        return [
-            'version_installed' => $installed,
-            'version_available' => $available,
-            'update_available' => $this->isUpdateAvailable(),
-            'last_checked_at' => $this->lastCheckedAt(),
-            'update_running_since' => $this->updateRunningSince(),
-            'update_progress' => $progress = $this->progressForPage(),
-            'update_running' => $this->updateRunningSince() !== null || ($progress['active'] ?? false),
-            'obstacle' => $obstacle = $this->obstacleForPage(),
-            // The walk of every file is worth making only where the files are what is left to ask.
-            'files_blocked' => $obstacle === null ? $this->blockedForPage() : null,
-            'files_check' => $obstacle === null ? $this->filesCheckShown() : null,
-            'unfinished' => $this->unfinishedUpdate(),
-            'notes_available_url' => $available !== null ? $this->releaseNotesUrl($available) : null,
-            'notes_installed_url' => $this->releaseNotesUrl($installed),
-            'notes_all_url' => $this->releaseNotesUrl(),
-        ];
-    }
-
-    /**
      * The release notes on GitHub, where every release is published: one version's, or the list.
      * From the repository the updater downloads from, so a fork's install links its own.
      */

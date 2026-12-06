@@ -35,7 +35,7 @@ class UpdateApp extends Command
     /**
      * Execute the console command.
      *
-     * Gated on is_nexus, not hosted, to match AppController::update(). A self-hosted SaaS runs
+     * Gated on is_nexus, not hosted, to match AppUpdateController::run(). A self-hosted SaaS runs
      * with IS_HOSTED=true and still updates itself; refusing there left the one install type
      * whose web UI is admin-only with no command line fallback either.
      */

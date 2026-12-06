@@ -22,7 +22,7 @@ class MakeAdmin extends Command
 
     public function handle(): int
     {
-        // Deliberately NOT gated on nexus or hosted, unlike AppController::update(). This needs
+        // Deliberately NOT gated on nexus or hosted, unlike AppUpdateController::run(). This needs
         // shell access on the server, which already outranks anything the flag grants - the same
         // operator can do it in `php artisan tinker`. A gate here would only lock out the
         // legitimate operator of an install where nobody is an admin yet, which is the whole

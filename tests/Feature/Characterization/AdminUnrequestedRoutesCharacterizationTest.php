@@ -227,14 +227,14 @@ class AdminUnrequestedRoutesCharacterizationTest extends TestCase
 
     public function test_app_update_run_refuses_the_demo_account_and_check_reports_what_it_found(): void
     {
-        config(['app.is_nexus' => false, 'app.hosted' => true]);
+        config(['app.is_nexus' => false, 'app.is_testing' => false, 'app.hosted' => true, 'app.env' => 'local']);
 
         $demo = User::factory()->create(['email' => DemoService::DEMO_EMAIL]);
         $demo->is_admin = true;
         $demo->save();
 
         $this->asAdmin($demo)->post(route('admin.app_update.run'))
-            ->assertRedirect(route('admin.app_update'))->assertSessionHas('error', __('messages.demo_mode_restriction'));
+            ->assertRedirect(route('admin.app_update'))->assertSessionHas('app_update_refused', __('messages.demo_mode_restriction'));
 
         $this->app->instance(AppUpdateService::class, new class extends AppUpdateService
         {
@@ -247,11 +247,11 @@ class AdminUnrequestedRoutesCharacterizationTest extends TestCase
         });
 
         $this->asAdmin()->post(route('admin.app_update.check'))
-            ->assertRedirect(route('admin.app_update'))->assertSessionHas('success', __('messages.version_checked'));
+            ->assertRedirect(route('admin.app_update'))->assertSessionHas('app_update_said', __('messages.version_checked'));
 
         app(AppUpdateService::class)->answer = null;
 
         $this->asAdmin()->post(route('admin.app_update.check'))
-            ->assertRedirect(route('admin.app_update'))->assertSessionHas('error', __('messages.version_check_failed'));
+            ->assertRedirect(route('admin.app_update'))->assertSessionHas('app_update_refused', __('messages.version_check_failed'));
     }
 }

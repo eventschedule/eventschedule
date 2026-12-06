@@ -32,8 +32,8 @@ use App\Http\Controllers\AdminUsageController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\Api\ApiSettingsController;
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\AppointmentTypeController;
+use App\Http\Controllers\AppUpdateController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BoostController;
@@ -134,10 +134,10 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/dashboard/site-address/dismiss', [SiteAddressController::class, 'dismiss'])->name('site_address.dismiss');
     // The update card's "Hide until the next version" (AppUpdateService::hideCardFor()), here for the
     // same reason: the admin middleware's password re-check would answer it with a redirect.
-    // AppController::hideUpdateCard() asks can_self_update() itself.
-    // And the update an App Update page is watching, asked every two seconds (AppController::updateStatus()).
-    Route::get('/dashboard/app-update/status', [AppController::class, 'updateStatus'])->name('home.app_update_status');
-    Route::post('/dashboard/app-update/hide', [AppController::class, 'hideUpdateCard'])->name('home.app_update_hide');
+    // AppUpdateController::hideCard() asks can_self_update() itself.
+    // And the update an App Update page is watching, asked every two seconds (status()).
+    Route::get('/dashboard/app-update/status', [AppUpdateController::class, 'status'])->name('home.app_update_status');
+    Route::post('/dashboard/app-update/hide', [AppUpdateController::class, 'hideCard'])->name('home.app_update_hide');
     Route::post('/dashboard/federation/list', [HomeController::class, 'listOnFederation'])->name('home.federation_list');
     Route::post('/dashboard/federation/list/dismiss', [HomeController::class, 'dismissFederationListing'])->name('home.federation_list_dismiss');
     Route::post('/dashboard/next-steps/dismiss', [HomeController::class, 'dismissNextStep'])->name('home.next_steps_dismiss');
@@ -754,10 +754,11 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         // registered - silently - so a registration-time gate would make the nav badge both
         // untestable and invisible with nothing to debug.
         Route::get('/admin/app-update', [AdminAppUpdateController::class, 'appUpdate'])->name('admin.app_update');
-        Route::post('/admin/app-update/run', [AdminAppUpdateController::class, 'appUpdateRun'])->name('admin.app_update.run');
+        Route::post('/admin/app-update/run', [AppUpdateController::class, 'run'])->name('admin.app_update.run');
         // Tighter than the group's 30/min: unauthenticated GitHub allows 60 calls an hour for
-        // the whole install, and this is the only button that spends that budget on demand.
-        Route::post('/admin/app-update/check', [AdminAppUpdateController::class, 'appUpdateCheck'])
+        // the whole install, and this button and its twin in Settings (app.update.check) are the
+        // only two that spend that budget on demand.
+        Route::post('/admin/app-update/check', [AppUpdateController::class, 'check'])
             ->name('admin.app_update.check')
             ->middleware('throttle:5,1');
         Route::get('/admin/settings', [AdminSettingsController::class, 'settings'])->name('admin.settings');
