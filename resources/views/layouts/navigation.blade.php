@@ -266,6 +266,7 @@
                     </a>
                 </li>
 
+                @if ($runsNewsletters)
                 <li>
                     <a href="{{ route('newsletter.index') }}"
                         class="dark-nav-hover group flex gap-x-4 items-center rounded-lg p-2 text-lg font-semibold leading-6 text-gray-400 hover:text-white {{ request()->is('newsletters*') || request()->is('newsletter-segments*') ? 'dark-nav-active text-white' : '' }}">
@@ -276,6 +277,7 @@
                         {{ __('messages.newsletters') }}
                     </a>
                 </li>
+                @endif
 
                 @foreach (config('app.custom_links', []) as $customLink)
                 <li>

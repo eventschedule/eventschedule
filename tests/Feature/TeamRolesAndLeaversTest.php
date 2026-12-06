@@ -55,6 +55,40 @@ class TeamRolesAndLeaversTest extends TestCase
         $this->assertSame(0, DB::table('newsletters')->where('role_id', $role->id)->count());
     }
 
+    /** The sidebar offers Newsletters to the people the page lets in, and to nobody it answers 403. */
+    public function test_the_sidebar_offers_newsletters_where_the_page_opens(): void
+    {
+        config(['app.hosted' => true]);
+
+        $offers = function (User $user): array {
+            // One app serves every request of a test, and the sidebar's schedules are kept on it.
+            app()->forgetInstance('userRoles');
+            $page = $this->actingAs($user)->get(route('following'))->assertOk()->getContent();
+
+            return [str_contains($page, 'href="'.route('newsletter.index').'"'), $this->get(route('newsletter.index'))->status()];
+        };
+        [$owner, , $viewer] = $this->team('viewer');
+        [, , $admin] = $this->team('admin');
+        [$freeOwner, , $downgraded] = $this->team('admin', free: true);
+        [, , $follower] = $this->team('follower');
+
+        $this->assertSame([
+            'owner' => [true, 200],
+            'admin' => [true, 200],
+            'owner on Free' => [true, 200],
+            'admin of a schedule that left Enterprise' => [false, 403],
+            'viewer' => [false, 403],
+            'follower' => [false, 403],
+        ], [
+            'owner' => $offers($owner),
+            'admin' => $offers($admin),
+            'owner on Free' => $offers($freeOwner),
+            'admin of a schedule that left Enterprise' => $offers($downgraded),
+            'viewer' => $offers($viewer),
+            'follower' => $offers($follower),
+        ]);
+    }
+
     public function test_a_viewer_opens_the_calendar_and_none_of_the_tabs_that_hold_peoples_details(): void
     {
         [, $role, $viewer] = $this->team('viewer');

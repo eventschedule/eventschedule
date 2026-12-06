@@ -77,7 +77,7 @@ class DashboardPageCharacterizationTest extends TestCase
             'federationInvite', 'federationLiveCount',
             // Written by AppServiceProvider's composers. The 'home' composer's schedule lists were
             // also computed by home() with the same expressions until lane 12e (b), and written over.
-            'schedules', 'venues', 'curators', 'hasTickets', 'hasCarpoolActivity', 'siteDefaults',
+            'schedules', 'venues', 'curators', 'runsNewsletters', 'hasTickets', 'hasCarpoolActivity', 'siteDefaults',
         ], array_values(array_filter(array_keys($data), fn ($key) => ! in_array($key, ['__env', 'app', 'errors'], true))));
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Api\SelfhostSupportController;
 use App\Listeners\MarkRealtimeAdminVisits;
 use App\Listeners\VerifyApplicationHealth;
 use App\Models\CarpoolOffer;
@@ -245,6 +246,11 @@ class AppServiceProvider extends ServiceProvider
                 'curators' => $allRoles
                     ->where('type', 'curator')
                     ->whereIn('pivot.level', ['owner', 'admin', 'viewer']),
+                // Newsletters is offered to the people its pages let in (ScopesNewsletterToSchedule):
+                // whoever runs a schedule. A viewer was shown the link and met a 403 behind it.
+                'runsNewsletters' => ($user = auth()->user()) && ($user->isAdmin() || $allRoles
+                    ->whereIn('pivot.level', ['owner', 'admin'])
+                    ->contains(fn ($role) => $user->planAllowsTeamAccess($role))),
                 // Whether the sidebar offers Realtime. Asked on each of the sidebar's two renders
                 // and not memoized here: what it reads is already cached (the settings map, and
                 // manageableRoles() on the user), and a value kept on this provider would outlive
@@ -415,11 +421,11 @@ class AppServiceProvider extends ServiceProvider
         // admin has the page open, so the thread budget leaves room for a few installs on one
         // host. First contact is unsigned, so it gets far less.
         RateLimiter::for('selfhost_support', function ($request) {
-            return Limit::perMinute(60)->by('selfhost-support|'.\App\Http\Controllers\Api\SelfhostSupportController::senderKey($request));
+            return Limit::perMinute(60)->by('selfhost-support|'.SelfhostSupportController::senderKey($request));
         });
 
         RateLimiter::for('selfhost_support_register', function ($request) {
-            return Limit::perHour(10)->by('selfhost-support-register|'.\App\Http\Controllers\Api\SelfhostSupportController::senderKey($request));
+            return Limit::perHour(10)->by('selfhost-support-register|'.SelfhostSupportController::senderKey($request));
         });
 
         // GET /api/internal/growth (app:pull-growth). Keyed on the real client IP for the same
