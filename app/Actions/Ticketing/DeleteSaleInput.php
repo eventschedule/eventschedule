@@ -5,13 +5,9 @@ namespace App\Actions\Ticketing;
 use App\Models\Sale;
 
 /**
- * An owner deleting a sale from the Sales page (SaleAdminController::handleAction();
- * docs/REFACTOR_PLAN.md 6.2).
- *
- * The API's DELETE /api/sales/{id} (ApiSaleController::destroy()) deletes through the same
- * HandlesSaleStatusActions::deleteSale() but is not on this Action yet: it writes its own audit
- * row (one even when the locked read found no row, with is_deleted in the new values) and asks no
- * money rule beyond the read gate. Which of the two is right is the owner's decision (lane 14j).
+ * An owner deleting a sale (docs/REFACTOR_PLAN.md 6.2). Built by the Sales page
+ * (SaleAdminController::handleAction()) and the API (ApiSaleController::destroy()), both after the
+ * money rule (HandlesSaleStatusActions::userMayMoveMoneyOn()).
  *
  * @param  bool  $mail  tell a live appointment booking's guest and owner (CancelledBookingMail)
  */

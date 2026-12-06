@@ -6,6 +6,8 @@ use App\Actions\Ticketing\CancelSale;
 use App\Actions\Ticketing\CancelSaleInput;
 use App\Actions\Ticketing\CheckOut;
 use App\Actions\Ticketing\CheckOutInput;
+use App\Actions\Ticketing\DeleteSale;
+use App\Actions\Ticketing\DeleteSaleInput;
 use App\Actions\Ticketing\MarkSalePaid;
 use App\Actions\Ticketing\MarkSalePaidInput;
 use App\Actions\Ticketing\RefundSale;
@@ -13,7 +15,6 @@ use App\Actions\Ticketing\RefundSaleInput;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Sale;
-use App\Services\AuditService;
 use App\Services\SaleRefundResult;
 use App\Services\Ticketing\Checkout\LegGate;
 use App\Services\Ticketing\Checkout\RecordedSaleGate;
@@ -273,23 +274,16 @@ class ApiSaleController extends Controller
             return response()->json(['error' => 'API usage is limited to Pro accounts'], 403);
         }
 
+        // A delete cancels the sale and gives its seats back, so it is the money rule, as in update().
+        if (! $this->userMayMoveMoneyOn($sale, auth()->user())) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
         if ($sale->group_id && ! $sale->isPrimarySale()) {
             return response()->json(['error' => 'Cannot delete non-primary grouped sales'], 403);
         }
 
-        $prev = $this->deleteSale($sale);
-        $previousStatus = $prev ?? $sale->status;
-
-        // Only refresh when the locked read found the row; refresh() ends in firstOrFail().
-        if ($prev !== null) {
-            $sale->refresh();
-        }
-
-        AuditService::log(AuditService::SALE_CHECKIN, auth()->id(), 'Sale', $sale->id,
-            ['status' => $previousStatus],
-            ['status' => $sale->status, 'is_deleted' => true],
-            'delete:event_id:'.$sale->event_id
-        );
+        app(DeleteSale::class)->handle(new DeleteSaleInput($sale, auth()->id(), mail: false));
 
         return response()->json([
             'data' => [

@@ -9,8 +9,9 @@ use App\Traits\HandlesSaleStatusActions;
 /**
  * An owner deletes a sale: a live one is cancelled first so its stock, seats and revenue go back,
  * then the whole party or order is flagged deleted (HandlesSaleStatusActions::deleteSale()); then,
- * when the door asks, the booking mail, and the audit row. A delete announces no webhook. Used by
- * the Sales page (docs/REFACTOR_PLAN.md, lane 14j); see DeleteSaleInput for the API.
+ * when the door asks, the booking mail, and the audit row. A delete announces no webhook, and
+ * one that finds no row is not audited. Shared by the Sales page and the API
+ * (docs/REFACTOR_PLAN.md, lanes 14j and D).
  */
 final class DeleteSale
 {

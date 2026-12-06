@@ -18,6 +18,7 @@ use App\Services\SaleRefundService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -39,14 +40,13 @@ use Tests\TestCase;
  * The doors differ, and these tests hold each difference as it is: a mark paid or a cancel that
  * finds nothing to change is a success on the Sales page and a 422 in the API; a refund whose rail
  * cannot send money back after some legs were refunded is a success on the Sales page and a 422 in
- * the API; the API's DELETE audits even a delete that found no row and writes is_deleted into the
- * new values, and asks no money rule beyond the read gate.
+ * the API. The API's DELETE is the Sales page's delete (the owner's decision of 2026-12-03).
  *
  * Planted but invisible: turning off the money rule (userMayMoveMoneyOn()) on either door, because
  * since GHSA-4pvq-gfvr-g847 the read gate before it (canViewEventData()) lets through no one that
  * Event::scopeManagedBy() refuses; the eager loads of the API's sale and the load before its
- * answer, because refresh() reloads the relations; the status a change is recorded from, the
- * status a refusal quotes and the API delete's recorded status, which differ from the copy read
+ * answer, because refresh() reloads the relations; the status a change is recorded from and the
+ * status a refusal quotes, which differ from the copy read
  * before the request only when something else changes the sale in between; and the filter that
  * keeps a null message out of the Sales page's answer, because PHP's own array_filter() drops it
  * too.
@@ -308,15 +308,31 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
         $this->assertSame([], $this->hooks(), 'a delete announces nothing');
     }
 
-    public function test_the_api_deletes_with_its_own_audit_row(): void
+    public function test_the_api_deletes_as_the_sales_page_does(): void
     {
         $sale = $this->sale(['status' => 'paid']);
 
         $this->apiDelete($sale)->assertOk()->assertExactJson(['data' => ['message' => 'Sale deleted successfully']]);
 
         $this->assertTrue((bool) $sale->fresh()->is_deleted);
-        $this->assertSame([[AuditService::SALE_CHECKIN, $this->owner->id, $sale->id, ['status' => 'paid'], ['status' => 'cancelled', 'is_deleted' => true], 'delete:event_id:'.$this->event->id]], $this->audits());
+        $this->assertSame([[AuditService::SALE_CHECKIN, $this->owner->id, $sale->id, ['status' => 'paid'], ['status' => 'cancelled'], 'delete:event_id:'.$this->event->id]], $this->audits());
         $this->assertSame([], $this->hooks());
+    }
+
+    /** Somebody else's delete of the row landed in between: the answer is the same, and nothing was done. */
+    public function test_the_api_audits_no_delete_that_found_no_sale(): void
+    {
+        $sale = $this->sale(['status' => 'paid']);
+        Sale::retrieved(function (Sale $read) use ($sale) {
+            if ($read->id === $sale->id) {
+                DB::table('sales')->where('id', $sale->id)->delete();
+            }
+        });
+
+        $this->apiDelete($sale)->assertOk()->assertExactJson(['data' => ['message' => 'Sale deleted successfully']]);
+
+        $this->assertNull(Sale::find($sale->id));
+        $this->assertSame([], $this->audits());
     }
 
     public function test_a_guest_seat_of_a_party_is_refused_its_own_status_change(): void
