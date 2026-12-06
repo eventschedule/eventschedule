@@ -151,7 +151,7 @@ class Sale extends Model
                 // backing event. The service is re-entrant safe (skips an already-cancelled event)
                 // and defers the calendar-sync delete + guest mail to DB::afterCommit.
                 if ($sale->event && $sale->event->appointment_type_id && ! $sale->event->is_cancelled) {
-                    app(\App\Services\AppointmentService::class)->cancelFromSale($sale);
+                    app(\App\Services\Appointments\AppointmentService::class)->cancelFromSale($sale);
                 }
 
                 if ($sale->payment_method === 'rsvp' && $sale->event) {
@@ -301,7 +301,7 @@ class Sale extends Model
      */
     public function guestTimezone(): ?string
     {
-        return \App\Utils\AppointmentTimeUtils::resolveTimezone($this->guest_timezone);
+        return \App\Services\Appointments\AppointmentTimeUtils::resolveTimezone($this->guest_timezone);
     }
 
     /**

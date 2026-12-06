@@ -7,10 +7,10 @@
     // stamp the owner's clock preference onto the guest's email.
     $apptUse24 = (bool) ($role->use_24_hour_time ?? false);
     $apptGuestTz = $sale->guestTimezone();
-    $apptScheduleTz = \App\Utils\AppointmentTimeUtils::scheduleTimezone($event);
-    $apptShown = \App\Utils\AppointmentTimeUtils::render($event, $apptGuestTz, $apptUse24);
+    $apptScheduleTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
+    $apptShown = \App\Services\Appointments\AppointmentTimeUtils::render($event, $apptGuestTz, $apptUse24);
     $apptInSchedule = ($apptGuestTz && $apptGuestTz !== $apptScheduleTz)
-        ? \App\Utils\AppointmentTimeUtils::render($event, $apptScheduleTz, $apptUse24)
+        ? \App\Services\Appointments\AppointmentTimeUtils::render($event, $apptScheduleTz, $apptUse24)
         : null;
     // Times and zone names read left to right in every language. In an RTL mail they are isolated
     // (bdi in markup, U+2066/U+2069 inside a caption, which is a plain string) or "1:30 AM - 2:00 AM"

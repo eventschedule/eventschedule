@@ -23,11 +23,11 @@
 @php
     // Schedule zone primary (the owner's clock), guest zone appended. See the HTML twin.
     $ownerUse24 = (bool) ($role->use_24_hour_time ?? false);
-    $ownerScheduleTz = \App\Utils\AppointmentTimeUtils::scheduleTimezone($event);
-    $ownerShown = \App\Utils\AppointmentTimeUtils::render($event, $ownerScheduleTz, $ownerUse24);
+    $ownerScheduleTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
+    $ownerShown = \App\Services\Appointments\AppointmentTimeUtils::render($event, $ownerScheduleTz, $ownerUse24);
     $ownerGuestTz = $sale->guestTimezone();
     $ownerGuestShown = ($ownerGuestTz && $ownerGuestTz !== $ownerScheduleTz)
-        ? \App\Utils\AppointmentTimeUtils::render($event, $ownerGuestTz, $ownerUse24)
+        ? \App\Services\Appointments\AppointmentTimeUtils::render($event, $ownerGuestTz, $ownerUse24)
         : null;
 @endphp
 {{ __('messages.date') }}: {{ $ownerShown['date'] }} {{ $ownerShown['time'] }} ({{ $ownerShown['tz'] }})

@@ -11,10 +11,10 @@
         // agree - otherwise someone who booked "3:00 PM" in New York lands on a page saying 8:00 PM.
         $use24 = get_use_24_hour_time($role);
         $guestTz = $sale->guestTimezone();
-        $scheduleTz = \App\Utils\AppointmentTimeUtils::scheduleTimezone($event);
-        $shown = \App\Utils\AppointmentTimeUtils::render($event, $guestTz, $use24);
+        $scheduleTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
+        $shown = \App\Services\Appointments\AppointmentTimeUtils::render($event, $guestTz, $use24);
         $inSchedule = ($guestTz && $guestTz !== $scheduleTz)
-            ? \App\Utils\AppointmentTimeUtils::render($event, $scheduleTz, $use24)
+            ? \App\Services\Appointments\AppointmentTimeUtils::render($event, $scheduleTz, $use24)
             : null;
 
         // How long an unpaid online booking keeps its time, in the zone the booking is shown in.

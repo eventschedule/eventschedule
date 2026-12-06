@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AppointmentType;
 use App\Models\Role;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

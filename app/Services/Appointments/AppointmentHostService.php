@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Appointments;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\AppointmentHostReleased;

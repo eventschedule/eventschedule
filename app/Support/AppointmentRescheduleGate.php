@@ -6,7 +6,7 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 
 /**
  * The single answer to "may this booking be moved, and if not, what do we tell the person?"

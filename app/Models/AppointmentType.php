@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\AppointmentHostService;
+use App\Services\Appointments\AppointmentHostService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;

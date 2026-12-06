@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Appointments;
 
 use App\Exceptions\BusinessException;
 use App\Exceptions\SlotUnavailableException;
@@ -12,8 +12,9 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\EmailService;
 use App\Services\Events\EventCalendarSync;
-use App\Utils\AppointmentTimeUtils;
+use App\Services\UsageTrackingService;
 use App\Utils\SlugUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;

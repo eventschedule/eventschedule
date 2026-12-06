@@ -341,8 +341,8 @@
                                         @php
                                             // Two counts, each the length of the list its link opens: Upcoming
                                             // leaves out what still waits for approval, which is under Pending.
-                                            $hostBookings = \App\Services\AppointmentHostService::futureBookingCount($role, (int) $type->host_user_id);
-                                            $hostPending = \App\Services\AppointmentHostService::futureBookingCount($role, (int) $type->host_user_id, pending: true);
+                                            $hostBookings = \App\Services\Appointments\AppointmentHostService::futureBookingCount($role, (int) $type->host_user_id);
+                                            $hostPending = \App\Services\Appointments\AppointmentHostService::futureBookingCount($role, (int) $type->host_user_id, pending: true);
                                         @endphp
                                         <div class="{{ $warnClass }} mt-2">
                                             <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5 19h14a2 2 0 001.84-2.75L13.74 4a2 2 0 00-3.5 0L3.16 16.25A2 2 0 005 19z" /></svg>

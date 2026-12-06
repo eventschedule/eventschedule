@@ -436,7 +436,7 @@ class RazorpayGatewayTest extends TestCase
         ]);
 
         $from = Carbon::now('America/New_York')->addDay()->format('Y-m-d');
-        $slots = app(\App\Services\AppointmentService::class)->availableSlots($type, $from, 1);
+        $slots = app(\App\Services\Appointments\AppointmentService::class)->availableSlots($type, $from, 1);
         $slot = $slots['days'][array_key_first($slots['days'])][0]['utc'];
 
         $this->postJson(route('appointments.book.store', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]), [

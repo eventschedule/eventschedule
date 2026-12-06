@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

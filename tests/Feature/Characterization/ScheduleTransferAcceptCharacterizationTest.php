@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\RoleTransfer;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Services\AppointmentHostService;
+use App\Services\Appointments\AppointmentHostService;
 use App\Services\BoostPartnerService;
 use App\Services\ScheduleTransferService;
 use Carbon\Carbon;

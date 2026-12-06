@@ -270,7 +270,7 @@ class AppointmentAdminTest extends TestCase
         ]);
 
         $day = \Carbon\Carbon::now('America/New_York')->addDays(2)->format('Y-m-d');
-        $service = app(\App\Services\AppointmentService::class);
+        $service = app(\App\Services\Appointments\AppointmentService::class);
         $this->assertNotEmpty($service->availableSlots($type, $day, 1)['days'][$day] ?? []);
 
         $this->actingAs($owner)->put(
@@ -296,7 +296,7 @@ class AppointmentAdminTest extends TestCase
 
         foreach ([$confirmedType, $pendingType] as $type) {
             $from = \Carbon\Carbon::now('America/New_York')->addDay()->format('Y-m-d');
-            $slots = app(\App\Services\AppointmentService::class)->availableSlots($type, $from, 1);
+            $slots = app(\App\Services\Appointments\AppointmentService::class)->availableSlots($type, $from, 1);
             $this->postJson(route('appointments.book.store', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]), [
                 'name' => 'Guest '.$type->slug,
                 'email' => $type->slug.'@gmail.com',
@@ -334,9 +334,9 @@ class AppointmentAdminTest extends TestCase
 
         $book = function (string $email) use ($role, $type) {
             $from = \Carbon\Carbon::now('America/New_York')->addDay()->format('Y-m-d');
-            $slots = app(\App\Services\AppointmentService::class)->availableSlots($type, $from, 1);
+            $slots = app(\App\Services\Appointments\AppointmentService::class)->availableSlots($type, $from, 1);
             $slot = collect($slots['days'][array_key_first($slots['days'])])->pluck('utc')->first(
-                fn ($utc) => app(\App\Services\AppointmentService::class)->isSlotAvailable($type, $utc)
+                fn ($utc) => app(\App\Services\Appointments\AppointmentService::class)->isSlotAvailable($type, $utc)
             );
             $this->postJson(route('appointments.book.store', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]), [
                 'name' => 'Guest', 'email' => $email, 'slot' => $slot, 'guest_timezone' => 'America/New_York',
@@ -387,7 +387,7 @@ class AppointmentAdminTest extends TestCase
         ]);
 
         $from = \Carbon\Carbon::now('America/New_York')->addDay()->format('Y-m-d');
-        $slots = app(\App\Services\AppointmentService::class)->availableSlots($type, $from, 1);
+        $slots = app(\App\Services\Appointments\AppointmentService::class)->availableSlots($type, $from, 1);
         $this->postJson(route('appointments.book.store', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]), [
             'name' => 'Guest', 'email' => 'pending@gmail.com',
             'slot' => $slots['days'][array_key_first($slots['days'])][0]['utc'],
@@ -415,7 +415,7 @@ class AppointmentAdminTest extends TestCase
             'weekly_windows' => array_fill_keys(['0', '1', '2', '3', '4', '5', '6'], [['start' => '09:00', 'end' => '17:00']]),
         ]);
 
-        $service = app(\App\Services\AppointmentService::class);
+        $service = app(\App\Services\Appointments\AppointmentService::class);
         $from = \Carbon\Carbon::now('America/New_York')->addDay()->format('Y-m-d');
         $slots = collect($service->availableSlots($type, $from, 1)['days'][$from] ?? [])->pluck('utc')->values();
 

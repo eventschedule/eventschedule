@@ -7,7 +7,7 @@ use App\Mail\AppointmentBookedNotification;
 use App\Mail\AppointmentConfirmed;
 use App\Models\AppointmentType;
 use App\Models\Event;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Services\EmailService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Appointments\AppointmentHostService;
 use App\Utils\ImageUtils;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

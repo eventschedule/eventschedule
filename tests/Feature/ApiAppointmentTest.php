@@ -8,7 +8,7 @@ use App\Models\AppointmentType;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

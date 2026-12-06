@@ -133,7 +133,7 @@ class AppointmentBookedNotification extends Mailable
         if ($this->wasShortNotice && $this->oldStartsAt) {
             try {
                 $old = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $this->oldStartsAt, 'UTC');
-                $shownTz = \App\Utils\AppointmentTimeUtils::scheduleTimezone($this->event);
+                $shownTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($this->event);
                 $shortNotice = __('messages.appointment_owner_moved_short_notice', [
                     'time' => $old->setTimezone($shownTz)->translatedFormat('l, F j, Y').' '
                         .$old->copy()->setTimezone($shownTz)->format(($this->role?->use_24_hour_time ?? false) ? 'H:i' : 'g:i A'),

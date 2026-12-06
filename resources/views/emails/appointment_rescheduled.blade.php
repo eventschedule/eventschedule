@@ -4,10 +4,10 @@
     // two lines are actually comparable. Derived from the scalar old start, never from the event -
     // the event already holds the NEW time by the time this renders.
     $apptUse24 = (bool) ($role->use_24_hour_time ?? false);
-    $oldTz = $sale->guestTimezone() ?: \App\Utils\AppointmentTimeUtils::scheduleTimezone($event);
+    $oldTz = $sale->guestTimezone() ?: \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
     // parseUtcInstant, not a bare createFromFormat: a legacy/restored date-only value would throw
     // here, killing the job so the guest is never told their appointment moved.
-    $oldStart = \App\Utils\AppointmentTimeUtils::parseUtcInstant($oldStartsAt)?->setTimezone($oldTz);
+    $oldStart = \App\Services\Appointments\AppointmentTimeUtils::parseUtcInstant($oldStartsAt)?->setTimezone($oldTz);
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.appointment_rescheduled_heading')" :preheader="$intro">
 <x-email.heading :eyebrow="__('messages.appointment_rescheduled_heading')" :tone="! empty($pending) ? 'warning' : null" :subtitle="($apptHost = $event->appointmentHostName()) ? __('messages.appointments_with_host', ['name' => $apptHost]) : null" auto>{{ $type?->name ?? $event->name }}</x-email.heading>

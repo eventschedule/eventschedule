@@ -8,7 +8,7 @@ use App\Mail\AppointmentCancelled;
 use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Sale;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Utils\IcsUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

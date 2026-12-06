@@ -13,7 +13,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\AccountDeletionService;
 use App\Services\Accounts\AccountClaims;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Services\ScheduleTransferService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
@@ -256,10 +256,10 @@ class AppointmentHostTest extends TestCase
         [$owner, $role, $sam, $type] = $this->scheduleWithHost();
         $sam->forceFill(['blocked_at' => now()])->save();
 
-        $this->assertFalse(\App\Services\AppointmentHostService::isEligible($role->id, $sam->id));
+        $this->assertFalse(\App\Services\Appointments\AppointmentHostService::isEligible($role->id, $sam->id));
         $this->assertFalse($type->fresh()->isBookable());
-        $this->assertFalse(app(\App\Services\AppointmentHostService::class)->candidates($role)->contains('id', $sam->id));
-        $this->assertTrue(\App\Services\AppointmentHostService::isEligible($role->id, $owner->id));
+        $this->assertFalse(app(\App\Services\Appointments\AppointmentHostService::class)->candidates($role)->contains('id', $sam->id));
+        $this->assertTrue(\App\Services\Appointments\AppointmentHostService::isEligible($role->id, $owner->id));
     }
 
     public function test_the_departed_hosts_count_matches_the_list_it_links_to(): void
@@ -271,8 +271,8 @@ class AppointmentHostTest extends TestCase
         $type->forceFill(['requires_approval' => true])->save();
         $this->book($type, $slots[2], 'waiting@gmail.com');
 
-        $this->assertSame(1, \App\Services\AppointmentHostService::futureBookingCount($role, $sam->id), 'Upcoming leaves pending out');
-        $this->assertSame(1, \App\Services\AppointmentHostService::futureBookingCount($role, $sam->id, pending: true));
+        $this->assertSame(1, \App\Services\Appointments\AppointmentHostService::futureBookingCount($role, $sam->id), 'Upcoming leaves pending out');
+        $this->assertSame(1, \App\Services\Appointments\AppointmentHostService::futureBookingCount($role, $sam->id, pending: true));
     }
 
     public function test_a_copy_off_enterprise_does_not_keep_the_host(): void
@@ -438,7 +438,7 @@ class AppointmentHostTest extends TestCase
     {
         [$owner, $role, $sam, $type] = $this->scheduleWithHost();
         RoleUser::where('role_id', $role->id)->where('user_id', $sam->id)->delete();
-        app(\App\Services\AppointmentHostService::class)->releaseHost($role, $sam);
+        app(\App\Services\Appointments\AppointmentHostService::class)->releaseHost($role, $sam);
 
         $this->assertFalse((bool) $type->fresh()->is_active);
         $this->assertNotNull($type->fresh()->host_released_at);
@@ -534,7 +534,7 @@ class AppointmentHostTest extends TestCase
 
         $this->assertSame($person->id, (int) $type->fresh()->host_user_id);
         $this->assertSame($person->id, (int) $sale->event->fresh()->appointment_host_user_id);
-        $this->assertTrue(\App\Services\AppointmentHostService::isEligible($role->id, $person->id));
+        $this->assertTrue(\App\Services\Appointments\AppointmentHostService::isEligible($role->id, $person->id));
         $this->assertTrue($type->fresh()->isBookable(), 'still on the booking page, with the same person');
     }
 
@@ -589,7 +589,7 @@ class AppointmentHostTest extends TestCase
         $sale = $this->book($type, $this->tomorrowSlots($type)[0]);
 
         RoleUser::where('role_id', $role->id)->where('user_id', $sam->id)->delete();
-        app(\App\Services\AppointmentHostService::class)->releaseHost($role, $sam);
+        app(\App\Services\Appointments\AppointmentHostService::class)->releaseHost($role, $sam);
 
         $page = route('appointments.booking_reschedule', ['subdomain' => $role->subdomain, 'saleHash' => UrlUtils::encodeId($sale->id)]);
         $this->actingAs($owner)->get($page)->assertOk();

@@ -71,7 +71,7 @@
         // parseUtcInstant tolerates a legacy date-only starts_at; a bare createFromFormat 500s the
         // reschedule page for a row the manage page renders happily.
         $currentSlotUtc = $isReschedule
-            ? \App\Utils\AppointmentTimeUtils::parseUtcInstant($event?->starts_at)?->format('Y-m-d\TH:i:s\Z')
+            ? \App\Services\Appointments\AppointmentTimeUtils::parseUtcInstant($event?->starts_at)?->format('Y-m-d\TH:i:s\Z')
             : null;
         // NOT server-rendered from $sale->guestTimezone(): the slot grid renders live in whatever zone
         // the visible timezone control holds (browser-detected on mount), so a server-rendered "moving

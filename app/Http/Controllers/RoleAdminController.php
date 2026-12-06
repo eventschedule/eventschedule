@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\AppointmentHostService;
+use App\Services\Appointments\AppointmentHostService;
 use App\Services\AuditService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\Occurrences;

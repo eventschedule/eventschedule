@@ -16,6 +16,7 @@ use App\Models\RoleTransfer;
 use App\Models\RoleUser;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
+use App\Services\Appointments\AppointmentHostService;
 use App\Services\Schedules\NotificationEmails;
 use Illuminate\Support\Facades\DB;
 

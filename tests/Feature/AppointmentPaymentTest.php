@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Sale;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Services\EmailService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

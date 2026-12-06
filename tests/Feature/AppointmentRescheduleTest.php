@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Exceptions\BusinessException;
 use App\Models\Event;
 use App\Models\Sale;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

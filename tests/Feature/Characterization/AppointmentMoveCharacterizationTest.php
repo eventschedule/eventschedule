@@ -10,7 +10,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use Carbon\Carbon;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;

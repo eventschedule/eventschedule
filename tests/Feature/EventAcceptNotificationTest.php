@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\EventAccepted;
 use App\Models\Event;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Services\Mail\UnsubscribeLinks;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

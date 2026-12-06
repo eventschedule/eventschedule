@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\EventDeclined;
 use App\Models\Event;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

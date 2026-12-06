@@ -39,7 +39,7 @@
             'rescheduleBlocked' => \App\Support\AppointmentRescheduleGate::blockedReason($e, $s, $role, true, true),
             // Nothing else bumps ical_sequence on a live appointment, so > 0 means "this was moved".
             'moved' => ! $cancelled && (int) $e->ical_sequence > 0,
-            'shown' => \App\Utils\AppointmentTimeUtils::render($e, null, $use24),
+            'shown' => \App\Services\Appointments\AppointmentTimeUtils::render($e, null, $use24),
             'label' => $cancelled ? __('messages.appointments_cancelled')
                 : ($pending ? __('messages.appointments_request_sent')
                 : ($confirmed ? __('messages.appointments_confirmed_label') : __('messages.appointments_awaiting_payment'))),

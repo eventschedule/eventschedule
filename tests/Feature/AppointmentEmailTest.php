@@ -218,14 +218,14 @@ class AppointmentEmailTest extends TestCase
 
         // The NEW time is present (the event was re-fetched, as designed)...
         $this->assertStringContainsString(
-            \App\Utils\AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
+            \App\Services\Appointments\AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
             $rendered
         );
         // ...and the OLD time survived as a scalar, so "moved from X to Y" still has an X.
         $oldLabel = \Carbon\Carbon::parse($oldStartsAt, 'UTC')->setTimezone('Europe/Paris')->translatedFormat('l, F j, Y');
         $this->assertStringContainsString($oldLabel, $rendered, 'the old time must survive queue serialization');
         $this->assertNotSame(
-            \App\Utils\AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
+            \App\Services\Appointments\AppointmentTimeUtils::render($event->fresh(), 'Europe/Paris')['date'],
             $oldLabel,
             'fixture premise: the two dates differ, so the assertion above can fail'
         );

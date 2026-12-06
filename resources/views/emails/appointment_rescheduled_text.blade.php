@@ -1,8 +1,8 @@
 @php
     // Plain-text twin of emails/appointment_rescheduled.blade.php - see the notes there.
     $apptUse24 = (bool) ($role->use_24_hour_time ?? false);
-    $oldTz = $sale->guestTimezone() ?: \App\Utils\AppointmentTimeUtils::scheduleTimezone($event);
-    $oldStart = \App\Utils\AppointmentTimeUtils::parseUtcInstant($oldStartsAt)?->setTimezone($oldTz);
+    $oldTz = $sale->guestTimezone() ?: \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
+    $oldStart = \App\Services\Appointments\AppointmentTimeUtils::parseUtcInstant($oldStartsAt)?->setTimezone($oldTz);
 @endphp
 {{ __('messages.appointment_rescheduled_heading') }}
 

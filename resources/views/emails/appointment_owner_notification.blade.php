@@ -17,11 +17,11 @@
     // Owner-facing: the SCHEDULE's zone stays primary because that is the owner's own
     // clock. The guest's zone is appended so the owner knows what the guest was shown.
     $ownerUse24 = (bool) ($role->use_24_hour_time ?? false);
-    $ownerScheduleTz = \App\Utils\AppointmentTimeUtils::scheduleTimezone($event);
-    $ownerShown = \App\Utils\AppointmentTimeUtils::render($event, $ownerScheduleTz, $ownerUse24);
+    $ownerScheduleTz = \App\Services\Appointments\AppointmentTimeUtils::scheduleTimezone($event);
+    $ownerShown = \App\Services\Appointments\AppointmentTimeUtils::render($event, $ownerScheduleTz, $ownerUse24);
     $ownerGuestTz = $sale->guestTimezone();
     $ownerGuestShown = ($ownerGuestTz && $ownerGuestTz !== $ownerScheduleTz)
-        ? \App\Utils\AppointmentTimeUtils::render($event, $ownerGuestTz, $ownerUse24)
+        ? \App\Services\Appointments\AppointmentTimeUtils::render($event, $ownerGuestTz, $ownerUse24)
         : null;
     // The zone and time read left to right in every language; isolated (U+2066/U+2069) so an RTL
     // mail does not reorder them.

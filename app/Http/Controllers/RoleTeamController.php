@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
-use App\Services\AppointmentHostService;
+use App\Services\Appointments\AppointmentHostService;
 use App\Services\AuditService;
 use App\Services\ScheduleTransferService;
 use App\Services\SmsService;

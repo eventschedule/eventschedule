@@ -1,7 +1,7 @@
 @php
     $theme = \App\Utils\EmailTheme::guest($role ?? null);
     $apptName = $type?->name ?? $event->name;
-    $apptWhen = \App\Utils\AppointmentTimeUtils::render($event, $sale->guestTimezone(), (bool) ($role->use_24_hour_time ?? false));
+    $apptWhen = \App\Services\Appointments\AppointmentTimeUtils::render($event, $sale->guestTimezone(), (bool) ($role->use_24_hour_time ?? false));
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.appointment_reminder_heading')" :preheader="$apptName.' · '.$apptWhen['date'].' · '.$apptWhen['time']">
 <x-email.heading :eyebrow="__('messages.appointment_reminder_heading')" :subtitle="($apptHost = $event->appointmentHostName()) ? __('messages.appointments_with_host', ['name' => $apptHost]) : null" auto>{{ $apptName }}</x-email.heading>

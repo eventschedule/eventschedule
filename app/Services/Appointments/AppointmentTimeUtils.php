@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Appointments;
 
 use App\Models\Event;
+use App\Utils\TimezoneUtils;
 use Carbon\Carbon;
 
 /**

@@ -7,7 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleSource;
 use App\Models\User;
-use App\Services\AppointmentService;
+use App\Services\Appointments\AppointmentService;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\CuratorSourceService;
