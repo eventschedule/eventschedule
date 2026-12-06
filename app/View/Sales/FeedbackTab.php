@@ -65,12 +65,6 @@ final class FeedbackTab
         $responseRate = $totalEligibleSales > 0 ? round(($feedbackCount / $totalEligibleSales) * 100) : 0;
 
         // --- Pending sales (eligible but not yet sent) ---
-        // Pre-load roles by subdomain for eligibility checks (mirrors SendFeedbackRequests command)
-        $rolesBySubdomain = Role::where('is_deleted', false)
-            ->get()
-            ->filter(fn ($r) => $r->isPro())
-            ->keyBy('subdomain');
-
         $pendingSales = Sale::where('status', 'paid')
             ->where('is_deleted', false)
             ->whereNull('feedback_sent_at')
@@ -80,6 +74,12 @@ final class FeedbackTab
             ->whereHas('event', fn ($q) => $q->managedBy($user))
             ->with(['event.creatorRole'])
             ->get();
+
+        // Pre-load these sales' roles by subdomain for eligibility checks (mirrors SendFeedbackRequests command)
+        $rolesBySubdomain = Role::where('is_deleted', false)
+            ->whereIn('subdomain', $pendingSales->pluck('subdomain')->unique())
+            ->with(['subscriptions', 'user'])->get()
+            ->filter(fn ($r) => $r->isPro())->keyBy('subdomain');
 
         $pendingGroups = collect();
         $nextSendAt = null;
