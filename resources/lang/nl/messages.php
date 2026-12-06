@@ -663,6 +663,8 @@ return [
     'app_update_files_not_writable' => 'De update is niet geïnstalleerd, omdat de webserver niet naar alle bestanden van de app kan schrijven. Voer \'php artisan app:update\' op de server uit als root en zet daarna de bestandsrechten opnieuw zoals de installatiehandleiding beschrijft.',
     'app_update_needs_newer_php' => 'Versie :version heeft PHP :required of nieuwer nodig en deze server draait PHP :current, dus er is niets gewijzigd. Werk PHP bij voor zowel de website als de cronjob en voer de update daarna opnieuw uit.',
     'app_update_already_running' => 'Er loopt al een update. Er is niets gewijzigd: wacht een paar minuten en laad deze pagina daarna opnieuw.',
+    'app_update_download_failed' => 'De update kon niet worden gedownload, dus er is niets gewijzigd. Controleer of de server github.com kan bereiken en vrije schijfruimte heeft en probeer het daarna opnieuw.',
+    'app_update_download_damaged' => 'De download kwam niet volledig binnen of was niet de verwachte versie. Die is weggegooid en er is niets gewijzigd. Probeer het over een paar minuten opnieuw.',
     'app_update_running' => 'Een update die :time is gestart, loopt nog. Laad deze pagina over een paar minuten opnieuw om het resultaat te zien.',
     'app_update_in_progress' => 'Bezig met updaten. Dit kan een paar minuten duren; de pagina wordt opnieuw geladen als het klaar is.',
     'app_update_cannot_write' => 'De website draait als :user, die niet naar :path kan schrijven, dus de update kan niet vanaf deze pagina worden geïnstalleerd. Er is niets gedownload of gewijzigd.',

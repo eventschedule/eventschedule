@@ -3116,4 +3116,6 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_card_body' => 'Esta instalação usa a versão :installed. Atualizar é um clique na página Atualização da aplicação e demora alguns minutos.',
     'app_update_card_action' => 'Rever e atualizar',
     'app_update_card_dismiss' => 'Ocultar até à próxima versão',
+    'app_update_download_failed' => 'Não foi possível transferir a atualização, por isso nada foi alterado. Verifique se o servidor consegue aceder a github.com e tem espaço livre em disco e tente novamente.',
+    'app_update_download_damaged' => 'A transferência não chegou completa ou não era a versão esperada, por isso foi eliminada e nada foi alterado. Tente novamente dentro de alguns minutos.',
 ]);

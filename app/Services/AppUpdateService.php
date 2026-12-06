@@ -4,6 +4,10 @@ namespace App\Services;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Updates\FetchedRelease;
+use App\Services\Updates\PublishedRelease;
+use App\Services\Updates\ReleaseDownload;
+use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -11,6 +15,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -366,12 +371,16 @@ class AppUpdateService
     /** performUpdate()'s work, from asking GitHub to the migrations. */
     protected function applyUpdate(UpdaterManager $updater, bool $forConsole): array
     {
+        $fetched = null;
+
         try {
-            if (! $updater->source()->isNewVersionAvailable()) {
+            $published = $this->newerRelease($updater);
+
+            if ($published === null) {
                 return ['status' => 'up_to_date', 'message' => __('messages.no_new_version_available')];
             }
 
-            $versionAvailable = $updater->source()->getVersionAvailable();
+            $versionAvailable = $published->version;
 
             if (! app()->runningInConsole()) {
                 self::recordPhp('web');
@@ -396,9 +405,10 @@ class AppUpdateService
                 return $refused;
             }
 
-            $release = $updater->source()->fetch($versionAvailable);
+            // Downloaded, checked and unpacked; nothing of the install is touched yet.
+            $fetched = $this->fetchRelease($updater, $published);
 
-            if ($refused = $this->refusedForPhp($release, $versionAvailable)) {
+            if ($refused = $this->refusedForPhp($fetched->folder, $versionAvailable)) {
                 return $refused;
             }
 
@@ -408,14 +418,7 @@ class AppUpdateService
             // update again on its next visit. The cached version is kept: it is still waiting.
             $this->makeVendorGitWritable(base_path('vendor'));
 
-            if (! $updater->source()->update($release)) {
-                // A folder that will not go must not turn the message below into a generic one.
-                try {
-                    $this->forgetFetchedRelease($release);
-                } catch (\Exception $e) {
-                    report($e);
-                }
-
+            if (! $updater->source()->update($this->asRelease($fetched->folder))) {
                 // The path goes to the console only: on a plain selfhost install with no admin
                 // account any signed-in user can open Settings > App Update (can_self_update()).
                 $blocked = $forConsole ? $this->firstUnwritableFile(base_path()) : null;
@@ -487,6 +490,10 @@ class AppUpdateService
             }
 
             return ['status' => 'updated', 'message' => __('messages.app_updated_to', ['version' => $versionAvailable])];
+        } catch (UpdateStopped $e) {
+            Log::warning('App update: '.$e->getMessage());
+
+            return ['status' => 'error', 'message' => __($e->key, $e->with), 'detail' => $e->getMessage()];
         } catch (\Exception $e) {
             report($e);
 
@@ -494,30 +501,87 @@ class AppUpdateService
             // surfacing raw exception text; 'detail' is for the console only.
             return ['status' => 'error', 'message' => __('messages.error'), 'detail' => $e->getMessage()];
         } finally {
+            $fetched?->discard();
+
             if (isset($lock)) {
                 $lock->release();
             }
         }
     }
 
-    /**
-     * A release built for a newer PHP than this server runs, refused, or null. fetch() has
-     * extracted the release; nothing of the install is replaced yet. Copied in, it would stop the
-     * app on its next boot (Composer's platform check).
-     */
-    protected function refusedForPhp(Release $release, string $versionAvailable): ?array
+    /** Whether releases come from GitHub's list of them, which is every install that did not say otherwise. */
+    protected static function usesGithubReleases(): bool
     {
-        $required = $this->phpRequiredBy(createFolderFromFile((string) $release->getStoragePath()));
-        $runtimes = $this->phpRuntimes();
-        $oldest = $this->oldestOf($runtimes);
+        return config('self-update.default') === 'github' && blank(config('self-update.repository_types.github.use_branch'));
+    }
 
-        if ($required !== null && version_compare($oldest, $required, '<')) {
+    /** The newest release, when it is newer than what is installed; null when there is nothing to do. */
+    protected function newerRelease(UpdaterManager $updater): ?PublishedRelease
+    {
+        if (! self::usesGithubReleases()) {
+            return $updater->source()->isNewVersionAvailable() ? new PublishedRelease((string) $updater->source()->getVersionAvailable()) : null;
+        }
+
+        $response = $updater->source()->getReleases();
+        $release = PublishedRelease::newest($response->json(), (string) config('self-update.repository_types.github.package_file_name'));
+
+        if ($release === null) {
+            throw new UpdateStopped('messages.version_check_failed', 'GitHub answered '.$response->status().' and no list of releases.');
+        }
+
+        return version_compare($this->normalize($this->versionInstalled()), $this->normalize($release->version), '<') ? $release : null;
+    }
+
+    /** The release, downloaded, checked (ReleaseDownload) and unpacked. */
+    protected function fetchRelease(UpdaterManager $updater, PublishedRelease $published): FetchedRelease
+    {
+        if (self::usesGithubReleases()) {
+            $github = (array) config('self-update.repository_types.github');
+            $token = (string) ($github['private_access_token'] ?? '');
+
+            return ReleaseDownload::in([(string) ($github['download_path'] ?? ''), storage_path('app/update-download')])
+                ->fetch($published, $token === '' ? [] : ['Authorization' => 'Bearer '.$token]);
+        }
+
+        // GitLab, Gitea, a server of somebody's own, a branch: the package downloads those.
+        $release = $updater->source()->fetch($published->version);
+        $fetched = new FetchedRelease(createFolderFromFile((string) $release->getStoragePath()), function () use ($release) {
             try {
                 $this->forgetFetchedRelease($release);
             } catch (\Exception $e) {
                 report($e);
             }
+        });
 
+        try {
+            ReleaseDownload::assertHolds($fetched->folder, $published->version);
+        } catch (UpdateStopped $e) {
+            $fetched->discard();
+
+            throw $e;
+        }
+
+        return $fetched;
+    }
+
+    /** An unpacked release as the updater package names one: by the archive it was unpacked from. */
+    protected function asRelease(string $folder): Release
+    {
+        return (new Release)->setStoragePath(dirname($folder).'/')->setRelease(basename($folder).'.zip')->updateStoragePath();
+    }
+
+    /**
+     * A release (unpacked in $folder) built for a newer PHP than this server runs, refused, or null.
+     * Nothing of the install is replaced yet. Copied in, it would stop the app on its next boot
+     * (Composer's platform check).
+     */
+    protected function refusedForPhp(string $folder, string $versionAvailable): ?array
+    {
+        $required = $this->phpRequiredBy($folder);
+        $runtimes = $this->phpRuntimes();
+        $oldest = $this->oldestOf($runtimes);
+
+        if ($required !== null && version_compare($oldest, $required, '<')) {
             $seen = collect($runtimes)->map(fn ($version, $where) => str_replace('_', ' ', $where).' '.$version)->implode(', ');
 
             return [

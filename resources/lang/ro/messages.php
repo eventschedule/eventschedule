@@ -1200,6 +1200,8 @@ return [
     'app_update_files_not_writable' => 'Actualizarea nu a fost instalată, deoarece serverul web nu poate scrie în toate fișierele aplicației. Rulați \'php artisan app:update\' pe server ca root, apoi setați din nou permisiunile fișierelor așa cum descrie ghidul de instalare.',
     'app_update_needs_newer_php' => 'Versiunea :version necesită PHP :required sau mai nou, iar acest server rulează PHP :current, așa că nu s-a modificat nimic. Actualizați PHP atât pentru site, cât și pentru sarcina cron, apoi actualizați din nou.',
     'app_update_already_running' => 'O actualizare rulează deja. Nu s-a modificat nimic: așteptați câteva minute, apoi reîncărcați această pagină.',
+    'app_update_download_failed' => 'Actualizarea nu a putut fi descărcată, așa că nu s-a modificat nimic. Verificați că serverul poate accesa github.com și are spațiu liber pe disc, apoi încercați din nou.',
+    'app_update_download_damaged' => 'Descărcarea nu a ajuns completă sau nu era versiunea așteptată, așa că a fost ștearsă și nu s-a modificat nimic. Încercați din nou peste câteva minute.',
     'app_update_running' => 'O actualizare pornită :time încă rulează. Reîncărcați această pagină peste câteva minute pentru a vedea rezultatul.',
     'app_update_in_progress' => 'Se actualizează. Poate dura câteva minute; pagina se va reîncărca la final.',
     'app_update_cannot_write' => 'Site-ul rulează ca :user, care nu poate scrie în :path, așa că actualizarea nu poate fi instalată din această pagină. Nu s-a descărcat și nu s-a modificat nimic.',

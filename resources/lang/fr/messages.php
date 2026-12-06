@@ -1160,6 +1160,8 @@ return [
     'app_update_files_not_writable' => 'La mise à jour n\'a pas été installée, car le serveur web ne peut pas écrire dans tous les fichiers de l\'application. Lancez \'php artisan app:update\' sur le serveur en tant que root, puis rétablissez les permissions des fichiers comme l\'indique le guide d\'installation.',
     'app_update_needs_newer_php' => 'La version :version nécessite PHP :required ou plus récent, et ce serveur utilise PHP :current : rien n\'a donc été modifié. Mettez à jour PHP pour le site web et pour la tâche cron, puis relancez la mise à jour.',
     'app_update_already_running' => 'Une mise à jour est déjà en cours. Rien n\'a été modifié : attendez quelques minutes, puis rechargez cette page.',
+    'app_update_download_failed' => 'La mise à jour n\'a pas pu être téléchargée : rien n\'a donc été modifié. Vérifiez que le serveur peut joindre github.com et dispose d\'espace disque libre, puis réessayez.',
+    'app_update_download_damaged' => 'Le téléchargement est arrivé incomplet, ou n\'était pas la version attendue : il a été supprimé et rien n\'a été modifié. Réessayez dans quelques minutes.',
     'app_update_running' => 'Une mise à jour lancée :time est toujours en cours. Rechargez cette page dans quelques minutes pour voir le résultat.',
     'app_update_in_progress' => 'Mise à jour en cours. Cela peut prendre quelques minutes ; la page se rechargera une fois terminée.',
     'app_update_cannot_write' => 'Le site fonctionne sous l\'utilisateur :user, qui ne peut pas écrire dans :path : la mise à jour ne peut donc pas être installée depuis cette page. Rien n\'a été téléchargé ni modifié.',

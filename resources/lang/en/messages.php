@@ -1535,6 +1535,8 @@ return [
     'app_update_files_not_writable' => 'The update was not installed because the web server cannot write to every file of the app. Run \'php artisan app:update\' on the server as root, then set the file permissions again as the installation guide describes.',
     'app_update_needs_newer_php' => 'Version :version needs PHP :required or newer, and this server runs PHP :current, so nothing was changed. Upgrade PHP for both the website and the cron job, then update again.',
     'app_update_already_running' => 'An update is already running. Nothing was changed: wait a few minutes, then reload this page.',
+    'app_update_download_failed' => 'The update could not be downloaded, so nothing was changed. Check that the server can reach github.com and has free disk space, then try again.',
+    'app_update_download_damaged' => 'The download did not arrive whole, or was not the release it should be, so it was thrown away and nothing was changed. Try again in a few minutes.',
     'app_update_running' => 'An update started :time is still running. Reload this page in a few minutes to see how it went.',
     'app_update_in_progress' => 'Updating. This can take a few minutes; the page reloads when it is done.',
     'app_update_cannot_write' => 'The website runs as :user, which cannot write to :path, so the update cannot be installed from this page. Nothing was downloaded or changed.',

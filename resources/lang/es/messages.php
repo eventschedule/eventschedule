@@ -1156,6 +1156,8 @@ return [
     'app_update_files_not_writable' => 'La actualización no se instaló porque el servidor web no puede escribir en todos los archivos de la aplicación. Ejecuta \'php artisan app:update\' en el servidor como root y luego vuelve a ajustar los permisos de los archivos como indica la guía de instalación.',
     'app_update_needs_newer_php' => 'La versión :version necesita PHP :required o posterior y este servidor usa PHP :current, así que no se ha cambiado nada. Actualiza PHP tanto para el sitio web como para la tarea cron y vuelve a actualizar.',
     'app_update_already_running' => 'Ya hay una actualización en curso. No se cambió nada: espera unos minutos y vuelve a cargar esta página.',
+    'app_update_download_failed' => 'No se pudo descargar la actualización, así que no se cambió nada. Comprueba que el servidor puede acceder a github.com y tiene espacio libre en disco, y vuelve a intentarlo.',
+    'app_update_download_damaged' => 'La descarga no llegó completa o no era la versión esperada, así que se descartó y no se cambió nada. Vuelve a intentarlo en unos minutos.',
     'app_update_running' => 'Una actualización iniciada :time sigue en curso. Vuelve a cargar esta página en unos minutos para ver el resultado.',
     'app_update_in_progress' => 'Actualizando. Puede tardar unos minutos; la página se volverá a cargar cuando termine.',
     'app_update_cannot_write' => 'El sitio web se ejecuta como :user, que no puede escribir en :path, así que la actualización no se puede instalar desde esta página. No se descargó ni se cambió nada.',

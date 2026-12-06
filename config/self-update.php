@@ -117,11 +117,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | Specifies the duration (in seconds) for how long downloads can take
-    | until they timeout.
+    | until they timeout. Half an hour: the release is some 300 MB, and one that goes quiet
+    | is given up on after a minute (App\Services\Updates\ReleaseDownload).
     |
     */
 
-    'download_timeout' => env('SELF_UPDATER_DOWNLOAD_TIMEOUT', 600),
+    'download_timeout' => env('SELF_UPDATER_DOWNLOAD_TIMEOUT', 1800),
 
     /*
     |--------------------------------------------------------------------------

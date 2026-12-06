@@ -131,8 +131,9 @@ trait UpdatesAScratchInstall
      * @param  array<string, string|null>  $files  see releaseFiles()
      * @param  array<string, mixed>  $asset  what GitHub says of the zip instead of the truth
      * @param  string|null  $download  what the download answers instead of the zip
+     * @param  int  $status  the status the download answers with
      */
-    protected function publishRelease(string $version = 'v1.0.101', array $files = [], array $asset = [], ?string $download = null): void
+    protected function publishRelease(string $version = 'v1.0.101', array $files = [], array $asset = [], ?string $download = null, int $status = 200): void
     {
         $zip = $this->zip($this->releaseFiles($version, $files));
         $name = $asset['name'] ?? 'eventschedule.zip';
@@ -153,10 +154,10 @@ trait UpdatesAScratchInstall
 
                 return Http::response($releases);
             },
-            'github.com/*/releases/download/*' => function () use ($zip, $download) {
+            'github.com/*/releases/download/*' => function () use ($zip, $download, $status) {
                 $this->asked[] = 'download';
 
-                return Http::response($download ?? $zip);
+                return Http::response($download ?? $zip, $status);
             },
         ]);
     }
@@ -197,7 +198,7 @@ trait UpdatesAScratchInstall
     }
 
     /** @param  array<string, string>  $files */
-    private function zip(array $files): string
+    protected function zip(array $files): string
     {
         $path = tempnam(sys_get_temp_dir(), 'app-update-release');
         $zip = new \ZipArchive;

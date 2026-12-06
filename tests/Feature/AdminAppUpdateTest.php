@@ -228,7 +228,7 @@ class AdminAppUpdateTest extends TestCase
         // fetch() has already extracted the release beside its archive. The next fetch() reuses
         // a folder it finds there without downloading, so a refused update must take it away.
         $downloads = $this->downloadFolder();
-        mkdir($downloads.'/eventschedule/app', 0755, true);
+        $this->releaseIn($downloads.'/eventschedule');
         file_put_contents($downloads.'/eventschedule.zip', 'zip');
 
         $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip')), forConsole: true);
@@ -265,7 +265,7 @@ class AdminAppUpdateTest extends TestCase
         mkdir($downloads.'/keep');
         file_put_contents($downloads.'/keep/file', 'x');
 
-        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release($downloads)));
+        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release($downloads), copies: 0));
 
         $this->assertFileExists($downloads.'/keep/file');
     }
@@ -285,7 +285,7 @@ class AdminAppUpdateTest extends TestCase
             File::ensureDirectoryExists(storage_path());
             file_put_contents(storage_path('upload'), 'x');
 
-            app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip')));
+            app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip'), copies: 0));
 
             $this->assertFileExists(storage_path('upload'), $below === '' ? 'the folder is the storage folder' : 'the folder holds the storage folder');
         }
@@ -300,7 +300,7 @@ class AdminAppUpdateTest extends TestCase
         file_put_contents($downloads.'/elsewhere/upload', 'x');
         symlink($downloads.'/elsewhere', $downloads.'/eventschedule');
 
-        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip')));
+        app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip'), copies: 0));
 
         $this->assertFileExists($downloads.'/elsewhere/upload');
     }
@@ -366,6 +366,30 @@ class AdminAppUpdateTest extends TestCase
         return $dir;
     }
 
+    /**
+     * The updater, downloading and copying through $source. Set up as an install that does not use
+     * GitHub's releases, whose download is the package's own (AppUpdateService::fetchRelease());
+     * AppUpdateEndToEndTest runs the one GitHub's go through. UpdaterManager is final, so the fake
+     * source goes where source() looks first.
+     */
+    private function updaterFrom(SourceRepositoryTypeContract $source): UpdaterManager
+    {
+        config(['self-update.default' => 'http']);
+        $updater = app(UpdaterManager::class);
+        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['http' => $source]);
+
+        return $updater;
+    }
+
+    /** The files that make a folder a release of the app (ReleaseDownload::assertHolds()). */
+    private function releaseIn(string $folder, string $version = 'v9.9.9'): void
+    {
+        foreach (['artisan' => '', 'vendor/autoload.php' => '<?php', 'config/self-update.php' => "<?php return ['version_installed' => '".$version."'];"] as $path => $contents) {
+            File::ensureDirectoryExists(dirname($folder.'/'.$path));
+            file_put_contents($folder.'/'.$path, $contents);
+        }
+    }
+
     /** $copies: how many times the test expects update() to be asked to copy the release in. */
     private function updaterThatCannotCopy(Release $release, int $copies = 1): UpdaterManager
     {
@@ -375,9 +399,7 @@ class AdminAppUpdateTest extends TestCase
         $source->shouldReceive('fetch')->andReturn($release);
         $source->shouldReceive('update')->times($copies)->andReturn(false);
 
-        // UpdaterManager is final, so the fake source goes where source() looks first.
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
 
         Artisan::shouldReceive('call')->never();
 
@@ -387,6 +409,7 @@ class AdminAppUpdateTest extends TestCase
     /** The release fetch() extracted, needing PHP $major.$minor as Composer's platform check says it. */
     private function releaseNeedingPhp(string $downloads, int $major, int $minor): Release
     {
+        $this->releaseIn($downloads.'/eventschedule');
         File::ensureDirectoryExists($downloads.'/eventschedule/vendor/composer');
         file_put_contents($downloads.'/eventschedule/vendor/composer/platform_check.php', "<?php\n\$issues = array();\n\nif (!(PHP_VERSION_ID >= ".($major * 10000 + $minor * 100).")) {\n    \$issues[] = 'x';\n}\n");
         file_put_contents($downloads.'/eventschedule.zip', 'zip');
@@ -727,8 +750,7 @@ class AdminAppUpdateTest extends TestCase
         $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
         $source->shouldReceive('fetch')->andReturn($release);
         $source->shouldReceive('update')->once()->andReturn(true);
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
         Artisan::shouldReceive('call')->once()->with('migrate', ['--force' => true])
             ->andThrow(new \Error('Access to undeclared static property Illuminate\\Database\\Schema\\MySqlBuilder::$defaultTimePrecision'));
 
@@ -791,8 +813,7 @@ class AdminAppUpdateTest extends TestCase
 
             return true;
         });
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
         Artisan::shouldReceive('call')->andReturn(0);
 
         $result = app(AppUpdateService::class)->performUpdate($updater, forConsole: true);
@@ -976,8 +997,7 @@ class AdminAppUpdateTest extends TestCase
         $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
         $source->shouldReceive('fetch')->andReturn($this->releaseNeedingPhp($this->downloadFolder(), 7, 4));
         $source->shouldReceive('update')->once()->andReturn(true);
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
         Artisan::shouldReceive('call')->with('migrate', ['--force' => true])->once()->andReturn(0);
         $service = new class extends AppUpdateService
         {
@@ -1012,8 +1032,7 @@ class AdminAppUpdateTest extends TestCase
             return $release;
         });
         $source->shouldReceive('update')->andReturn(true);
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
 
         return $updater;
     }
@@ -1030,8 +1049,7 @@ class AdminAppUpdateTest extends TestCase
         $this->assertTrue(Cache::lock(AppUpdateService::RUNNING_KEY, 600)->get(), 'the update already running');
         $source = Mockery::mock(SourceRepositoryTypeContract::class);
         $source->shouldNotReceive('isNewVersionAvailable', 'getVersionAvailable', 'fetch', 'update');
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
 
         $result = app(AppUpdateService::class)->performUpdate($updater);
 
@@ -1211,8 +1229,7 @@ class AdminAppUpdateTest extends TestCase
         $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
         $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
         $source->shouldNotReceive('fetch', 'update');
-        $updater = app(UpdaterManager::class);
-        (new \ReflectionProperty(UpdaterManager::class, 'sources'))->setValue($updater, ['github' => $source]);
+        $updater = $this->updaterFrom($source);
         Artisan::shouldReceive('call')->never();
 
         return $updater;

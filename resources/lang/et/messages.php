@@ -1195,6 +1195,8 @@ return [
     'app_update_files_not_writable' => 'Värskendust ei paigaldatud, sest veebiserver ei saa kirjutada kõigisse rakenduse failidesse. Käivitage serveris \'php artisan app:update\' root-kasutajana ja seadke seejärel failiõigused uuesti, nagu paigaldusjuhend kirjeldab.',
     'app_update_needs_newer_php' => 'Versioon :version vajab PHP :required või uuemat, kuid see server kasutab PHP :current, seega midagi ei muudetud. Uuendage PHP nii veebisaidi kui ka cron-töö jaoks ja värskendage seejärel uuesti.',
     'app_update_already_running' => 'Värskendus juba käib. Midagi ei muudetud: oodake mõni minut ja laadige see leht uuesti.',
+    'app_update_download_failed' => 'Värskendust ei õnnestunud alla laadida, seega midagi ei muudetud. Kontrollige, et server saab ühenduse saidiga github.com ja kettal on vaba ruumi, ning proovige uuesti.',
+    'app_update_download_damaged' => 'Allalaaditud fail ei jõudnud tervikuna kohale või polnud oodatud versioon, seega see kustutati ja midagi ei muudetud. Proovige mõne minuti pärast uuesti.',
     'app_update_running' => 'Värskendus, mis algas :time, alles käib. Laadige see leht mõne minuti pärast uuesti, et tulemust näha.',
     'app_update_in_progress' => 'Värskendamine käib. See võib võtta mõne minuti; leht laaditakse uuesti, kui see on valmis.',
     'app_update_cannot_write' => 'Veebisait töötab kasutajana :user, kes ei saa kirjutada asukohta :path, seega ei saa värskendust sellelt lehelt paigaldada. Midagi ei laaditud alla ega muudetud.',
