@@ -3,7 +3,12 @@
 namespace Tests\Feature;
 
 use App\Services\AppUpdateService;
+use App\Services\Updates\FetchedRelease;
+use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
+use App\Services\Updates\ReleaseInstaller;
+use App\Services\Updates\UpdateStopped;
+use Codedge\Updater\UpdaterManager;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -238,5 +243,279 @@ class AppUpdateEndToEndTest extends TestCase
     public function test_the_version_this_app_ships_as_can_be_read_by_an_updater(): void
     {
         $this->assertSame(config('self-update.version_installed'), ReleaseDownload::versionIn((string) file_get_contents(base_path('config/self-update.php'))));
+    }
+
+    /**
+     * Every file an update replaces is kept, laid out as the install is, so putting it back is one
+     * copy; only the last update's, so an install does not fill its disk a version at a time.
+     */
+    public function test_the_version_that_was_replaced_is_kept(): void
+    {
+        $base = $this->scratchInstall(['storage/app/update-backup/v1.0.99/artisan' => 'the one before', 'storage/app/update-backup/v1.0.99.json' => '{}']);
+        $this->publishRelease('v1.0.101');
+        touch($base.'/app/Kept.php', $kept = time() - 5000);
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+
+        $backup = $base.'/storage/app/update-backup';
+        $this->assertSame([$backup.'/v1.0.100', $backup.'/v1.0.100.json'], glob($backup.'/*'));
+        $this->assertSame('artisan of v1.0.100', file_get_contents($backup.'/v1.0.100/artisan'));
+        $this->assertSame('<?php // v1.0.100', file_get_contents($backup.'/v1.0.100/app/Changed.php'));
+        $this->assertSame($this->versionFile('v1.0.100'), file_get_contents($backup.'/v1.0.100/config/self-update.php'));
+        $this->assertFileDoesNotExist($backup.'/v1.0.100/.env', 'the install\'s own files are not the update\'s to keep');
+
+        $record = json_decode((string) file_get_contents($backup.'/v1.0.100.json'), true);
+        $this->assertSame(['v1.0.100', 'v1.0.101', true], [$record['from'], $record['to'], $record['done']]);
+        $this->assertContains('app/Added/New.php', $record['added']);
+        $this->assertContains('app/Changed.php', $record['replaced']);
+
+        // A file that is the same in both versions is neither written nor kept.
+        clearstatcache();
+        $this->assertSame($kept, filemtime($base.'/app/Kept.php'));
+        $this->assertNotContains('app/Kept.php', [...$record['replaced'], ...$record['added']]);
+    }
+
+    /** A copy that fails part way leaves the version that was there, whole: changed files are put back, new ones removed. */
+    public function test_a_copy_that_fails_part_way_puts_the_old_version_back(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $before = $this->installedFiles();
+        $this->breakTheCopyAt('routes/web.php');
+
+        $result = $this->runUpdate();
+
+        $this->assertSame('error', $result['status']);
+        $this->assertSame(__('messages.app_update_rolled_back'), $result['message']);
+        $this->assertStringContainsString('routes/web.php', $result['detail']);
+        $this->assertSame($before, $this->installedFiles());
+        $this->assertDirectoryDoesNotExist($base.'/app/Added');
+
+        // No migration of a version that is not there, nothing said to be installed, and the next
+        // update may start.
+        $this->assertDatabaseMissing('settings', ['key' => 'app_update_scratch']);
+        $this->assertNull(app(AppUpdateService::class)->justInstalled());
+        $this->assertNull(app(AppUpdateService::class)->updateRunningSince());
+
+        $this->scratchService();
+        $this->assertSame('updated', $this->runUpdate()['status']);
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/routes/web.php'));
+    }
+
+    /** When even that fails, it says so, and where the files are. */
+    public function test_an_old_version_that_cannot_be_put_back_says_where_its_files_are(): void
+    {
+        $base = $this->scratchInstall();
+        $release = $this->unpackedRelease('v1.0.101');
+        $installer = $this->installer($release);
+        $installer->backUp('v1.0.100', 'v1.0.101');
+        unlink($base.'/storage/app/update-backup/v1.0.100/app/Changed.php');
+        unlink($release.'/routes/web.php');
+
+        try {
+            $installer->copyIn();
+            $this->fail('the copy went through');
+        } catch (UpdateStopped $stopped) {
+            $this->assertSame('messages.app_update_roll_back_failed', $stopped->key);
+            $this->assertSame(['folder' => 'storage/app/update-backup/v1.0.100'], $stopped->with);
+            $this->assertStringContainsString('app/Changed.php', $stopped->getMessage());
+        }
+
+        $this->assertSame('artisan of v1.0.100', file_get_contents($base.'/artisan'), 'everything else is back');
+        $this->assertSame($this->versionFile('v1.0.100'), file_get_contents($base.'/config/self-update.php'));
+    }
+
+    /** A copy of the old version that cannot be made stops the update before it replaces anything. */
+    public function test_nothing_is_replaced_that_could_not_be_kept_first(): void
+    {
+        $this->scratchInstall(['storage/app/update-backup' => 'a file where the folder would be']);
+        $this->publishRelease('v1.0.101');
+        $before = $this->installedFiles();
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_backup_failed'), $result['message']);
+        $this->assertSame($before, $this->installedFiles());
+    }
+
+    /**
+     * An update killed half way (a server restarted) leaves some files of each version. The files
+     * it had kept are the only copy of what was there: running it again completes it without
+     * taking the half it had copied in for the old version, and if that fails too, what was there
+     * before the first one is put back.
+     */
+    #[DataProvider('secondTries')]
+    public function test_an_update_that_was_killed_half_way_is_completed_by_the_next(bool $failsToo): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $before = $this->installedFiles();
+
+        // As far as a killed one gets: everything kept, and a changed file and a new one in.
+        $release = $this->unpackedRelease('v1.0.101');
+        $this->installer($release)->backUp('v1.0.100', 'v1.0.101');
+        File::ensureDirectoryExists($base.'/app/Added');
+        copy($release.'/app/Added/New.php', $base.'/app/Added/New.php');
+        copy($release.'/app/Changed.php', $base.'/app/Changed.php');
+
+        if ($failsToo) {
+            $this->breakTheCopyAt('routes/web.php');
+            $this->assertSame(__('messages.app_update_rolled_back'), $this->runUpdate()['message']);
+            $this->assertSame($before, $this->installedFiles());
+
+            return;
+        }
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/routes/web.php'));
+        $this->assertSame('<?php // v1.0.100', file_get_contents($base.'/storage/app/update-backup/v1.0.100/app/Changed.php'));
+        $record = json_decode((string) file_get_contents($base.'/storage/app/update-backup/v1.0.100.json'), true);
+        $this->assertContains('app/Added/New.php', $record['added']);
+        $this->assertTrue($record['done']);
+    }
+
+    public static function secondTries(): array
+    {
+        return ['and goes through' => [false], 'and fails too' => [true]];
+    }
+
+    /**
+     * What the copy writes and in which order: the packages, their autoloader, the app, and the
+     * version last, so an update stopped anywhere still says the old one. Never the install's own
+     * settings, uploads or caches, nor a tool's folder a release happens to carry.
+     */
+    public function test_the_copy_writes_the_apps_files_in_order_and_nothing_else(): void
+    {
+        $this->scratchInstall();
+        $release = $this->unpackedRelease('v1.0.101', [
+            '.env' => 'APP_KEY=of-the-release',
+            '.claude/settings.json' => '{}',
+            'bootstrap/cache/packages.php' => '<?php',
+            'storage/app/public/flyer.txt' => 'of the release',
+            'storage/framework/views/x.php' => '<?php',
+            'node_modules/x/index.js' => '',
+            'vendor/composer/autoload_classmap.php' => '<?php // v1.0.101',
+            'vendor/zz/package/.github/x.yml' => 'a package\'s own',
+        ]);
+
+        $this->assertSame([
+            'vendor/zz/package/.github/x.yml',
+            'vendor/autoload.php',
+            'vendor/composer/autoload_classmap.php',
+            'app/Added/New.php',
+            'app/Changed.php',
+            'artisan',
+            self::MIGRATION,
+            'public/index.php',
+            'routes/web.php',
+            'storage/fonts.json',
+            'config/self-update.php',
+        ], array_column($this->installer($release)->plan(), 'path'));
+    }
+
+    /** A file it has to write and may not, found after the download, still replaces nothing. */
+    public function test_a_file_that_cannot_be_written_is_found_before_the_first_is_replaced(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write anything');
+        }
+
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->scratchService(new class extends AppUpdateService
+        {
+            public function filesBlocked(bool $thorough = true): ?array
+            {
+                return null;
+            }
+        });
+        chmod($base.'/routes/web.php', 0444);
+        $before = $this->installedFiles();
+
+        $result = $this->runUpdate();
+
+        $this->assertSame($base.'/routes/web.php', $result['blocked']['path']);
+        $this->assertSame($before, $this->installedFiles());
+        $this->assertDirectoryDoesNotExist($base.'/storage/app/update-backup');
+    }
+
+    /**
+     * Composer installs codedge/laravel-selfupdater from its git source (codeberg.org offers no
+     * archive), and git writes its pack files read-only. Release zips up to v1.0.151 shipped three
+     * of them, so an install whose files all belong to the PHP user was told it could not write
+     * the app. Found by the v1.0.152 rehearsal, a real v1.0.151 install updated from its own page.
+     */
+    public function test_a_read_only_file_in_a_vendor_package_git_folder_does_not_stop_the_update(): void
+    {
+        $base = $this->scratchInstall(['vendor/codedge/laravel-selfupdater/.git/objects/pack/pack-test.pack' => 'PACK']);
+        chmod($base.'/vendor/codedge/laravel-selfupdater/.git/objects/pack/pack-test.pack', 0444);
+        $this->publishRelease('v1.0.101');
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+    }
+
+    /** The install's cached config and package list are the old version's: gone with the copy itself. */
+    public function test_the_caches_of_the_old_version_go_with_its_files(): void
+    {
+        $base = $this->scratchInstall(['bootstrap/cache/packages.php' => '<?php return [];', 'bootstrap/cache/.gitignore' => '*']);
+        $this->publishRelease('v1.0.101');
+
+        $this->runUpdate();
+
+        $this->assertSame([], glob($base.'/bootstrap/cache/*'));
+        $this->assertFileExists($base.'/bootstrap/cache/.gitignore');
+    }
+
+    /** What an update keeps in storage may be another user's (the scheduler's): it stops no later one. */
+    public function test_what_an_update_kept_does_not_stand_in_the_way_of_the_next(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write anything');
+        }
+
+        $base = $this->scratchInstall(['storage/app/update-backup/v1.0.99/app/Old.php' => '<?php']);
+        chmod($base.'/storage/app/update-backup/v1.0.99/app/Old.php', 0444);
+
+        $this->assertNull(app(AppUpdateService::class)->filesBlocked());
+    }
+
+    /** The service, with the copy stopped by one file of the release it cannot read. */
+    private function breakTheCopyAt(string $path): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may read anything');
+        }
+
+        $service = new class extends AppUpdateService
+        {
+            public string $break = '';
+
+            protected function clearStaleCaches(): void {}
+
+            protected function fetchRelease(UpdaterManager $updater, PublishedRelease $published): FetchedRelease
+            {
+                $fetched = parent::fetchRelease($updater, $published);
+                chmod($fetched->folder.'/'.$this->break, 0000);
+
+                return $fetched;
+            }
+        };
+        $service->break = $path;
+        $this->scratchService($service);
+    }
+
+    /** A release already unpacked beside the install, for the installer on its own. */
+    private function unpackedRelease(string $version, array $files = []): string
+    {
+        $folder = dirname($this->install).'/release';
+        File::deleteDirectory($folder);
+        $this->writeFiles($folder, $this->releaseFiles($version, $files));
+
+        return $folder;
+    }
+
+    private function installer(string $release): ReleaseInstaller
+    {
+        return new ReleaseInstaller($this->install, $release, config('self-update.exclude_folders'), $this->install.'/storage/app/update-backup');
     }
 }

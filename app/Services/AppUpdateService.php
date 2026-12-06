@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
+use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
@@ -412,61 +413,14 @@ class AppUpdateService
                 return $refused;
             }
 
-            // The updater copies nothing unless every file of the app is writable, and says so
-            // only by returning false. Unchecked, an install that gave the web user just
-            // storage, bootstrap and public was told it had updated, and was offered the same
-            // update again on its next visit. The cached version is kept: it is still waiting.
-            $this->makeVendorGitWritable(base_path('vendor'));
-
-            if (! $updater->source()->update($this->asRelease($fetched->folder))) {
-                // The path goes to the console only: on a plain selfhost install with no admin
-                // account any signed-in user can open Settings > App Update (can_self_update()).
-                $blocked = $forConsole ? $this->firstUnwritableFile(base_path()) : null;
-
-                return [
-                    'status' => 'error',
-                    'message' => __('messages.app_update_files_not_writable'),
-                    'detail' => 'The updater needs write access to every file under '.base_path()
-                        .($blocked ? ', and cannot write to '.$blocked : '')
-                        .'. Run this command as root, then run the chown from the installation guide\'s file permissions step again.',
-                ];
+            if ($refused = $this->installRelease($fetched->folder, $versionAvailable, $forConsole)) {
+                return $refused;
             }
 
             // The files are in, whatever the migrations below do (justInstalled()).
             Cache::put(self::JUST_INSTALLED_KEY, $versionAvailable, self::JUST_INSTALLED_SECONDS);
 
-            // The files are in, but this process still holds the classes it had loaded from the old
-            // vendor/, and the new ones it loads from here on expect their own neighbours. Moving
-            // from Laravel 11 to 12 that broke the first migration (12's Blueprint asked 11's
-            // MySqlBuilder for a property it never had), after every file had been replaced. So a
-            // failure here is caught, not reported (reporting loads new classes too, and Sentry
-            // failed the same way), and finishUpdate() completes it from the next process: the
-            // scheduler's next tick, or the App Update page.
-            $unfinished = null;
-
-            try {
-                Artisan::call('migrate', ['--force' => true]);
-
-                $this->clearStaleCaches();
-
-                // Done here, so the next tick does not clear the caches again (and with them an
-                // `optimize` the admin runs straight after the update).
-                Cache::forever(self::FINISHED_KEY, self::marker($versionAvailable));
-            } catch (\Throwable $e) {
-                // Left to finishUpdate(), which runs in a process that loaded one framework. Told
-                // to PHP's own log, which loads nothing, and to whoever pressed Update.
-                $unfinished = $e;
-                @error_log('Event Schedule '.$versionAvailable.': the update was installed but did not finish ('.get_class($e).': '.$e->getMessage().'). The scheduler finishes it.');
-
-                // The marker this process may hold is the old version's, which a stale cached config
-                // would read again in the next process: forget it, and say the caches are dirty.
-                // The cache store is safe to use here (its classes are loaded; see CACHE_KEY below).
-                try {
-                    Cache::forget(self::FINISHED_KEY);
-                    Cache::forever(self::CLEAR_KEY, 1);
-                } catch (\Throwable $e) {
-                }
-            }
+            $unfinished = $this->finishInPlace($versionAvailable);
 
             // The installed version this process is holding is the pre-update one, so the
             // comparison would keep reporting an update until the next request re-reads the
@@ -506,6 +460,83 @@ class AppUpdateService
             if (isset($lock)) {
                 $lock->release();
             }
+        }
+    }
+
+    /**
+     * The unpacked release in place of the version that is installed (ReleaseInstaller), every file
+     * it replaces kept first and put back if it stops part way. Null when it is in; the refusal
+     * when a file it has to write cannot be, with nothing replaced.
+     */
+    protected function installRelease(string $folder, string $version, bool $forConsole): ?array
+    {
+        $installer = new ReleaseInstaller(base_path(), $folder, array_values((array) config('self-update.exclude_folders', [])), storage_path('app/update-backup'));
+
+        // The walk before the download asked every file of the install; this asks exactly what will
+        // be written, and is the last moment nothing has been. The cached version is kept: the
+        // update is still waiting.
+        if (($path = $installer->firstBlocked()) !== null) {
+            return $this->refusedAt($path, $forConsole);
+        }
+
+        try {
+            $installer->backUp($this->versionInstalled(), $version);
+        } catch (\Throwable $e) {
+            throw new UpdateStopped('messages.app_update_backup_failed', 'The installed version could not be kept in '.storage_path('app/update-backup').' first: '.$e->getMessage());
+        }
+
+        // The old version's, which a release never replaces (bootstrap/cache is the install's). Left
+        // for clearStaleCaches() alone, a package the release dropped was still in the package list
+        // of the next process to start, which could then not start at all.
+        $caches = [app()->getCachedConfigPath(), app()->getCachedRoutesPath(), app()->getCachedEventsPath(), app()->getCachedPackagesPath(), app()->getCachedServicesPath()];
+
+        $installer->copyIn();
+
+        foreach ($caches as $cache) {
+            @unlink($cache);
+        }
+
+        return null;
+    }
+
+    /**
+     * The new version's migrations and the cache clears, right after its files went in; what stopped
+     * them, or null.
+     *
+     * The files are in, but this process still holds the classes it had loaded from the old vendor/,
+     * and the new ones it loads from here on expect their own neighbours. Moving from Laravel 11 to
+     * 12 that broke the first migration (12's Blueprint asked 11's MySqlBuilder for a property it
+     * never had), after every file had been replaced. So a failure here is caught, not reported
+     * (reporting loads new classes too, and Sentry failed the same way), and finishUpdate()
+     * completes it from the next process: the scheduler's next tick, or the App Update page.
+     */
+    private function finishInPlace(string $version): ?\Throwable
+    {
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+
+            $this->clearStaleCaches();
+
+            // Done here, so the next tick does not clear the caches again (and with them an
+            // `optimize` the admin runs straight after the update).
+            Cache::forever(self::FINISHED_KEY, self::marker($version));
+
+            return null;
+        } catch (\Throwable $stopped) {
+            // Left to finishUpdate(), which runs in a process that loaded one framework. Told to
+            // PHP's own log, which loads nothing, and to whoever pressed Update.
+            @error_log('Event Schedule '.$version.': the update was installed but did not finish ('.get_class($stopped).': '.$stopped->getMessage().'). The scheduler finishes it.');
+
+            // The marker this process may hold is the old version's, which a stale cached config
+            // would read again in the next process: forget it, and say the caches are dirty. The
+            // cache store is safe to use here (its classes are loaded).
+            try {
+                Cache::forget(self::FINISHED_KEY);
+                Cache::forever(self::CLEAR_KEY, 1);
+            } catch (\Throwable $e) {
+            }
+
+            return $stopped;
         }
     }
 
@@ -564,12 +595,6 @@ class AppUpdateService
         return $fetched;
     }
 
-    /** An unpacked release as the updater package names one: by the archive it was unpacked from. */
-    protected function asRelease(string $folder): Release
-    {
-        return (new Release)->setStoragePath(dirname($folder).'/')->setRelease(basename($folder).'.zip')->updateStoragePath();
-    }
-
     /**
      * A release (unpacked in $folder) built for a newer PHP than this server runs, refused, or null.
      * Nothing of the install is replaced yet. Copied in, it would stop the app on its next boot
@@ -609,16 +634,20 @@ class AppUpdateService
     {
         $blocked = $this->filesBlocked();
 
-        if ($blocked === null) {
-            return null;
-        }
+        return $blocked === null ? null : $this->refusedAt($blocked['path'], $forConsole);
+    }
+
+    /** The refusal for a file or folder this process may not write. */
+    protected function refusedAt(string $path, bool $forConsole): array
+    {
+        $blocked = $this->blockedAt($path);
 
         return [
             'status' => 'error',
             'message' => __('messages.app_update_cannot_write', ['user' => $blocked['user'], 'path' => $blocked['path']]),
             'blocked' => $blocked,
             'detail' => ($forConsole ? 'This command runs as ' : 'The website runs as ').$blocked['user'].', which cannot write to '.$blocked['path']
-                .'. Nothing was downloaded or changed. The update replaces every file under '.base_path()
+                .'. Nothing was changed. The update replaces every file under '.base_path()
                 .($forConsole
                     ? ', so run it as root (sudo php artisan app:update), then give the web server its folders back with the chown from the installation guide\'s file permissions step.'
                     : ': give that user the app\'s files ('.$blocked['own'].'), or update on the server as root ('.$blocked['root'].').'),
@@ -632,9 +661,8 @@ class AppUpdateService
      * root and hands the web server back the folders the guide gives it, keeping the permissions
      * the install chose.
      *
-     * $thorough walks every file, as the updater's own check does (every file under base_path(),
-     * nothing left out), and every folder the copy writes into (one it cannot add a file to fails
-     * the copy half way); that takes seconds, so it runs when Update is pressed. Without it, the
+     * $thorough walks every file under base_path() and every folder the copy writes into (one it
+     * cannot add a file to fails the copy half way); that takes seconds, so it runs when Update is pressed. Without it, the
      * files and folders the update always replaces are looked at, which is what a page can afford
      * on every view and is enough for the common case (an install that kept the app root-owned).
      *
@@ -844,7 +872,7 @@ class AppUpdateService
     }
 
     /**
-     * Every file (as the updater's own check walks them) and every folder the copy writes into
+     * Every file, and every folder the copy writes into
      * (exclude_folders are never written), the first this process cannot write. A package's .git
      * that only needs its owner's chmod is fixed first (makeVendorGitWritable()). Given $until (a
      * microtime), it stops there and sets $walkCutShort.
@@ -871,7 +899,9 @@ class AppUpdateService
                     return null;
                 }
 
-                if ($path->isLink()) {
+                // What an update keeps may belong to the user another one ran as (the scheduler's,
+                // root), and no update writes over it.
+                if ($path->isLink() || str_starts_with($path->getPathname(), rtrim($directory, '/').'/storage/app/update-')) {
                     continue;
                 }
 
@@ -1307,8 +1337,8 @@ class AppUpdateService
      * Composer installs a package that has no archive to download (codedge/laravel-selfupdater, from
      * codeberg.org) as a git clone, and git writes its pack files read-only. Release zips up to
      * v1.0.151 shipped them, so on an install whose files all belong to the PHP user the copy step
-     * below refused (UpdateExecutor::run() wants every file under base_path() writable) over files
-     * the app never reads, and the admin was told the web server could not write the app. The owner
+     * refused (firstUnwritablePath() wants every file under base_path() writable) over files the app
+     * never reads, and the admin was told the web server could not write the app. The owner
      * of a file may always make it writable, so this process does that for its own files inside a
      * package's .git, and nothing else: any other read-only file is still the refusal it was.
      */
@@ -1327,26 +1357,6 @@ class AppUpdateService
                 // A folder that cannot be read stays as it is, and the copy step says so.
             }
         }
-    }
-
-    /**
-     * The file checkPermissions() stopped at, walked the same way: every file, no excludes.
-     */
-    protected function firstUnwritableFile(string $directory): ?string
-    {
-        try {
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS));
-
-            foreach ($files as $file) {
-                if ($file->isFile() && ! $file->isWritable()) {
-                    return $file->getPathname();
-                }
-            }
-        } catch (\UnexpectedValueException $e) {
-            // A folder that cannot be read is no reason to hide the message itself.
-        }
-
-        return null;
     }
 
     /**

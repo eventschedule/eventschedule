@@ -214,7 +214,7 @@ trait UpdatesAScratchInstall
     }
 
     /** @param  array<string, string>  $files */
-    private function writeFiles(string $folder, array $files): void
+    protected function writeFiles(string $folder, array $files): void
     {
         foreach ($files as $path => $contents) {
             File::ensureDirectoryExists(dirname($folder.'/'.$path));

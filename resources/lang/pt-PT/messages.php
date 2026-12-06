@@ -3118,4 +3118,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_card_dismiss' => 'Ocultar até à próxima versão',
     'app_update_download_failed' => 'Não foi possível transferir a atualização, por isso nada foi alterado. Verifique se o servidor consegue aceder a github.com e tem espaço livre em disco e tente novamente.',
     'app_update_download_damaged' => 'A transferência não chegou completa ou não era a versão esperada, por isso foi eliminada e nada foi alterado. Tente novamente dentro de alguns minutos.',
+    'app_update_rolled_back' => 'Não foi possível copiar a nova versão, por isso a versão que tinha foi reposta e nada foi alterado. O erro está no registo.',
+    'app_update_roll_back_failed' => 'Não foi possível copiar a nova versão, e alguns ficheiros da versão que tinha não puderam ser repostos. Estão em :folder: no servidor, copie o conteúdo dessa pasta sobre a pasta da aplicação.',
+    'app_update_backup_failed' => 'Não foi possível guardar antes uma cópia da versão que tem, por isso a atualização não foi instalada e nada foi alterado. Verifique se é possível gravar na pasta storage e se há espaço livre em disco e tente novamente.',
 ]);

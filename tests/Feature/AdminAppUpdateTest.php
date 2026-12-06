@@ -218,10 +218,10 @@ class AdminAppUpdateTest extends TestCase
 
     public function test_an_update_that_could_not_replace_the_files_is_not_reported_as_installed(): void
     {
-        // UpdateExecutor::run() copies nothing unless every file under base_path() is writable,
-        // and says so only by returning false. An install that gave the web user storage,
-        // bootstrap and public, as the docs say, was told "App updated successfully!", had its
-        // migrations run against the old code, and was offered the same update again.
+        // The updater package copied nothing unless every file under base_path() was writable, and
+        // said so only by returning false. An install that gave the web user storage, bootstrap
+        // and public, as the docs say, was told "App updated successfully!", had its migrations
+        // run against the old code, and was offered the same update again.
         $this->selfhost();
         Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
 
@@ -234,7 +234,7 @@ class AdminAppUpdateTest extends TestCase
         $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->fetched($downloads, 'eventschedule.zip')), forConsole: true);
 
         $this->assertSame('error', $result['status']);
-        $this->assertSame(__('messages.app_update_files_not_writable'), $result['message']);
+        $this->assertSame(base_path('artisan'), $result['blocked']['path']);
         $this->assertStringContainsString(base_path(), $result['detail']);
         $this->assertStringContainsString('as root', $result['detail']);
         $this->assertSame('v9.9.9', Cache::get(AppUpdateService::CACHE_KEY), 'the update is still waiting');
@@ -390,16 +390,25 @@ class AdminAppUpdateTest extends TestCase
         }
     }
 
-    /** $copies: how many times the test expects update() to be asked to copy the release in. */
+    /** How often the whole test expects a release to be copied in (updaterThatCannotCopy()). */
+    private ?int $copiesExpected = null;
+
+    /** An updater whose release cannot be copied in; $copies: how often the test expects it to be tried. */
     private function updaterThatCannotCopy(Release $release, int $copies = 1): UpdaterManager
     {
         $source = Mockery::mock(SourceRepositoryTypeContract::class);
         $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
         $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
         $source->shouldReceive('fetch')->andReturn($release);
-        $source->shouldReceive('update')->times($copies)->andReturn(false);
-
         $updater = $this->updaterFrom($source);
+
+        // The copy itself is the double's (SkipsCheckoutWalk), which refuses it.
+        $service = app(AppUpdateService::class);
+        $service->copyRefused = true;
+        if ($this->copiesExpected === null) {
+            $this->beforeApplicationDestroyed(fn () => $this->assertCount((int) $this->copiesExpected, $service->copiedIn));
+        }
+        $this->copiesExpected += $copies;
 
         Artisan::shouldReceive('call')->never();
 
@@ -471,10 +480,10 @@ class AdminAppUpdateTest extends TestCase
         $this->seen('web');
         Cache::put(AppUpdateService::PHP_SEEN_KEY.'http_cron', 'not a version', 600);
 
-        // update() is asked once; it refuses for its own reason, which is the next message.
+        // The copy is tried once; it refuses for its own reason, which is the next message.
         $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($release, copies: 1));
 
-        $this->assertSame(__('messages.app_update_files_not_writable'), $result['message']);
+        $this->assertSame(base_path('artisan'), $result['blocked']['path']);
     }
 
     /**
@@ -499,7 +508,7 @@ class AdminAppUpdateTest extends TestCase
         $this->assertStringContainsString('web assumed '.$installed, $result['detail']);
         $this->assertStringContainsString('has not been seen', $result['detail']);
 
-        // Seen on a PHP that can run it, the same release goes on (and update() refuses for its
+        // Seen on a PHP that can run it, the same release goes on (and the copy refuses for its
         // own reason, which is the next message). Only where this PHP can run it too, as on CI.
         if (version_compare(PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION, $major.'.'.($minor + 1), '<')) {
             return;
@@ -508,7 +517,7 @@ class AdminAppUpdateTest extends TestCase
         Cache::put(AppUpdateService::PHP_SEEN_KEY.'web', $major.'.'.($minor + 1).'.0', 600);
         $result = app(AppUpdateService::class)->performUpdate($this->updaterThatCannotCopy($this->releaseNeedingPhp($this->downloadFolder(), $major, $minor + 1), copies: 1));
 
-        $this->assertSame(__('messages.app_update_files_not_writable'), $result['message']);
+        $this->assertSame(base_path('artisan'), $result['blocked']['path']);
     }
 
     public function test_the_php_a_release_needs_is_read_from_what_it_ships(): void
@@ -749,7 +758,6 @@ class AdminAppUpdateTest extends TestCase
         $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
         $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
         $source->shouldReceive('fetch')->andReturn($release);
-        $source->shouldReceive('update')->once()->andReturn(true);
         $updater = $this->updaterFrom($source);
         Artisan::shouldReceive('call')->once()->with('migrate', ['--force' => true])
             ->andThrow(new \Error('Access to undeclared static property Illuminate\\Database\\Schema\\MySqlBuilder::$defaultTimePrecision'));
@@ -776,53 +784,7 @@ class AdminAppUpdateTest extends TestCase
         $this->assertStringContainsString('php artisan migrate --force', $result['detail']);
     }
 
-    /**
-     * Composer installs codedge/laravel-selfupdater from its git source (codeberg.org offers no
-     * archive), and git writes its pack files read-only. Every release zip since 2026-07 shipped
-     * three of them, so on an install whose files all belong to the PHP user, the updater's own
-     * check (UpdateExecutor::run(): every file under base_path() writable) failed on them, and the
-     * Update button said the web server could not write the app. Found by the v1.0.152 rehearsal,
-     * a real v1.0.151 install updated from its own App Update page.
-     */
-    public function test_a_read_only_file_in_a_vendor_package_git_folder_does_not_stop_the_update(): void
-    {
-        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
-            $this->markTestSkipped('root may write a read-only file');
-        }
-
-        $this->selfhost();
-        $this->seen('web');
-        $release = $this->releaseNeedingPhp($this->downloadFolder(), 7, 4);
-
-        $package = base_path('vendor/zz-update-test-'.bin2hex(random_bytes(4)));
-        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($package));
-        File::ensureDirectoryExists($package.'/package/.git/objects/pack');
-        $pack = $package.'/package/.git/objects/pack/pack-test.pack';
-        file_put_contents($pack, 'PACK');
-        chmod($pack, 0444);
-        $this->assertFalse(is_writable($pack), 'git writes its pack files read-only');
-
-        $writableWhenCopied = null;
-        $source = Mockery::mock(SourceRepositoryTypeContract::class);
-        $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
-        $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
-        $source->shouldReceive('fetch')->andReturn($release);
-        $source->shouldReceive('update')->once()->andReturnUsing(function () use ($pack, &$writableWhenCopied) {
-            clearstatcache(true, $pack);
-            $writableWhenCopied = is_writable($pack);
-
-            return true;
-        });
-        $updater = $this->updaterFrom($source);
-        Artisan::shouldReceive('call')->andReturn(0);
-
-        $result = app(AppUpdateService::class)->performUpdate($updater, forConsole: true);
-
-        $this->assertTrue($writableWhenCopied, 'the copy step found the file writable');
-        $this->assertSame('updated', $result['status']);
-    }
-
-    /** And the zip no longer carries them: a package's .git is nothing the app ever reads. */
+    /** The zip carries no package's .git, which the app never reads (AppUpdateEndToEndTest: an install that has one). */
     public function test_the_release_zip_leaves_out_the_git_folders_composer_cloned_into_vendor(): void
     {
         $workflow = (string) file_get_contents(base_path('.github/workflows/build.yml'));
@@ -996,7 +958,6 @@ class AdminAppUpdateTest extends TestCase
         $source->shouldReceive('isNewVersionAvailable')->andReturn(true);
         $source->shouldReceive('getVersionAvailable')->andReturn('v9.9.9');
         $source->shouldReceive('fetch')->andReturn($this->releaseNeedingPhp($this->downloadFolder(), 7, 4));
-        $source->shouldReceive('update')->once()->andReturn(true);
         $updater = $this->updaterFrom($source);
         Artisan::shouldReceive('call')->with('migrate', ['--force' => true])->once()->andReturn(0);
         $service = new class extends AppUpdateService
@@ -1007,6 +968,7 @@ class AdminAppUpdateTest extends TestCase
         };
 
         $this->assertSame('updated', $service->performUpdate($updater)['status']);
+        $this->assertSame(['v9.9.9'], $service->copiedIn);
         $this->assertSame(AppUpdateService::marker('v9.9.9'), Cache::get(AppUpdateService::FINISHED_KEY));
         $this->assertTrue(Cache::lock(AppUpdateService::LOCK_KEY, 1)->get(), 'the update let go of the lock');
         Cache::lock(AppUpdateService::LOCK_KEY)->forceRelease();
@@ -1031,7 +993,6 @@ class AdminAppUpdateTest extends TestCase
 
             return $release;
         });
-        $source->shouldReceive('update')->andReturn(true);
         $updater = $this->updaterFrom($source);
 
         return $updater;
@@ -1270,7 +1231,7 @@ class AdminAppUpdateTest extends TestCase
 
         $this->assertSame($base.'/app/Models', $result['blocked']['path']);
         $this->assertStringContainsString('sudo php artisan app:update', $result['detail']);
-        $this->assertStringContainsString('Nothing was downloaded', $result['detail']);
+        $this->assertStringContainsString('Nothing was changed', $result['detail']);
     }
 
     /**
