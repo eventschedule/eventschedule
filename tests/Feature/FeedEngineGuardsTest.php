@@ -2,15 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
 use App\Models\Event;
 use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\EventLifecycleService;
+use App\Services\Events\EventAnnouncer;
+use App\Services\Events\EventFlyer;
 use App\Services\Feeds\FeedActions;
+use App\Services\Feeds\FeedEventWriter;
 use App\Services\Feeds\FeedImporter;
 use App\Utils\UrlUtils;
+use Carbon\Carbon;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -94,7 +100,7 @@ class FeedEngineGuardsTest extends TestCase
     }
 
     /** A page that marks up its events, as most venue sites do. */
-    private function page(array $events): \GuzzleHttp\Promise\PromiseInterface
+    private function page(array $events): PromiseInterface
     {
         $nodes = [];
         foreach ($events as $slug => [$name, $days]) {
@@ -406,7 +412,7 @@ class FeedEngineGuardsTest extends TestCase
 
         $this->assertSame($ids, Event::where('name', 'Yoga')->orderBy('starts_at')->pluck('id')->all(), 'the same twelve events');
         $this->assertSame(
-            array_map(fn ($start) => \Carbon\Carbon::parse($start)->addHour()->format('Y-m-d H:i:s'), $starts),
+            array_map(fn ($start) => Carbon::parse($start)->addHour()->format('Y-m-d H:i:s'), $starts),
             Event::where('name', 'Yoga')->orderBy('starts_at')->pluck('starts_at')->all()
         );
         $this->assertSame(12, $feed->items()->count());
@@ -458,8 +464,8 @@ class FeedEngineGuardsTest extends TestCase
     {
         $feed = $this->feed();
         // The real writer, with one entry it cannot save: text the database refuses, say.
-        $real = app(\App\Services\Feeds\FeedEventWriter::class);
-        $writer = \Mockery::mock(\App\Services\Feeds\FeedEventWriter::class.'[create]', [app(\App\Services\Events\EventAnnouncer::class), app(\App\Services\Events\EventFlyer::class), app(\App\Actions\Events\SaveEvent::class)]);
+        $real = app(FeedEventWriter::class);
+        $writer = \Mockery::mock(FeedEventWriter::class.'[create]', [app(EventAnnouncer::class), app(EventFlyer::class), app(SaveEvent::class)]);
         $writer->shouldReceive('create')->andReturnUsing(function (...$args) use ($real) {
             if ($args[4]['name'] === 'Cannot be saved') {
                 throw new \RuntimeException('SQLSTATE[HY000]: 1366 Incorrect string value');
@@ -467,7 +473,7 @@ class FeedEngineGuardsTest extends TestCase
 
             return $real->create(...$args);
         });
-        $this->app->instance(\App\Services\Feeds\FeedEventWriter::class, $writer);
+        $this->app->instance(FeedEventWriter::class, $writer);
         $this->entries = [$this->entry('a', 'Before'), $this->entry('b', 'Cannot be saved', 11), $this->entry('c', 'After', 12)];
 
         $result = $this->read($feed);
@@ -565,7 +571,7 @@ class FeedEngineGuardsTest extends TestCase
             $written += $this->read($feed)['updated'];
         }
 
-        $this->assertSame(\App\Services\Feeds\FeedEventWriter::WRITES_PER_DAY, $written);
+        $this->assertSame(FeedEventWriter::WRITES_PER_DAY, $written);
         $this->assertStringContainsString('6 people', $this->named('Concert')->description);
 
         // Tomorrow it follows again, and nothing was lost: it takes what the source says then.
@@ -580,7 +586,6 @@ class FeedEngineGuardsTest extends TestCase
      */
     public function test_an_event_that_comes_back_is_made_as_a_draft_and_never_published_on_the_way(): void
     {
-        \Illuminate\Support\Facades\Event::fake([\App\Events\EventPublished::class]);
         $feed = $this->feed(['left_action' => EventFeed::LEFT_DELETE]);
         $this->entries = [$this->entry('a', 'Stays'), $this->entry('b', 'Goes and returns', 11)];
         $this->read($feed);
