@@ -81,16 +81,34 @@ class PendingFanContentCharacterizationTest extends TestCase
         $this->assertNull(session('pending_fan_content'), 'the pending post is taken out of the session');
     }
 
-    public function test_a_comment_by_someone_who_edits_the_event_still_waits_for_approval(): void
+    /** As posted signed in (EventFanContentController): what its editors post is up at once. */
+    public function test_what_someone_who_edits_the_event_posted_is_approved_at_once(): void
     {
+        Storage::fake(config('filesystems.default'));
         [$role, $event] = $this->fixture();
         $owner = $role->owner();
+        Storage::put('temp/photo_waiting.jpg', 'jpeg bytes');
+        Storage::put('temp/photo_gallery.jpg', 'jpeg bytes');
+        $url = (new EventUrls($event))->fanContentReturnUrl($role->subdomain, null);
 
-        $this->land($owner, $this->pending($role, $event, ['type' => 'comment', 'comment' => 'Mine']));
+        foreach ([
+            'comment' => ['comment' => 'Mine'],
+            'video' => ['youtube_url' => self::VIDEO],
+            'photo' => ['temp_filename' => 'photo_waiting.jpg', 'extension' => 'jpg'],
+        ] as $type => $post) {
+            $this->land($owner, $this->pending($role, $event, ['type' => $type] + $post))
+                ->assertRedirect($url)
+                ->assertSessionHas('message', __('messages.'.$type.'_submitted_approved'))
+                ->assertSessionHas('scroll_to', 'gp-fan-content');
+        }
 
-        // Posted signed in, the owner's comment is approved at once (EventFanContentController);
-        // filed after signing in, it is not.
-        $this->assertFalse((bool) EventComment::sole()->is_approved);
+        $this->assertSame([true, true, true], [(bool) EventComment::sole()->is_approved, (bool) EventVideo::sole()->is_approved, (bool) EventPhoto::sole()->is_approved]);
+
+        $this->flushSession();
+        $this->land($owner, $this->pending($role, $event, ['type' => 'photo', 'temp_filename' => 'photo_gallery.jpg', 'extension' => 'jpg', 'return_to' => 'gallery']))
+            ->assertRedirect((new EventUrls($event))->fanContentReturnUrl($role->subdomain, null, gallery: true))
+            ->assertSessionHas('message', __('messages.photo_submitted_approved'))
+            ->assertSessionMissing('scroll_to');
     }
 
     public function test_an_empty_comment_files_nothing_and_goes_back_where_it_came_from(): void
@@ -132,7 +150,7 @@ class PendingFanContentCharacterizationTest extends TestCase
         $response->assertSessionHas('scroll_to', 'pending-video-'.$video->id);
     }
 
-    public function test_a_video_already_there_in_another_form_is_not_filed_twice_and_says_submitted(): void
+    public function test_a_video_already_there_in_another_form_is_not_filed_twice_and_says_so(): void
     {
         [$role, $event, $poster] = $this->fixture();
         EventVideo::create(['event_id' => $event->id, 'youtube_url' => self::VIDEO, 'is_approved' => true]);
@@ -140,7 +158,8 @@ class PendingFanContentCharacterizationTest extends TestCase
         $this->land($poster, $this->pending($role, $event, [
             'type' => 'video', 'youtube_url' => 'https://youtu.be/dQw4w9WgXcQ', 'return_url' => url('/came-from'),
         ]))->assertRedirect(url('/came-from'))
-            ->assertSessionHas('message', __('messages.video_submitted'))
+            ->assertSessionHas('error', __('messages.video_already_submitted'))
+            ->assertSessionMissing('message')
             ->assertSessionMissing('scroll_to');
 
         $this->assertSame(1, EventVideo::count());

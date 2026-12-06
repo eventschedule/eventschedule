@@ -11,8 +11,9 @@ use App\Services\Links\YouTubeLinks;
  * A video, comment or photo posted on an event page, stored on the event: the duplicate check (a
  * video the event, its part and on a series its date already has) and the row. Its doors are
  * EventFanContentController's submitVideo(), submitComment() and submitPhoto(), and
- * FilePendingFanContent for a post that waited for sign-in; each keeps its own approval rule, the
- * part and date it accepts, and its wording.
+ * FilePendingFanContent for a post that waited for sign-in; each decides whether the post is
+ * approved at once (both ask whether the person edits the event), the part and date it accepts,
+ * and its wording.
  */
 final class AddFanContent
 {

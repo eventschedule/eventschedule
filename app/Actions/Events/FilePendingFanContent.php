@@ -20,10 +20,10 @@ use Illuminate\Support\Str;
  *
  * The person is the one who just signed in; what to tell them comes back with where to send them, and
  * the door flashes it (PendingFanContentFiled). The duplicate check and the row are AddFanContent's, as
- * on the event page. Three things differ from the event page's doors, and are kept as they are until
- * the owner decides (lane 12f): a post here is never approved at once, even for someone who edits the
- * event; a video the event already has is told "submitted" where the event page refuses it; and a part
- * of another event is dropped where the event page refuses the post.
+ * on the event page, and so is the rest since 2026-12-06 (the owner's decision): what someone who edits
+ * the event posted is approved at once, and a video the event already has is told so. One thing differs
+ * on purpose: a post naming a part of another event is kept, without the part, where the event page
+ * refuses it, because here the person has already signed up to send it.
  */
 final class FilePendingFanContent
 {
@@ -56,6 +56,9 @@ final class FilePendingFanContent
         $returnUrl = $pending['return_url'] ?? null;
         $returnUrl = $this->wayBack($returnUrl);
 
+        // As on the event page: whoever edits the event does not wait for themselves.
+        $isApproved = $user->canEditEvent($event);
+
         if ($pending['type'] === 'video') {
             $youtubeUrl = $pending['youtube_url'] ?? '';
             $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
@@ -66,24 +69,25 @@ final class FilePendingFanContent
             // Store only the canonical watch URL so no guest-controlled query string is persisted
             $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
 
-            // Never approved here, even for someone who edits the event, and a repeat is not refused:
-            // it is told "submitted" like a new one (the owner's to decide, lane 12f).
             $video = app(AddFanContent::class)->handle(new AddFanContentInput(
                 kind: AddFanContentInput::VIDEO,
                 event: $event,
                 eventPartId: $eventPartId ?: null,
                 eventDate: $eventDate,
                 userId: $user->id,
-                isApproved: false,
+                isApproved: $isApproved,
                 content: $youtubeUrl,
             ));
 
-            if (! $video instanceof AddFanContentRefused) {
-                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                $flash['scroll_to'] = 'pending-video-'.$video->id;
+            if ($video instanceof AddFanContentRefused) {
+                $flash['error'] = __('messages.video_already_submitted');
+
+                return new PendingFanContentFiled($returnUrl, $flash);
             }
 
-            $flash['message'] = __('messages.video_submitted');
+            $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
+            $flash['scroll_to'] = $isApproved ? 'gp-fan-content' : 'pending-video-'.$video->id;
+            $flash['message'] = $isApproved ? __('messages.video_submitted_approved') : __('messages.video_submitted');
         } elseif ($pending['type'] === 'comment') {
             $commentText = $pending['comment'] ?? '';
             if (! $commentText) {
@@ -96,13 +100,13 @@ final class FilePendingFanContent
                 eventPartId: $eventPartId ?: null,
                 eventDate: $eventDate,
                 userId: $user->id,
-                isApproved: false,
+                isApproved: $isApproved,
                 content: $commentText,
             ));
             $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-            $flash['scroll_to'] = 'pending-comment-'.$comment->id;
+            $flash['scroll_to'] = $isApproved ? 'gp-fan-content' : 'pending-comment-'.$comment->id;
 
-            $flash['message'] = __('messages.comment_submitted');
+            $flash['message'] = $isApproved ? __('messages.comment_submitted_approved') : __('messages.comment_submitted');
         } elseif ($pending['type'] === 'photo') {
             if ($role && ! (new ScheduleLimits($role))->canUploadPhoto()) {
                 $tempFilename = $pending['temp_filename'] ?? '';
@@ -137,7 +141,7 @@ final class FilePendingFanContent
                 eventPartId: $eventPartId ?: null,
                 eventDate: $eventDate,
                 userId: $user->id,
-                isApproved: false,
+                isApproved: $isApproved,
                 content: $filename,
             ));
 
@@ -145,10 +149,10 @@ final class FilePendingFanContent
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
             } else {
                 $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                $flash['scroll_to'] = 'pending-photo-'.$photo->id;
+                $flash['scroll_to'] = $isApproved ? 'gp-fan-content' : 'pending-photo-'.$photo->id;
             }
 
-            $flash['message'] = __('messages.photo_submitted');
+            $flash['message'] = $isApproved ? __('messages.photo_submitted_approved') : __('messages.photo_submitted');
         }
 
         return new PendingFanContentFiled($returnUrl, $flash);
