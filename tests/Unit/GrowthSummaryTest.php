@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\GrowthSummary;
+use App\Services\Growth\GrowthSummary;
 use PHPUnit\Framework\TestCase;
 
 /**

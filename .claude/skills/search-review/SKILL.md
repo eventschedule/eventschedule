@@ -35,7 +35,7 @@ missing key means `SEARCH_CONSOLE_CREDENTIALS` is not in `.env`.
 For the searches behind a page, pull page and query pairs (read-only):
 
 ```bash
-php artisan tinker --execute='file_put_contents(storage_path("app/growth/search-console/page-query.json"), json_encode(app(\App\Services\SearchConsole::class)->query(["page","query"], now()->subDays(30)->toDateString(), now()->subDays(3)->toDateString(), 25000)));'
+php artisan tinker --execute='file_put_contents(storage_path("app/growth/search-console/page-query.json"), json_encode(app(\App\Services\Growth\SearchConsole::class)->query(["page","query"], now()->subDays(30)->toDateString(), now()->subDays(3)->toDateString(), 25000)));'
 ```
 
 Query the JSON with `python3` or `jq`; never Read a whole pull.

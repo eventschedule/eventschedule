@@ -1,4 +1,4 @@
-{{-- People active in the seven days up to each date (App\Services\ActiveDays). The first weeks
+{{-- People active in the seven days up to each date (App\Services\Growth\ActiveDays). The first weeks
      were seeded from the security log and run low: they are drawn dashed and never joined to the
      exact count, or the step up between them reads as growth. --}}
 <section id="dash-active" class="ap-card rounded-xl flex flex-col scroll-mt-20">

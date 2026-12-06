@@ -11,7 +11,7 @@ use App\Services\AdminAlertService;
 use App\Services\AdminPlanCounts;
 use App\Services\BoostBillingService;
 use App\Services\DemoService;
-use App\Services\RecurringRevenue;
+use App\Services\Growth\RecurringRevenue;
 use App\Utils\MoneyUtils;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;

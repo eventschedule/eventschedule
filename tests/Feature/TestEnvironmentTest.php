@@ -172,7 +172,7 @@ class TestEnvironmentTest extends TestCase
     public function test_no_test_reads_search_console_with_the_developers_key(): void
     {
         $this->assertSame('', (string) config('services.search_console.credentials'), 'phpunit.xml must pin SEARCH_CONSOLE_CREDENTIALS empty.');
-        $this->assertFalse(app(\App\Services\SearchConsole::class)->configured());
+        $this->assertFalse(app(\App\Services\Growth\SearchConsole::class)->configured());
     }
 
     /**

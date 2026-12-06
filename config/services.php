@@ -64,7 +64,7 @@ return [
     ],
 
     // Read-only Search Console for `php artisan app:pull-search-console`, run on a developer's
-    // machine (App\Services\SearchConsole). The credentials are a service account's JSON key, raw or
+    // machine (App\Services\Growth\SearchConsole). The credentials are a service account's JSON key, raw or
     // base64; the property is how Search Console names the site. ?: because .env.example ships both
     // blank, and a default argument would not fire for a blank value.
     'search_console' => [

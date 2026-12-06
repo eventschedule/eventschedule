@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\GrowthExportService;
+use App\Services\Growth\GrowthExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -83,7 +83,7 @@ class GrowthDataDictionaryTest extends TestCase
      */
     public function test_every_feature_flag_is_documented(): void
     {
-        $source = file_get_contents(app_path('Services/GrowthExportService.php'));
+        $source = file_get_contents(app_path('Services/Growth/GrowthExportService.php'));
         $flags = [];
         foreach ([
             'private function featuresOf(' => ['foreach ([', '] as $key'],

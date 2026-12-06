@@ -698,7 +698,7 @@ class MarketingPriceTest extends TestCase
         $allowed = [
             'config/services.php' => 'defines the keys',
             'app/Utils/PlatformPricing.php' => 'is the reader every other caller goes through',
-            'app/Services/GrowthExportService.php' => 'is revenue reporting, which must not follow a marketing change',
+            'app/Services/Growth/GrowthExportService.php' => 'is revenue reporting, which must not follow a marketing change',
         ];
 
         $offenders = [];
@@ -734,8 +734,8 @@ class MarketingPriceTest extends TestCase
     {
         $mustNotUse = [
             'app/Utils/PlanPriceUtils.php' => app_path('Utils/PlanPriceUtils.php'),
-            'app/Services/GrowthExportService.php' => app_path('Services/GrowthExportService.php'),
-            'app/Services/RecurringRevenue.php' => app_path('Services/RecurringRevenue.php'),
+            'app/Services/Growth/GrowthExportService.php' => app_path('Services/Growth/GrowthExportService.php'),
+            'app/Services/Growth/RecurringRevenue.php' => app_path('Services/Growth/RecurringRevenue.php'),
         ];
 
         foreach ($mustNotUse as $relative => $path) {

@@ -2,14 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\ActiveDays;
+use App\Services\Growth\ActiveDays;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Notes that a signed-in person used the app today (App\Services\ActiveDays).
+ * Notes that a signed-in person used the app today (App\Services\Growth\ActiveDays).
  *
  * Only a page they opened counts. The app polls in the background while a tab is open - the
  * support chat every 30 seconds, /admin/realtime/data every ten - and a tab left open overnight

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\RecurringRevenue;
+use App\Services\Growth\RecurringRevenue;
 use Illuminate\Console\Command;
 
 /**

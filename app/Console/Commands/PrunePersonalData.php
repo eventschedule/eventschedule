@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\AppController;
-use App\Services\ActiveDays;
+use App\Services\Growth\ActiveDays;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 

@@ -6,7 +6,7 @@ use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Mail\SubscriptionTrialEnding;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
-use App\Services\GrowthExportService;
+use App\Services\Growth\GrowthExportService;
 use App\Services\ScheduleTransferService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

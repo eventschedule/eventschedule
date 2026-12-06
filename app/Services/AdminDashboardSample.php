@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Growth\ActiveDays;
 use App\Utils\SignupSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;

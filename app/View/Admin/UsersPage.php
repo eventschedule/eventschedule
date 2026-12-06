@@ -5,9 +5,9 @@ namespace App\View\Admin;
 use App\Models\Newsletter;
 use App\Models\User;
 use App\Queries\Admin\PlatformTrends;
-use App\Services\ActiveDays;
 use App\Services\DemoService;
-use App\Services\GrowthExportService;
+use App\Services\Growth\ActiveDays;
+use App\Services\Growth\GrowthExportService;
 use Illuminate\Support\Facades\DB;
 
 /**

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * app:pull-search-console and App\Services\SearchConsole: a service account signs its own JWT, asks
+ * app:pull-search-console and App\Services\Growth\SearchConsole: a service account signs its own JWT, asks
  * only Google, asks for final data, and the pull lands in the folder it was given.
  */
 class SearchConsoleTest extends TestCase

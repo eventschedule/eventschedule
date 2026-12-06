@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Growth;
 
 use App\Models\AnalyticsDaily;
 use App\Models\BlogPost;
@@ -11,13 +11,16 @@ use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\AuditService;
+use App\Services\BlockedAccounts;
+use App\Services\DemoService;
 use App\Services\Federation\FederationStats;
 use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\SchedulePlan;
+use App\Services\UsageTrackingService;
 use App\Utils\HeroExperiment;
 use App\Utils\RealtimeTracker;
-use App\Utils\ReleaseHistory;
 use App\Utils\SetupGuide;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;

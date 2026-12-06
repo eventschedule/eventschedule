@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\AuditService;
-use App\Services\GrowthExportService;
+use App\Services\Growth\GrowthExportService;
 use App\Utils\HeroExperiment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

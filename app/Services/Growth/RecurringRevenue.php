@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Growth;
 
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\PlanPriceUtils;

@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Role;
 use App\Services\DemoService;
-use App\Services\GrowthExportService;
-use App\Services\RecurringRevenue;
+use App\Services\Growth\GrowthExportService;
+use App\Services\Growth\RecurringRevenue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

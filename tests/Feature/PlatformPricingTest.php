@@ -423,7 +423,7 @@ class PlatformPricingTest extends TestCase
 
         $this->usePrices();
 
-        $this->assertSame(9.0, \App\Services\RecurringRevenue::summary()['mrr']);
-        $this->assertSame(108.0, \App\Services\RecurringRevenue::summary()['arr']);
+        $this->assertSame(9.0, \App\Services\Growth\RecurringRevenue::summary()['mrr']);
+        $this->assertSame(108.0, \App\Services\Growth\RecurringRevenue::summary()['arr']);
     }
 }

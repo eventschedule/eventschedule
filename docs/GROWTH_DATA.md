@@ -1,7 +1,7 @@
 # Growth data
 
 The growth payload is one JSON document describing the hosted install's funnel, activation,
-monetization and retention. It is built by `App\Services\GrowthExportService::build()`. The same
+monetization and retention. It is built by `App\Services\Growth\GrowthExportService::build()`. The same
 build renders `/admin/growth`; the full document is pulled to a dev machine for analysis:
 
 ```bash
@@ -301,7 +301,7 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
     "I manage this venue" box on an import, which needs no contact on the placeholder at all.
   - `auto_created` counts placeholders that are STILL ownerless, so a claimed one leaves its month.
 - `meta.releases`: `[{version, commit, first_seen_at}]`, when each version first ran here. It is
-  stamped by the scheduler heartbeat (`App\Utils\ReleaseHistory`), so it is empty before 2026-10-01.
+  stamped by the scheduler heartbeat (`App\Services\Growth\ReleaseHistory`), so it is empty before 2026-10-01.
   Use it to date a change in `daily` to its release.
   - The version moves only at an "Update version" commit, so until schema 21 a deploy under the
     same version never showed here. From schema 21, where the host sets `APP_COMMIT` (the hosted

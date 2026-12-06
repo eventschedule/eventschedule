@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AuditService;
-use App\Services\GrowthExportService;
+use App\Services\Growth\GrowthExportService;
 use App\Utils\AdminDateRange;
 use App\Utils\RealtimeTracker;
 use Illuminate\Http\JsonResponse;

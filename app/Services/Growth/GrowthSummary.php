@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Growth;
 
 /**
  * A handful of headline numbers read out of a growth payload, side by side with an earlier pull.

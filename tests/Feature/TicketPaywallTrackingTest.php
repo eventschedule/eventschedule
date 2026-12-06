@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\GrowthExportService;
+use App\Services\Growth\GrowthExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;

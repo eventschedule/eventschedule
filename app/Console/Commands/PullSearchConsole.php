@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\SearchConsole;
+use App\Services\Growth\SearchConsole;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\RequestException;

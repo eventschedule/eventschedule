@@ -39,7 +39,7 @@ abstract class TestCase extends BaseTestCase
 
         // Whether its tables exist is memoized per process, and a test may drop one to prove the
         // app survives without it.
-        \App\Services\ActiveDays::flush();
+        \App\Services\Growth\ActiveDays::flush();
 
         // Same reasoning, and the same trap: these two resolve once per process and are NOT
         // reset by RefreshDatabase. A test that config()s an amount or a currency and then

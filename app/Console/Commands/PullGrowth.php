@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\GrowthDataController;
-use App\Services\GrowthSummary;
+use App\Services\Growth\GrowthSummary;
 use App\Utils\AdminDateRange;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;

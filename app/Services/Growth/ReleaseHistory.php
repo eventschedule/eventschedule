@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Growth;
 
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
