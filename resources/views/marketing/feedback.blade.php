@@ -922,7 +922,7 @@
                     </div>
 
                     <p class="es-comment-muted mt-auto pt-6 text-sm">
-                        If that event also collects photos, video or comments from attendees, the same email carries a second link inviting them to add theirs.{{ \App\Services\OneSignalService::isConfigured() ? ' And if they have allowed web push on your schedule, a notification goes out alongside it.' : '' }}
+                        If that event also collects photos, video or comments from attendees, the same email carries a second link inviting them to add theirs.{{ \App\Services\Messaging\OneSignalService::isConfigured() ? ' And if they have allowed web push on your schedule, a notification goes out alongside it.' : '' }}
                     </p>
                 </div>
 
@@ -1167,7 +1167,7 @@
                      only). Without it three cards are left, so the last one runs the full width and
                      the grid still ends on a full row. --}}
                 @php
-                    $feedbackPushLive = \App\Services\OneSignalService::isConfigured();
+                    $feedbackPushLive = \App\Services\Messaging\OneSignalService::isConfigured();
                 @endphp
                 <div class="grid gap-6 md:grid-cols-2" data-reveal-group="100">
                     @if ($feedbackPushLive)

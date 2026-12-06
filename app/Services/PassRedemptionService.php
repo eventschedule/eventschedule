@@ -9,6 +9,7 @@ use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
 use App\Services\Events\Occurrences;
+use App\Services\Outbound\WebhookService;
 use App\Services\Ticketing\DoorMoment;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

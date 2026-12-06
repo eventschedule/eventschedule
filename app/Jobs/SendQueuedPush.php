@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 

@@ -11,7 +11,7 @@ use App\Models\Sale;
 use App\Services\Appointments\AppointmentService;
 use App\Services\AuditService;
 use App\Services\EmailService;
-use App\Services\WebhookService;
+use App\Services\Outbound\WebhookService;
 use App\Support\AppointmentRescheduleGate;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;

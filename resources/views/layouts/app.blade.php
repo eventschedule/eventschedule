@@ -22,7 +22,7 @@
     {{-- Host-aware: this layout's head renders on guest pages too, custom domains included. --}}
     <link rel="sitemap" type="application/xml" href="{{ sitemap_url() }}">
 
-    @if (\App\Services\OneSignalService::isConfigured() && ! request()->embed)
+    @if (\App\Services\Messaging\OneSignalService::isConfigured() && ! request()->embed)
         @include('partials.onesignal')
     @endif
     

@@ -6,7 +6,7 @@
         // panel, in the register or in any count, and the ports after it close up the numbering.
         // Set here, above the slots, because the meta description is the first place it is read.
         $outlookLive = outlook_sync_enabled();
-        $pushLive = \App\Services\OneSignalService::isConfigured();
+        $pushLive = \App\Services\Messaging\OneSignalService::isConfigured();
         $stayLive = \App\Services\Stay22Service::isEnabled();
         $gWalletLive = \App\Services\Wallet\GoogleWalletService::isConfigured();
         $aWalletLive = \App\Services\Wallet\AppleWalletService::isConfigured();

@@ -909,7 +909,7 @@
                                     {{ __('messages.your_phone_is_unverified') }}
                                 </p>
 
-                                @if (\App\Services\SmsService::isConfigured())
+                                @if (\App\Services\Messaging\SmsService::isConfigured())
                                 <div id="role-phone-verify-ui" class="mt-2">
                                     <x-secondary-button type="button" id="role-phone-send-code-btn">{{ __('messages.verify') }}</x-secondary-button>
                                     <p id="role-phone-sms-consent" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.sms_verify_consent', ['app' => config('app.name')]) }}</p>
@@ -4613,7 +4613,7 @@
 
                         <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">{{ __('messages.notification_settings_help') }}</p>
 
-                        @if (\App\Services\OneSignalService::isConfigured())
+                        @if (\App\Services\Messaging\OneSignalService::isConfigured())
                         <div class="mb-6 ap-card rounded-xl p-4" id="push-settings-section">
                             <div class="flex items-start gap-3">
                                 <svg class="w-5 h-5 text-[var(--brand-blue)] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4648,7 +4648,7 @@
                             // Sale and feedback alerts push before they look for a mail transport, so
                             // where push can reach this schedule (configured, and on Pro) those two
                             // toggles still do something without email settings.
-                            $notifyPushEnabled = \App\Services\OneSignalService::isEnabled($role);
+                            $notifyPushEnabled = \App\Services\Messaging\OneSignalService::isEnabled($role);
                         @endphp
 
                         <p class="event-group-label">{{ __('messages.notify_group_you') }}</p>
@@ -6027,8 +6027,8 @@ window.RoleEditConfig = {
     get mergePreviewUrl() { return '{{ route('role.merge_preview', ['subdomain' => $role->subdomain]) }}?target_subdomain='; },
 @endif
 @endif
-    pushOn: @json(\App\Services\OneSignalService::isConfigured()),
-@if (\App\Services\OneSignalService::isConfigured())
+    pushOn: @json(\App\Services\Messaging\OneSignalService::isConfigured()),
+@if (\App\Services\Messaging\OneSignalService::isConfigured())
     get pushSubscribeUrl() { return '{{ route('push.subscribe') }}'; },
     get pushTestUrl() { return '{{ route('push.test') }}'; },
 @endif

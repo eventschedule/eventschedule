@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendQueuedSms;
-use App\Services\SmsService;
+use App\Services\Messaging\SmsService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 

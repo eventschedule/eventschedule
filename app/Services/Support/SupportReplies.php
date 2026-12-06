@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Support;
 
 use App\Jobs\SendSupportReplyEmail;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 

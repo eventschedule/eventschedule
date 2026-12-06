@@ -1,5 +1,5 @@
 {{-- The admin's side of the support chat's presence, on every AP page (layouts/app-admin, for a
-     hosted admin). App\Utils\SupportPresence is the server half.
+     hosted admin). App\Services\Support\SupportPresence is the server half.
 
      - Heartbeat: while chat is switched on, pings every 15s (60s in a background tab, which is
        about as often as a browser lets a hidden tab's timer fire anyway). No ping for
@@ -24,7 +24,7 @@
     ];
 @endphp
 <style {!! nonce_attr() !!}>#support-presence-app[v-cloak] { display: none !important; }</style>
-<script type="application/json" id="support-presence-state">@json(\App\Utils\SupportPresence::state(auth()->user()))</script>
+<script type="application/json" id="support-presence-state">@json(\App\Services\Support\SupportPresence::state(auth()->user()))</script>
 
 <div id="support-presence-app" v-cloak>
     {{-- New message toast --}}

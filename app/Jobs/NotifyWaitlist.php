@@ -6,7 +6,7 @@ use App\Mail\WaitlistNotification;
 use App\Models\Event;
 use App\Models\TicketWaitlist;
 use App\Queries\Events\EventStock;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Services\Ticketing\EventSelling;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

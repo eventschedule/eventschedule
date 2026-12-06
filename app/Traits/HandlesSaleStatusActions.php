@@ -6,8 +6,8 @@ use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Outbound\WebhookService;
 use App\Services\Seating\SeatHoldService;
-use App\Services\WebhookService;
 use Illuminate\Support\Facades\DB;
 
 /**

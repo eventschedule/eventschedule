@@ -7,7 +7,7 @@ use App\Mail\SupportMessageNotification;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Models\User;
-use App\Utils\SupportPresence;
+use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;

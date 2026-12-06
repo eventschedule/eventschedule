@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedSms;
 use App\Models\User;
 use App\Notifications\AddedMemberNotification;
-use App\Services\SmsService;
+use App\Services\Messaging\SmsService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;

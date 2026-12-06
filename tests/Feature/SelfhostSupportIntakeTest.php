@@ -9,7 +9,7 @@ use App\Models\SupportConversation;
 use App\Models\SupportInstall;
 use App\Models\SupportMessage;
 use App\Services\PersonalDataExportService;
-use App\Services\SupportReplies;
+use App\Services\Support\SupportReplies;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;

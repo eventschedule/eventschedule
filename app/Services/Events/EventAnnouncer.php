@@ -5,9 +5,9 @@ namespace App\Services\Events;
 use App\Jobs\SyncEventToGoogleCalendar;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
-use App\Services\WebhookService;
 
 /**
  * Tells the outside that a published event was saved: the calendars its schedule is connected to and

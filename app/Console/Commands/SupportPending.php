@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
-use App\Services\SupportReplies;
+use App\Services\Support\SupportReplies;
 use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
 

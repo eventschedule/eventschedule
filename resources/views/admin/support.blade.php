@@ -457,7 +457,7 @@
             Vue.createApp({
                 data() {
                     return {
-                        presence: @json(\App\Utils\SupportPresence::state(auth()->user())),
+                        presence: @json(\App\Services\Support\SupportPresence::state(auth()->user())),
                         presenceReceivedAt: Date.now(),
                         now: Date.now(),
                         conversations: [],

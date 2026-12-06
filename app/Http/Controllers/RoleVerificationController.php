@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RoleEmailVerificationRequest;
 use App\Models\Role;
+use App\Services\Messaging\SmsService;
 use App\Services\PhoneCodeService;
-use App\Services\SmsService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

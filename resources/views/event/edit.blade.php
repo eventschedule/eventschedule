@@ -6874,7 +6874,7 @@
     recurringIncludeDates: @json($event->recurring_include_dates ?? []),
     recurringExcludeDates: @json($event->recurring_exclude_dates ?? []),
     venuePhone: @json($selectedVenue ? $selectedVenue->phone : ''),
-    smsConfigured: @json(\App\Services\SmsService::isConfigured() && config('app.hosted')),
+    smsConfigured: @json(\App\Services\Messaging\SmsService::isConfigured() && config('app.hosted')),
     isHosted: @json(config('app.hosted')),
     eventParts: @json($eventPartsNow),
     partUidCounter: @json(count($eventPartsNow)),

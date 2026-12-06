@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;

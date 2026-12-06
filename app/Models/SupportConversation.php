@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Mail\SupportMessageNotification;
-use App\Utils\SupportPresence;
+use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;

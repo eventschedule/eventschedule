@@ -7,7 +7,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use App\Services\WebhookService;
+use App\Services\Outbound\WebhookService;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Promise\Create;
 use Illuminate\Foundation\Testing\RefreshDatabase;

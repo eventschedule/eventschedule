@@ -7,10 +7,10 @@
     account-less guests we then attach a hashed-email alias so the server can
     target them (matching OneSignalService::emailAlias()).
 --}}
-@if (\App\Services\OneSignalService::isConfigured())
+@if (\App\Services\Messaging\OneSignalService::isConfigured())
 @php
     $pushOptinEmail = $pushEmail ?? null;
-    $pushOptinAlias = $pushOptinEmail ? \App\Services\OneSignalService::emailAlias($pushOptinEmail) : null;
+    $pushOptinAlias = $pushOptinEmail ? \App\Services\Messaging\OneSignalService::emailAlias($pushOptinEmail) : null;
     $pushOptinName = $pushName ?? '';
 @endphp
 <div id="es-push-optin" data-alias="{{ $pushOptinAlias }}"

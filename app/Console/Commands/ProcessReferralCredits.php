@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\ReferralCreditEarned;
 use App\Models\Referral;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Services\ReferralCreditService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;

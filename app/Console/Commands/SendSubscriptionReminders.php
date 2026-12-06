@@ -7,7 +7,7 @@ use App\Mail\SubscriptionRenewal;
 use App\Mail\SubscriptionTrialEnding;
 use App\Mail\TicketTrialEnding;
 use App\Models\Role;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Utils\MoneyUtils;
 use App\Utils\OwnerLocalTime;
 use App\Utils\PlanPriceUtils;

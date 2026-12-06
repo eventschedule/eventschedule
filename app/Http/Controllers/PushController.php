@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

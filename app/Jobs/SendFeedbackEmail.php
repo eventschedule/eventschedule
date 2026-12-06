@@ -6,7 +6,7 @@ use App\Mail\FeedbackRequest;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Services\RoleMailerService;
 use App\Services\UsageTrackingService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;

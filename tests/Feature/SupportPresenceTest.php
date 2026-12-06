@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Models\User;
-use App\Utils\SupportPresence;
+use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * The admin's side of support chat presence: the hourly "still available?" check with its grace
- * window (App\Utils\SupportPresence), the AP heartbeat, and the endpoints
+ * window (App\Services\Support\SupportPresence), the AP heartbeat, and the endpoints
  * partials/support-presence drives from every AP page.
  */
 class SupportPresenceTest extends TestCase

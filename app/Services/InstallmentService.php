@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
+use App\Services\Outbound\WebhookService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;

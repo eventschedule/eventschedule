@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Support;
 
 use App\Models\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;

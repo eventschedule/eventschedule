@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\EmailSettingsFailedMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Support\Facades\Config;

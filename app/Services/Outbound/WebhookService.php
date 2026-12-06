@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Outbound;
 
 use App\Jobs\SendWebhook;
 use App\Models\Event;

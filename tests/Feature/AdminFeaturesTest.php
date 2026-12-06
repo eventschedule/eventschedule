@@ -8,7 +8,7 @@ use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
 use App\Models\SupportConversation;
 use App\Models\User;
-use App\Utils\SupportPresence;
+use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;

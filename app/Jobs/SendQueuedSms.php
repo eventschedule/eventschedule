@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Services\SmsService;
+use App\Services\Messaging\SmsService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 

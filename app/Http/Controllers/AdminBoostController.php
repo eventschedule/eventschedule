@@ -8,7 +8,7 @@ use App\Models\BoostCampaign;
 use App\Models\Role;
 use App\Services\AuditService;
 use App\Services\BoostBillingService;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Services\PromotionService;
 use App\View\Admin\BoostPage;
 use Illuminate\Http\RedirectResponse;

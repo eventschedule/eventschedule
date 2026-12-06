@@ -7,7 +7,7 @@ use App\Jobs\SyncBoostAnalytics;
 use App\Mail\BoostRejected;
 use App\Models\BoostCampaign;
 use App\Services\BoostBillingService;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;

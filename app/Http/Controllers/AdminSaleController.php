@@ -6,8 +6,8 @@ use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Services\AuditService;
 use App\Services\EmailService;
+use App\Services\Outbound\WebhookService;
 use App\Services\SaleRefundService;
-use App\Services\WebhookService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 

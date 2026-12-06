@@ -142,7 +142,7 @@
                             @csrf
                             <button type="submit" class="event-link">{{ __('messages.resend_invite') }}</button>
                         </form>
-                        @if ($member->phone && \App\Services\SmsService::isConfigured() && config('app.hosted') && \App\Services\SmsService::mayNotify($member->phone))
+                        @if ($member->phone && \App\Services\Messaging\SmsService::isConfigured() && config('app.hosted') && \App\Services\Messaging\SmsService::mayNotify($member->phone))
                         <form method="POST" action="{{ route('role.resend_invite', ['subdomain' => $role->subdomain, 'hash' => App\Utils\UrlUtils::encodeId($member->id)]) }}">
                             @csrf
                             <input type="hidden" name="via" value="sms">

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\SubscriptionPaymentFailed;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Utils\PlanPriceUtils;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;

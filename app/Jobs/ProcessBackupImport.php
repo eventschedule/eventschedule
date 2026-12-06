@@ -5,7 +5,7 @@ namespace App\Jobs;
 use App\Mail\BackupImportComplete;
 use App\Models\BackupJob;
 use App\Services\Backups\BackupImporter;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;

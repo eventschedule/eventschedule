@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Notifications\NewFanContentNotification;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Console\Command;

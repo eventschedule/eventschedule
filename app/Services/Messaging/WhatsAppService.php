@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Messaging;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;

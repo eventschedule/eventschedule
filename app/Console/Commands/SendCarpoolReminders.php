@@ -6,7 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\CarpoolNotification;
 use App\Models\CarpoolOffer;
 use App\Models\CarpoolRequest;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

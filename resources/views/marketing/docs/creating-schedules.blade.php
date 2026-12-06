@@ -3,7 +3,7 @@
      about it either way, as the admin portal there says how to set it up. --}}
 @php
     $guideOutlook = outlook_sync_offered();
-    $guidePush = \App\Services\OneSignalService::isConfigured() || ! config('app.hosted');
+    $guidePush = \App\Services\Messaging\OneSignalService::isConfigured() || ! config('app.hosted');
     $guideStay22 = \App\Services\Stay22Service::isEnabled() || ! config('app.hosted');
     $guidePromotions = config('ads.enabled') || ! config('app.hosted');
 @endphp

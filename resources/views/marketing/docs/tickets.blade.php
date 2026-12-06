@@ -5,7 +5,7 @@
     $guideAppleWallet = \App\Services\Wallet\AppleWalletService::isConfigured() || ! config('app.hosted');
     $guideWallets = $guideGoogleWallet || $guideAppleWallet;
     $guideBothWallets = $guideGoogleWallet && $guideAppleWallet;
-    $guidePush = \App\Services\OneSignalService::isConfigured() || ! config('app.hosted');
+    $guidePush = \App\Services\Messaging\OneSignalService::isConfigured() || ! config('app.hosted');
     $guideWalletNames = $guideBothWallets ? 'Google Wallet or Apple Wallet' : ($guideGoogleWallet ? 'Google Wallet' : 'Apple Wallet');
 @endphp
 <x-docs-page

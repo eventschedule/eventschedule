@@ -11,6 +11,7 @@ use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Events\EventUrls;
+use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Ticketing\EventSelling;
 

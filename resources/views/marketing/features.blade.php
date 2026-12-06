@@ -1452,7 +1452,7 @@
             ['Bulk attendee import', 'Up to 5,000 rows from a CSV, for a list you already hold', 'Pro', '/features/ticketing#attendee-import'],
             ['Sales CSV export', 'Every sale across every schedule you own, custom fields included', 'Pro', '/features/ticketing#sales-export'],
             ['Sale notification emails', 'An email each time a ticket sells, with the buyer, the type and the amount', 'Pro', '/features/ticketing#sale-notifications'],
-            \App\Services\OneSignalService::isConfigured()
+            \App\Services\Messaging\OneSignalService::isConfigured()
                 ? ['Push notifications', 'Browser and mobile web push mirroring your email alerts', 'Pro', '/features/integrations#web-push']
                 : ['Automatic translation', 'A second language for your schedule and its events, with a glossary for your own names', 'Free', '/features/ai'],
             ['Eventbrite import', 'Bring an existing run of events across in one go', 'Pro', '/features/integrations#eventbrite'],

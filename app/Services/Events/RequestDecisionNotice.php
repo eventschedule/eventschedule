@@ -8,7 +8,7 @@ use App\Mail\EventDeclined;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Mail\Mailable;
 
 /**

@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\SupportMessageNotification;
 use App\Models\SupportConversation;
-use App\Utils\SupportPresence;
+use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

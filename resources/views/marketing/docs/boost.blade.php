@@ -3,7 +3,7 @@
      reads about both either way. --}}
 @php
     $guidePromotions = config('ads.enabled') || ! config('app.hosted');
-    $guidePush = \App\Services\OneSignalService::isConfigured() || ! config('app.hosted');
+    $guidePush = \App\Services\Messaging\OneSignalService::isConfigured() || ! config('app.hosted');
 @endphp
 <x-docs-page
     key="boost"

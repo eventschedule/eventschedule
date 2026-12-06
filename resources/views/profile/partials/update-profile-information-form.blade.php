@@ -43,7 +43,7 @@
                     <div id="phone-verify-section" class="mt-3" data-no-dirty>
                         @include('profile.partials.notice', ['noticeText' => __('messages.your_phone_is_unverified'), 'noticeClass' => 'mb-0'])
 
-                        @if (\App\Services\SmsService::isConfigured())
+                        @if (\App\Services\Messaging\SmsService::isConfigured())
                         <div id="phone-verify-ui" class="mt-2">
                             <button type="button" id="phone-send-code-btn" class="event-link">
                                 {{ __('messages.click_here_to_verify_phone') }}

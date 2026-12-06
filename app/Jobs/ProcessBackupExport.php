@@ -6,7 +6,7 @@ use App\Mail\BackupExportComplete;
 use App\Models\BackupJob;
 use App\Models\Role;
 use App\Services\Backups\BackupExporter;
-use App\Services\OneSignalService;
+use App\Services\Messaging\OneSignalService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;

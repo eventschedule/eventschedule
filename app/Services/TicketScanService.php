@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
 use App\Services\Events\Occurrences;
+use App\Services\Outbound\WebhookService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
