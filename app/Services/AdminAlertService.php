@@ -201,7 +201,37 @@ class AdminAlertService
         $isNexus = config('app.is_nexus');
         $isHosted = config('app.hosted');
 
-        $counts = [
+        // Each step hands back its rows' counts uncounted, keyed by type; the loop below runs them,
+        // in DEFINITIONS order.
+        $counts = self::operationsCounts($isNexus)
+            + self::moneyCounts($isHosted)
+            + self::nexusQueues($isNexus)
+            + self::reviewQueues($isHosted)
+            + self::remainingQueues($isHosted, $isNexus);
+
+        $items = collect();
+
+        foreach (self::DEFINITIONS as $type) {
+            $count = (int) $counts[$type]();
+
+            if ($count > 0 && $row = self::row($type, $count)) {
+                $items->push($row);
+            }
+        }
+
+        return self::$cache = $items;
+    }
+
+    /**
+     * Things of ours that stopped or are out of date: the scheduler, the PHP this runs on, the queue,
+     * the privacy notice an install that collects data owes, realtime pruning, the venue map's
+     * address search and the feeds.
+     *
+     * @return array<string, \Closure>
+     */
+    private static function operationsCounts($isNexus): array
+    {
+        return [
             // Both cron rails write scheduler.last_run_at once a tick, even on the minutes when
             // nothing was due, so a missing or stale key means the scheduler itself stopped.
             //
@@ -306,7 +336,19 @@ class AdminAlertService
 
                 return EventFeed::whereNull('paused_at')->where('failure_count', '>', 0)->count();
             },
+        ];
+    }
 
+    /**
+     * Money held up or moving the wrong way: subscriptions on a price the app cannot resolve or for
+     * a deleted schedule, custom domains that failed, boosts stuck, failed or mismatched, sales and
+     * refunds a person has to settle, and paid promotions waiting for review.
+     *
+     * @return array<string, \Closure>
+     */
+    private static function moneyCounts($isHosted): array
+    {
+        return [
             // A live subscription whose stripe_price is none of the four configured IDs.
             //
             // PlanPriceUtils resolves a tier ONLY by exact match against those four, so an
@@ -372,7 +414,17 @@ class AdminAlertService
             'promos_pending' => fn () => PromotionService::isEnabled()
                 ? BoostCampaign::awaitingReview()->count()
                 : 0,
+        ];
+    }
 
+    /**
+     * The nexus's own queues: instances flagged or waiting, translation suggestions, held blog posts.
+     *
+     * @return array<string, \Closure>
+     */
+    private static function nexusQueues($isNexus): array
+    {
+        return [
             // Nexus-only: AdminFederationController and the suggestion endpoints abort
             // at runtime on the wrong install type, so counting there would badge a 404.
             //
@@ -393,7 +445,18 @@ class AdminAlertService
             'translation_suggestions' => fn () => $isNexus ? TranslationSuggestion::pending()->count() : 0,
 
             'blog_posts_held' => fn () => $isNexus ? BlogPost::heldForReview()->count() : 0,
+        ];
+    }
 
+    /**
+     * What a person has to look at: private calendars made public, accounts that may be spam, held
+     * newsletters, senders asking for their email back or flagged, and copies of the marketing pages.
+     *
+     * @return array<string, \Closure>
+     */
+    private static function reviewQueues($isHosted): array
+    {
+        return [
             // Guarded because spam_clearances is new and a selfhost install may not have
             // migrated yet: the nav must not 500 in the middle of an update. Only a missing
             // table is quiet; anything else is reported, or the row would vanish for good.
@@ -484,7 +547,18 @@ class AdminAlertService
                     return 0;
                 }
             },
+        ];
+    }
 
+    /**
+     * Boost partners, the support inbox, Meta's disapprovals, domains waiting, translation fixes
+     * not shared yet, and an update.
+     *
+     * @return array<string, \Closure>
+     */
+    private static function remainingQueues($isHosted, $isNexus): array
+    {
+        return [
             'boost_partners_waiting' => fn () => $isHosted
                 ? BoostPartner::whereNotNull('enabled_at')->where('connection_method', 'partner_share')
                     ->whereNotNull('ad_account_id')->whereNull('confirmed_at')->whereNull('connection_error')->count()
@@ -517,18 +591,6 @@ class AdminAlertService
             // network round trip. The daily app:check-version command is what keeps it warm.
             'app_update_available' => fn () => (! $isNexus && app(AppUpdateService::class)->isUpdateAvailable()) ? 1 : 0,
         ];
-
-        $items = collect();
-
-        foreach (self::DEFINITIONS as $type) {
-            $count = (int) $counts[$type]();
-
-            if ($count > 0 && $row = self::row($type, $count)) {
-                $items->push($row);
-            }
-        }
-
-        return self::$cache = $items;
     }
 
     /**
