@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\ScheduleTypeLabel;
+use App\Services\Schedules\ScheduleTypeLabel;
 use App\Utils\UrlUtils;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +19,7 @@ use Tests\TestCase;
  * The standard schedule is an "Event schedule" (`talent` in the code, the database, the API and
  * the URLs), and the people an event names are its "Lineup". Both used to print the key
  * `messages.talent`, which is why the type could not be renamed without renaming the heading.
- * App\Utils\ScheduleTypeLabel is the one place that turns the type into words.
+ * App\Services\Schedules\ScheduleTypeLabel is the one place that turns the type into words.
  */
 class NoTalentWordInUiTest extends TestCase
 {

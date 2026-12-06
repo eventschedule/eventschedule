@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * The rows this produces on event_role are marked is_auto_sourced so they can be
  * removed again without touching anything the curator added by hand. See
- * App\Services\CuratorSourceService.
+ * App\Services\Schedules\CuratorSourceService.
  */
 class RoleSource extends Model
 {

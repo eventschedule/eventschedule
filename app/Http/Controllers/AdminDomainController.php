@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Services\Admin\AuditService;
-use App\Services\DigitalOceanService;
+use App\Services\Schedules\DigitalOceanService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

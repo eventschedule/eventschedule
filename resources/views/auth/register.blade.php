@@ -1910,7 +1910,7 @@
         @if (in_array(session('signup_role_type'), ['talent', 'venue', 'curator'], true))
         <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-700 rounded-lg">
             <p class="text-sm text-blue-700 dark:text-blue-300 text-center">
-                {{ session('signup_role_type') === 'talent' ? __('messages.setting_up_your_event_schedule') : __('messages.setting_up_your_schedule', ['type' => \App\Utils\ScheduleTypeLabel::for(session('signup_role_type'))]) }}
+                {{ session('signup_role_type') === 'talent' ? __('messages.setting_up_your_event_schedule') : __('messages.setting_up_your_schedule', ['type' => \App\Services\Schedules\ScheduleTypeLabel::for(session('signup_role_type'))]) }}
             </p>
         </div>
         @endif

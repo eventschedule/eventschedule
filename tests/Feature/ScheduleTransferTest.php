@@ -11,7 +11,7 @@ use App\Models\Role;
 use App\Models\RoleTransfer;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Services\ScheduleTransferService;
+use App\Services\Schedules\ScheduleTransferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;

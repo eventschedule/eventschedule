@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\Appointments\AppointmentService;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
-use App\Services\CuratorSourceService;
+use App\Services\Schedules\CuratorSourceService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

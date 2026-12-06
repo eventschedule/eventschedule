@@ -9,7 +9,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Newsletters\NewsletterService;
-use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleDeletionService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

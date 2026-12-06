@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\DigitalOceanService;
+use App\Services\Schedules\DigitalOceanService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;

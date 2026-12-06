@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\RoleSource;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Services\CuratorSourceService;
+use App\Services\Schedules\CuratorSourceService;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;

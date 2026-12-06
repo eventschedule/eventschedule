@@ -12,7 +12,7 @@ use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Promotions\BoostPartnerService;
-use App\Services\ScheduleTransferService;
+use App\Services\Schedules\ScheduleTransferService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

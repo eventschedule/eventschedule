@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\Outbound\YouTubeSearch;
-use App\Utils\VideoUtils;
+use App\Services\Schedules\VideoUtils;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -10,8 +10,8 @@ use App\Models\Role;
 use App\Services\Admin\AuditService;
 use App\Services\Outbound\YouTubeSearch;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\VideoUtils;
 use App\Utils\UrlUtils;
-use App\Utils\VideoUtils;
 use Illuminate\Http\Request;
 
 /**

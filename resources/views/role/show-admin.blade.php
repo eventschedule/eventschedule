@@ -166,7 +166,7 @@
                     <li>
                         <div class="flex">
                             <a href="#"
-                                class="mr-4 text-sm font-medium text-gray-500 hover:text-gray-700">{{ \App\Utils\ScheduleTypeLabel::for(strtolower($role->type)) }}</a>
+                                class="mr-4 text-sm font-medium text-gray-500 hover:text-gray-700">{{ \App\Services\Schedules\ScheduleTypeLabel::for(strtolower($role->type)) }}</a>
                         </div>
                     </li>
                     <li>

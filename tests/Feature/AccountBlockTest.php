@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\Accounts\AccountBlockService;
 use App\Services\Accounts\Blocklist;
 use App\Services\Admin\AuditService;
-use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

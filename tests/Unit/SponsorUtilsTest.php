@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\SponsorUtils;
+use App\Services\Schedules\SponsorUtils;
 use PHPUnit\Framework\TestCase;
 
 /**

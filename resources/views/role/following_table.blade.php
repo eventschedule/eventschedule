@@ -51,7 +51,7 @@
                     @else
                     <bdi>{{ $role->getDisplayName(false) }}</bdi>
                     @endif
-                    @if (($typeLine = \App\Utils\ScheduleTypeLabel::describe($role->type)) !== '')
+                    @if (($typeLine = \App\Services\Schedules\ScheduleTypeLabel::describe($role->type)) !== '')
                     <span class="c-sub">{{ $typeLine }}</span>
                     @endif
                 </td>

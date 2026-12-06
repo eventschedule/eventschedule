@@ -40,7 +40,7 @@
                             @endif
                         </p>
                         <p class="truncate text-xs text-gray-500 dark:text-gray-400">
-                            {{ \App\Utils\ScheduleTypeLabel::for($row['type']) }}
+                            {{ \App\Services\Schedules\ScheduleTypeLabel::for($row['type']) }}
                             @if ($row['place'])
                                 &middot; <bdi>{{ $row['place'] }}</bdi>
                             @endif

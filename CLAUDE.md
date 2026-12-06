@@ -107,7 +107,7 @@ Event Schedule is an open-source platform for sharing events, selling tickets, a
 - **GP** - Guest portal / Client portal
 - **Role** (code) = **schedule** (UI) - The `Role` model represents a schedule. Always refer to it as "schedule" in text
 - **Group** (code) = **sub-schedule** (UI) - The `Group` model represents a sub-schedule. Always refer to it as "sub-schedule" in text
-- **Schedule types** - Only 3 types exist: Event schedule (the standard kind, `talent` in the code, the database, URLs and the API), Venue, Curator. In UI text, marketing and docs the type is never called "Talent": name it through `App\Utils\ScheduleTypeLabel`, and call the performers on an event the "Lineup" (or "performers"). Never reference "vendor" as a schedule type.
+- **Schedule types** - Only 3 types exist: Event schedule (the standard kind, `talent` in the code, the database, URLs and the API), Venue, Curator. In UI text, marketing and docs the type is never called "Talent": name it through `App\Services\Schedules\ScheduleTypeLabel`, and call the performers on an event the "Lineup" (or "performers"). Never reference "vendor" as a schedule type.
 
 ## Brand Colors
 

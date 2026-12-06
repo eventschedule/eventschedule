@@ -125,7 +125,7 @@ class TestEnvironmentTest extends TestCase
     {
         $this->assertSame('', (string) config('services.digitalocean.api_token'), 'phpunit.xml must pin DO_API_TOKEN empty.');
         $this->assertSame('', (string) config('services.digitalocean.app_id'), 'phpunit.xml must pin DO_APP_ID empty.');
-        $this->assertFalse(app(\App\Services\DigitalOceanService::class)->isConfigured());
+        $this->assertFalse(app(\App\Services\Schedules\DigitalOceanService::class)->isConfigured());
     }
 
     /**

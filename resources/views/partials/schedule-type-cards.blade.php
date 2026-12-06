@@ -51,7 +51,7 @@
 
                     <div class="flex min-w-0 flex-col {{ $primary ? 'gap-5 md:flex-[1_1_20rem]' : 'gap-3' }}">
                         <div class="flex flex-col {{ $primary ? 'gap-2 pe-10' : 'gap-[0.1875rem] pe-8' }}">
-                            <{{ $cardHeading }} id="schedule-type-{{ $type }}" class="{{ $primary ? 'text-2xl sm:text-[1.75rem] leading-tight tracking-tight font-bold' : 'text-base font-semibold tracking-tight' }} text-gray-900 dark:text-white">{{ \App\Utils\ScheduleTypeLabel::for($type) }}</{{ $cardHeading }}>
+                            <{{ $cardHeading }} id="schedule-type-{{ $type }}" class="{{ $primary ? 'text-2xl sm:text-[1.75rem] leading-tight tracking-tight font-bold' : 'text-base font-semibold tracking-tight' }} text-gray-900 dark:text-white">{{ \App\Services\Schedules\ScheduleTypeLabel::for($type) }}</{{ $cardHeading }}>
                             <p id="schedule-type-{{ $type }}-for" class="{{ $primary ? 'text-base leading-[1.45]' : 'text-[0.8125rem] leading-[1.45]' }} text-gray-600 dark:text-gray-400">{{ __('messages.' . $type . '_best_for') }}</p>
                         </div>
 
@@ -115,7 +115,7 @@
                  lower-cased inside the sentence ("Continue with venue"), except in German, where
                  every noun keeps its capital. --}}
             @foreach (array_keys($options) as $type)
-                @php($typeName = \App\Utils\ScheduleTypeLabel::for($type))
+                @php($typeName = \App\Services\Schedules\ScheduleTypeLabel::for($type))
                 <span class="st-continue" data-for="{{ $type }}">{{ __('messages.schedule_type_continue_with', ['type' => app()->getLocale() === 'de' ? $typeName : mb_strtolower($typeName)]) }}</span>
             @endforeach
             <span aria-hidden="true" class="inline-block rtl:rotate-180">&rarr;</span>

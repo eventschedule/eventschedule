@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Schedules;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\ScheduleTransferCompleted;
@@ -22,7 +22,6 @@ use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Promotions\BoostPartnerService;
-use App\Services\Schedules\NotificationEmails;
 use Illuminate\Support\Facades\DB;
 
 /**

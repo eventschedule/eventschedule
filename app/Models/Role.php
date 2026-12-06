@@ -17,11 +17,11 @@ use App\Services\Schedules\ScheduleAddress;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\SchedulePlan;
+use App\Services\Schedules\ScheduleTypeLabel;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
-use App\Utils\ScheduleTypeLabel;
 use App\Utils\UrlUtils;
 use App\View\Schedules\ScheduleImages;
 use App\View\Schedules\ScheduleLook;
@@ -348,7 +348,7 @@ class Role extends Model implements MustVerifyEmail
 
     /**
      * Ownership handover offers, open and resolved. See App\Models\RoleTransfer and
-     * App\Services\ScheduleTransferService.
+     * App\Services\Schedules\ScheduleTransferService.
      */
     public function transfers()
     {

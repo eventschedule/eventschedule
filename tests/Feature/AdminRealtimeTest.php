@@ -12,7 +12,7 @@ use App\Services\Accounts\Blocklist;
 use App\Services\Admin\AuditService;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeTracker;
-use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleDeletionService;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\CarbonInterface;

@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\CuratorSourceService;
+use App\Services\Schedules\CuratorSourceService;
 use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
 

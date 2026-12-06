@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\AccountDeletionService;
 use App\Services\Appointments\AppointmentService;
-use App\Services\ScheduleTransferService;
+use App\Services\Schedules\ScheduleTransferService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

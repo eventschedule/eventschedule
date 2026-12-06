@@ -9,7 +9,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Events\EventProvenance;
-use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleDeletionService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

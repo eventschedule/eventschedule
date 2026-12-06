@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Models\RoleSource;
-use App\Services\CuratorSourceService;
+use App\Services\Schedules\CuratorSourceService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

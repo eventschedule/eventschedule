@@ -13,7 +13,7 @@ use App\Notifications\AddedMemberNotification;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Messaging\SmsService;
-use App\Services\ScheduleTransferService;
+use App\Services\Schedules\ScheduleTransferService;
 use App\Utils\PhoneUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;

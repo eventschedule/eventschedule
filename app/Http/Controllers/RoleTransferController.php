@@ -6,7 +6,7 @@ use App\Http\Requests\ScheduleTransferRequest;
 use App\Models\Role;
 use App\Models\RoleTransfer;
 use App\Models\User;
-use App\Services\ScheduleTransferService;
+use App\Services\Schedules\ScheduleTransferService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

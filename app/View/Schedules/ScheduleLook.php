@@ -5,8 +5,8 @@ namespace App\View\Schedules;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
+use App\Services\Schedules\ScheduleTypeLabel;
 use App\Services\Storage\StoredFiles;
-use App\Utils\ScheduleTypeLabel;
 use Illuminate\Database\Eloquent\Collection;
 
 /**

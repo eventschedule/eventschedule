@@ -3,7 +3,7 @@
 namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Models\Role;
-use App\Services\DigitalOceanService;
+use App\Services\Schedules\DigitalOceanService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 

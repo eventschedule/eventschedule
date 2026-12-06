@@ -240,7 +240,7 @@
                                         </span>
                                     </span>
                                 </td>
-                                <td class="c-quiet">{{ \App\Utils\ScheduleTypeLabel::for($role->type) }}</td>
+                                <td class="c-quiet">{{ \App\Services\Schedules\ScheduleTypeLabel::for($role->type) }}</td>
                                 @if ($hosted)
                                 @php
                                     $planType = (new \App\Services\Schedules\SchedulePlan($role))->actualPlanTier();

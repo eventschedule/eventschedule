@@ -15,7 +15,7 @@
   action therefore goes through app_url(). Confirmation is the app-wide delegated
   form[data-confirm] handler in layouts/app.blade.php, so this needs no JavaScript of its own.
 --}}
-@if (! empty($videoUrl) && \App\Utils\VideoUtils::canRemoveVideo(auth()->user(), $target, $schedule))
+@if (! empty($videoUrl) && \App\Services\Schedules\VideoUtils::canRemoveVideo(auth()->user(), $target, $schedule))
   <form method="POST"
         action="{{ app_url(route('role.remove_video', ['subdomain' => $schedule->subdomain], false)) }}"
         data-confirm="{{ __('messages.are_you_sure_remove_video') }}"

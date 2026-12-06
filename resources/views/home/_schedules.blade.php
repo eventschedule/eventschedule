@@ -68,11 +68,11 @@
                                  ("Место проведения") filled the line and the numbers were cut off. --}}
                             <span class="block md:inline truncate text-[13px] text-gray-500 dark:text-gray-400">
                                 @if ($closed)
-                                    @if (\App\Utils\ScheduleTypeLabel::describe($row['type']) !== ''){{ \App\Utils\ScheduleTypeLabel::describe($row['type']) }} &middot; @endif{{ __('messages.dash_plan_closed') }}
+                                    @if (\App\Services\Schedules\ScheduleTypeLabel::describe($row['type']) !== ''){{ \App\Services\Schedules\ScheduleTypeLabel::describe($row['type']) }} &middot; @endif{{ __('messages.dash_plan_closed') }}
                                 @elseif ($viewer)
-                                    {{ \App\Utils\ScheduleTypeLabel::for($row['type']) }}
+                                    {{ \App\Services\Schedules\ScheduleTypeLabel::for($row['type']) }}
                                 @else
-                                    <span class="hidden md:inline">{{ \App\Utils\ScheduleTypeLabel::for($row['type']) }}</span>
+                                    <span class="hidden md:inline">{{ \App\Services\Schedules\ScheduleTypeLabel::for($row['type']) }}</span>
                                     <span class="md:hidden">{{ __('messages.panel_upcoming_count') }} {{ number_format($row['upcoming']) }} &middot; {{ __('messages.views') }} {{ number_format($row['views']) }}</span>
                                 @endif
                             </span>

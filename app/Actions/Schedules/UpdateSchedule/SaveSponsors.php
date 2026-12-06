@@ -5,8 +5,8 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\ScheduleForm;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Schedules\SponsorUtils;
 use App\Services\Storage\StoredFiles;
-use App\Utils\SponsorUtils;
 use Illuminate\Support\Str;
 
 /** A step of UpdateSchedule: the sponsors of a Pro schedule as the form listed them, with their logos, the old ones' files removed. */

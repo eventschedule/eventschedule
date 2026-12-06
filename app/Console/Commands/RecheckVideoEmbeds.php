@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Role;
 use App\Services\Links\YouTubeLinks;
-use App\Utils\VideoUtils;
+use App\Services\Schedules\VideoUtils;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;

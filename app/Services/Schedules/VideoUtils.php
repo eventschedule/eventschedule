@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Schedules;
 
 use App\Models\Role;
 use App\Models\User;

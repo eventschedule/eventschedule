@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
-use App\Services\CuratorSourceService;
+use App\Services\Schedules\CuratorSourceService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\TicketPresets;
 use App\Utils\UrlUtils;

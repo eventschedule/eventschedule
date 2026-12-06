@@ -3451,7 +3451,7 @@
                                     $existingLabelKeys = array_keys($role->custom_labels ?? []);
                                     $availableLabels = collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())
                                         ->filter(fn($v, $k) => !in_array($k, $existingLabelKeys))
-                                        ->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Utils\ScheduleTypeLabel::lineup() : __('messages.' . $k)])
+                                        ->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Services\Schedules\ScheduleTypeLabel::lineup() : __('messages.' . $k)])
                                         ->sort(SORT_LOCALE_STRING);
                                 @endphp
                                 @foreach($availableLabels as $labelKey => $labelTranslated)
@@ -3470,7 +3470,7 @@
                             {{-- A word's name as the add list above names it: "lineup" is ScheduleTypeLabel's, so an
                                  operator's own word for the performers is kept here too. --}}
                             @php
-                                $labelName = fn ($k) => $k === 'lineup' ? \App\Utils\ScheduleTypeLabel::lineup() : __('messages.' . $k);
+                                $labelName = fn ($k) => $k === 'lineup' ? \App\Services\Schedules\ScheduleTypeLabel::lineup() : __('messages.' . $k);
                             @endphp
                             @foreach(collect($role->custom_labels ?? [])->sortBy(fn($v, $k) => $labelName($k), SORT_LOCALE_STRING) as $labelKey => $labelData)
                             <div class="event-list-row custom-label-item" data-list-row data-label-key="{{ $labelKey }}">
@@ -5997,7 +5997,7 @@ window.RoleEditConfig = {
     get fieldFilterPrivateNoteHtml() { return `{{ __('messages.field_filter_private_note') }}`; },
     get eventFieldFilterableTypes() { return @json(\App\Models\Role::FILTERABLE_CUSTOM_FIELD_TYPES); },
 @if ($role->isPro())
-    get customLabelDefaults() { return @json(collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Utils\ScheduleTypeLabel::lineup() : __('messages.' . $k)])); },
+    get customLabelDefaults() { return @json(collect(\App\View\Schedules\ScheduleLook::getCustomizableLabels())->mapWithKeys(fn($v, $k) => [$k => $k === 'lineup' ? \App\Services\Schedules\ScheduleTypeLabel::lineup() : __('messages.' . $k)])); },
     get showEnField() { return {{ ($role->language_code !== 'en') ? 'true' : 'false' }}; },
 @endif
     get maxSponsors() { return @json(config('app.max_sponsors')); },

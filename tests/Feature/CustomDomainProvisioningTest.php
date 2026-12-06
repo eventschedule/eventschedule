@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Services\DigitalOceanService;
+use App\Services\Schedules\DigitalOceanService;
 use App\Services\Schedules\ScheduleUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;

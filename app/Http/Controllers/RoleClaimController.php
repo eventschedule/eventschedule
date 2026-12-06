@@ -6,7 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Admin\AuditService;
-use App\Services\ScheduleDeletionService;
+use App\Services\Schedules\ScheduleDeletionService;
 use App\Utils\PhoneUtils;
 use Illuminate\Http\Request;
 

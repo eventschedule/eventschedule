@@ -7,7 +7,7 @@ use App\Mail\SubscriptionTrialEnding;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Services\Growth\GrowthExportService;
-use App\Services\ScheduleTransferService;
+use App\Services\Schedules\ScheduleTransferService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

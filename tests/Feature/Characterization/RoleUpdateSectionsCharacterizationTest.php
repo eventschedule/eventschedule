@@ -6,7 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DigitalOceanService;
+use App\Services\Schedules\DigitalOceanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
