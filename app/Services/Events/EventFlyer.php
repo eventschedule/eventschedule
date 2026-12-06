@@ -3,8 +3,8 @@
 namespace App\Services\Events;
 
 use App\Models\Event;
+use App\Services\Media\ImageUtils;
 use App\Services\Storage\StoredFiles;
-use App\Utils\ImageUtils;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

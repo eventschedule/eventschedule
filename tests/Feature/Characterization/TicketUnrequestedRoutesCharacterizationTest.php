@@ -9,7 +9,7 @@ use App\Mail\TicketPurchase;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\QrCodeUtils;
+use App\Services\Media\QrCodeUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

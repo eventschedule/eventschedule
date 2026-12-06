@@ -19,14 +19,14 @@
 @php
     $galleryLabels = [
         'add_photos' => __('messages.gallery_add_photos'),
-        'drop_hint' => __('messages.gallery_drop_hint', ['max' => \App\Utils\GalleryUtils::maxImages()]),
+        'drop_hint' => __('messages.gallery_drop_hint', ['max' => \App\Services\Media\GalleryUtils::maxImages()]),
         'count' => __('messages.gallery_count'),
         'full' => __('messages.gallery_full'),
         'order_hint' => __('messages.gallery_order_hint'),
         'finishing' => __('messages.gallery_finishing'),
         'uploading' => __('messages.gallery_uploading'),
         'preparing' => __('messages.gallery_preparing'),
-        'too_large' => __('messages.gallery_too_large', ['size' => round(\App\Utils\GalleryUtils::maxUploadBytes() / 1048576, 1).' MB']),
+        'too_large' => __('messages.gallery_too_large', ['size' => round(\App\Services\Media\GalleryUtils::maxUploadBytes() / 1048576, 1).' MB']),
         'upload_failed' => __('messages.gallery_upload_failed'),
         'invalid_type' => __('messages.gallery_invalid_type'),
         'heic' => __('messages.gallery_heic'),
@@ -98,7 +98,7 @@
     document.head.appendChild(styleEl);
 
     var L = @json($galleryLabels, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
-    var MAX_DIMENSION = {{ \App\Utils\GalleryUtils::MAX_DIMENSION }};
+    var MAX_DIMENSION = {{ \App\Services\Media\GalleryUtils::MAX_DIMENSION }};
     var CONCURRENCY = 3;
 
     function t(text, params) {

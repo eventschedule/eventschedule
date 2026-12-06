@@ -4,9 +4,9 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
+use App\Services\Media\GalleryUtils;
 use App\Services\NotificationEmailService;
 use App\Services\VenueMap;
-use App\Utils\GalleryUtils;
 use App\View\Schedules\ScheduleLook;
 
 /**

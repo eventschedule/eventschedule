@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Media;
 
 use App\Exceptions\BusinessException;
 use App\Jobs\DeleteGalleryFiles;
@@ -9,6 +9,7 @@ use App\Models\EventPhoto;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\User;
+use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;

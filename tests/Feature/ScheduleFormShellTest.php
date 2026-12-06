@@ -6,7 +6,7 @@ use App\Mail\EmailSettingsFailedMail;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
-use App\Utils\GalleryUtils;
+use App\Services\Media\GalleryUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;

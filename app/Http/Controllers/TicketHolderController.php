@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Sale;
+use App\Services\Media\QrCodeUtils;
 use App\Services\PassBookingService;
 use App\Services\Wallet\AppleWalletService;
 use App\Services\Wallet\GoogleWalletService;
-use App\Utils\QrCodeUtils;
 use App\Utils\UrlUtils;
 
 /**

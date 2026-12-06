@@ -2,7 +2,7 @@
 
 namespace App\Services\Ai;
 
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 
 class OpenAIUtils
 {

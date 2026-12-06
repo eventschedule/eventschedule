@@ -3,8 +3,8 @@
 namespace App\View\Schedules;
 
 use App\Models\Role;
+use App\Services\Media\ImageUtils;
 use App\Services\Storage\StoredFiles;
-use App\Utils\ImageUtils;
 use App\Utils\SeoUtils;
 
 /**

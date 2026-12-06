@@ -12,7 +12,7 @@
     <div class="container mx-auto px-5">
         <div class="gk-headbar-in mx-auto" data-view-width style="max-width: {{ $role->activeEventLayout() === 'list' ? '56rem' : '200rem' }}">
             @if ($role->profile_image_url)
-            <img class="gk-headbar-logo" src="{{ $role->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" width="36" height="36" alt="" loading="lazy">
+            <img class="gk-headbar-logo" src="{{ $role->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" width="36" height="36" alt="" loading="lazy">
             @endif
             <div class="gk-headbar-name" style="font-family: '{{ str_replace('_', ' ', $role->font_family) }}', sans-serif;"><x-user-text>{{ $role->translatedName() }}</x-user-text></div>
             @include('role.partials.headers.action-buttons', ['actionPart' => 'bar'])

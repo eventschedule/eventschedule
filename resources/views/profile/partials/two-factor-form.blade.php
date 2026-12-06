@@ -67,7 +67,7 @@
                     $appName = config('app.name', 'Event Schedule');
                     $qrCodeUrl = $google2fa->getQRCodeUrl($appName, $twoFactorUser->email, $twoFactorUser->two_factor_secret);
 
-                    $dataUri = \App\Utils\QrCodeUtils::dataUri($qrCodeUrl);
+                    $dataUri = \App\Services\Media\QrCodeUtils::dataUri($qrCodeUrl);
                 @endphp
                 <img src="{{ $dataUri }}" alt="QR Code" class="rounded-lg">
             </div>

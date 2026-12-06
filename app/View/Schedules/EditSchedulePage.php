@@ -8,9 +8,9 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Schedules\ListingTargets;
 use App\Queries\Schedules\ScheduleConnections;
+use App\Services\Media\ImageUtils;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\NotificationEmails;
-use App\Utils\ImageUtils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 

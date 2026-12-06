@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;

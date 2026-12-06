@@ -4,8 +4,8 @@ namespace App\Services\Participants;
 
 use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingItem;
-use App\Utils\GalleryUtils;
-use App\Utils\ImageUtils;
+use App\Services\Media\GalleryUtils;
+use App\Services\Media\ImageUtils;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

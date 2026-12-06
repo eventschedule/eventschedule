@@ -8,7 +8,7 @@
 @php
     $whoName ??= $whoRole->translatedName();
     $whoLink ??= null;
-    $whoImage = $whoRole->profile_image_url ? $whoRole->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) : null;
+    $whoImage = $whoRole->profile_image_url ? $whoRole->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) : null;
 @endphp
 @if ($whoLink)
 <a href="{{ $whoLink }}" class="gk-pg-who">

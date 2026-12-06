@@ -179,7 +179,7 @@ class EventGraphicTopBandTest extends TestCase
             $pictures[self::HEADER_URL] = $this->png($header);
         }
         if ($profile) {
-            $pictures[$role->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH)] = $this->png($profile);
+            $pictures[$role->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH)] = $this->png($profile);
         }
 
         TopBandGridDesign::$pictures = $pictures;

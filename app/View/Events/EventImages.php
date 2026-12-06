@@ -4,7 +4,7 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\Utils\SeoUtils;
 use Illuminate\Support\Collection;
 

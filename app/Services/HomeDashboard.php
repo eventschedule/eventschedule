@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;

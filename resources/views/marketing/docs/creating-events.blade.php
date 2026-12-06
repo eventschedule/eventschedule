@@ -708,7 +708,7 @@
             Gallery
             <x-doc-badge plan="pro" />
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">An event can show one flyer, and the Gallery row of the Page content tab adds as many photos as you like beside it, up to {{ \App\Utils\GalleryUtils::maxImages() }}: past editions, the room, the lineup. Guests see them on the event page and can open any photo full screen. The gallery is yours to curate; photos guests send in are separate and live under <a href="#fan-content" class="doc-link">Fan content</a>.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-6">An event can show one flyer, and the Gallery row of the Page content tab adds as many photos as you like beside it, up to {{ \App\Services\Media\GalleryUtils::maxImages() }}: past editions, the room, the lineup. Guests see them on the event page and can open any photo full screen. The gallery is yours to curate; photos guests send in are separate and live under <a href="#fan-content" class="doc-link">Fan content</a>.</p>
 
         <div class="doc-fields">
             <div class="doc-field">

@@ -6,8 +6,8 @@ use App\Models\Event;
 use App\Models\EventPhoto;
 use App\Models\GalleryImage;
 use App\Models\Role;
+use App\Services\Media\GalleryUtils;
 use App\Services\Storage\StoredFiles;
-use App\Utils\GalleryUtils;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 

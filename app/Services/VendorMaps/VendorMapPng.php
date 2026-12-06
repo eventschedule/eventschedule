@@ -4,8 +4,8 @@ namespace App\Services\VendorMaps;
 
 use App\Models\Role;
 use App\Models\VendorMap;
-use App\Utils\ImageUtils;
-use App\Utils\QrCodeUtils;
+use App\Services\Media\ImageUtils;
+use App\Services\Media\QrCodeUtils;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

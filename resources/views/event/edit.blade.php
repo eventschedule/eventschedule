@@ -345,7 +345,7 @@
   $galleryRole = ($event->exists ? (new \App\Services\Ticketing\EventSelling($event))->ticketingRole() : null) ?? $role;
   $galleryUnlocked = $galleryRole->isPro();
   $galleryCanUpgrade = config('app.hosted') && $user->isEditor($galleryRole->subdomain);
-  $galleryState = \App\Utils\GalleryUtils::editorState($galleryRole, $event, $user);
+  $galleryState = \App\Services\Media\GalleryUtils::editorState($galleryRole, $event, $user);
   $galleryMode = is_demo_mode() ? 'readonly' : ($galleryUnlocked ? 'edit' : (count($galleryState['images']) ? 'downgraded' : 'locked'));
   // A first event, and an event being sent to another schedule as a request, get no locked upgrade
   // controls, and nobody gets a section they cannot save.
@@ -6727,8 +6727,8 @@
     get galleryEventHash() { return @json($galleryEventHash); },
     get galleryDraftToken() { return @json($galleryState['token']); },
     get csrfTokenJson() { return @json(csrf_token()); },
-    get galleryMaxImages() { return @json(\App\Utils\GalleryUtils::maxImages()); },
-    get galleryMaxBytes() { return @json(\App\Utils\GalleryUtils::maxUploadBytes()); },
+    get galleryMaxImages() { return @json(\App\Services\Media\GalleryUtils::maxImages()); },
+    get galleryMaxBytes() { return @json(\App\Services\Media\GalleryUtils::maxUploadBytes()); },
     get galleryInitialImages() { return @json($galleryState['images']); },
     get galleryKnownIds() { return @json($galleryState['known']); },
     eventForPage: @json($eventForPage),

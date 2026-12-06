@@ -119,7 +119,7 @@
               @if ($role->profile_image_url)
               <div id="gp-profile-image" class="gk-head-logo">
                 <img
-                  src="{{ $role->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}"
+                  src="{{ $role->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}"
                   width="120" height="120"
                   alt="{{ $headName }}"
                 />

@@ -9,7 +9,7 @@ use App\Models\FederatedEvent;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\View\Events\EventSponsors;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\RefreshDatabase;

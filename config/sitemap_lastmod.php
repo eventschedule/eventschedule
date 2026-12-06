@@ -105,7 +105,7 @@ return [
     '/features/embed-calendar' => '2026-11-28',
     '/features/embed-tickets' => '2026-11-20',
     '/features/event-graphics' => '2026-11-23',
-    '/features/fan-videos' => '2026-11-23',
+    '/features/fan-videos' => '2026-12-06',
     '/features/feedback' => '2026-12-06',
     '/features/gift-cards' => '2026-11-20',
     '/features/installments' => '2026-11-20',

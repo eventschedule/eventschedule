@@ -575,7 +575,7 @@
 
         <!-- Gallery -->
         <h3 id="gallery" class="doc-subheading">Gallery <x-doc-badge plan="pro" /></h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The Gallery row puts up to {{ \App\Utils\GalleryUtils::maxImages() }} photos on your schedule page: the venue, past events, your team. They appear below your events, and a <strong class="text-gray-900 dark:text-white">photos</strong> link in the header opens them all at once. Closed, the row shows how many photos it holds.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The Gallery row puts up to {{ \App\Services\Media\GalleryUtils::maxImages() }} photos on your schedule page: the venue, past events, your team. They appear below your events, and a <strong class="text-gray-900 dark:text-white">photos</strong> link in the header opens them all at once. Closed, the row shows how many photos it holds.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-4">Adding, arranging and captioning photos works exactly as it does for an event's gallery, and nothing is published until you click <strong class="text-gray-900 dark:text-white">Save</strong>. See <a href="{{ route('marketing.docs.creating_events') }}#gallery" class="doc-link">the event gallery</a> for the details. Each event can have a gallery of its own as well.</p>
         <p class="text-gray-600 dark:text-gray-300 mb-6">If a schedule drops below Pro, its photos are kept and hidden from guests until the plan is back. They can still be removed in the meantime.</p>
 

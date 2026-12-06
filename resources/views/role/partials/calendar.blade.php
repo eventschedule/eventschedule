@@ -196,7 +196,7 @@
                 'talent' => $event->roles->filter(fn($r) => $r->type === 'talent' && ($route !== 'guest' || $r->isClaimed()))->map(fn($r) => [
                     'name' => $r->name,
                     'dir' => content_dir_for_language($r->name, $r->language_code ?: $dirLang),
-                    'profile_image' => $r->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) ?: null,
+                    'profile_image' => $r->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) ?: null,
                     'header_image' => $r->headerImageUrl(960),
                     'guest_url' => (isset($role) && $r->subdomain === $role->subdomain) ? null : ($r->getGuestUrl() ?: null),
                 ])->values()->toArray(),

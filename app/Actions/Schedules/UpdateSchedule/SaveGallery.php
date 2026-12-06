@@ -4,7 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
-use App\Utils\GalleryUtils;
+use App\Services\Media\GalleryUtils;
 
 /**
  * A step of UpdateSchedule: the schedule's own gallery, the photos this form uploaded as drafts

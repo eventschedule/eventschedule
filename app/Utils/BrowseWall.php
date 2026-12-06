@@ -7,6 +7,7 @@ use App\Models\FederatedEvent;
 use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
+use App\Services\Media\ImageUtils;
 use App\View\Events\EventImages;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;

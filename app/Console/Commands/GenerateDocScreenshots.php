@@ -6,7 +6,7 @@ use App\Models\Referral;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;

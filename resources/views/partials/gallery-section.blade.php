@@ -39,7 +39,7 @@
                 :learnMoreUrl="$galleryLearnMore"
                 :title="__('messages.gallery_upsell_title')"
                 :bullets="[
-                    __('messages.gallery_upsell_bullet_photos', ['max' => \App\Utils\GalleryUtils::maxImages()]),
+                    __('messages.gallery_upsell_bullet_photos', ['max' => \App\Services\Media\GalleryUtils::maxImages()]),
                     __('messages.gallery_upsell_bullet_viewer'),
                     __('messages.gallery_upsell_bullet_fans'),
                 ]">

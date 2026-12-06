@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\GalleryImage;
-use App\Utils\GalleryUtils;
+use App\Services\Media\GalleryUtils;
 use Illuminate\Console\Command;
 
 /**

@@ -36,7 +36,7 @@
         app()->setLocale($viewerLocale);
     }
 
-    $qr = \App\Utils\QrCodeUtils::dataUri($qrUrl ?? $mapUrl, 760, 0);
+    $qr = \App\Services\Media\QrCodeUtils::dataUri($qrUrl ?? $mapUrl, 760, 0);
     $shortUrl = preg_replace('#^https?://#', '', $mapUrl);
     $imageUrl = route('vendor_map.sign_image', ['subdomain' => $role->subdomain]);
     $backUrl = route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'vendor-map']);

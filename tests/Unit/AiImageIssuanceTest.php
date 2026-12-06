@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Role;
 use App\Services\Ai\AiImageIssuance;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 

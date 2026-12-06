@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Event;
 use App\Models\GalleryImage;
 use App\Models\Role;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;

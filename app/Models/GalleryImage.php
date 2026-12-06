@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Jobs\GenerateGalleryImageVariants;
+use App\Services\Media\ImageUtils;
 use App\Traits\HasImageVariants;
-use App\Utils\ImageUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;

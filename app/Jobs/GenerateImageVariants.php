@@ -2,8 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Services\Media\ImageUtils;
 use App\Traits\HasImageVariants;
-use App\Utils\ImageUtils;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;

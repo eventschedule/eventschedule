@@ -6,7 +6,7 @@ use App\Models\VendorMap;
 use App\Models\VendorMapDraft;
 use App\Models\VendorMapLayout;
 use App\Models\VendorMapOccupant;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

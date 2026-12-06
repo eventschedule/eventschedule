@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Media;
 
 use App\Services\Storage\StoredFiles;
 use Aws\Exception\AwsException;

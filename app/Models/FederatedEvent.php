@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\Media\ImageUtils;
 use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
-use App\Utils\ImageUtils;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 

@@ -2,7 +2,7 @@
 
 namespace App\Traits;
 
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use Illuminate\Support\Facades\DB;
 
 /**

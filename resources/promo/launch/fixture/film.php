@@ -383,7 +383,7 @@ DB::table('newsletters')->where('id', $newsletter->id)->update([
 // product. capture.mjs answers the ticket page's request for its code with this picture, drawn by
 // the app's own generator.
 @mkdir(public_path('images/demo'), 0755, true);
-file_put_contents(public_path('images/demo/demo_launch_qr.png'), \App\Utils\QrCodeUtils::png('https://eventschedule.com', 1600, 80));
+file_put_contents(public_path('images/demo/demo_launch_qr.png'), \App\Services\Media\QrCodeUtils::png('https://eventschedule.com', 1600, 80));
 
 Artisan::call('cache:clear');
 

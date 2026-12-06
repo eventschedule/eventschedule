@@ -5,7 +5,7 @@ namespace App\Services\Wallet;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use App\View\Events\TicketNotes;
 use App\View\Schedules\ScheduleLook;

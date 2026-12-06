@@ -10,7 +10,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use App\View\Events\EventImages;
 use App\View\Schedules\ScheduleImages;
 use Aws\Command;

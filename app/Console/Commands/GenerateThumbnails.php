@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Utils\ImageUtils;
+use App\Services\Media\ImageUtils;
 use Illuminate\Console\Command;
 
 class GenerateThumbnails extends Command

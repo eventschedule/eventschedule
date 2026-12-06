@@ -9,7 +9,7 @@
         // a new one is never on a paid plan, so the section would be nothing but an upsell during
         // sign-up. Modes as on the event form.
         if ($role->exists) {
-            $galleryState = \App\Utils\GalleryUtils::editorState($role, null, auth()->user());
+            $galleryState = \App\Services\Media\GalleryUtils::editorState($role, null, auth()->user());
             $galleryMode = is_demo_mode() ? 'readonly' : ($role->isPro() ? 'edit' : (count($galleryState['images']) ? 'downgraded' : 'locked'));
         }
 
@@ -5891,8 +5891,8 @@ window.RoleEditConfig = {
     get uploadUrl() { return @json($galleryUploadUrl); },
     draftToken: @json($galleryState['token']),
     get csrf() { return @json(csrf_token()); },
-    get max() { return @json(\App\Utils\GalleryUtils::maxImages()); },
-    get maxBytes() { return @json(\App\Utils\GalleryUtils::maxUploadBytes()); },
+    get max() { return @json(\App\Services\Media\GalleryUtils::maxImages()); },
+    get maxBytes() { return @json(\App\Services\Media\GalleryUtils::maxUploadBytes()); },
     get initialImages() { return @json($galleryState['images']); },
     get knownIds() { return @json($galleryState['known']); },
 @endif

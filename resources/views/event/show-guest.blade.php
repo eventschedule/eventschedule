@@ -277,7 +277,7 @@
           <a href="{{ $backUrl }}" class="gk-crumb-home px-3 py-2 -mx-3 hover:underline hover:text-gray-700 dark:hover:text-gray-200">
             <span aria-hidden="true">{{ $role->isRtl() ? '→' : '←' }}</span>
             @if ($role->profile_image_url)
-            <img class="gk-crumb-logo" src="{{ $role->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" width="28" height="28" alt="">
+            <img class="gk-crumb-logo" src="{{ $role->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" width="28" height="28" alt="">
             @endif
             <span>{{ $role->customLabel('back_to_schedule') }}</span>
           </a>
@@ -418,7 +418,7 @@
                    under the name. Never the picture overlapping the cover. --}}
               <div class="gk-venue-row">
               @if ($event->venue->profile_image_url)
-                <img class="gk-venue-logo" src="{{ $event->venue->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" alt="" loading="lazy" decoding="async"/>
+                <img class="gk-venue-logo" src="{{ $event->venue->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" alt="" loading="lazy" decoding="async"/>
               @endif
               <div class="gk-venue-id">
               {{-- hasOwnName(): a venue that is only an address shows the address once, as its title,
@@ -876,7 +876,7 @@
             <div class="gk-tile flex-shrink-0 w-16 h-16 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900
                         flex items-center justify-center shadow-sm">
               @if ($event->venue && $event->venue->profile_image_url)
-                <img src="{{ $event->venue->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" alt="{{ $event->venue->nameInLanguage($displayLang) }}" class="w-11 h-11 rounded-lg object-cover" loading="lazy" decoding="async">
+                <img src="{{ $event->venue->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" alt="{{ $event->venue->nameInLanguage($displayLang) }}" class="w-11 h-11 rounded-lg object-cover" loading="lazy" decoding="async">
               @else
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="color: var(--es-accent)" aria-hidden="true">
                   <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C7.58172 2 4 6.00258 4 10.5C4 14.9622 6.55332 19.8124 10.5371 21.6744C11.4657 22.1085 12.5343 22.1085 13.4629 21.6744C17.4467 19.8124 20 14.9622 20 10.5C20 6.00258 16.4183 2 12 2ZM12 12C13.1046 12 14 11.1046 14 10C14 8.89543 13.1046 8 12 8C10.8954 8 10 8.89543 10 10C10 11.1046 10.8954 12 12 12Z" />
@@ -1675,10 +1675,10 @@
                       }
                     @endphp
                     <a href="{{ $talentUrl }}">
-                      <img src="{{ $each->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" alt="{{ $each->nameInLanguage($displayLang) }}" class="rounded-lg w-full h-full object-cover"/>
+                      <img src="{{ $each->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" alt="{{ $each->nameInLanguage($displayLang) }}" class="rounded-lg w-full h-full object-cover"/>
                     </a>
                   @else
-                    <img src="{{ $each->getProfileImageUrl(\App\Utils\ImageUtils::VARIANT_WIDTH) }}" alt="{{ $each->nameInLanguage($displayLang) }}" class="rounded-lg w-full h-full object-cover"/>
+                    <img src="{{ $each->getProfileImageUrl(\App\Services\Media\ImageUtils::VARIANT_WIDTH) }}" alt="{{ $each->nameInLanguage($displayLang) }}" class="rounded-lg w-full h-full object-cover"/>
                   @endif
                 </div>
               @else

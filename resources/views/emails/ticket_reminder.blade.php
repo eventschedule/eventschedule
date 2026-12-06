@@ -28,7 +28,7 @@
 
 {{-- The ticket itself, in the body: the newest mail in the inbox is what gets opened at the door,
      and an attachment is two taps further on a phone. Embedded, never hotlinked. --}}
-<x-email.qr :src="$message->embedData(\App\Utils\QrCodeUtils::png($ticketUrl), 'ticket-qr-code.png', 'image/png')" :alt="__('messages.qr_code')" :caption="__('messages.ticket_reminder_show_code')" />
+<x-email.qr :src="$message->embedData(\App\Services\Media\QrCodeUtils::png($ticketUrl), 'ticket-qr-code.png', 'image/png')" :alt="__('messages.qr_code')" :caption="__('messages.ticket_reminder_show_code')" />
 
 <x-email.button :href="$ticketUrl">@if ($isRsvp){{ __('messages.view_registration') }}@else{{ __('messages.view_your_tickets') }}@endif</x-email.button>
 

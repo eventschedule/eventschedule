@@ -82,7 +82,7 @@
                         <!-- QR Code Section -->
                         <div class="w-42 h-52 flex-shrink-0 p-6 bg-gray-50 dark:bg-gray-700 flex items-center justify-center">
                             @php
-                                $dataUri = \App\Utils\QrCodeUtils::dataUri($event->getGuestUrl($role->subdomain));
+                                $dataUri = \App\Services\Media\QrCodeUtils::dataUri($event->getGuestUrl($role->subdomain));
                             @endphp
                             
                             <div class="text-center">

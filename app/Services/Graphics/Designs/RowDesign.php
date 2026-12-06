@@ -4,7 +4,7 @@ namespace App\Services\Graphics\Designs;
 
 use App\Models\Event;
 use App\Services\Graphics\AbstractEventDesign;
-use App\Utils\QrCodeUtils;
+use App\Services\Media\QrCodeUtils;
 
 class RowDesign extends AbstractEventDesign
 {

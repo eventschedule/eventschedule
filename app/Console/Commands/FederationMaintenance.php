@@ -6,8 +6,8 @@ use App\Jobs\GenerateFederatedImageVariants;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Services\Federation\FederationAddressService;
+use App\Services\Media\ImageUtils;
 use App\Services\Outbound\SafeFetch;
-use App\Utils\ImageUtils;
 use Illuminate\Console\Command;
 
 /**
