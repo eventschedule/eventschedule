@@ -2,20 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BoostStatement;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\AuditService;
+use App\Services\BoostStatementService;
 use App\Services\EmailService;
+use App\Services\InstallmentService;
 use App\Services\SaleSettlementService;
 use App\Services\UsageTrackingService;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Stripe\Account;
 use Stripe\AccountLink;
+use Stripe\Event as StripeEvent;
+use Stripe\Exception\SignatureVerificationException;
 use Stripe\Stripe;
+use Stripe\Webhook;
 
 class StripeController extends Controller
 {
@@ -84,6 +91,39 @@ class StripeController extends Controller
 
     public function webhook(Request $request)
     {
+        $verified = $this->verifiedEvent($request);
+
+        if ($verified instanceof JsonResponse) {
+            return $verified;
+        }
+
+        [$event, $verifiedViaConnect] = $verified;
+
+        switch ($event->type) {
+            case 'payment_intent.succeeded':
+                // Stripe Connect payments (hosted mode)
+                $this->paymentSucceeded($event, $verifiedViaConnect);
+                break;
+
+            case 'checkout.session.completed':
+                // Direct Stripe payments (selfhosted mode)
+                $this->sessionCompleted($event, $verifiedViaConnect);
+                break;
+
+            default:
+                break;
+        }
+
+        return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * The event, once one of the two secrets has vouched for it.
+     *
+     * @return array{0: StripeEvent, 1: bool}|JsonResponse the event and whether it came by Connect, or the refusal
+     */
+    private function verifiedEvent(Request $request): array|JsonResponse
+    {
         $payload = $request->getContent();
         $sig_header = $request->header('stripe-signature');
         $event = null;
@@ -93,11 +133,11 @@ class StripeController extends Controller
         $connectSecret = config('services.stripe.webhook_secret');
         if ($connectSecret) {
             try {
-                $event = \Stripe\Webhook::constructEvent(
+                $event = Webhook::constructEvent(
                     $payload, $sig_header, $connectSecret
                 );
                 $verifiedViaConnect = true;
-            } catch (\Stripe\Exception\SignatureVerificationException $e) {
+            } catch (SignatureVerificationException $e) {
                 // Connect secret didn't work, will try platform secret
             } catch (\UnexpectedValueException $e) {
                 return response()->json(['error' => 'Invalid payload'], 400);
@@ -109,10 +149,10 @@ class StripeController extends Controller
             $platformSecret = config('services.stripe_platform.webhook_secret');
             if ($platformSecret) {
                 try {
-                    $event = \Stripe\Webhook::constructEvent(
+                    $event = Webhook::constructEvent(
                         $payload, $sig_header, $platformSecret
                     );
-                } catch (\Stripe\Exception\SignatureVerificationException $e) {
+                } catch (SignatureVerificationException $e) {
                     return response()->json(['error' => 'Invalid signature'], 400);
                 } catch (\UnexpectedValueException $e) {
                     return response()->json(['error' => 'Invalid payload'], 400);
@@ -122,183 +162,183 @@ class StripeController extends Controller
             }
         }
 
-        switch ($event->type) {
-            case 'payment_intent.succeeded':
-                // Stripe Connect payments (hosted mode)
-                $paymentIntent = $event->data->object;
+        return [$event, $verifiedViaConnect];
+    }
 
-                // A boost partner's monthly fee, on the platform account: recorded here too, so a
-                // charge that succeeded while our call timed out is never charged again.
-                if (! $verifiedViaConnect && isset($paymentIntent->metadata->boost_statement_id)) {
-                    $statement = \App\Models\BoostStatement::find((int) $paymentIntent->metadata->boost_statement_id);
-                    if ($statement && $statement->status !== 'paid') {
-                        app(\App\Services\BoostStatementService::class)->markPaid($statement, $paymentIntent->id);
-                    }
+    private function paymentSucceeded(StripeEvent $event, bool $verifiedViaConnect): void
+    {
+        $paymentIntent = $event->data->object;
 
-                    return response()->json(['status' => 'success']);
-                }
+        // A boost partner's monthly fee, on the platform account: recorded here too, so a
+        // charge that succeeded while our call timed out is never charged again.
+        if (! $verifiedViaConnect && isset($paymentIntent->metadata->boost_statement_id)) {
+            $statement = BoostStatement::find((int) $paymentIntent->metadata->boost_statement_id);
+            if ($statement && $statement->status !== 'paid') {
+                app(BoostStatementService::class)->markPaid($statement, $paymentIntent->id);
+            }
 
-                // Installments branch FIRST, before the sale lookup below.
-                //
-                // Not merely before the amount reconciliation: TicketCheckoutController::success() stamps
-                // installment 1's PaymentIntent onto sales.transaction_reference, so the lookup
-                // on the next line WILL match a sale, and the reconciliation lives inside that
-                // `if ($sale)`. Anything placed in there is already fighting committed code, and
-                // a 1-of-4 payment would be reconciled against the full order total and land the
-                // sale in amount_mismatch - killing a valid ticket.
-                if (isset($paymentIntent->metadata->installment_id)
-                    || isset($paymentIntent->metadata->installment_plan_payoff)) {
-                    $this->handleInstallmentPayment(
-                        $paymentIntent->metadata,
-                        $paymentIntent->amount,
-                        $paymentIntent->currency ?? null,
-                        $paymentIntent->id,
-                        $verifiedViaConnect,
-                        $event->account ?? null,
-                        $paymentIntent,
-                    );
-                    break;
-                }
-
-                $sale = Sale::where('payment_method', 'stripe')
-                    ->where('transaction_reference', $paymentIntent->id)
-                    ->first();
-
-                // Fallback: find by sale_id in payment intent metadata (when success page wasn't reached)
-                if (! $sale && isset($paymentIntent->metadata->sale_id)) {
-                    $saleId = UrlUtils::decodeId($paymentIntent->metadata->sale_id);
-                    $sale = Sale::where('payment_method', 'stripe')->find($saleId);
-                }
-
-                if ($sale) {
-                    // Verify webhook key matches payment context to prevent cross-context forgery
-                    $isConnectSale = $sale->event && $sale->event->user && $sale->event->user->stripe_account_id;
-                    if (! $verifiedViaConnect && $isConnectSale) {
-                        \Log::warning('Stripe webhook key mismatch: platform key used for Connect sale', [
-                            'sale_id' => $sale->id,
-                            'payment_intent_id' => $paymentIntent->id,
-                        ]);
-                        break;
-                    }
-
-                    if ($this->saleWebhookRejected($sale, $verifiedViaConnect, $event->account ?? null, $paymentIntent->currency ?? null, $paymentIntent->id)) {
-                        break;
-                    }
-
-                    // The amount arrives in Stripe's smallest unit; the settlement service reconciles
-                    // in major units.
-                    $currencyCode = $sale->event?->ticket_currency_code ?? 'USD';
-
-                    app(SaleSettlementService::class)->settle(
-                        $sale,
-                        $paymentIntent->id,
-                        $paymentIntent->amount / MoneyUtils::getSmallestUnitMultiplier($currencyCode),
-                        'stripe',
-                        UsageTrackingService::STRIPE_PAYMENT,
-                    );
-                } elseif (isset($paymentIntent->metadata->gift_card_id)) {
-                    $giftCard = GiftCard::find(UrlUtils::decodeId($paymentIntent->metadata->gift_card_id));
-                    if ($giftCard) {
-                        $this->handleGiftCardPayment(
-                            $giftCard,
-                            $paymentIntent->amount,
-                            $paymentIntent->currency ?? null,
-                            $paymentIntent->id,
-                            $verifiedViaConnect,
-                            $event->account ?? null
-                        );
-                    }
-                }
-                break;
-
-            case 'checkout.session.completed':
-                // Direct Stripe payments (selfhosted mode)
-                $session = $event->data->object;
-
-                // The buyer replaced the card on their plan. A setup-mode session is never
-                // `payment_status === 'paid'`, so it matched no branch here at all and the whole
-                // "update card" flow was a no-op: the buyer saw Stripe's success page and our
-                // confirmation banner while the cron carried on charging the dead card until the
-                // plan went delinquent and their ticket was refused at the door.
-                if (isset($session->metadata->installment_plan_card_update)) {
-                    $this->handleInstallmentCardUpdate(
-                        $session,
-                        $verifiedViaConnect,
-                        $event->account ?? null,
-                    );
-                    break;
-                }
-
-                // The selfhost / platform rail settles here, not on payment_intent.succeeded, and
-                // the block below reconciles session->amount_total against the FULL order total.
-                // Without this branch every selfhosted installment purchase would be flagged
-                // amount_mismatch, which is exactly the failure the design exists to avoid.
-                if ($session->payment_status === 'paid'
-                    && (isset($session->metadata->installment_id)
-                        || isset($session->metadata->installment_plan_payoff))) {
-                    $this->handleInstallmentPayment(
-                        $session->metadata,
-                        $session->amount_total,
-                        $session->currency ?? null,
-                        $session->payment_intent ?? $session->id,
-                        $verifiedViaConnect,
-                        $event->account ?? null,
-                    );
-                    break;
-                }
-
-                if ($session->payment_status === 'paid' && isset($session->metadata->sale_id)) {
-                    $saleId = UrlUtils::decodeId($session->metadata->sale_id);
-                    $sale = Sale::find($saleId);
-                    if ($sale) {
-                        // Verify webhook key matches: checkout.session.completed is for direct/platform payments
-                        $isConnectSale = $sale->event && $sale->event->user && $sale->event->user->stripe_account_id;
-                        if ($verifiedViaConnect && $isConnectSale) {
-                            // Connect sales should use payment_intent.succeeded, not checkout.session.completed
-                            \Log::warning('Stripe webhook: checkout.session.completed received for Connect sale', [
-                                'sale_id' => $sale->id,
-                                'session_id' => $session->id,
-                            ]);
-                            break;
-                        }
-
-                        if ($this->saleWebhookRejected($sale, $verifiedViaConnect, $event->account ?? null, $session->currency ?? null, $session->id)) {
-                            break;
-                        }
-
-                        $currencyCode = $sale->event?->ticket_currency_code ?? 'USD';
-
-                        // payment_intent can be null on a session, and the hand-written version wrote
-                        // it through unconditionally - nulling out a reference the success redirect had
-                        // already stamped. Passing null leaves the stored one intact instead.
-                        app(SaleSettlementService::class)->settle(
-                            $sale,
-                            $session->payment_intent ?: null,
-                            $session->amount_total / MoneyUtils::getSmallestUnitMultiplier($currencyCode),
-                            'stripe_checkout',
-                            UsageTrackingService::STRIPE_PAYMENT,
-                        );
-                    }
-                } elseif ($session->payment_status === 'paid' && isset($session->metadata->gift_card_id)) {
-                    $giftCard = GiftCard::find(UrlUtils::decodeId($session->metadata->gift_card_id));
-                    if ($giftCard) {
-                        $this->handleGiftCardPayment(
-                            $giftCard,
-                            $session->amount_total,
-                            $session->currency ?? null,
-                            $session->payment_intent,
-                            $verifiedViaConnect,
-                            $event->account ?? null
-                        );
-                    }
-                }
-                break;
-
-            default:
-                break;
+            return;
         }
 
-        return response()->json(['status' => 'success']);
+        // Installments branch FIRST, before the sale lookup below.
+        //
+        // Not merely before the amount reconciliation: TicketCheckoutController::success() stamps
+        // installment 1's PaymentIntent onto sales.transaction_reference, so the lookup
+        // on the next line WILL match a sale, and the reconciliation lives inside that
+        // `if ($sale)`. Anything placed in there is already fighting committed code, and
+        // a 1-of-4 payment would be reconciled against the full order total and land the
+        // sale in amount_mismatch - killing a valid ticket.
+        if (isset($paymentIntent->metadata->installment_id)
+            || isset($paymentIntent->metadata->installment_plan_payoff)) {
+            $this->handleInstallmentPayment(
+                $paymentIntent->metadata,
+                $paymentIntent->amount,
+                $paymentIntent->currency ?? null,
+                $paymentIntent->id,
+                $verifiedViaConnect,
+                $event->account ?? null,
+                $paymentIntent,
+            );
+
+            return;
+        }
+
+        $sale = Sale::where('payment_method', 'stripe')
+            ->where('transaction_reference', $paymentIntent->id)
+            ->first();
+
+        // Fallback: find by sale_id in payment intent metadata (when success page wasn't reached)
+        if (! $sale && isset($paymentIntent->metadata->sale_id)) {
+            $saleId = UrlUtils::decodeId($paymentIntent->metadata->sale_id);
+            $sale = Sale::where('payment_method', 'stripe')->find($saleId);
+        }
+
+        if ($sale) {
+            // Verify webhook key matches payment context to prevent cross-context forgery
+            $isConnectSale = $sale->event && $sale->event->user && $sale->event->user->stripe_account_id;
+            if (! $verifiedViaConnect && $isConnectSale) {
+                \Log::warning('Stripe webhook key mismatch: platform key used for Connect sale', [
+                    'sale_id' => $sale->id,
+                    'payment_intent_id' => $paymentIntent->id,
+                ]);
+
+                return;
+            }
+
+            if ($this->saleWebhookRejected($sale, $verifiedViaConnect, $event->account ?? null, $paymentIntent->currency ?? null, $paymentIntent->id)) {
+                return;
+            }
+
+            // The amount arrives in Stripe's smallest unit; the settlement service reconciles
+            // in major units.
+            $currencyCode = $sale->event?->ticket_currency_code ?? 'USD';
+
+            app(SaleSettlementService::class)->settle(
+                $sale,
+                $paymentIntent->id,
+                $paymentIntent->amount / MoneyUtils::getSmallestUnitMultiplier($currencyCode),
+                'stripe',
+                UsageTrackingService::STRIPE_PAYMENT,
+            );
+        } elseif (isset($paymentIntent->metadata->gift_card_id)) {
+            $giftCard = GiftCard::find(UrlUtils::decodeId($paymentIntent->metadata->gift_card_id));
+            if ($giftCard) {
+                $this->handleGiftCardPayment(
+                    $giftCard,
+                    $paymentIntent->amount,
+                    $paymentIntent->currency ?? null,
+                    $paymentIntent->id,
+                    $verifiedViaConnect,
+                    $event->account ?? null
+                );
+            }
+        }
+    }
+
+    private function sessionCompleted(StripeEvent $event, bool $verifiedViaConnect): void
+    {
+        $session = $event->data->object;
+
+        // The buyer replaced the card on their plan. A setup-mode session is never
+        // `payment_status === 'paid'`, so it matched no branch here at all and the whole
+        // "update card" flow was a no-op: the buyer saw Stripe's success page and our
+        // confirmation banner while the cron carried on charging the dead card until the
+        // plan went delinquent and their ticket was refused at the door.
+        if (isset($session->metadata->installment_plan_card_update)) {
+            $this->handleInstallmentCardUpdate(
+                $session,
+                $verifiedViaConnect,
+                $event->account ?? null,
+            );
+
+            return;
+        }
+
+        // The selfhost / platform rail settles here, not on payment_intent.succeeded, and
+        // the block below reconciles session->amount_total against the FULL order total.
+        // Without this branch every selfhosted installment purchase would be flagged
+        // amount_mismatch, which is exactly the failure the design exists to avoid.
+        if ($session->payment_status === 'paid'
+            && (isset($session->metadata->installment_id)
+                || isset($session->metadata->installment_plan_payoff))) {
+            $this->handleInstallmentPayment(
+                $session->metadata,
+                $session->amount_total,
+                $session->currency ?? null,
+                $session->payment_intent ?? $session->id,
+                $verifiedViaConnect,
+                $event->account ?? null,
+            );
+
+            return;
+        }
+
+        if ($session->payment_status === 'paid' && isset($session->metadata->sale_id)) {
+            $saleId = UrlUtils::decodeId($session->metadata->sale_id);
+            $sale = Sale::find($saleId);
+            if ($sale) {
+                // Verify webhook key matches: checkout.session.completed is for direct/platform payments
+                $isConnectSale = $sale->event && $sale->event->user && $sale->event->user->stripe_account_id;
+                if ($verifiedViaConnect && $isConnectSale) {
+                    // Connect sales should use payment_intent.succeeded, not checkout.session.completed
+                    \Log::warning('Stripe webhook: checkout.session.completed received for Connect sale', [
+                        'sale_id' => $sale->id,
+                        'session_id' => $session->id,
+                    ]);
+
+                    return;
+                }
+
+                if ($this->saleWebhookRejected($sale, $verifiedViaConnect, $event->account ?? null, $session->currency ?? null, $session->id)) {
+                    return;
+                }
+
+                $currencyCode = $sale->event?->ticket_currency_code ?? 'USD';
+
+                // payment_intent can be null on a session, and the hand-written version wrote
+                // it through unconditionally - nulling out a reference the success redirect had
+                // already stamped. Passing null leaves the stored one intact instead.
+                app(SaleSettlementService::class)->settle(
+                    $sale,
+                    $session->payment_intent ?: null,
+                    $session->amount_total / MoneyUtils::getSmallestUnitMultiplier($currencyCode),
+                    'stripe_checkout',
+                    UsageTrackingService::STRIPE_PAYMENT,
+                );
+            }
+        } elseif ($session->payment_status === 'paid' && isset($session->metadata->gift_card_id)) {
+            $giftCard = GiftCard::find(UrlUtils::decodeId($session->metadata->gift_card_id));
+            if ($giftCard) {
+                $this->handleGiftCardPayment(
+                    $giftCard,
+                    $session->amount_total,
+                    $session->currency ?? null,
+                    $session->payment_intent,
+                    $verifiedViaConnect,
+                    $event->account ?? null
+                );
+            }
+        }
     }
 
     /**
@@ -517,7 +557,7 @@ class StripeController extends Controller
         // event cannot make us spend an API call. The `pi_` test matters because $reference falls
         // back to the session id when a session carries no intent.
         if (! $paymentIntentObject && is_string($reference) && str_starts_with($reference, 'pi_')) {
-            $paymentIntentObject = app(\App\Services\InstallmentService::class)
+            $paymentIntentObject = app(InstallmentService::class)
                 ->retrievePaymentIntent($plan, $reference);
         }
 
@@ -532,7 +572,7 @@ class StripeController extends Controller
             ));
         }
 
-        app(\App\Services\InstallmentService::class)->settle(
+        app(InstallmentService::class)->settle(
             $plan,
             $installment,
             $isPayoff,
@@ -589,6 +629,6 @@ class StripeController extends Controller
         // tell operators to subscribe to payment_intent.succeeded alone, and a `mode: 'setup'`
         // session never emits that one. The implementation is idempotent, so whichever gets here
         // first wins and the other is free.
-        app(\App\Services\InstallmentService::class)->applyCardUpdate($plan, $session->setup_intent);
+        app(InstallmentService::class)->applyCardUpdate($plan, $session->setup_intent);
     }
 }

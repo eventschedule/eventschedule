@@ -30,7 +30,6 @@ return [
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 205,
     'App\\Http\\Controllers\\RoleMergeController::mergeVenuesGroup' => 157,
     'App\\Http\\Controllers\\RoleTeamController::storeMember' => 155,
-    'App\\Http\\Controllers\\StripeController::webhook' => 218,
     'App\\Http\\Controllers\\SubscriptionController::store' => 166,
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
     'App\\Http\\Controllers\\WhatsAppWebhookController::handle' => 188,
