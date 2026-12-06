@@ -282,22 +282,49 @@ class FanContentDoorsCharacterizationTest extends TestCase
         }
     }
 
-    public function test_an_unlisted_event_takes_posts_from_the_schedules_own_people_alone(): void
+    /** Its page opens to anybody with the link, with the forms on it, and every post used to answer 404. */
+    public function test_an_unlisted_event_takes_posts_from_anybody_with_its_link(): void
     {
         $this->event->forceFill(['is_private' => true])->save();
 
+        $page = $this->get((new EventUrls($this->event->fresh()))->getGuestUrl($this->role->subdomain))->assertOk();
         foreach (self::KINDS as $kind) {
-            $this->assertHidden($this->send($kind, self::GUEST), $kind);
+            $page->assertSee(route('event.submit_'.$kind, ['subdomain' => $this->role->subdomain, 'event_hash' => UrlUtils::encodeId($this->event->id)]), false);
+            $this->assertStored($this->send($kind, self::GUEST), $kind);
         }
         $this->actingAs($this->createOwner());
         foreach (self::KINDS as $kind) {
-            $this->assertHidden($this->send($kind), $kind);
+            $this->assertStored($this->send($kind), $kind);
         }
-        foreach ([$this->owner, $this->createOwner(admin: true)] as $user) {
-            $this->actingAs($user);
+    }
+
+    /** On a row from before only an unlisted event kept a password, too. */
+    public function test_an_event_behind_a_password_takes_posts_from_who_gave_it(): void
+    {
+        foreach ([true, false] as $unlisted) {
+            $this->event->forceFill(['is_private' => $unlisted, 'event_password' => 'opensesame'])->save();
+            $this->assertTrue($this->event->fresh()->isPasswordProtected(), 'fixture');
+
+            auth()->logout();
+            foreach (self::KINDS as $kind) {
+                $this->assertHidden($this->send($kind, self::GUEST), $kind);
+                $this->withSession(['event_password_'.$this->event->id => true]);
+                $this->assertStored($this->send($kind, self::GUEST), $kind);
+                $this->flushSession();
+            }
+
+            $this->actingAs($this->owner);
             foreach (self::KINDS as $kind) {
                 $this->assertStored($this->send($kind), $kind);
             }
+        }
+
+        // The password opens no draft.
+        $this->event->forceFill(['is_draft' => true])->save();
+        auth()->logout();
+        foreach (self::KINDS as $kind) {
+            $this->withSession(['event_password_'.$this->event->id => true]);
+            $this->assertHidden($this->send($kind, self::GUEST), $kind);
         }
     }
 

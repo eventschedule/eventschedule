@@ -39,8 +39,10 @@ final class FanContentRules
     /**
      * Why a visitor may not post this kind of thing on the event's page at $role, whose subdomain is
      * the one in the address, or null if they may.
+     *
+     * @param  bool  $passwordGiven  whether they have entered the event's password, where it has one
      */
-    public function refusal(Role $role, string $subdomain, string $kind, ?User $user): ?string
+    public function refusal(Role $role, string $subdomain, string $kind, ?User $user, bool $passwordGiven): ?string
     {
         if (! $this->event->roles()->wherePivot('role_id', $role->id)->wherePivot('is_accepted', true)->exists()) {
             return self::NOT_FOUND;
@@ -54,7 +56,7 @@ final class FanContentRules
             return self::PHOTO_LIMIT;
         }
 
-        return $this->isOpenTo($user, $subdomain) ? null : self::NOT_FOUND;
+        return $this->isOpenTo($user, $subdomain, $passwordGiven) ? null : self::NOT_FOUND;
     }
 
     /** Whether the event, or the schedule it leaves that to, has this kind of post switched on. */
@@ -67,10 +69,14 @@ final class FanContentRules
         };
     }
 
-    /** Whether the event is open to this visitor: a draft, a booking or an unlisted one is its own people's. */
-    private function isOpenTo(?User $user, string $subdomain): bool
+    /**
+     * Whether the event is open to this visitor, as its page is (ResolveGuestPage) and its polls are
+     * (EventPollController). A draft and a booking are for the schedule's own people, a password for
+     * them and whoever entered it. An unlisted event with no password is open to anybody with the link.
+     */
+    private function isOpenTo(?User $user, string $subdomain, bool $passwordGiven): bool
     {
-        if (! $this->event->isMembersOnly() && ! $this->event->is_private) {
+        if (! $this->event->isMembersOnly() && (! $this->event->isPasswordProtected() || $passwordGiven)) {
             return true;
         }
 

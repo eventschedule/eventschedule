@@ -145,7 +145,9 @@ class EventFanContentController extends Controller
         $event_id = UrlUtils::decodeId($event_hash);
         $event = Event::with('parts', 'roles')->findOrFail($event_id);
 
-        return match ((new FanContentRules($event))->refusal($role, $subdomain, $kind, auth()->user())) {
+        $passwordGiven = session()->has('event_password_'.$event->id);
+
+        return match ((new FanContentRules($event))->refusal($role, $subdomain, $kind, auth()->user(), $passwordGiven)) {
             null => [$role, $event],
             FanContentRules::NOT_FOUND => abort(404),
             FanContentRules::NOT_TAKEN => redirect()->back()->with('error', __('messages.not_authorized')),
