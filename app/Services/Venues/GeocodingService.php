@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Venues;
 
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;

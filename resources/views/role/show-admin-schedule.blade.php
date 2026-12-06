@@ -249,13 +249,13 @@ document.addEventListener('click', function (e) {
 
 {{-- Flashed by RoleController::update() when a venue map was just switched on, or is still on its
      first pass: the form's save lands here, so this is where the owner is told how far it is.
-     Each venue's address is asked about once, a second apart (App\Services\PlaceLookupService),
+     Each venue's address is asked about once, a second apart (App\Services\Venues\PlaceLookupService),
      and the band is not on the guest page until all of them have been. The card asks
      role.venue_map.status until then and redraws itself; every wording it can show is printed
      here, so the script holds no text. --}}
-@if (session('venue_map_saved') && \App\Services\VenueMap::enabledFor($role))
+@if (session('venue_map_saved') && \App\Services\Venues\VenueMap::enabledFor($role))
 @php
-    $venueMapNotice = \App\Services\VenueMap::status($role);
+    $venueMapNotice = \App\Services\Venues\VenueMap::status($role);
     $venueMapGuestUrl = $role->getGuestUrl() ? $role->getGuestUrl().'#gp-map' : null;
 @endphp
 <div class="pb-4">

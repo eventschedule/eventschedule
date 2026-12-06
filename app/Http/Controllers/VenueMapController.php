@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Traits\ResolvesGuestLanguage;
 use App\Models\Role;
-use App\Services\VenueMap;
+use App\Services\Venues\VenueMap;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

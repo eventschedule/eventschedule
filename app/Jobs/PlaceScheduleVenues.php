@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Role;
-use App\Services\PlaceLookupService;
-use App\Services\VenueMap;
+use App\Services\Venues\PlaceLookupService;
+use App\Services\Venues\VenueMap;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

@@ -45,7 +45,7 @@ return [
         ],
     ],
 
-    // The venue map on a schedule's guest page (App\Services\VenueMap). Two addresses.
+    // The venue map on a schedule's guest page (App\Services\Venues\VenueMap). Two addresses.
     // geocoder_url is the address search that places a venue's pin (asked from this server, a few
     // venues a minute): it alone switches the feature on, and unset there is no map at all.
     // tile_url is where a visitor's browser fetches street images once they have asked for them:

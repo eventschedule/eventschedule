@@ -1,13 +1,15 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Venues;
 
 use App\Exceptions\BillingCancellationException;
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\AuditService;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Events\EventProvenance;
+use App\Services\ScheduleDeletionService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

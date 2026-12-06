@@ -4,10 +4,10 @@ namespace App\Services\Calendars;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\MeetingLinkVenues;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\Subdomains;
+use App\Services\Venues\MeetingLinkVenues;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 

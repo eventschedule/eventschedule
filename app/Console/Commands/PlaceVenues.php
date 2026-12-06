@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\VenueMapSetting;
-use App\Services\PlaceLookupService;
-use App\Services\VenueMap;
+use App\Services\Venues\PlaceLookupService;
+use App\Services\Venues\VenueMap;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 

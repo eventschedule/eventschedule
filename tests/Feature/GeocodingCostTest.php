@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Services\GeocodingService;
 use App\Services\Schedules\ScheduleAddress;
+use App\Services\Venues\GeocodingService;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;

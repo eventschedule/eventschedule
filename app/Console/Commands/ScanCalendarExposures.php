@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Calendars\CalendarExposureWatch;
-use App\Services\MeetingLinkVenues;
+use App\Services\Venues\MeetingLinkVenues;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 

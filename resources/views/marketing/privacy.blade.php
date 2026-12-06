@@ -790,7 +790,7 @@
             config('services.openai.api_key') ? 'OpenAI' : null,
         ]));
 
-        // The map of venues on a schedule page (App\Services\VenueMap) uses two services, and an
+        // The map of venues on a schedule page (App\Services\Venues\VenueMap) uses two services, and an
         // operator may point them at different providers, so each is named from its own helper
         // and only where this install has it set: map_lookup() is the address search our servers
         // ask, map_tiles() is where a visitor's browser fetches street images. One row when both

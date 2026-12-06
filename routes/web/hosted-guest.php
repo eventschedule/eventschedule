@@ -70,7 +70,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
             ->withoutMiddleware('web');
         Route::get('/api/past-events', [RoleCalendarController::class, 'listPastEvents'])->name('role.list_past_events');
         Route::get('/api/calendar-events', [RoleCalendarController::class, 'calendarEvents'])->name('role.calendar_events');
-        // The venue map's venues (App\Services\VenueMap). Its own named bucket: an unnamed throttle
+        // The venue map's venues (App\Services\Venues\VenueMap). Its own named bucket: an unnamed throttle
         // shares one with every other throttled route on the host.
         Route::get('/api/venue-map', [VenueMapController::class, 'show'])->name('role.venue_map')->middleware('throttle:60,1,venue_map');
         // The vendor map (App\Services\VendorMaps): the visitors' map, the vendor link and the

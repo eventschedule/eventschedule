@@ -8,7 +8,7 @@ use App\Models\CustomDomainSetting;
 use App\Models\GuestPageSetting;
 use App\Models\Role;
 use App\Models\TicketReminderSetting;
-use App\Services\VenueMap;
+use App\Services\Venues\VenueMap;
 use App\Utils\Aurora;
 
 /**

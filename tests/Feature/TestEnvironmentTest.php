@@ -252,7 +252,7 @@ class TestEnvironmentTest extends TestCase
     {
         $this->assertSame('', (string) config('services.map.geocoder_url'), 'phpunit.xml must pin MAP_GEOCODER_URL empty.');
         $this->assertSame('', (string) config('services.map.tile_url'), 'phpunit.xml must pin MAP_TILE_URL empty.');
-        $this->assertFalse(\App\Services\VenueMap::available());
+        $this->assertFalse(\App\Services\Venues\VenueMap::available());
     }
 
     /**

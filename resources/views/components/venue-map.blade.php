@@ -3,7 +3,7 @@
 {{-- The venue map on a schedule's guest page: a band that opens a map of the schedule's venues
      (resources/js/components/VenueMap.vue, mounted by venue-map-boot.js).
 
-     $band is App\Services\VenueMap::band(): what the closed band shows. The page draws this
+     $band is App\Services\Venues\VenueMap::band(): what the closed band shows. The page draws this
      component only when that is not null, which is when the owner has switched the map on, every
      venue has been asked about once, and at least two of them have a position.
 
@@ -25,7 +25,7 @@
         'rtl' => is_rtl(),
         // The scale bar and "0.8 km": miles where the road signs are in miles.
         'miles' => in_array(strtoupper((string) $role->country_code), ['US', 'GB', 'LR', 'MM'], true),
-        'startsOpen' => \App\Services\VenueMap::startsOpen($role),
+        'startsOpen' => \App\Services\Venues\VenueMap::startsOpen($role),
         'band' => $band,
         // null: this install has no street images, and the map is pins on a plain ground.
         'tiles' => $tiles ? ['url' => $tiles['url']] : null,
@@ -112,7 +112,7 @@
             host.classList.add('is-ask');
         }
 
-        if (@json(\App\Services\VenueMap::startsOpen($role)) && (allowed || ! tiles) && ! location.hash && ! window.matchMedia('(max-width: 47.9375rem)').matches) {
+        if (@json(\App\Services\Venues\VenueMap::startsOpen($role)) && (allowed || ! tiles) && ! location.hash && ! window.matchMedia('(max-width: 47.9375rem)').matches) {
             var hidden = false;
             try { hidden = localStorage.getItem('es_map_hidden_' + @json($mapProps['url'])) === '1'; } catch (e) {}
             if (! hidden) {

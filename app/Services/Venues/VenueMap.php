@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Venues;
 
 use App\Models\Event;
 use App\Models\Group;

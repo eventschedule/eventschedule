@@ -6,7 +6,7 @@ use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Services\Media\GalleryUtils;
 use App\Services\NotificationEmailService;
-use App\Services\VenueMap;
+use App\Services\Venues\VenueMap;
 use App\View\Schedules\ScheduleLook;
 
 /**

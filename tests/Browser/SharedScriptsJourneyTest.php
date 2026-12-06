@@ -4,8 +4,8 @@ namespace Tests\Browser;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Services\GeocodingService;
 use App\Services\Schedules\ScheduleAddress;
+use App\Services\Venues\GeocodingService;
 use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Cache;

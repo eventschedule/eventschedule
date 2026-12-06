@@ -2,7 +2,7 @@
 
 namespace App\Actions\Schedules;
 
-use App\Services\GeocodingService;
+use App\Services\Venues\GeocodingService;
 
 /**
  * The schedule form's Validate button: asks Google about the address typed so far and answers the

@@ -122,7 +122,7 @@ html[data-es-view="list"] #gp-calendar {
           $sponsorLogos = (new \App\View\Schedules\ScheduleLook($role))->shownSponsorLogos();
           $venueMapBand = (request()->embed || request()->graphic)
               ? null
-              : \App\Services\VenueMap::band($role, $selectedGroup ?? null, $upcoming ?? null);
+              : \App\Services\Venues\VenueMap::band($role, $selectedGroup ?? null, $upcoming ?? null);
           // The vendor map's band (role/partials/vendor-map-band): a market's "At the market this
           // week", where its map is on and has spots. Never in an embed or the ?graphic=1 picture.
           $vendorMapBand = (request()->embed || request()->graphic)

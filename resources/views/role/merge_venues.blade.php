@@ -99,7 +99,7 @@
                 @php
                     // Default target preselection: claimed > non-deleted > most future events > lowest id.
                     // Shared with the event form's venue picker so both surfaces keep the same venue.
-                    $defaultTarget = \App\Utils\VenueUtils::pickBest($group);
+                    $defaultTarget = \App\Services\Venues\VenueUtils::pickBest($group);
                     $groupHash = $group[0]->ids_hash;
                 @endphp
 

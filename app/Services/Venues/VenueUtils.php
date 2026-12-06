@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Venues;
 
 use App\Models\DismissedVenueMergeSuggestion;
 use App\Models\Role;

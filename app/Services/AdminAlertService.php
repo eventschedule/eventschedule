@@ -20,6 +20,7 @@ use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Plans\PlanPriceUtils;
 use App\Services\Promotions\PromotionService;
 use App\Services\Scheduler\SchedulerHealth;
+use App\Services\Venues\PlaceLookupService;
 use App\Utils\RealtimeTracker;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;

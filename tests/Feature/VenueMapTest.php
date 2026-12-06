@@ -6,8 +6,8 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\PlaceLookup;
 use App\Models\Role;
-use App\Services\PlaceLookupService;
-use App\Services\VenueMap;
+use App\Services\Venues\PlaceLookupService;
+use App\Services\Venues\VenueMap;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * The venue map on a schedule's guest page: which venues are on it and what each surface is told
- * (App\Services\VenueMap, VenueMapController).
+ * (App\Services\Venues\VenueMap, VenueMapController).
  *
  * The rules a green suite would otherwise let slip:
  *

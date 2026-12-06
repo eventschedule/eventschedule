@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\PlaceLookup;
 use App\Models\Role;
-use App\Services\PlaceLookupService;
-use App\Services\VenueMap;
+use App\Services\Venues\PlaceLookupService;
+use App\Services\Venues\VenueMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -15,7 +15,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The venue map's address search (App\Services\PlaceLookupService, app:place-venues).
+ * The venue map's address search (App\Services\Venues\PlaceLookupService, app:place-venues).
  *
  * The search service is free and has a policy, and each rule here is one of its clauses or a way
  * a venue would otherwise be pinned in the wrong place:

@@ -2746,16 +2746,16 @@
                         <!-- End Tab Content: Sponsors -->
 
                         <!-- Tab Content: Venue map -->
-                        {{-- A map of the schedule's venues on its guest page (App\Services\VenueMap). Not for
+                        {{-- A map of the schedule's venues on its guest page (App\Services\Venues\VenueMap). Not for
                              a venue schedule, which is one place, nor on an install with no address search
                              (services.map.geocoder_url), nor before the schedule exists. Free on every plan.
                              The two switches are not columns of the schedule: RoleController::update()
                              hands them to VenueMap::saveSettings(). --}}
-                        @if ($role->exists && \App\Services\VenueMap::offeredTo($role))
+                        @if ($role->exists && \App\Services\Venues\VenueMap::offeredTo($role))
                         @php
-                            $venueMapStored = \App\Services\VenueMap::enabledFor($role);
+                            $venueMapStored = \App\Services\Venues\VenueMap::enabledFor($role);
                             $venueMapOn = (bool) old('show_venues_map', $venueMapStored);
-                            $venueMapStatus = $venueMapStored ? \App\Services\VenueMap::status($role, auth()->user()) : null;
+                            $venueMapStatus = $venueMapStored ? \App\Services\Venues\VenueMap::status($role, auth()->user()) : null;
                         @endphp
                         <x-form-row group="page" tab="map" :title="__('messages.venue_map')" class="page-tab" />
                         <div id="page-tab-map" class="event-subrow-body page-tab-content" hidden>
@@ -2776,7 +2776,7 @@
                         <div class="mb-6" id="venues-map-open-row" @if (! $venueMapOn) hidden @endif>
                             <x-toggle name="venues_map_open"
                                 label="{{ __('messages.venues_map_open') }}"
-                                checked="{{ old('venues_map_open', \App\Services\VenueMap::startsOpen($role)) }}"
+                                checked="{{ old('venues_map_open', \App\Services\Venues\VenueMap::startsOpen($role)) }}"
                                 help="{{ map_tiles() ? __('messages.venues_map_open_help') : __('messages.venues_map_open_help_plain') }}" />
                             <x-input-error class="mt-2" :messages="$errors->get('venues_map_open')" />
                         </div>

@@ -14,7 +14,7 @@ use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Calendars\CalendarPrivacy;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
-use App\Services\MeetingLinkVenues;
+use App\Services\Venues\MeetingLinkVenues;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;

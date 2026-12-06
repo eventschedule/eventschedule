@@ -17,9 +17,9 @@ use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
+use App\Services\Venues\VenueUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
-use App\Utils\VenueUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
