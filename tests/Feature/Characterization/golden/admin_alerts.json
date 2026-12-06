@@ -1,0 +1,1568 @@
+{
+    "selfhost, registration open, nothing sold": {
+        "items": [
+            {
+                "type": "privacy_policy_missing",
+                "count": 1,
+                "title": "Publish your own privacy policy",
+                "subtitle": "Legal pages",
+                "url": "https://eventschedule.test/admin/legal",
+                "color": "amber",
+                "nav": "system",
+                "tab": "legal"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 1,
+                    "color": "amber"
+                }
+            },
+            "tab": {
+                "legal": {
+                    "count": 1,
+                    "color": "amber"
+                }
+            }
+        }
+    },
+    "nexus": {
+        "items": [
+            {
+                "type": "jobs_failed",
+                "count": 1,
+                "title": "1 failed job",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "federation_flagged",
+                "count": 1,
+                "title": "1 approved instance changed its address",
+                "subtitle": "Federation",
+                "url": "https://eventschedule.test/admin/federation?status=flagged",
+                "color": "red",
+                "nav": "system",
+                "tab": "federation"
+            },
+            {
+                "type": "federation",
+                "count": 2,
+                "title": "2 instances awaiting approval",
+                "subtitle": "Federation",
+                "url": "https://eventschedule.test/admin/federation",
+                "color": "amber",
+                "nav": "system",
+                "tab": "federation"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 4,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 1,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "federation": {
+                    "count": 3,
+                    "color": "red"
+                }
+            }
+        }
+    },
+    "hosted install": {
+        "items": [
+            {
+                "type": "jobs_failed",
+                "count": 1,
+                "title": "1 failed job",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "domains_failed",
+                "count": 2,
+                "title": "2 custom domains failed to provision",
+                "subtitle": "Domains",
+                "url": "https://eventschedule.test/admin/domains?status=failed",
+                "color": "red",
+                "nav": "manage",
+                "tab": "domains"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "promos_pending",
+                "count": 1,
+                "title": "1 promotion awaiting review",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#promo-queue",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_partners_waiting",
+                "count": 1,
+                "title": "1 boost partner waiting for confirmation",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "newsletters_review",
+                "count": 1,
+                "title": "1 newsletter is waiting for review",
+                "subtitle": "Mail review",
+                "url": "https://eventschedule.test/admin/mail-review#held",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "mail-review"
+            },
+            {
+                "type": "support_unread",
+                "count": 2,
+                "title": "2 unread support messages",
+                "subtitle": "Support",
+                "url": "https://eventschedule.test/admin/support",
+                "color": "blue",
+                "nav": "system",
+                "tab": "support"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "domains_pending",
+                "count": 1,
+                "title": "1 custom domain still provisioning",
+                "subtitle": "Domains",
+                "url": "https://eventschedule.test/admin/domains?status=pending",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "domains"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            },
+            {
+                "type": "privacy_policy_missing",
+                "count": 1,
+                "title": "Publish your own privacy policy",
+                "subtitle": "Legal pages",
+                "url": "https://eventschedule.test/admin/legal",
+                "color": "amber",
+                "nav": "system",
+                "tab": "legal"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 18,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 1,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "domains": {
+                    "count": 3,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 8,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "mail-review": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "support": {
+                    "count": 2,
+                    "color": "blue"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                },
+                "legal": {
+                    "count": 1,
+                    "color": "amber"
+                }
+            }
+        }
+    },
+    "selfhost": {
+        "items": [
+            {
+                "type": "jobs_failed",
+                "count": 1,
+                "title": "1 failed job",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            },
+            {
+                "type": "privacy_policy_missing",
+                "count": 1,
+                "title": "Publish your own privacy policy",
+                "subtitle": "Legal pages",
+                "url": "https://eventschedule.test/admin/legal",
+                "color": "amber",
+                "nav": "system",
+                "tab": "legal"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 4,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 1,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                },
+                "legal": {
+                    "count": 1,
+                    "color": "amber"
+                }
+            }
+        }
+    },
+    "selfhost, its policy linked": {
+        "items": [
+            {
+                "type": "jobs_failed",
+                "count": 1,
+                "title": "1 failed job",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 3,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 1,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                }
+            }
+        }
+    },
+    "selfhost, asked again in the same request": {
+        "items": [
+            {
+                "type": "jobs_failed",
+                "count": 1,
+                "title": "1 failed job",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 3,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 1,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                }
+            }
+        }
+    },
+    "heartbeat fresh, nothing long due": {
+        "items": [
+            {
+                "type": "jobs_failed",
+                "count": 2,
+                "title": "2 failed jobs",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 4,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 2,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                }
+            }
+        }
+    },
+    "heartbeat fresh, a job long due": {
+        "items": [
+            {
+                "type": "jobs_stalled",
+                "count": 1,
+                "title": "Queued jobs are not draining",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "jobs_failed",
+                "count": 2,
+                "title": "2 failed jobs",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 3,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                }
+            }
+        }
+    },
+    "heartbeat stale, a job long due": {
+        "items": [
+            {
+                "type": "scheduler_stalled",
+                "count": 1,
+                "title": "Scheduled tasks are not running",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "jobs_failed",
+                "count": 2,
+                "title": "2 failed jobs",
+                "subtitle": "Queue",
+                "url": "https://eventschedule.test/admin/queue",
+                "color": "red",
+                "nav": "system",
+                "tab": "queue"
+            },
+            {
+                "type": "feeds_failing",
+                "count": 5,
+                "title": "5 feeds are failing, which is many at once",
+                "subtitle": "Feeds",
+                "url": "https://eventschedule.test/admin/feeds?state=failing",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "feeds"
+            },
+            {
+                "type": "subscriptions_unrecognized",
+                "count": 1,
+                "title": "1 subscription on an unrecognized price",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unrecognized-subscriptions",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_stuck",
+                "count": 1,
+                "title": "1 campaign stuck awaiting payment",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boosts_failed",
+                "count": 1,
+                "title": "1 failed campaign",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "sales_mismatch",
+                "count": 1,
+                "title": "1 sale with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "refunds_unconfirmed",
+                "count": 2,
+                "title": "2 refunds awaiting confirmation",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#unconfirmed-refunds",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boosts_mismatch",
+                "count": 1,
+                "title": "1 campaign with an amount mismatch",
+                "subtitle": "Revenue",
+                "url": "https://eventschedule.test/admin/revenue#amount-mismatch",
+                "color": "red",
+                "nav": "insights",
+                "tab": "revenue"
+            },
+            {
+                "type": "boost_partner_launches_stuck",
+                "count": 1,
+                "title": "1 partner boost stuck before Facebook",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "boost_statements_failed",
+                "count": 2,
+                "title": "2 boost statements unpaid",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-partners",
+                "color": "red",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "calendar_exposures",
+                "count": 1,
+                "title": "1 schedule may be publishing a private calendar",
+                "subtitle": "Private calendars",
+                "url": "https://eventschedule.test/admin/private-calendars",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "private-calendars"
+            },
+            {
+                "type": "boosts_disapproved",
+                "count": 1,
+                "title": "1 campaign with a disapproved ad",
+                "subtitle": "Boost",
+                "url": "https://eventschedule.test/admin/boost#boost-alerts",
+                "color": "amber",
+                "nav": "manage",
+                "tab": "boost"
+            },
+            {
+                "type": "translations_unshared",
+                "count": 2,
+                "title": "2 translations not shared yet",
+                "subtitle": "Translations",
+                "url": "https://eventschedule.test/admin/translations",
+                "color": "blue",
+                "nav": "system",
+                "tab": "translations"
+            }
+        ],
+        "badges": {
+            "nav": {
+                "system": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "manage": {
+                    "count": 12,
+                    "color": "red"
+                },
+                "insights": {
+                    "count": 5,
+                    "color": "red"
+                }
+            },
+            "tab": {
+                "queue": {
+                    "count": 3,
+                    "color": "red"
+                },
+                "feeds": {
+                    "count": 5,
+                    "color": "amber"
+                },
+                "revenue": {
+                    "count": 5,
+                    "color": "red"
+                },
+                "boost": {
+                    "count": 6,
+                    "color": "red"
+                },
+                "private-calendars": {
+                    "count": 1,
+                    "color": "amber"
+                },
+                "translations": {
+                    "count": 2,
+                    "color": "blue"
+                }
+            }
+        }
+    }
+}
