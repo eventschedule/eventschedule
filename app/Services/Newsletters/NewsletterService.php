@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Newsletters;
 
 use App\Jobs\SendNewsletterBatch;
 use App\Mail\NewsletterEmail;
@@ -16,8 +16,10 @@ use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Events\Occurrences;
 use App\Services\Links\YouTubeLinks;
+use App\Services\RoleMailerService;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;

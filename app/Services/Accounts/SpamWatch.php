@@ -7,7 +7,7 @@ use App\Models\Setting;
 use App\Models\SpamClearance;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\DemoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;

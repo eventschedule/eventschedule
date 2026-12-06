@@ -91,7 +91,7 @@ class PrunePersonalData extends Command
             'hashed card fingerprints' => $this->deleteInBatches(
                 DB::table('payment_fingerprints')
                     ->whereNull('user_id')
-                    ->where('hashed_at', '<', now()->subMonths(\App\Services\AudienceMailGuard::HASHED_FINGERPRINT_MONTHS))
+                    ->where('hashed_at', '<', now()->subMonths(\App\Services\Audience\AudienceMailGuard::HASHED_FINGERPRINT_MONTHS))
             ),
             'unconfirmed sign-ups' => $this->deleteInBatches(
                 DB::table('role_subscribers')

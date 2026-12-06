@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Newsletters;
 
 use App\Actions\Newsletters\NewsletterRefused;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Schedules\ScheduleLimits;
 
 /**

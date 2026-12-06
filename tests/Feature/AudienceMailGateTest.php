@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Newsletter;
 use App\Models\RoleSubscriber;
 use App\Models\User;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

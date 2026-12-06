@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
+use App\Services\Newsletters\NewsletterTheme;
 use App\Utils\ColorUtils;
-use App\Utils\NewsletterTheme;
 use Tests\TestCase;
 
 /**

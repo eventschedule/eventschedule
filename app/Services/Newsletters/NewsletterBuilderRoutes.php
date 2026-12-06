@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Newsletters;
 
 use App\Models\Newsletter;
 use App\Models\Role;
+use App\Utils\UrlUtils;
 
 /**
  * The addresses the newsletter builder works with, for a schedule's newsletter or the platform

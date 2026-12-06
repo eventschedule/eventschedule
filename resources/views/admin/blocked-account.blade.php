@@ -166,7 +166,7 @@
                         <dd>
                             @if ($user->mail_disabled_at)
                             <span class="event-status is-bad">@lang('messages.mail_paused_chip')</span>
-                            <small>{{ \App\Services\AudienceMailGuard::reasonLabel($user->mail_disabled_reason) }}, {{ $when($user->mail_disabled_at) }}</small>
+                            <small>{{ \App\Services\Audience\AudienceMailGuard::reasonLabel($user->mail_disabled_reason) }}, {{ $when($user->mail_disabled_at) }}</small>
                             @if ($user->mail_access_requested_at)
                             <small>{{ __('messages.mail_access_asked_on', ['date' => $when($user->mail_access_requested_at)]) }}</small>
                             @endif

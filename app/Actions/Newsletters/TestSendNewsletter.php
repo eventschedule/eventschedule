@@ -4,8 +4,8 @@ namespace App\Actions\Newsletters;
 
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
-use App\Services\AudienceMailGuard;
-use App\Services\NewsletterService;
+use App\Services\Audience\AudienceMailGuard;
+use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;

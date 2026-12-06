@@ -36,7 +36,7 @@
     $embedAudienceLimit = (int) config('usage.audience_mail_unverified_max_recipients', 50);
     // Email sending paused on the account (AudienceMailGuard) stops the digest whatever the
     // audience's size, so it is said as itself, not as a verification the owner cannot fix.
-    $embedMailPaused = \App\Services\AudienceMailGuard::mailPausedForDisplay($role, auth()->user());
+    $embedMailPaused = \App\Services\Audience\AudienceMailGuard::mailPausedForDisplay($role, auth()->user());
     $embedNeedsVerification = ! $embedMailPaused && config('app.hosted') && ! config('app.is_testing')
         && ! (new \App\Services\Schedules\ScheduleLimits($role))->canSendAudienceMail($embedAudienceLimit + 1);
 @endphp

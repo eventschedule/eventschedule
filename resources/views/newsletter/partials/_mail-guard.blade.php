@@ -6,16 +6,16 @@
 @php
     $mailGuardUser = auth()->user();
     // Read-only: a page never records a pause; a send attempt or Request access does.
-    $mailGuardPaused = \App\Services\AudienceMailGuard::mailPausedForDisplay($role, $mailGuardUser);
-    $mailGuardMine = $mailGuardPaused && \App\Services\AudienceMailGuard::wouldBePaused($mailGuardUser);
-    $mailGuardImports = ($showImportRule ?? false) && \App\Services\AudienceMailGuard::applies($role) && ! (new \App\Services\Schedules\ScheduleLimits($role))->mayMailUnsolicitedAudience();
+    $mailGuardPaused = \App\Services\Audience\AudienceMailGuard::mailPausedForDisplay($role, $mailGuardUser);
+    $mailGuardMine = $mailGuardPaused && \App\Services\Audience\AudienceMailGuard::wouldBePaused($mailGuardUser);
+    $mailGuardImports = ($showImportRule ?? false) && \App\Services\Audience\AudienceMailGuard::applies($role) && ! (new \App\Services\Schedules\ScheduleLimits($role))->mayMailUnsolicitedAudience();
     $mailGuardTrial = (new \App\Services\Schedules\ScheduleLimits($role))->newsletterLimit() !== null && (new \App\Services\Schedules\SchedulePlan($role))->onSubscriptionTrial();
 @endphp
 
 @if ($mailGuardPaused)
 <x-page-notice tone="warn" class="news-notice" :title="__('messages.mail_paused_owner_title')">
     <p class="news-notice-body">
-        @if ($mailGuardMine && $mailGuardUser->mail_access_requested_at && \App\Services\AudienceMailGuard::requestedRecently($mailGuardUser))
+        @if ($mailGuardMine && $mailGuardUser->mail_access_requested_at && \App\Services\Audience\AudienceMailGuard::requestedRecently($mailGuardUser))
         {{ __('messages.mail_paused_owner_asked') }}
         @elseif ($mailGuardMine)
         {{ __('messages.mail_paused_owner_body') }}
@@ -23,7 +23,7 @@
         {{ __('messages.mail_paused_owner_team') }}
         @endif
     </p>
-    @if ($mailGuardMine && ! \App\Services\AudienceMailGuard::requestedRecently($mailGuardUser))
+    @if ($mailGuardMine && ! \App\Services\Audience\AudienceMailGuard::requestedRecently($mailGuardUser))
     <x-slot name="action">
         <form method="POST" action="{{ route('newsletter.request_mail_access', ['role_id' => \App\Utils\UrlUtils::encodeId($role->id)]) }}">
             @csrf

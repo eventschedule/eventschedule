@@ -10,7 +10,7 @@ use App\Services\Accounts\AccountBlockService;
 use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SpamWatch;
 use App\Services\Admin\AuditService;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\RedirectResponse;

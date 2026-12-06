@@ -10,10 +10,10 @@ use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\Role;
 use App\Queries\Events\UpcomingEvents;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
+use App\Services\Newsletters\NewsletterTheme;
 use App\Utils\ColorUtils;
 use App\Utils\EmailTheme;
-use App\Utils\NewsletterTheme;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * The newsletter is the one outgoing mail whose colours are the owner's, so it is built on its own
- * system (App\Utils\NewsletterTheme, the emails.newsletter views, the x-newsletter components) and
+ * system (App\Services\Newsletters\NewsletterTheme, the emails.newsletter views, the x-newsletter components) and
  * not on the x-email layout. This file holds what that system promises.
  *
  * What a reader is sent: only events the schedule accepted, a recurring series under its NEXT

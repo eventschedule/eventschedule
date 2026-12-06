@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Newsletter;
 use App\Models\Role;
-use App\Services\AudienceMailGuard;
-use App\Services\NewsletterSendGates;
-use App\Services\NewsletterService;
+use App\Services\Audience\AudienceMailGuard;
+use App\Services\Newsletters\NewsletterSendGates;
+use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;
 
 /**

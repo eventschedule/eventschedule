@@ -54,7 +54,7 @@ if ($saved) {
 }
 
 // NewsletterBuilderRoutes: the same list the first save answers with.
-$routesData = \App\Utils\NewsletterBuilderRoutes::for($isAdmin ? null : $role, $saved ? $newsletter : null, $isTemplateMode);
+$routesData = \App\Services\Newsletters\NewsletterBuilderRoutes::for($isAdmin ? null : $role, $saved ? $newsletter : null, $isTemplateMode);
 
 // A test goes to an address the app already knows: the person's own, and for a schedule its
 // contact address too.
@@ -117,7 +117,7 @@ $builderProps = [
         : [],
     // What an Events block can print under each event's name (issue #138).
     'eventDetails' => ! $isAdmin && ($role ?? null) instanceof \App\Models\Role
-        ? \App\Services\NewsletterService::detailChoices($role)
+        ? \App\Services\Newsletters\NewsletterService::detailChoices($role)
         : [],
     'segments' => $segmentsData,
     'csrfToken' => csrf_token(),
@@ -131,7 +131,7 @@ $builderProps = [
     'canRepeat' => $canRepeat,
     'scheduleTimezone' => $scheduleZone,
     'nextSendDate' => $nextSendDate,
-    'rangeLimit' => \App\Services\NewsletterService::RANGE_EVENT_LIMIT,
+    'rangeLimit' => \App\Services\Newsletters\NewsletterService::RANGE_EVENT_LIMIT,
     'use24Hour' => (bool) get_use_24_hour_time($isAdmin ? null : $role),
     'roleName' => $isAdmin ? config('app.name') : ($role->name ?? ''),
     'isTemplateMode' => $isTemplateMode,

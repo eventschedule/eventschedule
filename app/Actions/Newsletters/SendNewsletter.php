@@ -2,8 +2,8 @@
 
 namespace App\Actions\Newsletters;
 
-use App\Services\NewsletterSendGates;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterSendGates;
+use App\Services\Newsletters\NewsletterService;
 
 /**
  * Send a newsletter now (docs/REFACTOR_PLAN.md, newsletters). Both doors go through it; what

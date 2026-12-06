@@ -3,7 +3,7 @@
 namespace App\Actions\Newsletters;
 
 use App\Models\Newsletter;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 
 /**
  * Write a newsletter from the builder, new or existing, for both doors (NewsletterController and

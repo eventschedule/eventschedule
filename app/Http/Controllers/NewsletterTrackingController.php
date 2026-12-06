@@ -103,7 +103,7 @@ class NewsletterTrackingController extends Controller
 
         $newsletter = $recipient->newsletter;
 
-        $signed = $signature !== null && hash_equals(\App\Services\NewsletterService::clickSignature($token, $url), $signature);
+        $signed = $signature !== null && hash_equals(\App\Services\Newsletters\NewsletterService::clickSignature($token, $url), $signature);
 
         if (! $signed && ! $this->mailCouldHold($url, $newsletter)) {
             return redirect($newsletter?->role?->getGuestUrl() ?: url('/'), 302);

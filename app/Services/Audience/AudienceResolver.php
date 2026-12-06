@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Audience;
 
 use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;

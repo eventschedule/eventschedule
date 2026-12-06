@@ -23,7 +23,7 @@
         {{-- ===================== Held newsletters ===================== --}}
         <div class="page-subhead" id="held">
             <h2>@lang('messages.mail_review_held_title')</h2>
-            <p>{{ __('messages.mail_review_held_lead', ['count' => \App\Services\AudienceMailGuard::reviewThreshold()]) }}</p>
+            <p>{{ __('messages.mail_review_held_lead', ['count' => \App\Services\Audience\AudienceMailGuard::reviewThreshold()]) }}</p>
         </div>
 
         <div>
@@ -147,7 +147,7 @@
                                     <span class="c-sub">{{ __('messages.mail_review_signed_up', ['date' => $day($account->created_at)]) }}</span>
                                 </td>
                                 <td class="c-wrap" data-label="{{ __('messages.mail_paused_col_reason') }}">
-                                    {{ \App\Services\AudienceMailGuard::reasonLabel($account->mail_disabled_reason) }}
+                                    {{ \App\Services\Audience\AudienceMailGuard::reasonLabel($account->mail_disabled_reason) }}
                                     <span class="c-sub">{{ $day($account->mail_disabled_at) }}</span>
                                 </td>
                                 <td data-label="{{ __('messages.status') }}">
@@ -215,7 +215,7 @@
                                 <span class="c-sub" dir="ltr">{{ $account->email }}</span>
                             </td>
                             <td class="c-wrap" data-label="{{ __('messages.mail_paused_col_reason') }}">
-                                {{ \App\Services\AudienceMailGuard::reasonLabel($account->mail_flag_reason) }}
+                                {{ \App\Services\Audience\AudienceMailGuard::reasonLabel($account->mail_flag_reason) }}
                                 <span class="c-sub">{{ $day($account->mail_flagged_at) }}</span>
                             </td>
                             <td class="c-actions">

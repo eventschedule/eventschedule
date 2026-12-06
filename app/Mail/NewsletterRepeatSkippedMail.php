@@ -4,7 +4,7 @@ namespace App\Mail;
 
 use App\Models\Newsletter;
 use App\Models\User;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;

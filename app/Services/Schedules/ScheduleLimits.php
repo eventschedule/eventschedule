@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 
 /**
  * What a schedule may still do today or this month: send audience mail (and to whom), the newsletter

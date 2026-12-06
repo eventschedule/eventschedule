@@ -7,7 +7,7 @@ use App\Models\Setting;
 use App\Rules\NotBlocklisted;
 use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SpamWatch;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

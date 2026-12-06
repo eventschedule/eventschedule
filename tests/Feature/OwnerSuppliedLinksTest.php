@@ -167,7 +167,7 @@ class OwnerSuppliedLinksTest extends TestCase
                 ['name' => 'Good Sponsor', 'display_name' => 'Good Sponsor', 'url' => 'https://sponsor.example.com', 'logo_url' => ''],
             ], 'sponsorTitle' => 'Sponsors']],
             // A block reads its colours and type from the theme the newsletter's shell builds.
-            'nl' => \App\Utils\NewsletterTheme::make('modern', ['fontFamily' => 'Arial', 'textColor' => '#111111', 'buttonRadius' => 'rounded'], false),
+            'nl' => \App\Services\Newsletters\NewsletterTheme::make('modern', ['fontFamily' => 'Arial', 'textColor' => '#111111', 'buttonRadius' => 'rounded'], false),
         ])->render();
 
         $this->assertDoesNotMatchRegularExpression(self::SCRIPT_HREF, $html);

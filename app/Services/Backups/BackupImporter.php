@@ -29,7 +29,7 @@ use App\Models\Ticket;
 use App\Models\TicketReminderSetting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Links\WebAddresses;

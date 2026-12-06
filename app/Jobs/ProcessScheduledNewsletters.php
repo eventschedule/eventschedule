@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Newsletter;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use Illuminate\Support\Facades\Log;
 
 class ProcessScheduledNewsletters

@@ -1,6 +1,9 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Newsletters;
+
+use App\Utils\ColorUtils;
+use App\Utils\EmailTheme;
 
 /**
  * How one newsletter looks: which of the five designs it is, every colour it paints with, its

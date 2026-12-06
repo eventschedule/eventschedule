@@ -7,7 +7,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventUrls;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\GuestTheme;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;

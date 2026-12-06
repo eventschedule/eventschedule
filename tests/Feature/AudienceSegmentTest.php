@@ -6,7 +6,7 @@ use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

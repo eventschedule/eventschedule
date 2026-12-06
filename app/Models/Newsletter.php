@@ -405,7 +405,7 @@ class Newsletter extends Model
     }
 
     /**
-     * The settings a preset arrives with. The designs themselves live in App\Utils\NewsletterTheme
+     * The settings a preset arrives with. The designs themselves live in App\Services\Newsletters\NewsletterTheme
      * and the newsletter views; a preset only chooses the colours, typeface and corners they start
      * from. System is the reader's own interface font (NewsletterTheme::FONTS).
      */

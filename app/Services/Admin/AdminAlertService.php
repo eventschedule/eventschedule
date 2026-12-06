@@ -18,7 +18,7 @@ use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
 use App\Services\Accounts\SpamWatch;
 use App\Services\AppUpdateService;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\MarketingCopyWatch;
 use App\Services\Plans\PlanPriceUtils;

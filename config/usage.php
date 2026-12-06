@@ -46,7 +46,7 @@ return [
     // it is reported in meta.truncated rather than silently shortening the table. `?:` because a
     // blank variable would otherwise cast to 0 and cap every table at one row.
     // A newer sender's newsletter to more than this many people is held for an operator's review
-    // (App\Services\AudienceMailGuard). Hosted, through the platform's mail only.
+    // (App\Services\Audience\AudienceMailGuard). Hosted, through the platform's mail only.
     'newsletter_review_threshold' => (int) (env('NEWSLETTER_REVIEW_THRESHOLD') ?: 10),
 
     'growth_row_cap' => (int) (env('GROWTH_ROW_CAP') ?: 20000),

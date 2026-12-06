@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Newsletters\SaveNewsletter;
-use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Actions\Newsletters\CloneNewsletter;
 use App\Actions\Newsletters\CloneNewsletterInput;
+use App\Actions\Newsletters\SaveNewsletter;
+use App\Actions\Newsletters\SaveNewsletterInput;
 use App\Models\Newsletter;
-use App\Services\NewsletterService;
-use App\Utils\NewsletterBuilderRoutes;
+use App\Services\Newsletters\NewsletterBuilderRoutes;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\UrlUtils;
 use App\View\Newsletters\BuilderPage;
 use App\View\Newsletters\StatsPage;

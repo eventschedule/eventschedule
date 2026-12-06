@@ -68,7 +68,7 @@ class CronRailSyncTest extends TestCase
      */
     public function test_raw_transactions_recover_on_throwable(): void
     {
-        foreach (['app/Services/NewsletterService.php'] as $path) {
+        foreach (['app/Services/Newsletters/NewsletterService.php'] as $path) {
             $source = file_get_contents(base_path($path));
 
             foreach (['DB::beginTransaction()', '->beginTransaction()'] as $needle) {

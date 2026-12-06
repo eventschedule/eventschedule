@@ -8,7 +8,7 @@ use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
-use App\Services\AudienceResolver;
+use App\Services\Audience\AudienceResolver;
 use App\Services\DemoService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\HoneypotUtils;

@@ -13,8 +13,8 @@ use App\Actions\Newsletters\TestSendNewsletter;
 use App\Actions\Newsletters\TestSendNewsletterInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterSegment;
-use App\Services\NewsletterSendGates;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterSendGates;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 

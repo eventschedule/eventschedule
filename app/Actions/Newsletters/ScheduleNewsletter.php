@@ -3,7 +3,7 @@
 namespace App\Actions\Newsletters;
 
 use App\Models\Newsletter;
-use App\Services\NewsletterSendGates;
+use App\Services\Newsletters\NewsletterSendGates;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;

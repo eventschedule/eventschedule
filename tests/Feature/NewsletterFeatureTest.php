@@ -187,7 +187,7 @@ class NewsletterFeatureTest extends TestCase
         // UTM params, so assert the destination contains the target.
         $this->get(route('newsletter.track_signed_click', [
             'token' => $recipient->token,
-            'signature' => \App\Services\NewsletterService::clickSignature($recipient->token, $target),
+            'signature' => \App\Services\Newsletters\NewsletterService::clickSignature($recipient->token, $target),
             'encodedUrl' => rtrim($encoded, '='),
         ]))->assertRedirectContains($target);
 

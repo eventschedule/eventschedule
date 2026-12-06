@@ -89,7 +89,7 @@ class SubscriptionWebhookController extends WebhookController
             \DB::table('subscriptions')->where('stripe_id', $subscriptionId)->update(['last_paid_at' => now()]);
             // A shared-card pause was for an unpaid trial: paid, it is a flag for an operator.
             $paidRoleId = \DB::table('subscriptions')->where('stripe_id', $subscriptionId)->value('role_id');
-            \App\Services\AudienceMailGuard::paymentArrived($paidRoleId ? Role::find($paidRoleId) : null);
+            \App\Services\Audience\AudienceMailGuard::paymentArrived($paidRoleId ? Role::find($paidRoleId) : null);
         }
 
         $role = Role::where('stripe_id', $payload['data']['object']['customer'])->first();

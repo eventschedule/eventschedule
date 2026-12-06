@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Newsletter;
 use App\Models\Role;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

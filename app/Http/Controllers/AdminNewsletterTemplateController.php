@@ -6,7 +6,7 @@ use App\Actions\Newsletters\SaveNewsletterAsTemplate;
 use App\Actions\Newsletters\SaveNewsletterAsTemplateInput;
 use App\Models\Newsletter;
 use App\Models\NewsletterTemplate;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;

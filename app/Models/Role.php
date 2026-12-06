@@ -528,7 +528,7 @@ class Role extends Model implements MustVerifyEmail
 
     /**
      * Account-less members of this schedule's audience: people who gave an email address on the
-     * guest portal without creating an account. App\Services\AudienceResolver decides which of these
+     * guest portal without creating an account. App\Services\Audience\AudienceResolver decides which of these
      * rows may actually be mailed; NewsletterService unions them with followers() for a campaign.
      */
     public function subscribers()

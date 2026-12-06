@@ -6,7 +6,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Rules\YouTubeUrl;
 use App\Services\Links\YouTubeLinks;
-use App\Services\NewsletterService;
+use App\Services\Newsletters\NewsletterService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

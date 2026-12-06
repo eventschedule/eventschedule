@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\AudienceMailGuard;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Plans\PlanPriceUtils;
 use App\Services\Plans\PlatformPricing;
 use App\Services\Ticketing\EventSelling;

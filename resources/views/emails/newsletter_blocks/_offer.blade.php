@@ -40,7 +40,7 @@
 @if ($couponCode)
 <table role="presentation" align="{{ $align }}" cellpadding="0" cellspacing="0" border="0" style="margin: {{ $compact ? 10 : 16 }}px {{ $align === 'right' ? '0' : 'auto' }} 0 {{ $align === 'left' ? '0' : 'auto' }};">
 <tr>
-<td bgcolor="{{ $nl->sheet }}" dir="ltr" style="padding: {{ $compact ? '6px 14px' : '10px 22px' }}; background-color: {{ $nl->sheet }}; border: 2px dashed {{ $nl->accentInk }}; border-radius: {{ $nl->radius }}px; font-family: {{ \App\Utils\NewsletterTheme::MONO }}; font-size: {{ $compact ? 15 : 19 }}px; line-height: 24px; font-weight: 700; color: {{ $nl->ink }}; {{ $nl->tracking(0.14) }} text-align: center;">{{ $couponCode }}</td>
+<td bgcolor="{{ $nl->sheet }}" dir="ltr" style="padding: {{ $compact ? '6px 14px' : '10px 22px' }}; background-color: {{ $nl->sheet }}; border: 2px dashed {{ $nl->accentInk }}; border-radius: {{ $nl->radius }}px; font-family: {{ \App\Services\Newsletters\NewsletterTheme::MONO }}; font-size: {{ $compact ? 15 : 19 }}px; line-height: 24px; font-weight: 700; color: {{ $nl->ink }}; {{ $nl->tracking(0.14) }} text-align: center;">{{ $couponCode }}</td>
 </tr>
 </table>
 @endif

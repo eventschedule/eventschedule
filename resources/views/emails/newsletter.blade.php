@@ -1,6 +1,6 @@
 {{--
     The newsletter's shell. Its five designs and the owner's colours come from
-    App\Utils\NewsletterTheme ($nl); every block reads its colours, type and spacing from there.
+    App\Services\Newsletters\NewsletterTheme ($nl); every block reads its colours, type and spacing from there.
 
     Built like the x-email layout: everything that matters is an inline style, so the mail still
     reads where a client throws the style block away; the block only adds the phone rules. dir is
@@ -14,7 +14,7 @@
     run edge to edge; everything else keeps the gutter (class nl-g, which a phone narrows).
 --}}
 @php
-    $nl = \App\Utils\NewsletterTheme::make($newsletter->template ?? 'modern', $style, ! empty($isRtl));
+    $nl = \App\Services\Newsletters\NewsletterTheme::make($newsletter->template ?? 'modern', $style, ! empty($isRtl));
 
     $hasBanner = $role?->header_image_url && ! in_array($role?->header_image, \App\Models\Role::HEADER_IMAGE_KEYWORDS, true);
     $blocks = array_values(array_filter($blocks, fn ($b) => match ($b['type'] ?? '') {
