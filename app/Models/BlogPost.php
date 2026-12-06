@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Utils\SeoUtils;
+use App\Services\Marketing\SeoUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

@@ -2,7 +2,6 @@
 
 namespace App\Services\Marketing;
 
-use App\Utils\GitHubUtils;
 
 /**
  * The data behind each replacement page (/replace/google-forms and its siblings), keyed by tool.

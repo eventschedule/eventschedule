@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Marketing;
 
 use App\Models\FederatedInstance;
 use App\Models\MarketingCopyHost;

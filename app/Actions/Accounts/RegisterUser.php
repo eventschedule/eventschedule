@@ -9,7 +9,7 @@ use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SignupReferral;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use App\Utils\TimezoneUtils;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;

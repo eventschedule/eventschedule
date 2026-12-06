@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 /**
  * A few lines of this application's own source, read off the disk of the server that is

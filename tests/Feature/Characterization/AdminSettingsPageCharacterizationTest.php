@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\DemoService;
-use App\Utils\HomeQuotes;
+use App\Services\Marketing\HomeQuotes;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

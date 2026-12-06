@@ -11,7 +11,7 @@ use App\Services\Accounts\AccountBlockService;
 use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SocialLoginUtils;
 use App\Services\Admin\AuditService;
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;

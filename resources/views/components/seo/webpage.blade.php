@@ -19,5 +19,5 @@
     'mentions' => [],
 ])
 <script type="application/ld+json" {!! nonce_attr() !!}>
-{!! \App\Utils\SeoUtils::jsonLd(\App\Utils\SeoUtils::webPage($name, $description, $audience, $keywords, (array) $mentions)) !!}
+{!! \App\Services\Marketing\SeoUtils::jsonLd(\App\Services\Marketing\SeoUtils::webPage($name, $description, $audience, $keywords, (array) $mentions)) !!}
 </script>

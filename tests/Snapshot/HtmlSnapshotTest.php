@@ -20,7 +20,7 @@ use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
 use App\Services\Admin\AdminAlertService;
 use App\Services\Admin\AdminReauthUtils;
-use App\Utils\GitHubUtils;
+use App\Services\Marketing\GitHubUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;

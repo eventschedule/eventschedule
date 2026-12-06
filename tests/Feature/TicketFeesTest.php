@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Services\Marketing\TicketFees;
 use App\Services\Plans\PlatformPricing;
-use App\Utils\TicketFees;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
- * Every fee calculator on the marketing site works one sum, App\Utils\TicketFees.
+ * Every fee calculator on the marketing site works one sum, App\Services\Marketing\TicketFees.
  *
  * They used to work three. /compare charged Eventbrite its 2.9% payment processing fee; /pricing and
  * /for-talent left it out, and /for-talent told visitors processing was "bundled in", so for the
@@ -310,6 +310,6 @@ class TicketFeesTest extends TestCase
             }
         }
 
-        $this->assertSame([], $offenders, 'Read these rates from App\Utils\TicketFees instead');
+        $this->assertSame([], $offenders, 'Read these rates from App\Services\Marketing\TicketFees instead');
     }
 }

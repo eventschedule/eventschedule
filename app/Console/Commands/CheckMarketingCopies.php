@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\MarketingCopyWatch;
+use App\Services\Marketing\MarketingCopyWatch;
 use Illuminate\Console\Command;
 
 /**

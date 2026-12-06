@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Utils\GitHubUtils;
+use App\Services\Marketing\GitHubUtils;
 use Illuminate\Console\Command;
 
 /**

@@ -1,7 +1,7 @@
 <x-app-admin-layout>
     @include('admin.partials._navigation', ['active' => 'copies'])
 
-    {{-- Sites that may be serving a copy of the marketing pages (App\Services\MarketingCopyWatch).
+    {{-- Sites that may be serving a copy of the marketing pages (App\Services\Marketing\MarketingCopyWatch).
          Two lists: the likely copies, which the admin alert points at, and every site being
          watched. Nothing is done to a site here but recording what the operator decided. --}}
     @php

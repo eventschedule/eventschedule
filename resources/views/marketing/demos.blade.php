@@ -9,8 +9,8 @@
         $xray ??= [];
         $art ??= [];
         $shotsDate ??= null;
-        // The two walls, hung by App\Utils\ExampleSchedules (which the controller hands over).
-        $walls ??= \App\Utils\ExampleSchedules::walls($categories, $art);
+        // The two walls, hung by App\Services\Marketing\ExampleSchedules (which the controller hands over).
+        $walls ??= \App\Services\Marketing\ExampleSchedules::walls($categories, $art);
     @endphp
     {{-- SEO Slots --}}
     <x-slot name="title">Event Schedule Examples | Live Demo Schedules to Explore</x-slot>
@@ -53,10 +53,10 @@
         ];
     @endphp
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($collectionPayload) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($collectionPayload) !!}
     </script>
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($itemListPayload) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($itemListPayload) !!}
     </script>
     </x-slot>
 
@@ -188,7 +188,7 @@
             .ex-roomnote .hp-more { display: flex; justify-content: center; margin: 0.3rem 0 0; }
         }
         {{-- Every picture is as wide as its shape says, over a zero basis, so the pictures between
-           two breaks always share one row whatever the window measures (App\Utils\PosterWall
+           two breaks always share one row whatever the window measures (App\Services\Marketing\PosterWall
            decides the rows; this is /browse's wall). Times a hundred: growth factors that sum
            to less than one would share out only that fraction of the row. --}}
         .ex-grid {
@@ -809,7 +809,7 @@
             ];
         }
         // The made-up town stands on a wall of its own, under the hand-made examples.
-        $townKey = \App\Utils\ExampleSchedules::townKey();
+        $townKey = \App\Services\Marketing\ExampleSchedules::townKey();
         // Every schedule on the page, in the order the two walls show them.
         $wall = array_merge($walls['examples']['units'] ?? [], $walls['town']['units'] ?? []);
 
@@ -832,7 +832,7 @@
 
         $claimHost = _base_domain();
         $claimSuffix = '.' . (str_contains($claimHost, '.') && ! filter_var($claimHost, FILTER_VALIDATE_IP) ? $claimHost : 'eventschedule.com');
-        $shotDir = \App\Utils\ExampleSchedules::PAGES_DIR;
+        $shotDir = \App\Services\Marketing\ExampleSchedules::PAGES_DIR;
         $shotsTaken = ! empty($shotsDate) ? \Carbon\Carbon::parse($shotsDate)->format('F j, Y') : null;
         // What the script says instead once it can bring a page forward: without it, a picture is a link.
         $statusLine = 'Press any one to open the live page.';
@@ -841,8 +841,8 @@
 
         // Where each row of a wall ends, at each breakpoint: a mark the stylesheet shows at one
         // breakpoint only, as /browse's wall does (the rows themselves are decided in
-        // App\Utils\ExampleSchedules, by App\Utils\PosterWall).
-        $wallProfiles = array_keys(\App\Utils\PosterWall::PROFILES);
+        // App\Services\Marketing\ExampleSchedules, by App\Services\Marketing\PosterWall).
+        $wallProfiles = array_keys(\App\Services\Marketing\PosterWall::PROFILES);
         $breaksAfter = function (array $set, int $index) use ($wallProfiles) {
             $marks = '';
             foreach ($wallProfiles as $profile) {

@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
-use App\Utils\SourceExcerpt;
+use App\Services\Marketing\SourceExcerpt;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 

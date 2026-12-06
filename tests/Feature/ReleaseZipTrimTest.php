@@ -80,7 +80,7 @@ class ReleaseZipTrimTest extends TestCase
         'resources/views/components/marketing/feature-banner.blade.php' => 'a marketing page',
         'resources/views/components/marketing/example-link.blade.php' => 'a marketing page',
         // The /examples page (MarketingController::demos()).
-        'app/Utils/ExampleSchedules.php' => 'the /examples page',
+        'app/Services/Marketing/ExampleSchedules.php' => 'the /examples page',
         // The blog's share pictures and the blog writer (nexus only).
         'app/Models/BlogPost.php' => 'the blog',
         'app/Services/Blog/BlogGuide.php' => 'the blog',

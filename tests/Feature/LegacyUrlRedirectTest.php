@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\HomeController;
 use App\Models\BlogPost;
-use App\Utils\LegacyRedirects;
+use App\Services\Marketing\LegacyRedirects;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Feature\Concerns\CreatesScheduleData;

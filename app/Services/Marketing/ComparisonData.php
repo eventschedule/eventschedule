@@ -5,7 +5,6 @@ namespace App\Services\Marketing;
 use App\Services\Wallet\AppleWalletService;
 use App\Services\Wallet\GoogleWalletService;
 use App\Utils\MoneyUtils;
-use App\Utils\TicketFees;
 
 /**
  * The data behind each comparison page (/eventbrite-alternative and its siblings) and the /compare

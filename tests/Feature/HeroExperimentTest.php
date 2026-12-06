@@ -7,7 +7,7 @@ use App\Models\MarketingExperimentStat;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;

@@ -35,7 +35,7 @@
 # Named by components/marketing/fee-calculator, which ships with the other components.
 + resources/views/marketing/partials/ticket-fee-math.blade.php
 
-# The /examples page's pictures (App\Utils\ExampleSchedules, read by MarketingController alone).
+# The /examples page's pictures (App\Services\Marketing\ExampleSchedules, read by MarketingController alone).
 - public/images/examples
 
 # The marketing pages' own pictures and screenshots, and two never named at all.

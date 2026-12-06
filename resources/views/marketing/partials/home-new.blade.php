@@ -1,4 +1,4 @@
-{{-- The new homepage, "Keep the money" (a page round of App\Utils\HeroExperiment: a variant whose
+{{-- The new homepage, "Keep the money" (a page round of App\Services\Marketing\HeroExperiment: a variant whose
      page is 'new'). A whole page, hero to closing panel, beside today's in one document while the
      round runs: hidden unless #hp carries data-home="new", which the picker at the top of #hp sets
      before either page is parsed. Its styles are marketing/partials/home-new-styles, in the page's

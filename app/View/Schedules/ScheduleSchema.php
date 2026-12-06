@@ -4,8 +4,8 @@ namespace App\View\Schedules;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Marketing\SeoUtils;
 use App\Services\Schedules\ScheduleUrls;
-use App\Utils\SeoUtils;
 use App\View\Events\EventSchema;
 use Illuminate\Support\Collection;
 

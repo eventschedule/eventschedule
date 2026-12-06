@@ -20,7 +20,7 @@ use App\Services\Accounts\SpamWatch;
 use App\Services\AppUpdateService;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Calendars\CalendarExposureWatch;
-use App\Services\MarketingCopyWatch;
+use App\Services\Marketing\MarketingCopyWatch;
 use App\Services\Plans\PlanPriceUtils;
 use App\Services\Promotions\PromotionService;
 use App\Services\Realtime\RealtimeTracker;

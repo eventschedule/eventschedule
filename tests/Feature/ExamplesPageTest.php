@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Utils\ExampleSchedules;
-use App\Utils\PosterWall;
+use App\Services\Marketing\ExampleSchedules;
+use App\Services\Marketing\PosterWall;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;

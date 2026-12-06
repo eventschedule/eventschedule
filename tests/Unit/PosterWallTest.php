@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\PosterWall;
+use App\Services\Marketing\PosterWall;
 use PHPUnit\Framework\TestCase;
 
 /**

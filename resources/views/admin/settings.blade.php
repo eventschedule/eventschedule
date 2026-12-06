@@ -745,7 +745,7 @@
             </form>
         </x-page-card>
 
-        {{-- The homepage's quotes (App\Utils\HomeQuotes). Nexus only: it serves the homepage they
+        {{-- The homepage's quotes (App\Services\Marketing\HomeQuotes). Nexus only: it serves the homepage they
              are printed on. A quote is shown with its schedule's own picture and page, under the
              person's name when the operator gives one (with their permission). --}}
         @if ($homeQuotesAvailable)
@@ -772,14 +772,14 @@
                             </div>
                             <div>
                                 <x-input-label :for="'home_quote_quote_'.$i" :value="__('messages.home_quotes_quote')" />
-                                <textarea id="home_quote_quote_{{ $i }}" name="quotes[{{ $i }}][quote]" rows="5" dir="auto" maxlength="{{ \App\Utils\HomeQuotes::QUOTE_MAX }}" {{ $demo ? 'disabled' : '' }}
+                                <textarea id="home_quote_quote_{{ $i }}" name="quotes[{{ $i }}][quote]" rows="5" dir="auto" maxlength="{{ \App\Services\Marketing\HomeQuotes::QUOTE_MAX }}" {{ $demo ? 'disabled' : '' }}
                                     class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm">{{ old('quotes.'.$i.'.quote', $quoteRow['quote']) }}</textarea>
                                 <x-input-error class="mt-2" :messages="$errors->get('quotes.'.$i.'.quote')" />
                             </div>
                             <div>
                                 <x-input-label :for="'home_quote_name_'.$i" :value="__('messages.home_quotes_name')" />
                                 <x-text-input :id="'home_quote_name_'.$i" :name="'quotes['.$i.'][name]'" type="text"
-                                    class="mt-1 block w-full sm:max-w-sm text-sm" maxlength="{{ \App\Utils\HomeQuotes::NAME_MAX }}"
+                                    class="mt-1 block w-full sm:max-w-sm text-sm" maxlength="{{ \App\Services\Marketing\HomeQuotes::NAME_MAX }}"
                                     :value="old('quotes.'.$i.'.name', $quoteRow['name'])"
                                     :disabled="$demo" />
                                 <p class="sys-help">{{ __('messages.home_quotes_name_help') }}</p>
@@ -788,7 +788,7 @@
                             <div>
                                 <x-input-label :for="'home_quote_title_'.$i" :value="__('messages.home_quotes_about')" />
                                 <x-text-input :id="'home_quote_title_'.$i" :name="'quotes['.$i.'][title]'" type="text"
-                                    class="mt-1 block w-full sm:max-w-sm text-sm" maxlength="{{ \App\Utils\HomeQuotes::TITLE_MAX }}"
+                                    class="mt-1 block w-full sm:max-w-sm text-sm" maxlength="{{ \App\Services\Marketing\HomeQuotes::TITLE_MAX }}"
                                     :placeholder="__('messages.home_quotes_about_placeholder')"
                                     :value="old('quotes.'.$i.'.title', $quoteRow['title'])"
                                     :disabled="$demo" />

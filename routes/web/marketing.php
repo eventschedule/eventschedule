@@ -56,7 +56,7 @@ if (config('app.is_nexus')) {
             ->name('marketing.visit')
             ->middleware('throttle:120,1,marketing_visit')
             ->withoutMiddleware(ValidateCsrfToken::class);
-        // The homepage headline test's beacon (App\Utils\HeroExperiment): a `view` on a visitor's
+        // The homepage headline test's beacon (App\Services\Marketing\HeroExperiment): a `view` on a visitor's
         // first assignment, a `click` on their first sign-up link click. Same reasoning as above.
         Route::post('/marketing/hero', [MarketingController::class, 'recordHeroEvent'])
             ->name('marketing.hero_event')

@@ -3,7 +3,7 @@
 namespace App\View\Components;
 
 use App\Services\Docs\DocsUtils;
-use App\Utils\SeoUtils;
+use App\Services\Marketing\SeoUtils;
 use Carbon\Carbon;
 use Illuminate\View\Component;
 use Illuminate\View\View;

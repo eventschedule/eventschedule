@@ -197,7 +197,7 @@
         @else
             {{-- max-image-preview:large and the uncapped snippet and video previews, as on the
                  marketing pages: without them Google shows a tenant's event at thumbnail size. --}}
-            <meta name="robots" content="{{ \App\Utils\SeoUtils::ROBOTS_INDEX }}">
+            <meta name="robots" content="{{ \App\Services\Marketing\SeoUtils::ROBOTS_INDEX }}">
         @endif
 
         @if ($guestHasAltLang)
@@ -516,21 +516,21 @@
                  the page's canonical - the SERIES on a recurring event - with this page's ?lang=,
                  exactly as the canonical tag above. The private join link (event_url) is never in it. --}}
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd((new \App\View\Events\EventSchema($event))->schemaNode($date ?? null, $role, $guestLang)) !!}
+            {!! \App\Services\Marketing\SeoUtils::jsonLd((new \App\View\Events\EventSchema($event))->schemaNode($date ?? null, $role, $guestLang)) !!}
             </script>
         @elseif ($role->exists)
             {{-- ScheduleSchema::schemaNode(): an EventVenue, Person or Organization with the page's upcoming
                  events, and no sameAs for an unverified schedule. $upcoming is only looked up by
                  the schedule page itself; everywhere else the node lists no events. --}}
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd((new \App\View\Schedules\ScheduleSchema($role))->schemaNode($guestLang, $isUnverifiedRole, $upcoming ?? collect())) !!}
+            {!! \App\Services\Marketing\SeoUtils::jsonLd((new \App\View\Schedules\ScheduleSchema($role))->schemaNode($guestLang, $isUnverifiedRole, $upcoming ?? collect())) !!}
             </script>
 
             {{-- The site's name is the schedule's, where the schedule is the site: its home, at the
                  root of its own host (ScheduleSchema::websiteSchemaNode()). --}}
             @if ($scheduleHome && ($websiteJsonLd = (new \App\View\Schedules\ScheduleSchema($role))->websiteSchemaNode($guestLang)))
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd($websiteJsonLd) !!}
+            {!! \App\Services\Marketing\SeoUtils::jsonLd($websiteJsonLd) !!}
             </script>
             @endif
         @endif
@@ -572,7 +572,7 @@
 
         @if ($breadcrumbJsonLd)
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd($breadcrumbJsonLd) !!}
+            {!! \App\Services\Marketing\SeoUtils::jsonLd($breadcrumbJsonLd) !!}
             </script>
         @endif
 
@@ -584,7 +584,7 @@
                 // The Event node's own plain-text description (block-aware, entity-decoded), else the
                 // event's name: a VideoObject needs one, and strip_tags() glued words across lines.
                 $videoDescription = $allVideos->isNotEmpty()
-                    ? ((new \App\View\Events\EventSchema($event))->getSchemaDescription($guestLang, $role) ?? \App\Utils\SeoUtils::cleanText($guestEventName))
+                    ? ((new \App\View\Events\EventSchema($event))->getSchemaDescription($guestLang, $role) ?? \App\Services\Marketing\SeoUtils::cleanText($guestEventName))
                     : null;
                 foreach ($allVideos as $video) {
                     $videoId = \App\Services\Links\YouTubeLinks::extractYouTubeVideoId($video->youtube_url);
@@ -603,7 +603,7 @@
             @endphp
             @foreach ($videoSchemaItems as $videoSchema)
             <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd($videoSchema + ['@context' => 'https://schema.org']) !!}
+            {!! \App\Services\Marketing\SeoUtils::jsonLd($videoSchema + ['@context' => 'https://schema.org']) !!}
             </script>
             @endforeach
         @endif

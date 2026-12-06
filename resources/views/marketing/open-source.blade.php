@@ -38,7 +38,7 @@
 
            THE CONCEPT. The page's own first sentence is "every claim here has a file path". So
            the page shows the file: each claim is quoted from this application's source, read
-           off the disk of the server that is answering (App\Utils\SourceExcerpt), with the
+           off the disk of the server that is answering (App\Services\Marketing\SourceExcerpt), with the
            lines that prove it marked like a reader's highlighter. One line of configuration
            can be flipped to see what a selfhost changes, and the headline can be turned over
            to show the markup that drew it.
@@ -861,7 +861,7 @@
     @php
         // Every quotation on the page. Each is found by what its lines say (see SourceExcerpt);
         // one that cannot be found is null and its claim is printed without it.
-        $src = \App\Utils\SourceExcerpt::class;
+        $src = \App\Services\Marketing\SourceExcerpt::class;
 
         $heroSource = $src::view('marketing.open-source', 'source:headline', [['hp-ink-grad', 1]]);
 
@@ -1059,7 +1059,7 @@
         // routes that take no key, which fills the room under the longest group.
         $apiColumns = [['Schedules', 'Sub-schedules'], ['Events', '*'], ['Sales', 'Feedback', 'Categories']];
         $apiColumns[2] = array_merge($apiColumns[2], $resources->keys()->diff(collect($apiColumns)->flatten())->all());
-        $blob = \App\Utils\SourceExcerpt::REPOSITORY.'/blob/main/';
+        $blob = \App\Services\Marketing\SourceExcerpt::REPOSITORY.'/blob/main/';
 
         // Published surfaces, all served as static files out of public/.
         $specFiles = [

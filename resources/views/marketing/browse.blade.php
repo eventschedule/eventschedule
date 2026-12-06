@@ -42,7 +42,7 @@
     {{-- SeoUtils::jsonLd escapes < and >, which is load-bearing here: this block is echoed
          raw, so a closing script tag inside an event name would otherwise terminate the
          element and let the rest of the name run as markup. --}}
-    {!! \App\Utils\SeoUtils::jsonLd([
+    {!! \App\Services\Marketing\SeoUtils::jsonLd([
         '@context' => 'https://schema.org',
         '@type' => 'ItemList',
         'name' => 'Upcoming events on Event Schedule',
@@ -261,7 +261,7 @@
 
                 @if ($nextHash && $federatedLimit < \App\Http\Controllers\MarketingController::NETWORK_VIEW_CAP)
                     <p class="bw-more">
-                        <a href="{{ request()->fullUrlWithQuery(['federated_limit' => $federatedLimit + \App\Utils\BrowseWall::LIMIT]) }}#l-{{ $nextHash }}" class="bw-ghost">
+                        <a href="{{ request()->fullUrlWithQuery(['federated_limit' => $federatedLimit + \App\Services\Marketing\BrowseWall::LIMIT]) }}#l-{{ $nextHash }}" class="bw-ghost">
                             {{ __('messages.federation_show_more') }}
                         </a>
                     </p>

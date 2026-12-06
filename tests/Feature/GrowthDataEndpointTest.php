@@ -6,7 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Growth\GrowthExportService;
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

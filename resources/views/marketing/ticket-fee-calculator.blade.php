@@ -3,7 +3,7 @@
     <x-slot name="description">Work out what Eventbrite, Ticket Tailor, TicketLeap, Luma and others take per ticket, line by line, and the price that covers the fees. 0% platform fee here.</x-slot>
     <x-slot name="breadcrumbTitle">Ticket Fee Calculator</x-slot>
 
-    {{-- Every rate on this page is App\Utils\TicketFees: the calculator's figures, the rate lines on
+    {{-- Every rate on this page is App\Services\Marketing\TicketFees: the calculator's figures, the rate lines on
          the cards below and the worked example in the FAQ. The prose around them explains each fee
          MODEL (who pays by default, what is capped, what processing is on top), from the same
          vendor pages TicketFees cites with the date each was checked. Ticket Tailor's band was
@@ -15,19 +15,19 @@
          and how each one charges. --}}
 
     @php
-        $feeRates = \App\Utils\TicketFees::rates();
+        $feeRates = \App\Services\Marketing\TicketFees::rates();
 
         // Competitors' published US prices, written out as a reader would: dollars (whole ones
         // without the cents) and percentages without trailing zeros. Never our own plan price,
         // which goes through plan_price() like everywhere else.
         $usd = fn ($amount) => '$'.(floor($amount) == $amount ? number_format($amount) : number_format($amount, 2));
         $pct = fn ($share) => rtrim(rtrim(number_format($share * 100, 2), '0'), '.').'%';
-        $exampleEventbrite = \App\Utils\TicketFees::cost('eventbrite', 1, \App\Utils\TicketFees::EXAMPLE_PRICE, $feeRates);
+        $exampleEventbrite = \App\Services\Marketing\TicketFees::cost('eventbrite', 1, \App\Services\Marketing\TicketFees::EXAMPLE_PRICE, $feeRates);
 
         // "Eventbrite, Luma, ... and Hi.Events": every platform the calculator sets against ours.
         $rivalNames = array_map(
             fn ($key) => $feeRates[$key]['name'],
-            array_values(array_diff(\App\Utils\TicketFees::CALCULATOR_PLATFORMS, ['eventschedule']))
+            array_values(array_diff(\App\Services\Marketing\TicketFees::CALCULATOR_PLATFORMS, ['eventschedule']))
         );
         $rivalList = implode(', ', array_slice($rivalNames, 0, -1)).' and '.end($rivalNames);
 
@@ -107,7 +107,7 @@
         //      cards above already say so.
         $stripeRate = $feeRates['stripe'];
         $money = fn (float $amount) => '$'.number_format($amount, 2);
-        $perTicket = fn (string $key, float $price) => \App\Utils\TicketFees::costOf(
+        $perTicket = fn (string $key, float $price) => \App\Services\Marketing\TicketFees::costOf(
             $key === 'eventschedule' ? ['name' => 'Event Schedule'] : $feeRates[$key], $stripeRate, 1, $price
         );
         $feeShare = fn (string $key, float $price) => rtrim(rtrim(number_format($perTicket($key, $price) / $price * 100, 1), '0'), '.').'%';
@@ -161,7 +161,7 @@
             'b' => (float) $feeRates['eventbrite']['fixed'],
         ];
         $stripeLine = ['a' => (float) $stripeRate['percent'], 'b' => (float) $stripeRate['fixed']];
-        $exampleKeep = \App\Utils\TicketFees::EXAMPLE_PRICE;
+        $exampleKeep = \App\Services\Marketing\TicketFees::EXAMPLE_PRICE;
 
         // Where the per-ticket caps start to bite: the price at which percent * price + fixed reaches
         // the cap. Only TicketLeap and Universe have one.
@@ -188,7 +188,7 @@
             ],
             [
                 'q' => 'How much does Eventbrite charge per ticket?',
-                'a' => 'In the United States, a service fee of '.$pct($feeRates['eventbrite']['percent']).' + '.$usd($feeRates['eventbrite']['fixed']).' on each paid ticket and a separate '.$pct($feeRates['eventbrite']['processing']).' payment processing fee on each order. Buyers pay them on top of the ticket price by default. If you absorb them instead, as the calculator on this page does, a single '.$usd(\App\Utils\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$usd($exampleEventbrite).' in fees.',
+                'a' => 'In the United States, a service fee of '.$pct($feeRates['eventbrite']['percent']).' + '.$usd($feeRates['eventbrite']['fixed']).' on each paid ticket and a separate '.$pct($feeRates['eventbrite']['processing']).' payment processing fee on each order. Buyers pay them on top of the ticket price by default. If you absorb them instead, as the calculator on this page does, a single '.$usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$usd($exampleEventbrite).' in fees.',
             ],
             [
                 'q' => 'Does Event Schedule charge a fee per ticket?',
@@ -220,11 +220,11 @@
             ],
             [
                 'q' => 'How much does Ticket Tailor charge per ticket?',
-                'a' => 'In the US, a flat fee on each paid ticket rather than a share of its price: $0.85 a ticket pay as you go, less with prepaid credits, which Ticket Tailor headlines as from $0.30 a ticket. Your payment processor charges its own fee on top, '.$feeRates['stripe']['label'].' with Stripe. At the middle of that range, as the calculator uses it, one '.$usd(\App\Utils\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$money($perTicket('ticket-tailor', \App\Utils\TicketFees::EXAMPLE_PRICE)).' in fees.',
+                'a' => 'In the US, a flat fee on each paid ticket rather than a share of its price: $0.85 a ticket pay as you go, less with prepaid credits, which Ticket Tailor headlines as from $0.30 a ticket. Your payment processor charges its own fee on top, '.$feeRates['stripe']['label'].' with Stripe. At the middle of that range, as the calculator uses it, one '.$usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$money($perTicket('ticket-tailor', \App\Services\Marketing\TicketFees::EXAMPLE_PRICE)).' in fees.',
             ],
             [
                 'q' => 'How much does TicketLeap charge per ticket?',
-                'a' => 'In the US, '.$usd($feeRates['ticketleap']['fixed']).' + '.$pct($feeRates['ticketleap']['percent']).' of the price on each ticket, or a flat '.$usd($feeRates['ticketleap']['low_fixed']).' on a ticket of '.$usd($feeRates['ticketleap']['low_price']).' or less, with the per-ticket fee capped at '.$usd($feeRates['ticketleap']['cap']).'. On top of that comes a '.$pct($feeRates['ticketleap']['processing']).' online transaction fee on each order, which has no cap. With every fee absorbed, one '.$usd(\App\Utils\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$money($perTicket('ticketleap', \App\Utils\TicketFees::EXAMPLE_PRICE)).'.',
+                'a' => 'In the US, '.$usd($feeRates['ticketleap']['fixed']).' + '.$pct($feeRates['ticketleap']['percent']).' of the price on each ticket, or a flat '.$usd($feeRates['ticketleap']['low_fixed']).' on a ticket of '.$usd($feeRates['ticketleap']['low_price']).' or less, with the per-ticket fee capped at '.$usd($feeRates['ticketleap']['cap']).'. On top of that comes a '.$pct($feeRates['ticketleap']['processing']).' online transaction fee on each order, which has no cap. With every fee absorbed, one '.$usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE).' ticket costs you '.$money($perTicket('ticketleap', \App\Services\Marketing\TicketFees::EXAMPLE_PRICE)).'.',
             ],
         ];
     @endphp
@@ -298,9 +298,9 @@
     <section id="calculator" class="relative scroll-mt-24 bg-white pb-16 pt-8 dark:bg-[#0a0a0f] lg:pb-24">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <x-marketing.fee-calculator
-                :platforms="\App\Utils\TicketFees::CALCULATOR_PLATFORMS"
-                :tickets="\App\Utils\TicketFees::EXAMPLE_TICKETS"
-                :price="\App\Utils\TicketFees::EXAMPLE_PRICE"
+                :platforms="\App\Services\Marketing\TicketFees::CALCULATOR_PLATFORMS"
+                :tickets="\App\Services\Marketing\TicketFees::EXAMPLE_TICKETS"
+                :price="\App\Services\Marketing\TicketFees::EXAMPLE_PRICE"
                 id="tfc"
                 data-reveal="panel" />
         </div>
@@ -345,7 +345,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-white/5">
-                            @foreach (\App\Utils\TicketFees::CALCULATOR_PLATFORMS as $lineKey)
+                            @foreach (\App\Services\Marketing\TicketFees::CALCULATOR_PLATFORMS as $lineKey)
                                 @php
                                     $lineParts = $parts($lineKey, $lineExample);
                                     $lineTotal = $perTicket($lineKey, $lineExample);
@@ -384,7 +384,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-white/5">
-                            @foreach (\App\Utils\TicketFees::CALCULATOR_PLATFORMS as $rowKey)
+                            @foreach (\App\Services\Marketing\TicketFees::CALCULATOR_PLATFORMS as $rowKey)
                                 <tr>
                                     <th scope="row" class="px-6 py-3.5 text-start font-semibold text-gray-900 dark:text-white">{{ $feeRates[$rowKey]['name'] }}</th>
                                     @foreach ($priceColumns as $columnPrice)
@@ -422,7 +422,7 @@
             <div class="grid grid-cols-1 gap-4 md:grid-cols-3" data-reveal-group="80">
                 <div class="flex flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Absorb it</h3>
-                    <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">The buyer pays the price on the poster and you take the fees out of your payout. Simple to explain, and right when the ticket price is a round number people already expect. On a {{ $usd(\App\Utils\TicketFees::EXAMPLE_PRICE) }} Eventbrite ticket you would keep {{ $money(\App\Utils\TicketFees::EXAMPLE_PRICE - $exampleEventbrite) }}.</p>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">The buyer pays the price on the poster and you take the fees out of your payout. Simple to explain, and right when the ticket price is a round number people already expect. On a {{ $usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE) }} Eventbrite ticket you would keep {{ $money(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE - $exampleEventbrite) }}.</p>
                 </div>
                 <div class="flex flex-col rounded-2xl border border-gray-200 bg-gray-50 p-6 dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pass it on</h3>
@@ -467,7 +467,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-white/5">
-                                @foreach (\App\Utils\TicketFees::CALCULATOR_PLATFORMS as $keepKey)
+                                @foreach (\App\Services\Marketing\TicketFees::CALCULATOR_PLATFORMS as $keepKey)
                                     <tr>
                                         <th scope="row" class="px-6 py-3 text-start font-semibold text-gray-900 dark:text-white">{{ $feeRates[$keepKey]['name'] }}</th>
                                         @foreach ($keepTargets as $keepTarget)
@@ -516,7 +516,7 @@
                         <p class="mt-1 text-sm font-semibold {{ $model['key'] === 'eventschedule' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400' }}">{{ $model['rate'] }}</p>
                         <p class="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{{ $model['how'] }}</p>
                         <p class="mt-3 text-sm text-gray-700 dark:text-gray-300">
-                            On one {{ $usd(\App\Utils\TicketFees::EXAMPLE_PRICE) }} ticket: <span class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ $money($perTicket($model['key'], \App\Utils\TicketFees::EXAMPLE_PRICE)) }}</span> in fees{{ $model['key'] === 'eventschedule' ? ', all of it Stripe\'s' : '' }}, and you keep <span class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ $money(\App\Utils\TicketFees::EXAMPLE_PRICE - $perTicket($model['key'], \App\Utils\TicketFees::EXAMPLE_PRICE)) }}</span>.
+                            On one {{ $usd(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE) }} ticket: <span class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ $money($perTicket($model['key'], \App\Services\Marketing\TicketFees::EXAMPLE_PRICE)) }}</span> in fees{{ $model['key'] === 'eventschedule' ? ', all of it Stripe\'s' : '' }}, and you keep <span class="font-semibold tabular-nums text-gray-900 dark:text-white">{{ $money(\App\Services\Marketing\TicketFees::EXAMPLE_PRICE - $perTicket($model['key'], \App\Services\Marketing\TicketFees::EXAMPLE_PRICE)) }}</span>.
                         </p>
                         {{-- The source and the link sit together at the foot of the card, on a wrapper: the
                              target-size rule in marketing.css gives a standalone inline-flex link its own

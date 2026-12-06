@@ -691,10 +691,10 @@
 
     @php
         // Stripe's published US card rate, read from the one place the /ticket-fee-calculator
-        // reads it from (App\Utils\TicketFees::rates()['stripe']), so this page and the
+        // reads it from (App\Services\Marketing\TicketFees::rates()['stripe']), so this page and the
         // calculator cannot quote different figures. Every figure below is worked in cents
         // from these two values.
-        $stripeRate = \App\Utils\TicketFees::rates()['stripe'];
+        $stripeRate = \App\Services\Marketing\TicketFees::rates()['stripe'];
         $ratePercent = (float) $stripeRate['percent'];
         $rateFixedCents = (int) round($stripeRate['fixed'] * 100);
         $feeCentsFor = fn (int $cents) => (int) round($cents * $ratePercent) + $rateFixedCents;

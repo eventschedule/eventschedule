@@ -4,7 +4,7 @@
 
        The posters are the page. Every flyer is shown whole, in its
        own shape, and lit from behind by its own colours; an event
-       with no flyer gets a poster set in type. App\Utils\PosterWall
+       with no flyer gets a poster set in type. App\Services\Marketing\PosterWall
        decides where each row ends so the rows come out flush, and
        this file only has to say that a poster is as wide as its
        shape (flex-grow) over a box of that shape (aspect-ratio).

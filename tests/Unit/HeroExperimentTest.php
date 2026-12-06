@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use PHPUnit\Framework\TestCase;
 
 /**

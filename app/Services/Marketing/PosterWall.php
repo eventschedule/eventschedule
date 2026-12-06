@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 /**
  * Rows for a wall of posters that are each shown whole.

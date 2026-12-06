@@ -17,13 +17,13 @@
         $usd = fn (float $amount) => '$'.number_format($amount, 2);
         $usdWhole = fn (float $amount) => '$'.number_format($amount, 0);
         // What a platform's own fee is on one ticket, without the card processing.
-        $platformFee = fn (array $rate, float $price) => \App\Utils\TicketFees::costOf(
+        $platformFee = fn (array $rate, float $price) => \App\Services\Marketing\TicketFees::costOf(
             array_merge($rate, ['stripe' => false, 'processing' => 0]), $stripeRate, 1, $price
         );
         // Everything taken from one ticket: the platform's fee plus processing (its own, or Stripe's).
-        $allIn = fn (array $rate, float $price) => \App\Utils\TicketFees::costOf($rate, $stripeRate, 1, $price);
+        $allIn = fn (array $rate, float $price) => \App\Services\Marketing\TicketFees::costOf($rate, $stripeRate, 1, $price);
         $matchupPrices = [10, 25, 75];
-        $esPerTicket = fn (float $price) => \App\Utils\TicketFees::costOf(['name' => 'Event Schedule'], $stripeRate, 1, $price);
+        $esPerTicket = fn (float $price) => \App\Services\Marketing\TicketFees::costOf(['name' => 'Event Schedule'], $stripeRate, 1, $price);
 
         // Where Luma's free plan (a share of the price, plus Stripe) stops being cheaper per ticket
         // than Eventbrite (a share plus a fixed fee, plus its own processing). Null if the rates
@@ -117,7 +117,7 @@
         "@id": "{{ config('app.url') }}/compare#page",
         "name": "Compare Event Schedule with {{ count($headToHead) }} event platforms",
         "url": "{{ config('app.url') }}/compare",
-        "description": {!! \App\Utils\SeoUtils::jsonLd('Feature-by-feature comparisons of Event Schedule against '.count($headToHead).' event and ticketing platforms, with a fee calculator using published rates.') !!},
+        "description": {!! \App\Services\Marketing\SeoUtils::jsonLd('Feature-by-feature comparisons of Event Schedule against '.count($headToHead).' event and ticketing platforms, with a fee calculator using published rates.') !!},
         "mainEntity": {
             "@type": "ItemList",
             "name": "Event platform comparisons",
@@ -127,14 +127,14 @@
                 {
                     "@type": "ListItem",
                     "position": {{ $loop->iteration }},
-                    "name": {!! \App\Utils\SeoUtils::jsonLd('Event Schedule vs '.$c['name']) !!},
+                    "name": {!! \App\Services\Marketing\SeoUtils::jsonLd('Event Schedule vs '.$c['name']) !!},
                     "url": "{{ route($c['route']) }}"
                 }@if (! $loop->last),@endif
                 @endforeach
             ]
         },
         "about": {
-            "@id": "{{ \App\Utils\SeoUtils::siteUrl() }}/#software"
+            "@id": "{{ \App\Services\Marketing\SeoUtils::siteUrl() }}/#software"
         }
     }
     </script>
@@ -603,7 +603,7 @@
                 </div>
 
                 {{-- Per ticket, one ticket per order, the organizer absorbing the fees: the model
-                     every calculator on the site uses (App\Utils\TicketFees). --}}
+                     every calculator on the site uses (App\Services\Marketing\TicketFees). --}}
                 <div class="mt-4 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-white/[0.04]" data-reveal="panel">
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[34rem] text-sm">
@@ -688,7 +688,7 @@
     <!-- ============================================================ -->
     {{-- Not a duplicate of /pricing's calculator: that one compares us with
          "a typical platform" at Eventbrite's rates, this one names real platforms
-         at their published rates. Both read App\Utils\TicketFees, so the two
+         at their published rates. Both read App\Services\Marketing\TicketFees, so the two
          cannot disagree. --}}
     <section id="fees" class="relative scroll-mt-24 overflow-hidden bg-white py-16 dark:bg-[#0a0a0f] lg:py-24">
         <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">

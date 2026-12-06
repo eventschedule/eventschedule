@@ -434,7 +434,7 @@ No migration, no env var.
 
 ## Unreleased: whole-page rounds for the homepage test (2026-11-16, 2026-11-18)
 
-**What ships:** the machinery for testing two whole homepages (`App\Utils\HeroExperiment`: both
+**What ships:** the machinery for testing two whole homepages (`App\Services\Marketing\HeroExperiment`: both
 pages in one document, the browser showing one, an even split that nothing ends by itself, and a
 "Homepage test" card on `/admin/growth` with each page's visitors, clicks, signups and how many
 saved a schedule and an event). It was built for a light copy of today's page, which never went
@@ -1319,7 +1319,7 @@ they were taken, which the page prints. They show the guest page as it was that 
   events), but it is also what a renamed button looks like.
 - `--art` alone re-makes the wall's pictures from the header and logo files in
   `public/images/examples/` and `public/images/demo/`, with no browser. It is only needed when one
-  of those files changes or a schedule is added to `App\Utils\ExampleSchedules`.
+  of those files changes or a schedule is added to `App\Services\Marketing\ExampleSchedules`.
 - The photographs keep their file names when they are taken again, so the page puts the day they
   were taken on their addresses (`?v=2026-10-09`): a browser that kept an old picture would
   otherwise show it under the new measurements.
@@ -2400,7 +2400,7 @@ curl -sI https://eventschedule.com/docs/search-index.json
      the rest of their session, which is the failure the stateless-route handling exists to stop.
 ```
 
-The homepage headline A/B test (`App\Utils\HeroExperiment`) beacons to its own route, so check
+The homepage headline A/B test (`App\Services\Marketing\HeroExperiment`) beacons to its own route, so check
 it the same way: `curl -sI -X POST https://eventschedule.com/marketing/hero` must carry no
 `set-cookie` (a 422 is expected with no body). Within a day, the "Homepage headline test" card
 on `/admin/growth` should show visitors for every variant.

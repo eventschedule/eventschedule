@@ -6,7 +6,7 @@
     (partials/example-schedule-bar).
 
     Props:
-      subdomain  one of the schedules App\Utils\ExampleSchedules lists; the address comes from
+      subdomain  one of the schedules App\Services\Marketing\ExampleSchedules lists; the address comes from
                  there, and a name it does not list draws nothing
       ink        a CSS colour for the words, for a page with a palette of its own (its own ink
                  token); otherwise the page's quiet grey
@@ -16,7 +16,7 @@
 --}}
 @props(['subdomain', 'ink' => null])
 @php
-    $exampleSchedule = collect(\App\Utils\ExampleSchedules::byCategory())->flatten(1)->firstWhere('subdomain', $subdomain);
+    $exampleSchedule = collect(\App\Services\Marketing\ExampleSchedules::byCategory())->flatten(1)->firstWhere('subdomain', $subdomain);
 @endphp
 @if ($exampleSchedule)
     @once

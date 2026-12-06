@@ -4,14 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Services\Accounts\AccountBlockService;
-use App\Utils\HomeQuotes;
+use App\Services\Marketing\HomeQuotes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The homepage's quotes (App\Utils\HomeQuotes): typed in by the operator at /admin/settings,
+ * The homepage's quotes (App\Services\Marketing\HomeQuotes): typed in by the operator at /admin/settings,
  * printed under the schedule's own name and link, and never under a schedule that is gone.
  */
 class HomeQuotesTest extends TestCase

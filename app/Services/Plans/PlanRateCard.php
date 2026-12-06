@@ -7,7 +7,7 @@ namespace App\Services\Plans;
  *
  * Two pages print this as a table: the rate card on /faq and "Compare plans" on /pricing. They
  * read the one list here so that they cannot disagree, which is the same reason every fee
- * calculator reads App\Utils\TicketFees.
+ * calculator reads App\Services\Marketing\TicketFees.
  *
  * Every row is a claim about a tier. docs/FEATURES.md is the reference: a gate that moves there
  * moves here in the same commit. The prices are the ones this installation advertises

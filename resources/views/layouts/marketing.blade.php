@@ -31,7 +31,7 @@
         // so we canonicalize every ?lang= variant onto the clean English URL and do not
         // emit hreflang language alternates. The ?lang= switcher still works for users.
         // SeoUtils::canonicalUrl() is also what <x-seo.webpage> names as the page's @id.
-        $basePath = \App\Utils\SeoUtils::canonicalUrl();
+        $basePath = \App\Services\Marketing\SeoUtils::canonicalUrl();
     @endphp
     {{-- An error page answers at the URL that was asked for, so "this page's URL" would be the
          missing one: no canonical, og:url, twitter:url or breadcrumb for it (MarketingLayout). --}}
@@ -67,7 +67,7 @@
             $ogImagePath = function (string $slug): ?string {
                 foreach (['jpg', 'png'] as $extension) {
                     if (file_exists(public_path("images/social/{$slug}.{$extension}"))) {
-                        return \App\Utils\SeoUtils::siteUrl() . "/images/social/{$slug}.{$extension}";
+                        return \App\Services\Marketing\SeoUtils::siteUrl() . "/images/social/{$slug}.{$extension}";
                     }
                 }
 
@@ -76,7 +76,7 @@
             $ogImage = $ogImagePath($pathSlug)
                 ?? ($section !== $pathSlug ? $ogImagePath($section) : null)
                 ?? $ogImagePath('home')
-                ?? \App\Utils\SeoUtils::siteUrl() . '/images/social/home.jpg';
+                ?? \App\Services\Marketing\SeoUtils::siteUrl() . '/images/social/home.jpg';
         }
 
         // $socialImage can be a page's own file (a blog post's featured image), so read the type
@@ -92,7 +92,7 @@
         // 1200x630, but a blog post ships its own 1200x600 twin (BlogPost::socialImageUrl()), and
         // a declared size the bytes do not have gets the image re-cropped by every scraper that
         // trusts the tags. Anything this install does not serve itself keeps the card default.
-        [$ogImageWidth, $ogImageHeight] = \App\Utils\SeoUtils::imageDimensions($ogImage) ?: [1200, 630];
+        [$ogImageWidth, $ogImageHeight] = \App\Services\Marketing\SeoUtils::imageDimensions($ogImage) ?: [1200, 630];
     @endphp
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:type" content="{{ $ogImageType }}">
@@ -126,18 +126,18 @@
     {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "@id": "{{ \App\Utils\SeoUtils::siteUrl() }}/#website",
+        "@id": "{{ \App\Services\Marketing\SeoUtils::siteUrl() }}/#website",
         "name": "Event Schedule",
-        "url": "{{ \App\Utils\SeoUtils::siteUrl() }}",
+        "url": "{{ \App\Services\Marketing\SeoUtils::siteUrl() }}",
         "description": "A free, open-source event calendar and ticketing platform for performers, venues and curators: one page for every event, tickets with zero platform fees, and newsletters to the people who follow you.",
         "publisher": {
-            "@id": "{{ \App\Utils\SeoUtils::siteUrl() }}/#organization"
+            "@id": "{{ \App\Services\Marketing\SeoUtils::siteUrl() }}/#organization"
         },
         "potentialAction": {
             "@type": "SearchAction",
             "target": {
                 "@type": "EntryPoint",
-                "urlTemplate": "{{ \App\Utils\SeoUtils::siteUrl() }}/search?q={search_term_string}"
+                "urlTemplate": "{{ \App\Services\Marketing\SeoUtils::siteUrl() }}/search?q={search_term_string}"
             },
             "query-input": "required name=search_term_string"
         }
@@ -146,7 +146,7 @@
     {{-- The same node every docs page and blog post names as its publisher (SeoUtils::organization()),
          plus the site-wide facts only this top-level copy carries. --}}
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd(['@context' => 'https://schema.org'] + \App\Utils\SeoUtils::organization() + [
+    {!! \App\Services\Marketing\SeoUtils::jsonLd(['@context' => 'https://schema.org'] + \App\Services\Marketing\SeoUtils::organization() + [
         'description' => 'Event Schedule is an open-source platform for sharing events, selling tickets, and bringing communities together.',
         'sameAs' => [
             'https://github.com/eventschedule/eventschedule',
@@ -169,7 +169,7 @@
          (the nexus), and not on an error page, which is not about anything. --}}
     @if (config('app.is_nexus') && ! ($errorPage ?? false))
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd(\App\Utils\SeoUtils::softwareApplication()) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd(\App\Services\Marketing\SeoUtils::softwareApplication()) !!}
     </script>
     @endif
     {{ $structuredData ?? '' }}
@@ -198,7 +198,7 @@
         // One spelling of the site root, SeoUtils::siteUrl(), the one every @id in the graph uses:
         // a raw config('app.url') with a trailing slash would name a second website and a second
         // organization that the WebPage nodes never point at.
-        $siteUrl = \App\Utils\SeoUtils::siteUrl();
+        $siteUrl = \App\Services\Marketing\SeoUtils::siteUrl();
 
         $breadcrumbs = [['name' => 'Home', 'url' => $siteUrl]];
         $path = request()->path();
@@ -267,7 +267,7 @@
     @endphp
     @if (! $skipBreadcrumb)
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($breadcrumbPayload) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($breadcrumbPayload) !!}
     </script>
     @endif
     @endif
@@ -420,7 +420,7 @@
              while it exists). Read back at sign-up by CaptureUtmParameters::clientAttribution().
 
              The one exception to first-touch is `hero`, the homepage test's variant (a headline,
-             or one of two pages: App\Utils\HeroExperiment), which the homepage's hero script leaves in window.esHero.
+             or one of two pages: App\Services\Marketing\HeroExperiment), which the homepage's hero script leaves in window.esHero.
              A visitor who landed on another page first already has the cookie, so the variant is
              merged into it rather than skipped; every other field is left as it was. --}}
         <script {!! nonce_attr() !!}>

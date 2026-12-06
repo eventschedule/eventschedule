@@ -82,7 +82,7 @@
                 '@type' => 'CollectionPage',
                 '@id' => $blogCanonical,
             ],
-            'publisher' => \App\Utils\SeoUtils::organization(),
+            'publisher' => \App\Services\Marketing\SeoUtils::organization(),
         ];
 
         // Not $post: @php shares the view scope, and the card loop below has its own variable.
@@ -96,7 +96,7 @@
                     '@id' => route('blog.show', $listed->slug),
                 ],
                 'image' => $listed->socialImageUrl() ?: config('app.url').'/images/social/blog.jpg',
-                'author' => \App\Utils\SeoUtils::organizationRef(),
+                'author' => \App\Services\Marketing\SeoUtils::organizationRef(),
             ];
             if ($listed->excerpt) {
                 $entry['description'] = $listed->excerpt;
@@ -109,7 +109,7 @@
         }
     @endphp
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($blogPayload) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($blogPayload) !!}
     </script>
     </x-slot>
 

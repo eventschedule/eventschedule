@@ -4,8 +4,8 @@ namespace App\View\Events;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\Marketing\SeoUtils;
 use App\Services\Media\ImageUtils;
-use App\Utils\SeoUtils;
 use Illuminate\Support\Collection;
 
 /**

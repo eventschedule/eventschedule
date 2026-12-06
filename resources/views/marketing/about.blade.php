@@ -18,7 +18,7 @@
         ];
     @endphp
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($aboutOrganization) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($aboutOrganization) !!}
     </script>
     </x-slot>
 

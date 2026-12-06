@@ -85,7 +85,7 @@ class AccountDeletionService
         $this->attempt(fn () => \App\Services\Venues\PlaceLookupService::forget(Role::whereIn('id', $ownedRoleIds ?: [0])->where('type', 'venue')->get()));
         // A quote on the marketing homepage, and the name of the person who said it, are kept in
         // a Setting keyed to the schedule: they go with the schedules the account owned.
-        $this->attempt(fn () => \App\Utils\HomeQuotes::forget($ownedRoleIds));
+        $this->attempt(fn () => \App\Services\Marketing\HomeQuotes::forget($ownedRoleIds));
         // The vendor maps' pictures and vendor photos, some of them on the public store: their
         // rows go by the same cascade, which runs no model event.
         $this->attempt(fn () => \App\Services\VendorMaps\VendorMapImages::forgetSchedules($ownedRoleIds));

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Traits\AdminReportPeriods;
 use App\Services\Admin\AuditService;
 use App\Services\Growth\GrowthExportService;
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

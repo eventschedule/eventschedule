@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** A site that may be serving a copy of the marketing pages. See App\Services\MarketingCopyWatch. */
+/** A site that may be serving a copy of the marketing pages. See App\Services\Marketing\MarketingCopyWatch. */
 class MarketingCopyHost extends Model
 {
     protected $guarded = [];

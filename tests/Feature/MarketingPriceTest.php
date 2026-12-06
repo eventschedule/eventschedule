@@ -257,7 +257,7 @@ class MarketingPriceTest extends TestCase
             $sources[$this->relativeName($file->getPathname())] = $file->getPathname();
         }
         $sources = [...$sources, ...MarketingSources::byName()];
-        $sources['SeoUtils.php'] = app_path('Utils/SeoUtils.php');
+        $sources['SeoUtils.php'] = app_path('Services/Marketing/SeoUtils.php');
 
         foreach ($sources as $relative => $path) {
             foreach (explode("\n", File::get($path)) as $index => $line) {
@@ -445,7 +445,7 @@ class MarketingPriceTest extends TestCase
         ];
 
         // SeoUtils builds the product node's plan offers, which every marketing page carries.
-        foreach ([...MarketingSources::byName(), 'SeoUtils.php' => app_path('Utils/SeoUtils.php')] as $file => $source) {
+        foreach ([...MarketingSources::byName(), 'SeoUtils.php' => app_path('Services/Marketing/SeoUtils.php')] as $file => $source) {
             foreach (explode("\n", File::get($source)) as $index => $line) {
                 $number = $index + 1;
                 $trimmed = ltrim($line);
@@ -580,7 +580,7 @@ class MarketingPriceTest extends TestCase
             $sources[$this->relativeName($file->getPathname())] = $file->getPathname();
         }
         $sources = [...$sources, ...MarketingSources::byName()];
-        $sources['SeoUtils.php'] = app_path('Utils/SeoUtils.php');
+        $sources['SeoUtils.php'] = app_path('Services/Marketing/SeoUtils.php');
 
         // "platform fee", "we take", "0% platform fee", "From $0/mo" - the phrases that make a
         // zero a claim about what WE charge.
@@ -666,7 +666,7 @@ class MarketingPriceTest extends TestCase
             'app/Http/Controllers/RoleController.php' => app_path('Http/Controllers/RoleController.php'),
             // Every marketing page's plan offers, since the per-page product nodes were folded
             // into SeoUtils::softwareApplication().
-            'app/Utils/SeoUtils.php' => app_path('Utils/SeoUtils.php'),
+            'app/Services/Marketing/SeoUtils.php' => app_path('Services/Marketing/SeoUtils.php'),
         ];
 
         foreach ($paths as $relative => $path) {

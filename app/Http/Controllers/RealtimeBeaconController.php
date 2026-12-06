@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PageView;
-use App\Services\MarketingCopyWatch;
+use App\Services\Marketing\MarketingCopyWatch;
 use App\Services\Realtime\RealtimeTracker;
 use App\Services\Realtime\UserAgentUtils;
 use Illuminate\Http\Request;

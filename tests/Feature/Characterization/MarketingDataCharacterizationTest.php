@@ -36,7 +36,7 @@ class MarketingDataCharacterizationTest extends TestCase
         // no-op. This class has no RefreshDatabase, so it reads committed schema state: delete the
         // row rather than trusting the table to be empty. Idempotent, and it can only ever remove
         // something a scheduled command wrote.
-        \App\Models\Setting::where('key', \App\Utils\GitHubUtils::STARS_KEY)->delete();
+        \App\Models\Setting::where('key', \App\Services\Marketing\GitHubUtils::STARS_KEY)->delete();
         \Illuminate\Support\Facades\Http::fake();
 
         // The comparison rows say the trial length the installation sets (TRIAL_DAYS), and CI

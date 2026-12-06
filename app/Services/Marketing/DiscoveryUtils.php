@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 use App\Models\Event;
 use App\Services\Events\ScheduleForEvent;
@@ -35,7 +35,7 @@ use Illuminate\Support\Collection;
  * no analogue here. Neither should be bent into the other.
  *
  * The homepage and /browse do NOT spread. They show one event for each schedule and stop there
- * (onePerSchedule() and App\Utils\BrowseWall::pick(), on the same scheduleKey()), so a list
+ * (onePerSchedule() and App\Services\Marketing\BrowseWall::pick(), on the same scheduleKey()), so a list
  * shorter than its places is their honest state: the homepage wall fills the places left with
  * its demo flyers. Until 2026-10 the homepage took one from each schedule and then went round
  * again, and with sixteen schedules to fill 25 places it showed one of them five times. Both

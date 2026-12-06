@@ -8,12 +8,12 @@ use App\Actions\Admin\SaveNetworkSharingOutcome;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Services\Admin\AuditService;
+use App\Services\Marketing\HomeQuotes;
 use App\Services\Plans\PlatformCurrency;
 use App\Services\Plans\PlatformPricing;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\Stay22Service;
 use App\Support\HomeSchedule;
-use App\Utils\HomeQuotes;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use App\View\Admin\SettingsPage;
@@ -350,7 +350,7 @@ class AdminSettingsController extends Controller
     }
 
     /**
-     * Store the homepage's quotes (App\Utils\HomeQuotes). Each row names a schedule by its
+     * Store the homepage's quotes (App\Services\Marketing\HomeQuotes). Each row names a schedule by its
      * subdomain, which is kept as the schedule's id, so a later rename carries over. The person's
      * name is optional and is the operator's to enter with their permission; it stays in the
      * Setting and out of the audit row.

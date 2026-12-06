@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 /**
  * /open-source says "every claim here has a file path" and then prints the file: each claim is
- * quoted from this application's own source at render time (App\Utils\SourceExcerpt). A quotation
+ * quoted from this application's own source at render time (App\Services\Marketing\SourceExcerpt). A quotation
  * is found by the words on its lines, so it follows the code as it moves, and when the words go it
  * is simply left out. That is right for a visitor and wrong for us: a claim whose proof has left
  * the file must not stay on the page unnoticed. This is what notices.

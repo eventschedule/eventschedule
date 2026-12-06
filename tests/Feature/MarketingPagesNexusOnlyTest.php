@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\SeoUtils;
+use App\Services\Marketing\SeoUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Concerns\ForcesEnvironment;

@@ -34,7 +34,7 @@
         ];
     @endphp
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd([
+    {!! \App\Services\Marketing\SeoUtils::jsonLd([
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
         'itemListElement' => $docsCrumbs,

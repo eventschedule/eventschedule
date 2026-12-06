@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Utils\ExampleSchedules;
+use App\Services\Marketing\ExampleSchedules;
 use Facebook\WebDriver\Chrome\ChromeDevToolsDriver;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;

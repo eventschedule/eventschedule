@@ -152,13 +152,13 @@
         {{-- Every other doc page gets its TechArticle from the docs-page component. This page
              renders the layout directly, so it emits its own. The date comes from the manifest. --}}
         <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd([
+            {!! \App\Services\Marketing\SeoUtils::jsonLd([
                 '@context' => 'https://schema.org',
                 '@type' => 'TechArticle',
                 'headline' => 'Event Schedule Documentation',
                 'description' => $description,
-                'author' => \App\Utils\SeoUtils::organizationRef(),
-                'publisher' => \App\Utils\SeoUtils::organization(),
+                'author' => \App\Services\Marketing\SeoUtils::organizationRef(),
+                'publisher' => \App\Services\Marketing\SeoUtils::organization(),
                 'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => url()->current()],
                 'datePublished' => '2024-01-01',
                 'dateModified' => collect(DocsUtils::pages())->max('modified') ?: '2024-01-01',
@@ -166,7 +166,7 @@
         </script>
 
         <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd([
+            {!! \App\Services\Marketing\SeoUtils::jsonLd([
                 '@context' => 'https://schema.org',
                 '@type' => 'DefinedTermSet',
                 'name' => 'Event Schedule Glossary',

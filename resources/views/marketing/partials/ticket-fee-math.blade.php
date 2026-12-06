@@ -1,7 +1,7 @@
 {{--
     The ticket fee formula, for the scripts that recompute a calculator while the visitor types.
 
-    It is App\Utils\TicketFees::costOf() line for line, in the same order of operations, so a
+    It is App\Services\Marketing\TicketFees::costOf() line for line, in the same order of operations, so a
     keystroke lands on the same numbers the server rendered with. The rates themselves never appear
     here: each calculator hands its script TicketFees::forScript() as a data-rates attribute. Change
     the formula in one place and you have to change it in the other.

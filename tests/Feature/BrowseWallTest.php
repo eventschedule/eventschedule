@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\MarketingController;
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\BrowseWall;
+use App\Services\Marketing\BrowseWall;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

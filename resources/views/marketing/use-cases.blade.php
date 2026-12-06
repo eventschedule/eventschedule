@@ -171,8 +171,8 @@
                 {
                     "@type": "ListItem",
                     "position": {{ $i + 1 }},
-                    "name": {!! \App\Utils\SeoUtils::jsonLd($a['name']) !!},
-                    "url": {!! \App\Utils\SeoUtils::jsonLd(marketing_url($a['url'])) !!}
+                    "name": {!! \App\Services\Marketing\SeoUtils::jsonLd($a['name']) !!},
+                    "url": {!! \App\Services\Marketing\SeoUtils::jsonLd(marketing_url($a['url'])) !!}
                 }@if (! $loop->last),@endif
                 @endforeach
             ]
@@ -1256,8 +1256,8 @@
         ];
 
         // A worked fee at the example price, from the same rates the fee calculator reads.
-        $ucStripe = \App\Utils\TicketFees::rates()['stripe'];
-        $ucExamplePrice = \App\Utils\TicketFees::EXAMPLE_PRICE;
+        $ucStripe = \App\Services\Marketing\TicketFees::rates()['stripe'];
+        $ucExamplePrice = \App\Services\Marketing\TicketFees::EXAMPLE_PRICE;
         $ucExampleFee = number_format(round($ucExamplePrice * $ucStripe['percent'] + $ucStripe['fixed'], 2), 2);
 
         $ucQuestions = [

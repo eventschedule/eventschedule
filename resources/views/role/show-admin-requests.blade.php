@@ -208,7 +208,7 @@
                     @elseif ($asker && $asker->description_html)
                     {{-- From the rendered description: the stored one is Markdown, and its asterisks
                          and brackets would be shown as typed. --}}
-                    <p class="request-line is-quiet line-clamp-2" v-pre><bdi>{{ \Illuminate\Support\Str::limit(\App\Utils\SeoUtils::plainText($asker->description_html), 160) }}</bdi></p>
+                    <p class="request-line is-quiet line-clamp-2" v-pre><bdi>{{ \Illuminate\Support\Str::limit(\App\Services\Marketing\SeoUtils::plainText($asker->description_html), 160) }}</bdi></p>
                     @endif
                 @endif
             </div>

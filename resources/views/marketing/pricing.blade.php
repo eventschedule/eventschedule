@@ -123,19 +123,19 @@
             'enterprise' => ['name' => 'Enterprise', 'features' => $enterpriseFeatures],
         ];
 
-        // The cut. Everything comes from App\Utils\TicketFees, like /compare and /for-talent, and
+        // The cut. Everything comes from App\Services\Marketing\TicketFees, like /compare and /for-talent, and
         // the first paint is worked out here so the section is right with JavaScript off. The
         // script below recomputes from the same rates (data-rates) through the same formula.
         // A dollar calculator on purpose, our own column included: every other figure in it is a
         // platform's published US pricing, so plan_price() here would set "R9" beside "$688.00".
-        $feeRates = \App\Utils\TicketFees::rates();
-        $calcTickets = \App\Utils\TicketFees::EXAMPLE_TICKETS;
-        $calcPrice = \App\Utils\TicketFees::EXAMPLE_PRICE;
+        $feeRates = \App\Services\Marketing\TicketFees::rates();
+        $calcTickets = \App\Services\Marketing\TicketFees::EXAMPLE_TICKETS;
+        $calcPrice = \App\Services\Marketing\TicketFees::EXAMPLE_PRICE;
         // Ticket Tailor is left out: its rate is a range that depends on prepaid credits (see TicketFees).
         $rivals = ['eventbrite', 'luma', 'ticketleap', 'universe', 'allevents', 'hi-events'];
         $rival = $rivals[0];
-        $calcEs = \App\Utils\TicketFees::cost('eventschedule', $calcTickets, $calcPrice, $feeRates);
-        $calcEb = \App\Utils\TicketFees::cost($rival, $calcTickets, $calcPrice, $feeRates);
+        $calcEs = \App\Services\Marketing\TicketFees::cost('eventschedule', $calcTickets, $calcPrice, $feeRates);
+        $calcEb = \App\Services\Marketing\TicketFees::cost($rival, $calcTickets, $calcPrice, $feeRates);
         $calcSave = $calcEb - $calcEs;
         $calcGross = $calcTickets * $calcPrice;
 
@@ -154,7 +154,7 @@
                 $best = null;
                 foreach ($rate['plans'] as $plan) {
                     $merged = array_merge($base, $plan);
-                    $mergedCost = \App\Utils\TicketFees::costOf($merged, $stripe, $tickets, $price);
+                    $mergedCost = \App\Services\Marketing\TicketFees::costOf($merged, $stripe, $tickets, $price);
                     if ($best === null || $mergedCost < $best[0]) {
                         $best = [$mergedCost, $merged];
                     }
@@ -162,10 +162,10 @@
                 $rate = $best[1];
             }
 
-            $total = \App\Utils\TicketFees::costOf($rate, $stripe, $tickets, $price);
+            $total = \App\Services\Marketing\TicketFees::costOf($rate, $stripe, $tickets, $price);
             $own = array_merge($rate, ['processing' => 0, 'stripe' => false]);
-            $platformTake = \App\Utils\TicketFees::costOf($own, $stripe, $tickets, $price);
-            $fees = \App\Utils\TicketFees::costOf(array_merge($own, ['monthly' => 0]), $stripe, $tickets, $price);
+            $platformTake = \App\Services\Marketing\TicketFees::costOf($own, $stripe, $tickets, $price);
+            $fees = \App\Services\Marketing\TicketFees::costOf(array_merge($own, ['monthly' => 0]), $stripe, $tickets, $price);
 
             return ['total' => $total, 'fees' => $fees, 'plan' => $platformTake - $fees, 'processing' => $total - $platformTake];
         };
@@ -173,8 +173,8 @@
         $ours = $feeParts('eventschedule', $calcTickets, $calcPrice);
 
         // The first ticket from which we cost less. Found by asking the formula, not by algebra.
-        $aheadAt = fn ($count) => \App\Utils\TicketFees::cost($rival, $count, $calcPrice, $feeRates)
-            > \App\Utils\TicketFees::cost('eventschedule', $count, $calcPrice, $feeRates);
+        $aheadAt = fn ($count) => \App\Services\Marketing\TicketFees::cost($rival, $count, $calcPrice, $feeRates)
+            > \App\Services\Marketing\TicketFees::cost('eventschedule', $count, $calcPrice, $feeRates);
         $aheadFrom = null;
         if ($aheadAt($calcTickets)) {
             [$low, $high] = [1, $calcTickets];
@@ -1351,7 +1351,7 @@
     @endphp
     <section id="fees" class="hp-dark pr-cut @if ($isFree) is-free @endif"
              data-fee-tickets="{{ $calcTickets }}" data-fee-price="{{ $calcPrice }}"
-             data-rates="{{ json_encode(\App\Utils\TicketFees::forScript(array_merge(['eventschedule'], $rivals), $feeRates)) }}"
+             data-rates="{{ json_encode(\App\Services\Marketing\TicketFees::forScript(array_merge(['eventschedule'], $rivals), $feeRates)) }}"
              data-pr-rivals="{{ json_encode($rivalInfo) }}"
              data-pr-rival="{{ $rival }}">
         <div class="hp-wrap">
@@ -1807,7 +1807,7 @@
             var priceEl = document.getElementById('pf-price');
             if (!cut || !ticketsEl || !priceEl || !window.esTicketFeeCost) { return; }
 
-            {{-- The same rates the server rendered with (App\Utils\TicketFees), through the same
+            {{-- The same rates the server rendered with (App\Services\Marketing\TicketFees), through the same
                  formula, so this band, /compare and /for-talent cannot disagree. --}}
             var rates;
             var info;

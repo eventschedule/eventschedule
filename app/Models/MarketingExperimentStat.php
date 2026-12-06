@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Daily per-variant counters for a marketing-site A/B test. Written by
- * App\Utils\HeroExperiment::recordEvent() from the homepage's browser beacons; signups are
+ * App\Services\Marketing\HeroExperiment::recordEvent() from the homepage's browser beacons; signups are
  * not stored here, they are read from users.hero_variant.
  */
 class MarketingExperimentStat extends Model

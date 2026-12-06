@@ -15,16 +15,16 @@
         $rail = $railCount >= 8 ? $talentEvents->take(8) : ($railCount >= 4 ? $talentEvents->take(4) : collect());
         $hasRail = $rail->isNotEmpty();
 
-        // The same example event and the same App\Utils\TicketFees maths as the /pricing and
+        // The same example event and the same App\Services\Marketing\TicketFees maths as the /pricing and
         // /compare calculators, so the three pages cannot quote different totals. Eventbrite
         // charges its 2.9% payment processing fee per order ON TOP of the 3.7% + $1.79 service
         // fee; ours is Stripe's rate plus the Pro subscription, shown rather than claimed as zero.
-        $feeRates = \App\Utils\TicketFees::rates();
-        $feeTickets = \App\Utils\TicketFees::EXAMPLE_TICKETS;
-        $feePrice = \App\Utils\TicketFees::EXAMPLE_PRICE;
+        $feeRates = \App\Services\Marketing\TicketFees::rates();
+        $feeTickets = \App\Services\Marketing\TicketFees::EXAMPLE_TICKETS;
+        $feePrice = \App\Services\Marketing\TicketFees::EXAMPLE_PRICE;
         $feeRevenue = $feeTickets * $feePrice;
-        $feeEs = \App\Utils\TicketFees::cost('eventschedule', $feeTickets, $feePrice, $feeRates);
-        $feeEb = \App\Utils\TicketFees::cost('eventbrite', $feeTickets, $feePrice, $feeRates);
+        $feeEs = \App\Services\Marketing\TicketFees::cost('eventschedule', $feeTickets, $feePrice, $feeRates);
+        $feeEb = \App\Services\Marketing\TicketFees::cost('eventbrite', $feeTickets, $feePrice, $feeRates);
         $feeKeep = $feeEb - $feeEs;
 
         // Decorative only: the twelve linked audiences sit directly below it.
@@ -61,8 +61,8 @@
             {
                 "@type": "ListItem",
                 "position": {{ $i + 1 }},
-                "name": {!! \App\Utils\SeoUtils::jsonLd($p['name']) !!},
-                "url": {!! \App\Utils\SeoUtils::jsonLd(marketing_url($p['url'])) !!}
+                "name": {!! \App\Services\Marketing\SeoUtils::jsonLd($p['name']) !!},
+                "url": {!! \App\Services\Marketing\SeoUtils::jsonLd(marketing_url($p['url'])) !!}
             }@if (! $loop->last),@endif
             @endforeach
         ]

@@ -255,12 +255,12 @@ class MarketingTicketingTierTest extends TestCase
                 // The one product node every marketing page carries, plan offers and all
                 // (SeoUtils::softwareApplication()). It replaced 92 per-page nodes that these
                 // globs did see, so without this line their claims would move out of view.
-                app_path('Utils/SeoUtils.php'),
+                app_path('Services/Marketing/SeoUtils.php'),
                 // The homepage's headline and subtitle, every variant of them: the first claim a
                 // visitor reads, kept in a class rather than in a view the globs above would see.
                 // (The page's <title> and meta description are home_title and home_description
                 // in lang/*/marketing.php, which the glob above reads.)
-                app_path('Utils/HeroExperiment.php'),
+                app_path('Services/Marketing/HeroExperiment.php'),
             ]
         );
 

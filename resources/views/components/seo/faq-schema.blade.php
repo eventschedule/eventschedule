@@ -21,6 +21,6 @@
 @endphp
 @if (!empty($faqEntities))
 <script type="application/ld+json" {!! nonce_attr() !!}>
-{!! \App\Utils\SeoUtils::jsonLd($faqPayload) !!}
+{!! \App\Services\Marketing\SeoUtils::jsonLd($faqPayload) !!}
 </script>
 @endif

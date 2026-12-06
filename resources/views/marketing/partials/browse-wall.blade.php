@@ -1,10 +1,10 @@
-{{-- A wall of posters: App\Utils\BrowseWall decides the tiles and App\Utils\PosterWall where each
+{{-- A wall of posters: App\Services\Marketing\BrowseWall decides the tiles and App\Services\Marketing\PosterWall where each
      row ends. Every value here is somebody else's text (an event's name, a schedule's, a city),
      escaped by Blade. The page is deliberately NOT a Vue mount: if that ever changes, these need
      the user-text component, because Vue would compile a name holding a mustache as a template. --}}
 @php
     $grid = $grid ?? false;
-    $profiles = $grid ? [] : array_keys(\App\Utils\PosterWall::PROFILES);
+    $profiles = $grid ? [] : array_keys(\App\Services\Marketing\PosterWall::PROFILES);
     // The wall's width as a share of the window at each breakpoint, for each picture's `sizes`.
     $spans = ['x' => ['(min-width: 1920px)', 96], 'd' => ['(min-width: 1440px)', 95], 'l' => ['(min-width: 1024px)', 93], 't' => ['(min-width: 640px)', 94], 'm' => ['', 92]];
     $count = count($tiles);

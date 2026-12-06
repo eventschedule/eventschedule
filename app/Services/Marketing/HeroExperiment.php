@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 use App\Models\MarketingExperimentStat;
 use App\Models\Setting;

@@ -2137,16 +2137,16 @@
     <!-- Costs to expect, and the launch checklist                    -->
     <!-- ============================================================ -->
     @php
-        // Stripe's card rate and the example event come from App\Utils\TicketFees, the one place
+        // Stripe's card rate and the example event come from App\Services\Marketing\TicketFees, the one place
         // every fee calculator on the site reads, so these figures match /ticket-fee-calculator.
-        $gdRates = \App\Utils\TicketFees::rates();
-        $gdTickets = \App\Utils\TicketFees::EXAMPLE_TICKETS;
-        $gdPrice = \App\Utils\TicketFees::EXAMPLE_PRICE;
+        $gdRates = \App\Services\Marketing\TicketFees::rates();
+        $gdTickets = \App\Services\Marketing\TicketFees::EXAMPLE_TICKETS;
+        $gdPrice = \App\Services\Marketing\TicketFees::EXAMPLE_PRICE;
         $gdUsd = fn (float $amount) => '$'.number_format($amount, 0);
         // Stripe charges per payment; the calculators assume one ticket per order, so say per charge here.
         $gdStripeRate = str_replace('per ticket', 'per charge', $gdRates['stripe']['label']);
-        $gdStripeFee = \App\Utils\TicketFees::costOf(['name' => 'Event Schedule'], $gdRates['stripe'], $gdTickets, $gdPrice);
-        $gdEventbrite = \App\Utils\TicketFees::cost('eventbrite', $gdTickets, $gdPrice);
+        $gdStripeFee = \App\Services\Marketing\TicketFees::costOf(['name' => 'Event Schedule'], $gdRates['stripe'], $gdTickets, $gdPrice);
+        $gdEventbrite = \App\Services\Marketing\TicketFees::cost('eventbrite', $gdTickets, $gdPrice);
 
         $gdSteps = [
             ['Switch on SaaS mode', 'Set <code>IS_HOSTED=true</code>, <code>APP_URL</code> on an app subdomain and <code>APP_MARKETING_URL</code> on your own site, then a wildcard DNS record and a wildcard certificate. Your root domain sends visitors to sign in, so your landing page lives on your own site.'],
@@ -2294,7 +2294,7 @@
             ],
             [
                 'q' => 'How much does a white-label ticketing platform cost?',
-                'a' => 'Running your own on Event Schedule costs no license fee and no share of anything: your costs are a server, a domain with a wildcard certificate, a mail transport, and Stripe\'s fee on each plan payment you collect. Your customers pay their own processor\'s fee on their tickets ('.str_replace('per ticket', 'per charge', \App\Utils\TicketFees::rates()['stripe']['label']).' with Stripe in the US) and whatever you charge for your plans. If you only need white-label ticketing for your own events, eventschedule.com does it with nothing to run: Pro at '.plan_price($proMonthly).' a month takes our branding off and sells priced tickets, and Enterprise at '.plan_price($entMonthly).' adds your own domain.',
+                'a' => 'Running your own on Event Schedule costs no license fee and no share of anything: your costs are a server, a domain with a wildcard certificate, a mail transport, and Stripe\'s fee on each plan payment you collect. Your customers pay their own processor\'s fee on their tickets ('.str_replace('per ticket', 'per charge', \App\Services\Marketing\TicketFees::rates()['stripe']['label']).' with Stripe in the US) and whatever you charge for your plans. If you only need white-label ticketing for your own events, eventschedule.com does it with nothing to run: Pro at '.plan_price($proMonthly).' a month takes our branding off and sells priced tickets, and Enterprise at '.plan_price($entMonthly).' adds your own domain.',
             ],
             [
                 'q' => 'Can I white-label ticketing without running a server?',

@@ -2,7 +2,7 @@
     The ticket fee calculator: what each platform takes from one event at its published US rates,
     recomputed as the visitor changes the number of tickets or the price.
 
-    Every figure comes from App\Utils\TicketFees. The first paint is TicketFees::cost(), so the
+    Every figure comes from App\Services\Marketing\TicketFees. The first paint is TicketFees::cost(), so the
     panel is right with JavaScript off and for crawlers; the script recomputes from the SAME rates,
     handed over as data-rates, through the same formula (marketing/partials/ticket-fee-math.blade.php).
     This used to live inline in /compare, where the script retyped every rate - while its comment
@@ -19,16 +19,16 @@
       id         prefix for the inputs' ids, so each label can point at its field
 --}}
 @props([
-    'platforms' => \App\Utils\TicketFees::COMPARE_PLATFORMS,
+    'platforms' => \App\Services\Marketing\TicketFees::COMPARE_PLATFORMS,
     'tickets' => 100,
     'price' => 10,
     'id' => 'fc',
 ])
 @php
-    $feeRates = \App\Utils\TicketFees::rates();
+    $feeRates = \App\Services\Marketing\TicketFees::rates();
     $feeCosts = [];
     foreach ($platforms as $feePlatform) {
-        $feeCosts[$feePlatform] = \App\Utils\TicketFees::cost($feePlatform, $tickets, $price, $feeRates);
+        $feeCosts[$feePlatform] = \App\Services\Marketing\TicketFees::cost($feePlatform, $tickets, $price, $feeRates);
     }
     $feeWorst = $feeCosts ? max($feeCosts) : 0;
     $feeSaving = max(0, $feeWorst - ($feeCosts['eventschedule'] ?? $feeWorst));
@@ -70,7 +70,7 @@
      data-fee-calculator
      data-fee-tickets="{{ $tickets }}"
      data-fee-price="{{ $price }}"
-     data-rates="{{ json_encode(\App\Utils\TicketFees::forScript($platforms, $feeRates)) }}">
+     data-rates="{{ json_encode(\App\Services\Marketing\TicketFees::forScript($platforms, $feeRates)) }}">
 
     <div class="mb-10 flex flex-col items-center justify-center gap-6 sm:flex-row">
         <div class="flex items-center gap-3">

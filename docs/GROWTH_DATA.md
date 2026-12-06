@@ -407,7 +407,7 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
 - `referrals`: `by_status`, `created_by_month`.
 - `federation`: the selfhost installs that registered for federation, which is only a floor on
   selfhost installs. Fields: `by_status`, `active_30d`, `by_version`, `registered_by_month`.
-- `hero_test`: the homepage headline A/B test (`App\Utils\HeroExperiment`), as the `/admin/growth`
+- `hero_test`: the homepage headline A/B test (`App\Services\Marketing\HeroExperiment`), as the `/admin/growth`
   card shows it. Null off the nexus, and null if the test could not be evaluated.
   - `phase` is where the test stands:
     - `baseline`: one headline only (from 2026-10-22), so nothing is being tested. It takes all

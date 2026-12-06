@@ -246,14 +246,14 @@
             @endif
         </x-page-card>
 
-        {{-- The homepage headline A/B test (App\Utils\HeroExperiment). It allocates traffic and
+        {{-- The homepage headline A/B test (App\Services\Marketing\HeroExperiment). It allocates traffic and
              picks its winner by itself; the only control is the reset, which starts it over. --}}
         @if (config('app.is_nexus'))
             @php
                 // A page round (two homepages, split evenly, ended by hand) is told apart from a
                 // round of headlines by its split; once ended it still says which page it was.
                 $homeTest = $heroTest !== null && ($heroTest['split'] ?? null) === 'even';
-                $homePageName = fn ($page) => $page === \App\Utils\HeroExperiment::PAGE_NEW ? __('messages.home_test_page_new') : __('messages.home_test_page_full');
+                $homePageName = fn ($page) => $page === \App\Services\Marketing\HeroExperiment::PAGE_NEW ? __('messages.home_test_page_new') : __('messages.home_test_page_full');
             @endphp
             <x-page-card flush id="hero-test" class="scroll-mt-4" :title="$homeTest ? __('messages.home_test') : __('messages.hero_test')" :lead="$homeTest ? __('messages.home_test_help') : __('messages.hero_test_help')">
                 @if ($heroTest !== null)
@@ -269,7 +269,7 @@
                                 @csrf
                                 <input type="hidden" name="range" value="{{ $range }}">
                                 <input type="hidden" name="variant" value="{{ $row['key'] }}">
-                                <x-secondary-button class="!py-2" type="submit">{{ $row['page'] === \App\Utils\HeroExperiment::PAGE_NEW ? __('messages.home_test_end_new') : __('messages.home_test_end_full') }}</x-secondary-button>
+                                <x-secondary-button class="!py-2" type="submit">{{ $row['page'] === \App\Services\Marketing\HeroExperiment::PAGE_NEW ? __('messages.home_test_end_new') : __('messages.home_test_end_full') }}</x-secondary-button>
                             </form>
                         @endforeach
                     @endif
@@ -322,8 +322,8 @@
                             @if (! empty($heroTest['looks']))
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.home_test_looks', [
                                     'dates' => implode(', ', $heroTest['looks']),
-                                    'early' => round(\App\Utils\HeroExperiment::LOOK_EARLY_PROBABILITY * 100).'%',
-                                    'visitors' => number_format(\App\Utils\HeroExperiment::LOOK_MIN_VISITORS),
+                                    'early' => round(\App\Services\Marketing\HeroExperiment::LOOK_EARLY_PROBABILITY * 100).'%',
+                                    'visitors' => number_format(\App\Services\Marketing\HeroExperiment::LOOK_MIN_VISITORS),
                                 ]) }}</p>
                             @endif
                         @endif

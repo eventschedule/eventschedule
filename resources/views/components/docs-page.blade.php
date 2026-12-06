@@ -38,7 +38,7 @@
 
     <x-slot name="structuredData">
         <script type="application/ld+json" {!! nonce_attr() !!}>
-            {!! \App\Utils\SeoUtils::jsonLd($structuredData(), true) !!}
+            {!! \App\Services\Marketing\SeoUtils::jsonLd($structuredData(), true) !!}
         </script>
         {{ $schema ?? '' }}
     </x-slot>

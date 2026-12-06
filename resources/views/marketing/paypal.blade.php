@@ -405,7 +405,7 @@
              Stripe's US rate from TicketFees::rates()['stripe']. No PayPal rate exists in this repo,
              so none is quoted. --}}
         @php
-            $stripeRate = \App\Utils\TicketFees::rates()['stripe'];
+            $stripeRate = \App\Services\Marketing\TicketFees::rates()['stripe'];
             $stripeRateLabel = rtrim(rtrim(number_format($stripeRate['percent'] * 100, 2), '0'), '.').'% + $'.number_format($stripeRate['fixed'], 2);
             $ppVsStripe = [
                 ['Connecting', 'A Client ID and Secret from an app at developer.paypal.com', 'Connect Stripe, then Stripe\'s own onboarding. On a selfhosted install the administrator sets Stripe up once'],

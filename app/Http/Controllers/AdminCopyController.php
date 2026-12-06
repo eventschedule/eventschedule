@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MarketingCopyHost;
-use App\Services\MarketingCopyWatch;
+use App\Services\Marketing\MarketingCopyWatch;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 

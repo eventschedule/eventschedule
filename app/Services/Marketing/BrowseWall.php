@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 use App\Models\Event;
 use App\Models\FederatedEvent;
@@ -8,6 +8,8 @@ use App\Models\Role;
 use App\Services\Events\EventProvenance;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Media\ImageUtils;
+use App\Utils\CountryUtils;
+use App\Utils\UrlUtils;
 use App\View\Events\EventImages;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;

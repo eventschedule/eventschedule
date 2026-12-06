@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 use App\Models\GalleryImage;
 use App\Services\Plans\PlatformPricing;

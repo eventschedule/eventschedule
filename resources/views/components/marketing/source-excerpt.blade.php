@@ -1,5 +1,5 @@
 {{--
-    A quotation from this application's own source (App\Utils\SourceExcerpt), for /open-source:
+    A quotation from this application's own source (App\Services\Marketing\SourceExcerpt), for /open-source:
     the path, the line numbers as they stand in the copy that is running, the lines, and the
     ones that prove the claim marked.
 

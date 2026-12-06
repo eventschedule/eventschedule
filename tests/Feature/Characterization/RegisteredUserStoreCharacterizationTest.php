@@ -8,7 +8,7 @@ use App\Models\Referral;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -64,8 +64,8 @@
             'headline' => $post->title,
             'description' => $post->pageDescription(),
             'image' => $post->socialImageUrl() ?: config('app.url').'/images/social/blog.jpg',
-            'author' => \App\Utils\SeoUtils::organizationRef(),
-            'publisher' => \App\Utils\SeoUtils::organization(),
+            'author' => \App\Services\Marketing\SeoUtils::organizationRef(),
+            'publisher' => \App\Services\Marketing\SeoUtils::organization(),
             'isPartOf' => ['@id' => blog_url().'#blog'],
             'articleSection' => $postSection,
             'inLanguage' => 'en',
@@ -100,11 +100,11 @@
         ] : null;
     @endphp
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($postingPayload) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($postingPayload) !!}
     </script>
     @if ($faqPayload)
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd($faqPayload) !!}
+    {!! \App\Services\Marketing\SeoUtils::jsonLd($faqPayload) !!}
     </script>
     @endif
     </x-slot>

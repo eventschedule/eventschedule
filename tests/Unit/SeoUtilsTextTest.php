@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\SeoUtils;
+use App\Services\Marketing\SeoUtils;
 use PHPUnit\Framework\TestCase;
 
 /**

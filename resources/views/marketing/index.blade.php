@@ -107,16 +107,16 @@
         $hpFontCss = (string) @file_get_contents(public_path($hpFontDir . 'font.css'));
         $hpFontFile = preg_match('~/\* latin \*/.*?url\(([^)]+\.woff2)\)~s', $hpFontCss, $hpFontMatch) ? $hpFontMatch[1] : null;
 
-        // Which of the two homepages this document holds (App\Utils\HeroExperiment, a page round).
+        // Which of the two homepages this document holds (App\Services\Marketing\HeroExperiment, a page round).
         // While the round runs it holds both, today's on show and the new one hidden, and the
         // picker at the top of #hp says which a visitor sees. Once a person has ended it, only
         // the page it was ended on is printed. With no round, or off the nexus: today's alone.
-        $hpNewPage = $hero['page'] === \App\Utils\HeroExperiment::PAGE_NEW;
+        $hpNewPage = $hero['page'] === \App\Services\Marketing\HeroExperiment::PAGE_NEW;
         $hpShowFull = $hero['both'] || ! $hpNewPage;
         $hpShowNew = $hero['both'] || $hpNewPage;
         $hpNewAlone = $hpShowNew && ! $hpShowFull;
         // The new page's hero prints its own variant's words: the one whose page is new.
-        $hpNewKey = $hpShowNew ? array_search(\App\Utils\HeroExperiment::PAGE_NEW, $hero['pages'], true) : false;
+        $hpNewKey = $hpShowNew ? array_search(\App\Services\Marketing\HeroExperiment::PAGE_NEW, $hero['pages'], true) : false;
         $hpNewCopy = $hpNewKey !== false && isset($hero['variants'][$hpNewKey]) ? $hero['variants'][$hpNewKey] : $hero['default'];
     @endphp
 
@@ -2601,7 +2601,7 @@
         {{-- What else lives at the foot of the screen stands on the dock while it is up. --}}
         html.hp-dock-on [data-cookie-consent] { bottom: calc(var(--hp-dock-h, 4.5rem) + 0.75rem); }
 
-        {{-- The new homepage (a page round of App\Utils\HeroExperiment): which of the two pages
+        {{-- The new homepage (a page round of App\Services\Marketing\HeroExperiment): which of the two pages
            is on show, and the new one's own look. Here, in the head, so the rules are in force
            before either page is parsed; and above "Motion off", which stays the sheet's last
            block. --}}
@@ -2697,7 +2697,7 @@
     @endphp
     @if (count($eventListItems))
     <script type="application/ld+json" {!! nonce_attr() !!}>
-    {!! \App\Utils\SeoUtils::jsonLd([
+    {!! \App\Services\Marketing\SeoUtils::jsonLd([
         '@context' => 'https://schema.org',
         '@type' => 'ItemList',
         'name' => 'Upcoming events on Event Schedule',
@@ -2843,7 +2843,7 @@
                         var pages = @json($hero['pages']);
                         var endpoint = @json(url('/marketing/hero'));
                         var targets = [@json(app_url('/sign_up')), @json(app_url('/login'))];
-                        var param = @json(\App\Utils\HeroExperiment::LINK_PARAMETER);
+                        var param = @json(\App\Services\Marketing\HeroExperiment::LINK_PARAMETER);
                         var key = null;
                         var fresh = false;
                         var remember = !!(window.esConsent && window.esConsent.has('analytics'));
@@ -2994,7 +2994,7 @@
                 <span class="es-mask es-mask-2"><span class="es-mask-line"><span class="text-gradient es-gradient-anim" data-hero="l2">{{ $hero['default']['line2'] }}</span></span></span>
             </h1>
 
-            {{-- The headline and this subtitle come from App\Utils\HeroExperiment, the A/B test that
+            {{-- The headline and this subtitle come from App\Services\Marketing\HeroExperiment, the A/B test that
                  runs itself, with the copy for every variant and the reasoning behind each
                  constraint on it. Since 2026-10-22 it holds one headline, a baseline that is still
                  counted; a later round adds variants there. The server renders the default (or the
@@ -3884,7 +3884,7 @@
                 </div>
             </div>
 
-            {{-- The fee calculator from /compare, as it is (every figure is App\Utils\TicketFees),
+            {{-- The fee calculator from /compare, as it is (every figure is App\Services\Marketing\TicketFees),
                  opened on this page's own show: 150 tickets at $25. The two sliders are this
                  page's; they write into the calculator's own number fields, which do the sums. --}}
             {{-- The FAQ's own sentence, word for word. It stands between "Free forever" and a
@@ -3956,7 +3956,7 @@
         </div>
     </section>
 
-    {{-- What schedules on the platform say, as the operator typed it in (App\Utils\HomeQuotes):
+    {{-- What schedules on the platform say, as the operator typed it in (App\Services\Marketing\HomeQuotes):
          each quote is the schedule's, under its own name, picture and page, so a reader can go and
          look. Nothing is printed until there is a quote. One is a pull quote, two stand side by
          side, three are a row. --}}
@@ -4438,7 +4438,7 @@
 
     @endif
 
-    {{-- The new homepage, whole (a page round of App\Utils\HeroExperiment). --}}
+    {{-- The new homepage, whole (a page round of App\Services\Marketing\HeroExperiment). --}}
     @if ($hpShowNew)
         @include('marketing.partials.home-new')
     @endif

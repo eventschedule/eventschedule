@@ -6,7 +6,7 @@ use App\Http\Controllers\MarketingController;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\ScheduleForEvent;
-use App\Utils\DiscoveryUtils;
+use App\Services\Marketing\DiscoveryUtils;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

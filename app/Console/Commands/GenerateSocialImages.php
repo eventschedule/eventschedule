@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
 use Facebook\WebDriver\Remote\RemoteWebDriver;

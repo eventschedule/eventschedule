@@ -8,7 +8,7 @@ use App\Models\EventVideo;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Events\EventUrls;
-use App\Utils\SeoUtils;
+use App\Services\Marketing\SeoUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

@@ -12,7 +12,7 @@ use Tests\TestCase;
  *
  * Two things have to survive an edit here.
  *
- * The headline and subtitle are an A/B test (App\Utils\HeroExperiment); this file checks the copy
+ * The headline and subtitle are an A/B test (App\Services\Marketing\HeroExperiment); this file checks the copy
  * the server renders, and HeroExperimentTest applies the same rules to every variant.
  *
  * The first is that the fold says the product takes bookings at all. That is the whole reason it

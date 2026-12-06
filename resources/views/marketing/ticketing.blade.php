@@ -629,9 +629,9 @@
         ];
 
         // Stripe's published US card rate, read from the one place every fee calculator on the
-        // site reads it (App\Utils\TicketFees::rates()['stripe']), worked in cents the way /stripe
+        // site reads it (App\Services\Marketing\TicketFees::rates()['stripe']), worked in cents the way /stripe
         // works it, one ticket per order. Our own line is zero on every row: there is no platform fee.
-        $stripeRate = \App\Utils\TicketFees::rates()['stripe'];
+        $stripeRate = \App\Services\Marketing\TicketFees::rates()['stripe'];
         $feePercent = (float) $stripeRate['percent'];
         $feeFixedCents = (int) round($stripeRate['fixed'] * 100);
         $feeMoney = fn (int $cents) => number_format($cents / 100, 2);

@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Utils\HeroExperiment;
+use App\Services\Marketing\HeroExperiment;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -444,7 +444,7 @@ class CaptureUtmParameters
      * is client-controlled, so malformed JSON is ignored, unknown keys are dropped, and every
      * value goes through the same sanitiser and the same length caps the session path uses.
      *
-     * `hero` is the homepage headline variant the visitor was shown (App\Utils\HeroExperiment),
+     * `hero` is the homepage headline variant the visitor was shown (App\Services\Marketing\HeroExperiment),
      * merged in by the homepage even when the cookie was first written on another page. Only a
      * key the experiment currently defines is returned.
      *

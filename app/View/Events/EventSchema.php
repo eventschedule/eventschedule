@@ -6,9 +6,9 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Queries\Events\EventStock;
+use App\Services\Marketing\SeoUtils;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Ticketing\EventSelling;
-use App\Utils\SeoUtils;
 use App\View\Schedules\ScheduleSchema;
 use Carbon\Carbon;
 

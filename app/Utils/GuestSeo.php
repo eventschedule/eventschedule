@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\Occurrences;
+use App\Services\Marketing\SeoUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 

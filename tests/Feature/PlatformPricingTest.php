@@ -282,7 +282,7 @@ class PlatformPricingTest extends TestCase
         $this->assertSame(8765.0, $planPrice->invoke($controller, true));
 
         // Every fee calculator's own price, from the same reader.
-        $this->assertSame(4321.0, \App\Utils\TicketFees::rates()['eventschedule']['monthly']);
+        $this->assertSame(4321.0, \App\Services\Marketing\TicketFees::rates()['eventschedule']['monthly']);
     }
 
     public function test_the_referral_program_quotes_it(): void

@@ -3,9 +3,9 @@
 namespace App\View\Schedules;
 
 use App\Models\Role;
+use App\Services\Marketing\SeoUtils;
 use App\Services\Media\ImageUtils;
 use App\Services\Storage\StoredFiles;
-use App\Utils\SeoUtils;
 
 /**
  * The pictures a schedule's pages show: the header and the background (a built-in one, or the owner's

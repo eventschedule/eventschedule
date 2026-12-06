@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Marketing;
 
 /**
  * Single-segment marketing URLs from the old WordPress site that still rank but no longer resolve.

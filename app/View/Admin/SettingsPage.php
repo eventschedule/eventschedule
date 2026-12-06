@@ -6,13 +6,13 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Federation\FederationService;
+use App\Services\Marketing\HomeQuotes;
 use App\Services\Plans\PlatformCurrency;
 use App\Services\Plans\PlatformPricing;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\Stay22Service;
 use App\Services\Realtime\RealtimeTracker;
 use App\Support\HomeSchedule;
-use App\Utils\HomeQuotes;
 use App\Utils\MoneyUtils;
 
 /**

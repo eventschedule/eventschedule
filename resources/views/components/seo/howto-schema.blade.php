@@ -22,6 +22,6 @@
 @endphp
 @if (!empty($howToSteps))
 <script type="application/ld+json" {!! nonce_attr() !!}>
-{!! \App\Utils\SeoUtils::jsonLd($howToPayload) !!}
+{!! \App\Services\Marketing\SeoUtils::jsonLd($howToPayload) !!}
 </script>
 @endif
