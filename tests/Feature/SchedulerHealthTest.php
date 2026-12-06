@@ -67,16 +67,17 @@ class SchedulerHealthTest extends TestCase
      * mid-run takes everything listed after it down too, and a daily task is due in that one
      * minute only. The demo reset is the longest and hungriest entry, and on 2026-11-01 and 11-02
      * the worker died inside it at midnight while ten daily tasks sat below it: none of them ran
-     * either day. Only the feed reads, which are last for a reason of their own, may follow it.
+     * either day. Only the feed reads and an app update, each for a reason of its own, may follow it;
+     * the update is the very last, because it replaces the files the process is running from.
      */
-    public function test_the_demo_reset_runs_after_everything_but_the_feeds(): void
+    public function test_the_demo_reset_runs_after_everything_but_the_feeds_and_an_app_update(): void
     {
         $names = collect($this->events())->map(fn ($event) => $event->description)->values();
 
         $this->assertSame(
-            ['app-setup-demo', 'app-import-feeds'],
-            $names->slice(-2)->values()->all(),
-            'app-setup-demo must be second to last in routes/console.php, followed only by app-import-feeds'
+            ['app-setup-demo', 'app-import-feeds', 'app-run-requested-update'],
+            $names->slice(-3)->values()->all(),
+            'app-setup-demo must be third to last in routes/console.php, followed only by app-import-feeds and, last of all, app-run-requested-update'
         );
     }
 

@@ -12,7 +12,7 @@
         'waiting' => __('messages.app_update_waiting_for_site'),
         'leave' => __('messages.app_update_leave_page'),
     ],
-]) }}">@if ($update_running ?? false)<x-page-notice tone="info">{{ $update_running_since ? __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) : $update_progress['label'] }}</x-page-notice>@endif</div>
+]) }}">@if ($update_running ?? false)<x-page-notice tone="info">{{ $update_running_since ? __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) : ($update_progress['step'] === 'queued' ? __('messages.app_update_queued') : $update_progress['label']) }}</x-page-notice>@endif</div>
 @if ($watched)
     @vite('resources/js/app-update.js')
 @endif

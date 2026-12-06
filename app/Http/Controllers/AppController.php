@@ -49,7 +49,7 @@ class AppController extends Controller
             return redirect()->to(route('profile.edit').'#section-app')->with('error', __('messages.demo_mode_restriction'));
         }
 
-        $result = $appUpdate->performUpdate($updater);
+        $result = $appUpdate->startUpdate($updater);
 
         // The page that is watching asks how it is going (updateStatus()), and loads again when it ends.
         if ($request->expectsJson()) {
@@ -67,7 +67,7 @@ class AppController extends Controller
         }
 
         return redirect()->to(route('profile.edit').'#section-app')
-            ->with($result['status'] === 'updated' ? 'message' : 'error', $result['message']);
+            ->with(in_array($result['status'], ['updated', 'queued'], true) ? 'message' : 'error', $result['message']);
     }
 
     /**
@@ -80,6 +80,7 @@ class AppController extends Controller
             abort(404);
         }
 
+        $appUpdate->readNewFiles();
         $status = $appUpdate->progressForPage();
 
         if (($status['step'] ?? null) === 'finishing') {
@@ -223,7 +224,9 @@ class AppController extends Controller
         try {
             // An update whose migrations did not run in the process that copied it is finished
             // before any tier runs, so they meet the new schema (AppUpdateService::finishUpdate(),
-            // once per installed state; it never raises).
+            // once per installed state; it never raises). The update itself is never run here: this
+            // is a web request, as short-lived as the page's own, so an install with only this rail
+            // updates from the page (App\Services\Updates\BackgroundUpdate, the scheduler's alone).
             AppUpdateService::finishUpdate();
 
             // Every catch below is \Throwable, not \Exception.

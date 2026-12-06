@@ -3,6 +3,7 @@
 use App\Jobs\ProcessScheduledNewsletters;
 use App\Services\AdsService;
 use App\Services\MetaAdsService;
+use App\Services\Updates\BackgroundUpdate;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
@@ -450,13 +451,13 @@ Schedule::call(function () {
 })->monthly()->name('app-update-geoip')->withoutOverlapping(60)->appendOutputTo(storage_path('logs/scheduler.log'));
 
 // The demo reset: about three minutes and the most memory of anything here, since it drops and
-// re-seeds every demo schedule. Second to LAST on purpose. Everything due in a minute runs in one
+// re-seeds every demo schedule. Near the END on purpose. Everything due in a minute runs in one
 // schedule:run process, one task after another, so a task killed mid-run takes every task listed
 // after it down with it, and a daily task is due in that one minute only. On 2026-11-01 and 11-02
 // the worker was killed during this reset at midnight (exit 128, a restart three minutes later)
 // while it sat in the middle of the file, and the ten daily tasks listed below it (audit and
 // personal-data pruning, boost statements, subscription reminders, referral credits, the daily
-// blog post) did not run either day. Down here a reset that dies costs only itself and the feeds.
+// blog post) did not run either day. Down here a reset that dies costs only itself and what follows.
 // SchedulerHealthTest keeps it here.
 Schedule::call(function () {
     if (config('app.hosted')) {
@@ -467,7 +468,7 @@ Schedule::call(function () {
 // Feeds: the addresses schedules keep reading for events (App\Services\Feeds\FeedImporter).
 // Every minute, though a feed is due about once an hour: its own next_check_at says when, so most
 // runs are one query. Ungated, on both rails: whether a schedule's plan includes feeds is asked
-// per feed inside the read. LAST in this file on purpose. A read makes events, and making an
+// per feed inside the read. After everything but an app update on purpose. A read makes events, and making an
 // event pushes it to connected calendars inline, so of everything here this is the one whose
 // length depends on other people's servers: nothing that sends mail or moves money waits behind
 // it. The command stops starting new work after 20 seconds, and the rails share one lock inside
@@ -476,3 +477,17 @@ Schedule::call(function () {
 Schedule::call(function () {
     Artisan::call('app:import-feeds');
 })->everyMinute()->name('app-import-feeds')->withoutOverlapping(5)->appendOutputTo(storage_path('logs/scheduler.log'));
+
+// The app update somebody asked for on the App Update page, run here because the scheduler has no
+// time limit and no proxy that gives up (App\Services\Updates\BackgroundUpdate); on any other minute,
+// word that the scheduler runs here, so the page knows it can be asked. LAST in this file, and it
+// must stay last: it replaces the app's files under this process, and a task after it would run
+// half on the old classes and half on the new. Selfhost only. Not on the HTTP rail, on purpose: see
+// AppController::translateData(). An hour, as an update's own lock (UPDATE_LOCK_SECONDS); written
+// out, because an update's own process loads the NEW version of this file over the OLD version's
+// classes, so nothing here may name a constant outside a closure.
+Schedule::call(function () {
+    if (! config('app.is_nexus')) {
+        app()->call([app(BackgroundUpdate::class), 'run']);
+    }
+})->everyMinute()->name('app-run-requested-update')->withoutOverlapping(60)->appendOutputTo(storage_path('logs/scheduler.log'));

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Services\AppUpdateService;
+use App\Services\Updates\BackgroundUpdate;
 use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
@@ -11,11 +13,14 @@ use App\Services\Updates\UpdatePreflight;
 use App\Services\Updates\UpdateProgress;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\UpdaterManager;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\UpdatesAScratchInstall;
 use Tests\TestCase;
 
@@ -27,6 +32,7 @@ use Tests\TestCase;
  */
 class AppUpdateEndToEndTest extends TestCase
 {
+    use CreatesScheduleData;
     use RefreshDatabase;
     use UpdatesAScratchInstall;
 
@@ -167,6 +173,7 @@ class AppUpdateEndToEndTest extends TestCase
             'cut short' => [[], [], fn (self $test) => substr($test->zip($test->releaseFiles('v1.0.101')), 0, 400)],
             'another zip of the app' => [[], [], fn (self $test) => $test->zip($test->releaseFiles('v1.0.101', ['app/Planted.php' => '<?php']))],
             'the right size and other bytes' => [[], ['digest' => 'sha256:'.str_repeat('0', 64)], null],
+            'another length than GitHub says, and no checksum' => [[], ['size' => 123, 'digest' => null], null],
             'a web page' => [[], $untold, fn () => '<!DOCTYPE html><title>Sign in to the network</title>'],
             'a zip that is not the app' => [['vendor/autoload.php' => null], $untold, null],
             'another version' => [['config/self-update.php' => "<?php return ['version_installed' => env('SELF_UPDATER_VERSION_INSTALLED', 'v1.0.99')];"], $untold, null],
@@ -421,6 +428,37 @@ class AppUpdateEndToEndTest extends TestCase
         $this->runUpdate();
 
         $this->assertSame(['before' => [false, false, false], 'after' => [true, true, true]], $service->free);
+    }
+
+    /**
+     * From the first file replaced until the migrations, the process runs on what it has already
+     * loaded: a class loaded in between would be the new version's, met by the old version's code.
+     * Best run alone: classes another test loaded hide themselves.
+     */
+    public function test_no_class_is_loaded_while_the_files_are_replaced(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $copying = false;
+        $loaded = [];
+        $spy = function (string $class) use (&$copying, &$loaded) {
+            // Loaded by copyIn() itself, before the first file.
+            if ($copying && $class !== UpdateStopped::class) {
+                $loaded[] = $class;
+            }
+        };
+        spl_autoload_register($spy, prepend: true);
+
+        try {
+            $this->runUpdate(onStep: function (string $step) use (&$copying) {
+                $copying = $step === 'copying';
+            });
+        } finally {
+            spl_autoload_unregister($spy);
+        }
+
+        $this->assertSame([], $loaded);
+        $this->assertSame('<?php // v1.0.101', file_get_contents($this->install.'/app/Changed.php'));
     }
 
     /** A copy of the old version that cannot be made stops the update before it replaces anything. */
@@ -822,6 +860,280 @@ class AppUpdateEndToEndTest extends TestCase
             ->expectsOutputToContain('Keeping a copy of the files it replaces')
             ->expectsOutputToContain('Running migrations')
             ->assertSuccessful();
+    }
+
+    /**
+     * Update, pressed where the scheduler runs: the page is answered at once, the scheduler's next
+     * run does the work, once, and the page that was watching says how it ended.
+     */
+    public function test_an_update_is_handed_to_the_scheduler_where_it_runs(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $before = $this->installedFiles();
+        $this->schedulerRuns();
+
+        foreach ([route('admin.app_update.run'), route('app.update')] as $button) {
+            $this->press($button)->assertExactJson(['status' => 'queued']);
+        }
+
+        $this->assertSame($before, $this->installedFiles());
+        $this->assertNotContains('download', $this->asked);
+        $this->actingAs($this->admin)->getJson(route('home.app_update_status'))->assertJsonPath('status.active', true)
+            ->assertJsonPath('status.label', __('messages.app_update_step_queued'));
+
+        $this->schedulerRuns();
+
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/app/Changed.php'));
+        $this->assertDatabaseHas('settings', ['key' => 'app_update_scratch']);
+        config(['self-update.version_installed' => 'v1.0.101']);
+        $this->assertSame('done', app(AppUpdateService::class)->progressForPage()['step']);
+
+        $this->schedulerRuns();
+        $this->assertSame(1, array_count_values($this->asked)['download'], 'asked for once, run once');
+    }
+
+    /** Sent without script, the page it goes to says when it starts. */
+    public function test_a_page_without_script_is_told_the_update_will_start(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->schedulerRuns();
+        $this->press(route('admin.app_update.run'), json: false)->assertRedirect(route('admin.app_update'))->assertSessionHas('success', __('messages.app_update_queued'));
+    }
+
+    /** Anywhere else the button runs the update itself, as it always has. */
+    #[DataProvider('schedulersThatWouldNotRunIt')]
+    public function test_an_update_runs_from_the_page_where_the_scheduler_would_not(\Closure $setUp): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $setUp($this);
+
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'updated']);
+
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/app/Changed.php'));
+    }
+
+    public static function schedulersThatWouldNotRunIt(): array
+    {
+        $seen = fn (array $with) => function (self $test) use ($with) {
+            $test->schedulerRuns();
+            Cache::put(BackgroundUpdate::SCHEDULER_KEY, $with + Cache::get(BackgroundUpdate::SCHEDULER_KEY), 600);
+        };
+
+        return [
+            'there is none' => [fn () => Cache::forget(BackgroundUpdate::SCHEDULER_KEY)],
+            'only the HTTP cron runs' => [fn () => Cache::put('scheduler.last_run_at.http', now()->timestamp, 600)],
+            'it stopped some time ago' => [$seen(['at' => time() - BackgroundUpdate::SECONDS - 60])],
+            'it runs in a container or on a server of its own' => [$seen(['place' => 'scheduler|/var/www/html|1'])],
+            'it cannot write the app' => [$seen(['writes' => false])],
+        ];
+    }
+
+    /** A request nobody began is not waited for, and the next press does not leave another. */
+    public function test_a_request_the_scheduler_never_begins_is_run_from_the_page(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->schedulerRuns();
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'queued']);
+
+        $this->travel(BackgroundUpdate::SECONDS + 1)->seconds();
+        Cache::forget(BackgroundUpdate::REQUEST_KEY);
+
+        $status = app(AppUpdateService::class)->progressForPage();
+        $this->assertSame(['failed', __('messages.app_update_not_picked_up')], [$status['step'], $status['message']]);
+        $this->assertFalse(app(BackgroundUpdate::class)->available());
+
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'updated']);
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/app/Changed.php'));
+    }
+
+    /** One that updates from the command line meanwhile has seen to the request: it is not run twice. */
+    public function test_an_update_run_by_hand_sees_to_the_request(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->schedulerRuns();
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'queued']);
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+
+        $this->assertFalse(app(BackgroundUpdate::class)->pending());
+    }
+
+    /** It may write what every update replaces and not a file deeper in: said, and the next is the page's. */
+    public function test_a_scheduler_that_finds_a_file_it_cannot_write_hands_the_next_one_back(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write anything');
+        }
+
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        chmod($base.'/app/Changed.php', 0444);
+        $this->schedulerRuns();
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'queued']);
+        $before = $this->installedFiles();
+
+        $this->schedulerRuns();
+
+        $this->assertSame($before, $this->installedFiles());
+        $this->assertSame(__('messages.app_update_files_not_writable'), app(AppUpdateService::class)->progressForPage()['message']);
+        $this->schedulerRuns();
+        $this->assertFalse(app(BackgroundUpdate::class)->available());
+        $this->assertSame($base.'/app/Changed.php', app(AppUpdateService::class)->blockedForPage()['path']);
+    }
+
+    /** Whatever else stops the scheduler's, the next is the page's: its PHP and its server may well do. */
+    public function test_an_update_the_scheduler_could_not_see_through_is_run_from_the_page(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->preflight(null, zip: false);
+        $this->schedulerRuns();
+        Cache::put(BackgroundUpdate::REQUEST_KEY, 'another server', 600);
+        $this->schedulerRuns();
+        $this->assertSame([], $this->asked, 'asked of another copy of the app');
+        Cache::forget(BackgroundUpdate::REQUEST_KEY);
+
+        app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class));
+        app(BackgroundUpdate::class)->ask('v1.0.100', 'v1.0.101');
+        $this->schedulerRuns();
+        $this->assertSame(__('messages.app_update_needs_zip'), app(AppUpdateService::class)->progressForPage()['message']);
+
+        $this->preflight(null);
+        $this->schedulerRuns();
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'updated']);
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/app/Changed.php'));
+    }
+
+    /** Killed, it says nothing at all: the mark it left when it began says it. */
+    public function test_an_update_the_scheduler_was_killed_in_is_run_from_the_page(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->scratchService(new class extends AppUpdateService
+        {
+            public function performUpdate(UpdaterManager $updater, bool $forConsole = false, ?\Closure $onStep = null): array
+            {
+                throw new \RuntimeException('killed');
+            }
+        });
+        $this->schedulerRuns();
+        $this->assertTrue(app(BackgroundUpdate::class)->available());
+        app(BackgroundUpdate::class)->ask('v1.0.100', 'v1.0.101');
+
+        try {
+            $this->schedulerRuns();
+        } catch (\RuntimeException $e) {
+        }
+
+        $this->scratchService();
+        $this->schedulerRuns();
+        $this->assertFalse(app(BackgroundUpdate::class)->available());
+        $this->assertFalse(app(BackgroundUpdate::class)->pending());
+    }
+
+    /** A website that never looks at its files again is told once the scheduler has replaced them. */
+    public function test_a_page_has_the_website_read_the_new_files(): void
+    {
+        $this->scratchInstall();
+        $service = new class extends AppUpdateService
+        {
+            public int $resets = 0;
+
+            protected function resetCompiled(): void
+            {
+                $this->resets++;
+            }
+        };
+        $this->scratchService($service);
+
+        $service->readNewFiles();
+        $this->assertSame(0, $service->resets);
+
+        Cache::put(AppUpdateService::JUST_INSTALLED_KEY, 'v1.0.101', 600);
+        AppUpdateService::finishUpdate(fromPage: true);
+        $service->readNewFiles();
+        $this->assertSame(1, $service->resets, 'once a minute');
+
+        config(['self-update.version_installed' => 'v1.0.101']);
+        Cache::forget(AppUpdateService::JUST_INSTALLED_KEY.'.read');
+        $service->readNewFiles();
+        $this->assertSame(1, $service->resets, 'read already');
+    }
+
+    /** What the website cannot write is no reason to refuse an update the scheduler can install. */
+    public function test_files_only_the_scheduler_can_write_do_not_stop_the_button(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $service = new class extends AppUpdateService
+        {
+            public bool $scheduler = true;
+
+            protected function firstUnwritableKnownPath(): ?string
+            {
+                return $this->scheduler ? null : base_path('artisan');
+            }
+        };
+        $this->scratchService($service);
+        $this->schedulerRuns();
+        $service->versionAvailable(app(UpdaterManager::class), true);
+        $service->scheduler = false;
+
+        $this->assertNull($service->blockedForPage());
+
+        Cache::forget(BackgroundUpdate::SCHEDULER_KEY);
+        $this->assertSame($this->install.'/artisan', $service->blockedForPage()['path']);
+    }
+
+    /**
+     * The scheduler's entry: on the nexus it does nothing, and it is not on the HTTP cron, which is
+     * a request like the page's own. An update's process reads the NEW version of routes/console.php
+     * over the OLD version's classes (the migrate command loads it), so nothing outside its closures
+     * may name one of their constants.
+     */
+    public function test_the_schedulers_entry(): void
+    {
+        $console = (string) file_get_contents(base_path('routes/console.php'));
+        $this->assertStringContainsString("->name('app-run-requested-update')", $console);
+        $this->assertStringNotContainsString('app(BackgroundUpdate', (string) file_get_contents(app_path('Http/Controllers/AppController.php')));
+        preg_match_all('/->withoutOverlapping\(([^)]*)\)/', $console, $expiries);
+        $this->assertSame([], array_filter($expiries[1], fn ($minutes) => ! ctype_digit($minutes)), 'written out');
+
+        $entry = collect(app(Schedule::class)->events())->first(fn ($event) => $event->description === 'app-run-requested-update');
+        $this->assertFalse(app(BackgroundUpdate::class)->pending(), 'nothing to run: this is the checkout');
+
+        $entry->run($this->app);
+        $this->assertNull(Cache::get(BackgroundUpdate::SCHEDULER_KEY), 'phpunit.xml runs as the nexus');
+
+        config(['app.is_nexus' => false]);
+        $entry->run($this->app);
+        $this->assertIsArray(Cache::get(BackgroundUpdate::SCHEDULER_KEY));
+    }
+
+    public ?User $admin = null;
+
+    /** One run of the scheduler, as far as updates go. */
+    public function schedulerRuns(): void
+    {
+        $this->assertSame($this->install, base_path());
+        // Each run is a process of its own.
+        $this->app->forgetInstance(BackgroundUpdate::class);
+        $this->app->call([app(BackgroundUpdate::class), 'run']);
+    }
+
+    /** The Update button, pressed by an admin on a page that knows a release is waiting. */
+    private function press(string $button, bool $json = true): TestResponse
+    {
+        $this->admin ??= $this->createOwner(true);
+        app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class));
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($this->admin);
+
+        return $json ? $this->postJson($button)->assertOk() : $this->post($button);
     }
 
     /** The checks before a download, with the server's answers made up. */

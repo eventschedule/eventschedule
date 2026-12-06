@@ -63,7 +63,7 @@ class AdminAppUpdateController extends Controller
             return redirect()->route('admin.app_update')->with('error', __('messages.demo_mode_restriction'));
         }
 
-        $result = $appUpdate->performUpdate($updater);
+        $result = $appUpdate->startUpdate($updater);
 
         // The page that is watching asks how it is going, and loads again when it ends.
         if ($request->expectsJson()) {
@@ -81,7 +81,7 @@ class AdminAppUpdateController extends Controller
         }
 
         return redirect()->route('admin.app_update')
-            ->with($result['status'] === 'updated' ? 'success' : 'error', $result['message']);
+            ->with(in_array($result['status'], ['updated', 'queued'], true) ? 'success' : 'error', $result['message']);
     }
 
     /**

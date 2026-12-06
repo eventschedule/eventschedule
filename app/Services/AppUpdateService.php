@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Updates\BackgroundUpdate;
 use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
@@ -312,6 +313,25 @@ class AppUpdateService
     }
 
     /**
+     * A website whose PHP never looks at its files again (opcache.validate_timestamps=0) goes on
+     * running the version before an update the scheduler installed, which cannot tell it: the first
+     * page to notice does, once a minute while there is something to notice (justInstalled()).
+     */
+    public function readNewFiles(): void
+    {
+        if ($this->justInstalled() !== null && Cache::add(self::JUST_INSTALLED_KEY.'.read', 1, 60)) {
+            $this->resetCompiled();
+        }
+    }
+
+    protected function resetCompiled(): void
+    {
+        if (! app()->runningInConsole() && function_exists('opcache_reset')) {
+            @opcache_reset();
+        }
+    }
+
+    /**
      * What both App Update pages (Admin > System and Settings) show, in one place so the two say
      * the same. Asks GitHub when the cached version is cold (or $refresh).
      */
@@ -362,6 +382,23 @@ class AppUpdateService
     }
 
     /**
+     * Update, pressed on a page: handed to the scheduler where it runs (BackgroundUpdate), which
+     * answers ['status' => 'queued', ...] at once, and otherwise run here and now (performUpdate()).
+     */
+    public function startUpdate(UpdaterManager $updater): array
+    {
+        $background = app(BackgroundUpdate::class);
+        $available = $this->cachedVersionAvailable();
+
+        // Anything in the way is said by the update itself, now, and not by one a minute from now.
+        $handedOver = $this->updateRunningSince() === null && ($background->pending()
+            || ($this->isUpdateAvailable() && $available !== null && $background->available() && $this->obstacleForPage() === null
+                && $background->ask($this->versionInstalled(), $available)));
+
+        return $handedOver ? ['status' => 'queued', 'message' => __('messages.app_update_queued')] : $this->performUpdate($updater);
+    }
+
+    /**
      * Download and apply the latest release, run migrations, then clear the caches the
      * updater cannot reach.
      *
@@ -404,7 +441,7 @@ class AppUpdateService
             $this->forgetPackageVersionFile();
 
             $this->progress()->start('checking', ['from' => $this->versionInstalled()], $onStep);
-
+            app(BackgroundUpdate::class)->forget();
             $result = $this->applyUpdate($updater, $forConsole);
             $this->recordEnd($result);
 
@@ -508,6 +545,10 @@ class AppUpdateService
                 $from = $installed;
             } elseif ($quiet > 600) {
                 return null;
+            }
+        } elseif ($step === 'queued') {
+            if (! app(BackgroundUpdate::class)->pending()) {
+                [$step, $key] = ['failed', 'messages.app_update_not_picked_up'];
             }
         } elseif (in_array($step, UpdateProgress::STEPS, true) && $this->updateRunningSince() === null && $quiet > 30) {
             // Killed: nothing holds the lock an update holds, and nobody said how it ended.
@@ -924,7 +965,8 @@ class AppUpdateService
      */
     public function blockedForPage(): ?array
     {
-        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null) {
+        // Nor when the scheduler runs the update: that it can write the app is asked of it.
+        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || app(BackgroundUpdate::class)->available()) {
             return null;
         }
 
@@ -944,7 +986,7 @@ class AppUpdateService
      */
     public function filesCheckShown(): ?array
     {
-        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || is_array(session(self::BLOCKED_FLASH))) {
+        if (! $this->isUpdateAvailable() || $this->updateRunningSince() !== null || is_array(session(self::BLOCKED_FLASH)) || app(BackgroundUpdate::class)->available()) {
             return null;
         }
 
@@ -1318,6 +1360,10 @@ class AppUpdateService
     public static function finishUpdate(bool $fromPage = false): void
     {
         try {
+            if ($fromPage) {
+                app(self::class)->readNewFiles();
+            }
+
             self::finish($fromPage);
         } catch (\Throwable $e) {
             @error_log('Event Schedule: finishing an update failed: '.get_class($e).': '.$e->getMessage());

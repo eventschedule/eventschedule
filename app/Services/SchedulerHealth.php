@@ -66,6 +66,7 @@ class SchedulerHealth
         'app-check-github-stars' => 'nexus',
         'federation-maintain' => 'nexus',
         'app-check-version' => 'not_nexus',
+        'app-run-requested-update' => 'not_nexus',
         'federation-push' => 'not_nexus',
         // Does nothing until the operator names an address search (services.map.geocoder_url).
         'app-place-venues' => 'map',
