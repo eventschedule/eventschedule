@@ -10,7 +10,7 @@ use App\Services\Ai\Translator;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\TicketVolumeDiscount;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Str;
 

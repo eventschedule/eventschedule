@@ -18,7 +18,7 @@ use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\Backups\BackupValidator;
 use App\Services\Events\EventTranslations;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\Aurora;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

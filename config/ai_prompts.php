@@ -119,7 +119,7 @@ return [
         'length' => ' The translation must be at most :max_length characters long.',
         'glossary_header' => " Use these exact translations for the following terms:\n",
         'glossary_line' => '- ":original" => ":translation"',
-        // The schedule's own glossary (App\Services\TranslationGlossary): names that are never
+        // The schedule's own glossary (App\Services\Translation\TranslationGlossary): names that are never
         // translated. Wherever they appear, inside a sentence too, and with their own capitals.
         'glossary_keep_header' => " Keep these names and terms exactly as written wherever they appear, with the same spelling, capitals and punctuation. Never translate, transliterate or adapt them:\n",
         'glossary_keep_line' => '- ":original"',

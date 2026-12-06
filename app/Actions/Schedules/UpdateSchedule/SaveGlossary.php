@@ -5,7 +5,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Jobs\RetranslateGlossaryTerms;
 use App\Models\Role;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 
 /** A step of UpdateSchedule: the schedule's translation glossary, right after its own save. */
 final class SaveGlossary

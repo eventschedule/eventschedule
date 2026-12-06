@@ -11,8 +11,8 @@ use App\Services\Ai\GeminiClient;
 use App\Services\Ai\Translator;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
-use App\Services\TranslationGlossary;
-use App\Utils\TranslationTargets;
+use App\Services\Translation\TranslationGlossary;
+use App\Services\Translation\TranslationTargets;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -23,7 +23,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A schedule's translation glossary (Details > Translation glossary, App\Services\TranslationGlossary):
+ * A schedule's translation glossary (Details > Translation glossary, App\Services\Translation\TranslationGlossary):
  * saved from the schedule form only when the form drew it, passed to every translation of the
  * schedule's content, checked in code after the model answers, and, when it changes, handing back
  * to the translator only what uses a changed term.

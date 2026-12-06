@@ -382,7 +382,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             var MSG = @json($trSuggestionMsg);
             var LOCALES = @json($trSuggestionLocales);
-            var GROUPS = @json(\App\Services\TranslationOverrideService::GROUPS);
+            var GROUPS = @json(\App\Services\Translation\TranslationOverrideService::GROUPS);
             var URLS = {
                 data: @json(route('admin.translations.suggestions.data')),
                 bulk: @json(route('admin.translations.suggestions.bulk')),

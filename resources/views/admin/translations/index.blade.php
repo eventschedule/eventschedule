@@ -470,7 +470,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             var MSG = @json($trEditorMsg);
             var LOCALES = @json($trEditorLocales);
-            var GROUPS = @json(\App\Services\TranslationOverrideService::GROUPS);
+            var GROUPS = @json(\App\Services\Translation\TranslationOverrideService::GROUPS);
             var URLS = {
                 data: @json(route('admin.translations.data')),
                 save: @json(route('admin.translations.save')),

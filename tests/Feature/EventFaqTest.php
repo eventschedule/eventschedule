@@ -17,7 +17,7 @@ use App\Services\Events\ClonePayload;
 use App\Services\Events\Faq\FaqAnchors;
 use App\Services\Events\Faq\FaqMarkdown;
 use App\Services\Feeds\FeedEventWriter;
-use App\Services\TranslationQueue;
+use App\Services\Translation\TranslationQueue;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

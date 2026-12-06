@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Services\TranslationQueue;
+use App\Services\Translation\TranslationQueue;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

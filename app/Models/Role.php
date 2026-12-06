@@ -1638,7 +1638,7 @@ class Role extends Model implements MustVerifyEmail
 
     /**
      * The schedule's translation glossary (Details > Translation glossary), in the order the owner
-     * wrote it. Read through App\Services\TranslationGlossary, which applies it.
+     * wrote it. Read through App\Services\Translation\TranslationGlossary, which applies it.
      */
     public function translationGlossaryEntries()
     {

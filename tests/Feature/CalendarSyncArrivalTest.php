@@ -382,7 +382,7 @@ class CalendarSyncArrivalTest extends TestCase
         $synced = $this->createEvent($role, ['name' => 'Weekly sync', 'is_draft' => true, 'import_source' => Event::IMPORT_GOOGLE, 'creator_role_id' => $role->id]);
         $handMade = $this->createEvent($role, ['name' => 'Open rehearsal', 'is_draft' => true]);
 
-        $queued = \App\Services\TranslationQueue::events(null, $role->id)->pluck('id')->all();
+        $queued = \App\Services\Translation\TranslationQueue::events(null, $role->id)->pluck('id')->all();
 
         $this->assertNotContains($synced->id, $queued, 'somebody\'s own calendar until they publish it');
         $this->assertContains($handMade->id, $queued, 'the NULL in import_source must not drop it');

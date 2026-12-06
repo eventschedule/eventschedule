@@ -57,7 +57,7 @@ use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
 use App\Services\TicketPresets;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Services\UsageTrackingService;
 use App\Utils\CustomFieldDisplay;
 use App\Utils\MoneyUtils;

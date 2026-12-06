@@ -6,7 +6,7 @@ use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Services\Ai\Translator;
 use App\Services\Schedules\ScheduleCustomFields;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\CustomFieldUtils;
 
 /** A step of UpdateSchedule: the event custom fields a Pro schedule asks of its events, with their translations. */

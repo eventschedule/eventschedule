@@ -7,7 +7,7 @@ use App\Mail\EventAnnouncement;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
-use App\Services\TranslationQueue;
+use App\Services\Translation\TranslationQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;

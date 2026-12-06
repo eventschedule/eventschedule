@@ -38,7 +38,7 @@ use App\Services\Participants\ParticipantBookings;
 use App\Services\PromoterLinks;
 use App\Services\Schedules\NameMatch;
 use App\Services\Schedules\Subdomains;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\Aurora;
 use App\Utils\CountryUtils;
 use App\Utils\CssUtils;

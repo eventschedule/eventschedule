@@ -9,7 +9,7 @@ use App\Models\Group;
 use App\Models\Role;
 use App\Services\Ai\Translator;
 use App\Services\Events\EventTranslations;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;

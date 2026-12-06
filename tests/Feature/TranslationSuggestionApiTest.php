@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Api\ApiTranslationSuggestionController;
 use App\Models\TranslationSuggestion;
-use App\Services\TranslationOverrideService;
+use App\Services\Translation\TranslationOverrideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

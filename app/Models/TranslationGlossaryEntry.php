@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One term of a schedule's translation glossary: a name automatic translation keeps exactly as
  * written (translation NULL), or an expression with a fixed translation. Written only through
- * App\Services\TranslationGlossary::save(), which caps and cleans the list. See the migration
+ * App\Services\Translation\TranslationGlossary::save(), which caps and cleans the list. See the migration
  * (2026_11_12_000004) for why this is not on `roles`.
  */
 class TranslationGlossaryEntry extends Model

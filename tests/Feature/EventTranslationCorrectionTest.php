@@ -14,7 +14,7 @@ use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\Events\ClonePayload;
 use App\Services\Events\EventTranslations;
-use App\Services\TranslationQueue;
+use App\Services\Translation\TranslationQueue;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;

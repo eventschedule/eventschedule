@@ -8,7 +8,7 @@ use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\TicketWaitlist;
 use App\Services\Federation\FederationService;
-use App\Services\TranslationQueue;
+use App\Services\Translation\TranslationQueue;
 use Illuminate\Support\Facades\Cache;
 
 /**

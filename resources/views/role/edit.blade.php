@@ -737,17 +737,17 @@
                             <div id="translation-language-wrapper" class="mt-4 {{ old('translation_enabled', $role->translation_language_code && $role->translation_language_code !== $role->language_code) ? '' : 'hidden' }}">
                                 <x-input-label for="translation_language_code" :value="__('messages.translate_into')" />
                                 {{-- By name, as the reader's language sorts them, and starting on the
-                                     schedule's country's language (App\Utils\TranslationTargets), not
+                                     schedule's country's language (App\Services\Translation\TranslationTargets), not
                                      on the first code in the list. --}}
                                 @php
-                                    $suggestedTarget = \App\Utils\TranslationTargets::suggest($role);
+                                    $suggestedTarget = \App\Services\Translation\TranslationTargets::suggest($role);
                                     $chosenTarget = old('translation_language_code', $suggestedTarget);
                                 @endphp
                                 <select name="translation_language_code" id="translation_language_code" {{ is_demo_mode() ? 'disabled' : '' }}
                                     data-suggested="{{ $suggestedTarget }}"
                                     class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
                                     <option value="" disabled {{ $chosenTarget ? '' : 'selected' }}>{{ __('messages.choose_a_language') }}</option>
-                                    @foreach(\App\Utils\TranslationTargets::options() as $key => $name)
+                                    @foreach(\App\Services\Translation\TranslationTargets::options() as $key => $name)
                                     <option value="{{ $key }}" {{ $chosenTarget === $key ? 'selected' : '' }} {{ $key === $role->language_code ? 'hidden disabled' : '' }}>
                                         {{ $name }}
                                     </option>
@@ -803,23 +803,23 @@
 
                         <!-- Tab Content: Translation glossary -->
                         {{-- Names automatic translation keeps as written, and words with a fixed
-                             translation (App\Services\TranslationGlossary). Shown only while the
+                             translation (App\Services\Translation\TranslationGlossary). Shown only while the
                              schedule offers a second language; hidden, not removed, so the list is
                              still posted and switching translation off and on loses nothing. --}}
                         @php
                             $glossaryTranslationOn = (bool) old('translation_enabled', $role->translation_language_code && $role->translation_language_code !== $role->language_code);
-                            $glossaryRows = old('glossary_submitted') ? array_values((array) old('glossary', [])) : \App\Services\TranslationGlossary::entries($role);
+                            $glossaryRows = old('glossary_submitted') ? array_values((array) old('glossary', [])) : \App\Services\Translation\TranslationGlossary::entries($role);
                             // The terms this page shows, so a save removes only those: one added
                             // from another tab meanwhile stays. Carried through a refused save.
-                            $glossarySeen = old('glossary_seen_submitted') ? array_values((array) old('glossary_seen', [])) : array_column(\App\Services\TranslationGlossary::entries($role), 'term');
+                            $glossarySeen = old('glossary_seen_submitted') ? array_values((array) old('glossary_seen', [])) : array_column(\App\Services\Translation\TranslationGlossary::entries($role), 'term');
                             // An empty list starts with one empty row, so the first term is typed
                             // straight away. Posted empty, it is dropped (TranslationGlossary::save()).
                             if (! $glossaryRows) {
                                 $glossaryRows = [['term' => '', 'translation' => null]];
                             }
                             // The language the second box is in: the one "Translate into" shows.
-                            $glossaryTargetCode = old('translation_language_code', \App\Utils\TranslationTargets::suggest($role));
-                            $glossaryTarget = \App\Utils\TranslationTargets::options()[$glossaryTargetCode] ?? __('messages.translate_into');
+                            $glossaryTargetCode = old('translation_language_code', \App\Services\Translation\TranslationTargets::suggest($role));
+                            $glossaryTarget = \App\Services\Translation\TranslationTargets::options()[$glossaryTargetCode] ?? __('messages.translate_into');
                         @endphp
                         <x-form-row group="details" tab="glossary" :title="__('messages.translation_glossary')" class="details-tab" :hidden="! $glossaryTranslationOn"
                             :summary="collect($glossaryRows)->pluck('term')->filter()->implode(', ') ?: __('messages.none')" :muted="! collect($glossaryRows)->pluck('term')->filter()->count()" />
@@ -845,10 +845,10 @@
                                 <div class="event-list-row glossary-item" data-list-row>
                                     <div class="sched-label-fields has-second">
                                         <x-text-input type="text" name="glossary[{{ $glossaryIndex }}][term]" value="{{ $glossaryRow['term'] ?? '' }}"
-                                            class="block w-full" maxlength="{{ \App\Services\TranslationGlossary::MAX_LENGTH }}"
+                                            class="block w-full" maxlength="{{ \App\Services\Translation\TranslationGlossary::MAX_LENGTH }}"
                                             aria-label="{{ __('messages.glossary_term') }}" placeholder="{{ __('messages.glossary_term') }}" />
                                         <x-text-input type="text" name="glossary[{{ $glossaryIndex }}][translation]" value="{{ $glossaryRow['translation'] ?? '' }}"
-                                            class="block w-full" maxlength="{{ \App\Services\TranslationGlossary::MAX_LENGTH }}"
+                                            class="block w-full" maxlength="{{ \App\Services\Translation\TranslationGlossary::MAX_LENGTH }}"
                                             aria-label="{{ __('messages.glossary_translation_into', ['language' => $glossaryTarget]) }}" placeholder="{{ __('messages.glossary_keep_as_written') }}" />
                                     </div>
                                     <button type="button" data-action="remove-glossary-term" class="event-icon-btn is-remove" title="{{ __('messages.remove') }}" aria-label="{{ __('messages.remove') }}">
@@ -860,10 +860,10 @@
                             <template id="glossary-row-template">
                                 <div class="event-list-row glossary-item" data-list-row>
                                     <div class="sched-label-fields has-second">
-                                        <input type="text" data-glossary-field="term" maxlength="{{ \App\Services\TranslationGlossary::MAX_LENGTH }}"
+                                        <input type="text" data-glossary-field="term" maxlength="{{ \App\Services\Translation\TranslationGlossary::MAX_LENGTH }}"
                                             aria-label="{{ __('messages.glossary_term') }}" placeholder="{{ __('messages.glossary_term') }}"
                                             dir="auto" autocomplete="off" class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
-                                        <input type="text" data-glossary-field="translation" maxlength="{{ \App\Services\TranslationGlossary::MAX_LENGTH }}"
+                                        <input type="text" data-glossary-field="translation" maxlength="{{ \App\Services\Translation\TranslationGlossary::MAX_LENGTH }}"
                                             aria-label="{{ __('messages.glossary_translation_into', ['language' => $glossaryTarget]) }}" placeholder="{{ __('messages.glossary_keep_as_written') }}"
                                             dir="auto" autocomplete="off" class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm">
                                     </div>
@@ -873,7 +873,7 @@
                                 </div>
                             </template>
                             <button type="button" id="add-glossary-term" class="mt-3 text-sm font-medium text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)]"
-                                data-max="{{ \App\Services\TranslationGlossary::MAX_ENTRIES }}">
+                                data-max="{{ \App\Services\Translation\TranslationGlossary::MAX_ENTRIES }}">
                                 + {{ __('messages.glossary_add_term') }}
                             </button>
                             <x-input-error class="mt-2" :messages="$errors->get('glossary')" />

@@ -6,7 +6,7 @@ use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Group;
 use App\Models\Role;
 use App\Services\Ai\Translator;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 
 /** A step of UpdateSchedule: the schedule's sub-schedules, kept, renamed, added and removed as the form listed them, with their translations. */
 final class SaveSubSchedules

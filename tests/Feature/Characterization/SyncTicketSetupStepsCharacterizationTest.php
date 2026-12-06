@@ -13,7 +13,7 @@ use App\Models\Ticket;
 use App\Models\TranslationGlossaryEntry;
 use App\Models\User;
 use App\Services\Ai\GeminiClient;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

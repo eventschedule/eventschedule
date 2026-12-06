@@ -6,7 +6,7 @@ use App\Models\Setting;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
 use App\Services\AuditService;
-use App\Services\TranslationOverrideService;
+use App\Services\Translation\TranslationOverrideService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

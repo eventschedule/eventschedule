@@ -117,7 +117,7 @@ final class Translator
 
     /**
      * The glossary as an instruction: term => translation, where a null translation means the term
-     * is kept exactly as written (App\Services\TranslationGlossary). Fixed translations first, in
+     * is kept exactly as written (App\Services\Translation\TranslationGlossary). Fixed translations first, in
      * the wording the prompt has always had, then the terms to keep under a header of their own,
      * because "translate X as X" is read by a model as a suggestion and "keep X" as a rule.
      */

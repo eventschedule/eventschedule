@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Translation;
 
 use App\Models\Setting;
 use App\Models\TranslationOverride;

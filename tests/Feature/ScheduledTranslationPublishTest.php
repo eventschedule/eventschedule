@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\TranslationOverrideService;
+use App\Services\Translation\TranslationOverrideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\ResetsTranslationOverrides;

@@ -19,7 +19,7 @@ use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\TicketPresets;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use App\Utils\Aurora;
 use App\Utils\CustomFieldUtils;
 use App\Utils\MoneyUtils;
@@ -542,7 +542,7 @@ class RoleUpdateRequest extends FormRequest
     private function glossaryRules(): array
     {
         return [
-            // Details > Translation glossary (App\Services\TranslationGlossary::save(), which drops
+            // Details > Translation glossary (App\Services\Translation\TranslationGlossary::save(), which drops
             // empty rows and repeats).
             'glossary' => ['nullable', 'array', 'max:'.TranslationGlossary::MAX_ENTRIES],
             'glossary.*.term' => ['nullable', 'string', 'max:'.TranslationGlossary::MAX_LENGTH],

@@ -6,7 +6,7 @@ use App\Console\Commands\Translate;
 use App\Models\Newsletter;
 use App\Models\TicketWaitlist;
 use App\Services\Scheduler\WorkBacklog;
-use App\Services\TranslationQueue;
+use App\Services\Translation\TranslationQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;

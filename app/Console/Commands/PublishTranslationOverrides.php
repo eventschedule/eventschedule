@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\TranslationOverrideService;
+use App\Services\Translation\TranslationOverrideService;
 use Illuminate\Console\Command;
 
 /**

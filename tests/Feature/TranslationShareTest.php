@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Setting;
 use App\Models\TranslationOverride;
 use App\Models\User;
-use App\Services\TranslationOverrideService;
+use App\Services\Translation\TranslationOverrideService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;

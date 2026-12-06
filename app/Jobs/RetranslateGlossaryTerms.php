@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Role;
-use App\Services\TranslationGlossary;
+use App\Services\Translation\TranslationGlossary;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
