@@ -453,11 +453,13 @@ class StripeController extends Controller
 
             AuditService::log(AuditService::GIFT_CARD_PAID, null, 'GiftCard', $giftCard->id,
                 ['status' => 'unpaid'], ['status' => 'active'], 'stripe:role_id:'.$giftCard->role_id);
-
-            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
         });
 
         if ($didActivate) {
+            // After the commit, never inside: a deadlock on the counter's row would take the
+            // activation with it. PaymentDeadlockTest holds it.
+            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
+
             (new EmailService)->sendGiftCardEmails($giftCard->refresh());
         }
     }

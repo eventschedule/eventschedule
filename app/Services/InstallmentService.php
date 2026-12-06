@@ -374,9 +374,13 @@ class InstallmentService
                 null, ['amount' => $paidAmount],
                 'installment:event_id:'.($sale?->event_id ?? 0)
             );
-
-            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
         });
+
+        // After the commit, never inside: a deadlock on the counter's row, which every payment on
+        // the install shares, would take this payment with it. PaymentDeadlockTest holds it.
+        if ($outcome === 'settled') {
+            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
+        }
 
         // Outside the transaction on purpose: this is the one part of the capture that talks to
         // Stripe, and the plan row was locked in there. A replayed webhook returns early inside it
