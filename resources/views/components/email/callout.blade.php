@@ -6,8 +6,8 @@
 @aware(['theme' => null])
 @props(['tone' => 'info', 'title' => null, 'gap' => 24])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
-    $tone = \App\Utils\EmailTheme::toneName($tone);
+    $theme ??= \App\Services\Mail\EmailTheme::account();
+    $tone = \App\Services\Mail\EmailTheme::toneName($tone);
     $c = $theme->tone($tone);
 @endphp
 <table role="presentation" dir="{{ $theme->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0">

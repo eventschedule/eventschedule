@@ -7,7 +7,7 @@ use App\Actions\Ticketing\ImportAttendeesInput;
 use App\Http\Requests\ImportAttendeesRequest;
 use App\Models\Event;
 use App\Models\Sale;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Http\Request;

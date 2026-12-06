@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $entities = ['schedules', 'sub_schedules', 'events', 'tickets', 'sales', 'promo_codes', 'newsletters'];
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.backup_import_email_subject')" :preheader="__('messages.backup_import_email_intro')">

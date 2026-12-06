@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $title = ($isRsvp ?? false) ? __('messages.waitlist_spots_available') : __('messages.waitlist_tickets_available');
     $start = $event->starts_at ? $event->getStartDateTime($entry->event_date, true) : null;
     $when = $start ? ($event->is_multi_day ? $event->getDateRangeDisplay($entry->event_date) : $start->localDate(false)) : null;

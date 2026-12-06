@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $cancelled = ($kind ?? null) === \App\Mail\EventInterestNotification::KIND_CANCELLED;
 @endphp
 <x-email.layout :theme="$theme" :title="$heading" :preheader="$body">

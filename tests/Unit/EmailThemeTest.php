@@ -3,8 +3,8 @@
 namespace Tests\Unit;
 
 use App\Models\Role;
+use App\Services\Mail\EmailTheme;
 use App\Utils\ColorUtils;
-use App\Utils\EmailTheme;
 use Tests\TestCase;
 
 /**

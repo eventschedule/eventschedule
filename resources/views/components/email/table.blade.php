@@ -6,7 +6,7 @@
 @aware(['theme' => null])
 @props(['head' => [], 'rows' => [], 'align' => []])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     $side = fn ($i) => ($align[$i] ?? 'start') === 'end' ? $theme->end : $theme->start;
 @endphp
 <table role="presentation" dir="{{ $theme->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -25,7 +25,7 @@
 @foreach (array_values($row) as $i => $cell)
 @php
     [$text, $tone] = is_array($cell) ? [$cell[0] ?? '', $cell[1] ?? null] : [$cell, null];
-    $tone = $tone ? \App\Utils\EmailTheme::toneName($tone) : null;
+    $tone = $tone ? \App\Services\Mail\EmailTheme::toneName($tone) : null;
     $colour = $tone ? $theme->tone($tone)['ink'] : '#323640';
 @endphp
 <td class="es-rule {{ $tone ? 'es-ink-'.$tone : 'es-ink-2' }}" style="padding: 10px 0;{{ $i ? ' padding-'.$theme->start.': 12px;' : '' }} border-bottom: 1px solid #e3e6ec; text-align: {{ $side($i) }}; font-size: 14px; line-height: 20px; color: {{ $colour }}; font-variant-numeric: tabular-nums;{{ $tone ? ' font-weight: 600;' : '' }}">{{ $text }}</td>

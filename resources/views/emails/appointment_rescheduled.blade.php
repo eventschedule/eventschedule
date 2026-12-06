@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     // The previous time, rendered in whichever zone the guest is being shown the new one in, so the
     // two lines are actually comparable. Derived from the scalar old start, never from the event -
     // the event already holds the NEW time by the time this renders.

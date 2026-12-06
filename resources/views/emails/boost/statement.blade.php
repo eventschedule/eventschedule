@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $status = $statement->status;
     $tone = match ($status) { 'paid' => 'success', 'failed', 'action_required' => 'warning', default => null };
 @endphp

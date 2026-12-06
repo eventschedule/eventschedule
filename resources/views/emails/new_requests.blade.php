@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::owner($role ?? null);
     // What the mail spells out (RequestSummary::describe() each). With none it is the count
     // alone, as it was before 2026-10.
     $requests = $requests ?? [];

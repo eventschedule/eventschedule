@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::guest($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::guest($role ?? null))
 {{-- Pending, payment due, declined and cancelled share this template; the mailable passes the
      state as $tone so the eyebrow says it at a glance. No add-to-calendar here: none of these is a
      confirmed booking. --}}

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\SaleRefundService;
 use Illuminate\Http\Request;

@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $subject = __('messages.federation_address_confirmed_subject');
 @endphp
 <x-email.layout :theme="$theme" :title="$subject" :preheader="__('messages.federation_address_confirmed_intro')">

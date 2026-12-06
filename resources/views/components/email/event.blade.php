@@ -14,7 +14,7 @@
 @aware(['theme' => null])
 @props(['event', 'date' => null, 'role' => null, 'calendar' => true, 'map' => true, 'time' => true, 'timeLine' => null, 'ics' => null, 'details' => null, 'lang' => null])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     $start = $event->starts_at ? $event->getStartDateTime($date, true) : null;
     $use24 = (bool) ($role?->use_24_hour_time);
 

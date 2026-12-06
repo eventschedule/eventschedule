@@ -1,7 +1,7 @@
 @php
     // The platform writing to the owner about one of their schedules: the schedule up top, so an
     // owner of several can tell which one this is about.
-    $theme = \App\Utils\EmailTheme::owner($role);
+    $theme = \App\Services\Mail\EmailTheme::owner($role);
     $params = $params ?? ['schedule' => $role->name, 'days' => (int) config('app.trial_days', 7)];
     $body = __($bodyKey ?? 'messages.activation_nudge_body_'.$nudgeKey, $params);
 @endphp

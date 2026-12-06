@@ -12,8 +12,8 @@
 @aware(['theme' => null])
 @props(['value', 'caption' => null, 'label' => null, 'mono' => false, 'ltr' => false, 'tone' => 'accent', 'large' => false, 'group' => null])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
-    $font = $mono ? \App\Utils\EmailTheme::MONO : \App\Utils\EmailTheme::FONT;
+    $theme ??= \App\Services\Mail\EmailTheme::account();
+    $font = $mono ? \App\Services\Mail\EmailTheme::MONO : \App\Services\Mail\EmailTheme::FONT;
     $tracking = $mono ? '0.18em' : ($large ? '0.12em' : '-0.01em');
     [$valueSize, $valueLine] = $large ? [44, 52] : [32, 40];
     // The groups are joined in PHP with no whitespace between the spans: Blade's own line breaks

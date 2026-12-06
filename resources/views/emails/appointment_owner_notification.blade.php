@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::owner($role ?? null);
     $heading = match ($kind) {
         'pending' => __('messages.appointment_owner_pending_heading'),
         'cancelled' => __('messages.appointment_owner_cancelled_heading'),

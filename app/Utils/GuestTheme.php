@@ -12,7 +12,7 @@ use App\View\Schedules\ScheduleLook;
  *
  * The guest pages used to paste the owner's accent inline wherever a colour was wanted, as a
  * button's fill, as link text, as a border, and each place made its own guess about contrast (or
- * none). This is the one place that decides, as App\Utils\EmailTheme is for mail:
+ * none). This is the one place that decides, as App\Services\Mail\EmailTheme is for mail:
  *
  *  - fill / onFill      the main button. The owner's accent as it is, with black or white on it
  *                       by the rule the pages have always used (accent_contrast_color()).

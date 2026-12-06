@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 @php($intro = __('messages.appointment_host_released_intro', ['host' => $hostName, 'name' => $role->name]))
 <x-email.layout :theme="$theme" :title="__('messages.appointment_host_released_subject', ['host' => $hostName, 'name' => $role->name])" :preheader="$intro">
 <x-email.heading tone="warning" :eyebrow="__('messages.appointment_host_released_heading')">{{ __('messages.appointment_host_released_subject', ['host' => $hostName, 'name' => $role->name]) }}</x-email.heading>

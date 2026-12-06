@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::account())
+@php($theme = \App\Services\Mail\EmailTheme::account())
 <x-email.layout :theme="$theme" :title="__('messages.set_password_subject')" :preheader="__('messages.set_password_body', ['email' => $email])">
 <x-email.heading>{{ __('messages.set_password_heading') }}</x-email.heading>
 

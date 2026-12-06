@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::account())
+@php($theme = \App\Services\Mail\EmailTheme::account())
 {{-- Preview text leads with the code: it is what the reader came for, and a clear, early code is
      what mail clients' "Copy code" detection keys on. --}}
 <x-email.layout :theme="$theme" :title="__('messages.signup_verification_code_heading')" :preheader="$code.' - '.__('messages.signup_verification_code_heading')">

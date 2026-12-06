@@ -2,7 +2,7 @@
 
 namespace App\Notifications;
 
-use App\Services\NotificationEmailService;
+use App\Services\Mail\NotificationEmailService;
 use App\Utils\RequestSummary;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\AnonymousNotifiable;

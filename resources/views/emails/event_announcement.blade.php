@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $headingLine = trans_choice('messages.announcement_heading', $events->count(), ['count' => $events->count()]);
 @endphp
 <x-email.layout :theme="$theme" :title="trans_choice('messages.announcement_subject', $events->count(), ['schedule' => $role->name, 'count' => $events->count()])" :preheader="$headingLine.' · '.$events->pluck('name')->take(3)->implode(', ')">

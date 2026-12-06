@@ -1,6 +1,6 @@
 @php
     // Account voice: one digest spans every schedule the owner runs, so no single schedule leads.
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.owner_digest_heading')" :preheader="__('messages.owner_digest_intro')">
 <x-email.heading>{{ __('messages.owner_digest_heading') }}</x-email.heading>

@@ -3,7 +3,7 @@
 namespace App\Services\Ticketing;
 
 use App\Models\Sale;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 
 /**
  * What the Sales page and the API tell the people of an appointment booking they cancelled,

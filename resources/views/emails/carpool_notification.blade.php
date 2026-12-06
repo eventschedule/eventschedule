@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
 
     $heading = match ($type) {
         'carpool_ride_requested' => __('messages.carpool_email_ride_requested_heading'),

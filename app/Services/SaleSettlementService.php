@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
+use App\Services\Mail\EmailService;
 use App\Services\Promotions\MetaAdsService;
 use App\Traits\HandlesSaleStatusActions;
 use Illuminate\Support\Facades\DB;

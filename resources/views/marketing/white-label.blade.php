@@ -1423,7 +1423,7 @@
     <!-- 7b. The own-brand checklist (08)                             -->
     <!-- ============================================================ -->
     {{-- Every row is checked: the Schedule URL's Edit button (docs/creating-schedules, Settings);
-         the guest mail's sender name, logo and button colour (App\Utils\EmailTheme::guest, built
+         the guest mail's sender name, logo and button colour (App\Services\Mail\EmailTheme::guest, built
          from the schedule's name, profile image and accent colour); the tab icon
          (app-guest.blade.php, isPro() and a profile image); the wallet passes' fallback
          (GoogleWalletService::classPayload(), AppleWalletService::drawImages()); the From line

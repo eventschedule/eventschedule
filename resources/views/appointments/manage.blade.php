@@ -95,7 +95,7 @@
 
         {{-- Only when the mail really leaves: on hosted that needs the schedule's own mail settings
              (EmailService::appointmentCanSend()), and the Appointments tab warns the owner when not. --}}
-        @if (request()->boolean('new') && in_array($state, ['confirmed', 'pending']) && app(\App\Services\EmailService::class)->appointmentGuestMailGoesOut($sale))
+        @if (request()->boolean('new') && in_array($state, ['confirmed', 'pending']) && app(\App\Services\Mail\EmailService::class)->appointmentGuestMailGoesOut($sale))
             <div class="gk-note gk-note-ok">
                 <svg class="gk-note-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />

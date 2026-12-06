@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $subject = $approved ? __('messages.promotion_email_approved_subject') : __('messages.promotion_email_rejected_subject');
     $body = $approved ? __('messages.promotion_email_approved_body') : __('messages.promotion_email_rejected_body');
 @endphp

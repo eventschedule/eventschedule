@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::account())
+@php($theme = \App\Services\Mail\EmailTheme::account())
 <x-email.layout :theme="$theme" :title="__('messages.referral_credit_earned_subject')" :preheader="__('messages.referral_credit_earned_body', ['value' => $creditValue, 'plan' => ucfirst($planType)])">
 <x-email.heading>{{ __('messages.referral_credit_earned_subject') }}</x-email.heading>
 

@@ -7,7 +7,7 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\JsonResponse;

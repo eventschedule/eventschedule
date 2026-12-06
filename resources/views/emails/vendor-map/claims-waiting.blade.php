@@ -4,7 +4,7 @@
      U+2069), so a Hebrew vendor's name beside an English "Stall 14" keeps its order. No phone
      number: those are for the editors' screens only. --}}
 @php
-    $theme = \App\Utils\EmailTheme::owner($role);
+    $theme = \App\Services\Mail\EmailTheme::owner($role);
     $toLine = function (array $l) use ($kind) {
         $what = filled($l['sells'] ?? null)
             ? $l['sells']

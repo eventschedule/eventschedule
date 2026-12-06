@@ -12,7 +12,7 @@ use App\Models\SaleRefund;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Services\Admin\AuditService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\SaleRefundResult;
 use App\Services\SaleRefundService;
 use App\Utils\UrlUtils;

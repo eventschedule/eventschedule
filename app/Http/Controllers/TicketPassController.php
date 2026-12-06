@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\NotifyWaitlist;
 use App\Models\Event;
 use App\Models\Sale;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\PassBookingService;
 use App\Utils\UrlUtils;

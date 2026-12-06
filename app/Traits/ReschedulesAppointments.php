@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Support\AppointmentRescheduleGate;
 use Carbon\Carbon;

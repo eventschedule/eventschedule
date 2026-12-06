@@ -1,6 +1,6 @@
 {{-- Sent from the platform's own address to the person who asked this schedule to list their event,
      so the platform's voice with the deciding schedule's identity, signed by the platform as before. --}}
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 {{-- dir comes from the layout, which repeats it on every layout table: Gmail's web client strips it
      from <html> and <body>. --}}
 <x-email.layout :theme="$theme" :title="$subject" :preheader="str_replace(':venue', $role->name, __('messages.request_declined_body'))">

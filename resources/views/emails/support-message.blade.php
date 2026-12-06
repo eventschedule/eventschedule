@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $app = config('app.name');
     $title = $isAdminReply ? __('messages.support_reply_title') : __('messages.support_new_message_title');
     $heading = match (true) {

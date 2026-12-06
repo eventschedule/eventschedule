@@ -9,7 +9,7 @@
 --}}
 @aware(['theme' => null])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     $html = preg_replace(
         ['/<p>/i', '/<(ul|ol)>/i', '/<li>/i'],
         ['<p style="margin: 0 0 12px;">', '<$1 style="margin: 0 0 12px; padding-'.$theme->start.': 22px;">', '<li style="margin: 0 0 4px;">'],

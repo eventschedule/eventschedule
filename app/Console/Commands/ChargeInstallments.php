@@ -14,7 +14,7 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\Admin\AuditService;
 use App\Services\InstallmentService;
-use App\Services\NotificationEmailService;
+use App\Services\Mail\NotificationEmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Ticketing\FirstInstallment;

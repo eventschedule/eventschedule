@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::account())
+@php($theme = \App\Services\Mail\EmailTheme::account())
 <x-email.layout :theme="$theme" :title="__('messages.data_export_email_subject')" :preheader="__('messages.data_export_email_intro')">
 <x-email.heading>{{ __('messages.data_export_email_subject') }}</x-email.heading>
 

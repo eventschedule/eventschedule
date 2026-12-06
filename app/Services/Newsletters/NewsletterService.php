@@ -19,7 +19,7 @@ use App\Queries\Events\UpcomingEvents;
 use App\Services\Audience\AudienceMailGuard;
 use App\Services\Events\Occurrences;
 use App\Services\Links\YouTubeLinks;
-use App\Services\RoleMailerService;
+use App\Services\Mail\RoleMailerService;
 use App\Services\Schedules\ScheduleCustomFields;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\SchedulePlan;

@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $apptName = $type?->name ?? $event->name;
     $apptWhen = \App\Services\Appointments\AppointmentTimeUtils::render($event, $sale->guestTimezone(), (bool) ($role->use_24_hour_time ?? false));
 @endphp

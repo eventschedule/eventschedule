@@ -2,7 +2,7 @@
      is text, or ['text' => ..., 'href' => ...] for a linked one (the reminder's FAQ questions). --}}
 @aware(['theme' => null])
 @props(['items' => []])
-@php($theme ??= \App\Utils\EmailTheme::account())
+@php($theme ??= \App\Services\Mail\EmailTheme::account())
 <table role="presentation" dir="{{ $theme->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>
 <td style="padding: 0 0 16px;">

@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 <x-email.layout :theme="$theme" :title="$subject" :preheader="$subject">
 <x-email.heading>{{ __('messages.feeds_mail_heading_'.$kind) }}</x-email.heading>
 

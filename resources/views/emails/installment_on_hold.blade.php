@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $heading = __('messages.installment_on_hold_heading');
     $body = __('messages.installment_on_hold_body', [
         'amount' => \App\Utils\MoneyUtils::format($plan->amountRemaining(), $plan->currency),

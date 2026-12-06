@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $subject = __('messages.app_update_mail_subject', ['version' => $version]);
     $intro = __('messages.app_update_mail_intro', ['host' => $host, 'installed' => $installed]);
 @endphp

@@ -6,7 +6,7 @@
 @aware(['theme' => null])
 @props(['variant' => 'body', 'align' => null, 'gap' => 16])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     [$size, $line, $colour, $class] = match ($variant) {
         'lead' => [18, 28, '#323640', 'es-ink-2'],
         'small' => [14, 22, '#4b5263', 'es-ink-2'],

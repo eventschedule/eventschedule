@@ -8,7 +8,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\SaleSettlementService;
 use App\Support\SiteAddress;

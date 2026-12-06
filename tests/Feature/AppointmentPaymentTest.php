@@ -6,7 +6,7 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Services\Appointments\AppointmentService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

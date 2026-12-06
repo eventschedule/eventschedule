@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
 
     $preheader = match ($state) {
         'live' => __('messages.federation_welcome_preheader_live'),

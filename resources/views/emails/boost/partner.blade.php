@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role);
+    $theme = \App\Services\Mail\EmailTheme::owner($role);
     $tone = match ($kind) {
         'declined', 'access_problem' => 'warning',
         'rejected' => 'danger',

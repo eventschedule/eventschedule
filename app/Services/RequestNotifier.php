@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Notifications\NewRequestsNotification;
 use App\Queries\Events\PendingRequests;
+use App\Services\Mail\NotificationEmailService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
 use App\Utils\RequestSummary;

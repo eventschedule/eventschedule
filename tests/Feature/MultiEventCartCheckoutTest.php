@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

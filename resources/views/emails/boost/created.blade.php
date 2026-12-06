@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $eventName = $event?->name ?? __('messages.deleted_event');
     $money = fn ($amount) => $campaign->getCurrencySymbol().number_format($amount, 2);
 @endphp

@@ -11,7 +11,7 @@ use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentBookingFlow;
 use App\Services\Appointments\AppointmentService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\ScheduleLimits;
 use App\Utils\UrlUtils;

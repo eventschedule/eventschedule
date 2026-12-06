@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Models\EventPoll;
 use App\Models\Role;
 use App\Notifications\NewPollOptionsNotification;
+use App\Services\Mail\NotificationEmailService;
 use App\Services\Messaging\OneSignalService;
-use App\Services\NotificationEmailService;
 use App\Services\Schedules\NotificationEmails;
 use Illuminate\Console\Command;
 

@@ -1,5 +1,5 @@
 {{--
-    The shell every outgoing email is built on. See App\Utils\EmailTheme for the three voices.
+    The shell every outgoing email is built on. See App\Services\Mail\EmailTheme for the three voices.
 
     Everything that matters is an inline style, so the message still reads correctly where a client
     throws the <style> blocks away (Gmail on a non-Google account); the blocks only add dark mode,
@@ -72,7 +72,7 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 .es-btn-ghost { background-color: #111827 !important; border-color: #273244 !important; }
 .es-btn-off { background-color: #1a2332 !important; border-color: #273244 !important; }
 .es-btn-off span { color: #9aa2b1 !important; }
-@foreach (\App\Utils\EmailTheme::TONES as $name => $c)
+@foreach (\App\Services\Mail\EmailTheme::TONES as $name => $c)
 .es-ink-{{ $name }} { color: {{ $c['dark_ink'] }} !important; }
 .es-tone-{{ $name }} { background-color: {{ $c['dark_bg'] }} !important; border-color: {{ $c['dark_border'] }} !important; }
 @endforeach
@@ -87,7 +87,7 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 [data-ogsb] .es-tint { background-color: {{ $t->darkTint }} !important; }
 [data-ogsb] .es-btn-ghost { background-color: #111827 !important; }
 [data-ogsb] .es-btn-off { background-color: #1a2332 !important; }
-@foreach (\App\Utils\EmailTheme::TONES as $name => $c)
+@foreach (\App\Services\Mail\EmailTheme::TONES as $name => $c)
 [data-ogsc] .es-ink-{{ $name }} { color: {{ $c['dark_ink'] }} !important; }
 [data-ogsb] .es-tone-{{ $name }} { background-color: {{ $c['dark_bg'] }} !important; }
 @endforeach
@@ -100,7 +100,7 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 <div role="article" aria-roledescription="email" @if (filled($title)) aria-label="{{ $title }}" @endif lang="{{ $t->lang }}" dir="{{ $t->dir }}" class="es-page" style="background-color: #eef0f4;">
 <table role="presentation" dir="{{ $t->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0" class="es-page" style="background-color: #eef0f4;">
 <tr>
-<td align="center" class="es-page-pad" style="padding: 32px 16px 40px; font-family: {{ \App\Utils\EmailTheme::FONT }};">
+<td align="center" class="es-page-pad" style="padding: 32px 16px 40px; font-family: {{ \App\Services\Mail\EmailTheme::FONT }};">
 <!--[if mso]><table role="presentation" dir="{{ $t->dir }}" align="center" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" dir="{{ $t->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; margin: 0 auto;">
 @if ($t->senderName !== null)
@@ -117,7 +117,7 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 @endif
 <table role="presentation" dir="{{ $t->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>
-<td class="es-card-pad" style="padding: 40px 40px 16px; text-align: {{ $t->start }}; font-family: {{ \App\Utils\EmailTheme::FONT }}; color: #323640;">
+<td class="es-card-pad" style="padding: 40px 40px 16px; text-align: {{ $t->start }}; font-family: {{ \App\Services\Mail\EmailTheme::FONT }}; color: #323640;">
 {{ $slot }}
 </td>
 </tr>
@@ -126,7 +126,7 @@ a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !im
 </tr>
 @if ($hasFooter || $footerBrand)
 <tr>
-<td class="es-foot-pad" style="padding: 24px 4px 0; text-align: {{ $t->start }}; font-family: {{ \App\Utils\EmailTheme::FONT }};">
+<td class="es-foot-pad" style="padding: 24px 4px 0; text-align: {{ $t->start }}; font-family: {{ \App\Services\Mail\EmailTheme::FONT }};">
 @if ($hasFooter)
 {{ $footer }}
 @endif

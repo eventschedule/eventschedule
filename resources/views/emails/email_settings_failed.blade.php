@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.email_settings_failed_email_subject', ['schedule' => $role->name])" :preheader="__('messages.email_settings_failed_email_consequence')">
 <x-email.heading>{{ __('messages.email_settings_failed_email_heading') }}</x-email.heading>
 

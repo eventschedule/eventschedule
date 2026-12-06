@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $start = $bookedEvent->starts_at ? $bookedEvent->getStartDateTime($date, true) : null;
     $when = $start ? ($bookedEvent->is_multi_day ? $bookedEvent->getDateRangeDisplay($date) : $start->localDate(false)) : null;
 @endphp

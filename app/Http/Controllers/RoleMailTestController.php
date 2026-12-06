@@ -8,7 +8,7 @@ use App\Mail\TicketReminder;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Schedules\ScheduleMailServer;
 use App\Services\Schedules\ScheduleSaveGuard;
 use Illuminate\Http\JsonResponse;

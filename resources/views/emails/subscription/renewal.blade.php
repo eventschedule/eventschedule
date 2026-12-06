@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role);
+    $theme = \App\Services\Mail\EmailTheme::owner($role);
     $subject = __($hasCard ? 'messages.subscription_renewal_subject' : 'messages.subscription_renewal_subject_no_card');
     $body = __($hasCard ? 'messages.subscription_renewal_body' : 'messages.subscription_renewal_body_no_card', ['schedule' => $role->name, 'plan' => $planLabel, 'date' => $renewalDate, 'amount' => $amount]);
 @endphp

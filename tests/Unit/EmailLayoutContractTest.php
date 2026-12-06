@@ -42,14 +42,14 @@ class EmailLayoutContractTest extends TestCase
 
     public function test_the_preheader_leads_the_body(): void
     {
-        $html = $this->render('<x-email.layout :theme="\App\Utils\EmailTheme::account()" title="T" preheader="123456 - your code">x</x-email.layout>');
+        $html = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::account()" title="T" preheader="123456 - your code">x</x-email.layout>');
 
         $this->assertMatchesRegularExpression('/<body[^>]*>\s*<div style="display: none;[^"]*">123456 /', $html);
     }
 
     public function test_direction_and_language_follow_the_locale(): void
     {
-        $template = '<x-email.layout :theme="\App\Utils\EmailTheme::guest($role)" title="T"><x-email.heading>H</x-email.heading></x-email.layout>';
+        $template = '<x-email.layout :theme="\App\Services\Mail\EmailTheme::guest($role)" title="T"><x-email.heading>H</x-email.heading></x-email.layout>';
 
         $en = $this->render($template, ['role' => $this->schedule()]);
         $this->assertStringContainsString('lang="en"', $en);
@@ -65,7 +65,7 @@ class EmailLayoutContractTest extends TestCase
 
     public function test_the_layout_prints_no_link_of_its_own(): void
     {
-        foreach (['\App\Utils\EmailTheme::account()', '\App\Utils\EmailTheme::owner($role)', '\App\Utils\EmailTheme::guest($role)'] as $theme) {
+        foreach (['\App\Services\Mail\EmailTheme::account()', '\App\Services\Mail\EmailTheme::owner($role)', '\App\Services\Mail\EmailTheme::guest($role)'] as $theme) {
             $html = $this->render('<x-email.layout :theme="'.$theme.'" title="T"><x-email.heading>H</x-email.heading></x-email.layout>', ['role' => $this->schedule()]);
 
             $this->assertStringNotContainsString('href=', $html, $theme);
@@ -79,21 +79,21 @@ class EmailLayoutContractTest extends TestCase
         $role = $this->schedule();
         $footer = "<x-slot:footer>\n<x-email.footer :links=\"[['Unsubscribe', 'https://x.test/u']]\">Why</x-email.footer>\n</x-slot:footer>";
 
-        $guest = $this->render('<x-email.layout :theme="\App\Utils\EmailTheme::guest($role)" title="T">'.$footer."\nx\n</x-email.layout>", ['role' => $role]);
+        $guest = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::guest($role)" title="T">'.$footer."\nx\n</x-email.layout>", ['role' => $role]);
         $this->assertStringNotContainsString(config('app.name'), $guest);
         $this->assertStringContainsString('The Blue Note', $guest);
 
-        $owner = $this->render('<x-email.layout :theme="\App\Utils\EmailTheme::owner($role)" title="T">'.$footer."\nx\n</x-email.layout>", ['role' => $role]);
+        $owner = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::owner($role)" title="T">'.$footer."\nx\n</x-email.layout>", ['role' => $role]);
         $this->assertSame(1, substr_count($owner, config('app.name')), 'The owner mail signs once, in the footer.');
 
-        $none = $this->render('<x-email.layout :theme="\App\Utils\EmailTheme::guest(null)" title="T">x</x-email.layout>');
+        $none = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::guest(null)" title="T">x</x-email.layout>');
         $this->assertStringNotContainsString(config('app.name'), $none);
         $this->assertStringNotContainsString('es-tile', $none);
     }
 
     public function test_a_bound_url_is_escaped_once(): void
     {
-        $html = $this->render('<x-email.layout :theme="\App\Utils\EmailTheme::account()" title="T"><x-email.button :href="$u">Go</x-email.button><x-email.text>See <x-email.link :href="$u">this</x-email.link>.</x-email.text></x-email.layout>', ['u' => 'https://x.test/a?b=1&c=2']);
+        $html = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::account()" title="T"><x-email.button :href="$u">Go</x-email.button><x-email.text>See <x-email.link :href="$u">this</x-email.link>.</x-email.text></x-email.layout>', ['u' => 'https://x.test/a?b=1&c=2']);
 
         $this->assertSame(2, substr_count($html, 'href="https://x.test/a?b=1&amp;c=2"'));
         $this->assertStringNotContainsString('&amp;amp;', $html);
@@ -112,7 +112,7 @@ class EmailLayoutContractTest extends TestCase
         $event->setRelation('creatorRole', $role);
         $event->setRelation('roles', collect([$role]));
 
-        $html = $this->render('<x-email.layout :theme="\App\Utils\EmailTheme::guest($role)" title="T"><x-email.event :event="$event" :role="$role" /></x-email.layout>', ['role' => $role, 'event' => $event]);
+        $html = $this->render('<x-email.layout :theme="\App\Services\Mail\EmailTheme::guest($role)" title="T"><x-email.event :event="$event" :role="$role" /></x-email.layout>', ['role' => $role, 'event' => $event]);
 
         $this->assertStringContainsString('calendar.google.com', $html);
         $this->assertStringContainsString('outlook.live.com', $html);

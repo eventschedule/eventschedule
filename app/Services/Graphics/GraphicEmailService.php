@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Ai\GeminiClient;
 use App\Services\Ai\OpenAIUtils;
-use App\Services\RoleMailerService;
+use App\Services\Mail\RoleMailerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;

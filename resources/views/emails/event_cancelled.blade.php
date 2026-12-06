@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::guest($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::guest($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.event_cancelled_heading')" :preheader="__('messages.event_cancelled_body', ['event' => $event->name])">
 <x-email.heading :eyebrow="__('messages.event_cancelled_heading')" tone="danger" auto>{{ $event->name }}</x-email.heading>
 

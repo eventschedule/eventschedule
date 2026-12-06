@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Appointments\AppointmentService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\ScheduleLimits;
 use App\Traits\ReschedulesAppointments;

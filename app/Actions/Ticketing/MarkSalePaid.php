@@ -3,7 +3,7 @@
 namespace App\Actions\Ticketing;
 
 use App\Services\Admin\AuditService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Traits\HandlesSaleStatusActions;
 
 /**

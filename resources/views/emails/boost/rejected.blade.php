@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $eventName = $event?->name ?? __('messages.deleted_event');
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.boost_email_rejected_subject')" :preheader="__('messages.boost_email_rejected_body')">

@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::account())
+@php($theme = \App\Services\Mail\EmailTheme::account())
 <x-email.layout :theme="$theme" :title="$title" :preheader="__('messages.onboarding_nudge_preheader_'.$stage)">
 <x-email.heading>{{ __('messages.onboarding_nudge_heading_'.$stage) }}</x-email.heading>
 

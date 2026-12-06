@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Mail;
 
 use App\Models\Role;
 use App\Models\User;

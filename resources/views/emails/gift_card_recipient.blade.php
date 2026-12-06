@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $amount = \App\Utils\MoneyUtils::format($giftCard->amount, $giftCard->currency_code);
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.gift_card_recipient_title')" :preheader="__('messages.gift_card_recipient_intro', ['name' => $giftCard->purchaser_name, 'schedule' => $role->name])">

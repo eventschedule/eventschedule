@@ -4,7 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
-use App\Services\NotificationEmailService;
+use App\Services\Mail\NotificationEmailService;
 use App\Services\Schedules\NotificationEmails;
 
 /**

@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role);
+    $theme = \App\Services\Mail\EmailTheme::owner($role);
     $windDown = $windDown ?? false;
     $cancelled = $cancelled ?? false;
     $subject = __($hasCard ? 'messages.subscription_trial_ending_subject' : 'messages.subscription_trial_ending_subject_no_card', ['schedule' => $role->name]);

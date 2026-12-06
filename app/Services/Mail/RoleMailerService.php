@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Mail;
 
 use App\Mail\EmailSettingsFailedMail;
 use App\Models\Role;

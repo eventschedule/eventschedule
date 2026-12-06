@@ -6,7 +6,7 @@
 @aware(['theme' => null])
 @props(['links' => []])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     $links = array_values(array_filter($links, fn ($l) => filled($l[1] ?? null)));
 @endphp
 @if ($slot->hasActualContent())

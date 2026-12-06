@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $heading = __('messages.installment_failed_heading');
     $body = __('messages.installment_failed_body', [
         'amount' => \App\Utils\MoneyUtils::format($installment?->amount ?? 0, $plan->currency),

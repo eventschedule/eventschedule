@@ -7,6 +7,7 @@ use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\Admin\UsageTrackingService;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;

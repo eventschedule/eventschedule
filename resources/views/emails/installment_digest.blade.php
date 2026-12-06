@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::owner($role ?? null);
     $overdue = $kind === 'overdue';
     $heading = $overdue ? __('messages.installment_digest_overdue_heading') : __('messages.installment_digest_due_heading');
     $body = $overdue ? __('messages.installment_digest_overdue_body') : __('messages.installment_digest_due_body');

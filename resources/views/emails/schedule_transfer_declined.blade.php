@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.schedule_transfer_declined_subject', ['name' => $role?->name])" :preheader="__('messages.schedule_transfer_declined_intro', ['email' => $transfer->to_email, 'name' => $role?->name])">
 <x-email.heading>{{ __('messages.schedule_transfer_declined_heading') }}</x-email.heading>
 

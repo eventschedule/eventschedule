@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::owner($role ?? null);
     $rating = (int) $feedback->rating;
     $stars = str_repeat('★', max(0, min(5, $rating))).str_repeat('☆', max(0, 5 - $rating));
 @endphp

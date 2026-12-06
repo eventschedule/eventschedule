@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $subject = $approved ? __('messages.federation_approved_subject') : __('messages.federation_suspended_subject');
 @endphp
 <x-email.layout :theme="$theme" :title="$subject" :preheader="$approved ? __('messages.federation_reapproved_intro') : __('messages.federation_suspended_intro')">

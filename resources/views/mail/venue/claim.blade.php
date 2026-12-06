@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::account();
+    $theme = \App\Services\Mail\EmailTheme::account();
     $unsubscribe = '<a href="'.e(route('role.show_unsubscribe', ['email' => base64_encode($venue->email)])).'" class="es-foot" style="color: #475569; text-decoration: underline;">'.e(__('messages.click_here')).'</a>';
 @endphp
 <x-email.layout :theme="$theme" :title="$subject" :preheader="$event->name.' · '.$event->localStartsAt(true, null, false, null, app()->getLocale())">

@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.new_fan_content_notification_subject', ['name' => $event->name, 'count' => $fanContentCount])" :preheader="$fanContentCount.' '.__('messages.pending_fan_content').' · '.$event->name">
 <x-email.heading>{{ __('messages.pending_fan_content') }}</x-email.heading>
 

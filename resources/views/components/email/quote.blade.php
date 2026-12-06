@@ -6,7 +6,7 @@
 --}}
 @aware(['theme' => null])
 @props(['text' => null, 'cite' => null, 'label' => null])
-@php($theme ??= \App\Utils\EmailTheme::account())
+@php($theme ??= \App\Services\Mail\EmailTheme::account())
 <table role="presentation" dir="{{ $theme->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>
 <td style="padding: 0 0 24px;">

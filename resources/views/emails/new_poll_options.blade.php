@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.new_poll_options_notification_subject', ['name' => $role->name, 'count' => $optionCount])" :preheader="__('messages.new_poll_options_notification_subject', ['name' => $role->name, 'count' => $optionCount])">
 <x-email.heading>{{ __('messages.pending_poll_options') }}</x-email.heading>
 

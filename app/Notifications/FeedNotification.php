@@ -3,7 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Role;
-use App\Services\NotificationEmailService;
+use App\Services\Mail\NotificationEmailService;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\AnonymousNotifiable;

@@ -2,7 +2,7 @@
      owner voice on the VENDOR's page, the market named as a schedule, in the market's language.
      The map is embedded (CID), never a remote image: it is drawn for this mail alone. --}}
 @php
-    $theme = \App\Utils\EmailTheme::owner($vendor);
+    $theme = \App\Services\Mail\EmailTheme::owner($vendor);
     $intro = __('messages.vm_mail_approved_intro', ['name' => $market->name]);
     $size = $stallPng ? @getimagesizefromstring($stallPng) : false;
     $imgW = $size && $size[0] > 0 ? min(552, (int) $size[0]) : 0;

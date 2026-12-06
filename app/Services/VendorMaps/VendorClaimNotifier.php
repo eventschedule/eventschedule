@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
-use App\Services\NotificationEmailService;
+use App\Services\Mail\NotificationEmailService;
 use App\Services\Schedules\NotificationEmails;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;

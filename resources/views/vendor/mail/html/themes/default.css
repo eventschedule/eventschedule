@@ -1,7 +1,7 @@
 /*
  * Inlined into Laravel's Markdown mail by CssToInlineStyles, so this is the light design of the
  * MailMessage notifications, verify email and password reset. It mirrors <x-email.layout>'s account
- * voice (App\Utils\EmailTheme): the same tokens, every ink at least 4.5:1 on its surface. Dark mode
+ * voice (App\Services\Mail\EmailTheme): the same tokens, every ink at least 4.5:1 on its surface. Dark mode
  * and phone widths live in vendor/mail/html/layout.blade.php, inside @media, which is not inlined.
  *
  * No text-align: left anywhere - the layout sets dir, and an explicit left would pin RTL mail to the

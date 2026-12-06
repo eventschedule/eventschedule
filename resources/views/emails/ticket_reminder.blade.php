@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
 
     // The occurrence is the sale's date, as in the confirmation (a moved event re-dates its sales).
     $occurrence = $sale->event_date;

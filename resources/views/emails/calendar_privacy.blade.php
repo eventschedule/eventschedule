@@ -3,7 +3,7 @@
      link from the events is printed here. --}}
 {{-- One block, never the one-line form, which a later block would swallow. --}}
 @php
-    $theme = \App\Utils\EmailTheme::owner($role);
+    $theme = \App\Services\Mail\EmailTheme::owner($role);
     $done = $hidden > 0 || $paused;
 @endphp
 <x-email.layout :theme="$theme" :title="__('messages.calendar_privacy_mail_subject', ['name' => $role->name])" :preheader="$done ? __('messages.calendar_privacy_mail_preheader_done') : __('messages.calendar_privacy_mail_preheader')">

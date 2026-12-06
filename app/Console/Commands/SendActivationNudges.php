@@ -7,7 +7,7 @@ use App\Mail\ActivationNudge;
 use App\Models\DismissedNextStep;
 use App\Models\Role;
 use App\Services\DemoService;
-use App\Utils\OwnerLocalTime;
+use App\Services\Mail\OwnerLocalTime;
 use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $label = 'margin: 0 0 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6a7183;';
     $was = 'margin: 0; font-size: 14px; line-height: 22px; color: #6a7183;';
     $now = 'margin: 0; font-size: 15px; line-height: 24px; color: #14161a;';

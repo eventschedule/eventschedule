@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::guest($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::guest($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.subscription_confirm_subject', ['schedule' => $role->name])" :preheader="__('messages.subscription_confirm_body', ['schedule' => $role->name])">
 {{-- The schedule's name leads, as it does in event_announcement.blade.php. For somebody who typed
      their address into a venue page twenty minutes ago, the name is the recognition trigger and

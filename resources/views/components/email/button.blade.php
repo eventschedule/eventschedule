@@ -9,7 +9,7 @@
 @aware(['theme' => null])
 @props(['href' => null, 'variant' => 'primary', 'note' => null, 'align' => 'center', 'arrow' => null])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     $disabled = blank($href);
     // The mail's main action leads on, so it carries the arrow unless a caller says arrow="false";
     // a secondary button does not.
@@ -22,7 +22,7 @@
     };
     $cellAlign = $align === 'center' ? 'center' : $theme->start;
     // 52px tall with its 1px edge and a 12px radius, as the 2026-11 design draws its buttons.
-    $label = 'display: inline-block; padding: 15px 26px; font-family: '.\App\Utils\EmailTheme::FONT.'; font-size: 16px; line-height: 20px; font-weight: 600; color: '.$fg.'; text-decoration: none; border-radius: 12px; mso-padding-alt: 0;';
+    $label = 'display: inline-block; padding: 15px 26px; font-family: '.\App\Services\Mail\EmailTheme::FONT.'; font-size: 16px; line-height: 20px; font-weight: 600; color: '.$fg.'; text-decoration: none; border-radius: 12px; mso-padding-alt: 0;';
     // A forward action may carry the design's arrow, pointing the way the mail reads. A text
     // glyph, not an image: it takes the label's colour in dark mode and in every client.
     $arrowHtml = ($arrow && ! $disabled) ? '<span aria-hidden="true" style="padding-'.$theme->start.': 10px;">'.($theme->dir === 'rtl' ? '&larr;' : '&rarr;').'</span>' : '';

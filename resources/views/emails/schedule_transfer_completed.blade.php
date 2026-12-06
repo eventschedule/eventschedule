@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::owner($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::owner($role ?? null);
     $subject = $forPreviousOwner ? __('messages.schedule_transfer_sent_subject', ['name' => $role?->name]) : __('messages.schedule_transfer_received_subject', ['name' => $role?->name]);
     $intro = $forPreviousOwner
         ? __('messages.schedule_transfer_sent_intro', ['name' => $role?->name, 'email' => $transfer->to_email])

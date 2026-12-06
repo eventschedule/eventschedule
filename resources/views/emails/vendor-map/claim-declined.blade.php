@@ -1,7 +1,7 @@
 {{-- To a vendor page's owners: the organizer has no place for them this time
      (VendorClaimNotifier). Short and kind, with the organizer's note when there is one. --}}
 @php
-    $theme = \App\Utils\EmailTheme::owner($vendor);
+    $theme = \App\Services\Mail\EmailTheme::owner($vendor);
     $intro = __('messages.vm_mail_declined_intro', ['name' => $market->name, 'spot' => $spotWord]);
 @endphp
 <x-email.layout :theme="$theme" :title="$mailSubject" :preheader="$intro">

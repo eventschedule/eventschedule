@@ -13,7 +13,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentBookingFlow;
 use App\Services\Appointments\AppointmentService;
 use App\Services\Calendars\IcsUtils;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Payments\CheckoutContext;
 use App\Services\Payments\PaymentGatewayDriver;

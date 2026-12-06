@@ -6,7 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\OnboardingNudge;
 use App\Models\User;
 use App\Services\DemoService;
-use App\Utils\OwnerLocalTime;
+use App\Services\Mail\OwnerLocalTime;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 

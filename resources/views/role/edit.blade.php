@@ -4797,8 +4797,8 @@
                                                     </svg>
                                                     <div class="flex-1 min-w-0">
                                                         <p class="text-sm font-medium text-amber-800 dark:text-amber-200">{{ __('messages.notification_email_pending') }}</p>
-                                                        <p class="text-sm text-amber-800 dark:text-amber-200 mt-1 break-words" v-pre>{{ __('messages.notification_email_pending_help', ['email' => $role->notification_email, 'days' => \App\Services\NotificationEmailService::VERIFY_TTL_DAYS]) }}</p>
-                                                        @if (\App\Services\NotificationEmailService::canSend())
+                                                        <p class="text-sm text-amber-800 dark:text-amber-200 mt-1 break-words" v-pre>{{ __('messages.notification_email_pending_help', ['email' => $role->notification_email, 'days' => \App\Services\Mail\NotificationEmailService::VERIFY_TTL_DAYS]) }}</p>
+                                                        @if (\App\Services\Mail\NotificationEmailService::canSend())
                                                         <x-secondary-button type="submit" form="notification-email-resend-form" class="mt-3">
                                                             {{ __('messages.notification_email_resend') }}
                                                         </x-secondary-button>
@@ -4809,7 +4809,7 @@
                                         @endif
                                     @endif
 
-                                    @if (! \App\Services\NotificationEmailService::canSend())
+                                    @if (! \App\Services\Mail\NotificationEmailService::canSend())
                                         <div class="mt-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg">
                                             <p class="text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
                                                 <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

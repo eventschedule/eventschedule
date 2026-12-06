@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
 
     // A gift-card-covered order is a purchase, not a free reservation
     $isFreeReservation = $sale->payment_amount == 0 && ($giftCardAmount ?? 0) == 0;

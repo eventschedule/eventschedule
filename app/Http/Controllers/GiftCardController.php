@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\GiftCard;
 use App\Models\Role;
 use App\Services\Admin\AuditService;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleSelling;

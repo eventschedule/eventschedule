@@ -1,5 +1,5 @@
 @php
-    $theme = \App\Utils\EmailTheme::guest($role ?? null);
+    $theme = \App\Services\Mail\EmailTheme::guest($role ?? null);
     $heading = __('messages.installment_reminder_heading');
     $body = __('messages.installment_reminder_body', [
         'date' => $installment?->due_at?->translatedFormat('j M Y'),

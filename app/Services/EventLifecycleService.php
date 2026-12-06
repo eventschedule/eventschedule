@@ -13,6 +13,7 @@ use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Events\EventCalendarSync;
+use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Support\Facades\Log;

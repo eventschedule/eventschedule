@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role ?? null))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role ?? null))
 <x-email.layout :theme="$theme" :title="__('messages.gift_card_sold')" :preheader="$amount.' · '.__('messages.gift_card_sale_notification_intro', ['schedule' => $role->name])">
 <x-email.heading>{{ __('messages.gift_card_sold') }}</x-email.heading>
 

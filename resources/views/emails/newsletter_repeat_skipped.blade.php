@@ -1,4 +1,4 @@
-@php($theme = \App\Utils\EmailTheme::owner($role))
+@php($theme = \App\Services\Mail\EmailTheme::owner($role))
 <x-email.layout :theme="$theme" :title="__('messages.newsletter_repeat_skipped_subject', ['schedule' => $role->name])" :preheader="$reasonText">
 <x-email.heading tone="warning">{{ __('messages.newsletter_repeat_skipped_heading') }}</x-email.heading>
 

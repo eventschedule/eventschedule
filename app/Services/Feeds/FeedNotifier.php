@@ -8,7 +8,7 @@ use App\Models\EventFeedItem;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Notifications\FeedNotification;
-use App\Services\NotificationEmailService;
+use App\Services\Mail\NotificationEmailService;
 use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Facades\Cache;

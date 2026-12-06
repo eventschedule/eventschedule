@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\TicketReminderSetting;
-use App\Services\EmailService;
+use App\Services\Mail\EmailService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

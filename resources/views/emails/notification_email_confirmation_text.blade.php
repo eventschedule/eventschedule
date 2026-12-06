@@ -6,6 +6,6 @@
 
 {{ __('messages.notification_email_confirm_button') }}: {{ $confirmUrl }}
 
-{{ __('messages.notification_email_confirm_expires', ['days' => \App\Services\NotificationEmailService::VERIFY_TTL_DAYS]) }}
+{{ __('messages.notification_email_confirm_expires', ['days' => \App\Services\Mail\NotificationEmailService::VERIFY_TTL_DAYS]) }}
 
 {{ __('messages.notification_email_confirm_ignore') }}

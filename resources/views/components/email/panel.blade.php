@@ -5,7 +5,7 @@
 @aware(['theme' => null])
 @props(['align' => null])
 @php
-    $theme ??= \App\Utils\EmailTheme::account();
+    $theme ??= \App\Services\Mail\EmailTheme::account();
     $textAlign = $align === 'center' ? 'center' : $theme->start;
 @endphp
 <table role="presentation" dir="{{ $theme->dir }}" width="100%" cellpadding="0" cellspacing="0" border="0">
