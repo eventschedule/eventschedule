@@ -20,17 +20,20 @@ use App\Models\User;
 use App\Queries\Events\GuestEventLookup;
 use App\Rules\ValidTurnstile;
 use App\Services\Events\EventUrls;
+use App\Services\Events\FanContentLanding;
+use App\Services\Events\FanContentRules;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Schedules\ScheduleAccess;
-use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
 use App\View\Events\PhotoGalleryPage;
 use Carbon\Carbon;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -124,7 +127,13 @@ class EventFanContentController extends Controller
         ];
     }
 
-    public function submitVideo(EventVideoSubmitRequest $request, $subdomain, $event_hash)
+    /**
+     * The schedule and the event a post is for, or the way back for one they do not take. What is
+     * not there for this visitor is a 404.
+     *
+     * @return array{Role, Event}|RedirectResponse
+     */
+    private function postedTo(string $kind, $subdomain, $event_hash): array|RedirectResponse
     {
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
@@ -136,199 +145,126 @@ class EventFanContentController extends Controller
         $event_id = UrlUtils::decodeId($event_hash);
         $event = Event::with('parts', 'roles')->findOrFail($event_id);
 
-        if (! $event->roles()->wherePivot('role_id', $role->id)->wherePivot('is_accepted', true)->exists()) {
-            abort(404);
+        return match ((new FanContentRules($event))->refusal($role, $subdomain, $kind, auth()->user())) {
+            null => [$role, $event],
+            FanContentRules::NOT_FOUND => abort(404),
+            FanContentRules::NOT_TAKEN => redirect()->back()->with('error', __('messages.not_authorized')),
+            FanContentRules::PHOTO_LIMIT => redirect()->back()->with('error', __('messages.photo_limit_reached')),
+        };
+    }
+
+    /**
+     * Who a post is from when nobody is signed in: the name and address to keep with it, none for
+     * somebody signed in, or the answer that stops it here - the way back, or the way to an account
+     * where the schedule asks for one.
+     *
+     * @param  Closure(): array<string, string|null>  $waiting  what waits in the session until there is an account
+     */
+    private function signedOutPoster(Request $request, Role $role, Closure $waiting): array|RedirectResponse
+    {
+        if (auth()->check()) {
+            return [];
         }
 
-        if (! $event->isFanVideosEnabled()) {
+        if ($role->fan_content_require_account) {
+            return $this->fanContentAuthRedirect($waiting());
+        }
+
+        return $this->guestSubmitterAttributes($request);
+    }
+
+    /** A post that waits for an account: what was posted ($content), and where. */
+    private function waitingPost(Request $request, string $kind, $subdomain, $event_hash, array $content): array
+    {
+        return [
+            'type' => $kind,
+            'subdomain' => $subdomain,
+            'event_hash' => $event_hash,
+            'event_part_id' => $request->input('event_part_id'),
+            'event_date' => $request->input('event_date'),
+            'return_url' => url()->previous(),
+        ] + $content;
+    }
+
+    /**
+     * Stores a post its door let through and sends its poster to where it is shown.
+     *
+     * Posting a comment, photo or video does not make anyone a follower: followers get the
+     * schedule's newsletters, and only an explicit Follow says they want them.
+     *
+     * @param  array<string, string>  $guest  a signed-out poster's name and address
+     * @param  string|Closure(): string  $content  what is stored, or for a photo what puts its file away,
+     *                                             run only once nothing refuses the post
+     */
+    private function storePost(Request $request, string $kind, $subdomain, Event $event, array $guest, string|Closure $content, bool $gallery = false): RedirectResponse
+    {
+        $eventPartId = (new FanContentRules($event))->partId($request->input('event_part_id'));
+        if ($eventPartId === false) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        $user = auth()->user();
-        $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
-        if ($event->isMembersOnly() && ! $isMemberOrAdmin) {
-            abort(404);
-        }
-        if ($event->is_private && ! $isMemberOrAdmin) {
-            abort(404);
-        }
-
-        $youtubeUrl = trim($request->input('youtube_url'));
-        $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
-
-        if (! $embedUrl) {
-            return redirect()->back()->with('error', __('messages.invalid_youtube_url'));
-        }
-
-        // Store only the canonical watch URL so no guest-controlled query string is persisted
-        $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
-
-        $guestAttributes = [];
-
-        if (! auth()->check()) {
-            if ($role->fan_content_require_account) {
-                return $this->fanContentAuthRedirect([
-                    'type' => 'video',
-                    'subdomain' => $subdomain,
-                    'event_hash' => $event_hash,
-                    'youtube_url' => $youtubeUrl,
-                    'event_part_id' => $request->input('event_part_id'),
-                    'event_date' => $request->input('event_date'),
-                    'return_url' => url()->previous(),
-                ]);
-            }
-
-            $guestAttributes = $this->guestSubmitterAttributes($request);
-            if (! is_array($guestAttributes)) {
-                return $guestAttributes;
-            }
-        }
-
-        $eventPartId = $request->input('event_part_id');
-        if ($eventPartId) {
-            $eventPartId = UrlUtils::decodeId($eventPartId);
-            $part = $event->parts->firstWhere('id', $eventPartId);
-            if (! $part) {
-                return redirect()->back()->with('error', __('messages.not_authorized'));
-            }
-        }
-
-        $eventDate = $event->days_of_week ? $request->input('event_date') : null;
-
-        // Auto-approve if user is a member of any schedule associated with this event
-        $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
-
-        $video = app(AddFanContent::class)->handle(new AddFanContentInput(
-            kind: AddFanContentInput::VIDEO,
+        $post = app(AddFanContent::class)->handle(new AddFanContentInput(
+            kind: $kind,
             event: $event,
-            eventPartId: $eventPartId ?: null,
-            eventDate: $eventDate,
-            userId: $request->user()?->id,
-            isApproved: $isApproved,
-            content: $youtubeUrl,
-            guest: $guestAttributes,
+            eventPartId: $eventPartId,
+            eventDate: $request->input('event_date'),
+            user: $request->user(),
+            content: value($content),
+            guest: $guest,
         ));
 
         // The same video (by its YouTube id) is already on the event, its part and on a series its date.
-        if ($video instanceof AddFanContentRefused) {
+        if ($post instanceof AddFanContentRefused) {
             return redirect()->back()->with('error', __('messages.video_already_submitted'));
         }
 
-        // Posting a comment, photo or video does not make anyone a follower: followers get the
-        // schedule's newsletters, and only an explicit Follow says they want them.
+        $landing = FanContentLanding::of($post, $event, $subdomain, $gallery);
 
-        $message = $isApproved
-            ? __('messages.video_submitted_approved')
-            : __('messages.video_submitted');
+        return redirect()->to($landing->url)->with($landing->flash);
+    }
 
-        $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
+    public function submitVideo(EventVideoSubmitRequest $request, $subdomain, $event_hash)
+    {
+        $to = $this->postedTo(FanContentRules::VIDEO, $subdomain, $event_hash);
+        if ($to instanceof RedirectResponse) {
+            return $to;
+        }
+        [$role, $event] = $to;
 
-        // The pending list on the guest page is keyed on the signed-in user, so a guest has
-        // nothing to scroll to - the flash message is their confirmation.
-        if ($isApproved) {
-            $redirect = $redirect->with('scroll_to', 'gp-fan-content');
-        } elseif ($request->user()) {
-            $redirect = $redirect->with('scroll_to', 'pending-video-'.$video->id);
+        // Store only the canonical watch URL so no guest-controlled query string is persisted
+        $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl(trim($request->input('youtube_url')));
+        if (! $youtubeUrl) {
+            return redirect()->back()->with('error', __('messages.invalid_youtube_url'));
         }
 
-        return $redirect;
+        $guest = $this->signedOutPoster($request, $role, fn () => $this->waitingPost($request, FanContentRules::VIDEO, $subdomain, $event_hash, [
+            'youtube_url' => $youtubeUrl,
+        ]));
+        if ($guest instanceof RedirectResponse) {
+            return $guest;
+        }
+
+        return $this->storePost($request, FanContentRules::VIDEO, $subdomain, $event, $guest, $youtubeUrl);
     }
 
     public function submitComment(EventCommentSubmitRequest $request, $subdomain, $event_hash)
     {
-        // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
-        // subdomain does.
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        if (is_demo_role($role)) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        $to = $this->postedTo(FanContentRules::COMMENT, $subdomain, $event_hash);
+        if ($to instanceof RedirectResponse) {
+            return $to;
         }
-
-        $event_id = UrlUtils::decodeId($event_hash);
-        $event = Event::with('parts', 'roles')->findOrFail($event_id);
-
-        if (! $event->roles()->wherePivot('role_id', $role->id)->wherePivot('is_accepted', true)->exists()) {
-            abort(404);
-        }
-
-        if (! $event->isFanCommentsEnabled()) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-
-        $user = auth()->user();
-        $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
-        if ($event->isMembersOnly() && ! $isMemberOrAdmin) {
-            abort(404);
-        }
-        if ($event->is_private && ! $isMemberOrAdmin) {
-            abort(404);
-        }
+        [$role, $event] = $to;
 
         $comment = strip_tags(trim($request->input('comment')));
 
-        $guestAttributes = [];
-
-        if (! auth()->check()) {
-            if ($role->fan_content_require_account) {
-                return $this->fanContentAuthRedirect([
-                    'type' => 'comment',
-                    'subdomain' => $subdomain,
-                    'event_hash' => $event_hash,
-                    'comment' => $comment,
-                    'event_part_id' => $request->input('event_part_id'),
-                    'event_date' => $request->input('event_date'),
-                    'return_url' => url()->previous(),
-                ]);
-            }
-
-            $guestAttributes = $this->guestSubmitterAttributes($request);
-            if (! is_array($guestAttributes)) {
-                return $guestAttributes;
-            }
+        $guest = $this->signedOutPoster($request, $role, fn () => $this->waitingPost($request, FanContentRules::COMMENT, $subdomain, $event_hash, [
+            'comment' => $comment,
+        ]));
+        if ($guest instanceof RedirectResponse) {
+            return $guest;
         }
 
-        $eventPartId = $request->input('event_part_id');
-        if ($eventPartId) {
-            $eventPartId = UrlUtils::decodeId($eventPartId);
-            $part = $event->parts->firstWhere('id', $eventPartId);
-            if (! $part) {
-                return redirect()->back()->with('error', __('messages.not_authorized'));
-            }
-        }
-
-        $eventDate = $event->days_of_week ? $request->input('event_date') : null;
-
-        // Auto-approve if user is a member of any schedule associated with this event
-        $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
-
-        $eventComment = app(AddFanContent::class)->handle(new AddFanContentInput(
-            kind: AddFanContentInput::COMMENT,
-            event: $event,
-            eventPartId: $eventPartId ?: null,
-            eventDate: $eventDate,
-            userId: $request->user()?->id,
-            isApproved: $isApproved,
-            content: $comment,
-            guest: $guestAttributes,
-        ));
-
-        // Posting a comment, photo or video does not make anyone a follower: followers get the
-        // schedule's newsletters, and only an explicit Follow says they want them.
-
-        $message = $isApproved
-            ? __('messages.comment_submitted_approved')
-            : __('messages.comment_submitted');
-
-        $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
-
-        // The pending list on the guest page is keyed on the signed-in user, so a guest has
-        // nothing to scroll to - the flash message is their confirmation.
-        if ($isApproved) {
-            $redirect = $redirect->with('scroll_to', 'gp-fan-content');
-        } elseif ($request->user()) {
-            $redirect = $redirect->with('scroll_to', 'pending-comment-'.$eventComment->id);
-        }
-
-        return $redirect;
+        return $this->storePost($request, FanContentRules::COMMENT, $subdomain, $event, $guest, $comment);
     }
 
     public function approveVideo(Request $request, $subdomain, $hash)
@@ -391,129 +327,59 @@ class EventFanContentController extends Controller
 
     public function submitPhoto(EventPhotoSubmitRequest $request, $subdomain, $event_hash)
     {
-        // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
-        // subdomain does.
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        if (is_demo_role($role)) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
+        $to = $this->postedTo(FanContentRules::PHOTO, $subdomain, $event_hash);
+        if ($to instanceof RedirectResponse) {
+            return $to;
         }
-
-        $event_id = UrlUtils::decodeId($event_hash);
-        $event = Event::with('parts', 'roles')->findOrFail($event_id);
-
-        if (! $event->roles()->wherePivot('role_id', $role->id)->wherePivot('is_accepted', true)->exists()) {
-            abort(404);
-        }
-
-        if (! $event->isFanPhotosEnabled()) {
-            return redirect()->back()->with('error', __('messages.not_authorized'));
-        }
-
-        if (! (new ScheduleLimits($role))->canUploadPhoto()) {
-            return redirect()->back()->with('error', __('messages.photo_limit_reached'));
-        }
-
-        $user = auth()->user();
-        $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
-        if ($event->isMembersOnly() && ! $isMemberOrAdmin) {
-            abort(404);
-        }
-        if ($event->is_private && ! $isMemberOrAdmin) {
-            abort(404);
-        }
+        [$role, $event] = $to;
 
         $file = $request->file('photo');
+        $extension = $this->photoExtension($file);
+        if (! $extension) {
+            return redirect()->back()->with('error', __('messages.invalid_photo'));
+        }
+
+        // A visitor's name and address are checked before the upload is stored, so a bad submission
+        // leaves no file behind.
+        $guest = $this->signedOutPoster($request, $role, function () use ($request, $subdomain, $event_hash, $file, $extension) {
+            $tempFilename = 'photo_'.Str::random(32).'.'.$extension;
+            $file->storeAs('temp', $tempFilename);
+
+            return $this->waitingPost($request, FanContentRules::PHOTO, $subdomain, $event_hash, [
+                'temp_filename' => $tempFilename,
+                'extension' => $extension,
+                'return_to' => $request->input('return_to'),
+            ]);
+        });
+        if ($guest instanceof RedirectResponse) {
+            return $guest;
+        }
+
+        $store = function () use ($file, $extension) {
+            $filename = 'photo_'.Str::random(32).'.'.$extension;
+            StoredFiles::store($file, $filename);
+
+            return $filename;
+        };
+
+        return $this->storePost($request, FanContentRules::PHOTO, $subdomain, $event, $guest, $store, gallery: $request->input('return_to') === 'gallery');
+    }
+
+    /** The extension a photo is stored under, or null for an upload that is no picture. */
+    private function photoExtension(UploadedFile $file): ?string
+    {
         $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
         $extension = strtolower($file->getClientOriginalExtension());
         if (! in_array($extension, $allowedExtensions)) {
-            return redirect()->back()->with('error', __('messages.invalid_photo'));
+            return null;
         }
 
         $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
         if (! in_array($file->getMimeType(), $allowedMimes)) {
-            return redirect()->back()->with('error', __('messages.invalid_photo'));
+            return null;
         }
 
-        if (! @getimagesize($file->getPathname())) {
-            return redirect()->back()->with('error', __('messages.invalid_photo'));
-        }
-
-        $guestAttributes = [];
-
-        if (! auth()->check()) {
-            if ($role->fan_content_require_account) {
-                $tempFilename = 'photo_'.Str::random(32).'.'.$extension;
-                $file->storeAs('temp', $tempFilename);
-
-                return $this->fanContentAuthRedirect([
-                    'type' => 'photo',
-                    'subdomain' => $subdomain,
-                    'event_hash' => $event_hash,
-                    'temp_filename' => $tempFilename,
-                    'extension' => $extension,
-                    'event_part_id' => $request->input('event_part_id'),
-                    'event_date' => $request->input('event_date'),
-                    'return_url' => url()->previous(),
-                    'return_to' => $request->input('return_to'),
-                ]);
-            }
-
-            // Validated before the upload is stored, so a bad submission leaves no file behind.
-            $guestAttributes = $this->guestSubmitterAttributes($request);
-            if (! is_array($guestAttributes)) {
-                return $guestAttributes;
-            }
-        }
-
-        $eventPartId = $request->input('event_part_id');
-        if ($eventPartId) {
-            $eventPartId = UrlUtils::decodeId($eventPartId);
-            $part = $event->parts->firstWhere('id', $eventPartId);
-            if (! $part) {
-                return redirect()->back()->with('error', __('messages.not_authorized'));
-            }
-        }
-
-        $eventDate = $event->days_of_week ? $request->input('event_date') : null;
-
-        $filename = 'photo_'.Str::random(32).'.'.$extension;
-        StoredFiles::store($file, $filename);
-
-        $isApproved = $request->user() ? $request->user()->canEditEvent($event) : false;
-
-        $photo = app(AddFanContent::class)->handle(new AddFanContentInput(
-            kind: AddFanContentInput::PHOTO,
-            event: $event,
-            eventPartId: $eventPartId ?: null,
-            eventDate: $eventDate,
-            userId: $request->user()?->id,
-            isApproved: $isApproved,
-            content: $filename,
-            guest: $guestAttributes,
-        ));
-
-        // Posting a comment, photo or video does not make anyone a follower: followers get the
-        // schedule's newsletters, and only an explicit Follow says they want them.
-
-        $message = $isApproved
-            ? __('messages.photo_submitted_approved')
-            : __('messages.photo_submitted');
-
-        if ($request->input('return_to') === 'gallery') {
-            $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate, gallery: true))->with('message', $message);
-        } else {
-            $redirect = redirect()->to((new EventUrls($event))->fanContentReturnUrl($subdomain, $eventDate))->with('message', $message);
-
-            // The pending list on the guest page is keyed on the signed-in user, so a guest has
-            // nothing to scroll to - the flash message is their confirmation.
-            if ($isApproved) {
-                $redirect = $redirect->with('scroll_to', 'gp-fan-content');
-            } elseif ($request->user()) {
-                $redirect = $redirect->with('scroll_to', 'pending-photo-'.$photo->id);
-            }
-        }
-
-        return $redirect;
+        return @getimagesize($file->getPathname()) ? $extension : null;
     }
 
     public function approvePhoto(Request $request, $subdomain, $hash)

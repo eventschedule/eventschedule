@@ -5,7 +5,8 @@ namespace App\Actions\Events;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\Events\EventUrls;
+use App\Services\Events\FanContentLanding;
+use App\Services\Events\FanContentRules;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Storage\StoredFiles;
@@ -43,21 +44,12 @@ final class FilePendingFanContent
 
         $role = Role::where('subdomain', $pending['subdomain'] ?? '')->first();
 
-        $eventPartId = $pending['event_part_id'] ?? null;
-        if ($eventPartId) {
-            $eventPartId = UrlUtils::decodeId($eventPartId);
-            $part = $event->parts->firstWhere('id', $eventPartId);
-            if (! $part) {
-                $eventPartId = null;
-            }
-        }
+        // Another event's part is dropped, and the post kept.
+        $eventPartId = (new FanContentRules($event))->partId($pending['event_part_id'] ?? null) ?: null;
 
-        $eventDate = $event->days_of_week ? ($pending['event_date'] ?? null) : null;
+        $eventDate = $pending['event_date'] ?? null;
         $returnUrl = $pending['return_url'] ?? null;
         $returnUrl = $this->wayBack($returnUrl);
-
-        // As on the event page: whoever edits the event does not wait for themselves.
-        $isApproved = $user->canEditEvent($event);
 
         if ($pending['type'] === 'video') {
             $youtubeUrl = $pending['youtube_url'] ?? '';
@@ -70,12 +62,11 @@ final class FilePendingFanContent
             $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
 
             $video = app(AddFanContent::class)->handle(new AddFanContentInput(
-                kind: AddFanContentInput::VIDEO,
+                kind: FanContentRules::VIDEO,
                 event: $event,
-                eventPartId: $eventPartId ?: null,
+                eventPartId: $eventPartId,
                 eventDate: $eventDate,
-                userId: $user->id,
-                isApproved: $isApproved,
+                user: $user,
                 content: $youtubeUrl,
             ));
 
@@ -85,9 +76,9 @@ final class FilePendingFanContent
                 return new PendingFanContentFiled($returnUrl, $flash);
             }
 
-            $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-            $flash['scroll_to'] = $isApproved ? 'gp-fan-content' : 'pending-video-'.$video->id;
-            $flash['message'] = $isApproved ? __('messages.video_submitted_approved') : __('messages.video_submitted');
+            $landing = FanContentLanding::of($video, $event, $pending['subdomain']);
+
+            return new PendingFanContentFiled($landing->url, $landing->flash);
         } elseif ($pending['type'] === 'comment') {
             $commentText = $pending['comment'] ?? '';
             if (! $commentText) {
@@ -95,18 +86,16 @@ final class FilePendingFanContent
             }
 
             $comment = app(AddFanContent::class)->handle(new AddFanContentInput(
-                kind: AddFanContentInput::COMMENT,
+                kind: FanContentRules::COMMENT,
                 event: $event,
-                eventPartId: $eventPartId ?: null,
+                eventPartId: $eventPartId,
                 eventDate: $eventDate,
-                userId: $user->id,
-                isApproved: $isApproved,
+                user: $user,
                 content: $commentText,
             ));
-            $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-            $flash['scroll_to'] = $isApproved ? 'gp-fan-content' : 'pending-comment-'.$comment->id;
+            $landing = FanContentLanding::of($comment, $event, $pending['subdomain']);
 
-            $flash['message'] = $isApproved ? __('messages.comment_submitted_approved') : __('messages.comment_submitted');
+            return new PendingFanContentFiled($landing->url, $landing->flash);
         } elseif ($pending['type'] === 'photo') {
             if ($role && ! (new ScheduleLimits($role))->canUploadPhoto()) {
                 $tempFilename = $pending['temp_filename'] ?? '';
@@ -136,23 +125,17 @@ final class FilePendingFanContent
             Storage::move('temp/'.$tempFilename, StoredFiles::path($filename));
 
             $photo = app(AddFanContent::class)->handle(new AddFanContentInput(
-                kind: AddFanContentInput::PHOTO,
+                kind: FanContentRules::PHOTO,
                 event: $event,
-                eventPartId: $eventPartId ?: null,
+                eventPartId: $eventPartId,
                 eventDate: $eventDate,
-                userId: $user->id,
-                isApproved: $isApproved,
+                user: $user,
                 content: $filename,
             ));
 
-            if (($pending['return_to'] ?? null) === 'gallery') {
-                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate, gallery: true);
-            } else {
-                $returnUrl = (new EventUrls($event))->fanContentReturnUrl($pending['subdomain'], $eventDate);
-                $flash['scroll_to'] = $isApproved ? 'gp-fan-content' : 'pending-photo-'.$photo->id;
-            }
+            $landing = FanContentLanding::of($photo, $event, $pending['subdomain'], gallery: ($pending['return_to'] ?? null) === 'gallery');
 
-            $flash['message'] = $isApproved ? __('messages.photo_submitted_approved') : __('messages.photo_submitted');
+            return new PendingFanContentFiled($landing->url, $landing->flash);
         }
 
         return new PendingFanContentFiled($returnUrl, $flash);
