@@ -20,6 +20,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\FacebookProvider;
 
@@ -180,44 +181,7 @@ class SocialAuthController extends Controller
         $user = User::where('email', $email)->first();
 
         if ($user) {
-            // Email exists but linked to a different account at this provider
-            if ($user->{$column} && $user->{$column} !== $providerId) {
-                return redirect()->route('login')
-                    ->withErrors(['email' => __('messages.'.$provider.'_account_already_linked')]);
-            }
-
-            if ($provider === 'google') {
-                // If the existing local account has a password, we cannot safely
-                // auto-link a Google account on first SSO attempt — that would let
-                // an attacker who controls a matching Google mailbox hijack a
-                // password-protected account they never owned. Require the user to
-                // sign in with their password first and link from settings.
-                if ($user->hasPassword()) {
-                    return redirect()->route('login')
-                        ->withErrors(['email' => __('messages.google_link_requires_password_login')]);
-                }
-            } elseif (! $user->isStub()) {
-                // Stricter than Google: only an invited placeholder with no way in of its own
-                // is linked on the email alone. Any real account (a password, Google) is linked
-                // only after its owner signs in to it, which SocialLoginUtils::consumePendingLink()
-                // does - so the person proves control of both identities before they are joined.
-                SocialLoginUtils::stashPendingLink($provider, $providerId, $email);
-
-                return redirect()->route('login', ['email' => $email])
-                    ->with('social_link_pending', $provider);
-            }
-
-            // Link the provider account to the existing user
-            $user->{$column} = $providerId;
-            if ($provider === 'google' && ! $user->profile_image_url && $socialUser->getAvatar()) {
-                $user->profile_image_url = $socialUser->getAvatar();
-            }
-            if (! $user->hasVerifiedEmail()) {
-                $user->email_verified_at = now();
-            }
-            $user->save();
-
-            return $this->completeLogin($user, $provider);
+            return $this->linkByEmail($user, $socialUser, $provider, $providerId, $email);
         }
 
         // New user - create account.
@@ -237,6 +201,104 @@ class SocialAuthController extends Controller
                 ->withErrors(['email' => NotBlocklisted::sentence($entry->type)]);
         }
 
+        $user = $this->createAccount($socialUser, $provider, $providerId, $email);
+
+        // Link referral if referral code exists in session
+        if (config('app.hosted')) {
+            $referralCode = session('referral_code');
+            if ($referralCode) {
+                $referrer = User::where('referral_code', $referralCode)->first();
+                if ($referrer && $referrer->id !== $user->id) {
+                    $user->referred_by_user_id = $referrer->id;
+                    $user->save();
+
+                    Referral::create([
+                        'referrer_user_id' => $referrer->id,
+                        'referred_user_id' => $user->id,
+                        'status' => 'pending',
+                    ]);
+                }
+            }
+        }
+
+        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language', 'referral_code', HeroExperiment::SESSION_KEY]);
+
+        // Half of all accounts are created here rather than by the sign-up form (Actions\Accounts\RegisterUser),
+        // and only that one fired this.
+        //
+        // Something DOES listen: Illuminate\Auth\Listeners\SendEmailVerificationNotification is
+        // auto-registered by the framework's EventServiceProvider (reachable through
+        // Application::configure()->withEvents(), so it is not in bootstrap/providers.php), and
+        // User implements MustVerifyEmail. It is safe only because createAccount() sets
+        // email_verified_at and the listener early-returns on hasVerifiedEmail(). If this path is
+        // ever made conditional on the provider's own email_verified claim, this line starts
+        // mailing every new social signup.
+        //
+        // Deliberately NOT also logging AuditService::AUTH_REGISTER: the provider's login entry
+        // below already records this account's creation with a 'new_account' note, and adding a
+        // second entry would double-count every social signup in the audit log.
+        event(new Registered($user));
+
+        Auth::login($user, true);
+        $this->processPendingClaims($user);
+        AuditService::log(self::PROVIDERS[$provider]['audit'], $user->id, 'User', $user->id, null, null, 'new_account');
+        SocialLoginUtils::rememberMethod($provider);
+
+        return redirect()->intended(post_signup_redirect_url($user));
+    }
+
+    /**
+     * Somebody the provider does not know yet, whose address already has an account here: linked and
+     * signed in, or sent to prove it is theirs.
+     */
+    private function linkByEmail(User $user, SocialUser $socialUser, string $provider, string $providerId, string $email): RedirectResponse
+    {
+        $column = self::PROVIDERS[$provider]['column'];
+
+        // Email exists but linked to a different account at this provider
+        if ($user->{$column} && $user->{$column} !== $providerId) {
+            return redirect()->route('login')
+                ->withErrors(['email' => __('messages.'.$provider.'_account_already_linked')]);
+        }
+
+        if ($provider === 'google') {
+            // If the existing local account has a password, we cannot safely
+            // auto-link a Google account on first SSO attempt — that would let
+            // an attacker who controls a matching Google mailbox hijack a
+            // password-protected account they never owned. Require the user to
+            // sign in with their password first and link from settings.
+            if ($user->hasPassword()) {
+                return redirect()->route('login')
+                    ->withErrors(['email' => __('messages.google_link_requires_password_login')]);
+            }
+        } elseif (! $user->isStub()) {
+            // Stricter than Google: only an invited placeholder with no way in of its own
+            // is linked on the email alone. Any real account (a password, Google) is linked
+            // only after its owner signs in to it, which SocialLoginUtils::consumePendingLink()
+            // does - so the person proves control of both identities before they are joined.
+            SocialLoginUtils::stashPendingLink($provider, $providerId, $email);
+
+            return redirect()->route('login', ['email' => $email])
+                ->with('social_link_pending', $provider);
+        }
+
+        // Link the provider account to the existing user
+        $user->{$column} = $providerId;
+        if ($provider === 'google' && ! $user->profile_image_url && $socialUser->getAvatar()) {
+            $user->profile_image_url = $socialUser->getAvatar();
+        }
+        if (! $user->hasVerifiedEmail()) {
+            $user->email_verified_at = now();
+        }
+        $user->save();
+
+        return $this->completeLogin($user, $provider);
+    }
+
+    /** The account a new person's first sign-in makes, with what they arrived with. */
+    private function createAccount(SocialUser $socialUser, string $provider, string $providerId, string $email): User
+    {
+        $column = self::PROVIDERS[$provider]['column'];
         $utmParams = session('utm_params', []);
 
         // Fall back to cookie if session has no UTM data
@@ -245,22 +307,7 @@ class SocialAuthController extends Controller
         }
 
         $browserTimezone = request()->cookie('browser_timezone');
-        $browserLanguage = request()->cookie('browser_language');
-        // Google sends a locale claim; Facebook does not without an extra permission.
-        $providerLocale = $provider === 'google' ? ($socialUser->user['locale'] ?? null) : null;
-        $languageCode = null;
-
-        // The whole locale first, so Google's 'pt-PT' is European Portuguese and not 'pt'.
-        if ($providerLocale && is_valid_language_code(str_replace('_', '-', $providerLocale))) {
-            $languageCode = str_replace('_', '-', $providerLocale);
-        } elseif ($providerLocale && is_valid_language_code(substr($providerLocale, 0, 2))) {
-            $languageCode = substr($providerLocale, 0, 2);
-        } elseif (session()->has('guest_language') && is_valid_language_code(session('guest_language'))) {
-            $languageCode = session('guest_language');
-        } elseif ($browserLanguage && is_valid_language_code($browserLanguage)) {
-            $languageCode = $browserLanguage;
-        }
-
+        $languageCode = $this->signupLanguage($socialUser, $provider);
         $timezone = TimezoneUtils::canonicalize(is_string($browserTimezone) ? $browserTimezone : null) ?? 'America/New_York';
 
         $user = User::create([
@@ -314,48 +361,31 @@ class SocialAuthController extends Controller
         $user->signup_ip = Blocklist::address(request());
         $user->save();
 
-        // Link referral if referral code exists in session
-        if (config('app.hosted')) {
-            $referralCode = session('referral_code');
-            if ($referralCode) {
-                $referrer = User::where('referral_code', $referralCode)->first();
-                if ($referrer && $referrer->id !== $user->id) {
-                    $user->referred_by_user_id = $referrer->id;
-                    $user->save();
+        return $user;
+    }
 
-                    Referral::create([
-                        'referrer_user_id' => $referrer->id,
-                        'referred_user_id' => $user->id,
-                        'status' => 'pending',
-                    ]);
-                }
-            }
+    /**
+     * The language a new account speaks, or null when nothing says: the provider, the page they came from, the browser.
+     */
+    private function signupLanguage(SocialUser $socialUser, string $provider): ?string
+    {
+        $browserLanguage = request()->cookie('browser_language');
+        // Google sends a locale claim; Facebook does not without an extra permission.
+        $providerLocale = $provider === 'google' ? ($socialUser->user['locale'] ?? null) : null;
+        $languageCode = null;
+
+        // The whole locale first, so Google's 'pt-PT' is European Portuguese and not 'pt'.
+        if ($providerLocale && is_valid_language_code(str_replace('_', '-', $providerLocale))) {
+            $languageCode = str_replace('_', '-', $providerLocale);
+        } elseif ($providerLocale && is_valid_language_code(substr($providerLocale, 0, 2))) {
+            $languageCode = substr($providerLocale, 0, 2);
+        } elseif (session()->has('guest_language') && is_valid_language_code(session('guest_language'))) {
+            $languageCode = session('guest_language');
+        } elseif ($browserLanguage && is_valid_language_code($browserLanguage)) {
+            $languageCode = $browserLanguage;
         }
 
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language', 'referral_code', HeroExperiment::SESSION_KEY]);
-
-        // Half of all accounts are created here rather than by the sign-up form (Actions\Accounts\RegisterUser),
-        // and only that one fired this.
-        //
-        // Something DOES listen: Illuminate\Auth\Listeners\SendEmailVerificationNotification is
-        // auto-registered by the framework's EventServiceProvider (reachable through
-        // Application::configure()->withEvents(), so it is not in bootstrap/providers.php), and
-        // User implements MustVerifyEmail. It is safe only because User::create() above sets
-        // email_verified_at and the listener early-returns on hasVerifiedEmail(). If this path is
-        // ever made conditional on the provider's own email_verified claim, this line starts
-        // mailing every new social signup.
-        //
-        // Deliberately NOT also logging AuditService::AUTH_REGISTER: the provider's login entry
-        // below already records this account's creation with a 'new_account' note, and adding a
-        // second entry would double-count every social signup in the audit log.
-        event(new Registered($user));
-
-        Auth::login($user, true);
-        $this->processPendingClaims($user);
-        AuditService::log(self::PROVIDERS[$provider]['audit'], $user->id, 'User', $user->id, null, null, 'new_account');
-        SocialLoginUtils::rememberMethod($provider);
-
-        return redirect()->intended(post_signup_redirect_url($user));
+        return $languageCode;
     }
 
     /**
