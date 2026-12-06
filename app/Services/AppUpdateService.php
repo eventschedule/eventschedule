@@ -13,6 +13,7 @@ use App\Services\Updates\UpdatePreflight;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -141,6 +142,11 @@ class AppUpdateService
      * up. The click walks every file whatever it takes.
      */
     protected float $filesCheckBudget = 8.0;
+
+    /** The locks an update of this process holds (diedUnderWay()). */
+    private ?Lock $runningLock = null;
+
+    private ?Lock $finishLock = null;
 
     /** Set by firstUnwritablePath() when it ran out of time before it had seen every file. */
     protected bool $walkCutShort = false;
@@ -378,14 +384,19 @@ class AppUpdateService
             return ['status' => 'error', 'message' => __('messages.error'), 'detail' => $e->getMessage()];
         }
 
-        if (! $forConsole) {
-            $this->outliveTheRequest();
-        }
-
-        // A file left by an earlier attempt would answer for GitHub (forgetPackageVersionFile()).
-        $this->forgetPackageVersionFile();
+        // After the installer has put the files back, which a fatal error leaves to a shutdown
+        // function too: one registered while those run goes after them all.
+        $this->runningLock = $running;
+        register_shutdown_function(fn () => register_shutdown_function(fn () => $this->diedUnderWay()));
 
         try {
+            if (! $forConsole) {
+                $this->outliveTheRequest();
+            }
+
+            // A file left by an earlier attempt would answer for GitHub (forgetPackageVersionFile()).
+            $this->forgetPackageVersionFile();
+
             return $this->applyUpdate($updater, $forConsole);
         } finally {
             // A copy that went through deleted it already; any other exit must not leave it.
@@ -394,6 +405,7 @@ class AppUpdateService
             try {
                 Cache::forget(self::RUNNING_SINCE_KEY);
                 $running->release();
+                $this->runningLock = null;
             } catch (\Throwable $e) {
                 // The lock expires on its own (UPDATE_LOCK_SECONDS); the result still goes back.
             }
@@ -407,8 +419,29 @@ class AppUpdateService
      */
     protected function outliveTheRequest(): void
     {
-        @set_time_limit(0);
-        ignore_user_abort(true);
+        // A host that disables a function leaves it undefined, which @ does not cover.
+        foreach (['set_time_limit' => 0, 'ignore_user_abort' => true] as $function => $argument) {
+            if (function_exists($function)) {
+                @$function($argument);
+            }
+        }
+    }
+
+    /**
+     * PHP itself stopped an update (a fatal error, which skips every finally): its locks are let go,
+     * or nothing could finish the migrations of files that are already in. An update killed from
+     * outside never gets here, and its locks stand for their hour (UPDATE_LOCK_SECONDS).
+     */
+    protected function diedUnderWay(): void
+    {
+        try {
+            $this->finishLock?->release();
+            Cache::forget(self::RUNNING_SINCE_KEY);
+            $this->runningLock?->release();
+        } catch (\Throwable $e) {
+        }
+
+        $this->finishLock = $this->runningLock = null;
     }
 
     /** performUpdate()'s work, from asking GitHub to the migrations. */
@@ -437,6 +470,7 @@ class AppUpdateService
 
             try {
                 $lock->block($this->lockWaitSeconds);
+                $this->finishLock = $lock;
             } catch (LockTimeoutException $e) {
                 unset($lock);
 
@@ -460,7 +494,7 @@ class AppUpdateService
                 return $refused;
             }
 
-            if ($refused = $this->installRelease($fetched->folder, $versionAvailable, $forConsole)) {
+            if ($refused = $this->installRelease($fetched->folder, $versionAvailable, $forConsole, $fetched->discard(...))) {
                 return $refused;
             }
 
@@ -506,6 +540,7 @@ class AppUpdateService
 
             if (isset($lock)) {
                 $lock->release();
+                $this->finishLock = null;
             }
         }
     }
@@ -515,7 +550,7 @@ class AppUpdateService
      * it replaces kept first and put back if it stops part way. Null when it is in; the refusal
      * when a file it has to write cannot be, with nothing replaced.
      */
-    protected function installRelease(string $folder, string $version, bool $forConsole): ?array
+    protected function installRelease(string $folder, string $version, bool $forConsole, \Closure $makeRoom): ?array
     {
         $installer = new ReleaseInstaller(base_path(), $folder, array_values((array) config('self-update.exclude_folders', [])), storage_path('app/update-backup'));
 
@@ -535,7 +570,11 @@ class AppUpdateService
         }
 
         try {
-            $installer->backUp($this->versionInstalled(), $version);
+            // Unless every file is already in (a server that still reads the old version ran it
+            // again): what the first time kept is the version before, and stays.
+            if ($installer->plan() !== []) {
+                $installer->backUp($this->versionInstalled(), $version);
+            }
         } catch (\Throwable $e) {
             throw new UpdateStopped('messages.app_update_backup_failed', 'The installed version could not be kept in '.storage_path('app/update-backup').' first: '.$e->getMessage());
         }
@@ -545,7 +584,9 @@ class AppUpdateService
         // of the next process to start, which could then not start at all.
         $caches = [app()->getCachedConfigPath(), app()->getCachedRoutesPath(), app()->getCachedEventsPath(), app()->getCachedPackagesPath(), app()->getCachedServicesPath()];
 
-        $installer->copyIn();
+        if ($installer->plan() !== []) {
+            $installer->copyIn($makeRoom);
+        }
 
         foreach ($caches as $cache) {
             @unlink($cache);
@@ -723,7 +764,7 @@ class AppUpdateService
      * root and hands the web server back the folders the guide gives it, keeping the permissions
      * the install chose.
      *
-     * $thorough walks every file under base_path() and every folder the copy writes into (one it
+     * $thorough walks every file under base_path() but the install's own (exclude_folders) and every folder the copy writes into (one it
      * cannot add a file to fails the copy half way); that takes seconds, so it runs when Update is pressed. Without it, the
      * files and folders the update always replaces are looked at, which is what a page can afford
      * on every view and is enough for the common case (an install that kept the app root-owned).
@@ -961,9 +1002,7 @@ class AppUpdateService
                     return null;
                 }
 
-                // What an update keeps may belong to the user another one ran as (the scheduler's,
-                // root), and no update writes over it.
-                if ($path->isLink() || str_starts_with($path->getPathname(), rtrim($directory, '/').'/storage/app/update-')) {
+                if ($path->isLink()) {
                     continue;
                 }
 
@@ -978,7 +1017,9 @@ class AppUpdateService
                     continue;
                 }
 
-                if (! $path->isWritable()) {
+                // A session, a compiled page, an upload, what an update kept: often another user's
+                // (the website's, the scheduler's, root's), and no update writes over it.
+                if (! $path->isWritable() && ! collect($excluded)->contains(fn ($skip) => str_starts_with($path->getPathname(), $skip))) {
                     return $path->getPathname();
                 }
             }

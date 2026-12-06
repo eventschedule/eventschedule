@@ -119,7 +119,9 @@ final class ReleaseDownload
     {
         $zip = new \ZipArchive;
 
-        if (($opened = @$zip->open($archive, \ZipArchive::CHECKCONS)) !== true) {
+        // Not CHECKCONS: what the zip should be is its SHA-256's to say, and a library stricter than
+        // the tool that made it would leave every install unable to take any release.
+        if (($opened = @$zip->open($archive)) !== true) {
             throw $this->damaged('It does not open as a zip (error '.$opened.').');
         }
 

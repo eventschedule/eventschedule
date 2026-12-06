@@ -21,10 +21,10 @@ trait SkipsCheckoutWalk
         return $this->isTheCheckout($directory) ? null : parent::firstUnwritablePath($directory, $until);
     }
 
-    protected function installRelease(string $folder, string $version, bool $forConsole): ?array
+    protected function installRelease(string $folder, string $version, bool $forConsole, \Closure $makeRoom): ?array
     {
         if (! $this->isTheCheckout(base_path())) {
-            return parent::installRelease($folder, $version, $forConsole);
+            return parent::installRelease($folder, $version, $forConsole, $makeRoom);
         }
 
         $this->copiedIn[] = $version;

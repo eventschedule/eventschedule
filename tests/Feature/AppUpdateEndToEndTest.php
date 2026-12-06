@@ -326,6 +326,102 @@ class AppUpdateEndToEndTest extends TestCase
         $this->assertSame($this->versionFile('v1.0.100'), file_get_contents($base.'/config/self-update.php'));
     }
 
+    /** Rolling back on a full disk: what was added goes first, then the unpacked release, to make room. */
+    public function test_a_full_disk_is_given_room_to_put_the_old_version_back(): void
+    {
+        $base = $this->scratchInstall();
+        $before = $this->installedFiles();
+        $release = $this->unpackedRelease('v1.0.101');
+        $installer = $this->installer($release);
+        $installer->backUp('v1.0.100', 'v1.0.101');
+        $kept = $base.'/storage/app/update-backup/v1.0.100/app/Changed.php';
+        rename($kept, $kept.'.away');
+        unlink($release.'/routes/web.php');
+
+        try {
+            $installer->copyIn(function () use ($base, $kept) {
+                $this->assertFileDoesNotExist($base.'/app/Added/New.php');
+                rename($kept.'.away', $kept);
+            });
+            $this->fail('the copy went through');
+        } catch (UpdateStopped $stopped) {
+            $this->assertSame('messages.app_update_rolled_back', $stopped->key);
+        }
+
+        $this->assertSame($before, $this->installedFiles());
+    }
+
+    /** Half a copy of the old version is of no use, and may be what fills the disk. */
+    public function test_a_copy_that_cannot_be_kept_whole_is_not_kept(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may read anything');
+        }
+
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        chmod($base.'/routes/web.php', 0200);
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_backup_failed'), $result['message']);
+        $this->assertDirectoryDoesNotExist($base.'/storage/app/update-backup/v1.0.100');
+        $this->assertSame('artisan of v1.0.100', file_get_contents($base.'/artisan'));
+    }
+
+    /** Run again by a server that still reads the old version, it changes nothing and keeps what it kept. */
+    public function test_an_update_that_is_already_in_keeps_the_version_before_it(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->runUpdate();
+        $this->assertSame('v1.0.100', config('self-update.version_installed'));
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+
+        $this->assertSame('artisan of v1.0.100', file_get_contents($base.'/storage/app/update-backup/v1.0.100/artisan'));
+    }
+
+    /** What no update writes over (a session, a log, a compiled page) may be another user's. */
+    public function test_files_no_update_writes_do_not_have_to_be_writable(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root may write anything');
+        }
+
+        $base = $this->scratchInstall(['storage/framework/views/page.php' => '<?php', 'storage/logs/laravel.log' => '', 'storage/app/public/mine.txt' => '']);
+        foreach (['storage/framework/views/page.php', 'storage/logs/laravel.log', 'storage/app/public/mine.txt'] as $file) {
+            chmod($base.'/'.$file, 0444);
+        }
+        $this->publishRelease('v1.0.101');
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+    }
+
+    /** A fatal error skips every finally: the locks are let go all the same, or nothing could finish it. */
+    public function test_an_update_php_itself_stopped_lets_go_of_its_locks(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $service = new class extends AppUpdateService
+        {
+            public array $free = [];
+
+            protected function clearStaleCaches(): void
+            {
+                $lock = fn (string $key) => Cache::lock($key, 1)->get();
+                $this->free['before'] = [$lock(self::RUNNING_KEY), $lock(self::LOCK_KEY), $this->updateRunningSince() === null];
+                $this->diedUnderWay();
+                $this->free['after'] = [$lock(self::RUNNING_KEY), $lock(self::LOCK_KEY), $this->updateRunningSince() === null];
+            }
+        };
+        $this->scratchService($service);
+
+        $this->runUpdate();
+
+        $this->assertSame(['before' => [false, false, false], 'after' => [true, true, true]], $service->free);
+    }
+
     /** A copy of the old version that cannot be made stops the update before it replaces anything. */
     public function test_nothing_is_replaced_that_could_not_be_kept_first(): void
     {

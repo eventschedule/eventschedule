@@ -125,7 +125,7 @@ final class ReleaseInstaller
         $this->backup = $this->backups.'/'.$name;
         $this->record = ['from' => $from, 'to' => $to, 'at' => date('c'), 'done' => false, 'replaced' => [], 'added' => []];
 
-        if ($unfinished = $this->unfinished($from)) {
+        if (($unfinished = $this->unfinished($from)) !== null) {
             $this->record['replaced'] = $unfinished['replaced'];
             $this->record['added'] = $unfinished['added'];
         } else {
@@ -137,6 +137,27 @@ final class ReleaseInstaller
             }
         }
 
+        try {
+            $this->keepReplaced();
+        } catch (\Throwable $e) {
+            // Half a copy is of no use, and may be what fills the disk; a killed update's is the
+            // only copy of what was there.
+            if ($unfinished === null) {
+                self::deleteFolder($this->backup);
+            }
+
+            throw $e;
+        }
+
+        foreach (glob($this->backups.'/*') ?: [] as $other) {
+            if ($other !== $this->backup && $other !== $this->backup.'.json') {
+                is_dir($other) && ! is_link($other) ? self::deleteFolder($other) : @unlink($other);
+            }
+        }
+    }
+
+    private function keepReplaced(): void
+    {
         $this->makeFolder($this->backup);
         $replaced = array_flip($this->record['replaced']);
         $added = array_flip($this->record['added']);
@@ -156,12 +177,6 @@ final class ReleaseInstaller
 
         if (! $this->writeRecord()) {
             throw new \RuntimeException('Could not write '.$this->backup.'.json');
-        }
-
-        foreach (glob($this->backups.'/*') ?: [] as $other) {
-            if ($other !== $this->backup && $other !== $this->backup.'.json') {
-                is_dir($other) && ! is_link($other) ? self::deleteFolder($other) : @unlink($other);
-            }
         }
     }
 
@@ -191,8 +206,11 @@ final class ReleaseInstaller
     /**
      * Copies the release in. Whatever stops it (a file it may not write, a full disk, PHP itself),
      * the files that were there are put back first; then it throws, saying whether they all were.
+     *
+     * @param  \Closure(): void|null  $makeRoom  asked once when putting them back fails too: a full
+     *                                           disk that stopped the copy stops that as well
      */
-    public function copyIn(): void
+    public function copyIn(?\Closure $makeRoom = null): void
     {
         if ($this->backup === null) {
             throw new \LogicException('Nothing is replaced before it is backed up.');
@@ -220,6 +238,11 @@ final class ReleaseInstaller
         } catch (\Throwable $e) {
             $left = $this->rollBack();
 
+            if ($left !== [] && $makeRoom !== null) {
+                $makeRoom();
+                $left = $this->rollBack();
+            }
+
             throw $left === []
                 ? new UpdateStopped('messages.app_update_rolled_back', 'Copying the new version in failed ('.$e->getMessage().'), so the files that were there were put back.')
                 : new UpdateStopped('messages.app_update_roll_back_failed', 'Copying the new version in failed ('.$e->getMessage().'), and '.count($left).' of the files that were there could not be put back, the first '.$left[0].'. They are in '.$this->backup.': copy what is in it over '.$this->base.'.', ['folder' => 'storage/app/update-backup/'.basename($this->backup)]);
@@ -242,18 +265,19 @@ final class ReleaseInstaller
         $this->copying = false;
         $left = [];
 
+        // First, because it frees what the copies may need.
+        foreach ($this->record['added'] as $path) {
+            if (is_file($this->base.'/'.$path) && ! @unlink($this->base.'/'.$path)) {
+                $left[] = $path;
+            }
+        }
+
         foreach ($this->record['replaced'] as $path) {
             try {
                 if (! $this->same($this->backup.'/'.$path, $this->base.'/'.$path)) {
                     $this->copyFile($this->backup.'/'.$path, $this->base.'/'.$path);
                 }
             } catch (\Throwable $e) {
-                $left[] = $path;
-            }
-        }
-
-        foreach ($this->record['added'] as $path) {
-            if (is_file($this->base.'/'.$path) && ! @unlink($this->base.'/'.$path)) {
                 $left[] = $path;
             }
         }
