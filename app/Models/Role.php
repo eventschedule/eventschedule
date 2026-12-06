@@ -262,6 +262,23 @@ class Role extends Model implements MustVerifyEmail
     ];
 
     /**
+     * Serialized as it is shown: without the social links its owner keeps off every page
+     * (isShownSocialLink()). The event form carries whole schedules in its page source, the
+     * performers and venues of its pickers (toData()) and the event's own schedules, and most of
+     * them are somebody else's.
+     */
+    public function attributesToArray()
+    {
+        $attributes = parent::attributesToArray();
+
+        if (isset($attributes['social_links'])) {
+            $attributes['social_links'] = json_encode($this->shownSocialLinks());
+        }
+
+        return $attributes;
+    }
+
+    /**
      * The model's default values for attributes.
      *
      * @var array

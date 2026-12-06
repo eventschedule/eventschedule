@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AnalyticsSocialClicksDaily;
 use App\Models\Newsletter;
+use App\Models\Role;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -329,6 +330,56 @@ class SocialShortLinkTest extends TestCase
         $this->get("/{$role->subdomain}")
             ->assertOk()
             ->assertDontSee(str_replace('/', '\/', self::WHATSAPP), false);
+    }
+
+    /**
+     * The event form carries whole schedules in its page source: the performers and venues its
+     * pickers offer, the ones on the event, and the event's own JSON. Most belong to somebody else.
+     */
+    public function test_a_hidden_link_stays_out_of_the_event_form(): void
+    {
+        $links = [
+            ['name' => 'Chat', 'url' => self::WHATSAPP],
+            ['name' => 'Chat', 'url' => self::WHATSAPP_2, 'slug' => 'second-group', 'hidden' => true],
+        ];
+        $venue = $this->scheduleWithLinks($links);
+        $act = $this->createRole($this->createOwner(), 'talent');
+        $act->social_links = json_encode($links);
+        $act->save();
+
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        $event->roles()->attach([$venue->id => ['is_accepted' => true], $act->id => ['is_accepted' => true]]);
+        // Followed, so that both are in the pickers of a new event.
+        $venue->users()->attach($owner->id, ['level' => 'follower']);
+        $act->users()->attach($owner->id, ['level' => 'follower']);
+
+        foreach ([
+            route('event.create', ['subdomain' => $role->subdomain]),
+            route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]),
+        ] as $page) {
+            $html = $this->actingAs($owner)->get($page)->assertOk()->getContent();
+
+            $this->assertStringContainsString('FirstGroupInvite', $html, 'sanity check: the schedules are in the page');
+            $this->assertStringNotContainsString('SecondGroupInvite', $html);
+            $this->assertStringNotContainsString('second-group', $html);
+        }
+    }
+
+    /** What is drawn is what is serialized; what is stored keeps every link. */
+    public function test_a_schedule_is_serialized_without_its_hidden_links(): void
+    {
+        $shown = [['name' => 'Chat', 'url' => self::WHATSAPP]];
+        $mixed = $this->scheduleWithLinks([...$shown, ['name' => 'Chat', 'url' => self::WHATSAPP_2, 'hidden' => true]]);
+
+        $this->assertSame($shown, json_decode($mixed->toData()['social_links'], true));
+        $this->assertCount(2, $mixed->decodeLinks('social_links'));
+        $this->assertSame(json_encode($shown), $this->scheduleWithLinks($shown)->toData()['social_links']);
+
+        $none = $this->createRole($this->createOwner(), 'venue');
+        $this->assertNull($none->fresh()->toData()['social_links']);
+        $this->assertArrayNotHasKey('social_links', Role::whereKey($none->id)->first(['id', 'user_id', 'subdomain'])->toData());
     }
 
     public function test_an_owner_visiting_their_own_short_link_is_not_counted(): void
