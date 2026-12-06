@@ -3273,7 +3273,7 @@ class GrowthExportService
                 'guest_submit_submissions' => $count('guest_submit_submissions'),
                 'booking_request_views' => $count('booking_request_views'),
                 'booking_request_submissions' => $count('booking_request_submissions'),
-                // What visitors do on guest pages, across every schedule (App\Utils\GuestFunnel):
+                // What visitors do on guest pages, across every schedule (App\Services\Analytics\GuestFunnel):
                 // one visitor per day who opened an event page, tapped from a list into an event,
                 // opened the ticket or sign-up form, sent it, reached their ticket, followed or
                 // joined the mailing list, used Add to calendar. A schedule's own audience, not

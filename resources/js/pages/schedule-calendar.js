@@ -3809,7 +3809,7 @@ const calendarApp = createApp({
             this.countListTap();
             this.embedOpenEvent(this.getEventUrl(event), event.name, e);
         },
-        // One of the guest pages' daily counts (App\Utils\GuestFunnel): a visitor went from a
+        // One of the guest pages' daily counts (App\Services\Analytics\GuestFunnel): a visitor went from a
         // schedule's list or month grid into an event. Only on the schedule's own page, and only
         // where the page printed the beacon (partials/guest-funnel decides whose visits count).
         countListTap() {

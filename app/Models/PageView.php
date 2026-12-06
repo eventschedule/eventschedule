@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\GeoIpService;
+use App\Services\Analytics\GeoIpService;
 use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

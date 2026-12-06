@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Http\Middleware\TrackMarketingVisit;
-use App\Utils\CounterUtils;
+use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Support\Str;

@@ -3,7 +3,7 @@
 namespace App\View\Analytics;
 
 use App\Models\User;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use Carbon\Carbon;
 
 /**

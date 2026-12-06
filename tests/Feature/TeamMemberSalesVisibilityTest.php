@@ -234,7 +234,7 @@ class TeamMemberSalesVisibilityTest extends TestCase
         $event->update(['ticket_currency_code' => 'USD']);
         $admin = $this->createOwner();
         $this->followRole($admin, $role, 'admin');
-        $analytics = fn () => app(\App\Services\AnalyticsService::class);
+        $analytics = fn () => app(\App\Services\Analytics\AnalyticsService::class);
         [$start, $end] = [now()->subDays(29)->startOfDay(), now()->endOfDay()];
 
         // Positive control: while the schedule is Enterprise its admin reads its figures.

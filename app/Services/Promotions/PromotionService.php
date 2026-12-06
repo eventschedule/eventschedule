@@ -9,7 +9,7 @@ use App\Models\PageView;
 use App\Models\PromotionLocationsDaily;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
-use App\Services\GeoIpService;
+use App\Services\Analytics\GeoIpService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;

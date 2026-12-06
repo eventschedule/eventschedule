@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Utils\CounterUtils;
+use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -90,7 +90,7 @@ class MarketingDailyStat extends Model
         'booking_request_views',
         'booking_request_submissions',
         // What visitors do on guest pages, across every schedule, written through
-        // App\Utils\GuestFunnel (which says what each stage is and who is left out): opened an
+        // App\Services\Analytics\GuestFunnel (which says what each stage is and who is left out): opened an
         // event page, tapped from a list into an event, opened the ticket or sign-up form, sent
         // it, reached their ticket, followed or joined the mailing list, used Add to calendar.
         // One visitor per day each. NOT part of the marketing funnel above them: these visitors

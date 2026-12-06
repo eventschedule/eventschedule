@@ -7,7 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\SaleTicket;
 use App\Models\User;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

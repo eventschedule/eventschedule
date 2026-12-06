@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Analytics;
 
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\QueryException;

@@ -212,7 +212,7 @@ credits, legacy `plan_expires` rows and trials, which is most paid-tier schedule
     code asked for from it is left out of `guest_submit_code_requests`. Null before 2026-10-06;
   - `gp_event_visitors`, `gp_list_taps`, `gp_form_opens`, `gp_checkout_starts`,
     `gp_checkouts_done`, `gp_follows`, `gp_calendar_adds`: what visitors do on guest pages, across
-    every schedule (`App\Utils\GuestFunnel`). One visitor per day each, with the sign-up counters'
+    every schedule (`App\Services\Analytics\GuestFunnel`). One visitor per day each, with the sign-up counters'
     bot filters. Left out at every stage: a schedule's own team and admins while signed in, demo
     schedules, and embeds. What each one is:
     - `gp_event_visitors`: was shown an event page. Past the password prompt, and not somebody a

@@ -218,8 +218,8 @@
 </section>
 
 @php
-    // Every row of the grid full, whatever cards there are (App\Utils\AnalyticsGrid).
-    $spans = \App\Utils\AnalyticsGrid::spans(count($cards));
+    // Every row of the grid full, whatever cards there are (App\Services\Analytics\AnalyticsGrid).
+    $spans = \App\Services\Analytics\AnalyticsGrid::spans(count($cards));
     $spanOf = fn (int $i) => $spans[$i] ?? '';
 @endphp
 @if ($cards && $selectedEventId)

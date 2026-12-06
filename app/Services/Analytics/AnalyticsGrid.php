@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Analytics;
 
 /**
  * The cards under the Web Analytics chart stand in a grid of six columns: a card takes three of

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\User;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use App\Services\Realtime\ScheduleActivity;
 use App\Services\Realtime\ScheduleRealtime;
 use App\Utils\UrlUtils;

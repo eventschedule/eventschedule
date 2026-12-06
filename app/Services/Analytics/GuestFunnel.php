@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Analytics;
 
 use App\Models\MarketingDailyStat;
 use App\Models\PageView;

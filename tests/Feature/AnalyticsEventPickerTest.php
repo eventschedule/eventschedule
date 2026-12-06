@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

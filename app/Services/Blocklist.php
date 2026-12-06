@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BlocklistEntry;
 use App\Models\User;
+use App\Services\Analytics\GeoIpService;
 use App\Services\Realtime\RealtimeTracker;
 use App\Utils\CountryUtils;
 use App\Utils\EdgeAddress;

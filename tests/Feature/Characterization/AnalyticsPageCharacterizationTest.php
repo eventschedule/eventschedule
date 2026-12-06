@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;

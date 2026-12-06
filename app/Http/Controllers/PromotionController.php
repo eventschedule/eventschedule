@@ -12,7 +12,7 @@ use App\Models\Event;
 use App\Models\PageView;
 use App\Models\PromotionLocationsDaily;
 use App\Models\Role;
-use App\Services\GeoIpService;
+use App\Services\Analytics\GeoIpService;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\BoostBillingService;
 use App\Services\Promotions\PromotionBillingService;

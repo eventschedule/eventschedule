@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\CounterUtils;
+use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Utils\CounterUtils;
+use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
 
 class AnalyticsUtmDaily extends Model

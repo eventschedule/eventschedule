@@ -229,7 +229,7 @@
     /* The cards under the chart, in a grid whose every row is full: one column on a phone, two
        from a tablet, three from a 1180px window (the designs' 1040px column beside the rail holds
        three cards of 250px and more). The page marks the last cards of a row that would be short
-       (an-w2-full, an-w3-half, an-w3-full; App\Utils\AnalyticsGrid). */
+       (an-w2-full, an-w3-half, an-w3-full; App\Services\Analytics\AnalyticsGrid). */
     .an-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
     @media (min-width: 768px) {
       .an-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

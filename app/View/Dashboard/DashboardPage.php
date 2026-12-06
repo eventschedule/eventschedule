@@ -6,7 +6,7 @@ use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Newsletter;
 use App\Models\User;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use App\Services\AppUpdateService;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;

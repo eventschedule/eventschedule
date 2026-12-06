@@ -33,7 +33,7 @@ Route::post('/realtime', [RealtimeBeaconController::class, 'store'])
     ->name('realtime.beacon')
     ->middleware('throttle:realtime');
 
-// The guest pages' three browser-side counts (App\Utils\GuestFunnel), sent by partials/guest-funnel.
+// The guest pages' three browser-side counts (App\Services\Analytics\GuestFunnel), sent by partials/guest-funnel.
 // Here for the Realtime beacon's reasons, and with a named limiter for them too: a positional
 // `throttle:N,M` keys on $request->ip() with no route in the key, so this would have shared one
 // budget with every other unprefixed route (the unsubscribe form, ticket pages, QR images at the

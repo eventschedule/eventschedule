@@ -594,7 +594,7 @@ class AppointmentGatewayPaymentTest extends TestCase
 
         // The same visitor and the same paid sale do count when asked directly, so it is the
         // booking branch that left it out, not the request.
-        \App\Utils\GuestFunnel::countCheckoutDone(\Illuminate\Http\Request::create('/payments/paypal/return/1', 'GET', server: $browser), $sale->fresh());
+        \App\Services\Analytics\GuestFunnel::countCheckoutDone(\Illuminate\Http\Request::create('/payments/paypal/return/1', 'GET', server: $browser), $sale->fresh());
         $this->assertSame(1, $done());
     }
 

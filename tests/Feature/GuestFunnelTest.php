@@ -6,9 +6,9 @@ use App\Models\Event;
 use App\Models\MarketingDailyStat;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Analytics\GuestFunnel;
 use App\Services\DemoService;
 use App\Services\Schedules\ScheduleAccess;
-use App\Utils\GuestFunnel;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +20,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The seven daily counts of what visitors do on guest pages (App\Utils\GuestFunnel): what each
+ * The seven daily counts of what visitors do on guest pages (App\Services\Analytics\GuestFunnel): what each
  * one counts, that it counts a visitor once a day, and who is left out.
  */
 class GuestFunnelTest extends TestCase

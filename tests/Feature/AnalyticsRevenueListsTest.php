@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AnalyticsDaily;
 use App\Models\PromoCode;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Models\MarketingExperimentStat;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Analytics\CounterUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

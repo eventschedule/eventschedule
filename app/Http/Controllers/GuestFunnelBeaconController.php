@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Utils\GuestFunnel;
+use App\Services\Analytics\GuestFunnel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * POST /api/guest-count - the three guest-page counts only a browser can see (App\Utils\GuestFunnel):
+ * POST /api/guest-count - the three guest-page counts only a browser can see (App\Services\Analytics\GuestFunnel):
  * a tap from a list into an event, a form opened, Add to calendar used.
  *
  * In routes/api.php for the reason the Realtime beacon is: no session, no cookies, no CSRF, and it

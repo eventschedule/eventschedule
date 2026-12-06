@@ -2,8 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
-use App\Services\AnalyticsService;
+use App\Services\Analytics\AnalyticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Characterization\Concerns\SavesEventsOverHttp;
 use Tests\Feature\Concerns\CreatesScheduleData;
