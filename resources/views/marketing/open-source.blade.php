@@ -970,7 +970,7 @@
                 'key' => 'federation',
                 'title' => 'The Event Schedule network is off until you turn it on',
                 'plan' => 'free',
-                'excerpt' => $src::method(\App\Services\FederationService::class, 'isEnabled', [["Setting::get('federation_enabled')", 1]]),
+                'excerpt' => $src::method(\App\Services\Federation\FederationService::class, 'isEnabled', [["Setting::get('federation_enabled')", 1]]),
                 'note' => 'A setting on the instance, not a plan tier, and false until an administrator changes it.',
                 'body' => [
                     'A selfhosted install can share its public events with the eventschedule.com listings, and every listing links back to the event on your own site. A schedule is only listed once someone who manages it chooses to list it.',
@@ -1086,7 +1086,7 @@
             [
                 ['app/Http/Middleware/ApiAuthentication.php', '#proof-keys', '#4e81fa'],
                 ['.env.example', '#proof-quiet', '#eab308'],
-                ['app/Services/FederationService.php', '#proof-federation', '#22d3ee'],
+                ['app/Services/Federation/FederationService.php', '#proof-federation', '#22d3ee'],
                 ['config/self-update.php', '#proof-updates', '#10b981'],
                 ['app/Services/AuditService.php', '#proof-audit', '#f97316'],
                 ['composer.json', '#install', '#0ea5e9'],

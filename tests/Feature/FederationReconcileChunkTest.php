@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;

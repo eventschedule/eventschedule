@@ -6,7 +6,7 @@ use App\Models\DismissedNextStep;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;

@@ -7,7 +7,7 @@ use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Models\FederationClicksDaily;
 use App\Models\Setting;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

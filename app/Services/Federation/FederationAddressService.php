@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Federation;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\FederationAddressConfirmed;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
+use App\Services\AuditService;
 use App\Services\Outbound\SafeFetch;
 use Illuminate\Support\Facades\Cache;
 

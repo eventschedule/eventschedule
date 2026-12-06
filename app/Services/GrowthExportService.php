@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\Federation\FederationStats;
 use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\SchedulePlan;

@@ -3,7 +3,7 @@
 namespace App\Services\Dashboard;
 
 use App\Models\User;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Support\HomeSchedule;
 
 /**

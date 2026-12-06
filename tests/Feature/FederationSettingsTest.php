@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -165,7 +164,7 @@ class FederationSettingsTest extends TestCase
         $role = $this->createRole($owner, 'venue');
 
         $this->assertNull($role->fresh()->federation_enabled);
-        $this->assertSame(1, app(\App\Services\FederationService::class)->undecidedScheduleCount());
+        $this->assertSame(1, app(\App\Services\Federation\FederationService::class)->undecidedScheduleCount());
     }
 
     /**
@@ -251,14 +250,14 @@ class FederationSettingsTest extends TestCase
         $this->assertNull($talent->fresh()->federation_enabled);
         $event->roles()->attach($talent->id, ['is_accepted' => true]);
 
-        $query = app(\App\Services\FederationService::class)->federatableQuery();
+        $query = app(\App\Services\Federation\FederationService::class)->federatableQuery();
         $this->assertTrue($query->where('events.id', $event->id)->exists());
 
         // An explicit opt-out still vetoes it, unchanged.
         $talent->federation_enabled = false;
         $talent->save();
 
-        $query = app(\App\Services\FederationService::class)->federatableQuery();
+        $query = app(\App\Services\Federation\FederationService::class)->federatableQuery();
         $this->assertFalse($query->where('events.id', $event->id)->exists());
     }
 

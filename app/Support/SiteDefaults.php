@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use Carbon\CarbonImmutable;
 
 /**

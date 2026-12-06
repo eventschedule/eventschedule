@@ -11,7 +11,7 @@ use App\Models\Role;
 use App\Services\Dashboard\DashboardPrompts;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Support\HomeSchedule;
 use App\Utils\DateUtils;

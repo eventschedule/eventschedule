@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -596,7 +596,7 @@ class FederationSettingsCardTest extends TestCase
             },
         ]);
 
-        app(\App\Services\FederationService::class)->register();
+        app(\App\Services\Federation\FederationService::class)->register();
         $this->assertNull(Setting::get('federation_listings_url'));
 
         $this->artisan('federation:push')->assertSuccessful();

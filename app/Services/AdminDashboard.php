@@ -8,6 +8,8 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Events\EventUrls;
 use App\Services\Events\ScheduleForEvent;
+use App\Services\Federation\FederationService;
+use App\Services\Federation\FederationStats;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\CountryUtils;
 use App\Utils\ImageUtils;

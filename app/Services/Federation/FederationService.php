@@ -1,12 +1,14 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Federation;
 
 use App\Models\DismissedNextStep;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AuditService;
+use App\Services\DemoService;
 use App\Services\Events\ScheduleForEvent;
 use App\Support\SiteAddress;
 use App\Utils\SetupGuide;

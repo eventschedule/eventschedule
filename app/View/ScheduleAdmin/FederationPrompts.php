@@ -4,7 +4,7 @@ namespace App\View\ScheduleAdmin;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 
 /**
  * The Schedule tab's two network prompts: join the network, or list this schedule on it. A page

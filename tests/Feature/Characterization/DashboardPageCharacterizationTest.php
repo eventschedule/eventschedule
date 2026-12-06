@@ -10,7 +10,7 @@ use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DemoService;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;

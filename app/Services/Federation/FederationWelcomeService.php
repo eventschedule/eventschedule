@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Federation;
 
 use App\Jobs\SendFederationWelcome;
 use App\Models\FederatedInstance;

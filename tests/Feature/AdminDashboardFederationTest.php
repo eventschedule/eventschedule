@@ -6,7 +6,7 @@ use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Models\Setting;
 use App\Services\AdminDashboard;
-use App\Services\FederationStats;
+use App\Services\Federation\FederationStats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

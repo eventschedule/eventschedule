@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Setting;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use Illuminate\Console\Command;
 
 class FederateEvents extends Command

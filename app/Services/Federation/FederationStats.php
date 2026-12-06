@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Federation;
 
 use App\Models\FederatedEvent;
 use Illuminate\Support\Facades\DB;

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\TicketWaitlist;
+use App\Services\Federation\FederationService;
 use Illuminate\Support\Facades\Cache;
 
 /**

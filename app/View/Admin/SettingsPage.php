@@ -6,7 +6,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AdsService;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Services\Stay22Service;
 use App\Support\HomeSchedule;
 use App\Utils\HomeQuotes;

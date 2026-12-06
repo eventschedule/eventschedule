@@ -183,7 +183,7 @@ return [
     '/meetup-alternative' => '2026-11-28',
     '/mobilizon-alternative' => '2026-11-28',
     '/notion-replacement' => '2026-11-28',
-    '/open-source' => '2026-12-01',
+    '/open-source' => '2026-12-06',
     '/outlook-calendar' => '2026-12-01',
     '/partiful-alternative' => '2026-11-28',
     '/paypal' => '2026-12-01',

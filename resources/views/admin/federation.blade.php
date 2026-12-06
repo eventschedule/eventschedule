@@ -202,7 +202,7 @@
                                          approving is what sends it. --}}
                                     @if ($instance->status !== 'suspended')
                                         @php
-                                            $welcomeService = app(\App\Services\FederationWelcomeService::class);
+                                            $welcomeService = app(\App\Services\Federation\FederationWelcomeService::class);
                                         @endphp
                                         <p class="fed-meta">
                                             @if ($instance->isApproved() && $instance->welcomed_at)

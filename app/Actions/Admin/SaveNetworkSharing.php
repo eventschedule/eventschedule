@@ -4,7 +4,7 @@ namespace App\Actions\Admin;
 
 use App\Models\Setting;
 use App\Services\AuditService;
-use App\Services\FederationService;
+use App\Services\Federation\FederationService;
 use App\Utils\UrlUtils;
 
 /**

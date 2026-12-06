@@ -28,7 +28,7 @@ class OpenSourcePageTest extends TestCase
         'app/Services/Backups/BackupExporter.php' => "'events' => \$eventsData",
         'config/app.php' => "'he' => 'hebrew'",
         '.env.example' => 'ONESIGNAL_APP_ID=',
-        'app/Services/FederationService.php' => "Setting::get('federation_enabled')",
+        'app/Services/Federation/FederationService.php' => "Setting::get('federation_enabled')",
         'config/self-update.php' => "'version_installed' =>",
         'app/Services/AuditService.php' => 'self::filterSensitive($oldValues)',
         'routes/api.php' => "Route::get('/fan-content'",
