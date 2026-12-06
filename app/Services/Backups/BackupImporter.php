@@ -1444,7 +1444,7 @@ final class BackupImporter
         $poll->pending_options = $data['pending_options'] ?? null;
         $poll->saveQuietly();
 
-        // Import votes (anonymous, no user_id)
+        // A backup names no voter (exportPolls()), so the votes come back without one.
         foreach ($data['votes'] ?? [] as $voteData) {
             try {
                 EventPollVote::withoutEvents(function () use ($poll, $voteData) {
