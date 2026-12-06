@@ -34,6 +34,7 @@ use App\Utils\ImportOptions;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -829,6 +830,59 @@ class EventSubmissionController extends Controller
         $allowOnline = (new BookingForm($role))->bookingFormAllowsOnline();
         $askPhone = (new BookingForm($role))->bookingFormAsksPhone();
 
+        $rules = $this->bookingRules($role, $isGuest, $creatingAccount, $allowOnline, $askPhone);
+
+        // Custom fields the schedule opted to ask here. The page posts JSON (and once posted
+        // FormData): either way a multiselect already arrives as an array and needs no normalizing.
+        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
+        $customFieldAttributes = [];
+        if ($requestCustomFields) {
+            $rules = array_merge($rules, (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields));
+            $customFieldAttributes = (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true);
+        }
+
+        $validator = $this->bookingValidator($request, $role, $rules, $customFieldAttributes, $allowOnline);
+
+        $validator->validate();
+
+        // Handle user creation if requested
+        // Map contact fields to account fields for createAndLoginUser
+        if ($creatingAccount) {
+            $this->createBookingAccount($request, $role);
+        }
+
+        $user = auth()->user();
+
+        // Everything from the place it names to the schedule's curators is SubmitBookingRequest's;
+        // the session, the funnel and the answer are this door's.
+        $filed = app(SubmitBookingRequest::class)->handle($this->bookingRequestInput($request, $role, $user, $requestCustomFields));
+
+        // Clear the pending request session
+        session()->forget('pending_request');
+        session()->forget('pending_request_allow_guest');
+        session()->forget('pending_request_form');
+
+        $this->countGuestSubmit('booking_request_submissions', 'booking_request_submission', $request);
+
+        return response()->json([
+            'success' => true,
+            // live: on the schedule now. pending: waiting for the schedule's answer.
+            'status' => $filed->isAccepted ? 'live' : 'pending',
+            // Whether an answer will be emailed by the app (EventAccepted / EventDeclined go to an
+            // account, never to a typed contact address: see RequestDecisionNotice::recipient()).
+            'emails_you' => ! $filed->isGuestSubmission,
+            'message' => __('messages.booking_request_submitted'),
+            // For a page loaded before this answer had a status: it still goes somewhere.
+            'redirect_url' => $role->getGuestUrl(),
+        ]);
+    }
+
+    /**
+     * What the booking form asks of this visitor: the schedule's own choices of what is required,
+     * the guest's contact details, and the account they asked for.
+     */
+    private function bookingRules(Role $role, bool $isGuest, bool $creatingAccount, bool $allowOnline, bool $askPhone): array
+    {
         // The default fields are optional unless the owner required them (Engagement > Requests).
         // One thing overrides that: an event that will appear at once is a public listing the
         // moment it is sent, so it needs a name and a time whatever was left optional for requests
@@ -891,15 +945,15 @@ class EventSubmissionController extends Controller
             }
         }
 
-        // Custom fields the schedule opted to ask here. The page posts JSON (and once posted
-        // FormData): either way a multiselect already arrives as an array and needs no normalizing.
-        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
-        $customFieldAttributes = [];
-        if ($requestCustomFields) {
-            $rules = array_merge($rules, (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields));
-            $customFieldAttributes = (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true);
-        }
+        return $rules;
+    }
 
+    /**
+     * The validator for those rules, with the form's words for each field and the place a request
+     * must name where the schedule asks for one.
+     */
+    private function bookingValidator(Request $request, Role $role, array $rules, array $customFieldAttributes, bool $allowOnline): Validator
+    {
         $validator = validator($request->all(), $rules, [
             // "Reload" where the owner turned Require Account on, because the reloaded page sends
             // the visitor to sign up. A placeholder's page cannot, so there the form's own account
@@ -935,41 +989,47 @@ class EventSubmissionController extends Controller
             });
         }
 
-        $validator->validate();
+        return $validator;
+    }
 
-        // Handle user creation if requested
-        // Map contact fields to account fields for createAndLoginUser
-        if ($creatingAccount) {
-            if (! $request->has('name') || ! $request->input('name')) {
-                $request->merge(['name' => $request->input('contact_name')]);
-            }
-            if (! $request->has('email') || ! $request->input('email')) {
-                $request->merge(['email' => $request->input('contact_email')]);
-            }
-
-            if (config('app.hosted')) {
-                // Where sign-up and the submit page ask for the emailed code, so does this form
-                // (GuestAccountService::createWithCode() checks it, hosted and not under test, exactly as the
-                // submit page's account does). It used to make the account on the spot and mail a
-                // link afterwards: anyone could register an address that was not theirs, and the
-                // person signed in "unverified" was sent to the verify-your-email wall instead of
-                // the page they were promised.
-                $request->merge([
-                    'account_name' => $request->input('name'),
-                    'account_email' => $request->input('email'),
-                    'account_password' => $request->input('password'),
-                ]);
-                app(GuestAccountService::class)->createWithCode($request, $role, 'request');
-            } else {
-                $this->createAndLoginUser($request);
-            }
+    /**
+     * The account a guest asked for, made from the contact fields they typed, and signed in: with
+     * the emailed code where sign-up asks for one, at once elsewhere.
+     */
+    private function createBookingAccount(Request $request, Role $role): void
+    {
+        if (! $request->has('name') || ! $request->input('name')) {
+            $request->merge(['name' => $request->input('contact_name')]);
+        }
+        if (! $request->has('email') || ! $request->input('email')) {
+            $request->merge(['email' => $request->input('contact_email')]);
         }
 
-        $user = auth()->user();
+        if (config('app.hosted')) {
+            // Where sign-up and the submit page ask for the emailed code, so does this form
+            // (GuestAccountService::createWithCode() checks it, hosted and not under test, exactly as the
+            // submit page's account does). It used to make the account on the spot and mail a
+            // link afterwards: anyone could register an address that was not theirs, and the
+            // person signed in "unverified" was sent to the verify-your-email wall instead of
+            // the page they were promised.
+            $request->merge([
+                'account_name' => $request->input('name'),
+                'account_email' => $request->input('email'),
+                'account_password' => $request->input('password'),
+            ]);
+            app(GuestAccountService::class)->createWithCode($request, $role, 'request');
+        } else {
+            $this->createAndLoginUser($request);
+        }
+    }
 
-        // Everything from the place it names to the schedule's curators is SubmitBookingRequest's;
-        // the session, the funnel and the answer are this door's.
-        $filed = app(SubmitBookingRequest::class)->handle(new SubmitBookingRequestInput(
+    /**
+     * The input SubmitBookingRequest files from: what the form sent, each optional value only when
+     * it was filled, and the contact details only from a guest.
+     */
+    private function bookingRequestInput(Request $request, Role $role, ?User $user, array $requestCustomFields): SubmitBookingRequestInput
+    {
+        return new SubmitBookingRequestInput(
             role: $role,
             submitter: $user,
             eventName: $request->input('event_name'),
@@ -991,26 +1051,7 @@ class EventSubmissionController extends Controller
             contactPhone: $request->filled('contact_phone') ? $request->input('contact_phone') : null,
             requestFields: $requestCustomFields,
             customFieldValues: $request->input('custom_field_values', []),
-        ));
-
-        // Clear the pending request session
-        session()->forget('pending_request');
-        session()->forget('pending_request_allow_guest');
-        session()->forget('pending_request_form');
-
-        $this->countGuestSubmit('booking_request_submissions', 'booking_request_submission', $request);
-
-        return response()->json([
-            'success' => true,
-            // live: on the schedule now. pending: waiting for the schedule's answer.
-            'status' => $filed->isAccepted ? 'live' : 'pending',
-            // Whether an answer will be emailed by the app (EventAccepted / EventDeclined go to an
-            // account, never to a typed contact address: see RequestDecisionNotice::recipient()).
-            'emails_you' => ! $filed->isGuestSubmission,
-            'message' => __('messages.booking_request_submitted'),
-            // For a page loaded before this answer had a status: it still goes somewhere.
-            'redirect_url' => $role->getGuestUrl(),
-        ]);
+        );
     }
 
     public function guestUploadImage(Request $request, $subdomain)
