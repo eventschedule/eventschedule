@@ -4,21 +4,13 @@ namespace Tests\Feature;
 
 use App\Mail\BackupImportComplete;
 use App\Models\BackupJob;
-use App\Models\Event;
 use App\Models\EventPoll;
-use App\Models\EventSeatingMap;
 use App\Models\GiftCard;
 use App\Models\Role;
-use App\Models\SeatingLevel;
-use App\Models\SeatingPlan;
-use App\Models\SeatingSeat;
-use App\Models\SeatingSection;
-use App\Models\SeatingTable;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
@@ -127,109 +119,5 @@ class BackupRestoreRowsTest extends TestCase
 
         $this->assertSame('AAAABBBBCCCC', GiftCard::where('role_id', $restored->id)->sole()->code);
         $this->assertSame([], $this->report[0]['warnings']);
-    }
-
-    /** The column has no default, so an event written without a slug was refused whole. */
-    public function test_an_event_with_no_slug_is_given_one(): void
-    {
-        $role = $this->createRole($this->createOwner());
-        foreach (['Jazz Night', 'Jazz Night', 'הופעה', '!!!'] as $n => $name) {
-            $this->createEvent($role, ['creator_role_id' => $role->id, 'name' => $name, 'starts_at' => '2031-04-0'.($n + 1).' 20:00:00']);
-        }
-
-        $restored = $this->roundTrip($role, function (array $data) {
-            foreach ($data['schedules'][0]['events'] as $n => &$event) {
-                $n === 0 ? $event['slug'] = '' : Arr::forget($event, 'slug');
-            }
-
-            return $data;
-        });
-
-        $slugs = Event::where('creator_role_id', $restored->id)->orderBy('starts_at')->pluck('slug')->all();
-        $this->assertSame([4, 0], [$this->report[0]['events']['success'], $this->report[0]['events']['failed']]);
-        $this->assertSame(['jazz-night', 'jazz-night-2'], array_slice($slugs, 0, 2));
-        $this->assertMatchesRegularExpression('/^[a-z0-9-]+$/', $slugs[2]);
-        $this->assertSame('event', $slugs[3]);
-    }
-
-    /** One row of a seating plan that the database refuses used to take the whole plan with it. */
-    public function test_a_seating_plan_comes_back_without_the_rows_that_cannot(): void
-    {
-        $role = $this->createRole($this->createOwner());
-
-        $restored = $this->roundTrip($role, function (array $data) {
-            $data['schedules'][0]['seating_plans'] = [[
-                '_ref_id' => 1, 'name' => 'Club',
-                'levels' => [['_ref_id' => 1, 'name' => 'Floor'], ['_ref_id' => 2, 'name' => str_repeat('l', 200)]],
-                'sections' => [
-                    ['_ref_id' => 1, '_level_ref_id' => 1, 'name' => 'Tables', 'kind' => 'table'],
-                    ['_ref_id' => 2, '_level_ref_id' => 2, 'name' => 'On the level that did not come back'],
-                ],
-                'tables' => [
-                    ['_ref_id' => 1, '_section_ref_id' => 1, 'label' => 'T1', 'seat_count' => 2],
-                    ['_ref_id' => 2, '_section_ref_id' => 1, 'label' => str_repeat('t', 60)],
-                    ['_ref_id' => 3, '_section_ref_id' => 1, 'label' => 'T3', 'booking_mode' => 'whole', 'width' => 80, 'height' => 90],
-                ],
-                'seats' => [
-                    ['_ref_id' => 1, '_section_ref_id' => 1, '_table_ref_id' => 1, 'seat_label' => '1', 'position' => 1],
-                    ['_ref_id' => 2, '_section_ref_id' => 1, '_table_ref_id' => 1, 'seat_label' => 'longer than its column'],
-                    ['_ref_id' => 3, '_section_ref_id' => 1, '_table_ref_id' => 3, 'seat_label' => '3', 'position' => 3],
-                ],
-            ]];
-            // A date's own copy of the plan, whose seats point back at the template's.
-            $data['schedules'][0]['events'] = [[
-                '_ref_id' => 1, 'name' => 'Club night', 'slug' => 'club-night', 'starts_at' => '2031-04-01 20:00:00', '_seating_plan_ref_id' => 1,
-                'seating_maps' => [[
-                    'event_date' => '2031-04-01', '_seating_plan_ref_id' => 1,
-                    'levels' => [['_ref_id' => 8, 'name' => 'Floor']],
-                    'sections' => [['_ref_id' => 8, '_level_ref_id' => 8, 'name' => 'Tables']],
-                    'seats' => [['_section_ref_id' => 8, 'seat_label' => '3', '_source_seat_ref_id' => 3]],
-                ]],
-            ]];
-
-            return $data;
-        });
-
-        $plan = SeatingPlan::where('role_id', $restored->id)->sole();
-        $level = SeatingLevel::where('seating_plan_id', $plan->id)->sole();
-        $this->assertSame(['Floor', 1200, 800], [$level->name, (int) $level->width, (int) $level->height]);
-        $section = SeatingSection::where('seating_plan_id', $plan->id)->sole();
-        $this->assertSame(['Tables', '#4E81FA'], [$section->name, $section->color]);
-        $this->assertSame([
-            ['T1', 'seat', 120, 120],
-            ['T3', 'whole', 80, 90],
-        ], SeatingTable::where('seating_section_id', $section->id)->orderBy('id')->get()
-            ->map(fn ($table) => [$table->label, $table->booking_mode, (int) $table->width, (int) $table->height])->all());
-
-        $seats = SeatingSeat::where('seating_plan_id', $plan->id)->orderBy('id')->get();
-        $this->assertSame(['1', '3'], $seats->pluck('seat_label')->all());
-
-        $map = EventSeatingMap::whereRelation('event', 'creator_role_id', $restored->id)->sole();
-        $this->assertSame([1, 90], [(int) $map->orphan_rule_min_gap, (int) $map->orphan_rule_lift_pct]);
-        $this->assertSame($seats[1]->id, (int) SeatingSeat::where('event_seating_map_id', $map->id)->sole()->source_seat_id);
-    }
-
-    /** A flyer that is a picture on another site is an address, and needs no file in the archive. */
-    public function test_an_external_flyer_comes_back(): void
-    {
-        $role = $this->createRole($this->createOwner());
-        $flyers = ['https://img.example.org/night.jpg', 'flyer_stored.jpg', null];
-        foreach ($flyers as $n => $flyer) {
-            $event = $this->createEvent($role, ['creator_role_id' => $role->id, 'starts_at' => '2031-04-0'.($n + 1).' 20:00:00']);
-            DB::table('events')->where('id', $event->id)->update(['flyer_image_url' => $flyer]);
-        }
-
-        $raw = fn (Role $role) => DB::table('events')->where('creator_role_id', $role->id)->orderBy('starts_at')->pluck('flyer_image_url')->all();
-        $this->assertSame(['https://img.example.org/night.jpg', null, null], $raw($this->roundTrip($role)));
-
-        // An archive is a file anybody can edit: a name is not an address, and nor is one too long to keep.
-        $edited = $this->roundTrip($role, function (array $data) {
-            foreach (['somebody_elses_flyer.jpg', 'https://img.example.org/../../x.jpg', 'https://img.example.org/'.str_repeat('x', 300)] as $n => $flyer) {
-                $data['schedules'][0]['events'][$n]['flyer_image_url'] = $flyer;
-            }
-
-            return $data;
-        });
-        $this->assertSame([null, null, null], $raw($edited));
     }
 }

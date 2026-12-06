@@ -661,11 +661,6 @@ final class BackupExporter
         // event's corrections would read as automatic, and the next change of the original would
         // throw them away.
         $eventData['translation_overrides'] = $event->translationOverrides() ?: null;
-        // Also not fillable. A flyer that is a picture on another site travels as its address; one
-        // stored here travels as a file, when the images do (collectEventImages()).
-        if (BackupImages::isExternalImageUrl($attributes['flyer_image_url'] ?? null)) {
-            $eventData['flyer_image_url'] = $attributes['flyer_image_url'];
-        }
 
         if ($includeImages) {
             BackupImages::collectEventImages($event, $eventData, $imageFiles);
