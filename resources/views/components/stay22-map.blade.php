@@ -23,7 +23,7 @@
 @props(['role', 'event' => null, 'date' => null, 'accentColor' => null, 'passwordGate' => false])
 
 @php
-    $stay22Url = \App\Services\Stay22Service::embedFor(
+    $stay22Url = \App\Services\Promotions\Stay22Service::embedFor(
         $role,
         $event,
         $date,

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Promotions;
 
 use App\Models\AnalyticsPromotionsDaily;
 use App\Models\BoostCampaign;
@@ -9,6 +9,7 @@ use App\Models\PageView;
 use App\Models\PromotionLocationsDaily;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
+use App\Services\GeoIpService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;

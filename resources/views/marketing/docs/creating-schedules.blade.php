@@ -4,7 +4,7 @@
 @php
     $guideOutlook = outlook_sync_offered();
     $guidePush = \App\Services\Messaging\OneSignalService::isConfigured() || ! config('app.hosted');
-    $guideStay22 = \App\Services\Stay22Service::isEnabled() || ! config('app.hosted');
+    $guideStay22 = \App\Services\Promotions\Stay22Service::isEnabled() || ! config('app.hosted');
     $guidePromotions = config('ads.enabled') || ! config('app.hosted');
 @endphp
 <x-docs-page

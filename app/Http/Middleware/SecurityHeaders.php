@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\AdsService;
-use App\Services\Stay22Service;
+use App\Services\Promotions\AdsService;
+use App\Services\Promotions\Stay22Service;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;

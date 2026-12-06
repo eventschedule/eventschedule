@@ -3,9 +3,9 @@
 namespace App\Actions\Promotions;
 
 use App\Models\BoostCampaign;
-use App\Services\BoostBillingService;
-use App\Services\BoostPartnerService;
-use App\Services\MetaAdsService;
+use App\Services\Promotions\BoostBillingService;
+use App\Services\Promotions\BoostPartnerService;
+use App\Services\Promotions\MetaAdsService;
 
 /**
  * Stopping boosts because what they advertise is going away or is off: a schedule deleted

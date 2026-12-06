@@ -1,8 +1,8 @@
 <?php
 
 use App\Jobs\ProcessScheduledNewsletters;
-use App\Services\AdsService;
-use App\Services\MetaAdsService;
+use App\Services\Promotions\AdsService;
+use App\Services\Promotions\MetaAdsService;
 use App\Services\Updates\BackgroundUpdate;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;

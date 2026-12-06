@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\AuditService;
 use App\Services\DemoService;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use App\Utils\UrlUtils;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Auth\Events\Verified;

@@ -201,7 +201,7 @@ class BoostCampaign extends Model
                 'image_url' => $version?->imageUrl(),
                 'destination_url' => $version?->destination_url,
             ],
-            'audience' => ['summary' => \App\Utils\BoostAudience::summary($this->targeting, $this->event)],
+            'audience' => ['summary' => \App\Services\Promotions\BoostAudience::summary($this->targeting, $this->event)],
             'budget' => ['amount' => $money($this->user_budget), 'currency' => $this->currency_code],
             'starts_at' => $iso($this->scheduled_start),
             'ends_at' => $iso($this->scheduled_end),

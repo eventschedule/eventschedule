@@ -16,7 +16,7 @@ use App\Services\DemoService;
 use App\Services\DigitalOceanService;
 use App\Services\GoogleCalendarService;
 use App\Services\InstallmentService;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;

@@ -117,11 +117,11 @@ class InstallmentWebhookTest extends TestCase
         [, , $sale, $plan] = $this->scaffold();
         $first = $plan->installments->firstWhere('sequence', 1);
 
-        $meta = \Mockery::mock(\App\Services\MetaAdsService::class);
+        $meta = \Mockery::mock(\App\Services\Promotions\MetaAdsService::class);
         $meta->shouldReceive('sendSaleConversion')
             ->once()
             ->withArgs(fn ($leg, $amount) => $leg->id === $sale->id && abs($amount - 1000.00) < 0.001);
-        $this->app->instance(\App\Services\MetaAdsService::class, $meta);
+        $this->app->instance(\App\Services\Promotions\MetaAdsService::class, $meta);
 
         $this->settle($first, 25000);
 

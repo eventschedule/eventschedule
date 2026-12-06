@@ -7,7 +7,7 @@
         // Set here, above the slots, because the meta description is the first place it is read.
         $outlookLive = outlook_sync_enabled();
         $pushLive = \App\Services\Messaging\OneSignalService::isConfigured();
-        $stayLive = \App\Services\Stay22Service::isEnabled();
+        $stayLive = \App\Services\Promotions\Stay22Service::isEnabled();
         $gWalletLive = \App\Services\Wallet\GoogleWalletService::isConfigured();
         $aWalletLive = \App\Services\Wallet\AppleWalletService::isConfigured();
         $walletLive = $gWalletLive || $aWalletLive;

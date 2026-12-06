@@ -138,7 +138,7 @@ class TestEnvironmentTest extends TestCase
         foreach (['access_token', 'ad_account_id', 'page_id', 'business_id', 'system_user_id', 'login_config_id'] as $key) {
             $this->assertSame('', (string) config('services.meta.'.$key), 'phpunit.xml must pin META_'.strtoupper($key).' empty.');
         }
-        $this->assertFalse(\App\Services\MetaAdsService::isBoostConfigured());
+        $this->assertFalse(\App\Services\Promotions\MetaAdsService::isBoostConfigured());
     }
 
     /**

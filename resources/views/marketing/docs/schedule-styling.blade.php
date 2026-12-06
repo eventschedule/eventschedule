@@ -512,7 +512,7 @@
 
         <div class="doc-callout doc-callout-info">
             <div class="doc-callout-title">Hiding a panel is not the same as turning a feature off</div>
-            <p>A <code class="doc-inline-code">display: none</code> rule removes a panel from the page. It does not disable what sits behind it. People who already signed up to be notified are still notified, a hidden subscribe panel still accepts a submission posted to its address, and a hidden reviews panel does not delete the reviews. Where a real on/off setting exists, use that instead: videos, fan photos, fan comments, feedback, carpooling{{ \App\Services\Stay22Service::isEnabled() || ! config('app.hosted') ? ', accommodation' : '' }} and the &ldquo;Notify me&rdquo; card each have their own switch on the schedule edit page, and so does the sponsor grid (<strong>Show sponsors</strong>), which hides it without deleting a sponsor. The <strong>Show Sign-Up Panel</strong> switch is the exception: like this rule, it only hides the panel, and sign-ups through your follow link, and on eventschedule.com the Follow button, still arrive.</p>
+            <p>A <code class="doc-inline-code">display: none</code> rule removes a panel from the page. It does not disable what sits behind it. People who already signed up to be notified are still notified, a hidden subscribe panel still accepts a submission posted to its address, and a hidden reviews panel does not delete the reviews. Where a real on/off setting exists, use that instead: videos, fan photos, fan comments, feedback, carpooling{{ \App\Services\Promotions\Stay22Service::isEnabled() || ! config('app.hosted') ? ', accommodation' : '' }} and the &ldquo;Notify me&rdquo; card each have their own switch on the schedule edit page, and so does the sponsor grid (<strong>Show sponsors</strong>), which hides it without deleting a sponsor. The <strong>Show Sign-Up Panel</strong> switch is the exception: like this rule, it only hides the panel, and sign-ups through your follow link, and on eventschedule.com the Follow button, still arrive.</p>
         </div>
 
         <h3 class="doc-subheading">Schedule page sections</h3>
@@ -566,7 +566,7 @@
                     <tr><td><code class="doc-inline-code">#gp-venue-socials</code></td><td>The venue's social links</td></tr>
                     <tr><td><code class="doc-inline-code">#gp-venue-map</code></td><td>The map at the foot of the venue card</td></tr>
                     <tr><td><code class="doc-inline-code">#gp-vendor-map</code></td><td>The vendors at a market, fair or expo and the link to its vendor map</td></tr>
-                    @if (\App\Services\Stay22Service::isEnabled() || ! config('app.hosted'))
+                    @if (\App\Services\Promotions\Stay22Service::isEnabled() || ! config('app.hosted'))
                     <tr><td><code class="doc-inline-code">#gp-accommodation</code></td><td>The places-to-stay map</td></tr>
                     @endif
                     <tr><td><code class="doc-inline-code">#gp-create-your-own</code></td><td>The &ldquo;create your own schedule&rdquo; card</td></tr>

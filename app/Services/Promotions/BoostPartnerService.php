@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Promotions;
 
 use App\Exceptions\BoostPartnerException;
 use App\Exceptions\MetaApiException;
@@ -12,6 +12,7 @@ use App\Models\BoostPartner;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

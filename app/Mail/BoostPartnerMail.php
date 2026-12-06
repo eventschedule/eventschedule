@@ -99,7 +99,7 @@ class BoostPartnerMail extends Mailable
         }
 
         // A request withdrawn before it ran never "will not run again": say what happened.
-        if ($this->kind === 'stopped' && $this->campaign?->stop_code === \App\Services\BoostPartnerService::STOP_WITHDRAWN) {
+        if ($this->kind === 'stopped' && $this->campaign?->stop_code === \App\Services\Promotions\BoostPartnerService::STOP_WITHDRAWN) {
             return 'messages.boost_partner_stop_code_withdrawn';
         }
 
@@ -118,10 +118,10 @@ class BoostPartnerMail extends Mailable
         }
 
         $key = match ($this->campaign->stop_code) {
-            \App\Services\BoostPartnerService::STOP_BY_PARTNER => 'boost_partner_stop_code_partner',
-            \App\Services\BoostPartnerService::STOP_BY_BUSINESS => 'boost_partner_stop_code_business',
-            \App\Services\BoostPartnerService::STOP_ACCESS_WITHDRAWN => 'boost_partner_stop_code_access',
-            \App\Services\BoostPartnerService::STOP_EVENT_REMOVED => 'boost_partner_stop_code_event',
+            \App\Services\Promotions\BoostPartnerService::STOP_BY_PARTNER => 'boost_partner_stop_code_partner',
+            \App\Services\Promotions\BoostPartnerService::STOP_BY_BUSINESS => 'boost_partner_stop_code_business',
+            \App\Services\Promotions\BoostPartnerService::STOP_ACCESS_WITHDRAWN => 'boost_partner_stop_code_access',
+            \App\Services\Promotions\BoostPartnerService::STOP_EVENT_REMOVED => 'boost_partner_stop_code_event',
             default => null,
         };
 

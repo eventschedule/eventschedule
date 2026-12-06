@@ -418,7 +418,7 @@ class MultiEventOrderLifecycleTest extends TestCase
             $leg->saveQuietly();
         }
 
-        $conversions = app(\App\Services\PromotionAnalyticsService::class)->conversions($campaign);
+        $conversions = app(\App\Services\Promotions\PromotionAnalyticsService::class)->conversions($campaign);
 
         $this->assertSame(1, $conversions['count'], 'one boosted checkout is one conversion');
         $this->assertEqualsWithDelta(80.0, $conversions['revenue'], 0.001, 'revenue still spans both legs');

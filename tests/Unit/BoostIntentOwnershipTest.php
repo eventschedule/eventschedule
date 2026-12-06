@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\BoostCampaign;
-use App\Services\BoostBillingService;
+use App\Services\Promotions\BoostBillingService;
 use Stripe\PaymentIntent;
 use Tests\TestCase;
 

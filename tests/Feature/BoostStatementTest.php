@@ -6,7 +6,7 @@ use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\BoostSpendDay;
 use App\Models\BoostStatement;
-use App\Services\BoostStatementService;
+use App\Services\Promotions\BoostStatementService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;

@@ -3,7 +3,7 @@
 namespace App\Services\Marketing;
 
 use App\Services\Messaging\OneSignalService;
-use App\Services\Stay22Service;
+use App\Services\Promotions\Stay22Service;
 use App\Services\Wallet\AppleWalletService;
 use App\Services\Wallet\GoogleWalletService;
 

@@ -16,7 +16,7 @@ use App\Mail\SubscriptionRenewal;
 use App\Mail\SubscriptionTrialEnding;
 use App\Models\BoostCampaign;
 use App\Models\Referral;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;
 use Tests\Feature\Concerns\CreatesScheduleData;

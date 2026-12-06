@@ -12,7 +12,7 @@ use App\Notifications\DeletedUserNotification;
 use App\Services\AuditService;
 use App\Services\DemoService;
 use App\Services\GoogleCalendarService;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use App\Utils\ImageUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;

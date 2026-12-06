@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BoostCampaign;
 use App\Models\Setting;
-use App\Services\MetaAdsService;
+use App\Services\Promotions\MetaAdsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;

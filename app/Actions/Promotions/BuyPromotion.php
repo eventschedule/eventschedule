@@ -6,12 +6,12 @@ use App\Models\BoostAd;
 use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\Role;
-use App\Services\AdsService;
 use App\Services\AuditService;
-use App\Services\BoostBillingService;
-use App\Services\PromotionBillingService;
-use App\Services\PromotionModerationService;
-use App\Services\PromotionService;
+use App\Services\Promotions\AdsService;
+use App\Services\Promotions\BoostBillingService;
+use App\Services\Promotions\PromotionBillingService;
+use App\Services\Promotions\PromotionModerationService;
+use App\Services\Promotions\PromotionService;
 use Illuminate\Support\Facades\DB;
 
 /**

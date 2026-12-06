@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\BoostStatementService;
+use App\Services\Promotions\BoostStatementService;
 use Illuminate\Console\Command;
 
 /**

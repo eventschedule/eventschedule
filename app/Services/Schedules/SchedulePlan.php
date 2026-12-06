@@ -3,7 +3,7 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
-use App\Services\AdsService;
+use App\Services\Promotions\AdsService;
 
 /**
  * What a schedule's plan gives it: the tier it is actually on, Enterprise and white-label, the

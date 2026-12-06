@@ -4,9 +4,9 @@ namespace App\Jobs;
 
 use App\Models\BoostCampaign;
 use App\Services\AuditService;
-use App\Services\BoostPartnerNotifier;
-use App\Services\BoostPartnerService;
-use App\Services\MetaAdsService;
+use App\Services\Promotions\BoostPartnerNotifier;
+use App\Services\Promotions\BoostPartnerService;
+use App\Services\Promotions\MetaAdsService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;

@@ -6,7 +6,7 @@ use App\Models\BoostAd;
 use App\Models\BoostCampaign;
 use App\Models\Role;
 use App\Models\Setting;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -302,7 +302,7 @@ class PromotionClickTest extends TestCase
             $campaign->event->getGuestUrl(false, null, false)
             .'?utm_source=boost&utm_medium=network'
             .'&utm_campaign='.UrlUtils::encodeId($campaign->id)
-            .'&utm_token='.\App\Services\PromotionService::clickToken($campaign->id)
+            .'&utm_token='.\App\Services\Promotions\PromotionService::clickToken($campaign->id)
         );
 
         $this->assertSame('boost', session('utm_params.utm_source'));

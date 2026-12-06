@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\BoostCampaign;
-use App\Services\BoostBillingService;
+use App\Services\Promotions\BoostBillingService;
 use Illuminate\Console\Command;
 
 class ExpireBoostCampaigns extends Command

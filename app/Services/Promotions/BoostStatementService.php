@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Promotions;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\BoostStatementMail;
@@ -9,6 +9,7 @@ use App\Models\BoostPartner;
 use App\Models\BoostSpendDay;
 use App\Models\BoostStatement;
 use App\Models\BoostStatementLine;
+use App\Services\InstallmentService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;

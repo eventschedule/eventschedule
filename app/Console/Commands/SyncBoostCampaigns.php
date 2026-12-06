@@ -7,10 +7,10 @@ use App\Jobs\SyncBoostAnalytics;
 use App\Mail\BoostBudgetAlert;
 use App\Mail\BoostRejected;
 use App\Models\BoostCampaign;
-use App\Services\BoostBillingService;
 use App\Services\Messaging\OneSignalService;
-use App\Services\MetaAdsService;
-use App\Services\MetaAdsServiceFake;
+use App\Services\Promotions\BoostBillingService;
+use App\Services\Promotions\MetaAdsService;
+use App\Services\Promotions\MetaAdsServiceFake;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -59,7 +59,7 @@ class SyncBoostCampaigns extends Command
 
         // Boosts that run through a partner's own Page and ad account.
         try {
-            app(\App\Services\BoostPartnerSync::class)->run();
+            app(\App\Services\Promotions\BoostPartnerSync::class)->run();
         } catch (\Throwable $e) {
             report($e);
         }
@@ -232,8 +232,8 @@ class SyncBoostCampaigns extends Command
     {
         if ($campaign->isNetwork()) {
             $campaign->update([
-                'status' => \App\Services\PromotionModerationService::activationStatusFor($campaign),
-                'moderation_status' => \App\Services\PromotionModerationService::moderationStatusFor($campaign),
+                'status' => \App\Services\Promotions\PromotionModerationService::activationStatusFor($campaign),
+                'moderation_status' => \App\Services\Promotions\PromotionModerationService::moderationStatusFor($campaign),
             ]);
 
             return;

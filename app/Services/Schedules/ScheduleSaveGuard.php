@@ -5,7 +5,7 @@ namespace App\Services\Schedules;
 use App\Actions\Schedules\ScheduleForm;
 use App\Models\Role;
 use App\Models\RoleUser;
-use App\Services\Stay22Service;
+use App\Services\Promotions\Stay22Service;
 
 /**
  * What a schedule save may not change, put back before UpdateSchedule fills the schedule from

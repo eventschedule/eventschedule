@@ -294,7 +294,7 @@
                 {{-- Either channel is enough to make the section reachable. Gating on Meta
                      alone hid the whole feature from an operator who had enabled only the
                      on-network promotions engine. --}}
-                @if (! $navBoostPartner['partner'] && (\App\Services\MetaAdsService::isBoostConfigured() || \App\Services\PromotionService::isEnabled()))
+                @if (! $navBoostPartner['partner'] && (\App\Services\Promotions\MetaAdsService::isBoostConfigured() || \App\Services\Promotions\PromotionService::isEnabled()))
                 <li>
                     <a href="{{ route('boost.index') }}"
                         class="dark-nav-hover group flex gap-x-4 items-center rounded-lg p-2 text-lg font-semibold leading-6 text-gray-400 hover:text-white {{ request()->is('boost*') ? 'dark-nav-active text-white' : '' }}">

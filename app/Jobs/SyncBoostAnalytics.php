@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\BoostCampaign;
-use App\Services\MetaAdsService;
-use App\Services\MetaAdsServiceFake;
+use App\Services\Promotions\MetaAdsService;
+use App\Services\Promotions\MetaAdsServiceFake;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

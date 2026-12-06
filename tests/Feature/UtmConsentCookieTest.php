@@ -318,7 +318,7 @@ class UtmConsentCookieTest extends TestCase
 
         // utm_campaign carries the encoded id; the token is the HMAC over the raw one.
         $campaignHash = \App\Utils\UrlUtils::encodeId(42);
-        $token = \App\Services\PromotionService::clickToken(42);
+        $token = \App\Services\Promotions\PromotionService::clickToken(42);
 
         $response = $this->withUnencryptedCookie('cookie_consent', 'analytics.marketing.'.time())
             ->withCookie('utm_params', json_encode(['utm_source' => 'newsletter', 'utm_medium' => 'email']))

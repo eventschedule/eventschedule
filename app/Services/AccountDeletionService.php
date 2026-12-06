@@ -126,9 +126,9 @@ class AccountDeletionService
             return;
         }
 
-        $service = app(\App\Services\BoostPartnerService::class);
+        $service = app(\App\Services\Promotions\BoostPartnerService::class);
         $partner->campaigns()->whereIn('status', \App\Models\BoostCampaign::PARTNER_OPEN_STATUSES)->each(
-            fn ($campaign) => $this->attempt(fn () => $service->stop($campaign, null, \App\Services\BoostPartnerService::STOP_BY_PARTNER))
+            fn ($campaign) => $this->attempt(fn () => $service->stop($campaign, null, \App\Services\Promotions\BoostPartnerService::STOP_BY_PARTNER))
         );
 
         if ($partner->stripe_customer_id && config('services.stripe_platform.secret')) {

@@ -4,4 +4,4 @@ parameters:
 			message: '#^Unsafe usage of new static\(\)\.$#'
 			identifier: new.static
 			count: 1
-			path: app/Services/MetaAdsService.php
+			path: app/Services/Promotions/MetaAdsService.php

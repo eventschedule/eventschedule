@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\BoostCampaign;
 use App\Models\Role;
 use App\Models\Setting;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\DataProvider;

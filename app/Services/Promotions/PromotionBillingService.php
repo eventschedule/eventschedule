@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Promotions;
 
 use App\Models\BoostCampaign;
 use Illuminate\Support\Facades\DB;

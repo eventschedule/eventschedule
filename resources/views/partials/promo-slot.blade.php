@@ -20,7 +20,7 @@
     charging advertisers) on a page whose content the visitor has not been allowed to see.
 --}}
 @php
-    $promoSlot = app(\App\Services\AdsService::class)
+    $promoSlot = app(\App\Services\Promotions\AdsService::class)
         ->resolveSlot($role, $event ?? null, request(), $passwordGate ?? false);
 @endphp
 

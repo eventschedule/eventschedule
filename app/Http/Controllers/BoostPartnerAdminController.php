@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\BoostPartner;
 use App\Models\User;
 use App\Services\AuditService;
-use App\Services\BoostPartnerNotifier;
-use App\Services\BoostPartnerService;
+use App\Services\Promotions\BoostPartnerNotifier;
+use App\Services\Promotions\BoostPartnerService;
 use Illuminate\Http\Request;
 
 /**

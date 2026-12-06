@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\BoostCampaign;
-use App\Services\PromotionBillingService;
-use App\Services\PromotionService;
+use App\Services\Promotions\PromotionBillingService;
+use App\Services\Promotions\PromotionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

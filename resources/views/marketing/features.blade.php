@@ -1472,7 +1472,7 @@
             ['Event sources for curators', 'Follow venue and act schedules and everything they publish lands on your guide', 'Free', '/features/lineup#sources'],
             ['Venue logo wall', 'A header of the venues you play, or the acts you host, from your approved events', 'Free', '/features/lineup#wall'],
             ['Announcement banner', 'A banner of your own across the top of your schedule\'s public pages', 'Pro', '/features/white-label#banner'],
-            \App\Services\Stay22Service::isEnabled()
+            \App\Services\Promotions\Stay22Service::isEnabled()
                 ? ['Nearby accommodation map', 'Lodging near the venue on your event pages', 'Free', '/features/integrations#accommodation-map']
                 : ['Import from Google Calendar', 'Bring the events of a Google calendar onto your schedule in one pass', 'Free', '/features/calendar-sync'],
         ];

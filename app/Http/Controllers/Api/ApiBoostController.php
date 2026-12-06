@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\BoostStatement;
-use App\Services\BoostPartnerService;
+use App\Services\Promotions\BoostPartnerService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

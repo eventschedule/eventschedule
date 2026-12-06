@@ -10,7 +10,7 @@
         // the button used to open a dialog that had an event picker and no way on.
         // An event a boost partner covers runs on the partner's own Page, set up or not here.
         $boostHasPartnerEvents = $eventsData->contains(fn ($e) => ! empty($e['partner']));
-        $boostCanStart = \App\Services\MetaAdsService::isBoostConfigured() || \App\Services\PromotionService::isEnabled() || $boostHasPartnerEvents;
+        $boostCanStart = \App\Services\Promotions\MetaAdsService::isBoostConfigured() || \App\Services\Promotions\PromotionService::isEnabled() || $boostHasPartnerEvents;
         // Boost is part of the Pro plan. The schedule the gate speaks about is the one picked,
         // or, with none picked, the first of somebody whose schedules are all on the free plan:
         // they used to get an empty list and a dialog saying they had no upcoming events.
@@ -216,13 +216,13 @@
                      the one that leaves this site last. An event a boost partner covers is a
                      request to that partner, so it is offered no promotion on this site. --}}
                 <div class="page-form-actions boost-dialog-foot">
-                    @if (\App\Services\PromotionService::isEnabled())
+                    @if (\App\Services\Promotions\PromotionService::isEnabled())
                     <button type="button" v-if="!selectedEvent || !selectedEvent.partner" @click="boostEvent('network')" :disabled="!selectedEvent"
                         class="ap-secondary-btn inline-flex items-center justify-center px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg font-semibold text-base text-gray-900 dark:text-gray-100 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:opacity-50 disabled:cursor-not-allowed">
                         {{ __('messages.promotion_channel_network') }}
                     </button>
                     @endif
-                    @if (\App\Services\MetaAdsService::isBoostConfigured())
+                    @if (\App\Services\Promotions\MetaAdsService::isBoostConfigured())
                     <x-brand-button @click="boostEvent('meta')" ::disabled="!selectedEvent">
                         {{ __('messages.promotion_channel_meta') }}
                     </x-brand-button>

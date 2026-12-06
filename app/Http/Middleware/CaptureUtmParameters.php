@@ -92,7 +92,7 @@ class CaptureUtmParameters
         // attribution at will and claim every subsequent sale in that browser.
         $isPaidPlacement = $request->query('utm_source') === 'boost'
             && $request->query('utm_medium') === 'network'
-            && \App\Services\PromotionService::verifyClickToken(
+            && \App\Services\Promotions\PromotionService::verifyClickToken(
                 self::queryString($request, 'utm_token'),
                 self::queryString($request, 'utm_campaign')
             );

@@ -4,8 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\AnalyticsPromotionsDaily;
 use App\Models\BoostCampaign;
-use App\Services\BoostBillingService;
-use App\Services\PromotionService;
+use App\Services\Promotions\BoostBillingService;
+use App\Services\Promotions\PromotionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

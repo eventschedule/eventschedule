@@ -17,7 +17,7 @@
         $bpLaunched = $campaign->launched_at !== null;
         // A request declined because its schedule changed hands has nobody left to send it to.
         $bpCanEdit = ! $isPartnerViewer && ! in_array($campaign->status, ['completed', 'stopped'], true)
-            && $campaign->decline_reason !== \App\Services\BoostPartnerService::DECLINE_OWNERSHIP_CHANGED
+            && $campaign->decline_reason !== \App\Services\Promotions\BoostPartnerService::DECLINE_OWNERSHIP_CHANGED
             && $campaign->event;
         // Dates are the schedule's, as the request form picks them.
         $bpZone = $campaign->role?->timezone ?: config('app.timezone');
@@ -55,7 +55,7 @@
                 \App\Services\AuditService::BOOST_PARTNER_DECLINE => __('messages.boost_partner_status_declined'),
                 \App\Services\AuditService::BOOST_PARTNER_PAYMENT => __('messages.boost_partner_history_paid'),
                 \App\Services\AuditService::BOOST_PARTNER_PAYMENT_WITHDRAWN => __('messages.boost_partner_history_payment_withdrawn'),
-                \App\Services\AuditService::BOOST_PARTNER_STOP => ($values['code'] ?? null) === \App\Services\BoostPartnerService::STOP_WITHDRAWN
+                \App\Services\AuditService::BOOST_PARTNER_STOP => ($values['code'] ?? null) === \App\Services\Promotions\BoostPartnerService::STOP_WITHDRAWN
                     ? __('messages.boost_partner_history_withdrawn')
                     : __('messages.boost_partner_status_stopped'),
                 \App\Services\AuditService::BOOST_PARTNER_LAUNCH => __('messages.boost_partner_history_launched'),
@@ -76,11 +76,11 @@
 
         // Why a stopped boost stopped, in words, when nobody wrote a reason.
         $bpStopWords = [
-            \App\Services\BoostPartnerService::STOP_BY_PARTNER => __('messages.boost_partner_stop_code_partner', ['page' => $bpPageName]),
-            \App\Services\BoostPartnerService::STOP_BY_BUSINESS => __('messages.boost_partner_stop_code_business'),
-            \App\Services\BoostPartnerService::STOP_WITHDRAWN => __('messages.boost_partner_stop_code_withdrawn'),
-            \App\Services\BoostPartnerService::STOP_ACCESS_WITHDRAWN => __('messages.boost_partner_stop_code_access'),
-            \App\Services\BoostPartnerService::STOP_EVENT_REMOVED => __('messages.boost_partner_stop_code_event'),
+            \App\Services\Promotions\BoostPartnerService::STOP_BY_PARTNER => __('messages.boost_partner_stop_code_partner', ['page' => $bpPageName]),
+            \App\Services\Promotions\BoostPartnerService::STOP_BY_BUSINESS => __('messages.boost_partner_stop_code_business'),
+            \App\Services\Promotions\BoostPartnerService::STOP_WITHDRAWN => __('messages.boost_partner_stop_code_withdrawn'),
+            \App\Services\Promotions\BoostPartnerService::STOP_ACCESS_WITHDRAWN => __('messages.boost_partner_stop_code_access'),
+            \App\Services\Promotions\BoostPartnerService::STOP_EVENT_REMOVED => __('messages.boost_partner_stop_code_event'),
         ];
     @endphp
 
@@ -109,7 +109,7 @@
 
             {{-- What needs doing, first. --}}
             @if ($campaign->status === 'declined')
-                @if ($campaign->decline_reason === null || $campaign->decline_reason === \App\Services\BoostPartnerService::DECLINE_BY_PARTNER)
+                @if ($campaign->decline_reason === null || $campaign->decline_reason === \App\Services\Promotions\BoostPartnerService::DECLINE_BY_PARTNER)
                 <x-page-notice tone="warn" :title="$isPartnerViewer ? __('messages.boost_partner_you_asked_for_changes') : __('messages.boost_partner_asked_for_changes', ['page' => $bpPageName])">
                     @if (filled($campaign->approval_note))
                     <p class="bp-text-block"><bdi>{{ $campaign->approval_note }}</bdi></p>
@@ -120,8 +120,8 @@
                 </x-page-notice>
                 @else
                 <x-page-notice tone="warn" :title="__('messages.boost_partner_status_declined')">
-                    {{ $campaign->decline_reason === \App\Services\BoostPartnerService::DECLINE_END_PASSED ? __('messages.boost_partner_declined_end_passed') : __('messages.boost_partner_declined_ownership') }}
-                    @if ($bpCanEdit && $campaign->decline_reason === \App\Services\BoostPartnerService::DECLINE_END_PASSED)
+                    {{ $campaign->decline_reason === \App\Services\Promotions\BoostPartnerService::DECLINE_END_PASSED ? __('messages.boost_partner_declined_end_passed') : __('messages.boost_partner_declined_ownership') }}
+                    @if ($bpCanEdit && $campaign->decline_reason === \App\Services\Promotions\BoostPartnerService::DECLINE_END_PASSED)
                     <x-slot name="action"><a href="{{ route('boost.edit', ['hash' => $campaign->hashedId()]) }}" class="event-link">{{ __('messages.boost_partner_edit_and_resend') }}</a></x-slot>
                     @endif
                 </x-page-notice>

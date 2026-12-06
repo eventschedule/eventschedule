@@ -8,8 +8,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\PromotionBillingService;
-use App\Services\PromotionService;
+use App\Services\Promotions\PromotionBillingService;
+use App\Services\Promotions\PromotionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -315,7 +315,7 @@ class PromotionServingTest extends TestCase
         $request->headers->set('User-Agent', 'Mozilla/5.0 (compatible; Mediapartners-Google/2.1; +http://www.google.com/bot.html)');
 
         app(PromotionService::class)->forgetCandidates();
-        $slot = app(\App\Services\AdsService::class)->resolveSlot($this->host, null, $request);
+        $slot = app(\App\Services\Promotions\AdsService::class)->resolveSlot($this->host, null, $request);
 
         $this->assertNotSame('native', $slot['type'] ?? null, 'A crawler must not take the billed native branch.');
         $this->assertSame(0, (int) $campaign->fresh()->spent_micros);

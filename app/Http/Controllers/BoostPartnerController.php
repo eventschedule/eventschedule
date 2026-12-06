@@ -10,10 +10,10 @@ use App\Models\BoostPartner;
 use App\Models\BoostStatement;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\BoostPartnerService;
-use App\Services\BoostStatementService;
-use App\Services\MetaAdsService;
-use App\Services\MetaAdsServiceFake;
+use App\Services\Promotions\BoostPartnerService;
+use App\Services\Promotions\BoostStatementService;
+use App\Services\Promotions\MetaAdsService;
+use App\Services\Promotions\MetaAdsServiceFake;
 use App\Utils\CsvUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
@@ -63,7 +63,7 @@ class BoostPartnerController extends Controller
             'campaign' => null,
             'version' => null,
             'defaults' => $defaults,
-            'audience' => \App\Utils\BoostAudience::geo($defaults['targeting'] ?? [], $event),
+            'audience' => \App\Services\Promotions\BoostAudience::geo($defaults['targeting'] ?? [], $event),
             'minBudget' => (float) config('services.meta.min_budget', 10),
             'maxBudget' => (float) config('services.meta.max_budget', 1000),
             'currency' => $partner->ad_account_currency ?: config('services.meta.default_currency', 'USD'),
@@ -114,7 +114,7 @@ class BoostPartnerController extends Controller
             'partner' => $campaign->partner,
             'isPartnerViewer' => $isPartnerViewer,
             'history' => $this->history($campaign),
-            'audience' => \App\Utils\BoostAudience::summary($campaign->targeting, $campaign->event),
+            'audience' => \App\Services\Promotions\BoostAudience::summary($campaign->targeting, $campaign->event),
         ]);
     }
 
@@ -134,7 +134,7 @@ class BoostPartnerController extends Controller
             'campaign' => $campaign,
             'version' => $version,
             'defaults' => [],
-            'audience' => \App\Utils\BoostAudience::geo($campaign->targeting ?? [], $campaign->event),
+            'audience' => \App\Services\Promotions\BoostAudience::geo($campaign->targeting ?? [], $campaign->event),
             'minBudget' => (float) config('services.meta.min_budget', 10),
             'maxBudget' => (float) config('services.meta.max_budget', 1000),
             'currency' => $campaign->currency_code,

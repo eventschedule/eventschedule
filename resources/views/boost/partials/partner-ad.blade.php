@@ -17,7 +17,7 @@
     $bpAdZone = $bpCampaign->role?->timezone ?: config('app.timezone');
     $bpAdEnd = $bpVersion?->end_date ?? $bpCampaign->scheduled_end;
     $bpAdBudget = $bpVersion?->budget ?? $bpCampaign->user_budget;
-    $bpAdAudience = \App\Utils\BoostAudience::summary($bpVersion?->targeting ?? $bpCampaign->targeting, $bpCampaign->event);
+    $bpAdAudience = \App\Services\Promotions\BoostAudience::summary($bpVersion?->targeting ?? $bpCampaign->targeting, $bpCampaign->event);
 @endphp
 <div class="bp-ad">
     <div>

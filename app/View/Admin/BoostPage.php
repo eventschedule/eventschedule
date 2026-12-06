@@ -6,8 +6,8 @@ use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\Role;
 use App\Services\AdminAlertService;
-use App\Services\BoostBillingService;
-use App\Services\PromotionService;
+use App\Services\Promotions\BoostBillingService;
+use App\Services\Promotions\PromotionService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 

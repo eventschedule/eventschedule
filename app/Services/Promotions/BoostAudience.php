@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Promotions;
 
 use App\Models\Event;
 use App\Services\Schedules\ScheduleAddress;

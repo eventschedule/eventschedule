@@ -11,7 +11,7 @@ use App\Models\RoleTransfer;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Appointments\AppointmentHostService;
-use App\Services\BoostPartnerService;
+use App\Services\Promotions\BoostPartnerService;
 use App\Services\ScheduleTransferService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

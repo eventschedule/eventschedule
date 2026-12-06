@@ -2857,7 +2857,7 @@
                         <!-- End Tab Content: Venue map -->
 
                         <!-- Tab Content: Accommodation -->
-                        @if (\App\Services\Stay22Service::isEnabled())
+                        @if (\App\Services\Promotions\Stay22Service::isEnabled())
                         <x-form-row group="page" tab="accommodation" :title="__('messages.accommodation')" class="page-tab" />
                         <div id="page-tab-accommodation" class="event-subrow-body page-tab-content" hidden>
 
@@ -2885,7 +2885,7 @@
                             {{-- Restates the consequence as a present-tense fact about THIS schedule
                                  once the map is actually live. The toggle's own help text carries the
                                  same disclosure, because an owner may never scroll this far. --}}
-                            @if ($role->stay22_enabled && ! \App\Services\Stay22Service::hasOwnAid($role) && \App\Services\Stay22Service::operatorAid())
+                            @if ($role->stay22_enabled && ! \App\Services\Promotions\Stay22Service::hasOwnAid($role) && \App\Services\Promotions\Stay22Service::operatorAid())
                             <div class="mt-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
                                 <p class="text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
                                     <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4894,7 +4894,7 @@
                                  Shown when EITHER half is on: the toggle now suppresses AdSense
                                  too, so gating it on the promotions network alone left an
                                  AdSense-only instance with ads and no way to decline them. --}}
-                            @if (\App\Services\PromotionService::isEnabled() || \App\Services\AdsService::adSenseConfigured())
+                            @if (\App\Services\Promotions\PromotionService::isEnabled() || \App\Services\Promotions\AdsService::adSenseConfigured())
                             <div class="mb-6">
                                 <x-toggle name="promotions_opt_out"
                                     label="{{ __('messages.promotions_opt_out') }}"

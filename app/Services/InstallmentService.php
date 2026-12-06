@@ -610,7 +610,7 @@ class InstallmentService
             // breaks out before that block, so without this an event running a boost campaign
             // recorded no conversion at all for a payment-plan purchase and Meta optimised against
             // a sale it never saw. Same leg total the analytics credit above uses.
-            app()->make(\App\Services\MetaAdsService::class)->sendSaleConversion($leg, $legTotal);
+            app()->make(\App\Services\Promotions\MetaAdsService::class)->sendSaleConversion($leg, $legTotal);
 
             WebhookService::dispatch('sale.paid', $leg);
             foreach ($leg->guestSales()->get() as $guestSale) {

@@ -8,8 +8,8 @@ use App\Models\PromotionLocationsDaily;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\PromotionAnalyticsService;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionAnalyticsService;
+use App\Services\Promotions\PromotionBillingService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -269,7 +269,7 @@ class PromotionAnalyticsTest extends TestCase
         config(['ads.native_enabled' => false, 'ads.enabled' => true]);
         Cache::flush();
 
-        $this->assertFalse(\App\Services\PromotionService::isEnabled(), 'Precondition: the network must be off.');
+        $this->assertFalse(\App\Services\Promotions\PromotionService::isEnabled(), 'Precondition: the network must be off.');
 
         $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
             ->first(fn ($e) => $e->description === 'promo-sync');

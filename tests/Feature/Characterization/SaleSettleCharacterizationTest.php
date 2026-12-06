@@ -9,7 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Webhook;
-use App\Services\MetaAdsService;
+use App\Services\Promotions\MetaAdsService;
 use App\Services\SaleSettlementService;
 use App\Services\UsageTrackingService;
 use App\Utils\UrlUtils;

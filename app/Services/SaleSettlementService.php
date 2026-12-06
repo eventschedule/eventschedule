@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Sale;
+use App\Services\Promotions\MetaAdsService;
 use App\Traits\HandlesSaleStatusActions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

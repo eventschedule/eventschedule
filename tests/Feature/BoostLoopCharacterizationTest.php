@@ -6,7 +6,7 @@ use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\PromotionBillingService;
+use App\Services\Promotions\PromotionBillingService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
