@@ -25,6 +25,7 @@ use App\Services\Storage\StoredFiles;
 use App\Utils\HoneypotUtils;
 use App\Utils\SlugUtils;
 use App\Utils\UrlUtils;
+use App\View\Events\PhotoGalleryPage;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -632,27 +633,8 @@ class EventFanContentController extends Controller
             return $this->platformNotFound();
         }
 
-        // Locale handling. ?lang[]=x is an array, which is_valid_language_code()'s ?string
-        // signature cannot take, so only a string is honoured (as in viewGuest()).
-        $lang = is_string($request->lang) ? $request->lang : null;
-
-        if ($lang) {
-            if (is_valid_language_code($lang)) {
-                app()->setLocale($lang);
-
-                if ($lang == $role->translation_language_code && $lang != $role->language_code) {
-                    session()->put('translate', true);
-                } else {
-                    session()->forget('translate');
-                }
-            } else {
-                // Drop only ?lang=. url() would strip the whole query string with it.
-                return redirect(request()->fullUrlWithoutQuery('lang'));
-            }
-        } elseif (session()->has('translate')) {
-            app()->setLocale($role->translation_language_code);
-        } elseif (is_valid_language_code($role->language_code)) {
-            app()->setLocale($role->language_code);
+        if ($redirect = $this->galleryLocale($request, $role)) {
+            return $redirect;
         }
 
         // The route only constrains {date} to \d{4}-\d{2}-\d{2}, which 2026-13-45 satisfies and
@@ -741,87 +723,40 @@ class EventFanContentController extends Controller
             $date = $event->nextOccurrenceFrom();
         }
 
-        // Load photos
-        $event->loadMissing(['approvedPhotos.user', 'parts.approvedPhotos.user']);
+        return response()->view('event/photo-gallery', (new PhotoGalleryPage)->build($role, $event, $subdomain, $slug, $date, $occurrenceDate, $user));
+    }
 
-        // Determine otherRole (same logic as viewGuest)
-        $otherRole = null;
-        if ($role->isCurator()) {
-            $talentRoles = $event->roles->filter(fn ($r) => $r->type === 'talent');
-            $claimedTalent = $talentRoles->first(fn ($r) => $r->isClaimed());
-            if ($claimedTalent) {
-                $otherRole = $claimedTalent;
-            } elseif ($event->venue && $event->venue->isClaimed()) {
-                $otherRole = $event->venue;
+    /**
+     * The gallery's language: ?lang= (the translation language, remembered in the session, or
+     * another, which forgets it), else the remembered translation, else the schedule's. Returns
+     * the redirect that drops a ?lang= that is no language, or null. The event page's own
+     * (RoleGuestController::applyGuestLanguage()) drops the schedule's language as well.
+     */
+    private function galleryLocale(Request $request, Role $role): ?RedirectResponse
+    {
+        // Locale handling. ?lang[]=x is an array, which is_valid_language_code()'s ?string
+        // signature cannot take, so only a string is honoured (as in viewGuest()).
+        $lang = is_string($request->lang) ? $request->lang : null;
+
+        if ($lang) {
+            if (is_valid_language_code($lang)) {
+                app()->setLocale($lang);
+
+                if ($lang == $role->translation_language_code && $lang != $role->language_code) {
+                    session()->put('translate', true);
+                } else {
+                    session()->forget('translate');
+                }
             } else {
-                $otherRole = $role;
+                // Drop only ?lang=. url() would strip the whole query string with it.
+                return redirect(request()->fullUrlWithoutQuery('lang'));
             }
-        } elseif ($event->venue) {
-            if ($event->venue->subdomain == $subdomain) {
-                $talentRoles = $event->roles->filter(fn ($r) => $r->type === 'talent');
-                $otherRole = $talentRoles->count() > 0
-                    ? ($talentRoles->firstWhere('subdomain', $slug) ?? $talentRoles->first())
-                    : $role;
-            } else {
-                $otherRole = $event->venue;
-            }
-        } else {
-            $otherRole = $role;
+        } elseif (session()->has('translate')) {
+            app()->setLocale($role->translation_language_code);
+        } elseif (is_valid_language_code($role->language_code)) {
+            app()->setLocale($role->language_code);
         }
 
-        // Collect all approved photos
-        $allPhotos = collect();
-        foreach ($event->parts as $part) {
-            $partPhotos = $part->approvedPhotos;
-            if ($event->days_of_week && $date) {
-                $partPhotos = $partPhotos->filter(fn ($p) => $p->event_date === $date || $p->event_date === null);
-            }
-            foreach ($partPhotos as $photo) {
-                $allPhotos->push($photo);
-            }
-        }
-        $eventPhotos = $event->approvedPhotos->whereNull('event_part_id');
-        if ($event->days_of_week && $date) {
-            $eventPhotos = $eventPhotos->filter(fn ($p) => $p->event_date === $date || $p->event_date === null);
-        }
-        foreach ($eventPhotos as $photo) {
-            $allPhotos->push($photo);
-        }
-
-        // User's pending photos
-        $myPendingPhotos = collect();
-        if (auth()->check()) {
-            $myPendingPhotos = EventPhoto::where('event_id', $event->id)
-                ->where('user_id', auth()->id())
-                ->where('is_approved', false)
-                ->get();
-        }
-
-        $photoLimitReached = ! (new ScheduleLimits($role))->canUploadPhoto();
-
-        // Fonts
-        $fonts = [];
-        if ($event->venue) {
-            $fonts[] = $event->venue->font_family;
-        }
-        foreach ($event->roles as $each) {
-            if ($each->isClaimed() && $each->isTalent()) {
-                $fonts[] = $each->font_family;
-            }
-        }
-        $fonts = array_unique($fonts);
-
-        return response()->view('event/photo-gallery', compact(
-            'subdomain',
-            'role',
-            'otherRole',
-            'event',
-            'date',
-            'occurrenceDate',
-            'fonts',
-            'allPhotos',
-            'myPendingPhotos',
-            'photoLimitReached',
-        ));
+        return null;
     }
 }

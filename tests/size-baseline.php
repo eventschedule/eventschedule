@@ -22,7 +22,6 @@ return [
     'App\\Http\\Controllers\\Auth\\RegisteredUserController::store' => 178,
     'App\\Http\\Controllers\\Auth\\SocialAuthController::handleLoginCallback' => 216,
     'App\\Http\\Controllers\\BoostController::createPaymentIntent' => 151,
-    'App\\Http\\Controllers\\EventFanContentController::photoGallery' => 218,
     'App\\Http\\Controllers\\EventbriteController::connect' => 152,
     'App\\Http\\Controllers\\EventbriteController::import' => 155,
     'App\\Http\\Controllers\\GraphicController::generateGraphicData' => 207,
