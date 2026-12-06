@@ -230,7 +230,7 @@
                 'poll_count' => (isset($role) && $role->isPro()) ? ($event->polls_count ?? 0) : 0,
                 'vote_poll_url' => (isset($role) && $role->isPro()) ? route('event.vote_poll', ['subdomain' => $role->subdomain, 'event_hash' => \App\Utils\UrlUtils::encodeId($event->id), 'poll_hash' => 'POLL_HASH']) : null,
                 // Read only against the schedule being viewed - see publicCustomFieldValuesFor().
-                'custom_field_values' => \App\Utils\CustomFieldDisplay::publicCustomFieldValuesFor($event, $role ?? null),
+                'custom_field_values' => \App\Services\CustomFields\CustomFieldDisplay::publicCustomFieldValuesFor($event, $role ?? null),
                 'fan_comments_enabled' => $event->isFanCommentsEnabled(),
                 'fan_photos_enabled' => $event->isFanPhotosEnabled(),
                 'fan_videos_enabled' => $event->isFanVideosEnabled(),
@@ -333,7 +333,7 @@
     // from a document) would survive it and never match the JS key, which trims Unicode spaces.
     // A malformed UTF-8 value makes preg_replace() return null, hence the fallback.
     $normCustomFilter = fn ($value) => mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $value) ?? ''));
-    $urlCustomFilters = \App\Utils\CustomFieldUtils::filterParams(request()->query());
+    $urlCustomFilters = \App\Services\CustomFields\CustomFieldUtils::filterParams(request()->query());
     if (isset($role) && $role->event_custom_fields && $role->isPro()) {
         $showFieldTranslation = ($isAdminRoute && auth()->check()) ? (app()->getLocale() === 'en') : showing_translation($role ?? null);
         foreach ((new \App\Services\Schedules\ScheduleCustomFields($role))->getEventCustomFields() as $key => $field) {
@@ -2482,7 +2482,7 @@ window.ScheduleCalendarConfig = {
     selectedCustomFields: @json($initialCustomFilters),
     initialCustomFilterLabels: @json($initialCustomFilterLabels),
     filterShareBaseUrl: @json($filterShareBaseUrl),
-    filterParamMaxLength: {{ \App\Utils\CustomFieldUtils::FILTER_PARAM_MAX_LENGTH }},
+    filterParamMaxLength: {{ \App\Services\CustomFields\CustomFieldUtils::FILTER_PARAM_MAX_LENGTH }},
     filterChipLabels: @json($filterChipLabels),
     // The When filter's weekend, by the schedule's own language (setDatePreset()).
     weekendDays: @json($weekendDaysForVue),

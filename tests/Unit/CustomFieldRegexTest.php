@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\CustomFieldUtils;
+use App\Services\CustomFields\CustomFieldUtils;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 

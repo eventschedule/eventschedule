@@ -3119,7 +3119,7 @@
                             @php
                                 $eventCustomFields = $role->event_custom_fields ?? [];
                                 $fieldIndex = 0;
-                                $customFieldRegexPresets = \App\Utils\CustomFieldUtils::regexPresets();
+                                $customFieldRegexPresets = \App\Services\CustomFields\CustomFieldUtils::regexPresets();
                             @endphp
                             @foreach($eventCustomFields as $fieldKey => $field)
                             <div class="mb-4 p-4 border border-gray-200 dark:border-gray-700 rounded-lg event-custom-field-item flex items-start gap-3" data-field-key="{{ $fieldKey }}" data-field-index="{{ $field['index'] ?? '' }}">
@@ -5772,7 +5772,7 @@
 @php $galleryUploadUrl = route('gallery.upload', ['subdomain' => $role->subdomain]); @endphp
 @endif
 
-@php $customFieldRegexPresetsJs = \App\Utils\CustomFieldUtils::regexPresets(); @endphp
+@php $customFieldRegexPresetsJs = \App\Services\CustomFields\CustomFieldUtils::regexPresets(); @endphp
         @php
             $scriptValue = fn ($value) => is_scalar($value) ? (string) $value : '';
             $scriptBackground = $scriptValue(old('background', $role->background));

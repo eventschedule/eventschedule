@@ -2,8 +2,8 @@
 
 namespace Tests\Unit;
 
+use App\Services\CustomFields\CustomFieldUtils;
 use App\Services\Schedules\ScheduleCustomFields;
-use App\Utils\CustomFieldUtils;
 use Tests\TestCase;
 
 /**

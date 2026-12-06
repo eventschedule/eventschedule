@@ -2823,7 +2823,7 @@
                                 // Only this schedule's own answers: values another schedule saved are keyed by
                                 // ITS fields, and prefilling them here would show a talent's private "Fee" in
                                 // this venue's "Notes" and save it as this schedule's answer.
-                                $customFieldValues = \App\Utils\CustomFieldDisplay::customFieldValuesBelongTo($event, $role, unknownCounts: true) ? $event->getCustomFieldValues() : [];
+                                $customFieldValues = \App\Services\CustomFields\CustomFieldDisplay::customFieldValuesBelongTo($event, $role, unknownCounts: true) ? $event->getCustomFieldValues() : [];
                             @endphp
 
                             @foreach($eventCustomFields as $fieldKey => $field)

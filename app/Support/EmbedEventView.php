@@ -4,8 +4,8 @@ namespace App\Support;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\CustomFields\CustomFieldUtils;
 use App\Services\Events\EventUrls;
-use App\Utils\CustomFieldUtils;
 use Illuminate\Http\Request;
 
 /**

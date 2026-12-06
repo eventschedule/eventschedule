@@ -4,9 +4,9 @@ namespace App\Services\Events\Api;
 
 use App\Models\Event;
 use App\Models\Group;
+use App\Services\CustomFields\ApiCustomFieldValues;
 use App\Services\Events\Occurrences;
 use App\Services\TicketVolumeDiscount;
-use App\Utils\ApiCustomFieldValues;
 use App\Utils\UrlUtils;
 use App\View\Events\EventCategory;
 use Illuminate\Support\Collection;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\CustomFields;
 
 use App\Models\Event;
 use App\Models\Role;

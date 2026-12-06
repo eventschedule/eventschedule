@@ -225,7 +225,7 @@
     if (request('category')) $queryParams['category'] = request('category');
     if (request('schedule')) $queryParams['schedule'] = request('schedule');
     // A custom field filter (?custom_1=room+a), carried here by the calendar's event links.
-    $queryParams += \App\Utils\CustomFieldUtils::filterParams(request()->query());
+    $queryParams += \App\Services\CustomFields\CustomFieldUtils::filterParams(request()->query());
     if ($requestedLayout = requested_event_layout()) $queryParams['layout'] = $requestedLayout;
     // The same filter, for the links to other events down the left column: a visitor
     // browsing one category or sub-schedule keeps it on the next page and on its way back.
@@ -955,10 +955,10 @@
              card today, and an owner's label or a visitor's answer must stay text on the day
              something does. --}}
         @php
-          $eventFacts = \App\Utils\CustomFieldDisplay::forEventPage($event, $role);
+          $eventFacts = \App\Services\CustomFields\CustomFieldDisplay::forEventPage($event, $role);
           $loneFact = count($eventFacts) === 1 ? $eventFacts[0] : null;
           $factList = $eventFacts && (! $loneFact
-              || \App\Utils\CustomFieldDisplay::eventPageFieldCount($event) > 1
+              || \App\Services\CustomFields\CustomFieldDisplay::eventPageFieldCount($event) > 1
               || $loneFact['type'] === 'multiline_string'
               || mb_strlen($loneFact['value']) > 60);
           $factLead = 'gk-fact-main';

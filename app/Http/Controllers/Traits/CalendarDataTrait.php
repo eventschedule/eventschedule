@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Traits;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Media\ImageUtils;
 use App\Services\Ticketing\EventSelling;
-use App\Utils\CustomFieldDisplay;
 use App\Utils\DateUtils;
 use App\Utils\ListWording;
 use App\Utils\UrlUtils;

@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Role;
+use App\Services\CustomFields\CustomFieldDisplay;
 use App\Services\Schedules\ScheduleCustomFields;
-use App\Utils\CustomFieldDisplay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;

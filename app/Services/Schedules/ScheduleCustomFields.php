@@ -3,7 +3,7 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
-use App\Utils\CustomFieldUtils;
+use App\Services\CustomFields\CustomFieldUtils;
 use Illuminate\Validation\Rule;
 
 /**
