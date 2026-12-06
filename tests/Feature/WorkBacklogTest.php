@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Console\Commands\Translate;
 use App\Models\Newsletter;
 use App\Models\TicketWaitlist;
+use App\Services\Scheduler\WorkBacklog;
 use App\Services\TranslationQueue;
-use App\Services\WorkBacklog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -328,7 +328,7 @@ class WorkBacklogTest extends TestCase
         Cache::forget(Translate::LAST_RUN_CACHE_KEY);
 
         // The test suite runs on the array store, which is per-process and so never "shared".
-        $this->assertFalse(\App\Services\SchedulerHealth::cacheStoreIsShared());
+        $this->assertFalse(\App\Services\Scheduler\SchedulerHealth::cacheStoreIsShared());
         $this->assertSame('not_measured', WorkBacklog::rateUnavailableReason());
 
         // A completed run recorded in the DATABASE - a medium both containers share - beside a

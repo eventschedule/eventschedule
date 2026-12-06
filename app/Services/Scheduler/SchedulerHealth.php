@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Scheduler;
 
 use App\Models\ScheduledTaskRun;
+use App\Services\PlaceLookupService;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;

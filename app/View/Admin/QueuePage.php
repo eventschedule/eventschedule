@@ -3,8 +3,8 @@
 namespace App\View\Admin;
 
 use App\Services\AdminAlertService;
-use App\Services\SchedulerHealth;
-use App\Services\WorkBacklog;
+use App\Services\Scheduler\SchedulerHealth;
+use App\Services\Scheduler\WorkBacklog;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

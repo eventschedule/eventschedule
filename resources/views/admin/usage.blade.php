@@ -173,7 +173,7 @@
                  held the figure permanently above zero on any install with custom fields, labels,
                  categories or sponsor logos, which reads as a stuck cron rather than as a caveat.
                  The run parks them with no AI call and no pause. --}}
-            @php $usageRecheck = \App\Services\WorkBacklog::translationRecheck($translationBacklog); @endphp
+            @php $usageRecheck = \App\Services\Scheduler\WorkBacklog::translationRecheck($translationBacklog); @endphp
             @if ($usageRecheck > 0)
             <x-slot name="foot">
                 {{ trans_choice('messages.translation_recheck_note', $usageRecheck, ['count' => number_format($usageRecheck)]) }}

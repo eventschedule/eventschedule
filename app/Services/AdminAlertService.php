@@ -16,6 +16,7 @@ use App\Models\SaleRefund;
 use App\Models\SupportMessage;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
+use App\Services\Scheduler\SchedulerHealth;
 use App\Utils\PlanPriceUtils;
 use App\Utils\RealtimeTracker;
 use Illuminate\Database\QueryException;

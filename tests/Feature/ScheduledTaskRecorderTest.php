@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\ScheduledTaskRun;
-use App\Services\ScheduledTaskRecorder;
-use App\Services\SchedulerHealth;
+use App\Services\Scheduler\ScheduledTaskRecorder;
+use App\Services\Scheduler\SchedulerHealth;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;

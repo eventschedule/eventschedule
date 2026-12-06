@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Console\Commands\RetryFailedJobs;
-use App\Services\WorkBacklog;
+use App\Services\Scheduler\WorkBacklog;
 use App\View\Admin\QueuePage;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Artisan;

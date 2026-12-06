@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Scheduler;
 
 use App\Models\Newsletter;
 use App\Models\Role;
@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\TicketWaitlist;
 use App\Services\Federation\FederationService;
+use App\Services\TranslationQueue;
 use Illuminate\Support\Facades\Cache;
 
 /**

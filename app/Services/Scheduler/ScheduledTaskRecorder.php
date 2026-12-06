@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Scheduler;
 
 use App\Models\ScheduledTaskRun;
 use App\Utils\TextUtils;

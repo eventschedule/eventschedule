@@ -19,7 +19,7 @@ use App\Services\AdminAlertService;
 use App\Services\AppUpdateService;
 use App\Services\GeoIpService;
 use App\Services\Payments\PaymentGatewayManager;
-use App\Services\ScheduledTaskRecorder;
+use App\Services\Scheduler\ScheduledTaskRecorder;
 use App\Services\Schedules\SchedulePlan;
 use App\Services\Updates\PageVersionCheck;
 use App\Support\BladeJson;

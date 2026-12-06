@@ -55,7 +55,7 @@ abstract class TestCase extends BaseTestCase
         \App\Models\LegalDocument::flush();
 
         // Memoizes whether scheduled_task_runs exists; RefreshDatabase rebuilds the schema under it.
-        \App\Services\ScheduledTaskRecorder::flush();
+        \App\Services\Scheduler\ScheduledTaskRecorder::flush();
 
         // Which schedules made their subdomain the main address, read once per request.
         \App\Models\CustomDomainSetting::flush();

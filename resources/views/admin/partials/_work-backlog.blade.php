@@ -7,9 +7,9 @@
     $translation = $workBacklog['translation'];
     $measuredAt = \Illuminate\Support\Carbon::createFromTimestamp($workBacklog['measured_at'])
         ->setTimezone(config('app.timezone'));
-    $confirmed = \App\Services\WorkBacklog::translationPending($translation);
-    $recheck = \App\Services\WorkBacklog::translationRecheck($translation);
-    $hours = \App\Services\WorkBacklog::hoursToClear($confirmed, $translationRate);
+    $confirmed = \App\Services\Scheduler\WorkBacklog::translationPending($translation);
+    $recheck = \App\Services\Scheduler\WorkBacklog::translationRecheck($translation);
+    $hours = \App\Services\Scheduler\WorkBacklog::hoursToClear($confirmed, $translationRate);
     $cooling = (int) collect($translation)->sum('cooling_off');
     $total = $confirmed + collect($workBacklog['entries'])->sum('count');
 
@@ -84,7 +84,7 @@
                 'duration' => \Carbon\CarbonInterval::minutes(max(1, (int) round($hours * 60)))->cascade()->forHumans(['parts' => 1]),
             ]) }}</strong>
             @endif
-            @elseif (\App\Services\WorkBacklog::rateUnavailableReason() === 'unshared_cache')
+            @elseif (\App\Services\Scheduler\WorkBacklog::rateUnavailableReason() === 'unshared_cache')
             {{-- Not "never measured": the run summary is written by whichever container ran the
                  command, so a per-container cache store hides a perfectly healthy cron from this
                  page. Same distinction the scheduler card's cache-store row exists to draw. --}}

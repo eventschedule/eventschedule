@@ -6,7 +6,7 @@ use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\InstallmentService;
-use App\Services\WorkBacklog;
+use App\Services\Scheduler\WorkBacklog;
 use App\Utils\UrlUtils;
 use App\View\Sales\InstallmentsTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
