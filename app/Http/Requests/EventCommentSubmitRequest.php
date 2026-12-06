@@ -2,14 +2,24 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Events\FanContentRules;
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class EventCommentSubmitRequest extends FormRequest
 {
+    /** Its words are what is asked for, so that one of nothing but tags is an empty one. */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('comment'))) {
+            $this->merge(['comment' => FanContentRules::words($this->input('comment'))]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
+     * @return array<string, Rule|array|string>
      */
     public function rules(): array
     {

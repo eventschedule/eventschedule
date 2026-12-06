@@ -342,6 +342,42 @@ class FanContentDoorsCharacterizationTest extends TestCase
         $this->assertNull(session('pending_fan_content'));
     }
 
+    /** strip_tags() alone takes "<3" for a tag that never closes, and keeps "I " of it. */
+    public function test_a_comment_keeps_its_words_and_loses_its_tags(): void
+    {
+        $this->actingAs($this->createOwner());
+
+        foreach ([
+            'I <3 this band' => 'I <3 this band',
+            'We <3 <b>you</b> <script>alert(1)</script>!' => 'We <3 you alert(1)!',
+            'doors < 8pm, ages <= 12, see you <- here' => 'doors < 8pm, ages <= 12, see you <- here',
+            'hugs <' => 'hugs <',
+            '  <i> Great night </i>  ' => 'Great night',
+            'Great <b' => 'Great',
+            '0' => '0',
+        ] as $posted => $kept) {
+            $this->send('comment', ['comment' => (string) $posted])->assertSessionHas('message', __('messages.comment_submitted'));
+            $this->assertSame($kept, EventComment::sole()->comment);
+            EventComment::sole()->delete();
+        }
+    }
+
+    /** It was stored as an empty comment, or carried through a sign-up and dropped there without a word. */
+    public function test_a_comment_of_nothing_but_tags_is_refused(): void
+    {
+        foreach ([false, true] as $account) {
+            $this->role->forceFill(['fan_content_require_account' => $account])->save();
+
+            foreach (['<b></b>', '<img src=x> <br>'] as $comment) {
+                $this->send('comment', ['comment' => $comment] + self::GUEST)->assertRedirect('/came-from')->assertSessionHasErrors('comment');
+                $this->assertSame(0, $this->stored());
+                $this->assertNull(session('pending_fan_content'));
+            }
+        }
+
+        $this->send('comment', ['comment' => ['an array']] + self::GUEST)->assertSessionHasErrors('comment');
+    }
+
     public function test_a_photo_has_to_be_a_picture_under_a_pictures_name(): void
     {
         $image = UploadedFile::fake()->image('stage.jpg', 40, 30);

@@ -122,6 +122,16 @@ class PendingFanContentCharacterizationTest extends TestCase
         $this->assertSame(0, EventComment::count());
     }
 
+    public function test_a_comment_of_one_zero_is_a_comment(): void
+    {
+        [$role, $event, $poster] = $this->fixture();
+
+        $this->land($poster, $this->pending($role, $event, ['type' => 'comment', 'comment' => '0']))
+            ->assertSessionHas('message', __('messages.comment_submitted'));
+
+        $this->assertSame('0', EventComment::sole()->comment);
+    }
+
     public function test_with_no_way_back_an_empty_comment_falls_through_to_the_dashboard(): void
     {
         [$role, $event, $poster] = $this->fixture();

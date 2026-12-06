@@ -96,6 +96,17 @@ final class FanContentRules
         return $this->event->parts->firstWhere('id', UrlUtils::decodeId($posted))->id ?? false;
     }
 
+    /**
+     * The words of a comment, without the tags typed into it. A "<" that opens no tag stays:
+     * strip_tags() reads "<3" as a tag, and kept "I " of "I <3 this band".
+     */
+    public static function words(string $comment): string
+    {
+        $comment = preg_replace('/<(?=[\d=-]|$)/', "\x02", str_replace("\x02", '', $comment));
+
+        return trim(str_replace("\x02", '<', strip_tags($comment)));
+    }
+
     /** The night a post is for, which only a series has. */
     public function night(?string $posted): ?string
     {

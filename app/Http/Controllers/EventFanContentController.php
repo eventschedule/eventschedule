@@ -257,7 +257,7 @@ class EventFanContentController extends Controller
         }
         [$role, $event] = $to;
 
-        $comment = strip_tags(trim($request->input('comment')));
+        $comment = $request->input('comment');
 
         $guest = $this->signedOutPoster($request, $role, fn () => $this->waitingPost($request, FanContentRules::COMMENT, $subdomain, $event_hash, [
             'comment' => $comment,

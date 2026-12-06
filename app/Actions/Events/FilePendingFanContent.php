@@ -50,7 +50,7 @@ final class FilePendingFanContent
             default => null,
         };
 
-        return $content ? $this->file($pending, $user, $event, $content, $back) : new PendingFanContentFiled($back, []);
+        return filled($content) ? $this->file($pending, $user, $event, $content, $back) : new PendingFanContentFiled($back, []);
     }
 
     private function event(array $pending): ?Event
