@@ -7,7 +7,7 @@ use App\Models\PromoterLink;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleRefund;
-use App\Services\PromoterLinks;
+use App\Services\Ticketing\PromoterLinks;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

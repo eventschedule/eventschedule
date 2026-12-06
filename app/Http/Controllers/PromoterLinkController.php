@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PromoterLink;
 use App\Models\Role;
-use App\Services\PromoterLinks;
+use App\Services\Ticketing\PromoterLinks;
 use App\Utils\UrlUtils;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;

@@ -184,7 +184,7 @@ final class GuestHeader
      * performer's page (a customer, 2026-12: a visitor who opened a venue from a curator's list
      * had no way back to it). The curator's list adds ?from=<its subdomain> to those links
      * (scheduleLink() in resources/js/pages/schedule-calendar.js); never ?via=, which is a
-     * promoter's code on the same pages (App\Services\PromoterLinks). The address is anybody's
+     * promoter's code on the same pages (App\Services\Ticketing\PromoterLinks). The address is anybody's
      * to type, so it is believed only for a live, listed curator with an accepted event of this
      * schedule on its own list that a visitor may see (not private, a draft, cancelled or behind
      * a password, or the link would say a hidden one exists). The canonical address is the

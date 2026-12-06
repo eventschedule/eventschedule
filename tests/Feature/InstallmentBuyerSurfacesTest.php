@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

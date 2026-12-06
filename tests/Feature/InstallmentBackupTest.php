@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

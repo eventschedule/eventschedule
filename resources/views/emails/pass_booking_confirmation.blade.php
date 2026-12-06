@@ -23,8 +23,8 @@
 <x-email.callout tone="warning">
 @if (! empty($cancelDeadlinePassed))
 {{ $lateCancelPolicy === 'block'
-    ? __('messages.pass_cancel_email_closed', ['minutes' => \App\Services\PassBookingService::CANCEL_GRACE_MINUTES])
-    : __('messages.pass_cancel_email_no_credit', ['minutes' => \App\Services\PassBookingService::CANCEL_GRACE_MINUTES]) }}
+    ? __('messages.pass_cancel_email_closed', ['minutes' => \App\Services\Ticketing\PassBookingService::CANCEL_GRACE_MINUTES])
+    : __('messages.pass_cancel_email_no_credit', ['minutes' => \App\Services\Ticketing\PassBookingService::CANCEL_GRACE_MINUTES]) }}
 @else
 {{ $lateCancelPolicy === 'block'
     ? __('messages.pass_cancel_email_deadline_block', ['deadline' => $cancelDeadlineLabel])

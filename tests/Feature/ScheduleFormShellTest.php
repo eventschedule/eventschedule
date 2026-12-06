@@ -758,7 +758,7 @@ class ScheduleFormShellTest extends TestCase
         // And the links this app writes already name the new places. These name the file on purpose: a
         // positive pin fails loudly when its code moves, so a refactor that moves one of these points it
         // at the new file (docs/REFACTOR_PLAN.md, S0.5).
-        $this->assertStringContainsString("'#tickets-tab-presets'", file_get_contents(app_path('Services/TicketPresets.php')));
+        $this->assertStringContainsString("'#tickets-tab-presets'", file_get_contents(app_path('Services/Ticketing/TicketPresets.php')));
         $this->assertStringContainsString("'#page-tab-gallery'", file_get_contents(app_path('Actions/Schedules/UpdateSchedule/LandingNotices.php')));
         $this->assertStringContainsString('#page-tab-map', file_get_contents(resource_path('views/role/show-admin-schedule.blade.php')));
     }

@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Models\User;
 use App\Services\GuestPages\GuestTheme;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\ColorUtils;
 use App\View\Schedules\ScheduleLook;
 use Illuminate\Foundation\Testing\DatabaseTruncation;

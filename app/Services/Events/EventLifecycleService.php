@@ -12,10 +12,10 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
-use App\Services\InstallmentService;
 use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
 use App\Services\Schedules\ScheduleCalendars;
+use App\Services\Ticketing\InstallmentService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 

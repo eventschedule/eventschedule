@@ -7,7 +7,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
-use App\Services\PassBookingService;
+use App\Services\Ticketing\PassBookingService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;

@@ -4,7 +4,7 @@ namespace App\Mail;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Utils\TicketInvite;
+use App\Services\Ticketing\TicketInvite;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;

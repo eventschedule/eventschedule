@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Ticketing;
 
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Calendars\IcsUtils;
+use App\Utils\UrlUtils;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 

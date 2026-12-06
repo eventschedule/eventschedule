@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
 use App\Services\Schedules\CuratorSourceService;
 use App\Services\Schedules\ScheduleAccess;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

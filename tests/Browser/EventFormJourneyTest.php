@@ -12,7 +12,7 @@ use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Models\User;
 use App\Services\Dashboard\SetupGuide;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTruncation;

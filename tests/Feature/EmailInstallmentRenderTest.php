@@ -10,7 +10,7 @@ use App\Mail\InstallmentOrganizerDigest;
 use App\Mail\InstallmentReminder;
 use App\Models\Role;
 use App\Models\SaleInstallmentPlan;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailable;

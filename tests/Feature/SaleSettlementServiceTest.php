@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
-use App\Services\SaleSettlementService;
+use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

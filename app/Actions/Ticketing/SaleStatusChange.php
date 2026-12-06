@@ -2,7 +2,7 @@
 
 namespace App\Actions\Ticketing;
 
-use App\Services\SaleRefundResult;
+use App\Services\Ticketing\SaleRefundResult;
 
 /**
  * What a change of a sale's status came to: the status it was changed from when it was changed

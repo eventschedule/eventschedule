@@ -19,7 +19,7 @@ use App\Models\TicketWaitlist;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Mail\EmailService;
 use App\Services\Mail\RoleMailerService;
-use App\Services\SaleRefundResult;
+use App\Services\Ticketing\SaleRefundResult;
 use App\Traits\HandlesSaleStatusActions;
 use App\Utils\UrlUtils;
 use App\View\Sales\FeedbackTab;

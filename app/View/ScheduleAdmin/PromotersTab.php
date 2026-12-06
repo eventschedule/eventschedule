@@ -4,7 +4,7 @@ namespace App\View\ScheduleAdmin;
 
 use App\Models\PromoterLink;
 use App\Models\Role;
-use App\Services\PromoterLinks;
+use App\Services\Ticketing\PromoterLinks;
 
 /**
  * The Promoters tab: the links, what each brought in, and the events a link may point at. A page

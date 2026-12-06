@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Services\Admin\AuditService;
-use App\Services\EventSeats;
+use App\Services\Ticketing\EventSeats;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

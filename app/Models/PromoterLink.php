@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A promoter's link on a schedule (the Promoters tab, Pro). Read and written through
- * App\Services\PromoterLinks, which also captures `?via=CODE` and stamps the sales it leads to.
+ * App\Services\Ticketing\PromoterLinks, which also captures `?via=CODE` and stamps the sales it leads to.
  *
  * Archived, never deleted: sales.promoter_link_id keeps pointing at it, and the owner still owes
  * the commission on what it sold.

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\PromoCode;
-use App\Services\TicketVolumeDiscount;
+use App\Services\Ticketing\TicketVolumeDiscount;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 

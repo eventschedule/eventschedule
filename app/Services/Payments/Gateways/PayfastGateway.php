@@ -9,7 +9,7 @@ use App\Services\Payments\CredentialField;
 use App\Services\Payments\Payfast\PayfastClient;
 use App\Services\Payments\Payfast\PayfastSignature;
 use App\Services\Payments\PaymentGatewayDriver;
-use App\Services\SaleSettlementService;
+use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;

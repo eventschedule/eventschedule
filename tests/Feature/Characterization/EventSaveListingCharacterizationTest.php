@@ -6,7 +6,7 @@ use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
 use App\Models\TicketPreset;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

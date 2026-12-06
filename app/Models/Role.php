@@ -1897,7 +1897,7 @@ class Role extends Model implements MustVerifyEmail
         return $this->hasMany(EventTemplate::class)->orderByDesc('created_at');
     }
 
-    /** Ticket presets (Tickets > Ticket presets), in the owner's order. Read through App\Services\TicketPresets. */
+    /** Ticket presets (Tickets > Ticket presets), in the owner's order. Read through App\Services\Ticketing\TicketPresets. */
     public function ticketPresets()
     {
         return $this->hasMany(TicketPreset::class)->orderBy('sort_order')->orderBy('id');

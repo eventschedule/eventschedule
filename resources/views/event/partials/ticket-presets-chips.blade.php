@@ -1,5 +1,5 @@
 {{-- The schedule's ticket presets as chips above the Tickets tab's tiles, for anyone the owner's switch
-     does not bind (App\Services\TicketPresets). A chip fills the tab (applyPreset()); it stays lit while
+     does not bind (App\Services\Ticketing\TicketPresets). A chip fills the tab (applyPreset()); it stays lit while
      the tab still matches and goes out on the first hand edit. Resting once the event has tickets or a
      seating plan: a preset's types would replace the ones people hold. --}}
 <input type="hidden" name="ticket_panel" value="full">

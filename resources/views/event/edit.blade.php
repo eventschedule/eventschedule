@@ -397,13 +397,13 @@
       }
   }
 
-  // Ticket presets (issue #130, App\Services\TicketPresets). The schedule whose presets these are is
+  // Ticket presets (issue #130, App\Services\Ticketing\TicketPresets). The schedule whose presets these are is
   // the event's own, never the one in the address. A team member the owner's switch binds sees only
   // the presets on the Tickets tab (event/partials/ticket-presets-team) and posts none of its fields.
   // Every sentence is built here: the owner's name is somebody's text, and the JSON directive splits
   // its argument on commas.
   $sellingRole = ($event->exists ? (new \App\Services\Ticketing\EventSelling($event))->ticketingRole() : null) ?? $role;
-  $presetState = $presetState ?? \App\Services\TicketPresets::formState($sellingRole, $event, $user);
+  $presetState = $presetState ?? \App\Services\Ticketing\TicketPresets::formState($sellingRole, $event, $user);
   $presetLocked = $canSeeTicketData && $presetState['locked'];
   $presetOwner = $presetState['owner_name'];
   // A press refused because the event is sold now comes back on what it has, not lit on the

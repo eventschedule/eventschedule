@@ -53,7 +53,7 @@ use App\Services\Schedules\SchedulePlan;
 use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use App\View\Events\EventFormPage;
 use Carbon\Carbon;

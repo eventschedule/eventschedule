@@ -12,7 +12,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Tests\Feature\Concerns\CreatesScheduleData;

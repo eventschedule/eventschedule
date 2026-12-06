@@ -12,7 +12,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Events\EventChangeNotifier;
-use App\Utils\TicketInvite;
+use App\Services\Ticketing\TicketInvite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailable;

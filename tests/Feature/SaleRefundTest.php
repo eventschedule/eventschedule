@@ -7,8 +7,8 @@ use App\Models\PromoCode;
 use App\Models\Sale;
 use App\Models\SaleRefund;
 use App\Models\Webhook;
-use App\Services\SaleRefundResult;
-use App\Services\SaleRefundService;
+use App\Services\Ticketing\SaleRefundResult;
+use App\Services\Ticketing\SaleRefundService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -244,7 +244,7 @@ class SaleRefundTest extends TestCase
             'transaction_reference' => 'pi_first',
         ], $ticket);
 
-        $plan = app(\App\Services\InstallmentService::class)->createPlan($sale, $event, 1000.00, 'USD');
+        $plan = app(\App\Services\Ticketing\InstallmentService::class)->createPlan($sale, $event, 1000.00, 'USD');
 
         foreach ([1, 2] as $sequence) {
             $plan->installments->firstWhere('sequence', $sequence)->update([
@@ -479,7 +479,7 @@ class SaleRefundTest extends TestCase
             'transaction_reference' => 'pi_first',
         ], $ticket);
 
-        $plan = app(\App\Services\InstallmentService::class)->createPlan($sale, $event, 1000.00, 'USD');
+        $plan = app(\App\Services\Ticketing\InstallmentService::class)->createPlan($sale, $event, 1000.00, 'USD');
 
         // Two of the four collected, the way the webhook would leave them.
         foreach ([1, 2] as $sequence) {
@@ -527,7 +527,7 @@ class SaleRefundTest extends TestCase
             'transaction_reference' => 'pi_first',
         ], $ticket);
 
-        app(\App\Services\InstallmentService::class)->createPlan($sale, $event, 1000.00, 'USD');
+        app(\App\Services\Ticketing\InstallmentService::class)->createPlan($sale, $event, 1000.00, 'USD');
 
         $result = app(SaleRefundService::class)->refund($sale->fresh(), 100.0);
 

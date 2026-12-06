@@ -1078,7 +1078,7 @@ if (EventEditConfig.saveAsTemplate) {
         agendaImportOpen: false,
         agendaPromptOpen: false,
         ticketsTouched: false,
-        // Ticket presets (App\Services\TicketPresets): the schedule's presets, the one the tab still
+        // Ticket presets (App\Services\Ticketing\TicketPresets): the schedule's presets, the one the tab still
         // matches (presetLit, '' once it is edited by hand), the one the event was saved with, and,
         // for a team member the owner's switch binds, whether they pressed one (presetApply).
         presets: EventEditConfig.presets,

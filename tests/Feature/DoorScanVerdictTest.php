@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\User;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

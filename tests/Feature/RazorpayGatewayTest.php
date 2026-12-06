@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Sale;
 use App\Models\SaleRefund;
 use App\Services\Payments\PaymentGatewayManager;
-use App\Services\SaleRefundService;
+use App\Services\Ticketing\SaleRefundService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

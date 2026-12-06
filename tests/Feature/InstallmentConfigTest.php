@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Actions\Events\SaveEvent;
 use App\Actions\Events\SaveEventInput;
 use App\Models\Event;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;

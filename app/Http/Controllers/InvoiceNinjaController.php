@@ -10,7 +10,7 @@ use App\Queries\Events\EventStock;
 use App\Services\Admin\AuditService;
 use App\Services\Mail\EmailService;
 use App\Services\Payments\InvoiceNinja;
-use App\Services\SaleSettlementService;
+use App\Services\Ticketing\SaleSettlementService;
 use App\Support\SiteAddress;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;

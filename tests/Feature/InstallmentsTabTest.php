@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\View\Sales\InstallmentsTab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

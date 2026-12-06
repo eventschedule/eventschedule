@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Jobs\SendWebhook;
 use App\Models\Webhook;
-use App\Services\InstallmentService;
 use App\Services\Outbound\WebhookService;
+use App\Services\Ticketing\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Tests\Feature\Concerns\CreatesScheduleData;

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A named ticket setup on a schedule (Edit schedule > Tickets > Ticket presets) that an event's
- * Tickets tab starts from (issue #130). Read and written through App\Services\TicketPresets, which
+ * Tickets tab starts from (issue #130). Read and written through App\Services\Ticketing\TicketPresets, which
  * also knows who a schedule's presets bind.
  *
  * `settings` keeps the shape `roles.default_tickets` had: currency_code, payment_method,
@@ -73,7 +73,7 @@ class TicketPreset extends Model
 
     /**
      * How people sign up. The preset copied from `default_tickets` never said, so it reads as
-     * selling tickets when it holds any and as not needed otherwise; App\Services\TicketPresets
+     * selling tickets when it holds any and as not needed otherwise; App\Services\Ticketing\TicketPresets
      * still treats its stored null as "keep the last event's mode" where that matters.
      */
     public function effectiveKind(): string

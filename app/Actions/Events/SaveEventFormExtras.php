@@ -12,7 +12,7 @@ use App\Services\Ai\AiImageIssuance;
 use App\Services\Media\GalleryUtils;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Ticketing\EventSelling;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 
 /**

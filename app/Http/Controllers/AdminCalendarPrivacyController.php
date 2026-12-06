@@ -88,7 +88,7 @@ class AdminCalendarPrivacyController extends Controller
 
         $public = $events->filter(fn ($item) => ! $item['event']->is_draft);
         // What Hide can take off: never an event people hold tickets to (CalendarArrival::hide()).
-        $hideable = $public->filter(fn ($item) => \App\Services\TicketPresets::liveSaleCount($item['event']) === 0);
+        $hideable = $public->filter(fn ($item) => \App\Services\Ticketing\TicketPresets::liveSaleCount($item['event']) === 0);
         $stubs = $this->meetingStubs($events->pluck('event'));
         $heldByUs = CalendarImportHold::where('role_id', $role->id)->whereNotNull('held_by')->whereNull('decided_at')->count();
         $owner = $role->user;

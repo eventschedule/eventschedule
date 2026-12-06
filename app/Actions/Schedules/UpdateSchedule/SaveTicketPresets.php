@@ -4,7 +4,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 
 /** A step of UpdateSchedule: the schedule's ticket presets and the team switch, right after its own save. */
 final class SaveTicketPresets

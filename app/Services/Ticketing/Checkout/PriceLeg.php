@@ -11,7 +11,7 @@ use App\Models\Ticket;
 use App\Services\Ticketing\CheckOutRefusal;
 use App\Services\Ticketing\CheckOutRefused;
 use App\Services\Ticketing\EventSelling;
-use App\Services\TicketVolumeDiscount;
+use App\Services\Ticketing\TicketVolumeDiscount;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;

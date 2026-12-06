@@ -25,9 +25,9 @@
     // (which is the recurrence anchor and sits in the past). The Vue side only reads the answer.
     $installmentsFitEvent = false;
     if ($event->installments_enabled && $event->installment_count) {
-        $installmentsFitEvent = app(\App\Services\InstallmentService::class)->scheduleFitsBeforeEvent(
+        $installmentsFitEvent = app(\App\Services\Ticketing\InstallmentService::class)->scheduleFitsBeforeEvent(
             $event,
-            app(\App\Services\InstallmentService::class)->buildSchedule(
+            app(\App\Services\Ticketing\InstallmentService::class)->buildSchedule(
                 1000.0, (int) $event->installment_count, $event->ticket_currency_code ?: 'USD'
             ),
             $date ?? request()->date,
@@ -1581,7 +1581,7 @@
         <input type="hidden" name="event_date" value="{{ $date }}">
         <input type="hidden" name="subdomain" value="{{ $subdomain }}">
         {{-- The promoter link this visit came through (PromoterLinks): an embedded checkout may keep no session. --}}
-        @if ($promoterVia = \App\Services\PromoterLinks::codeForForm(request(), $event))
+        @if ($promoterVia = \App\Services\Ticketing\PromoterLinks::codeForForm(request(), $event))
         <input type="hidden" name="via" value="{{ $promoterVia }}">
         @endif
         {{-- vmodel: the waitlist panel below sits inside this form and posts by fetch,

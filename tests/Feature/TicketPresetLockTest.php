@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\TicketPreset;
 use App\Models\User;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * Issue #130: a schedule's owner can have the rest of the team pick from ticket presets, and the
- * server holds them to it (SaveEvent through App\Services\TicketPresets).
+ * server holds them to it (SaveEvent through App\Services\Ticketing\TicketPresets).
  *
  * Every test of a bound member has a control beside it: the owner, a guest, an import with no one
  * signed in or another schedule's editor doing the same thing, unbound. A lock that bound everybody

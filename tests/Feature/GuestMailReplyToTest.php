@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Mail\FeedbackRequest;
 use App\Mail\InstallmentReminder;
 use App\Mail\TicketPurchase;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;

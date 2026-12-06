@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Ticketing;
 
 use App\Models\Event;
 use App\Models\Role;
@@ -10,7 +10,6 @@ use App\Models\Ticket;
 use App\Queries\Events\EventStock;
 use App\Services\Events\Occurrences;
 use App\Services\Outbound\WebhookService;
-use App\Services\Ticketing\DoorMoment;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;

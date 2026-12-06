@@ -49,7 +49,6 @@ use App\Services\Events\EventTranslations;
 use App\Services\Events\EventUrls;
 use App\Services\Events\Occurrences;
 use App\Services\Events\SlugPatternUtils;
-use App\Services\InstallmentService;
 use App\Services\Messaging\SmsService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
@@ -60,7 +59,8 @@ use App\Services\Schedules\SponsorUtils;
 use App\Services\Seating\SeatingMapService;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\InstallmentService;
+use App\Services\Ticketing\TicketPresets;
 use App\Services\Translation\TranslationGlossary;
 use App\Utils\MoneyUtils;
 use App\Utils\SlugUtils;
@@ -133,7 +133,7 @@ final class SaveEvent
         'custom_fields', 'seating_plan_id', 'total_tickets_mode',
         'ticket_notes', 'terms_url',
         'tickets', 'promo_codes', 'addons', 'addon_image_data',
-        // Ticket presets (App\Services\TicketPresets): which preset, whether it was pressed, the
+        // Ticket presets (App\Services\Ticketing\TicketPresets): which preset, whether it was pressed, the
         // "Save these tickets as a preset" switch with its name and default, and which Tickets tab
         // was on the page (the full one, or a bound team member's presets).
         'ticket_preset_id', 'ticket_preset_apply', 'ticket_panel',
@@ -141,7 +141,7 @@ final class SaveEvent
     ];
 
     /**
-     * Decide what a save does with ticket presets (App\Services\TicketPresets), before any write.
+     * Decide what a save does with ticket presets (App\Services\Ticketing\TicketPresets), before any write.
      *
      * Someone the owner's switch binds (TicketPresets::lockedFor()) never saves prices of their
      * own: on a new event, or when they pressed a preset (`ticket_preset_apply`), the Tickets tab's

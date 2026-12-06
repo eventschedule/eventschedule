@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Models\User;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * Issue #130: Edit schedule > Settings > Ticket presets (RoleController::update() through
- * App\Services\TicketPresets::saveFromSchedule()), and "Save these tickets as a preset" on the
+ * App\Services\Ticketing\TicketPresets::saveFromSchedule()), and "Save these tickets as a preset" on the
  * event form, which took over from "Save as default" (roles.default_tickets).
  */
 class TicketPresetScheduleTest extends TestCase

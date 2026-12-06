@@ -144,7 +144,7 @@ class Sale extends Model
                 // One query, not two: cancelPlan() is nullable-typed and no-ops on null, so the
                 // exists() guard only cost an extra round trip per row - and the group/order
                 // cascade re-saves every sibling individually.
-                app(\App\Services\InstallmentService::class)
+                app(\App\Services\Ticketing\InstallmentService::class)
                     ->cancelPlan($sale->installmentPlan, 'sale_'.$sale->status);
 
                 // Appointment bookings: releasing the sale frees the slot by soft-cancelling the

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
-use App\Services\InstallmentService;
 use App\Services\Ticketing\FirstInstallment;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;

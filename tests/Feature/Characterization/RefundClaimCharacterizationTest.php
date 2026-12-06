@@ -5,9 +5,9 @@ namespace Tests\Feature\Characterization;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleRefund;
-use App\Services\InstallmentService;
-use App\Services\SaleRefundResult;
-use App\Services\SaleRefundService;
+use App\Services\Ticketing\InstallmentService;
+use App\Services\Ticketing\SaleRefundResult;
+use App\Services\Ticketing\SaleRefundService;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +17,7 @@ use Tests\Feature\Concerns\FakesStripeRefunds;
 use Tests\TestCase;
 
 /**
- * App\Services\SaleRefundService::claim(), pinned before the method is shaped into named steps
+ * App\Services\Ticketing\SaleRefundService::claim(), pinned before the method is shaped into named steps
  * (docs/REFACTOR_PLAN.md, lane 14l): which sales may be refunded, the key that makes a second
  * request the first one again, the amount a claim holds and what of it the gateway is told, for an
  * ordinary sale, for one part of a payment plan and for a sale that was paid the wrong amount. The

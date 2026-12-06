@@ -3639,7 +3639,7 @@ const calendarApp = createApp({
         // a curator's list, saying where the visitor came from (?from=), so that page offers the
         // way back here (App\Services\GuestPages\GuestHeader::cameFrom(), which believes it only for a
         // curator that really lists that schedule). Never ?via=: that is a promoter's code on
-        // the same pages (App\Services\PromoterLinks), and a curator named like a promoter
+        // the same pages (App\Services\Ticketing\PromoterLinks), and a curator named like a promoter
         // would have been credited with their sales.
         scheduleLink(url) {
             const withLang = this.withLang(url);

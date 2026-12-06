@@ -14,7 +14,7 @@ use App\Services\Imports\GoogleImportUtils;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\SchedulePlan;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;

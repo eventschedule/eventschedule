@@ -9,7 +9,7 @@ use App\Models\BoostPartner;
 use App\Models\BoostSpendDay;
 use App\Models\BoostStatement;
 use App\Models\BoostStatementLine;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;

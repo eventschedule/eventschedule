@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Sale;
 use App\Models\SaleRefund;
-use App\Services\SaleRefundService;
+use App\Services\Ticketing\SaleRefundService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -75,7 +75,7 @@ class PayPalRefundTest extends TestCase
         ]);
     }
 
-    private function refund(?float $amount = null): \App\Services\SaleRefundResult
+    private function refund(?float $amount = null): \App\Services\Ticketing\SaleRefundResult
     {
         return app(SaleRefundService::class)->refund(
             $this->sale->fresh(), $amount, $this->owner->id, null, null, 'req-key-1'

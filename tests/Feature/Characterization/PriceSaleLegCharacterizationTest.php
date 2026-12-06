@@ -10,7 +10,7 @@ use App\Models\RoleSubscriber;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
 use App\Models\Ticket;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

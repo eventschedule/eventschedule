@@ -3,7 +3,6 @@
 namespace App\Services\Ticketing;
 
 use App\Models\SaleInstallment;
-use App\Services\InstallmentService;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Builder;

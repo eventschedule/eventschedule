@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Models\Webhook;
-use App\Services\PassRedemptionService;
+use App\Services\Ticketing\PassRedemptionService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +18,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * App\Services\PassRedemptionService::redeem(), what a pass scanned at the door answers and what it
+ * App\Services\Ticketing\PassRedemptionService::redeem(), what a pass scanned at the door answers and what it
  * writes, pinned before the method is shaped into named steps (docs/REFACTOR_PLAN.md, lane 14).
  *
  * Every answer is compared whole (each property the scanner receives, in order) with the visits

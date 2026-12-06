@@ -9,7 +9,7 @@ use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Models\Webhook;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -21,7 +21,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * App\Services\InstallmentService::settle(), the one place an installment payment is recorded,
+ * App\Services\Ticketing\InstallmentService::settle(), the one place an installment payment is recorded,
  * pinned before the method is shaped into named steps (docs/REFACTOR_PLAN.md, lane 14).
  *
  * Each case calls settle() as the Stripe webhook and app:charge-installments do and compares what

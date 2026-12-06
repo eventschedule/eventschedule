@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Ticketing;
 
 use App\Models\SaleRefund;
 

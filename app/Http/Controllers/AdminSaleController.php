@@ -7,7 +7,7 @@ use App\Models\Sale;
 use App\Services\Admin\AuditService;
 use App\Services\Mail\EmailService;
 use App\Services\Outbound\WebhookService;
-use App\Services\SaleRefundService;
+use App\Services\Ticketing\SaleRefundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 

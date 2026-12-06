@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Events\SaveEvent;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Models\User;
-use App\Actions\Events\SaveEvent;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

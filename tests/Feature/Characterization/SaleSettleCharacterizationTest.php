@@ -11,7 +11,7 @@ use App\Models\Sale;
 use App\Models\Webhook;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Promotions\MetaAdsService;
-use App\Services\SaleSettlementService;
+use App\Services\Ticketing\SaleSettlementService;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,7 +25,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * App\Services\SaleSettlementService::settle(), pinned before the method is shaped into named steps
+ * App\Services\Ticketing\SaleSettlementService::settle(), pinned before the method is shaped into named steps
  * (docs/REFACTOR_PLAN.md, lane 14l): what runs under the sale's lock and what waits for the commit,
  * in order, every refusal with what it logs and what it leaves alone, the amount the sale is held
  * to and the row a payment leaves. SaleSettlementServiceTest holds the reasons.

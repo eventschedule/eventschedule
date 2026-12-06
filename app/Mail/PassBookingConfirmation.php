@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Events\Occurrences;
 use App\Services\Media\QrCodeUtils;
-use App\Services\PassBookingService;
+use App\Services\Ticketing\PassBookingService;
 use App\Utils\UrlUtils;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;

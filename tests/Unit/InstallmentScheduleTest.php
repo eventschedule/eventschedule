@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\SaleInstallment;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
 use Tests\TestCase;

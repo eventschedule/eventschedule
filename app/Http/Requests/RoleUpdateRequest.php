@@ -20,7 +20,7 @@ use App\Services\Links\WebAddresses;
 use App\Services\Schedules\ScheduleCategories;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\ScheduleUrls;
-use App\Services\TicketPresets;
+use App\Services\Ticketing\TicketPresets;
 use App\Services\Translation\TranslationGlossary;
 use App\Utils\MoneyUtils;
 use App\Utils\TimezoneUtils;
@@ -602,7 +602,7 @@ class RoleUpdateRequest extends FormRequest
     private function ticketPresetRules(): array
     {
         return [
-            // Tickets > Ticket presets (App\Services\TicketPresets::saveFromSchedule()). Every
+            // Tickets > Ticket presets (App\Services\Ticketing\TicketPresets::saveFromSchedule()). Every
             // ticket type in a preset has a price, 0 for a free one: a blank price saving as a free
             // ticket is what issue #130 was about.
             'ticket_presets' => ['nullable', 'array', 'max:30'],

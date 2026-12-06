@@ -3927,9 +3927,9 @@
                              every value reaches it through the JSON blob, never as markup. A schedule not
                              yet saved has no events to start, so the row waits for one. --}}
                         @php
-                            $presetEditor = \App\Services\TicketPresets::scheduleEditorState($role, auth()->user());
+                            $presetEditor = \App\Services\Ticketing\TicketPresets::scheduleEditorState($role, auth()->user());
                             $presetEditorJson = json_encode($presetEditor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-                            $presetTeamOn = \App\Services\TicketPresets::teamUsesPresets($role);
+                            $presetTeamOn = \App\Services\Ticketing\TicketPresets::teamUsesPresets($role);
                             $presetSummary = collect($presetEditor['presets'])->map(fn ($p) => ($p['name'] !== '' ? $p['name'] : ($p['label'] ?? '')).(! empty($p['is_default']) ? ' ('.__('messages.ticket_preset_default').')' : ''))->implode(', ');
                             if ($presetSummary !== '' && $presetTeamOn) {
                                 $presetSummary .= ' · '.__('messages.ticket_presets_team_summary');
@@ -3961,7 +3961,7 @@
                             @elseif ($presetTeamOn)
                             <div class="mt-4 mb-4 preset-note">
                                 <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
-                                <span v-pre>{{ __('messages.ticket_presets_locked_note', ['owner' => \App\Services\TicketPresets::ownerName($role)]) }}</span>
+                                <span v-pre>{{ __('messages.ticket_presets_locked_note', ['owner' => \App\Services\Ticketing\TicketPresets::ownerName($role)]) }}</span>
                             </div>
                             @endif
                         </div>

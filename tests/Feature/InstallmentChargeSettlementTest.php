@@ -6,7 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\InstallmentAuthenticationRequired;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
-use App\Services\InstallmentService;
+use App\Services\Ticketing\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Mockery;

@@ -6,7 +6,7 @@ use App\Queries\Events\EventStock;
 use App\Services\Links\TextLinks;
 use App\Services\Storage\StoredFiles;
 use App\Services\Ticketing\EventSelling;
-use App\Services\TicketVolumeDiscount;
+use App\Services\Ticketing\TicketVolumeDiscount;
 use App\Utils\MarkdownUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
