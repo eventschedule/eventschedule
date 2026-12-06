@@ -291,7 +291,7 @@
     </div>
 
     @php
-        $jobsStalled = $oldestJobAge && $oldestJobAge->diffInMinutes(now()) >= \App\Services\AdminAlertService::JOBS_STALLED_MINUTES;
+        $jobsStalled = $oldestJobAge && $oldestJobAge->diffInMinutes(now()) >= \App\Services\Admin\AdminAlertService::JOBS_STALLED_MINUTES;
     @endphp
 
     <div class="page-shell page-stack">

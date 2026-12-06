@@ -6,6 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\NotificationEmailConfirmation;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Admin\AuditService;
 use App\Services\Schedules\NotificationEmails;
 use App\Utils\UrlUtils;
 use Illuminate\Mail\Mailable;

@@ -9,7 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Imports\GoogleImportUtils;

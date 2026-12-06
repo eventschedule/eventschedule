@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

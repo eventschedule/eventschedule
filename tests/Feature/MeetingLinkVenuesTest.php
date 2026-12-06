@@ -7,7 +7,7 @@ use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Schedules\Subdomains;

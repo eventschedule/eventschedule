@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Admin\AdminDateRange;
 use App\Services\Growth\GrowthExportService;
-use App\Utils\AdminDateRange;
 use Illuminate\Console\Command;
 
 /**

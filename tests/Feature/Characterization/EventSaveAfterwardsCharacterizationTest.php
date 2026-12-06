@@ -14,7 +14,7 @@ use App\Models\CalendarImportHold;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

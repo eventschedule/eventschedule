@@ -8,7 +8,7 @@ use App\Models\Referral;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AccountBlockService;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Blocklist;
 use App\Utils\HeroExperiment;
 use App\Utils\SocialLoginUtils;

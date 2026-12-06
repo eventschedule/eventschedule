@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AccountBlockService;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeRollup;
 use App\Services\Realtime\RealtimeTracker;

@@ -532,7 +532,7 @@ class BlogController extends Controller
                 return $failed;
             }
 
-            \App\Services\UsageTrackingService::track(\App\Services\UsageTrackingService::GEMINI_BLOG);
+            \App\Services\Admin\UsageTrackingService::track(\App\Services\Admin\UsageTrackingService::GEMINI_BLOG);
 
             $post = $finished['post'];
 

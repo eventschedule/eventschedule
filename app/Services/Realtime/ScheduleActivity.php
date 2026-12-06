@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EventSeats;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;

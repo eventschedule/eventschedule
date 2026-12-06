@@ -5,7 +5,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 
 /** A step of UpdateSchedule: what a change of the event categories does to the events filed under them, and its audit trail. Answers how many events took a renamed category's new name. */
 final class RecordEventCategoryChanges

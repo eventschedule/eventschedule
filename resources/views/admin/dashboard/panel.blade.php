@@ -3,7 +3,7 @@
      layout, no script that runs (scripts set with innerHTML never do), and the charts' numbers
      ride in a JSON block that the script reads.
 
-     What each card counts is App\Services\AdminDashboard's to say. The order down the page is
+     What each card counts is App\Services\Admin\AdminDashboard's to say. The order down the page is
      "what's new first": the newest schedules and events, then the breakdowns that move slowly. --}}
 @php
     $hosted = (bool) config('app.hosted');

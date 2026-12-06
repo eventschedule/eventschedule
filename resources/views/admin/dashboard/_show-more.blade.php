@@ -1,7 +1,7 @@
 {{-- Opens the rest of BOTH lists: they sit side by side, and one card growing on its own would
      stretch the other over empty space. The page's script does the work; without it the first
      rows are simply what there is. --}}
-@if ($count > \App\Services\AdminDashboard::LIST_VISIBLE)
+@if ($count > \App\Services\Admin\AdminDashboard::LIST_VISIBLE)
     <button type="button" data-show-more aria-expanded="false"
         data-more="{{ __('messages.show_more') }}" data-less="{{ __('messages.show_less') }}"
         class="inline-flex items-center gap-1 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white rounded transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)]">

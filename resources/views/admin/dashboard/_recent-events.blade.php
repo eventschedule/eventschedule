@@ -46,9 +46,9 @@
                     $chip = trim(($flag ?? '').($row['more'] > 0 ? ($flag ? ', ' : '').'+'.number_format($row['more']) : ''));
                     $when = $row['series'] ? __('messages.recurring') : $row['when'];
                 @endphp
-                <li class="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 dark:hover:bg-black/10 transition-all duration-200 {{ $index >= \App\Services\AdminDashboard::LIST_VISIBLE ? 'hidden' : '' }}"
+                <li class="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 dark:hover:bg-black/10 transition-all duration-200 {{ $index >= \App\Services\Admin\AdminDashboard::LIST_VISIBLE ? 'hidden' : '' }}"
                     data-created="{{ $row['created_at']?->getTimestamp() }}"
-                    @if ($index >= \App\Services\AdminDashboard::LIST_VISIBLE) data-more-row @endif>
+                    @if ($index >= \App\Services\Admin\AdminDashboard::LIST_VISIBLE) data-more-row @endif>
                     <div class="min-w-0 flex-1">
                         <p class="flex items-center gap-2 min-w-0">
                             @if ($row['url'] && $row['public'])
@@ -100,7 +100,7 @@
             @endforeach
         </ul>
 
-        @if (count($rows) > \App\Services\AdminDashboard::LIST_VISIBLE)
+        @if (count($rows) > \App\Services\Admin\AdminDashboard::LIST_VISIBLE)
             <div class="mt-auto px-4 sm:px-5 py-3 flex items-center justify-between gap-3" style="border-top: 1px solid var(--ap-hairline)">
                 @include('admin.dashboard._show-more', ['count' => count($rows)])
             </div>

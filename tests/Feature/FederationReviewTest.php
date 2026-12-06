@@ -7,7 +7,7 @@ use App\Mail\FederationInstanceReviewed;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;

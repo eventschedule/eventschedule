@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Role;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\RoleMailerService;
-use App\Services\UsageTrackingService;
 use Illuminate\Contracts\Mail\Mailable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

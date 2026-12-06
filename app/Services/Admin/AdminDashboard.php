@@ -1,11 +1,13 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Admin;
 
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\BlockedAccounts;
+use App\Services\DemoService;
 use App\Services\Events\EventUrls;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Federation\FederationService;
@@ -16,7 +18,6 @@ use App\Services\Growth\RecurringRevenue;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\CountryUtils;
-use App\Utils\PublicPageUrl;
 use App\Utils\SignupSource;
 use App\Utils\UrlUtils;
 use App\View\Events\EventSchema;

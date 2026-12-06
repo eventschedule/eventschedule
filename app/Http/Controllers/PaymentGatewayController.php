@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sale;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Payments\PaymentGatewayDriver;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Utils\UrlUtils;

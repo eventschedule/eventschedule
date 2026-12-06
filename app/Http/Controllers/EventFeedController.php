@@ -7,7 +7,7 @@ use App\Models\EventFeedItem;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Rules\UsableTimezone;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EventChangeNotifier;
 use App\Services\Feeds\FeedActions;
 use App\Services\Feeds\FeedSetup;

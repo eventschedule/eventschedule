@@ -8,7 +8,7 @@ use App\Models\BoostAd;
 use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Database\QueryException;

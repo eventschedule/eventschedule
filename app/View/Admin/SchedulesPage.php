@@ -3,7 +3,7 @@
 namespace App\View\Admin;
 
 use App\Models\Role;
-use App\Services\AdminPlanCounts;
+use App\Services\Admin\AdminPlanCounts;
 use App\Services\Schedules\SchedulePlan;
 
 /**

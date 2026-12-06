@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RealtimeHit;
 use App\Models\Setting;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeSoFar;
 use App\Services\Realtime\RealtimeTracker;

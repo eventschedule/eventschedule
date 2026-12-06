@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LegalDocument;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\MarkdownUtils;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

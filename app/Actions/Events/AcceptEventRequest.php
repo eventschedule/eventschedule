@@ -6,8 +6,8 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Admin\AuditService;
 use App\Services\Appointments\AppointmentService;
-use App\Services\AuditService;
 use App\Services\Events\RequestDecisionNotice;
 
 /**

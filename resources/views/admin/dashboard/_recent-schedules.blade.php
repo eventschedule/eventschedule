@@ -26,9 +26,9 @@
     @else
         <ul class="divide-y divide-gray-100 dark:divide-white/[0.06]" style="border-top: 1px solid var(--ap-hairline)">
             @foreach ($schedules['rows'] as $index => $row)
-                <li class="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 dark:hover:bg-black/10 transition-all duration-200 {{ $index >= \App\Services\AdminDashboard::LIST_VISIBLE ? 'hidden' : '' }}"
+                <li class="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 dark:hover:bg-black/10 transition-all duration-200 {{ $index >= \App\Services\Admin\AdminDashboard::LIST_VISIBLE ? 'hidden' : '' }}"
                     data-created="{{ $row['created_at']?->getTimestamp() }}"
-                    @if ($index >= \App\Services\AdminDashboard::LIST_VISIBLE) data-more-row @endif>
+                    @if ($index >= \App\Services\Admin\AdminDashboard::LIST_VISIBLE) data-more-row @endif>
                     <div class="min-w-0 flex-1">
                         <p class="flex items-center gap-2 min-w-0">
                             {{-- The name opens the schedule in the admin, the arrow its guest page in a new tab

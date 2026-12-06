@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\FederatedInstance;
 use App\Models\User;
-use App\Services\AdminDashboard;
+use App\Services\Admin\AdminDashboard;
 use App\Services\Growth\ActiveDays;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

@@ -4,7 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\AnalyticsEventsDaily;
 use App\Models\Sale;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EmailService;
 use App\Services\Events\RequestDecisionNotice;
 

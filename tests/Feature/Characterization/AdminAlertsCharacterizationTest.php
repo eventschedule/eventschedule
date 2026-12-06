@@ -9,7 +9,7 @@ use App\Models\LegalDocument;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Calendars\CalendarExposureWatch;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

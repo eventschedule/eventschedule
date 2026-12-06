@@ -7,6 +7,7 @@ use App\Models\NewsletterRecipient;
 use App\Models\NewsletterSegment;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Admin\AuditService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;

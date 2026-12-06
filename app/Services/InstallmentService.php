@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Outbound\WebhookService;
 use App\Utils\MoneyUtils;
 use Carbon\Carbon;
@@ -370,8 +371,8 @@ class InstallmentService
                 }
             }
 
-            \App\Services\AuditService::log(
-                \App\Services\AuditService::SALE_INSTALLMENT_PAID, null, 'Sale', $lockedPlan->sale_id,
+            \App\Services\Admin\AuditService::log(
+                \App\Services\Admin\AuditService::SALE_INSTALLMENT_PAID, null, 'Sale', $lockedPlan->sale_id,
                 null, ['amount' => $paidAmount],
                 'installment:event_id:'.($sale?->event_id ?? 0)
             );
@@ -570,8 +571,8 @@ class InstallmentService
             'plan_status' => $plan->status,
         ]);
 
-        \App\Services\AuditService::log(
-            \App\Services\AuditService::SALE_INSTALLMENT_FAILED, null, 'Sale', $plan->sale_id,
+        \App\Services\Admin\AuditService::log(
+            \App\Services\Admin\AuditService::SALE_INSTALLMENT_FAILED, null, 'Sale', $plan->sale_id,
             null, ['unmatched_amount' => $amount, 'reference' => $reference],
             'installment:event_id:'.($plan->sale?->event_id ?? 0)
         );

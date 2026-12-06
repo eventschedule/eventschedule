@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use App\Services\AuditService;
-use App\Utils\AdminReauthUtils;
+use App\Services\Admin\AdminReauthUtils;
+use App\Services\Admin\AuditService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

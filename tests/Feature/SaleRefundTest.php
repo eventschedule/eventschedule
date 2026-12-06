@@ -850,9 +850,9 @@ class SaleRefundTest extends TestCase
             'idempotency_key' => 'parked_key',
         ])->forceFill(['created_at' => now()->subHour()])->save();
 
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
 
-        $row = \App\Services\AdminAlertService::items()->firstWhere('type', 'refunds_unconfirmed');
+        $row = \App\Services\Admin\AdminAlertService::items()->firstWhere('type', 'refunds_unconfirmed');
 
         $this->assertNotNull($row, 'A parked refund must appear in the admin to-do list.');
         $this->assertSame(1, $row['count']);
@@ -1022,10 +1022,10 @@ class SaleRefundTest extends TestCase
         $response->assertSee('Connection timed out');
 
         // The badge and the panel must count the same rows, or a red row links to an empty page.
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
         $this->assertSame(
             1,
-            \App\Services\AdminAlertService::items()->firstWhere('type', 'refunds_unconfirmed')['count'] ?? 0,
+            \App\Services\Admin\AdminAlertService::items()->firstWhere('type', 'refunds_unconfirmed')['count'] ?? 0,
         );
     }
 

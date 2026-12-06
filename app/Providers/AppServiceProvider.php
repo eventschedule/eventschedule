@@ -15,7 +15,7 @@ use App\Models\Sale;
 use App\Policies\EventPolicy;
 use App\Policies\RolePolicy;
 use App\Queue\Worker;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Analytics\GeoIpService;
 use App\Services\AppUpdateService;
 use App\Services\Growth\ReleaseHistory;

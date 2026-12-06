@@ -7,7 +7,7 @@ use App\Http\Requests\RoleVideoSaveRequest;
 use App\Http\Requests\RoleVideosSaveRequest;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Outbound\YouTubeSearch;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;

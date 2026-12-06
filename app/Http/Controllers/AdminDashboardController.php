@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AdminAlertService;
-use App\Services\AdminDashboard;
+use App\Services\Admin\AdminAlertService;
+use App\Services\Admin\AdminDashboard;
 use App\Services\Growth\RecurringRevenue;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeTracker;

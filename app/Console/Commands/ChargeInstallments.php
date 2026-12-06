@@ -12,7 +12,7 @@ use App\Mail\InstallmentReminder;
 use App\Models\Role;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\InstallmentService;
 use App\Services\NotificationEmailService;
 use App\Services\Outbound\WebhookService;

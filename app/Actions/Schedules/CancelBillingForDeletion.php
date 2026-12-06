@@ -5,7 +5,7 @@ namespace App\Actions\Schedules;
 use App\Exceptions\BillingCancellationException;
 use App\Models\Role;
 use App\Models\SubscriptionCancellation;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use Stripe\Exception\InvalidRequestException;
 
 /**

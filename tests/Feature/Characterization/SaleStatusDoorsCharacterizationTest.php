@@ -11,7 +11,7 @@ use App\Models\Sale;
 use App\Models\SaleRefund;
 use App\Models\User;
 use App\Models\Webhook;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EmailService;
 use App\Services\SaleRefundResult;
 use App\Services\SaleRefundService;

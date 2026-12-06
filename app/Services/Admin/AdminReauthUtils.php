@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Admin;
 
 use Illuminate\Contracts\Session\Session;
 

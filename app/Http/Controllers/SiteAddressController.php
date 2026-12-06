@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Support\HomeSchedule;
 use App\Support\SiteAddress;
 use App\Support\SiteDefaults;

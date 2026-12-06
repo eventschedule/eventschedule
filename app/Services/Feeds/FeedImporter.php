@@ -7,7 +7,7 @@ use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EventLifecycleService;
 use App\Services\Feeds\Readers\FeedReader;
 use App\Services\Imports\ImportedTime;

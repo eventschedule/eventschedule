@@ -3,7 +3,7 @@
 namespace App\Services\Realtime;
 
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\BlockedAccounts;
 use App\Services\DemoService;
 use App\Utils\TimezoneUtils;

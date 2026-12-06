@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\EventFeed;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Feeds\FeedActions;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;

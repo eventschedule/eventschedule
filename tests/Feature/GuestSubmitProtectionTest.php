@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
 use App\Notifications\NewRequestsNotification;
-use App\Services\UsageTrackingService;
+use App\Services\Admin\UsageTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;

@@ -8,7 +8,7 @@ use App\Models\CalendarExposureReview;
 use App\Models\CalendarImportHold;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Calendars\CalendarPrivacy;

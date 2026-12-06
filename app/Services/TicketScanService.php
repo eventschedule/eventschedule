@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\SeatingSeat;
+use App\Services\Admin\AuditService;
 use App\Services\Events\Occurrences;
 use App\Services\Outbound\WebhookService;
 use App\Utils\MoneyUtils;

@@ -3,7 +3,7 @@
 namespace App\Actions\Events;
 
 use App\Models\EventFeedItem;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EventLifecycleService;
 
 /**

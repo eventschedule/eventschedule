@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\MetaApiException;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Promotions\BoostPartnerAdminNotifier;
 use App\Services\Promotions\BoostPartnerNotifier;
 use App\Services\Promotions\BoostPartnerService;

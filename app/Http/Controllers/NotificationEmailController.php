@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\NotificationEmailService;
 use App\Services\Schedules\NotificationEmails;
 use App\Utils\HoneypotUtils;

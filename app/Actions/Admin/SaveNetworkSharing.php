@@ -3,7 +3,7 @@
 namespace App\Actions\Admin;
 
 use App\Models\Setting;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Federation\FederationService;
 use App\Utils\UrlUtils;
 

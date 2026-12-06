@@ -10,6 +10,7 @@ use App\Models\BoostCampaign;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Outbound\WebhookService;

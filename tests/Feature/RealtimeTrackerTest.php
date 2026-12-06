@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\RealtimeHit;
 use App\Models\Setting;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Realtime\RealtimeTracker;
 use App\Services\Realtime\UserAgentUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;

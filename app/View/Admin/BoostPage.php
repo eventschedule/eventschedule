@@ -5,7 +5,7 @@ namespace App\View\Admin;
 use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\Role;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Promotions\BoostBillingService;
 use App\Services\Promotions\PromotionService;
 use Carbon\Carbon;

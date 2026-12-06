@@ -2,7 +2,7 @@
 
 namespace App\View\Admin;
 
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Scheduler\SchedulerHealth;
 use App\Services\Scheduler\WorkBacklog;
 use Carbon\Carbon;

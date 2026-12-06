@@ -4,14 +4,14 @@ namespace App\Services\Calendars;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleCalendars;
-use App\Services\UsageTrackingService;
 use App\Utils\MarkdownUtils;
 use App\Utils\SlugPatternUtils;
 use Carbon\Carbon;

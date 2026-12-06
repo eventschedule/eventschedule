@@ -22,6 +22,7 @@ use App\Models\GiftCard;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Appointments\AppointmentHostService;
 use App\Services\Appointments\AppointmentService;
 use App\Services\Messaging\OneSignalService;

@@ -9,7 +9,7 @@ use App\Http\Controllers\GoogleCalendarWebhookController;
 use App\Http\Controllers\MicrosoftCalendarController;
 use App\Http\Controllers\MicrosoftCalendarWebhookController;
 use App\Http\Controllers\StripeController;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\AppUpdateService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;

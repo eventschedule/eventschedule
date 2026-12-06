@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Outbound\SafeFetch;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;

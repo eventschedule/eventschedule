@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleSource;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\CuratorSourceService;
 use App\Services\Schedules\ScheduleCategories;
 use App\Utils\UrlUtils;

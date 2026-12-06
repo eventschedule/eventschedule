@@ -991,7 +991,7 @@
                 'key' => 'audit',
                 'title' => 'It keeps its own log',
                 'plan' => 'free',
-                'excerpt' => $src::take('app/Services/AuditService.php', 'return AuditLog::create([', "'created_at' => now(),", [["'old_values' =>", 2]], 1),
+                'excerpt' => $src::take('app/Services/Admin/AuditService.php', 'return AuditLog::create([', "'created_at' => now(),", [["'old_values' =>", 2]], 1),
                 'note' => 'What changed and what it was before, with passwords and keys struck out first.',
                 'body' => [
                     'Every schedule keeps a searchable log of what changed, filterable by date and category. A commit log for your calendar, in other words, and it is not a paid add-on.',
@@ -1088,7 +1088,7 @@
                 ['.env.example', '#proof-quiet', '#eab308'],
                 ['app/Services/Federation/FederationService.php', '#proof-federation', '#22d3ee'],
                 ['config/self-update.php', '#proof-updates', '#10b981'],
-                ['app/Services/AuditService.php', '#proof-audit', '#f97316'],
+                ['app/Services/Admin/AuditService.php', '#proof-audit', '#f97316'],
                 ['composer.json', '#install', '#0ea5e9'],
                 ['public/api/openapi.json', '#spec', '#14b8a6'],
             ],

@@ -20,7 +20,7 @@ use App\Models\Setting;
 use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Services\AccountDeletionService;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\AudienceMailGuard;
 use App\Services\AudienceResolver;
 use App\Services\Backups\BackupImporter;

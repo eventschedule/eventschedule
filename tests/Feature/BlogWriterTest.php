@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BlogPost;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Ai\GeminiClient;
 use App\Services\Blog\BlogFacts;
 use App\Services\Blog\BlogGate;

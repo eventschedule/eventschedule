@@ -1361,7 +1361,7 @@ preview (`public/images/social/examples.jpg`) was re-cut and the image address c
 - `/admin/dashboard` is rebuilt around what gets tracked: new organizers (24 hours, 30 days, where
   from), active users over 12 weeks, MRR and ARR by plan with trials beside them, upcoming events
   by how people attend, federation, and the newest schedules and events with their images. Its
-  date-range select is gone; the windows are fixed. `App\Services\AdminDashboard` owns every figure.
+  date-range select is gone; the windows are fixed. `App\Services\Admin\AdminDashboard` owns every figure.
 - "Active users" is now a record, not a guess. `user_active_days` holds one row per account per day
   the person loaded a page of the app while signed in (`RecordActiveDay` on the signed-in route
   group; a background poll does not count). It used to read `users.updated_at`, which calendar

@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Admin;
 
 use App\Models\Role;
+use App\Services\DemoService;
 use Closure;
 
 /**

@@ -10,7 +10,7 @@ use App\Models\SeatingDecoration;
 use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Queries\Events\EventStock;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\ScheduleSelling;
 use App\Services\Seating\BoxOfficeSeatingService;

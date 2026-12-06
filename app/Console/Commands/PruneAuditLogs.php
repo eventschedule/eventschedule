@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AuditLog;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use Illuminate\Console\Command;
 
 class PruneAuditLogs extends Command

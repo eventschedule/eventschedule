@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Realtime\DayPace;
 use App\Services\Realtime\RealtimeSoFar;
 use App\Services\Realtime\RealtimeTracker;

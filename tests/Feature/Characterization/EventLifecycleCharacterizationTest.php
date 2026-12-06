@@ -11,7 +11,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Webhook;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Events\EventCalendarSync;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;

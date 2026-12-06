@@ -6,7 +6,7 @@ use App\Http\Middleware\CaptureUtmParameters;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\SignupReferral;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Blocklist;
 use App\Utils\HeroExperiment;
 use App\Utils\StubAccountUtils;

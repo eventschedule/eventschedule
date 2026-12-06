@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\DemoService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;

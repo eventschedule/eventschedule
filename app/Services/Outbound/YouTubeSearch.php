@@ -2,8 +2,8 @@
 
 namespace App\Services\Outbound;
 
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Links\YouTubeLinks;
-use App\Services\UsageTrackingService;
 
 /**
  * Videos found on YouTube for an act (the YouTube Data API, with the install's backend key), kept

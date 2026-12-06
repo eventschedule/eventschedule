@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AdminDashboard;
+use App\Services\Admin\AdminDashboard;
 use App\Services\DemoService;
 use App\View\Events\EventSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;

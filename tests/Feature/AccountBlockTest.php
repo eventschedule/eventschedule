@@ -8,7 +8,7 @@ use App\Models\BlocklistEntry;
 use App\Models\Newsletter;
 use App\Models\User;
 use App\Services\AccountBlockService;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Blocklist;
 use App\Services\ScheduleDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

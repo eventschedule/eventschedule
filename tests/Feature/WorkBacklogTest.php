@@ -383,9 +383,9 @@ class WorkBacklogTest extends TestCase
             'language_code' => 'es', 'translation_language_code' => 'en',
         ]);
 
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
 
-        $types = \App\Services\AdminAlertService::items()->pluck('type');
+        $types = \App\Services\Admin\AdminAlertService::items()->pluck('type');
 
         foreach (['work_waiting', 'translation_backlog', 'newsletters_due', 'backlog'] as $forbidden) {
             $this->assertFalse($types->contains($forbidden), "A backlog must not appear in the alert list as '{$forbidden}'.");

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\SignupVerificationCode;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
+use App\Services\Admin\AuditService;
 use App\Services\Schedules\Subdomains;
 use App\Utils\StubAccountUtils;
 use App\Utils\TimezoneUtils;

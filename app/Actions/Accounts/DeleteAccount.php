@@ -15,7 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\DeletedUserNotification;
 use App\Services\AccountDeletionService;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Media\GalleryUtils;

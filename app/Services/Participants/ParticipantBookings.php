@@ -6,7 +6,7 @@ use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingContact;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;

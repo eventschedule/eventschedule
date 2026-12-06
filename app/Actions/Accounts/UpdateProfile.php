@@ -3,7 +3,7 @@
 namespace App\Actions\Accounts;
 
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Storage\StoredFiles;
 use App\Utils\SetupGuide;
 use Illuminate\Support\Str;

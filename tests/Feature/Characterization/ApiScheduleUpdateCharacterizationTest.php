@@ -6,7 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Group;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\DemoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;

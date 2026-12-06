@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AccountBlockService;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Blocklist;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeTracker;

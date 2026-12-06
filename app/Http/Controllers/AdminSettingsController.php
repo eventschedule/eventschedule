@@ -7,7 +7,7 @@ use App\Actions\Admin\SaveNetworkSharingInput;
 use App\Actions\Admin\SaveNetworkSharingOutcome;
 use App\Models\Role;
 use App\Models\Setting;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Plans\PlatformCurrency;
 use App\Services\Plans\PlatformPricing;
 use App\Services\Promotions\AdsService;

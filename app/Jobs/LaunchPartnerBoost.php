@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\BoostCampaign;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Promotions\BoostPartnerNotifier;
 use App\Services\Promotions\BoostPartnerService;
 use App\Services\Promotions\MetaAdsService;

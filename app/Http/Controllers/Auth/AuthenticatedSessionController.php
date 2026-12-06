@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\HoneypotUtils;
 use App\Utils\SocialLoginUtils;
 use Illuminate\Http\RedirectResponse;

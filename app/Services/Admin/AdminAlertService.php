@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Admin;
 
 use App\Models\BlogPost;
 use App\Models\BoostCampaign;
@@ -16,11 +16,15 @@ use App\Models\SaleRefund;
 use App\Models\SupportMessage;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
+use App\Services\AppUpdateService;
+use App\Services\AudienceMailGuard;
 use App\Services\Calendars\CalendarExposureWatch;
+use App\Services\MarketingCopyWatch;
 use App\Services\Plans\PlanPriceUtils;
 use App\Services\Promotions\PromotionService;
 use App\Services\Realtime\RealtimeTracker;
 use App\Services\Scheduler\SchedulerHealth;
+use App\Services\SpamWatch;
 use App\Services\Venues\PlaceLookupService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;

@@ -30,7 +30,7 @@ class OpenSourcePageTest extends TestCase
         '.env.example' => 'ONESIGNAL_APP_ID=',
         'app/Services/Federation/FederationService.php' => "Setting::get('federation_enabled')",
         'config/self-update.php' => "'version_installed' =>",
-        'app/Services/AuditService.php' => 'self::filterSensitive($oldValues)',
+        'app/Services/Admin/AuditService.php' => 'self::filterSensitive($oldValues)',
         'routes/api.php' => "Route::get('/fan-content'",
     ];
 

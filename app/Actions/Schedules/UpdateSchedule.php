@@ -32,7 +32,7 @@ use App\Actions\Schedules\UpdateSchedule\VerifyPhone;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Schedules\ScheduleFormFields;
 use App\Services\Schedules\ScheduleSaveGuard;
 use App\View\Schedules\ScheduleLook;

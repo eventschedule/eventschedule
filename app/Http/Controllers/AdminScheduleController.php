@@ -7,7 +7,7 @@ use App\Http\Requests\AdminPlanUpdateRequest;
 use App\Http\Requests\AdminScheduleDetailsRequest;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\DemoService;
 use App\Services\ScheduleDeletionService;
 use App\Services\Schedules\Subdomains;

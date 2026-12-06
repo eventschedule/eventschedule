@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;

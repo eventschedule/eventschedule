@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Rules\NotBlocklisted;
 use App\Services\Accounts\AccountClaims;
 use App\Services\Accounts\SignupReferral;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Blocklist;
 use App\Support\SiteAddress;
 use App\Utils\HeroExperiment;

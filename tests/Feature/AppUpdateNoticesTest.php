@@ -6,7 +6,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Mail\AppUpdateAvailable;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\AppUpdateService;
 use App\Services\Updates\PageVersionCheck;
 use App\Services\Updates\UpdateMail;

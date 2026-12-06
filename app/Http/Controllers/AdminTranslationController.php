@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Setting;
 use App\Models\TranslationOverride;
 use App\Models\TranslationSuggestion;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Translation\TranslationOverrideService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;

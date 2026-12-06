@@ -7,7 +7,7 @@ use App\Mail\FederationInstanceReviewed;
 use App\Mail\FederationInstanceWelcome;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Federation\FederationAddressService;
 use App\Services\Federation\FederationWelcomeService;
 use App\Utils\UrlUtils;

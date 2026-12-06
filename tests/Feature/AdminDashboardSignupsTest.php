@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Services\AdminDashboard;
-use App\Services\AuditService;
+use App\Services\Admin\AdminDashboard;
+use App\Services\Admin\AuditService;
 use App\Services\DemoService;
 use App\Services\Realtime\RealtimeActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;

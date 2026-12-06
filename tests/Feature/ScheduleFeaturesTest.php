@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\ConvertsLocationToVenue;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\SchedulePlan;

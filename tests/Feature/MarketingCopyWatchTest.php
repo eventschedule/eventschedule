@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\MarketingCopyHost;
 use App\Models\RealtimeHit;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\MarketingCopyWatch;
 use App\Services\Realtime\RealtimeTracker;
 use App\Utils\UrlUtils;

@@ -6,8 +6,8 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\AdminDashboard;
-use App\Services\AuditService;
+use App\Services\Admin\AdminDashboard;
+use App\Services\Admin\AuditService;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeTracker;
 use App\Utils\UrlUtils;
@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * The arrow beside a schedule's or an event's name on /admin/dashboard that
- * opens its guest page (App\Utils\PublicPageUrl, components/public-page-link).
+ * opens its guest page (App\Services\Admin\PublicPageUrl, components/public-page-link).
  *
  * What is held: every place that names one carries the address, the address is a page that
  * answers, and a schedule or event whose page answers nobody (deleted, not claimed, a draft, not
@@ -126,7 +126,7 @@ class AdminPublicPageLinksTest extends TestCase
 
         // The list holds claimed schedules only; one that is not has no guest page to point at.
         $this->assertArrayNotHasKey('Una Hall', $rows);
-        $this->assertNull(\App\Utils\PublicPageUrl::schedule($unclaimed), 'an unclaimed schedule has no guest page to open');
+        $this->assertNull(\App\Services\Admin\PublicPageUrl::schedule($unclaimed), 'an unclaimed schedule has no guest page to open');
 
         $this->assertOpens($rows['Cara Hall']['url']);
     }

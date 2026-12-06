@@ -4,9 +4,9 @@ namespace App\Jobs;
 
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\AudienceMailGuard;
 use App\Services\NewsletterService;
-use App\Services\UsageTrackingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

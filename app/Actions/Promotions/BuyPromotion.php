@@ -6,7 +6,7 @@ use App\Models\BoostAd;
 use App\Models\BoostBillingRecord;
 use App\Models\BoostCampaign;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\BoostBillingService;
 use App\Services\Promotions\PromotionBillingService;

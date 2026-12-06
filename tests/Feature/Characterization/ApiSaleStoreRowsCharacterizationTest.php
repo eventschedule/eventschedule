@@ -17,7 +17,7 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\User;
 use App\Models\Webhook;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

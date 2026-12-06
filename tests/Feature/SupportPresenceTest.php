@@ -199,7 +199,7 @@ class SupportPresenceTest extends TestCase
 
         $response = $this->withSession([
             'admin_password_confirmed_at' => now()->timestamp,
-            \App\Utils\AdminReauthUtils::USER_AGENT_KEY => 'The browser the password was typed in',
+            \App\Services\Admin\AdminReauthUtils::USER_AGENT_KEY => 'The browser the password was typed in',
         ])->withHeader('User-Agent', 'Somewhere else entirely')
             ->actingAs($admin)
             ->postJson(route('support-chat.presence.ping'))

@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\PlaceLookup;
 use App\Models\Role;
 use App\Models\VenueMapSetting;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\Venues\PlaceLookupService;
 use App\Services\Venues\VenueMap;
 use App\Utils\HelpUtils;

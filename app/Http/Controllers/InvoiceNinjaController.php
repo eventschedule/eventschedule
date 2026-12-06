@@ -7,7 +7,7 @@ use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\EventStock;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\EmailService;
 use App\Services\Payments\InvoiceNinja;
 use App\Services\SaleSettlementService;

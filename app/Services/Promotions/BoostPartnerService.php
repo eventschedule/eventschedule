@@ -12,7 +12,7 @@ use App\Models\BoostPartner;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

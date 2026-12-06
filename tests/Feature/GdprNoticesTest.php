@@ -63,18 +63,18 @@ class GdprNoticesTest extends TestCase
     public function test_a_selfhost_install_without_its_own_privacy_policy_is_told_to_publish_one(): void
     {
         config(['app.is_nexus' => false, 'app.cookie_consent_banner' => true]);
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
 
-        $types = fn () => \App\Services\AdminAlertService::items()->pluck('type')->all();
+        $types = fn () => \App\Services\Admin\AdminAlertService::items()->pluck('type')->all();
         $this->assertContains('privacy_policy_missing', $types());
 
         \App\Models\LegalDocument::create(['type' => 'privacy', 'content' => '## Our policy']);
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
         $this->assertNotContains('privacy_policy_missing', $types());
 
         config(['app.is_nexus' => true]);
         \App\Models\LegalDocument::query()->delete();
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
         $this->assertNotContains('privacy_policy_missing', $types(), 'the nexus publishes the built-in policy itself');
     }
 

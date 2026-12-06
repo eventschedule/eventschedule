@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\BlogPost;
 use App\Models\User;
+use App\Services\Admin\AdminReauthUtils;
 use App\Services\Blog\BlogLinks;
-use App\Utils\AdminReauthUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;

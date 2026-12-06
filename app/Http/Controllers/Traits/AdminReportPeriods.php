@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Utils\AdminDateRange;
+use App\Services\Admin\AdminDateRange;
 
 /**
  * The period an admin report covers, shared by the report pages that were one AdminController

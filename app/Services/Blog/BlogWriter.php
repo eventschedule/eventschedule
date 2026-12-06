@@ -3,8 +3,8 @@
 namespace App\Services\Blog;
 
 use App\Models\BlogPost;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Ai\GeminiClient;
-use App\Services\UsageTrackingService;
 use Illuminate\Support\Facades\Cache;
 
 /**

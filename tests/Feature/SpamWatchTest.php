@@ -7,7 +7,7 @@ use App\Models\Setting;
 use App\Models\SpamClearance;
 use App\Models\User;
 use App\Services\AccountBlockService;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\DemoService;
 use App\Services\SpamWatch;
 use App\Utils\UrlUtils;

@@ -13,7 +13,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Notifications\DeletedRoleNotification;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\DigitalOceanService;

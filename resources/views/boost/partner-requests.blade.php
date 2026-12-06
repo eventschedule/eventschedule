@@ -25,7 +25,7 @@
         // while the last decision on the request was that decline.
         $bpLastDecision = \App\Models\AuditLog::where('model_type', 'BoostCampaign')
             ->whereIn('model_id', $requests->pluck('id'))
-            ->whereIn('action', [\App\Services\AuditService::BOOST_PARTNER_APPROVE, \App\Services\AuditService::BOOST_PARTNER_DECLINE])
+            ->whereIn('action', [\App\Services\Admin\AuditService::BOOST_PARTNER_APPROVE, \App\Services\Admin\AuditService::BOOST_PARTNER_DECLINE])
             ->orderBy('id')
             ->get(['model_id', 'action'])
             ->groupBy('model_id')
@@ -103,7 +103,7 @@
                 $bpPrevious = $bpRequest->version > 1 ? $bpRequest->versions->firstWhere('version', $bpRequest->version - 1) : null;
                 $bpSince = $bpVersion?->created_at ?? $bpRequest->submitted_at ?? $bpRequest->created_at;
                 $bpDays = $bpSince ? (int) floor($bpSince->diffInDays(now())) : 0;
-                $bpDeclineNote = ($bpLastDecision[$bpRequest->id] ?? null) === \App\Services\AuditService::BOOST_PARTNER_DECLINE ? $bpRequest->approval_note : null;
+                $bpDeclineNote = ($bpLastDecision[$bpRequest->id] ?? null) === \App\Services\Admin\AuditService::BOOST_PARTNER_DECLINE ? $bpRequest->approval_note : null;
                 $bpEventName = $bpRequest->event?->translatedName() ?? $bpRequest->event_name;
                 $bpScheduleName = $bpRequest->role?->getDisplayName(false) ?? $bpRequest->schedule_name;
             @endphp

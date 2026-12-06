@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BoostPartner;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Promotions\BoostPartnerNotifier;
 use App\Services\Promotions\BoostPartnerService;
 use Illuminate\Http\Request;
@@ -70,7 +70,7 @@ class BoostPartnerAdminController extends Controller
         // Requests already made keep their partner; new boosts on its schedules go back to the
         // platform's Page. Open requests are declined so nothing waits on nobody.
         $partner->forceFill(['enabled_at' => null])->save();
-        \App\Services\AuditService::log(\App\Services\AuditService::BOOST_PARTNER_ENABLE, auth()->id(), 'BoostPartner', $partner->id, null, ['enabled' => false]);
+        \App\Services\Admin\AuditService::log(\App\Services\Admin\AuditService::BOOST_PARTNER_ENABLE, auth()->id(), 'BoostPartner', $partner->id, null, ['enabled' => false]);
         foreach ($partner->campaigns()->whereIn('status', ['pending_approval', 'awaiting_payment', 'ready'])->pluck('role_id')->unique() as $roleId) {
             if ($role = \App\Models\Role::find($roleId)) {
                 app(BoostPartnerService::class)->declineOpenRequestsForRole($role);

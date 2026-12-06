@@ -9,7 +9,7 @@ use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Promotions\BoostAudience;
 use App\Services\Promotions\BoostBillingService;

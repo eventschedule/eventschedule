@@ -4,7 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\AuditLog;
 use App\Models\Event;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

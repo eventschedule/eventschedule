@@ -35,7 +35,7 @@ abstract class TestCase extends BaseTestCase
 
         // Its counts are memoized for the request; tests share a process, so a
         // previous test's totals would otherwise carry over.
-        \App\Services\AdminAlertService::flush();
+        \App\Services\Admin\AdminAlertService::flush();
 
         // Whether its tables exist is memoized per process, and a test may drop one to prove the
         // app survives without it.

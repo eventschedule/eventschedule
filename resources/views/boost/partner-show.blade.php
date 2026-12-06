@@ -45,20 +45,20 @@
             $version = $values['version'] ?? null;
 
             return match ($row->action) {
-                \App\Services\AuditService::BOOST_PARTNER_SUBMIT => $isPartnerViewer && $version ? __('messages.boost_partner_history_sent_version', ['version' => $version]) : __('messages.boost_partner_history_sent'),
-                \App\Services\AuditService::BOOST_PARTNER_EDIT => ! empty($values['needs_approval'])
+                \App\Services\Admin\AuditService::BOOST_PARTNER_SUBMIT => $isPartnerViewer && $version ? __('messages.boost_partner_history_sent_version', ['version' => $version]) : __('messages.boost_partner_history_sent'),
+                \App\Services\Admin\AuditService::BOOST_PARTNER_EDIT => ! empty($values['needs_approval'])
                     ? ($isPartnerViewer && $version ? __('messages.boost_partner_history_sent_version', ['version' => $version]) : __('messages.boost_partner_history_resent'))
                     : __('messages.boost_partner_history_changed'),
-                \App\Services\AuditService::BOOST_PARTNER_APPROVE => ! empty($values['with_payment'])
+                \App\Services\Admin\AuditService::BOOST_PARTNER_APPROVE => ! empty($values['with_payment'])
                     ? ($isPartnerViewer && $version ? __('messages.boost_partner_history_approved_paid_version', ['version' => $version]) : __('messages.boost_partner_history_approved_paid'))
                     : ($isPartnerViewer && $version ? __('messages.boost_partner_history_approved_version', ['version' => $version]) : __('messages.boost_partner_history_approved')),
-                \App\Services\AuditService::BOOST_PARTNER_DECLINE => __('messages.boost_partner_status_declined'),
-                \App\Services\AuditService::BOOST_PARTNER_PAYMENT => __('messages.boost_partner_history_paid'),
-                \App\Services\AuditService::BOOST_PARTNER_PAYMENT_WITHDRAWN => __('messages.boost_partner_history_payment_withdrawn'),
-                \App\Services\AuditService::BOOST_PARTNER_STOP => ($values['code'] ?? null) === \App\Services\Promotions\BoostPartnerService::STOP_WITHDRAWN
+                \App\Services\Admin\AuditService::BOOST_PARTNER_DECLINE => __('messages.boost_partner_status_declined'),
+                \App\Services\Admin\AuditService::BOOST_PARTNER_PAYMENT => __('messages.boost_partner_history_paid'),
+                \App\Services\Admin\AuditService::BOOST_PARTNER_PAYMENT_WITHDRAWN => __('messages.boost_partner_history_payment_withdrawn'),
+                \App\Services\Admin\AuditService::BOOST_PARTNER_STOP => ($values['code'] ?? null) === \App\Services\Promotions\BoostPartnerService::STOP_WITHDRAWN
                     ? __('messages.boost_partner_history_withdrawn')
                     : __('messages.boost_partner_status_stopped'),
-                \App\Services\AuditService::BOOST_PARTNER_LAUNCH => __('messages.boost_partner_history_launched'),
+                \App\Services\Admin\AuditService::BOOST_PARTNER_LAUNCH => __('messages.boost_partner_history_launched'),
                 default => \Illuminate\Support\Str::headline(\Illuminate\Support\Str::afterLast($row->action, '.')),
             };
         };

@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\FederatedInstance;
 use App\Models\LegalDocument;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\AppUpdateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

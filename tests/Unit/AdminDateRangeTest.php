@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\AdminDateRange;
+use App\Services\Admin\AdminDateRange;
 use Carbon\Carbon;
 use Tests\TestCase;
 

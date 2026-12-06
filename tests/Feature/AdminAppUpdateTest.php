@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\AdminAlertService;
+use App\Services\Admin\AdminAlertService;
 use App\Services\AppUpdateService;
 use App\Services\Updates\UpdateProgress;
 use Codedge\Updater\Contracts\SourceRepositoryTypeContract;

@@ -3,8 +3,8 @@
 namespace App\Services\Payments;
 
 use App\Exceptions\InvoiceNinjaException;
+use App\Services\Admin\UsageTrackingService;
 use App\Services\Outbound\SafeFetch;
-use App\Services\UsageTrackingService;
 
 class InvoiceNinja
 {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Admin;
 
 use App\Services\Growth\ActiveDays;
 use App\Utils\SignupSource;

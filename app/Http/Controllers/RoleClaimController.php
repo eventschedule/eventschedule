@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Accounts\AccountClaims;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\ScheduleDeletionService;
 use App\Utils\PhoneUtils;
 use Illuminate\Http\Request;

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Schedules\ScheduleCalendars;

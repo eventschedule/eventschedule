@@ -5,7 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Actions\Schedules\CancelBillingForDeletion;
 use App\Exceptions\BillingCancellationException;
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

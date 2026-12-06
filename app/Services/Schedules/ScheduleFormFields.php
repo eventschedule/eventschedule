@@ -3,7 +3,7 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\CuratorSourceService;
 use App\Services\Links\ShortLinks;
 use App\Utils\ListWording;

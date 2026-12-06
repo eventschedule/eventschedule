@@ -11,7 +11,7 @@ use App\Models\EventFeedItem;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\Calendars\CalendarPrivacy;
 use App\Services\EventChangeNotifier;

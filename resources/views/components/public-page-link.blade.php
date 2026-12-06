@@ -1,7 +1,7 @@
 @props(['href' => null, 'label' => null])
 {{--
     The small arrow beside a schedule's or an event's name on /admin/dashboard
-    that opens its guest page in a new tab (App\Utils\PublicPageUrl). Where the name itself already
+    that opens its guest page in a new tab (App\Services\Admin\PublicPageUrl). Where the name itself already
     leads there, the same arrow is drawn inside the name's link instead (components/public-page-icon).
 
     In a Vue template pass v-bind:href, v-bind:aria-label and v-bind:title and no label: nothing

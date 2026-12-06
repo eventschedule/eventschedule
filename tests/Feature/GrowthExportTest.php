@@ -13,7 +13,7 @@ use App\Models\RoleSubscriber;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AccountBlockService;
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\DemoService;
 use App\Services\Growth\GrowthExportService;
 use App\Services\Growth\ReleaseHistory;

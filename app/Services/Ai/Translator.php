@@ -2,7 +2,7 @@
 
 namespace App\Services\Ai;
 
-use App\Services\UsageTrackingService;
+use App\Services\Admin\UsageTrackingService;
 use App\Utils\TextUtils;
 
 /**

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Ticketing;
 
-use App\Services\AuditService;
+use App\Services\Admin\AuditService;
 use App\Services\SaleRefundResult;
 use App\Services\SaleRefundService;
 use App\Services\Ticketing\CancelledBookingMail;
