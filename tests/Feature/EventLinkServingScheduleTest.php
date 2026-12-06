@@ -7,7 +7,7 @@ use App\Mail\EventCancelled;
 use App\Mail\EventChanged;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use App\Services\Events\EventUrls;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;

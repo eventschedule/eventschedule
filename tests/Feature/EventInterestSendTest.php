@@ -11,7 +11,7 @@ use App\Models\Event;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;

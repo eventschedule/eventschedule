@@ -8,7 +8,7 @@ use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\Concerns\ValidatesEventCustomFields;
 use App\Http\Requests\Concerns\ValidatesVenueFields;
 use App\Models\Role;
-use App\Services\EventTranslationEdits;
+use App\Services\Events\EventTranslationEdits;
 use App\Utils\MoneyUtils;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

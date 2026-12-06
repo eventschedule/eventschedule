@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use PHPUnit\Framework\TestCase;
 
 /**

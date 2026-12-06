@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Ai\Translator;
-use App\Services\Events\EventUrls;
+use App\Utils\SlugUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 

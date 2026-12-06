@@ -417,7 +417,7 @@ class CalendarSyncArrivalTest extends TestCase
         $event = $this->synced($role, 'g-1');
         CalendarArrival::decide($event, $owner->id, CalendarArrival::DECISION_HIDDEN);
 
-        app(\App\Services\EventLifecycleService::class)->publish($event->fresh(), $owner->id, $role->fresh());
+        app(\App\Services\Events\EventLifecycleService::class)->publish($event->fresh(), $owner->id, $role->fresh());
         $this->pullGoogle($role, $this->googleEntry('g-1', 'Public webinar', ['description' => $codes]));
 
         $this->assertFalse($event->fresh()->is_draft);
@@ -541,7 +541,7 @@ class CalendarSyncArrivalTest extends TestCase
         $this->pullGoogle($role, $this->googleEntry('g-1', 'Members preview', ['visibility' => 'private', 'description' => 'Passcode: 123456']));
         $this->assertTrue($event->fresh()->is_draft);
 
-        app(\App\Services\EventLifecycleService::class)->publish($event->fresh(), $owner->id, $role->fresh());
+        app(\App\Services\Events\EventLifecycleService::class)->publish($event->fresh(), $owner->id, $role->fresh());
 
         $this->assertSame('unlisted', $event->fresh()->visibilityState(), 'it was listed for everybody');
         $this->assertSame('secret', $event->fresh()->event_password);

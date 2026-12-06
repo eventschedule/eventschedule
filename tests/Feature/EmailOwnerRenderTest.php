@@ -15,7 +15,7 @@ use App\Models\RoleTransfer;
 use App\Notifications\NewFanContentNotification;
 use App\Notifications\NewPollOptionsNotification;
 use App\Notifications\NewRequestsNotification;
-use App\Services\RequestNotifier;
+use App\Services\Events\RequestNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;

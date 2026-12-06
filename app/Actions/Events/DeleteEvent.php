@@ -4,7 +4,7 @@ namespace App\Actions\Events;
 
 use App\Models\EventFeedItem;
 use App\Services\Admin\AuditService;
-use App\Services\EventLifecycleService;
+use App\Services\Events\EventLifecycleService;
 
 /**
  * Delete an event, for the three doors that do: deleting it by hand (EventController::delete()),

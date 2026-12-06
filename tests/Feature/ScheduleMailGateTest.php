@@ -12,7 +12,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use App\Services\Mail\EmailService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

@@ -11,7 +11,7 @@ use App\Mail\TicketPurchase;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use App\Utils\TicketInvite;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Attachment;

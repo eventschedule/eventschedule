@@ -224,7 +224,7 @@
       ?: \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $event->description_html))), 140);
 
   // The Translation row under About: the automatic translation of the name and the descriptions,
-  // each correctable by hand (App\Services\EventTranslationEdits). Only where the event IS
+  // each correctable by hand (App\Services\Events\EventTranslationEdits). Only where the event IS
   // translated: a saved event in a language pair that differs, or a copy that carries
   // corrections of its own (ClonePayload::of()). Most events never show it.
   // A new event's pair comes from what will govern it, as Event::getTranslationLanguageCode()
@@ -295,7 +295,7 @@
               // One line where the original is one line (the name, the short description).
               'multiline' => $field === 'description',
               // No maxlength on the description: its limit is in bytes, which the browser cannot count.
-              'max' => $field === 'description' ? null : \App\Services\EventTranslationEdits::MAX_LENGTH[$field],
+              'max' => $field === 'description' ? null : \App\Services\Events\EventTranslationEdits::MAX_LENGTH[$field],
               // A copy's correction is posted as it stands, with the original it was made against.
               'basis' => $carried['source'] ?? null,
               'editing' => $posted !== null && $posted !== '',

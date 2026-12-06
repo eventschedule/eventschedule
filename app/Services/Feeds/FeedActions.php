@@ -7,7 +7,7 @@ use App\Models\EventFeed;
 use App\Models\EventFeedItem;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\EventLifecycleService;
+use App\Services\Events\EventLifecycleService;
 use Illuminate\Support\Collection;
 
 /**

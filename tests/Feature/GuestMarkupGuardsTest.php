@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Ticket;
+use App\Services\Events\SlugPatternUtils;
 use App\Services\Graphics\EventTextGenerator;
 use App\Utils\CssUtils;
-use App\Utils\SlugPatternUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;

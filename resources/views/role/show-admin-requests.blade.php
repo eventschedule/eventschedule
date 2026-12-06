@@ -46,7 +46,7 @@
         // Only for a request made through THIS schedule's own form (RequestSummary says why): the
         // sender's name, address and number ride on the event, and an act that accepted a booking
         // and then added a venue was showing the venue who had written to the act.
-        $submitter = ! $event->appointment_type_id && \App\Utils\RequestSummary::isFormRequestTo($event, $role) ? $event->contact_name : null;
+        $submitter = ! $event->appointment_type_id && \App\Services\Events\RequestSummary::isFormRequestTo($event, $role) ? $event->contact_name : null;
         // Otherwise it is another schedule: the one that made the event, or failing that the
         // one this card always named (the act, for a venue or a curator; the venue, for an act).
         $asker = null;

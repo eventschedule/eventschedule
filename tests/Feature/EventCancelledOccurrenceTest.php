@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendQueuedEmail;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;

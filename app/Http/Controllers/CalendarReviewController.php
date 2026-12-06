@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\CalendarPrivacy;
-use App\Services\EventLifecycleService;
+use App\Services\Events\EventLifecycleService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Events;
 
 use App\Jobs\SendQueuedEmail;
 use App\Mail\EventCancelled;
@@ -10,7 +10,6 @@ use App\Models\Event;
 use App\Models\EventInterest;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Services\Events\EventUrls;
 use App\Services\Mail\EmailService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\ScheduleLimits;

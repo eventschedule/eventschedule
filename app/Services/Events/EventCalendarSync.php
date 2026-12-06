@@ -11,7 +11,6 @@ use App\Models\MicrosoftCalendarSync;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\EventLifecycleService;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
 

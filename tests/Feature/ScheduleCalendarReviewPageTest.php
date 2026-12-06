@@ -124,7 +124,7 @@ class ScheduleCalendarReviewPageTest extends TestCase
         Queue::assertPushed(PublishCalendarHolds::class, fn ($job) => $job->eventIds === [$plain->id]);
         $this->review()->assertSeeText(trans_choice('messages.calendar_publishing_now', 1, ['count' => 1]));
 
-        (new PublishCalendarHolds($this->role->id, $this->owner->id, [$plain->id, $details->id]))->handle(app(\App\Services\EventLifecycleService::class));
+        (new PublishCalendarHolds($this->role->id, $this->owner->id, [$plain->id, $details->id]))->handle(app(\App\Services\Events\EventLifecycleService::class));
 
         $this->assertFalse($plain->fresh()->is_draft);
         $this->assertTrue($details->fresh()->is_draft, 'meeting details are published one at a time');

@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Event;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 

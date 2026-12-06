@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Events;
 
 use App\Actions\Events\Save\EventFields;
 use App\Models\Event;
-use App\Services\Events\EventTranslations;
 use Illuminate\Http\Request;
 
 /**

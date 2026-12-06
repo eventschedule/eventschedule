@@ -4,7 +4,7 @@ namespace Tests\Feature\Characterization;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\RequestNotifier;
+use App\Services\Events\RequestNotifier;
 use App\View\ScheduleAdmin\RequestsTab;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -27,7 +27,7 @@ use App\Services\Audience\AudienceResolver;
 use App\Services\Backups\BackupImporter;
 use App\Services\Backups\NewsletterRestore;
 use App\Services\Backups\SaleRestore;
-use App\Services\EventChangeNotifier;
+use App\Services\Events\EventChangeNotifier;
 use App\Services\Mail\EmailService;
 use App\Services\Newsletters\NewsletterService;
 use App\Services\Schedules\ScheduleLimits;

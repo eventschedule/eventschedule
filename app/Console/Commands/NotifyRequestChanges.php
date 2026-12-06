@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\RequestNotifier;
+use App\Services\Events\RequestNotifier;
 use Illuminate\Console\Command;
 
 class NotifyRequestChanges extends Command

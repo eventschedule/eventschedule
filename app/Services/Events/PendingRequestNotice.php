@@ -3,7 +3,6 @@
 namespace App\Services\Events;
 
 use App\Models\Role;
-use App\Services\RequestNotifier;
 use Illuminate\Support\Facades\Cache;
 
 /**

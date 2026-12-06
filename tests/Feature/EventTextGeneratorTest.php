@@ -304,7 +304,7 @@ class EventTextGeneratorTest extends TestCase
         $event = $event->fresh();
 
         $this->assertSame('in US', trim(EventTextGenerator::parseTemplate('in {country}', $event, $venue, false)));
-        $this->assertSame('show-us', \App\Utils\SlugPatternUtils::generateSlug('{event_name}-{country}', 'Show', null, $event, $venue));
+        $this->assertSame('show-us', \App\Services\Events\SlugPatternUtils::generateSlug('{event_name}-{country}', 'Show', null, $event, $venue));
         $this->assertSame('US', \App\Services\GuestPages\ListWording::values($event, $curator, 'en', ['country'])['country']);
 
         if (extension_loaded('gd')) {

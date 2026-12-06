@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Events;
 
 use App\Models\Event;
 use App\Models\Role;
@@ -9,7 +9,6 @@ use App\Queries\Events\PendingRequests;
 use App\Services\Mail\NotificationEmailService;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Schedules\NotificationEmails;
-use App\Utils\RequestSummary;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
