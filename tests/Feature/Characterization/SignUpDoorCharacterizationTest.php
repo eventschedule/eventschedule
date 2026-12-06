@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Http\Controllers\Auth\SetupWizardRename;
 use App\Models\BlocklistEntry;
 use App\Models\MarketingDailyStat;
 use App\Models\User;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
+
+require_once __DIR__.'/../../Support/SetupWizardRename.php';
 
 /**
  * RegisteredUserController::store() up to the account, pinned before the method is shaped into
@@ -63,6 +66,7 @@ class SignUpDoorCharacterizationTest extends TestCase
     protected function tearDown(): void
     {
         $this->app->setBasePath($this->realFolder);
+        SetupWizardRename::$busy = false;
 
         if ($this->folder) {
             foreach (scandir($this->folder) as $entry) {
@@ -287,6 +291,24 @@ class SignUpDoorCharacterizationTest extends TestCase
         $this->assertSame(self::ENV, $this->env());
         $this->assertSame('Sam Signup', session()->getOldInput('name'));
         $this->assertNothingMade();
+    }
+
+    /**
+     * A .env mounted into a container by itself cannot be replaced, only written to. The step that
+     * writes to it was never reached: rename()'s warning is an exception here, so the wizard said the
+     * settings cannot be saved, and left a second copy of them, the database password among them.
+     */
+    public function test_the_wizard_writes_to_an_env_that_cannot_be_replaced(): void
+    {
+        $this->installFolder();
+        $this->watchCommands();
+        SetupWizardRename::$busy = true;
+
+        $this->wizard()->assertSessionHasNoErrors();
+
+        $this->assertStringContainsString('APP_ENV=production', $this->env());
+        $this->assertFileDoesNotExist($this->folder.'/.env.tmp');
+        $this->assertAuthenticatedAs(User::sole());
     }
 
     public function test_the_wizard_goes_on_when_the_pictures_folder_cannot_be_linked(): void

@@ -562,8 +562,8 @@ class RegisteredUserController extends Controller
                     throw new \Exception('Failed to write configuration file');
                 }
 
-                if (! rename($tempFile, $envPath)) {
-                    // Fall back to direct write if rename fails (e.g. Docker bind mounts)
+                if (! @rename($tempFile, $envPath)) {
+                    // Fall back to direct write if rename fails (e.g. Docker bind mounts). @: its warning would throw.
                     if (file_put_contents($envPath, $envContent) === false) {
                         @unlink($tempFile);
                         throw new \Exception('Failed to update configuration file');
