@@ -6890,7 +6890,7 @@ return [
     'import_unreadable_left_out' => 'Intrări care nu au putut fi citite și au fost omise: :count',
     'google_import_calendar_gone' => 'Google nu mai are acel calendar sau acest cont nu îl mai poate vedea. Alege alt calendar.',
     'import_calendar_truncated' => 'Calendarul este lung. Este posibil ca unele dintre evenimentele lui să lipsească.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'Ghid de configurare',
     'setup_guide_open' => 'Deschide ghidul de configurare',
     'setup_guide_minimize' => 'Minimizează',

@@ -8,13 +8,13 @@ use App\Models\Newsletter;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\AppUpdateService;
+use App\Services\Dashboard\HomeDashboard;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
-use App\Services\HomeDashboard;
+use App\Services\Dashboard\SetupGuide;
 use App\Services\Realtime\ScheduleRealtime;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
-use App\Utils\SetupGuide;
 use Carbon\Carbon;
 
 /**
@@ -51,7 +51,7 @@ final class DashboardPage
         // One period for the page, kept where it has always been stored: on the Views panel.
         $period = $this->resolvePanelPeriod($panelSettings['views']['period'] ?? 30);
 
-        // Everything above the calendar (App\Services\HomeDashboard): the tiles, the schedules,
+        // Everything above the calendar (App\Services\Dashboard\HomeDashboard): the tiles, the schedules,
         // what is coming up and what just happened, or the page of someone who runs nothing. The
         // live figures come from the owner's Realtime, and are null wherever there is none.
         $dashboard = app(HomeDashboard::class)->build($user, $period, ScheduleRealtime::summary($user));

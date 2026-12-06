@@ -7,7 +7,6 @@ use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Services\Calendars\CalendarArrival;
-use App\Utils\SetupGuide;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 

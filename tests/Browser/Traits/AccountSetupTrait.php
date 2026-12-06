@@ -183,7 +183,7 @@ trait AccountSetupTrait
             ));
         }
 
-        // The wizard's first save starts the setup guide (App\Utils\SetupGuide), which then keeps
+        // The wizard's first save starts the setup guide (App\Services\Dashboard\SetupGuide), which then keeps
         // a pill in the bottom corner of the schedule's pages for a month. These journeys are not
         // about it and click things that sit in that corner, so it ends here, for this schedule's
         // owner only. Written straight to the database, as upgradeToEnterprise() does.

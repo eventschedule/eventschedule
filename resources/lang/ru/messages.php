@@ -6872,7 +6872,7 @@ return [
     'import_unreadable_left_out' => 'Записей, которые не удалось прочитать и которые пропущены: :count',
     'google_import_calendar_gone' => 'В Google больше нет этого календаря, или этот аккаунт больше не может его видеть. Выберите другой календарь.',
     'import_calendar_truncated' => 'Календарь длинный. Некоторые события из него могут отсутствовать.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'Руководство по настройке',
     'setup_guide_open' => 'Открыть руководство по настройке',
     'setup_guide_minimize' => 'Свернуть',

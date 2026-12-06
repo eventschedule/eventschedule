@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Dashboard;
 
 use App\Models\CalendarImportHold;
 use App\Models\Event;
@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Schedules\SchedulePlan;
+use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;

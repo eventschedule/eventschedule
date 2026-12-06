@@ -6,8 +6,8 @@ use App\Models\DismissedNextStep;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Dashboard\SetupGuide;
 use App\Services\Links\SocialPlatforms;
-use App\Utils\SetupGuide;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +17,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * The setup guide (App\Utils\SetupGuide): the thing that replaced the three-circle step band.
+ * The setup guide (App\Services\Dashboard\SetupGuide): the thing that replaced the three-circle step band.
  *
  * Three properties carry the rest, and each has gone wrong on paper before it was built:
  *

@@ -1,6 +1,6 @@
 <x-app-admin-layout>
     {{-- /dashboard. What it shows above the calendar is decided by who is looking, and built by
-         App\Services\HomeDashboard, one method to a card:
+         App\Services\Dashboard\HomeDashboard, one method to a card:
 
            organizer   the four tiles, their schedules, what is coming up, what just happened
            (fresh)     ... minus the tiles while there is nothing to count: the first event, and

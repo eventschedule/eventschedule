@@ -2,7 +2,7 @@
      it was hidden. Rendered twice per page (the drawer and the desktop rail both include the
      navigation), so no ids. A button carries the action when the guide is hidden, not a hidden
      input: FirstScheduleFormTest reads every input on the page. --}}
-@php $sgNav = \App\Utils\SetupGuide::line(); @endphp
+@php $sgNav = \App\Services\Dashboard\SetupGuide::line(); @endphp
 @if ($sgNav)
 <li>
     @if (! empty($sgNav['hidden']))

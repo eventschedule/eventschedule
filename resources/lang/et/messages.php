@@ -6871,7 +6871,7 @@ return [
     'import_unreadable_left_out' => 'Kirjeid, mida ei õnnestunud lugeda ja mis jäeti välja: :count',
     'google_import_calendar_gone' => 'Google\'il pole seda kalendrit enam või see konto ei näe seda enam. Vali teine kalender.',
     'import_calendar_truncated' => 'See kalender on pikk. Mõned selle sündmused võivad puududa.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'Seadistusjuhend',
     'setup_guide_open' => 'Ava seadistusjuhend',
     'setup_guide_minimize' => 'Minimeeri',

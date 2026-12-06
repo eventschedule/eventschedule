@@ -350,7 +350,7 @@
 <script setup>
 /*
  * The setup guide: what a new organizer sees between saving a first schedule and having a
- * live, shared one with a few events on it. App\Utils\SetupGuide decides who has one, what it
+ * live, shared one with a few events on it. App\Services\Dashboard\SetupGuide decides who has one, what it
  * says and which shape belongs on the page (`guide.surface`); this renders that shape and
  * gives it its motion. partials/setup-guide.blade.php printed a still version of the same
  * shape first, which mounting replaces, so nothing on the page moves when this arrives.
@@ -677,7 +677,7 @@ const rows = computed(() => {
   }
 
   // The first stretch, banked: one checked row rather than three. Then the steps in the order
-  // the server put them (App\Utils\SetupGuide::resolve()).
+  // the server put them (App\Services\Dashboard\SetupGuide::resolve()).
   const build = { events: eventsRow, share: shareRow, social: socialRow, tickets: ticketsRow };
 
   return [{ key: 'live', state: 'done', title: fmt(t.live_at) }]

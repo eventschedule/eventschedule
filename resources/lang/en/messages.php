@@ -6943,7 +6943,7 @@ return [
     'import_unreadable_left_out' => 'Entries that could not be read and were left out: :count',
     'google_import_calendar_gone' => 'Google no longer has that calendar, or this account can no longer see it. Choose another calendar.',
     'import_calendar_truncated' => 'This calendar is long. Some of its events may be missing.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'Setup guide',
     'setup_guide_open' => 'Open setup guide',
     'setup_guide_minimize' => 'Minimize',

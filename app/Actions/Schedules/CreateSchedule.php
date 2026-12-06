@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Queries\Schedules\ListingTargets;
 use App\Services\Admin\AuditService;
 use App\Services\Ai\Translator;
+use App\Services\Dashboard\SetupGuide;
 use App\Services\Outbound\SafeFetch;
 use App\Services\Schedules\ScheduleCalendarSync;
 use App\Services\Schedules\ScheduleFormFields;
@@ -14,7 +15,6 @@ use App\Services\Schedules\ScheduleSaveGuard;
 use App\Services\Schedules\Subdomains;
 use App\Services\Storage\StoredFiles;
 use App\Utils\Aurora;
-use App\Utils\SetupGuide;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

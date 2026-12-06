@@ -8,7 +8,7 @@ use App\Models\RoleTransfer;
 use App\Models\SaleTicket;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\HomeDashboard;
+use App\Services\Dashboard\HomeDashboard;
 use App\Services\Realtime\RealtimeTracker;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * /dashboard, above the calendar: what each kind of person is shown, and the numbers behind it
- * (App\Services\HomeDashboard).
+ * (App\Services\Dashboard\HomeDashboard).
  *
  * Several of these pin a defect the page had before it was rebuilt: a venue that ran only weekly
  * nights was told it had nothing coming up, a curator saw the sales of events it merely lists, a

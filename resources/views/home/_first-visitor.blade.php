@@ -14,7 +14,7 @@
      only when the guide is gone, so the two never offer the same button a card apart. --}}
 @php
     $came = ($live['views_30m'] ?? 0) > 0;
-    $shareHere = \App\Utils\SetupGuide::surface() !== 'section' && ! empty($dashboard['page']);
+    $shareHere = \App\Services\Dashboard\SetupGuide::surface() !== 'section' && ! empty($dashboard['page']);
     $dot = fn (string $tone) => '<span class="relative inline-flex w-2.5 h-2.5 shrink-0"><span class="absolute inset-0 rounded-full '.$tone.' opacity-60 motion-safe:animate-ping"></span><span class="relative inline-flex w-2.5 h-2.5 rounded-full '.$tone.'"></span></span>';
 @endphp
 

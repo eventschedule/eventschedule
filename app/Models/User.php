@@ -281,7 +281,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'ticket_trial_used_at' => 'datetime',
             'trial_used_at' => 'datetime',
             'onboarding_nudge_sent_at' => 'datetime',
-            // App\Utils\SetupGuide. Deliberately NOT fillable: it is written only by that class.
+            // App\Services\Dashboard\SetupGuide. Deliberately NOT fillable: it is written only by that class.
             'setup_guide' => 'array',
             // The "Turn off suggestions" switch. Not fillable either: SetupGuide::suggest() is
             // its one writer.

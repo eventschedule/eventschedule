@@ -1652,7 +1652,7 @@ class ActivationNudgeTest extends TestCase
         $role = $this->createRole($owner);
         $this->createEvent($role, ['starts_at' => now()->addDays(10)->format('Y-m-d H:i:s')]);
 
-        \App\Utils\SetupGuide::suggest($owner, false);
+        \App\Services\Dashboard\SetupGuide::suggest($owner, false);
         $this->assertFalse($owner->fresh()->wantsSuggestions());
 
         $this->nudge('no_ticket_type');
@@ -1681,7 +1681,7 @@ class ActivationNudgeTest extends TestCase
         $ticket = $this->createTicket($event, ['price' => 20]);
         $this->createSale($event, $role, ['payment_amount' => 20, 'paid_at' => now()->subDay()], $ticket);
 
-        \App\Utils\SetupGuide::suggest($owner, false);
+        \App\Services\Dashboard\SetupGuide::suggest($owner, false);
 
         $this->nudge('first_sale');
 
@@ -1701,7 +1701,7 @@ class ActivationNudgeTest extends TestCase
         $admin = $this->owner();
         $admin->roles()->attach($role->id, ['level' => 'admin', 'created_at' => now()]);
         $admin->forceFill(['is_subscribed' => false])->save();
-        \App\Utils\SetupGuide::suggest($admin, false);
+        \App\Services\Dashboard\SetupGuide::suggest($admin, false);
 
         $this->nudge('no_ticket_type');
 

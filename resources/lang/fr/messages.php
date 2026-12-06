@@ -6875,7 +6875,7 @@ return [
     'import_unreadable_left_out' => 'Entrées illisibles et laissées de côté : :count',
     'google_import_calendar_gone' => 'Google n\'a plus cet agenda, ou ce compte ne peut plus le voir. Choisissez un autre agenda.',
     'import_calendar_truncated' => 'Cet agenda est long. Certains de ses événements peuvent manquer.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'Guide de configuration',
     'setup_guide_open' => 'Ouvrir le guide de configuration',
     'setup_guide_minimize' => 'Réduire',

@@ -59,9 +59,9 @@
      so it gets no link. The name is the user's own text, hence x-user-text. --}}
 @php $firstEventCreated = session('first_event_created'); $eventCreated = session('event_created'); @endphp
 {{-- Someone with a setup guide gets its "Your page" panel here instead, after every event save
-     until their page has a few events on it (App\Utils\SetupGuide::surface()). One panel, one
+     until their page has a few events on it (App\Services\Dashboard\SetupGuide::surface()). One panel, one
      forward button. Everyone else keeps the panel below. --}}
-@if (\App\Utils\SetupGuide::surface() === 'panel')
+@if (\App\Services\Dashboard\SetupGuide::surface() === 'panel')
 @include('partials.setup-guide', ['place' => 'panel'])
 @elseif (is_array($firstEventCreated))
 <div class="pb-4">

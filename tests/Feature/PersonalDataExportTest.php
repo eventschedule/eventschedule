@@ -6,7 +6,7 @@ use App\Mail\PersonalDataExportReady;
 use App\Models\BackupJob;
 use App\Models\User;
 use App\Services\Accounts\PersonalDataExportService;
-use App\Utils\SetupGuide;
+use App\Services\Dashboard\SetupGuide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;

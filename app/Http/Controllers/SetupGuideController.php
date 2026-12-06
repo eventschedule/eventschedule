@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Utils\SetupGuide;
+use App\Services\Dashboard\SetupGuide;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * The one endpoint the setup guide writes through (App\Utils\SetupGuide holds the rules).
+ * The one endpoint the setup guide writes through (App\Services\Dashboard\SetupGuide holds the rules).
  *
  * Everything here changes only the signed-in user's own users.setup_guide, so there is no
  * schedule to authorise against: the guide's schedule is already pinned in that column, and a

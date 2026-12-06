@@ -4,8 +4,8 @@ namespace App\Actions\Accounts;
 
 use App\Models\Role;
 use App\Services\Admin\AuditService;
+use App\Services\Dashboard\SetupGuide;
 use App\Services\Storage\StoredFiles;
-use App\Utils\SetupGuide;
 use Illuminate\Support\Str;
 
 /**

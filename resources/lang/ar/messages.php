@@ -6870,7 +6870,7 @@ return [
     'import_unreadable_left_out' => 'الإدخالات التي تعذّرت قراءتها وتم استبعادها: :count',
     'google_import_calendar_gone' => 'لم يعد هذا التقويم موجودًا في Google، أو لم يعد هذا الحساب قادرًا على رؤيته. اختر تقويمًا آخر.',
     'import_calendar_truncated' => 'هذا التقويم طويل. قد تكون بعض فعالياته مفقودة.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'دليل الإعداد',
     'setup_guide_open' => 'فتح دليل الإعداد',
     'setup_guide_minimize' => 'تصغير',

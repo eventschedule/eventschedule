@@ -6872,7 +6872,7 @@ return [
     'import_unreadable_left_out' => 'Items die niet gelezen konden worden en zijn weggelaten: :count',
     'google_import_calendar_gone' => 'Google heeft die agenda niet meer, of dit account kan hem niet meer zien. Kies een andere agenda.',
     'import_calendar_truncated' => 'Deze agenda is lang. Sommige evenementen kunnen ontbreken.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'Instelgids',
     'setup_guide_open' => 'Instelgids openen',
     'setup_guide_minimize' => 'Minimaliseren',

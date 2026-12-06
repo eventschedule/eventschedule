@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Dashboard;
 
 use App\Models\Event;
 use App\Models\Newsletter;
@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\EventSeats;
 use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

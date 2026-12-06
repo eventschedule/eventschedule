@@ -15,10 +15,10 @@
   // list (his call 2026-11-24: "make the add event screen the same as the edit event screen").
   $stackedForm = $isFirstEventRun;
 
-  // The setup guide (App\Utils\SetupGuide) is docked beside this form for someone on their way to
+  // The setup guide (App\Services\Dashboard\SetupGuide) is docked beside this form for someone on their way to
   // a first live event. For them the line under the save button says what saving does, in place
   // of the general note that events are public.
-  $setupGuidePromise = $isFirstEventRun && \App\Utils\SetupGuide::surface() === 'dock';
+  $setupGuidePromise = $isFirstEventRun && \App\Services\Dashboard\SetupGuide::surface() === 'dock';
 
   // Every tab after Tickets folds behind "More options" on a first event: seven tabs is a lot to
   // face before anything is saved, and none of those is needed to publish. Vue shows them again on

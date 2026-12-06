@@ -176,7 +176,7 @@ class ScheduleCalendarReviewPageTest extends TestCase
     {
         $held = $this->held('Re: [EXTERNAL] Appointment', CalendarPrivacy::HOLD_EMAIL_THREAD);
 
-        $draft = (new \ReflectionMethod(\App\Utils\SetupGuide::class, 'draft'))->invoke(null, $this->role->fresh());
+        $draft = (new \ReflectionMethod(\App\Services\Dashboard\SetupGuide::class, 'draft'))->invoke(null, $this->role->fresh());
         $this->assertArrayHasKey('review', $draft);
         $this->assertStringNotContainsString('EXTERNAL', $draft['name']);
 

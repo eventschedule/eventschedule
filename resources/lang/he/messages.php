@@ -6869,7 +6869,7 @@ return [
     'import_unreadable_left_out' => 'רשומות שלא ניתן היה לקרוא והושמטו: :count',
     'google_import_calendar_gone' => 'היומן הזה כבר לא קיים ב-Google, או שהחשבון הזה כבר לא יכול לראות אותו. בחרו יומן אחר.',
     'import_calendar_truncated' => 'היומן ארוך. ייתכן שחסרים חלק מהאירועים שבו.',
-    // Setup guide (App\Utils\SetupGuide). No string here prints a fraction: the ring is the count.
+    // Setup guide (App\Services\Dashboard\SetupGuide). No string here prints a fraction: the ring is the count.
     'setup_guide_title' => 'מדריך ההגדרה',
     'setup_guide_open' => 'פתיחת מדריך ההגדרה',
     'setup_guide_minimize' => 'מזעור',

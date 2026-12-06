@@ -473,7 +473,7 @@ class FederationListingPromptTest extends TestCase
         $this->actingAs($owner)->dashboard()->assertSee($this->listUrl(), false);
         $this->schedulePage($role)->assertSee($this->listUrl(), false);
 
-        \App\Utils\SetupGuide::suggest($owner, false);
+        \App\Services\Dashboard\SetupGuide::suggest($owner, false);
         $this->actingAs($owner->fresh());
 
         $this->dashboard()->assertDontSee($this->listUrl(), false);

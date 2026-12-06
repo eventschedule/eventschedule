@@ -1,5 +1,5 @@
 {{--
-    Where the setup guide meets a page (App\Utils\SetupGuide decides whether and in which shape).
+    Where the setup guide meets a page (App\Services\Dashboard\SetupGuide decides whether and in which shape).
 
     $place says who is asking: the admin layout ('layout': the docked card, the pill, the ring),
     the dashboard ('section'), the Schedule tab ('panel') or the import panel ('strip'). A page
@@ -26,8 +26,8 @@
 --}}
 @php
     // The shape first: on most pages it is "none" by route alone, and the guide is never resolved.
-    $sgSurface = \App\Utils\SetupGuide::surface();
-    $sgState = $sgSurface === 'none' ? null : \App\Utils\SetupGuide::state();
+    $sgSurface = \App\Services\Dashboard\SetupGuide::surface();
+    $sgState = $sgSurface === 'none' ? null : \App\Services\Dashboard\SetupGuide::state();
     $sgPlaces = [
         'layout' => ['dock', 'pill', 'ring'],
         'section' => ['section'],
@@ -44,7 +44,7 @@
     $sgSuggest = null;
 
     if ($sgShow) {
-        $sgPayload = \App\Utils\SetupGuide::payload($sgState, $sgSurface);
+        $sgPayload = \App\Services\Dashboard\SetupGuide::payload($sgState, $sgSurface);
         $sgWords = $sgPayload['t'];
         $sgLive = $sgState['live'];
         $sgRemaining = ['', 'one_to_go', 'two_to_go', 'three_to_go', 'four_to_go'][$sgState['remaining']] ?? 'four_to_go';
@@ -58,11 +58,11 @@
         $sgHome = $sgState['urls']['dashboard'];
 
         if ($sgSurface === 'section') {
-            $sgSuggest = \App\Utils\SetupGuide::suggestions($sgRows, $sgState, (bool) ($dismissedBefore ?? false));
+            $sgSuggest = \App\Services\Dashboard\SetupGuide::suggestions($sgRows, $sgState, (bool) ($dismissedBefore ?? false));
             $sgPayload['suggestions'] = $sgSuggest;
         }
     } elseif ($sgList) {
-        $sgPayload = \App\Utils\SetupGuide::listPayload($sgRows, (bool) ($dismissedBefore ?? false));
+        $sgPayload = \App\Services\Dashboard\SetupGuide::listPayload($sgRows, (bool) ($dismissedBefore ?? false));
         $sgSuggest = $sgPayload['suggestions'];
     }
 
