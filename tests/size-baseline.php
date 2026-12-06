@@ -58,5 +58,4 @@ return [
     'App\\Services\\SaleSettlementService::settle' => 176,
     'App\\Services\\ScheduleTransferService::accept' => 202,
     'App\\Services\\SeatingStructureService::save' => 170,
-    'App\\View\\Sales\\FeedbackTab::load' => 199, // Stage 4: SaleAdminController::getFeedbackData() as a page view-model, not new code
 ];

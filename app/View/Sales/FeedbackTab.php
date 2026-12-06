@@ -7,6 +7,8 @@ use App\Models\EventFeedback;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * The Feedback tab of /sales, which the page fetches on its own: the answers, the averages and the
@@ -25,6 +27,27 @@ final class FeedbackTab
             $sortBy = 'created_at';
         }
 
+        $feedbacks = $this->feedbacks($user, $sortBy, $sortDir);
+        [$feedbackCount, $averageRating, $responseRate] = $this->averages($user);
+
+        [$pendingGroups, $nextSendAt] = $this->pendingGroups($user);
+        $pendingCount = $pendingGroups->sum('count');
+        $readyToSendCount = $pendingGroups->filter(fn ($g) => $g->estimated_send_at->isPast())->sum('count');
+
+        [$awaitingSales, $awaitingCount] = $this->awaiting($user);
+        $excludedCount = $this->excludedCount($pendingGroups, $awaitingSales);
+
+        return compact(
+            'feedbacks', 'feedbackCount', 'averageRating', 'responseRate', 'sortBy', 'sortDir',
+            'pendingGroups', 'pendingCount', 'readyToSendCount', 'nextSendAt',
+            'awaitingSales', 'awaitingCount',
+            'excludedCount'
+        );
+    }
+
+    /** The answers people have sent, a page of them in the order asked for. */
+    private function feedbacks(User $user, string $sortBy, string $sortDir)
+    {
         $feedbackQuery = EventFeedback::whereHas('event', fn ($q) => $q->managedBy($user))
             ->whereHas('sale', fn ($q) => $q->where('is_deleted', false))
             ->with(['event', 'sale']);
@@ -43,8 +66,12 @@ final class FeedbackTab
             $feedbackQuery->orderBy($sortBy, $sortDir);
         }
 
-        $feedbacks = $feedbackQuery->paginate(50, ['*'], 'feedback_page')->withQueryString();
+        return $feedbackQuery->paginate(50, ['*'], 'feedback_page')->withQueryString();
+    }
 
+    /** How many answered, what they rated on average, and what share of the people asked that is. */
+    private function averages(User $user): array
+    {
         $stats = EventFeedback::whereHas('event', fn ($q) => $q->managedBy($user))
             ->whereHas('sale', fn ($q) => $q->where('is_deleted', false)->where('status', 'paid'))
             ->selectRaw('COUNT(*) as feedback_count, AVG(rating) as avg_rating')
@@ -64,6 +91,12 @@ final class FeedbackTab
 
         $responseRate = $totalEligibleSales > 0 ? round(($feedbackCount / $totalEligibleSales) * 100) : 0;
 
+        return [$feedbackCount, $averageRating, $responseRate];
+    }
+
+    /** The requests still to go out, a group for each event and date, with the time of the next one. */
+    private function pendingGroups(User $user): array
+    {
         // --- Pending sales (eligible but not yet sent) ---
         $pendingSales = Sale::where('status', 'paid')
             ->where('is_deleted', false)
@@ -85,57 +118,12 @@ final class FeedbackTab
         $nextSendAt = null;
 
         foreach ($pendingSales as $sale) {
+            $estimatedSendAt = $this->estimatedSendAt($sale, $rolesBySubdomain);
+            if (! $estimatedSendAt) {
+                continue;
+            }
+
             $event = $sale->event;
-            if (! $event) {
-                continue;
-            }
-
-            // Resolve role from sale's subdomain (same as command)
-            $saleRole = $rolesBySubdomain->get($sale->subdomain);
-            if (! $saleRole) {
-                continue;
-            }
-
-            if (is_demo_role($saleRole)) {
-                continue;
-            }
-
-            // Check email sending capability (same as command)
-            if (config('app.hosted')) {
-                if (! $saleRole->hasEmailSettings()) {
-                    continue;
-                }
-            } else {
-                $mailer = config('mail.default');
-                if (in_array($mailer, ['log', 'array'])) {
-                    continue;
-                }
-            }
-
-            // Check feedback enabled using event's own setting or role fallback
-            if (! is_null($event->feedback_enabled)) {
-                if (! $event->feedback_enabled) {
-                    continue;
-                }
-            } else {
-                if (! $saleRole->feedback_enabled) {
-                    continue;
-                }
-            }
-
-            $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
-            if ($endDateTime->isFuture() || $endDateTime->copy()->addDays(30)->isPast()) {
-                continue;
-            }
-
-            $delayHours = (int) ($saleRole->feedback_delay_hours ?? 24);
-            $estimatedSendAt = $endDateTime->copy()->addHours($delayHours);
-
-            // Ceil to next hour boundary (cron runs hourly)
-            if ($estimatedSendAt->minute > 0 || $estimatedSendAt->second > 0) {
-                $estimatedSendAt->startOfHour()->addHour();
-            }
-
             $groupKey = $event->id.'-'.($sale->event_date ?? 'default');
 
             if (! $pendingGroups->has($groupKey)) {
@@ -159,9 +147,70 @@ final class FeedbackTab
         }
 
         $pendingGroups = $pendingGroups->sortBy('estimated_send_at')->values();
-        $pendingCount = $pendingGroups->sum('count');
-        $readyToSendCount = $pendingGroups->filter(fn ($g) => $g->estimated_send_at->isPast())->sum('count');
 
+        return [$pendingGroups, $nextSendAt];
+    }
+
+    /** When a sale's request will go out, or null when its buyer will not be asked. */
+    private function estimatedSendAt(Sale $sale, Collection $rolesBySubdomain): ?Carbon
+    {
+        $event = $sale->event;
+        if (! $event) {
+            return null;
+        }
+
+        // Resolve role from sale's subdomain (same as command)
+        $saleRole = $rolesBySubdomain->get($sale->subdomain);
+        if (! $saleRole) {
+            return null;
+        }
+
+        if (is_demo_role($saleRole)) {
+            return null;
+        }
+
+        // Check email sending capability (same as command)
+        if (config('app.hosted')) {
+            if (! $saleRole->hasEmailSettings()) {
+                return null;
+            }
+        } else {
+            $mailer = config('mail.default');
+            if (in_array($mailer, ['log', 'array'])) {
+                return null;
+            }
+        }
+
+        // Check feedback enabled using event's own setting or role fallback
+        if (! is_null($event->feedback_enabled)) {
+            if (! $event->feedback_enabled) {
+                return null;
+            }
+        } else {
+            if (! $saleRole->feedback_enabled) {
+                return null;
+            }
+        }
+
+        $endDateTime = $event->getEndDateTime($sale->event_date, true, $event->scheduleTimezone());
+        if ($endDateTime->isFuture() || $endDateTime->copy()->addDays(30)->isPast()) {
+            return null;
+        }
+
+        $delayHours = (int) ($saleRole->feedback_delay_hours ?? 24);
+        $estimatedSendAt = $endDateTime->copy()->addHours($delayHours);
+
+        // Ceil to next hour boundary (cron runs hourly)
+        if ($estimatedSendAt->minute > 0 || $estimatedSendAt->second > 0) {
+            $estimatedSendAt->startOfHour()->addHour();
+        }
+
+        return $estimatedSendAt;
+    }
+
+    /** The latest people asked who have not answered, and how many they are in all. */
+    private function awaiting(User $user): array
+    {
         // --- Sent awaiting response (exclude cancelled with sentinel date) ---
         $awaitingQuery = Sale::where('status', 'paid')
             ->where('is_deleted', false)
@@ -178,6 +227,14 @@ final class FeedbackTab
             ->limit(50)
             ->get();
 
+        return [$awaitingSales, $awaitingCount];
+    }
+
+    /**
+     * Sales of the events above whose buyer will never be asked: no real address, or a later ticket of one order.
+     */
+    private function excludedCount(Collection $pendingGroups, Collection $awaitingSales): int
+    {
         // --- Excluded count (for debugging) ---
         // Only count exclusions for events that have feedback enabled
         $feedbackEnabledEventIds = $pendingGroups->flatMap(fn ($g) => $g->sales->pluck('event_id'))
@@ -209,11 +266,6 @@ final class FeedbackTab
                 ->count();
         }
 
-        return compact(
-            'feedbacks', 'feedbackCount', 'averageRating', 'responseRate', 'sortBy', 'sortDir',
-            'pendingGroups', 'pendingCount', 'readyToSendCount', 'nextSendAt',
-            'awaitingSales', 'awaitingCount',
-            'excludedCount'
-        );
+        return $excludedCount;
     }
 }
