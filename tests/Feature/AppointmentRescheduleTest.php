@@ -1273,14 +1273,14 @@ class AppointmentRescheduleTest extends TestCase
             return null;
         };
 
-        $before = \App\Utils\IcsUtils::buildInvite($event, $role, $sale, 'REQUEST');
+        $before = \App\Services\Calendars\IcsUtils::buildInvite($event, $role, $sale, 'REQUEST');
         $uidBefore = $read($before, 'UID');
         $seqBefore = (int) $read($before, 'SEQUENCE');
         $this->assertNotNull($uidBefore);
 
         $this->service()->reschedule($sale, $this->otherSlot($type, $event), 'guest');
 
-        $after = \App\Utils\IcsUtils::buildInvite($event->fresh(), $role, $sale->fresh(), 'REQUEST');
+        $after = \App\Services\Calendars\IcsUtils::buildInvite($event->fresh(), $role, $sale->fresh(), 'REQUEST');
 
         // Same UID, or the client adds a second entry instead of updating the one it has.
         $this->assertSame($uidBefore, $read($after, 'UID'), 'the UID must not change across a move');
@@ -1343,7 +1343,7 @@ class AppointmentRescheduleTest extends TestCase
         $end = new \Google\Service\Calendar\EventDateTime;
         $end->setDateTime('2020-01-01T12:00:00Z');
 
-        $changed = $this->callInbound(app(\App\Services\GoogleCalendarService::class), 'updateEventFromGoogle', [
+        $changed = $this->callInbound(app(\App\Services\Calendars\GoogleCalendarService::class), 'updateEventFromGoogle', [
             $event,
             ['summary' => 'Hijacked', 'description' => 'Template text', 'start' => $start, 'end' => $end, 'location' => null],
             $role,
@@ -1358,7 +1358,7 @@ class AppointmentRescheduleTest extends TestCase
         [$role, , , $event] = $this->booking();
         $before = $event->only(['name', 'description', 'starts_at', 'duration']);
 
-        $changed = $this->callInbound(app(\App\Services\MicrosoftCalendarService::class), 'updateEventFromMicrosoft', [
+        $changed = $this->callInbound(app(\App\Services\Calendars\MicrosoftCalendarService::class), 'updateEventFromMicrosoft', [
             [
                 'subject' => 'Hijacked',
                 'body' => ['content' => 'Template text'],
@@ -1382,7 +1382,7 @@ class AppointmentRescheduleTest extends TestCase
         // CalDAV resolves the event through the pivot rather than being handed one.
         $event->roles()->updateExistingPivot($role->id, ['caldav_event_uid' => 'uid-abc']);
 
-        $changed = $this->callInbound(app(\App\Services\CalDAVService::class), 'updateEventFromCalDAV', [
+        $changed = $this->callInbound(app(\App\Services\Calendars\CalDAVService::class), 'updateEventFromCalDAV', [
             [
                 'uid' => 'uid-abc',
                 'summary' => 'Hijacked',

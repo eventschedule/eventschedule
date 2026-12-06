@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Services\GoogleCalendarService;
+use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

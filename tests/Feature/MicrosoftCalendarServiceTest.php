@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\MicrosoftCalendarSync;
 use App\Models\User;
-use App\Services\MicrosoftCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

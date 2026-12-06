@@ -561,7 +561,7 @@
 
     @php
         // The specification, clause by clause. Every line is a real property of
-        // the implementation in app/Services/CalDAVService.php.
+        // the implementation in app/Services/Calendars/CalDAVService.php.
         $spec = [
             ['Protocol', 'CalDAV over HTTP', 'Calendaring extensions to WebDAV. Published, stable, and implemented independently at both ends.'],
             ['Transport', 'HTTPS, required', 'A plain http:// address is refused before a single request leaves the building.'],

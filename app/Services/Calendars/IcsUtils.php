@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Calendars;
 
 use App\Models\Event;
 use App\Models\Role;

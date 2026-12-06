@@ -46,7 +46,7 @@
                                 <td class="c-wrap" data-label="{{ __('messages.private_calendars_col_found') }}">
                                     <span class="privacy-kinds">
                                         @foreach ($row['kinds'] as $kind)
-                                        <span class="event-chip">{{ \App\Services\CalendarExposureWatch::kindName($kind) }}</span>
+                                        <span class="event-chip">{{ \App\Services\Calendars\CalendarExposureWatch::kindName($kind) }}</span>
                                         @endforeach
                                     </span>
                                     @foreach ($row['snippets'] as $snippet)

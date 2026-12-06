@@ -480,10 +480,10 @@ class FeedWriterTest extends TestCase
         $end = new \Google\Service\Calendar\EventDateTime;
         $end->setDateTime('2027-05-09T19:30:00Z');
 
-        $this->assertFalse($call(app(\App\Services\GoogleCalendarService::class), 'updateEventFromGoogle', [
+        $this->assertFalse($call(app(\App\Services\Calendars\GoogleCalendarService::class), 'updateEventFromGoogle', [
             $event, ['summary' => 'Echoed', 'description' => '<p>Echoed</p>', 'start' => $start, 'end' => $end, 'location' => 'Somewhere'], $this->role,
         ]));
-        $this->assertFalse($call(app(\App\Services\MicrosoftCalendarService::class), 'updateEventFromMicrosoft', [
+        $this->assertFalse($call(app(\App\Services\Calendars\MicrosoftCalendarService::class), 'updateEventFromMicrosoft', [
             ['subject' => 'Echoed', 'body' => ['content' => 'Echoed'], 'start' => ['dateTime' => '2027-05-09T17:30:00', 'timeZone' => 'UTC'], 'end' => ['dateTime' => '2027-05-09T19:30:00', 'timeZone' => 'UTC'], 'isAllDay' => false],
             $event, $this->role,
         ]));
@@ -494,7 +494,7 @@ class FeedWriterTest extends TestCase
 
         // An event made by hand is still rewritten, as it always was.
         $byHand = $this->createEvent($this->role, ['creator_role_id' => $this->role->id]);
-        $this->assertTrue($call(app(\App\Services\GoogleCalendarService::class), 'updateEventFromGoogle', [
+        $this->assertTrue($call(app(\App\Services\Calendars\GoogleCalendarService::class), 'updateEventFromGoogle', [
             $byHand, ['summary' => 'Echoed', 'description' => null, 'start' => $start, 'end' => $end, 'location' => null], $this->role,
         ]));
     }

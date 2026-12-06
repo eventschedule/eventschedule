@@ -1,18 +1,18 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Calendars;
 
 use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\Concerns\ConvertsLocationToVenue;
+use App\Services\AuditService;
 use App\Services\Events\DefaultCategory;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use App\Services\Graphics\EventTextGenerator;
 use App\Services\Schedules\ScheduleCalendars;
-use App\Utils\CalendarPrivacy;
+use App\Services\UsageTrackingService;
 use App\Utils\MarkdownUtils;
 use App\Utils\SlugPatternUtils;
 use Carbon\Carbon;

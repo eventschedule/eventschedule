@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Calendars;
 
 use App\Jobs\SendQueuedEmail;
 use App\Jobs\SyncEventToGoogleCalendar;
@@ -13,7 +13,7 @@ use App\Services\Events\EventProvenance;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\SchedulePlan;
-use App\Utils\CalendarPrivacy;
+use App\Services\TicketPresets;
 use App\Utils\GoogleImportUtils;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;

@@ -2,8 +2,8 @@
      for a CONFIRMED booking: a pending one has nothing booked yet, so an entry would mislead. --}}
 @php
     $apptCalendarLinks = [
-        'Google Calendar' => \App\Utils\IcsUtils::googleUrl($event, $sale),
-        'Outlook' => \App\Utils\IcsUtils::outlookUrl($event, $sale),
+        'Google Calendar' => \App\Services\Calendars\IcsUtils::googleUrl($event, $sale),
+        'Outlook' => \App\Services\Calendars\IcsUtils::outlookUrl($event, $sale),
         __('messages.appointments_calendar_file') => route('appointments.ical', [
             'event_id' => \App\Utils\UrlUtils::encodeId($event->id),
             'secret' => $sale->secret,

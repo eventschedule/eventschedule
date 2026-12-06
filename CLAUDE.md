@@ -332,7 +332,7 @@ the note at its top before adding a route or a file.
 
 ### Important Integrations
 - **Payments**: Stripe direct integration + Invoice Ninja
-- **Google Calendar**: Bidirectional sync with webhook support (`app/Services/GoogleCalendarService.php`)
+- **Google Calendar**: Bidirectional sync with webhook support (`app/Services/Calendars/GoogleCalendarService.php`)
 - **AI Features**: Google Gemini for event parsing and translation (`GEMINI_API_KEY`)
 
 ### Security

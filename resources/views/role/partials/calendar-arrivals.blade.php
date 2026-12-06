@@ -6,9 +6,9 @@
      as it opens, not an answer to something just done. --}}
 @if (auth()->user()?->isEditor($role->subdomain))
 @php
-    $calendarNotice = \App\Services\CalendarArrival::notice($role);
+    $calendarNotice = \App\Services\Calendars\CalendarArrival::notice($role);
     $readingStarted = session('calendar_reading_started');
-    $paneOf = fn (?string $provider) => in_array($provider, \App\Services\CalendarArrival::PROVIDERS, true) ? $provider : 'google';
+    $paneOf = fn (?string $provider) => in_array($provider, \App\Services\Calendars\CalendarArrival::PROVIDERS, true) ? $provider : 'google';
     $rowUrl = fn (?string $provider) => route('role.edit', ['subdomain' => $role->subdomain]).'?integration_tab='.$paneOf($provider).'#integration-tab-'.$paneOf($provider);
     $reviewUrl = route('role.calendar_review', ['subdomain' => $role->subdomain]);
     $isOwner = (int) auth()->id() === (int) $role->user_id;
@@ -22,7 +22,7 @@
     <div class="{{ $amber }}">
         {!! $triangle !!}
         <div class="min-w-0 flex-1 text-sm text-amber-900 dark:text-amber-100">
-            <p>{{ __('messages.calendar_confirm_main', ['provider' => \App\Services\CalendarArrival::providerName($calendarNotice['confirm'])]) }}</p>
+            <p>{{ __('messages.calendar_confirm_main', ['provider' => \App\Services\Calendars\CalendarArrival::providerName($calendarNotice['confirm'])]) }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-3">
                 <form method="post" action="{{ route('role.calendar_review.keep_publishing', ['subdomain' => $role->subdomain, 'provider' => $calendarNotice['confirm']]) }}">
                     @csrf
@@ -41,7 +41,7 @@
         <svg class="w-5 h-5 shrink-0 text-[var(--brand-blue)]" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
         </svg>
-        <p>{{ __(\App\Services\CalendarArrival::publishes($role, $readingStarted) ? 'messages.calendar_reading_started_publishing' : 'messages.calendar_reading_started', ['provider' => \App\Services\CalendarArrival::providerName($readingStarted)]) }}</p>
+        <p>{{ __(\App\Services\Calendars\CalendarArrival::publishes($role, $readingStarted) ? 'messages.calendar_reading_started_publishing' : 'messages.calendar_reading_started', ['provider' => \App\Services\Calendars\CalendarArrival::providerName($readingStarted)]) }}</p>
     </div>
 </div>
 @endif
@@ -53,7 +53,7 @@
         <div class="min-w-0 flex-1 text-sm text-amber-900 dark:text-amber-100">
             <p class="font-semibold">{{ trans_choice('messages.calendar_taken_off_title', $calendarNotice['taken'], ['count' => number_format($calendarNotice['taken'])]) }}</p>
             {{-- "Comes back by itself" only while the sync reads that calendar. --}}
-            <p class="mt-1">{{ __($calendarNotice['taken_reads'] ? 'messages.calendar_taken_off_body' : 'messages.calendar_taken_off_body_paused', ['provider' => \App\Services\CalendarArrival::providerName($calendarNotice['taken_provider'])]) }}</p>
+            <p class="mt-1">{{ __($calendarNotice['taken_reads'] ? 'messages.calendar_taken_off_body' : 'messages.calendar_taken_off_body_paused', ['provider' => \App\Services\Calendars\CalendarArrival::providerName($calendarNotice['taken_provider'])]) }}</p>
             @if ($calendarNotice['taken_events']->isNotEmpty())
             <ul class="mt-2 space-y-0.5" v-pre>
                 @foreach ($calendarNotice['taken_events'] as $takenEvent)
@@ -102,7 +102,7 @@
                 </svg>
                 @endif
                 <div class="min-w-0 text-sm {{ $held ? 'text-amber-900 dark:text-amber-100' : 'text-gray-700 dark:text-gray-300' }}">
-                    <p class="font-semibold {{ $held ? '' : 'text-gray-900 dark:text-gray-100' }}">{{ trans_choice('messages.calendar_waiting_title', $calendarNotice['waiting'], ['count' => number_format($calendarNotice['waiting']), 'provider' => \App\Services\CalendarArrival::providerName($calendarNotice['provider'])]) }}</p>
+                    <p class="font-semibold {{ $held ? '' : 'text-gray-900 dark:text-gray-100' }}">{{ trans_choice('messages.calendar_waiting_title', $calendarNotice['waiting'], ['count' => number_format($calendarNotice['waiting']), 'provider' => \App\Services\Calendars\CalendarArrival::providerName($calendarNotice['provider'])]) }}</p>
                     <p class="mt-0.5">{{ __('messages.calendar_waiting_body') }}</p>
                     @if ($held)
                     <p class="mt-0.5">{{ trans_choice('messages.calendar_waiting_held', $calendarNotice['held'], ['count' => number_format($calendarNotice['held'])]) }}</p>

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An event a calendar sync (or the operator) is keeping off the public page, and why. Written
- * only through App\Services\CalendarArrival. See the migration (2026_10_18_000001).
+ * only through App\Services\Calendars\CalendarArrival. See the migration (2026_10_18_000001).
  */
 class CalendarImportHold extends Model
 {

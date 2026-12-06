@@ -27,13 +27,13 @@
     </summary>
 
     <div class="gk-p-cal-menu">
-        <a href="{{ \App\Utils\IcsUtils::googleUrl($event, $sale) }}" target="_blank" rel="noopener noreferrer" class="{{ $itemClass }}">
+        <a href="{{ \App\Services\Calendars\IcsUtils::googleUrl($event, $sale) }}" target="_blank" rel="noopener noreferrer" class="{{ $itemClass }}">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M21.35,11.1H12.18V13.83H18.69C18.36,17.64 15.19,19.27 12.19,19.27C8.36,19.27 5,16.25 5,12C5,7.9 8.2,4.73 12.2,4.73C15.29,4.73 17.1,6.7 17.1,6.7L19,4.72C19,4.72 16.56,2 12.1,2C6.42,2 2.03,6.8 2.03,12C2.03,17.05 6.16,22 12.25,22C17.6,22 21.5,18.33 21.5,12.91C21.5,11.76 21.35,11.1 21.35,11.1V11.1Z" />
             </svg>
             Google Calendar
         </a>
-        <a href="{{ \App\Utils\IcsUtils::outlookUrl($event, $sale) }}" target="_blank" rel="noopener noreferrer" class="{{ $itemClass }}">
+        <a href="{{ \App\Services\Calendars\IcsUtils::outlookUrl($event, $sale) }}" target="_blank" rel="noopener noreferrer" class="{{ $itemClass }}">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M21.17 3.25H8.83a.83.83 0 00-.83.83v2.09L2.4 7.36a.5.5 0 00-.4.49v8.3a.5.5 0 00.4.49L8 17.83v2.09c0 .46.37.83.83.83h12.34c.46 0 .83-.37.83-.83V4.08a.83.83 0 00-.83-.83zM6.16 14.6c-1.4 0-2.36-1.09-2.36-2.6s.96-2.6 2.36-2.6 2.35 1.09 2.35 2.6-.95 2.6-2.35 2.6zm14.5 4.4H9.5v-1.5h3.25v-2h-3.25v-1.5h3.25v-2H9.5v-1.5h3.25v-2H9.5V4.75h11.16z" />
             </svg>

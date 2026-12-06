@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\CalendarSyncSetting;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalendarArrival;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\GoogleCalendarService;
-use App\Services\MicrosoftCalendarService;
+use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

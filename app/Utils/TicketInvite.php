@@ -5,6 +5,7 @@ namespace App\Utils;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Calendars\IcsUtils;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 

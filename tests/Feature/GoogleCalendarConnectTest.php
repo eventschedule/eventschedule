@@ -6,7 +6,7 @@ use App\Jobs\SyncEventToGoogleCalendar;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\GoogleCalendarService;
+use App\Services\Calendars\GoogleCalendarService;
 use Google\Service\Calendar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

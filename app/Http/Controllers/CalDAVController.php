@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Role;
-use App\Services\CalDAVService;
+use App\Services\Calendars\CalDAVService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;

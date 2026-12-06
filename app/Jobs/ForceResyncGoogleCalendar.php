@@ -6,7 +6,7 @@ use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\GoogleCalendarService;
+use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;

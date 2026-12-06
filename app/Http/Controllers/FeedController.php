@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Schedules\ScheduleListColumns;
+use App\Services\Calendars\IcsUtils;
 use App\Services\Events\EventUrls;
-use App\Utils\IcsUtils;
 use Carbon\Carbon;
 
 class FeedController extends Controller

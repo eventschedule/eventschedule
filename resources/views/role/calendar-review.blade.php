@@ -8,18 +8,18 @@
         $here = ['subdomain' => $role->subdomain];
         $zone = $role->captureTimezone();
         $clock = get_use_24_hour_time($role) ? 'H:i' : 'g:i A';
-        $providerName = fn (?string $source) => \App\Services\CalendarArrival::providerName($source);
-        $reading = \App\Services\CalendarArrival::readingProviders($role);
+        $providerName = fn (?string $source) => \App\Services\Calendars\CalendarArrival::providerName($source);
+        $reading = \App\Services\Calendars\CalendarArrival::readingProviders($role);
         $reasonLabel = fn (string $reason) => match ($reason) {
-            \App\Utils\CalendarPrivacy::HOLD_MEETING_DETAILS => __('messages.calendar_hold_meeting_details'),
-            \App\Utils\CalendarPrivacy::HOLD_EMAIL_THREAD => __('messages.calendar_hold_email_thread'),
-            \App\Services\CalendarArrival::SOURCE_PRIVATE => __('messages.calendar_hold_private'),
-            \App\Services\CalendarArrival::SOURCE_DECLINED => __('messages.calendar_hold_declined'),
-            \App\Services\CalendarArrival::SOURCE_CANCELLED => __('messages.calendar_hold_cancelled'),
-            \App\Services\CalendarArrival::SOURCE_NOT_AN_EVENT => __('messages.calendar_hold_not_an_event'),
+            \App\Services\Calendars\CalendarPrivacy::HOLD_MEETING_DETAILS => __('messages.calendar_hold_meeting_details'),
+            \App\Services\Calendars\CalendarPrivacy::HOLD_EMAIL_THREAD => __('messages.calendar_hold_email_thread'),
+            \App\Services\Calendars\CalendarArrival::SOURCE_PRIVATE => __('messages.calendar_hold_private'),
+            \App\Services\Calendars\CalendarArrival::SOURCE_DECLINED => __('messages.calendar_hold_declined'),
+            \App\Services\Calendars\CalendarArrival::SOURCE_CANCELLED => __('messages.calendar_hold_cancelled'),
+            \App\Services\Calendars\CalendarArrival::SOURCE_NOT_AN_EVENT => __('messages.calendar_hold_not_an_event'),
             default => __('messages.calendar_hold_review'),
         };
-        $content = [\App\Utils\CalendarPrivacy::HOLD_MEETING_DETAILS, \App\Utils\CalendarPrivacy::HOLD_EMAIL_THREAD];
+        $content = [\App\Services\Calendars\CalendarPrivacy::HOLD_MEETING_DETAILS, \App\Services\Calendars\CalendarPrivacy::HOLD_EMAIL_THREAD];
         $tabs = collect(\App\Http\Controllers\CalendarReviewController::SHOWS)->map(fn ($s) => [
             'label' => __('messages.calendar_review_show_'.$s),
             'href' => route('role.calendar_review', $here + ['show' => $s]),
@@ -120,7 +120,7 @@
                                 $fromSync = (new \App\Services\Events\EventProvenance($event))->cameFromCalendarSync();
                                 $comesBack = $fromSync && $firstHold->was_visibility !== null && $firstHold->held_by === null
                                     && in_array($event->import_source, $reading, true)
-                                    && ($firstHold->was_public || \App\Services\CalendarArrival::publishes($role, (string) $event->import_source));
+                                    && ($firstHold->was_public || \App\Services\Calendars\CalendarArrival::publishes($role, (string) $event->import_source));
                             @endphp
                             <tr>
                                 <td class="c-tick"><input type="checkbox" name="events[]" value="{{ $group['ids'] }}" class="rounded border-gray-300 dark:border-gray-600 dark:bg-gray-900" aria-label="{{ __('messages.feeds_select_one', ['name' => $event->name]) }}" data-calrev-tick></td>

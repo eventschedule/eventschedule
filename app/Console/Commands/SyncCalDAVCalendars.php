@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\CalDAVService;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalDAVService;
+use App\Services\Calendars\CalendarArrival;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;

@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\PlaceLookup;
 use App\Models\Role;
-use App\Utils\CalendarPrivacy;
+use App\Services\Calendars\CalendarPrivacy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;

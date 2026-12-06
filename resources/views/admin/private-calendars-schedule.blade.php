@@ -53,7 +53,7 @@
                         <dt>@lang('messages.private_calendars_col_found')</dt>
                         <dd>
                             @forelse ($kinds as $kind)
-                            <span class="event-chip">{{ \App\Services\CalendarExposureWatch::kindName($kind) }}</span>
+                            <span class="event-chip">{{ \App\Services\Calendars\CalendarExposureWatch::kindName($kind) }}</span>
                             @empty
                             @lang('messages.none')
                             @endforelse
@@ -96,7 +96,7 @@
                 @if ($snippets)
                 <div class="privacy-snippets">
                     @foreach ($snippets as $snippet)
-                    <p class="privacy-match"><span class="c-sub">{{ \App\Services\CalendarExposureWatch::kindName($snippet['kind']) }}</span> <bdi>{{ $snippet['html'] }}</bdi></p>
+                    <p class="privacy-match"><span class="c-sub">{{ \App\Services\Calendars\CalendarExposureWatch::kindName($snippet['kind']) }}</span> <bdi>{{ $snippet['html'] }}</bdi></p>
                     @endforeach
                 </div>
                 @endif
@@ -128,7 +128,7 @@
                                 </td>
                                 <td class="c-wrap" data-label="{{ __('messages.private_calendars_col_found') }}">
                                     @foreach ($item['kinds'] as $kind)
-                                    <span class="event-chip">{{ \App\Services\CalendarExposureWatch::kindName($kind) }}</span>
+                                    <span class="event-chip">{{ \App\Services\Calendars\CalendarExposureWatch::kindName($kind) }}</span>
                                     @endforeach
                                 </td>
                                 <td class="c-actions">

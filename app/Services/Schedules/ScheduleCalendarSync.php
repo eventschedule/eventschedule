@@ -3,9 +3,9 @@
 namespace App\Services\Schedules;
 
 use App\Models\Role;
-use App\Services\CalendarArrival;
-use App\Services\GoogleCalendarService;
-use App\Services\MicrosoftCalendarService;
+use App\Services\Calendars\CalendarArrival;
+use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use Carbon\Carbon;
 
 /**

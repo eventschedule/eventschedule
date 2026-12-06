@@ -6,7 +6,7 @@ use App\Models\CalendarImportHold;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalendarArrival;
 use App\Services\Schedules\SchedulePlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;

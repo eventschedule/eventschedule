@@ -167,7 +167,7 @@ class RoleSaveHookTest extends TestCase
     {
         $this->assertStringNotContainsString(
             '$role->save()',
-            file_get_contents(app_path('Services/'.$file)),
+            file_get_contents(app_path('Services/Calendars/'.$file)),
             "{$file} saves the whole schedule. To store a sync cursor use writeOperationalColumns()."
         );
     }

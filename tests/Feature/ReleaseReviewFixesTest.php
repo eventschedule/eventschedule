@@ -9,7 +9,7 @@ use App\Models\AppointmentType;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Services\Appointments\AppointmentService;
-use App\Utils\IcsUtils;
+use App\Services\Calendars\IcsUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

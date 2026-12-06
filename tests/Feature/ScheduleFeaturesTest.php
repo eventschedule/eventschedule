@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
-use App\Services\Concerns\ConvertsLocationToVenue;
+use App\Services\Calendars\ConvertsLocationToVenue;
 use App\Services\Events\Occurrences;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;

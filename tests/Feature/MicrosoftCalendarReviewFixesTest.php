@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\MarketingController;
 use App\Models\User;
-use App\Services\MicrosoftCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;

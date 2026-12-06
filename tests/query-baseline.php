@@ -14,7 +14,7 @@
  */
 
 return [
-    'repeat|app/Services/CalendarArrival.php|calendar_import_holds|app/Http/Controllers/EventFeedController.php' => 'Publish all on a feed that is not being read publishes up to FeedActions::PUBLISH_AT_ONCE (25) events in the request, and each publish is a save of its own with its own webhooks and calendar push',
+    'repeat|app/Services/Calendars/CalendarArrival.php|calendar_import_holds|app/Http/Controllers/EventFeedController.php' => 'Publish all on a feed that is not being read publishes up to FeedActions::PUBLISH_AT_ONCE (25) events in the request, and each publish is a save of its own with its own webhooks and calendar push',
     'repeat|app/Services/Outbound/WebhookService.php|roles|app/Http/Controllers/EventFeedController.php' => 'Publish all on a feed that is not being read publishes up to FeedActions::PUBLISH_AT_ONCE (25) events in the request, and each publish is a save of its own with its own webhooks and calendar push',
     'repeat|app/Services/Outbound/WebhookService.php|webhooks|app/Http/Controllers/EventFeedController.php' => 'Publish all on a feed that is not being read publishes up to FeedActions::PUBLISH_AT_ONCE (25) events in the request, and each publish is a save of its own with its own webhooks and calendar push',
     'repeat|app/Models/Event.php|subscriptions|app/Http/Controllers/EventFeedController.php' => 'Publish all on a feed that is not being read publishes up to FeedActions::PUBLISH_AT_ONCE (25) events in the request, and each publish is a save of its own with its own webhooks and calendar push',

@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Role;
-use App\Services\MicrosoftCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

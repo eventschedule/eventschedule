@@ -5,7 +5,7 @@ namespace App\Actions\Schedules\UpdateSchedule;
 use App\Actions\Schedules\UpdateScheduleInput;
 use App\Models\Role;
 use App\Models\RoleUser;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalendarArrival;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Services\Schedules\ScheduleCalendarSync;
 

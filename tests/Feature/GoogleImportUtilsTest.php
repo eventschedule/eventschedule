@@ -275,7 +275,7 @@ class GoogleImportUtilsTest extends TestCase
                 'originalStartTime' => ['dateTime' => '2026-10-19T18:00:00-04:00', 'timeZone' => 'America/New_York']],
         ]]);
 
-        $entries = array_map([\App\Services\GoogleCalendarService::class, 'importEntry'], $page->getItems());
+        $entries = array_map([\App\Services\Calendars\GoogleCalendarService::class, 'importEntry'], $page->getItems());
 
         $this->assertSame([true, false, false, false, false], array_column($entries, 'declined'));
         $this->assertSame(['date' => null, 'dateTime' => '2026-10-21T15:00:00-04:00', 'timeZone' => 'America/New_York'], $entries[0]['start']);

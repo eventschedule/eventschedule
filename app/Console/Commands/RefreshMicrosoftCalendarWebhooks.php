@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\MicrosoftCalendarService;
+use App\Services\Calendars\MicrosoftCalendarService;
 use App\Services\Schedules\ScheduleCalendars;
 use Carbon\Carbon;
 use Illuminate\Console\Command;

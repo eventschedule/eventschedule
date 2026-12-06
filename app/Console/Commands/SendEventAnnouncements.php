@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Services\AudienceMailGuard;
 use App\Services\AudienceResolver;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalendarArrival;
 use App\Services\Schedules\ScheduleLimits;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;

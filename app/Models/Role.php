@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
+use App\Services\Calendars\CalendarPrivacy;
 use App\Services\DemoService;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
@@ -20,7 +21,6 @@ use App\Services\Schedules\ScheduleUrls;
 use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use App\Traits\RoleBillable;
-use App\Utils\CalendarPrivacy;
 use App\Utils\ScheduleTypeLabel;
 use App\Utils\UrlUtils;
 use App\View\Schedules\ScheduleImages;
@@ -1913,7 +1913,7 @@ class Role extends Model implements MustVerifyEmail
     }
 
     /**
-     * How this schedule's calendar syncs treat what they read in (App\Services\CalendarArrival).
+     * How this schedule's calendar syncs treat what they read in (App\Services\Calendars\CalendarArrival).
      * A table of its own because this one is at MySQL's row-size limit; no row reads as "arrive
      * as drafts", which is the safe answer for a sync nobody has said anything about.
      */

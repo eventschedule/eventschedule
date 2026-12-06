@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An event a calendar import published that looks like somebody's private calendar. Written only
- * by App\Services\CalendarExposureWatch. See the migration (2026_10_18_000002).
+ * by App\Services\Calendars\CalendarExposureWatch. See the migration (2026_10_18_000002).
  */
 class CalendarExposure extends Model
 {

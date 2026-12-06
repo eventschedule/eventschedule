@@ -4,8 +4,8 @@ namespace App\Mail;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Services\CalendarArrival;
-use App\Utils\CalendarPrivacy;
+use App\Services\Calendars\CalendarArrival;
+use App\Services\Calendars\CalendarPrivacy;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;

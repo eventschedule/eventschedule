@@ -2159,7 +2159,7 @@
                             // A draft a calendar sync is holding back from the public page, and why
                             // (CalendarArrival). Publishing it here is the owner's decision, and the save bar's
                             // Publish is on every tab, so it is said on the first one.
-                            $calendarHold = $event->exists && \App\Services\CalendarArrival::tablesReady()
+                            $calendarHold = $event->exists && \App\Services\Calendars\CalendarArrival::tablesReady()
                                 ? \App\Models\CalendarImportHold::where('event_id', $event->id)->whereNull('decided_at')->first()
                                 : null;
                         @endphp
@@ -2173,7 +2173,7 @@
                                 'meeting_details', 'email_thread' => $calendarHold->reason,
                                 'private', 'declined', 'cancelled', 'not_an_event' => 'calendar',
                                 default => 'review',
-                            }.(in_array($event->import_source, \App\Services\CalendarArrival::PROVIDERS, true) ? '' : '_other'), ['provider' => \App\Services\CalendarArrival::providerName($event->import_source)]) }}</p>
+                            }.(in_array($event->import_source, \App\Services\Calendars\CalendarArrival::PROVIDERS, true) ? '' : '_other'), ['provider' => \App\Services\Calendars\CalendarArrival::providerName($event->import_source)]) }}</p>
                         </div>
                         @endif
                         {{-- A new event: what and when, and where, are ONE card (the 2026-11 design), the two

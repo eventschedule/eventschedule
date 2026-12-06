@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AdminAlertService;
-use App\Services\CalendarExposureWatch;
+use App\Services\Calendars\CalendarExposureWatch;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

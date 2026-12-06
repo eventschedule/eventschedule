@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Utils\CalendarPrivacy;
+use App\Services\Calendars\CalendarPrivacy;
 use PHPUnit\Framework\TestCase;
 
 /**

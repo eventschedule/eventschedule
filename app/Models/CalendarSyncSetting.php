@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * How a schedule's standing calendar syncs treat what they read in. Written only through
- * App\Services\CalendarArrival; no row reads as "arrive as drafts". See the migration
+ * App\Services\Calendars\CalendarArrival; no row reads as "arrive as drafts". See the migration
  * (2026_10_18_000000) for every column.
  */
 class CalendarSyncSetting extends Model

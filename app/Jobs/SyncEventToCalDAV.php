@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\CalDAVService;
+use App\Services\Calendars\CalDAVService;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventProvenance;
 use App\Services\Schedules\ScheduleCalendars;

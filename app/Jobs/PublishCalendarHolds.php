@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Models\CalendarImportHold;
 use App\Models\Role;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalendarArrival;
 use App\Services\EventLifecycleService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

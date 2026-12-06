@@ -2,6 +2,7 @@
 
 namespace App\Utils;
 
+use App\Services\Calendars\CalendarPrivacy;
 use Carbon\CarbonImmutable;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Component\VEvent;

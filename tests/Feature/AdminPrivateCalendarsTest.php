@@ -12,7 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AdminAlertService;
 use App\Services\AuditService;
-use App\Services\CalendarExposureWatch;
+use App\Services\Calendars\CalendarExposureWatch;
 use App\Services\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;

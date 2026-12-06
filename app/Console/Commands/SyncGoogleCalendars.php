@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Role;
-use App\Services\CalendarArrival;
-use App\Services\GoogleCalendarService;
+use App\Services\Calendars\CalendarArrival;
+use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;

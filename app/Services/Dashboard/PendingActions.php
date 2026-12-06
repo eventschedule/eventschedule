@@ -12,7 +12,7 @@ use App\Models\SaleInstallmentPlan;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
 use App\Queries\Events\PendingRequests;
-use App\Services\CalendarArrival;
+use App\Services\Calendars\CalendarArrival;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Collection;

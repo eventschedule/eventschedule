@@ -2,7 +2,7 @@
 
 namespace App\Mail;
 
-use App\Utils\IcsUtils;
+use App\Services\Calendars\IcsUtils;
 use Illuminate\Mail\Mailables\Attachment;
 
 class AppointmentCancelled extends AppointmentLifecycleMail

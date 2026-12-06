@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Role;
-use App\Services\GoogleCalendarService;
+use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Schedules\ScheduleCalendars;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
