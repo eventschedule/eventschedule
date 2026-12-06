@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\UsageDaily;
+use App\Support\LostTransaction;
 
 class UsageTrackingService
 {
@@ -113,7 +114,9 @@ class UsageTrackingService
         try {
             UsageDaily::record($operation, $roleId);
         } catch (\Exception $e) {
-            // Tracking failures should never disrupt actual operations
+            // Tracking failures should never disrupt actual operations, and one that has rolled back
+            // the transaction the caller is in already has.
+            LostTransaction::rethrow($e);
         }
     }
 }

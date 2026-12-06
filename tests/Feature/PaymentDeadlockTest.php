@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\InvoiceNinjaController;
 use App\Models\GiftCard;
 use App\Models\Sale;
 use App\Models\SaleInstallmentPlan;
+use App\Services\AuditService;
 use App\Services\InstallmentService;
+use App\Services\SaleSettlementService;
 use App\Services\UsageTrackingService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +17,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Stripe\PaymentIntent;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\Feature\Concerns\LosesTransactions;
 use Tests\TestCase;
@@ -21,10 +26,15 @@ use Tests\TestCase;
 /**
  * Bookkeeping beside a payment must not lose the payment.
  *
- * The usage counter drops whatever error it meets, so that it cannot disturb what it counts. Inside
- * a transaction that is wrong for one error: MySQL answers a deadlock by rolling the WHOLE
- * transaction back, so the payment's own rows are gone, and a dropped error lets the code carry on to
- * say it was settled and answer the gateway 200. So the counters run after the commit.
+ * The usage counter and the audit trail both drop whatever error they meet, so that neither can
+ * disturb what it counts. Inside a transaction that is wrong for one error: MySQL answers a deadlock
+ * by rolling the WHOLE transaction back, so the payment's own rows are gone, and a dropped error
+ * lets the code carry on to say it was settled, mail the ticket and answer the gateway 200. The
+ * buyer has paid, nothing records it, and the gateway does not ask again.
+ *
+ * So the counters run after the commit, and the two droppers let a deadlock through while a
+ * transaction is open (App\Support\LostTransaction): the payment fails out loud, the gateway
+ * retries, and the retry is booked.
  */
 class PaymentDeadlockTest extends TestCase
 {
@@ -164,5 +174,156 @@ class PaymentDeadlockTest extends TestCase
         $this->stripeSays(['gift_card_id' => UrlUtils::encodeId($paid->id)], 5000)->assertOk();
         $this->stripeSays(['gift_card_id' => UrlUtils::encodeId($paid->id)], 5000)->assertOk();
         $this->assertSame(2, $this->usage(), 'one each, however often Stripe says so');
+    }
+
+    // The audit trail
+
+    public function test_a_lost_installment_is_not_said_to_be_paid_and_the_retry_books_it(): void
+    {
+        $plan = $this->plan();
+        $metadata = ['installment_id' => UrlUtils::encodeId($plan->installments->first()->id)];
+        $this->deadlockOn('audit_logs');
+
+        $this->stripeSays($metadata, 25000)->assertServerError();
+        $this->assertNothingPaid($plan);
+
+        $this->stripeSays($metadata, 25000)->assertOk();
+        $this->assertPartPaid($plan);
+        $this->assertSame(1, $this->usage());
+    }
+
+    public function test_a_lost_sale_is_not_said_to_be_paid_and_the_retry_books_it(): void
+    {
+        $sale = $this->sale();
+        $metadata = ['sale_id' => UrlUtils::encodeId($sale->id)];
+        $this->deadlockOn('audit_logs');
+
+        $this->stripeSays($metadata, 100000)->assertServerError();
+        $this->assertSame([1, 'unpaid', 0], [$this->deadlocks, $sale->fresh()->status, $this->usage()]);
+        $this->assertNothingMailed();
+
+        $this->stripeSays($metadata, 100000)->assertOk();
+        $this->assertSame('paid', $sale->fresh()->status);
+    }
+
+    public function test_a_lost_flag_is_not_said_to_be_set(): void
+    {
+        $sale = $this->sale();
+        $this->deadlockOn('audit_logs');
+
+        try {
+            $this->assertNotSame('amount_mismatch', app(SaleSettlementService::class)->settle($sale, 'pi_1', 1.0, 'test'));
+        } catch (\PDOException $e) {
+            $this->assertStringContainsString('Deadlock found', $e->getMessage());
+        }
+
+        $this->assertSame([1, 'unpaid'], [$this->deadlocks, $sale->fresh()->status]);
+    }
+
+    public function test_a_lost_gift_card_is_not_said_to_be_paid_and_the_retry_books_it(): void
+    {
+        $card = $this->giftCard();
+        $metadata = ['gift_card_id' => UrlUtils::encodeId($card->id)];
+        $this->deadlockOn('audit_logs');
+
+        $this->stripeSays($metadata, 5000)->assertServerError();
+        $this->assertSame([1, 'unpaid', 0], [$this->deadlocks, $card->fresh()->status, $this->usage()]);
+        $this->assertNothingMailed();
+
+        $this->stripeSays($metadata, 5000)->assertOk();
+        $this->assertSame('active', $card->fresh()->status);
+    }
+
+    public function test_a_lost_gift_card_is_not_said_to_be_paid_by_invoice_ninja(): void
+    {
+        $card = $this->giftCard();
+        $this->deadlockOn('audit_logs');
+
+        try {
+            (new \ReflectionMethod(InvoiceNinjaController::class, 'handleGiftCardPayment'))
+                ->invoke(app(InvoiceNinjaController::class), $card, ['paymentables' => [['amount' => 50]]], 'inv_1');
+            $this->fail('the card was lost and Invoice Ninja was answered');
+        } catch (\PDOException $e) {
+            $this->assertStringContainsString('Deadlock found', $e->getMessage());
+        }
+
+        $this->assertSame([1, 'unpaid'], [$this->deadlocks, $card->fresh()->status]);
+        $this->assertNothingMailed();
+    }
+
+    public function test_a_lost_gift_card_is_not_said_to_be_paid_by_a_payment_link(): void
+    {
+        $card = $this->giftCard();
+        $address = route('gift_card.payment_url.success', ['subdomain' => $card->role->subdomain, 'gift_card_id' => UrlUtils::encodeId($card->id)]).'?secret=test-payment-secret';
+        $this->deadlockOn('audit_logs');
+
+        $this->get($address)->assertServerError();
+        $this->assertSame([1, 'unpaid'], [$this->deadlocks, $card->fresh()->status]);
+        $this->assertNothingMailed();
+
+        $this->get($address)->assertRedirect();
+        $this->assertSame('active', $card->fresh()->status);
+    }
+
+    /** The cron has charged the card itself, so the charge is parked for a person, never left to be taken again. */
+    public function test_a_charge_the_cron_made_and_lost_is_parked_and_the_webhook_still_books_it(): void
+    {
+        $plan = $this->plan(['status' => 'paid']);
+        $plan->update(['amount_paid' => 250, 'stripe_customer_id' => 'cus_x', 'stripe_payment_method_id' => 'pm_x']);
+        $plan->installments->first()->update(['status' => 'paid', 'paid_at' => now()]);
+        $due = $plan->installments->firstWhere('sequence', 2);
+        $due->update(['due_at' => now()->subHour()]);
+        $this->partialMock(InstallmentService::class)->shouldReceive('chargeOffSession')->once()->andReturn(
+            PaymentIntent::constructFrom(['id' => 'pi_1', 'status' => 'succeeded', 'customer' => 'cus_x', 'payment_method' => 'pm_x'])
+        );
+        $this->deadlockOn('audit_logs');
+
+        $this->artisan('app:charge-installments')->assertSuccessful();
+        $this->assertSame([1, 'awaiting_reconciliation', 250.0], [$this->deadlocks, $due->fresh()->status, (float) $plan->fresh()->amount_paid]);
+
+        // Long after a charge left mid-flight would have been tried again.
+        $this->travel(3)->days();
+        $this->artisan('app:charge-installments')->assertSuccessful();
+
+        $this->stripeSays(['installment_id' => UrlUtils::encodeId($due->id)], 25000)->assertOk();
+        $this->assertSame(['paid', 500.0], [$due->fresh()->status, (float) $plan->fresh()->amount_paid]);
+    }
+
+    // The rule itself
+
+    public static function droppers(): array
+    {
+        return [
+            'the audit trail' => ['audit_logs', fn () => AuditService::log(AuditService::SALE_PAID, null, 'Sale', 1)],
+            'the usage counter' => ['usage_daily', fn () => UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT)],
+        ];
+    }
+
+    #[DataProvider('droppers')]
+    public function test_a_deadlock_reaches_whoever_opened_the_transaction(string $table, \Closure $record): void
+    {
+        $this->deadlockOn($table);
+
+        $this->expectException(\PDOException::class);
+        $this->expectExceptionMessage('Deadlock found');
+
+        DB::transaction($record);
+    }
+
+    public function test_any_other_failure_of_the_bookkeeping_is_dropped_as_it_was(): void
+    {
+        DB::connection()->beforeExecuting(function (string $sql) {
+            if (preg_match('/^\s*insert into `?(audit_logs|usage_daily)\b/i', $sql)) {
+                throw new \RuntimeException('the disk is full');
+            }
+        });
+
+        $this->assertNull(AuditService::log(AuditService::SALE_PAID, null, 'Sale', 1));
+        UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
+
+        DB::transaction(function () {
+            $this->assertNull(AuditService::log(AuditService::SALE_PAID, null, 'Sale', 1));
+            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
+        });
     }
 }

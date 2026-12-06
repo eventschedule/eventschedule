@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Support\LostTransaction;
 
 class AuditService
 {
@@ -400,7 +401,8 @@ class AuditService
     ];
 
     /**
-     * Log an audit event. Silently fails so auditing never disrupts actual operations.
+     * Log an audit event. Silently fails so auditing never disrupts actual operations, but for a
+     * deadlock inside the caller's transaction, which has already undone them (LostTransaction).
      *
      * Returns the row (null when logging failed) for the rare caller that records an outcome
      * onto it afterwards - see GrowthDataController, which logs before a long build so a pull
@@ -429,6 +431,9 @@ class AuditService
                 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {
+            // Except when it has rolled back the transaction the caller is in.
+            LostTransaction::rethrow($e);
+
             \Log::warning('Audit logging failed: '.$e->getMessage());
 
             return null;
