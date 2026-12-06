@@ -1494,7 +1494,7 @@ hours.
 **Schedule owners get their part of it (the Realtime tab of `/analytics`).** A second switch on the
 same settings card, on by default here: everyone who manages a schedule gets a Realtime tab (the second) on their
 Analytics page and a Realtime tile on their dashboard, showing live traffic to their own pages and never who anyone is
-(`App\Services\ScheduleRealtime`). What changes for visitors is one sentence: the cookie banner's
+(`App\Services\Realtime\ScheduleRealtime`). What changes for visitors is one sentence: the cookie banner's
 first line, and the privacy policy, now say that the organizer of a schedule page sees visits to
 it. A choice made on a banner that carries that sentence is recorded as such (an `org` token in
 the `cookie_consent` cookie), and only such a visitor is ever listed for an owner
@@ -1507,7 +1507,7 @@ numbers are complete; that is the design, not a fault.
 **The same tab also lists what people did (Activity, the door card, sale marks).** Beside the
 traffic an owner now sees their own last 24 hours: sales, registrations, bookings, followers,
 requests, waitlist joins and audience comments, with no names, read from their own records
-(`App\Services\ScheduleActivity`) and never from `realtime_hits`; how many have checked in at an event
+(`App\Services\Realtime\ScheduleActivity`) and never from `realtime_hits`; how many have checked in at an event
 that is on; and a mark on the traffic chart on a minute a sale came in. One migration ships with
 it, an index on `role_user (role_id, created_at)`, which the rail's "new followers" read needs; it
 is an index only and guarded, so a second run is a no-op. The rail has its own poll

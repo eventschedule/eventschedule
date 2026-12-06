@@ -10,10 +10,10 @@ use App\Services\Plans\PlatformCurrency;
 use App\Services\Plans\PlatformPricing;
 use App\Services\Promotions\AdsService;
 use App\Services\Promotions\Stay22Service;
+use App\Services\Realtime\RealtimeTracker;
 use App\Support\HomeSchedule;
 use App\Utils\HomeQuotes;
 use App\Utils\MoneyUtils;
-use App\Utils\RealtimeTracker;
 
 /**
  * The platform admin's site settings (/admin/settings): the values every card is drawn from (the

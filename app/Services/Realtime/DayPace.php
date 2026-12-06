@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Realtime;
 
 /**
  * The maths behind the "So far today, against before" card of /admin/dashboard (RealtimeSoFar):

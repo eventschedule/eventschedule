@@ -35,7 +35,7 @@
      always: an attribute on a notice that does not show the sentence would list people who were
      never told. The sentence used to sit in the Choose panel, which "Allow all" never opens.
      The same value for every visitor, so it is safe in edge-cached marketing HTML. --}}
-@php $consentNamesOrganizers = \App\Utils\RealtimeTracker::ownerViewEnabled(); @endphp
+@php $consentNamesOrganizers = \App\Services\Realtime\RealtimeTracker::ownerViewEnabled(); @endphp
 <div data-cookie-consent
      @if ($consentNamesOrganizers) data-names-organizers @endif
      hidden

@@ -2,6 +2,7 @@
 
 namespace App\Utils;
 
+use App\Services\Realtime\RealtimeTracker;
 use Sentry\Breadcrumb;
 use Sentry\Event;
 

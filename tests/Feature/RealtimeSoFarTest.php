@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Services\AuditService;
-use App\Services\RealtimeSoFar;
-use App\Utils\DayPace;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\DayPace;
+use App\Services\Realtime\RealtimeSoFar;
+use App\Services\Realtime\RealtimeTracker;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

@@ -1,5 +1,5 @@
 {{-- One visitor, inside a v-for over `v`: a country, a device type, the page and how long. That is
-     the whole row, by design (App\Services\ScheduleRealtime::visitorRow()). Nothing here opens, and
+     the whole row, by design (App\Services\Realtime\ScheduleRealtime::visitorRow()). Nothing here opens, and
      nothing names anyone.
 
      $now is a Blade flag, decided where the partial is included: a row under "Right now" counts

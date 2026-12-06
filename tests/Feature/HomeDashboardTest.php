@@ -9,7 +9,7 @@ use App\Models\SaleTicket;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\HomeDashboard;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

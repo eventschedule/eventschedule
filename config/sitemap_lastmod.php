@@ -90,7 +90,7 @@ return [
     '/features' => '2026-12-06',
     '/features/ai' => '2026-12-01',
     '/features/allocated-seating' => '2026-11-23',
-    '/features/analytics' => '2026-12-01',
+    '/features/analytics' => '2026-12-06',
     '/features/appointments' => '2026-11-23',
     '/features/availability' => '2026-11-23',
     '/features/booking-requests' => '2026-12-01',

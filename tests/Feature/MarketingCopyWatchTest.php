@@ -7,7 +7,7 @@ use App\Models\RealtimeHit;
 use App\Models\User;
 use App\Services\AdminAlertService;
 use App\Services\MarketingCopyWatch;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;

@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Realtime;
 
-use App\Utils\DayPace;
-use App\Utils\RealtimeTracker;
+use App\Services\BlockedAccounts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

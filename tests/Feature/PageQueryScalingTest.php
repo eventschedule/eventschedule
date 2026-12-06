@@ -19,7 +19,7 @@ use App\Models\VendorMap;
 use App\Models\VendorMapArea;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

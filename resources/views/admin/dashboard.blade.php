@@ -88,7 +88,7 @@
                 'tileSchedules' => __('messages.schedules'),
                 'tileEvents' => __('messages.events'),
                 'tileOrders' => __('messages.realtime_orders'),
-                'surface' => collect(\App\Services\RealtimeRollup::SURFACES)->mapWithKeys(fn ($surface) => [$surface => __('messages.realtime_surface_'.$surface)])->all(),
+                'surface' => collect(\App\Services\Realtime\RealtimeRollup::SURFACES)->mapWithKeys(fn ($surface) => [$surface => __('messages.realtime_surface_'.$surface)])->all(),
                 'activity' => __('messages.realtime_activity'),
                 'last24h' => __('messages.realtime_last_24_hours'),
                 'activityEmpty' => __('messages.realtime_activity_empty'),
@@ -177,7 +177,7 @@
                 ])->mapWithKeys(fn ($key) => [$key => __('messages.realtime_so_far_'.$key)])->all() + [
                     'today' => __('messages.today'),
                     'collecting' => __('messages.realtime_trend_collecting'),
-                    'period' => collect(\App\Services\RealtimeSoFar::PERIODS)->mapWithKeys(fn ($period) => [$period => __('messages.realtime_so_far_period_'.$period)])->all(),
+                    'period' => collect(\App\Services\Realtime\RealtimeSoFar::PERIODS)->mapWithKeys(fn ($period) => [$period => __('messages.realtime_so_far_period_'.$period)])->all(),
                 ],
                 'verdict' => [
                     'up' => __('messages.realtime_verdict_up'),
@@ -202,14 +202,14 @@
                 'locale' => app()->getLocale(),
                 // The one clock for the whole page: Trends buckets its hours and days in it, and
                 // every time the script prints is told in it too.
-                'timezone' => \App\Services\RealtimeTrends::viewerZone(auth()->user()->timezone),
+                'timezone' => \App\Services\Realtime\RealtimeTrends::viewerZone(auth()->user()->timezone),
                 // The range Trends opens on, from the address (?trend=), so a bookmark keeps it.
-                'trend' => \App\Services\RealtimeTrends::range(request()->query('trend')),
+                'trend' => \App\Services\Realtime\RealtimeTrends::range(request()->query('trend')),
                 // The breakdown cards' span, from the address (?cards=), and where a longer one is read.
-                'cards' => \App\Services\RealtimeDashboard::cardsRange(request()->query('cards')),
+                'cards' => \App\Services\Realtime\RealtimeDashboard::cardsRange(request()->query('cards')),
                 'breakdownsUrl' => route('admin.realtime.breakdowns'),
                 'rtl' => is_rtl(),
-                'icons' => \App\Utils\RealtimeIcons::PATHS,
+                'icons' => \App\Services\Realtime\RealtimeIcons::PATHS,
             ];
         @endphp
 

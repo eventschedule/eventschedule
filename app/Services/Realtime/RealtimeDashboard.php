@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Realtime;
 
 use App\Models\BlocklistEntry;
 use App\Models\Event;
@@ -8,10 +8,10 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\SupportConversation;
 use App\Models\User;
+use App\Services\BlockedAccounts;
+use App\Services\Blocklist;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\PublicPageUrl;
-use App\Utils\RealtimeRows;
-use App\Utils\RealtimeTracker;
 use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;

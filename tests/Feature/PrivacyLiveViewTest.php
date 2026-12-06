@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -14,7 +14,7 @@ use Tests\TestCase;
  *
  * For a week the privacy policy and the Analytics feature page said that only administrators
  * see Realtime, and the cookie notice said "we". Then schedule owners were given the part about
- * their own pages (the Realtime tab of /analytics, App\Services\ScheduleRealtime). A promise like that is easy to
+ * their own pages (the Realtime tab of /analytics, App\Services\Realtime\ScheduleRealtime). A promise like that is easy to
  * leave behind in one of three places, and nothing else would notice: every page would still
  * render.
  *

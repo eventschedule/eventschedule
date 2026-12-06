@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Console\Command;
 
 /**

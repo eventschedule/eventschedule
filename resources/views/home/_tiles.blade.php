@@ -10,7 +10,7 @@
 
      Realtime shows two figures because they answer two questions. Page views count everybody; a
      visitor can only be told from another once they have accepted cookies, so "visitors now" is
-     those people only (App\Services\ScheduleRealtime). With nobody about it says so in words.
+     those people only (App\Services\Realtime\ScheduleRealtime). With nobody about it says so in words.
      Where the install has no live view, Upcoming events takes the fourth place. --}}
 @php
     $views = $dashboard['views'];

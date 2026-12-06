@@ -29,7 +29,7 @@
 @if (google_analytics_enabled() && ! request()->embed && (! auth()->user() || ! auth()->user()->isAdmin()))
     @php
         $gaId = config('services.google.analytics');
-        $gaRedactedPath = request()->route() ? \App\Utils\RealtimeTracker::redactedPath(request()) : null;
+        $gaRedactedPath = request()->route() ? \App\Services\Realtime\RealtimeTracker::redactedPath(request()) : null;
         // The install's own cookie domain on the hosted service; null on a custom domain (where
         // ResolveCustomDomain clears it) and on a bare selfhost, where GA then writes host-only.
         $gaCookieDomain = ltrim((string) config('session.domain'), '.') ?: null;

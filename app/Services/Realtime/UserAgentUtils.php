@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Realtime;
 
 /**
  * Coarse browser and operating-system families from a user-agent string, for /admin/realtime.

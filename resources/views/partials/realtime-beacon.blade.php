@@ -28,8 +28,8 @@
      answered said so. A page deciding it by comparing dates listed people who had answered an
      older notice after the wording changed. --}}
 @php
-    $realtimeContext = \App\Utils\RealtimeTracker::context(request(), $surface ?? 'gp', $role ?? null, $event ?? null);
-    $realtimeUrl = $realtimeContext ? \App\Utils\RealtimeTracker::beaconUrl() : null;
+    $realtimeContext = \App\Services\Realtime\RealtimeTracker::context(request(), $surface ?? 'gp', $role ?? null, $event ?? null);
+    $realtimeUrl = $realtimeContext ? \App\Services\Realtime\RealtimeTracker::beaconUrl() : null;
 @endphp
 @if ($realtimeContext)
 <script {!! nonce_attr() !!}>

@@ -11,7 +11,7 @@ use App\Services\AppUpdateService;
 use App\Services\Dashboard\NextSteps;
 use App\Services\Dashboard\PendingActions;
 use App\Services\HomeDashboard;
-use App\Services\ScheduleRealtime;
+use App\Services\Realtime\ScheduleRealtime;
 use App\Utils\DateUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\SetupGuide;

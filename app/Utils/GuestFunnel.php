@@ -6,6 +6,7 @@ use App\Models\MarketingDailyStat;
 use App\Models\PageView;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Services\Realtime\RealtimeTracker;
 use App\Services\Schedules\ScheduleAccess;
 use App\Support\EmbedEventView;
 use Illuminate\Http\Request;

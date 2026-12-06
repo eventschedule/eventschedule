@@ -27,7 +27,7 @@
                 : __('messages.funnel_tracking_pending');
         }
 
-        $icons = \App\Utils\RealtimeIcons::PATHS;
+        $icons = \App\Services\Realtime\RealtimeIcons::PATHS;
         $bolt = 'M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z';
         $figure = 'dashboard-stat-value text-3xl font-bold text-center text-gray-900 dark:text-white';
         $caption = 'mt-0.5 text-xs text-gray-500 dark:text-gray-400 text-center';

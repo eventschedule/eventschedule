@@ -7,6 +7,7 @@ use App\Models\AccountBlock;
 use App\Models\BlocklistEntry;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Realtime\RealtimeRollup;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

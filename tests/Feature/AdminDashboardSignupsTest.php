@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Services\AdminDashboard;
 use App\Services\AuditService;
 use App\Services\DemoService;
-use App\Services\RealtimeActivity;
+use App\Services\Realtime\RealtimeActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;

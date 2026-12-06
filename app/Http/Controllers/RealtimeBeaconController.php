@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\PageView;
 use App\Services\MarketingCopyWatch;
-use App\Utils\RealtimeTracker;
-use App\Utils\UserAgentUtils;
+use App\Services\Realtime\RealtimeTracker;
+use App\Services\Realtime\UserAgentUtils;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -264,7 +264,7 @@ class RealtimeBeaconController extends Controller
             'is_demo' => $context['is_demo'] ? 1 : 0,
             // Known from the signed-in session at render, so it holds for a team member who
             // declined cookies too. The owner's Realtime tab reads neither of these two for
-            // anything but leaving a row out or in (App\Services\ScheduleRealtime).
+            // anything but leaving a row out or in (App\Services\Realtime\ScheduleRealtime).
             'is_team' => ! empty($context['is_team']) ? 1 : 0,
             'owner_visible' => $identified && RealtimeTracker::consentCoversOrganizers($request) ? 1 : 0,
             'surface' => $surface,

@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Traits;
 use App\Models\AnalyticsMissingDaily;
 use App\Models\PageView;
 use App\Models\Role;
+use App\Services\Realtime\RealtimeTracker;
 use App\Support\EmbedEventView;
-use App\Utils\RealtimeTracker;
 use Illuminate\Http\Response;
 
 /**

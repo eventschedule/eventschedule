@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Services\ScheduleActivity;
-use App\Services\ScheduleRealtime;
+use App\Services\Realtime\ScheduleActivity;
+use App\Services\Realtime\ScheduleRealtime;
 use App\Utils\UrlUtils;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  * analytics/_realtime). Its traffic refreshes from data() and its Activity rail and door card from
  * activity(); the dashboard's Realtime tile refreshes from summary(). Not /admin/realtime with a filter: that page is the operator's, about the whole
  * install and about people; these answer for the viewer's schedules only and never say who
- * anyone is. All of that is in App\Services\ScheduleRealtime and ScheduleActivity; this class
+ * anyone is. All of that is in App\Services\Realtime\ScheduleRealtime and ScheduleActivity; this class
  * decides who may ask and for which schedule.
  *
  * Where the install does not offer the view (Realtime off, the owner switch off, the shared demo

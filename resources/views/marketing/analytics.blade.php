@@ -5,7 +5,7 @@
          asks), they watch a list of visitors for half an hour, without names: the claim that is
          true there is the second one. The same for every visitor, so safe in cached HTML. --}}
     @php
-        $analyticsPromise = \App\Utils\RealtimeTracker::ownerViewEnabled()
+        $analyticsPromise = \App\Services\Realtime\RealtimeTracker::ownerViewEnabled()
             ? ['No third-party analytics, and visitors are never named.', 'No third-party analytics service, and visitors are never named.']
             : ['No third-party analytics and no visitor log.', 'No third-party analytics service and no visitor log.'];
     @endphp
@@ -512,7 +512,7 @@
                 'a' => 'Not for these numbers. The app counts views itself, into its own tables in its own database, and counting a view does not set a tracking cookie. '
                     .(google_analytics_enabled()
                         ? 'Separately, eventschedule.com runs Google Analytics on its own pages, schedule pages included, and only for a visitor who allows analytics cookies in the banner: until then not even the script is loaded.'
-                        : 'eventschedule.com does not run Google Analytics on its own pages either, schedule pages included; what waits for a visitor to allow it in the cookie banner is the live view telling them apart from other visitors'.(\App\Utils\RealtimeTracker::ownerViewEnabled() ? ' (by name only for the site\'s administrators, never for you)' : ' (for the site\'s administrators)').', and advertising and embedded content from other sites.')
+                        : 'eventschedule.com does not run Google Analytics on its own pages either, schedule pages included; what waits for a visitor to allow it in the cookie banner is the live view telling them apart from other visitors'.(\App\Services\Realtime\RealtimeTracker::ownerViewEnabled() ? ' (by name only for the site\'s administrators, never for you)' : ' (for the site\'s administrators)').', and advertising and embedded content from other sites.')
                     .' On a selfhosted install the numbers never leave your own server, including the country lookup, which reads a database file that ships with the app, and Google Analytics runs only if you add your own ID.',
             ],
             [
@@ -520,7 +520,7 @@
                 'a' => 'Not who they are, and that is deliberate. A stored row is a schedule, a date and a set of counters, so there is no name, no email, no session and no page-by-page trail to look up. The IP address is never written down. It is hashed with a salt that changes at midnight, and that hash sits in the cache only so the same person is not counted twenty times; the address itself is read once against the country file that ships with the app, and then it is gone. If you want to reach the people who look you up, ask them to follow your schedule: followers give you their name and email on purpose, and you can email them from the newsletter tool. '
                     // Who sees the live view follows the predicate behind an owner's own Realtime
                     // tab, so this answer cannot promise more privacy than the install gives.
-                    .(\App\Utils\RealtimeTracker::ownerViewEnabled()
+                    .(\App\Services\Realtime\RealtimeTracker::ownerViewEnabled()
                         ? 'Separately, Realtime shows you the live traffic to your own pages: page views as they happen, and each visitor who accepted cookies on a notice that mentions organizers as a row with no name, just a country, a device type, the page they have open and for how long. What it holds about a visit is deleted about an hour later. Beside the traffic it lists your own last 24 hours: sales, registrations, bookings, new followers and requests, without names, and, for a ticketed event that is on, where your plan has check-in, how many have arrived. A sale that lands while one visitor is on that event\'s page can tell you whose visit it was. The site\'s administrators see the same last hour of traffic across the whole site.'
                         : 'Separately, the site\'s administrators see a live view of the last hour of activity across the site, including schedule pages; it identifies a visitor only if they accepted cookies, is deleted about an hour later, and is never shown to schedule owners.'),
             ],
@@ -1264,7 +1264,7 @@
     @php
         // The Realtime sentences follow the predicate behind an owner's own Realtime tab, as the
         // FAQ answers above do (RealtimeTracker::ownerViewEnabled()).
-        $ownerLive = \App\Utils\RealtimeTracker::ownerViewEnabled();
+        $ownerLive = \App\Services\Realtime\RealtimeTracker::ownerViewEnabled();
         $whenStages = [
             ['Announcement week', 'Views and Sources', 'Is the first post landing, and from where? Set Last 7 Days, read the event\'s views, then Channels and Campaigns (these cover the whole schedule, so give each event its own utm_campaign). A tag that brought nobody in a week will not bring many in a month: move that effort to the channel that did.'],
             ['The run-up', 'The Revenue chart', 'Read sales by purchase date against the grey line of the window before, and against your last comparable event at the same distance from its date. Plan the next post for when the line goes flat, not for a date picked in advance.'],

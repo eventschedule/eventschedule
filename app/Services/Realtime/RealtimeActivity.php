@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Realtime;
 
 use App\Models\BoostCampaign;
 use App\Models\Event;
@@ -9,6 +9,9 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SupportConversation;
 use App\Models\User;
+use App\Services\AuditService;
+use App\Services\BlockedAccounts;
+use App\Services\DemoService;
 use App\Utils\MoneyUtils;
 use App\Utils\PublicPageUrl;
 use App\Utils\SignupSource;

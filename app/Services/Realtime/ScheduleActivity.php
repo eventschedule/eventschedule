@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Realtime;
 
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Queries\Events\EventConstraints;
+use App\Services\AuditService;
+use App\Services\EventSeats;
 use App\Utils\MoneyUtils;
-use App\Utils\RealtimeRows;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;

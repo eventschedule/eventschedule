@@ -6,7 +6,7 @@
          when it has a row, and AdminAlertService links to it by its id), then the trend, the
          subscriptions and the sales themselves. --}}
     @php
-        $icons = \App\Utils\RealtimeIcons::PATHS;
+        $icons = \App\Services\Realtime\RealtimeIcons::PATHS;
         $figure = 'dashboard-stat-value text-3xl font-bold text-center text-gray-900 dark:text-white';
         $caption = 'mt-0.5 text-xs text-gray-500 dark:text-gray-400 text-center';
         // A signed amount is marked left-to-right, as on the dashboard: in a right-to-left

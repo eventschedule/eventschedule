@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\RealtimeHit;
 use App\Models\Setting;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -489,7 +489,7 @@ class RealtimeBeaconTest extends TestCase
      * The team bit: a signed-in member of a schedule looking at that schedule's own guest page.
      * Their row is marked whatever their cookie choice, because the mark comes from the session
      * that rendered the page and not from consent, and a schedule's owner never counts it
-     * (App\Services\ScheduleRealtime). Mutation: read is_team from the unsigned message.
+     * (App\Services\Realtime\ScheduleRealtime). Mutation: read is_team from the unsigned message.
      */
     public function test_a_member_viewing_their_own_schedule_page_is_marked_even_when_count_only(): void
     {

@@ -14,7 +14,7 @@
         $ltr = fn ($text) => new \Illuminate\Support\HtmlString('<span dir="ltr">'.e($text).'</span>');
         $share = fn ($part, $whole) => $ltr(($whole > 0 ? round($part / $whole * 100, 1) : 0).'%');
 
-        $icons = \App\Utils\RealtimeIcons::PATHS;
+        $icons = \App\Services\Realtime\RealtimeIcons::PATHS;
         $figure = 'dashboard-stat-value text-3xl font-bold text-center text-gray-900 dark:text-white';
         $caption = 'mt-0.5 text-xs text-gray-500 dark:text-gray-400 text-center';
     @endphp

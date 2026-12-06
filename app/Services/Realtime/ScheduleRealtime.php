@@ -1,12 +1,11 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Realtime;
 
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Utils\RealtimeRows;
-use App\Utils\RealtimeTracker;
+use App\Services\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

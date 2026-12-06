@@ -9,7 +9,7 @@ use App\Models\Setting;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AuditService;
-use App\Services\ScheduleActivity;
+use App\Services\Realtime\ScheduleActivity;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,7 +21,7 @@ use Tests\TestCase;
 
 /**
  * The Activity rail, the door card and the sale marks on the Realtime tab of /analytics
- * (App\Services\ScheduleActivity): what people did on a schedule owner's own schedules.
+ * (App\Services\Realtime\ScheduleActivity): what people did on a schedule owner's own schedules.
  *
  * Unlike the traffic beside it, this is the owner's own record, and every row of it has a name
  * one click away. So the file is mostly about three things the rail must never do: print a name,

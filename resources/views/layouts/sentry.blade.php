@@ -2,7 +2,7 @@
     // The DSN is passed explicitly for the bundle served from public/vendor/sentry; the CDN loader
     // (only when SENTRY_JS_DSN names one) carries its own, so nothing is added for it.
     $sentryOptions = config('app.sentry_js_dsn') ? [] : ['dsn' => config('app.sentry_browser_dsn')];
-    $sentryRedactedPath = request()->route() ? \App\Utils\RealtimeTracker::redactedPath(request()) : null;
+    $sentryRedactedPath = request()->route() ? \App\Services\Realtime\RealtimeTracker::redactedPath(request()) : null;
 @endphp
 window.sentryOnLoad = function () {
     {{-- What a report says about WHERE it happened, without anything that opens someone's ticket or

@@ -1066,7 +1066,7 @@
                                                                 ['Count visits as daily totals, and the anonymous version of our live view', 'Legitimate interests'],
                                                                 ['Count how many signed-in people use the app, from the dates each account was used. No cookie is involved', 'Legitimate interests'],
                                                                 [(google_analytics_enabled() ? 'Google Analytics, the identified live view' : 'The identified version of our live view').', and remembering in your browser which version of our homepage you saw', 'Your consent (analytics cookies)'],
-                                                                ...(\App\Utils\RealtimeTracker::ownerViewEnabled() ? [['Show a schedule\'s organizer your visit to their own pages as a row with no name (country, device type, page, time on page)', 'Your consent (analytics cookies)']] : []),
+                                                                ...(\App\Services\Realtime\RealtimeTracker::ownerViewEnabled() ? [['Show a schedule\'s organizer your visit to their own pages as a row with no name (country, device type, page, time on page)', 'Your consent (analytics cookies)']] : []),
                                                                 ['Record the page or site that brought you when you create an account or buy in the same visit, and which version of our homepage was showing when you create an account from it', 'Legitimate interests'],
                                                                 ['Campaign attribution kept across visits, the Meta Pixel and Conversions API, '.(config('ads.enabled') ? 'ads, ' : '').'and maps, videos and booking widgets from other sites', 'Your consent (marketing cookies), or your click on that one item'],
                                                                 ...(\App\Services\Messaging\OneSignalService::isConfigured() ? [['Push notifications', 'Your consent (your browser\'s permission)']] : []),
@@ -1123,7 +1123,7 @@
                                                 </p>
                                                 {{-- The owner's Realtime tab. Same predicate as the live-view paragraph under
                                                      "Cookies and analytics", which says what is recorded and for how long. --}}
-                                                @if (\App\Utils\RealtimeTracker::ownerViewEnabled())
+                                                @if (\App\Services\Realtime\RealtimeTracker::ownerViewEnabled())
                                                 <p>
                                                     A schedule owner can also see live traffic to their own schedule's pages: how many times they were viewed in the last half hour, from which countries and kinds of device, and from which sites visits to them began; and, for visitors who allowed analytics cookies on a notice that mentions organizers, a row with no name showing a country, a device type, which page is open and for how long. The row stays in their list for up to half an hour after you leave. That view never shows your name, email address or account, and what it holds about your visit is deleted about an hour after your last activity. Beside it the owner sees their own records of the last day, which they keep in any case: sales, RSVPs, bookings, new followers and newsletter subscribers, events submitted to the schedule, waitlist joins, requests for updates about an event, and what guests posted on an event, listed there without names. If you buy a ticket, RSVP, book, follow a schedule or do anything else on that list while you are on its page, the organizer has that record as before and may be able to tell which unnamed visit was yours.
                                                 </p>
@@ -1240,14 +1240,14 @@
                                                      blocked account's pages can be left out. Keep this paragraph in step with that code.
 
                                                      Who sees it follows RealtimeTracker::ownerViewEnabled(), the predicate behind a
-                                                     schedule owner's own Realtime tab (/analytics, App\Services\ScheduleRealtime):
+                                                     schedule owner's own Realtime tab (/analytics, App\Services\Realtime\ScheduleRealtime):
                                                      where that page exists this says what an organizer sees of it, and where it does
                                                      not, that they see none. An organizer's page lists a visitor only from a row that
                                                      is owner_visible, i.e. whose analytics choice was made after the cookie notice
                                                      began to name organizers. PrivacyLiveViewTest fails the build if this page says
                                                      organizers never see the live view on an install where they do. --}}
                                                 <p>
-                                                    @if (\App\Utils\RealtimeTracker::ownerViewEnabled())
+                                                    @if (\App\Services\Realtime\RealtimeTracker::ownerViewEnabled())
                                                     We also keep a short-lived record for a live view of the site. Our administrators can see all of it. The organizer of a schedule can see the part about that schedule's own pages, and never who you are: how many times its pages were viewed, from which countries and kinds of device, and from which sites visits to it began; and, if you allowed analytics, a row with no name showing your country, your device type, which of their pages you have open and for how long, kept in their list for up to half an hour after you leave. In that view an organizer never sees your name, email address or account, your browser or operating system, or any page outside their own schedules. If you buy a ticket, RSVP, book, follow a schedule or leave any other record with its organizer (clause 06) while you are on its page, the organizer has that record as before and may be able to tell which unnamed visit was yours. A choice you made before our cookie notice began to mention organizers does not put you in that list: you are then only counted.
                                                     @else
                                                     We also keep a short-lived record for a live view of the site that only our administrators can see, never schedule owners.

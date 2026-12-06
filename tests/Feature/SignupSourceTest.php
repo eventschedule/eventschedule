@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use App\Utils\SignupSource;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;

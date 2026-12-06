@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\FederatedInstance;
 use App\Models\MarketingCopyHost;
 use App\Services\Outbound\SafeFetch;
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Throwable;

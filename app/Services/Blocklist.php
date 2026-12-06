@@ -4,9 +4,9 @@ namespace App\Services;
 
 use App\Models\BlocklistEntry;
 use App\Models\User;
+use App\Services\Realtime\RealtimeTracker;
 use App\Utils\CountryUtils;
 use App\Utils\EdgeAddress;
-use App\Utils\RealtimeTracker;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;

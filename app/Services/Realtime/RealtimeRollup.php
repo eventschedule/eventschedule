@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Realtime;
 
 use App\Models\Role;
-use App\Utils\RealtimeRows;
-use App\Utils\RealtimeTracker;
+use App\Services\BlockedAccounts;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

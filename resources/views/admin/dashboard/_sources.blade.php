@@ -2,7 +2,7 @@
      of all of them, "Not recorded" included and always last, so the list adds up to the headline
      instead of to a base the reader cannot see. --}}
 @php
-    $icons = \App\Utils\RealtimeIcons::PATHS;
+    $icons = \App\Services\Realtime\RealtimeIcons::PATHS;
     $channelIcons = ['referral' => 'users', 'unrecorded' => 'cancel'];
     $sources = $signups['sources'] ?? null;
     $max = $sources ? max(1, collect($sources['channels'])->max('count') ?? 1) : 1;

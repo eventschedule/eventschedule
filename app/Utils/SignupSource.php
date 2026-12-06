@@ -2,7 +2,8 @@
 
 namespace App\Utils;
 
-use App\Services\RealtimeDashboard;
+use App\Services\Realtime\RealtimeDashboard;
+use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Support\Str;
 
 /**

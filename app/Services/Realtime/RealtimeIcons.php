@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Realtime;
 
 /**
  * Outline icon paths (Heroicons v2, 24x24, stroke) for /admin/dashboard, keyed by the surface,

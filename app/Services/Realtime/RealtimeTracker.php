@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Realtime;
 
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Services\DemoService;
 use App\Services\GeoIpService;
-use App\Services\RealtimeRollup;
+use App\Utils\EdgeAddress;
+use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\DetectsConcurrencyErrors;
@@ -129,7 +130,7 @@ class RealtimeTracker
 
     /**
      * Whether this visitor's cookie choice lets a schedule's organizer see them as a row of the
-     * organizer's own Realtime tab (never by name; App\Services\ScheduleRealtime).
+     * organizer's own Realtime tab (never by name; App\Services\Realtime\ScheduleRealtime).
      *
      * True only for a choice that allows analytics AND carries the "org" token, which
      * cookie-consent.js writes when the notice that was answered said that a schedule's organizer

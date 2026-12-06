@@ -2,7 +2,7 @@
 
 namespace App\Listeners;
 
-use App\Utils\RealtimeTracker;
+use App\Services\Realtime\RealtimeTracker;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
