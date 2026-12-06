@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Actions\Events\AddFanContent;
 use App\Actions\Events\AddFanContentInput;
 use App\Actions\Events\AddFanContentRefused;
+use App\Actions\Schedules\Guest\GuestPageOutcome;
+use App\Actions\Schedules\Guest\ResolveGuestPage;
 use App\Http\Controllers\Traits\RendersGuestNotFound;
 use App\Http\Requests\EventCommentSubmitRequest;
 use App\Http\Requests\EventPhotoSubmitRequest;
@@ -41,6 +43,8 @@ use Illuminate\Support\Str;
 class EventFanContentController extends Controller
 {
     use RendersGuestNotFound;
+
+    public function __construct(private ResolveGuestPage $resolveGuestPage) {}
 
     public function clearVideos(Request $request, $subdomain, $eventHash, $roleHash)
     {
@@ -609,28 +613,18 @@ class EventFanContentController extends Controller
 
     public function photoGallery(Request $request, $subdomain, $slug = '', $id = null, $date = null)
     {
-        $role = Role::subdomain($subdomain)->first();
-
-        // The same answers viewGuest() gives. is_deleted for its reason: the API delete, unfollow
-        // and merge paths soft-delete without renaming, and the event page already stopped serving
-        // those rows. And a 404 rather than the old redirect to the app, which a crawler read as a
-        // soft 404 on the app host. platformNotFound() for both this and the unpublished answer
-        // below, so the two stay the same answer even with ?embed=1 on the address.
-        if (! $role || $role->is_deleted) {
-            return $this->platformNotFound();
+        // The event page's own rule (ResolveGuestPage): a missing, deleted or unpublished schedule
+        // is a 404, the platform's because the schedule's would name it, and an unpublished one
+        // sends its own people into the app.
+        $role = $this->resolveGuestPage->schedule($subdomain, auth()->user());
+        if ($role instanceof GuestPageOutcome) {
+            return $role->kind === 'redirect' ? redirect($role->url, $role->status) : $this->platformNotFound();
         }
 
+        // A placeholder answers only at its root (viewGuestUnclaimed()), and sends every deeper
+        // path into the app.
         if (! $role->isClaimed()) {
-            $user = auth()->user();
-
-            // A placeholder answers only at its root (viewGuestUnclaimed()), and sends every deeper
-            // path into the app; so does an unpublished schedule, for its own people. Anybody else
-            // gets what an address matching no schedule gets: the schedule's own 404 would name it.
-            if ((new ScheduleAccess($role))->isClaimable() || ($user && ($user->isMember($role->subdomain) || $user->isAdmin()))) {
-                return redirect(app_url());
-            }
-
-            return $this->platformNotFound();
+            return redirect(app_url());
         }
 
         if ($redirect = $this->galleryLocale($request, $role)) {
@@ -723,7 +717,9 @@ class EventFanContentController extends Controller
             $date = $event->nextOccurrenceFrom();
         }
 
-        return response()->view('event/photo-gallery', (new PhotoGalleryPage)->build($role, $event, $subdomain, $slug, $date, $occurrenceDate, $user));
+        $otherRole = $this->resolveGuestPage->shownBeside($role, $event, $subdomain, $slug);
+
+        return response()->view('event/photo-gallery', app(PhotoGalleryPage::class)->build($role, $otherRole, $event, $subdomain, $date, $occurrenceDate, $user));
     }
 
     /**

@@ -23,7 +23,8 @@ use Closure;
  * GuestAddress for the page view-model (App\View\GuestSchedulePage).
  *
  * Between schedule() and address() the door does what belongs to the request: the language, the
- * placeholder page, the promoter's link and the signup embed.
+ * placeholder page, the promoter's link and the signup embed. The event's photo gallery
+ * (EventFanContentController::photoGallery()) asks schedule() and shownBeside() too.
  */
 final class ResolveGuestPage
 {
@@ -404,33 +405,7 @@ final class ResolveGuestPage
     private function display(Role $role, $event, $subdomain, $slug, $date, $month, $year, $otherRole): array
     {
         if ($event) {
-            if ($role->isCurator()) {
-                // When viewing from curator, prioritize first claimed talent, fallback to claimed venue
-                $talentRoles = $event->roles->filter(fn ($r) => $r->type === 'talent');
-                $claimedTalent = $talentRoles->first(fn ($r) => $r->isClaimed());
-                if ($claimedTalent) {
-                    $otherRole = $claimedTalent;
-                } elseif ($event->venue && $event->venue->isClaimed()) {
-                    $otherRole = $event->venue;
-                } else {
-                    $otherRole = $role;
-                }
-            } elseif ($event->venue) {
-                if ($event->venue->subdomain == $subdomain) {
-                    // When viewing from venue, find a talent role (exclude venue from roles)
-                    $talentRoles = $event->roles->filter(fn ($r) => $r->type === 'talent');
-                    if ($talentRoles->count() > 0) {
-                        // Prioritize the role matching the URL slug, otherwise use first talent
-                        $otherRole = $talentRoles->firstWhere('subdomain', $slug) ?? $talentRoles->first();
-                    } else {
-                        $otherRole = $role;
-                    }
-                } else {
-                    $otherRole = $event->venue;
-                }
-            } else {
-                $otherRole = $role;
-            }
+            $otherRole = $this->shownBeside($role, $event, $subdomain, $slug);
 
             if ($event->starts_at && ! $date) {
                 // The schedule-local calendar date, not the UTC one: getStartDateTime() applies
@@ -454,6 +429,45 @@ final class ResolveGuestPage
         }
 
         return ['otherRole' => $otherRole, 'date' => $date, 'month' => $month, 'year' => $year];
+    }
+
+    /**
+     * The schedule an event is shown beside, on its page and its photo gallery: from a curator, the
+     * first claimed performer or else the claimed venue; from the venue, the performer the address
+     * names or else the first; from elsewhere, the venue; and the schedule itself where there is
+     * nobody to show.
+     */
+    public function shownBeside(Role $role, Event $event, $subdomain, $slug): Role
+    {
+        if ($role->isCurator()) {
+            // When viewing from curator, prioritize first claimed talent, fallback to claimed venue
+            $talentRoles = $event->roles->filter(fn ($r) => $r->type === 'talent');
+            $claimedTalent = $talentRoles->first(fn ($r) => $r->isClaimed());
+            if ($claimedTalent) {
+                $otherRole = $claimedTalent;
+            } elseif ($event->venue && $event->venue->isClaimed()) {
+                $otherRole = $event->venue;
+            } else {
+                $otherRole = $role;
+            }
+        } elseif ($event->venue) {
+            if ($event->venue->subdomain == $subdomain) {
+                // When viewing from venue, find a talent role (exclude venue from roles)
+                $talentRoles = $event->roles->filter(fn ($r) => $r->type === 'talent');
+                if ($talentRoles->count() > 0) {
+                    // Prioritize the role matching the URL slug, otherwise use first talent
+                    $otherRole = $talentRoles->firstWhere('subdomain', $slug) ?? $talentRoles->first();
+                } else {
+                    $otherRole = $role;
+                }
+            } else {
+                $otherRole = $event->venue;
+            }
+        } else {
+            $otherRole = $role;
+        }
+
+        return $otherRole;
     }
 
     /**
