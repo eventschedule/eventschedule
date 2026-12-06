@@ -3,7 +3,7 @@
      section for the page it is on (the one its Help button opens). Versions are left-to-right
      tokens in any language. --}}
 @php($ltrVersion = fn (?string $version) => '<bdi dir="ltr">'.e((string) $version).'</bdi>')
-<div class="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+<div class="space-y-3 text-sm text-gray-600 dark:text-gray-400" data-app-update-offer>
     @if ($update_available)
         <p>
             {!! __('messages.app_update_is_available', ['version' => $ltrVersion($version_available)]) !!}

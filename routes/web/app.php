@@ -135,6 +135,8 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     // The update card's "Hide until the next version" (AppUpdateService::hideCardFor()), here for the
     // same reason: the admin middleware's password re-check would answer it with a redirect.
     // AppController::hideUpdateCard() asks can_self_update() itself.
+    // And the update an App Update page is watching, asked every two seconds (AppController::updateStatus()).
+    Route::get('/dashboard/app-update/status', [AppController::class, 'updateStatus'])->name('home.app_update_status');
     Route::post('/dashboard/app-update/hide', [AppController::class, 'hideUpdateCard'])->name('home.app_update_hide');
     Route::post('/dashboard/federation/list', [HomeController::class, 'listOnFederation'])->name('home.federation_list');
     Route::post('/dashboard/federation/list/dismiss', [HomeController::class, 'dismissFederationListing'])->name('home.federation_list_dismiss');

@@ -8,6 +8,7 @@ use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
 use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\UpdatePreflight;
+use App\Services\Updates\UpdateProgress;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -717,6 +718,110 @@ class AppUpdateEndToEndTest extends TestCase
         Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.102', 600);
         $this->assertSame(0, app(AppUpdateService::class)->cachedRelease()->size);
         $this->assertNull(app(AppUpdateService::class)->obstacleForPage());
+    }
+
+    /** Each step is told as it starts, and how it ended is there for the page that was watching. */
+    public function test_an_update_says_how_far_it_has_got_and_how_it_ended(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $steps = [];
+
+        $this->runUpdate(onStep: function (string $step) use (&$steps) {
+            $status = app(AppUpdateService::class)->progressForPage();
+            $steps[] = $step.($status !== null && $status['active'] ? '' : ' (over)');
+        });
+
+        config(['self-update.version_installed' => 'v1.0.101']);
+        $this->assertSame(['checking', 'checking', 'downloading', 'verifying', 'backing_up', 'copying', 'migrating', 'done (over)'], $steps);
+        $status = app(AppUpdateService::class)->progressForPage();
+        $this->assertSame(['done', 'v1.0.100', 'v1.0.101', false], [$status['step'], $status['from'], $status['to'], $status['active']]);
+
+        // Once there is another version here, it is no longer news.
+        config(['self-update.version_installed' => 'v1.0.102']);
+        $this->assertNull(app(AppUpdateService::class)->progressForPage());
+    }
+
+    public function test_an_update_that_stopped_says_why(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101', status: 503);
+
+        $this->runUpdate();
+
+        $status = app(AppUpdateService::class)->progressForPage();
+        $this->assertSame(['failed', __('messages.app_update_download_failed'), false], [$status['step'], $status['message'], $status['active']]);
+
+        // Up to date after all (installed by hand meanwhile): nothing to say.
+        $this->publishRelease('v1.0.100');
+        config(['self-update.version_installed' => 'v1.0.101']);
+        $this->assertNull(app(AppUpdateService::class)->progressForPage());
+    }
+
+    /** The files are in and the migrations are the next process's: watched until that has run them. */
+    public function test_an_update_the_next_process_finishes_is_watched_until_it_has(): void
+    {
+        $this->scratchInstall();
+        app(UpdateProgress::class)->start('finishing', ['from' => 'v1.0.100', 'to' => 'v1.0.101']);
+        config(['self-update.version_installed' => 'v1.0.101']);
+        file_put_contents($this->install.'/'.self::MIGRATION, $this->migration('app_update_scratch'));
+
+        $status = app(AppUpdateService::class)->progressForPage();
+        $this->assertSame(['finishing', true], [$status['step'], $status['active']]);
+
+        AppUpdateService::finishUpdate();
+
+        $this->assertSame('done', app(AppUpdateService::class)->progressForPage()['step']);
+    }
+
+    /** One that was killed says nothing more: the page stops waiting for it, and says so. */
+    public function test_an_update_that_was_killed_is_not_watched_for_ever(): void
+    {
+        $this->scratchInstall();
+        Cache::put(UpdateProgress::KEY, ['step' => 'downloading', 'at' => time() - 120, 'from' => 'v1.0.100', 'to' => 'v1.0.101'], 600);
+        $service = app(AppUpdateService::class);
+
+        // Its lock stands for an hour (UPDATE_LOCK_SECONDS): until then it may be alive.
+        Cache::put(AppUpdateService::RUNNING_SINCE_KEY, time() - 700, 600);
+        $this->assertTrue($service->progressForPage()['active']);
+        Cache::put(UpdateProgress::KEY, ['step' => 'downloading', 'at' => time() - 700, 'from' => 'v1.0.100', 'to' => 'v1.0.101'], 600);
+        $this->assertSame(__('messages.app_update_quiet', ['time' => now()->subSeconds(700)->diffForHumans()]), $service->progressForPage()['detail']);
+
+        Cache::forget(AppUpdateService::RUNNING_SINCE_KEY);
+        $status = $service->progressForPage();
+        $this->assertSame(['failed', __('messages.app_update_interrupted')], [$status['step'], $status['message']]);
+    }
+
+    /** How much of the release has arrived, as a figure and a bar. */
+    public function test_a_download_says_how_much_has_arrived(): void
+    {
+        $this->scratchInstall();
+        Cache::put(AppUpdateService::RUNNING_SINCE_KEY, time(), 600);
+        $progress = app(UpdateProgress::class);
+        $progress->start('downloading', ['from' => 'v1.0.100', 'to' => 'v1.0.101']);
+        $progress->downloaded(75000000, 300000000);
+
+        $status = app(AppUpdateService::class)->progressForPage();
+        $this->assertSame([25, __('messages.app_update_downloaded_of', ['done' => "\u{2066}75 MB\u{2069}", 'total' => "\u{2066}300 MB\u{2069}"])], [$status['percent'], $status['detail']]);
+
+        // Told at most once a second, whatever the network does.
+        $progress->downloaded(76000000, 300000000);
+        $this->assertSame(75000000, $progress->current()['done']);
+
+        $progress->step('verifying');
+        $this->assertNull(app(AppUpdateService::class)->progressForPage()['percent']);
+    }
+
+    public function test_the_command_prints_the_steps(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+
+        $this->artisan('app:update')
+            ->expectsOutputToContain('Downloading v1.0.101')
+            ->expectsOutputToContain('Keeping a copy of the files it replaces')
+            ->expectsOutputToContain('Running migrations')
+            ->assertSuccessful();
     }
 
     /** The checks before a download, with the server's answers made up. */

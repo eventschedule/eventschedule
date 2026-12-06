@@ -27,6 +27,7 @@ export default defineConfig({
                 'resources/js/docs.js',
                 'resources/js/newsletter-builder.js',
                 'resources/js/color-picker.js',
+                'resources/js/app-update.js',
                 'resources/js/list-animation-picker.js',
                 'resources/js/style-studio.js',
                 'resources/js/seating-designer.js',

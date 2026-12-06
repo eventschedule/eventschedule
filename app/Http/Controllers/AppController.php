@@ -39,7 +39,7 @@ class AppController extends Controller
      * AdminAppUpdateController::appUpdateRun(), because an operator who started in /admin should not be
      * thrown out to their profile.
      */
-    public function update(UpdaterManager $updater, AppUpdateService $appUpdate)
+    public function update(Request $request, UpdaterManager $updater, AppUpdateService $appUpdate)
     {
         if (! can_self_update()) {
             abort(404);
@@ -51,6 +51,16 @@ class AppController extends Controller
 
         $result = $appUpdate->performUpdate($updater);
 
+        // The page that is watching asks how it is going (updateStatus()), and loads again when it ends.
+        if ($request->expectsJson()) {
+            // An error it has no record of (one is already running, a lock that cannot be taken).
+            if ($result['status'] === 'error' && $appUpdate->progressForPage() === null) {
+                session()->flash('error', $result['message']);
+            }
+
+            return response()->json(['status' => $result['status']]);
+        }
+
         // Files it cannot write: the section says so, with the commands, in place of the button.
         if (isset($result['blocked'])) {
             return redirect()->to(route('profile.edit').'#section-app')->with(AppUpdateService::BLOCKED_FLASH, $result['blocked']);
@@ -58,6 +68,26 @@ class AppController extends Controller
 
         return redirect()->to(route('profile.edit').'#section-app')
             ->with($result['status'] === 'updated' ? 'message' : 'error', $result['message']);
+    }
+
+    /**
+     * How the update is going, for whichever App Update page is watching it. It changes nothing but
+     * what opening the page would: an update whose files are in is finished (finishUpdate()).
+     */
+    public function updateStatus(AppUpdateService $appUpdate)
+    {
+        if (! can_self_update()) {
+            abort(404);
+        }
+
+        $status = $appUpdate->progressForPage();
+
+        if (($status['step'] ?? null) === 'finishing') {
+            AppUpdateService::finishUpdate(fromPage: true);
+            $status = $appUpdate->progressForPage();
+        }
+
+        return response()->json(['status' => $status === null ? null : array_intersect_key($status, array_flip(['active', 'label', 'detail', 'percent']))]);
     }
 
     /**

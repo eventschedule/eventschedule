@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\AdminAlertService;
 use App\Services\AppUpdateService;
+use App\Services\Updates\UpdateProgress;
 use Codedge\Updater\Contracts\SourceRepositoryTypeContract;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
@@ -1107,6 +1108,119 @@ class AdminAppUpdateTest extends TestCase
         // A newer release than the one just copied in is still an update.
         Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.10', 600);
         $this->assertTrue(app(AppUpdateService::class)->isUpdateAvailable());
+    }
+
+    /**
+     * The page that is watching asks how the update is going. Only for whoever may update, outside
+     * the admin group (whose password re-check would answer with a redirect), and never on the nexus.
+     */
+    public function test_the_page_that_is_watching_is_told_how_far_the_update_has_got(): void
+    {
+        $this->selfhost();
+        $admin = $this->createOwner(true);
+        $url = route('home.app_update_status');
+
+        $this->actingAs($admin)->getJson($url)->assertOk()->assertExactJson(['status' => null]);
+
+        Cache::put(AppUpdateService::RUNNING_SINCE_KEY, now()->timestamp, 600);
+        app(UpdateProgress::class)->start('copying', ['from' => 'v1.0.100', 'to' => 'v1.0.101']);
+        $this->actingAs($admin)->getJson($url)->assertExactJson(['status' => ['active' => true, 'label' => __('messages.app_update_step_copying'), 'detail' => '', 'percent' => null]]);
+
+        $this->actingAs($this->createOwner())->getJson($url)->assertNotFound();
+        config(['app.is_nexus' => true]);
+        $this->actingAs($admin)->getJson($url)->assertNotFound();
+    }
+
+    /**
+     * An update the version before this one began is watched too, though it left no word of its
+     * steps; and a page drawn while the cached routes are still that version's is drawn all the same.
+     */
+    public function test_an_update_the_version_before_began_is_watched(): void
+    {
+        $this->selfhost();
+        $admin = $this->createOwner(true);
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        Cache::put(AppUpdateService::RUNNING_SINCE_KEY, now()->subMinutes(3)->timestamp, 600);
+
+        $this->actingAs($admin)->getJson(route('home.app_update_status'))->assertJsonPath('status.active', true);
+
+        $routes = app('router')->getRoutes();
+        $names = new \ReflectionProperty($routes, 'nameList');
+        $names->setValue($routes, array_diff_key($names->getValue($routes), ['home.app_update_status' => 1]));
+        foreach ([route('admin.app_update'), route('profile.edit')] as $page) {
+            $this->adminActing($admin)->get($page)->assertOk()
+                ->assertSee(__('messages.app_update_running', ['time' => now()->subMinutes(3)->diffForHumans()]))
+                ->assertDontSee('id="app-update-progress"', false);
+        }
+    }
+
+    /** An install whose scheduler does not run is finished by the page that is watching. */
+    public function test_watching_an_update_finishes_it_where_no_scheduler_does(): void
+    {
+        $this->selfhost(['self-update.version_installed' => 'v1.0.140']);
+        Cache::forget(AppUpdateService::FINISHED_KEY);
+        $this->pendingMigration();
+        app(UpdateProgress::class)->start('finishing', ['from' => 'v1.0.139', 'to' => 'v1.0.140']);
+
+        $this->actingAs($this->createOwner(true))->getJson(route('home.app_update_status'))->assertJsonPath('status.active', false);
+
+        $this->assertDatabaseHas('migrations', ['migration' => '2026_11_01_999999_finish_update_probe']);
+    }
+
+    /** Pressed on a page with script, the answer is for the page to read, not a page to go to. */
+    public function test_the_button_answers_the_page_that_sent_it(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        Artisan::shouldReceive('call')->andReturn(0);
+        $admin = $this->createOwner(true);
+
+        foreach ([route('admin.app_update.run'), route('app.update')] as $url) {
+            $this->updaterThatCopies();
+            $this->adminActing($admin)->postJson($url)->assertOk()->assertExactJson(['status' => 'updated']);
+        }
+    }
+
+    /** How it ended is on the page that loads again: the version it is on now, or why it stopped. */
+    public function test_the_pages_say_how_the_last_update_ended(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+        $pages = [route('admin.app_update'), route('profile.edit')];
+
+        Cache::put(UpdateProgress::KEY, ['step' => 'failed', 'at' => time(), 'from' => 'v1.0.100', 'to' => 'v1.0.101', 'key' => 'messages.app_update_rolled_back', 'with' => []], 600);
+        foreach ($pages as $page) {
+            $response = $this->adminActing($admin)->get($page)->assertOk();
+            $response->assertSee(__('messages.app_update_rolled_back'));
+            $response->assertSee('data-app-update', false);
+        }
+
+        config(['self-update.version_installed' => 'v1.0.101']);
+        Cache::put(UpdateProgress::KEY, ['step' => 'done', 'at' => time(), 'from' => 'v1.0.100', 'to' => 'v1.0.101'], 600);
+        foreach ($pages as $page) {
+            $response = $this->adminActing($admin)->get($page)->assertOk();
+            $response->assertSee(__('messages.app_update_done', ['version' => '<bdi dir="ltr">v1.0.101</bdi>', 'from' => '<bdi dir="ltr">v1.0.100</bdi>']), false);
+            $response->assertSee('releases/tag/v1.0.101', false);
+            $response->assertDontSee(__('messages.app_update_rolled_back'));
+        }
+    }
+
+    /** What the click found it cannot write is what the page that loads again says, with the commands. */
+    public function test_a_click_that_cannot_write_is_said_by_the_page_that_sent_it(): void
+    {
+        $this->selfhost();
+        $this->seen('web');
+        Cache::put(AppUpdateService::CACHE_KEY, 'v9.9.9', 600);
+        $base = $this->installWithReadOnly('artisan');
+        $this->updaterThatMustNotDownload();
+        $admin = $this->createOwner(true);
+
+        $this->adminActing($admin)->postJson(route('admin.app_update.run'))->assertExactJson(['status' => 'error']);
+
+        $page = $this->adminActing($admin)->get(route('admin.app_update'))->assertOk();
+        $page->assertSee($base.'/artisan', false);
+        $page->assertSee('sudo chown -R', false);
     }
 
     /** Both pages say an update is running and offer no second one; a second post says so too. */

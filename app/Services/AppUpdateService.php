@@ -10,6 +10,7 @@ use App\Services\Updates\ReleaseDownload;
 use App\Services\Updates\ReleaseInstaller;
 use App\Services\Updates\UpdateObstacle;
 use App\Services\Updates\UpdatePreflight;
+use App\Services\Updates\UpdateProgress;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
@@ -147,6 +148,8 @@ class AppUpdateService
     private ?Lock $runningLock = null;
 
     private ?Lock $finishLock = null;
+
+    private ?UpdateProgress $progress = null;
 
     /** Set by firstUnwritablePath() when it ran out of time before it had seen every file. */
     protected bool $walkCutShort = false;
@@ -325,6 +328,8 @@ class AppUpdateService
             'update_available' => $this->isUpdateAvailable(),
             'last_checked_at' => $this->lastCheckedAt(),
             'update_running_since' => $this->updateRunningSince(),
+            'update_progress' => $progress = $this->progressForPage(),
+            'update_running' => $this->updateRunningSince() !== null || ($progress['active'] ?? false),
             'obstacle' => $obstacle = $this->obstacleForPage(),
             // The walk of every file is worth making only where the files are what is left to ask.
             'files_blocked' => $obstacle === null ? $this->blockedForPage() : null,
@@ -361,11 +366,12 @@ class AppUpdateService
      * updater cannot reach.
      *
      * Returns ['status' => 'updated'|'up_to_date'|'error', 'message' => string], and on an
-     * error a 'detail' for the console. Only the console asks for the file a refused update
-     * stopped at: finding it walks the app again, in a request the walk that refused it has
-     * already made long, and the web pages never show it.
+     * error a 'detail' for the console. Each step is recorded as it starts (UpdateProgress), for
+     * the page that is watching and for $onStep.
+     *
+     * @param  \Closure(string, array): void|null  $onStep
      */
-    public function performUpdate(UpdaterManager $updater, bool $forConsole = false): array
+    public function performUpdate(UpdaterManager $updater, bool $forConsole = false, ?\Closure $onStep = null): array
     {
         // One update at a time. A second click while one ran (or app:update beside the page) used
         // to start a second download, wait on the finish lock and copy the same release over the
@@ -397,7 +403,12 @@ class AppUpdateService
             // A file left by an earlier attempt would answer for GitHub (forgetPackageVersionFile()).
             $this->forgetPackageVersionFile();
 
-            return $this->applyUpdate($updater, $forConsole);
+            $this->progress()->start('checking', ['from' => $this->versionInstalled()], $onStep);
+
+            $result = $this->applyUpdate($updater, $forConsole);
+            $this->recordEnd($result);
+
+            return $result;
         } finally {
             // A copy that went through deleted it already; any other exit must not leave it.
             $this->forgetPackageVersionFile();
@@ -444,6 +455,93 @@ class AppUpdateService
         $this->finishLock = $this->runningLock = null;
     }
 
+    protected function progress(): UpdateProgress
+    {
+        return $this->progress ??= app(UpdateProgress::class);
+    }
+
+    /** How an update ended, for the page that is watching it. */
+    private function recordEnd(array $result): void
+    {
+        match (true) {
+            $result['status'] === 'up_to_date' => $this->progress()->clear(),
+            $result['status'] === 'error' => $this->progress()->end('failed', $result['key'] ?? 'messages.app_update_failed', $result['with'] ?? []),
+            ! empty($result['unfinished']) => $this->progress()->step('finishing'),
+            default => $this->progress()->end('done'),
+        };
+    }
+
+    /**
+     * How far the update that is running has got, or how the last one ended, as the pages show it;
+     * null when there is nothing to say. `step` is one of UpdateProgress::STEPS while it is
+     * `active`, then 'done' or 'failed' with the `message`.
+     *
+     * @return array{active: bool, step: string, label: string, detail: string, percent: int|null, message: string, from: string, to: string}|null
+     */
+    public function progressForPage(): ?array
+    {
+        $progress = config('app.is_nexus') ? null : $this->progress()->current();
+
+        if ($progress === null) {
+            // Running all the same: begun by the version before this one, which says no more.
+            return config('app.is_nexus') || $this->updateRunningSince() === null ? null : [
+                'active' => true, 'step' => 'checking', 'label' => __('messages.app_update_in_progress'), 'detail' => '', 'percent' => null, 'message' => '', 'from' => '', 'to' => '',
+            ];
+        }
+
+        $step = $progress['step'];
+        $from = (string) ($progress['from'] ?? '');
+        $to = (string) ($progress['to'] ?? '');
+        $key = (string) ($progress['key'] ?? '');
+        $with = (array) ($progress['with'] ?? []);
+        $quiet = time() - $progress['at'];
+        $installed = $this->versionInstalled();
+
+        if ($step === 'finishing') {
+            // The next process runs the migrations (finishUpdate()); this is how they stand.
+            $unfinished = $this->unfinishedUpdate();
+
+            if ($unfinished === null) {
+                $step = 'done';
+            } elseif ($unfinished['state'] === 'failed') {
+                [$step, $key, $with] = ['failed', 'messages.app_update_unfinished_failed', ['version' => $to]];
+                $from = $installed;
+            } elseif ($quiet > 600) {
+                return null;
+            }
+        } elseif (in_array($step, UpdateProgress::STEPS, true) && $this->updateRunningSince() === null && $quiet > 30) {
+            // Killed: nothing holds the lock an update holds, and nobody said how it ended.
+            [$step, $key] = ['failed', 'messages.app_update_interrupted'];
+        }
+
+        // Of a version that is not the one here (updated since by hand), there is nothing to say.
+        if (($step === 'done' && $this->normalize($to) !== $this->normalize($installed)) || ($step === 'failed' && $from !== $installed)) {
+            return null;
+        }
+
+        $active = in_array($step, UpdateProgress::STEPS, true);
+        $total = (int) ($progress['total'] ?? 0);
+        $done = (int) ($progress['done'] ?? 0);
+        $downloading = $step === 'downloading' && $total > 0;
+        // "112 MB" reads left to right in a right-to-left sentence too (isolate marks: it is text).
+        $ltr = fn (string $size) => "\u{2066}".$size."\u{2069}";
+
+        return [
+            'active' => $active,
+            'step' => $step,
+            'label' => $active ? __('messages.app_update_step_'.$step) : '',
+            'detail' => match (true) {
+                $active && $quiet > 600 => __('messages.app_update_quiet', ['time' => Carbon::createFromTimestamp($progress['at'])->diffForHumans()]),
+                $downloading => __('messages.app_update_downloaded_of', ['done' => $ltr(UpdatePreflight::megabytes($done)), 'total' => $ltr(UpdatePreflight::megabytes($total))]),
+                default => '',
+            },
+            'percent' => $downloading ? min(100, intdiv($done * 100, $total)) : null,
+            'message' => $step === 'failed' ? __($key ?: 'messages.app_update_failed', $with) : '',
+            'from' => $from,
+            'to' => $to,
+        ];
+    }
+
     /** performUpdate()'s work, from asking GitHub to the migrations. */
     protected function applyUpdate(UpdaterManager $updater, bool $forConsole): array
     {
@@ -457,6 +555,7 @@ class AppUpdateService
             }
 
             $versionAvailable = $published->version;
+            $this->progress()->step('checking', ['to' => $versionAvailable]);
 
             if (! app()->runningInConsole()) {
                 self::recordPhp('web');
@@ -474,7 +573,7 @@ class AppUpdateService
             } catch (LockTimeoutException $e) {
                 unset($lock);
 
-                return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => 'An earlier update is still being finished. Nothing was changed; try again in a few minutes.'];
+                return ['status' => 'error', 'key' => 'messages.app_update_already_running', 'message' => __('messages.app_update_already_running'), 'detail' => 'An earlier update is still being finished. Nothing was changed; try again in a few minutes.'];
             }
 
             // Before anything is downloaded: an install that is not updated from here, a PHP too old
@@ -528,13 +627,13 @@ class AppUpdateService
         } catch (UpdateStopped $e) {
             Log::warning('App update: '.$e->getMessage());
 
-            return ['status' => 'error', 'message' => __($e->key, $e->with), 'detail' => $e->getMessage()];
-        } catch (\Exception $e) {
+            return ['status' => 'error', 'key' => $e->key, 'with' => $e->with, 'message' => __($e->key, $e->with), 'detail' => $e->getMessage()];
+        } catch (\Throwable $e) {
             report($e);
 
             // 'message' is user-facing and stays generic per the repo's rule on never
             // surfacing raw exception text; 'detail' is for the console only.
-            return ['status' => 'error', 'message' => __('messages.error'), 'detail' => $e->getMessage()];
+            return ['status' => 'error', 'message' => __('messages.app_update_failed'), 'detail' => $e->getMessage()];
         } finally {
             $fetched?->discard();
 
@@ -569,6 +668,8 @@ class AppUpdateService
             throw new UpdateStopped('messages.app_update_no_room', 'Installing it needs '.$sizes['needed'].' free in '.base_path().', which has '.$sizes['free'].'.', $sizes);
         }
 
+        $this->progress()->step('backing_up');
+
         try {
             // Unless every file is already in (a server that still reads the old version ran it
             // again): what the first time kept is the version before, and stays.
@@ -583,6 +684,8 @@ class AppUpdateService
         // for clearStaleCaches() alone, a package the release dropped was still in the package list
         // of the next process to start, which could then not start at all.
         $caches = [app()->getCachedConfigPath(), app()->getCachedRoutesPath(), app()->getCachedEventsPath(), app()->getCachedPackagesPath(), app()->getCachedServicesPath()];
+
+        $this->progress()->step('copying');
 
         if ($installer->plan() !== []) {
             $installer->copyIn($makeRoom);
@@ -608,6 +711,8 @@ class AppUpdateService
      */
     private function finishInPlace(string $version): ?\Throwable
     {
+        $this->progress()->step('migrating');
+
         try {
             Artisan::call('migrate', ['--force' => true]);
 
@@ -674,10 +779,11 @@ class AppUpdateService
             $token = (string) config('self-update.repository_types.github.private_access_token');
 
             return ReleaseDownload::in(app(UpdatePreflight::class)->withRoom($this->downloadFolders(), $published->size))
-                ->fetch($published, $token === '' ? [] : ['Authorization' => 'Bearer '.$token]);
+                ->fetch($published, $token === '' ? [] : ['Authorization' => 'Bearer '.$token], $this->progress());
         }
 
         // GitLab, Gitea, a server of somebody's own, a branch: the package downloads those.
+        $this->progress()->step('downloading');
         $release = $updater->source()->fetch($published->version);
         $fetched = new FetchedRelease(createFolderFromFile((string) $release->getStoragePath()), function () use ($release) {
             try {
@@ -714,7 +820,9 @@ class AppUpdateService
 
             return [
                 'status' => 'error',
-                'message' => __('messages.app_update_needs_newer_php', ['version' => $versionAvailable, 'required' => $required, 'current' => $oldest]),
+                'key' => 'messages.app_update_needs_newer_php',
+                'with' => $with = ['version' => $versionAvailable, 'required' => $required, 'current' => $oldest],
+                'message' => __('messages.app_update_needs_newer_php', $with),
                 'detail' => $versionAvailable.' needs PHP '.$required.' or newer, and this install runs on PHP '.$seen
                     .'. Nothing was changed. Upgrade PHP for both the web server and the cron job, then run the update again.'
                     .(isset($runtimes['web_assumed'])
@@ -745,8 +853,16 @@ class AppUpdateService
     {
         $blocked = $this->blockedAt($path);
 
+        // What the pages say stands in the way, with the commands, until they look again. Not when
+        // it was the command line that could not: that is another user.
+        if (! $forConsole) {
+            Cache::put(self::FILES_CHECK_KEY.$this->versionInstalled(), ['blocked' => $blocked, 'complete' => true, 'checked_at' => now()->timestamp], self::FILES_CHECK_SECONDS);
+        }
+
         return [
             'status' => 'error',
+            // Anybody signed in may be watching on an install with no admin: no path.
+            'key' => 'messages.app_update_files_not_writable',
             'message' => __('messages.app_update_cannot_write', ['user' => $blocked['user'], 'path' => $blocked['path']]),
             'blocked' => $blocked,
             'detail' => ($forConsole ? 'This command runs as ' : 'The website runs as ').$blocked['user'].', which cannot write to '.$blocked['path']
@@ -934,6 +1050,18 @@ class AppUpdateService
             (posix_getpwuid($uid) ?: [])['name'] ?? (string) $uid,
             (posix_getgrgid($gid) ?: [])['name'] ?? (string) $gid,
         ];
+    }
+
+    /** Who a folder belongs to, as chown takes it. */
+    public function ownerOf(string $folder): string
+    {
+        [$user, $group] = [(int) fileowner($folder), (int) filegroup($folder)];
+
+        if (! function_exists('posix_getpwuid')) {
+            return $user.':'.$group;
+        }
+
+        return ((posix_getpwuid($user) ?: [])['name'] ?? $user).':'.((posix_getgrgid($group) ?: [])['name'] ?? $group);
     }
 
     /** A path as one word for a shell, quoted only when it needs to be. */

@@ -51,9 +51,11 @@
                     @include('partials.app-update-unfinished')
                 @endif
 
-                @if ($update_running_since)
+                @include('partials.app-update-outcome')
+                @include('partials.app-update-progress')
+
+                @if ($update_running)
                     {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
-                    <x-page-notice tone="info">{{ __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) }}</x-page-notice>
                 @elseif ($obstacle)
                     @include('partials.app-update-obstacle')
                 @elseif ($files_blocked)
@@ -72,17 +74,19 @@
                  files, is the one that goes on and asks first (data-confirm, read by the layout's
                  one handler). --}}
             <div class="page-form-actions">
+                @unless ($update_running)
                 <form method="POST" action="{{ route('admin.app_update.check') }}">
                     @csrf
                     <button type="submit" class="ap-secondary-btn inline-flex items-center justify-center px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg font-semibold text-base text-gray-900 dark:text-gray-100 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
                         {{ __('messages.check_for_updates') }}
                     </button>
                 </form>
+                @endunless
 
-                @if ($update_available && ! $update_running_since && ! $obstacle && ! $files_blocked)
+                @if ($update_available && ! $update_running && ! $obstacle && ! $files_blocked)
                 {{-- data-busy: once confirmed, the layout's submit handler says it is working and
                      refuses a second send (the server refuses one too). --}}
-                <form method="POST" action="{{ route('admin.app_update.run') }}" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy>
+                <form method="POST" action="{{ route('admin.app_update.run') }}" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy data-app-update>
                     @csrf
                     <x-brand-button type="submit" :disabled="is_demo_mode()">
                         {{ __('messages.update') }}

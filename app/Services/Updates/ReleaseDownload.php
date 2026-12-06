@@ -57,11 +57,13 @@ final class ReleaseDownload
      *
      * @param  array<string, string>  $headers
      */
-    public function fetch(PublishedRelease $release, array $headers = []): FetchedRelease
+    public function fetch(PublishedRelease $release, array $headers, UpdateProgress $progress): FetchedRelease
     {
         try {
             $archive = $this->folder.'/release.zip';
-            $this->download($release, $archive, $headers);
+            $progress->step('downloading');
+            $this->download($release, $archive, $headers, $progress);
+            $progress->step('verifying');
             $this->checkArchive($release, $archive);
 
             return new FetchedRelease($this->unpack($release, $archive), $this->discard(...));
@@ -78,7 +80,7 @@ final class ReleaseDownload
     }
 
     /** @param  array<string, string>  $headers */
-    private function download(PublishedRelease $release, string $archive, array $headers): void
+    private function download(PublishedRelease $release, string $archive, array $headers, UpdateProgress $progress): void
     {
         if ($release->url === '') {
             throw new UpdateStopped('messages.app_update_download_failed', $release->version.' has no zip to download yet. Try again in a few minutes.');
@@ -90,6 +92,7 @@ final class ReleaseDownload
                 ->timeout(max(1, (int) config('self-update.download_timeout', 1800)))
                 // A connection that goes quiet is given up on long before the time is out.
                 ->withOptions(['sink' => $archive, 'curl' => [CURLOPT_LOW_SPEED_LIMIT => 1024, CURLOPT_LOW_SPEED_TIME => 60]])
+                ->withOptions(['progress' => fn ($total, $done) => $done > 0 && $progress->downloaded((int) $done, (int) $total ?: $release->size)])
                 ->get($release->url);
         } catch (ConnectionException $e) {
             throw new UpdateStopped('messages.app_update_download_failed', 'Downloading '.$release->url.' failed: '.$e->getMessage());

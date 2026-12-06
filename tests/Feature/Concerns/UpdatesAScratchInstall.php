@@ -162,12 +162,12 @@ trait UpdatesAScratchInstall
         ]);
     }
 
-    protected function runUpdate(bool $forConsole = true): array
+    protected function runUpdate(bool $forConsole = true, ?\Closure $onStep = null): array
     {
         // Never the checkout the tests run in.
         $this->assertSame($this->install, base_path());
 
-        return app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class), $forConsole);
+        return app(AppUpdateService::class)->performUpdate(app(UpdaterManager::class), $forConsole, $onStep);
     }
 
     /** Every file of the install and its contents, for "nothing changed"; $but: folders left out. */

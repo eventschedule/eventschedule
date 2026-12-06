@@ -28,9 +28,13 @@
             <div class="mt-4">@include('partials.app-update-unfinished')</div>
         @endif
 
-        @if ($update_running_since ?? null)
+        <div class="mt-4 space-y-4">
+            @include('partials.app-update-outcome')
+            @include('partials.app-update-progress')
+        </div>
+
+        @if ($update_running ?? false)
             {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
-            @include('profile.partials.notice', ['noticeText' => __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]), 'noticeClass' => 'mt-4 mb-0'])
         @elseif ($obstacle ?? null)
             <div class="mt-4">@include('partials.app-update-obstacle')</div>
         @elseif ($files_blocked ?? null)
@@ -44,7 +48,7 @@
                 <div class="mt-4">@include('partials.app-update-cut-short')</div>
             @endif
 
-            <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy>
+            <form method="POST" action="{{ route('app.update') }}" enctype="multipart/form-data" class="mt-5" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy data-app-update>
                 @csrf
                 <x-brand-button type="submit">{{ __('messages.update') }}</x-brand-button>
                 <p class="event-hint mt-3" role="status" data-busy-note hidden>{{ __('messages.app_update_in_progress') }}</p>

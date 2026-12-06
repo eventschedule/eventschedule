@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\AppUpdateService;
+use App\Services\Updates\UpdatePreflight;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Console\Command;
 
@@ -22,6 +23,15 @@ class UpdateApp extends Command
      */
     protected $description = 'Download and install the latest Event Schedule release, then run migrations';
 
+    /** What each step (App\Services\Updates\UpdateProgress) is called here. */
+    private const STEPS = [
+        'downloading' => 'Downloading :version',
+        'verifying' => 'Checking the download',
+        'backing_up' => 'Keeping a copy of the files it replaces (storage/app/update-backup)',
+        'copying' => 'Installing the new files',
+        'migrating' => 'Running migrations',
+    ];
+
     /**
      * Execute the console command.
      *
@@ -39,7 +49,18 @@ class UpdateApp extends Command
 
         $this->info('Updating app, this can take a few minutes...');
 
-        $result = $appUpdate->performUpdate($updater, forConsole: true);
+        $told = 0;
+        $result = $appUpdate->performUpdate($updater, forConsole: true, onStep: function (string $step, array $with) use (&$told) {
+            // Every tenth of it: a silent terminal is one somebody stops.
+            if ($step === 'downloaded' && $with['total'] > 0 && ($tenth = intdiv($with['done'] * 10, $with['total'])) > $told) {
+                $told = $tenth;
+                $this->line('  '.($tenth * 10).'% of '.UpdatePreflight::megabytes($with['total']));
+            }
+
+            if (isset(self::STEPS[$step])) {
+                $this->line(str_replace(':version', (string) ($with['to'] ?? ''), self::STEPS[$step]));
+            }
+        });
 
         if ($result['status'] === 'up_to_date') {
             $this->info('No updates available');
@@ -54,6 +75,12 @@ class UpdateApp extends Command
         }
 
         $this->info($result['message']);
+
+        // Run as root, what it made under storage (caches, compiled pages) is root's until this.
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->warn('Run as root: give the web server its folders back with');
+            $this->line('  cd '.base_path().' && chown -R '.$appUpdate->ownerOf(storage_path()).' storage bootstrap public');
+        }
 
         // An update installed but not finished says what failed and what to run.
         if (! empty($result['detail'])) {

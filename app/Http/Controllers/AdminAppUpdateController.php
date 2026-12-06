@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\AdminAlertService;
 use App\Services\AppUpdateService;
 use Codedge\Updater\UpdaterManager;
+use Illuminate\Http\Request;
 
 /**
  * Moved verbatim out of AdminController, one controller per admin page (docs/REFACTOR_PLAN.md, S2.1).
@@ -48,7 +49,7 @@ class AdminAppUpdateController extends Controller
      * hardcoded to route('profile.edit').'#section-app', so an operator who started in /admin
      * would be thrown out to their profile settings. Both call the same service.
      */
-    public function appUpdateRun(UpdaterManager $updater, AppUpdateService $appUpdate)
+    public function appUpdateRun(Request $request, UpdaterManager $updater, AppUpdateService $appUpdate)
     {
         if (! auth()->user()->isAdmin()) {
             return redirect()->back()->with('error', __('messages.not_authorized'));
@@ -63,6 +64,16 @@ class AdminAppUpdateController extends Controller
         }
 
         $result = $appUpdate->performUpdate($updater);
+
+        // The page that is watching asks how it is going, and loads again when it ends.
+        if ($request->expectsJson()) {
+            // An error it has no record of (one is already running, a lock that cannot be taken).
+            if ($result['status'] === 'error' && $appUpdate->progressForPage() === null) {
+                session()->flash('error', $result['message']);
+            }
+
+            return response()->json(['status' => $result['status']]);
+        }
 
         // Files it cannot write: the page says so, with the commands, in place of the button.
         if (isset($result['blocked'])) {
