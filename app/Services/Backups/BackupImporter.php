@@ -3,6 +3,7 @@
 namespace App\Services\Backups;
 
 use App\Models\AppointmentType;
+use App\Models\AudienceSetting;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventComment;
@@ -725,6 +726,10 @@ final class BackupImporter
 
     private function importAudience(array $scheduleData, Role $role): void
     {
+        if (! empty($scheduleData['audience_settings']['review_signups'])) {
+            AudienceSetting::storeReviewSignups($role, true);
+        }
+
         // Import unsubscribes
         foreach ($scheduleData['newsletter_unsubscribes'] ?? [] as $unsubData) {
             try {

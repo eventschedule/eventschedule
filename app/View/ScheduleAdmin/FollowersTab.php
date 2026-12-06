@@ -104,6 +104,7 @@ final class FollowersTab
             'unsubscribed' => $suppressed
                 ? RoleSubscriber::where('role_id', $role->id)
                     ->whereIn('email', $suppressed)
+                    ->notHeld()
                     ->count()
                 : 0,
         ];

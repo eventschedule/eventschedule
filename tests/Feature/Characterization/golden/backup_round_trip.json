@@ -1397,6 +1397,9 @@
                             "created_at": "2031-01-03T00:00:00.000000Z"
                         }
                     ],
+                    "audience_settings": {
+                        "review_signups": false
+                    },
                     "gift_cards": [
                         {
                             "_ref_id": "id#0",
@@ -5592,6 +5595,9 @@
                     ],
                     "newsletter_unsubscribes": [],
                     "role_subscribers": [],
+                    "audience_settings": {
+                        "review_signups": false
+                    },
                     "gift_cards": [
                         {
                             "_ref_id": "id#0",
@@ -9470,6 +9476,9 @@
                             "created_at": "2031-01-03T00:00:00.000000Z"
                         }
                     ],
+                    "audience_settings": {
+                        "review_signups": false
+                    },
                     "gift_cards": [
                         {
                             "_ref_id": "id#0",

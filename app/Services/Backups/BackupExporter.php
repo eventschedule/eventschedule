@@ -3,6 +3,7 @@
 namespace App\Services\Backups;
 
 use App\Models\AppointmentType;
+use App\Models\AudienceSetting;
 use App\Models\BackupJob;
 use App\Models\Event;
 use App\Models\EventComment;
@@ -132,6 +133,8 @@ final class BackupExporter
             'newsletter_ab_tests' => $abTestsData,
             'newsletter_unsubscribes' => $unsubscribesData,
             'role_subscribers' => $subscribersData,
+            // The Followers tab's switch, with the sign-ups it held (held_at, above). It names nobody.
+            'audience_settings' => ['review_signups' => AudienceSetting::reviewsSignups($role)],
             'gift_cards' => $this->exportGiftCards($role),
             'promoter_links' => $this->exportPromoterLinks($role),
             'participant_bookings' => $this->exportParticipantBookings($role),

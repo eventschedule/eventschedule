@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\SubscriptionConfirmation;
 use App\Models\AudienceSetting;
+use App\Models\BackupJob;
 use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
+use App\Services\Backups\BackupExporter;
+use App\Services\Backups\BackupImporter;
 use App\Services\Ticketing\AudienceOptIn;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -268,6 +271,37 @@ class SubscriberReviewTest extends TestCase
 
         $this->actingAs($this->owner)->post($url, ['review_signups' => '0']);
         $this->assertFalse(AudienceSetting::reviewsSignups($this->role));
+    }
+
+    /** A backup carries the held sign-ups, and without the switch new ones beside them were mailed. */
+    public function test_the_review_switch_travels_in_a_backup(): void
+    {
+        $restore = function (bool $hosted): Role {
+            config(['app.hosted' => $hosted]);
+            $job = BackupJob::create(['user_id' => $this->owner->id, 'type' => 'export', 'status' => 'processing']);
+            $data = json_decode(json_encode(app(BackupExporter::class)->exportSchedules([$this->role->fresh()], false, $job)['json']), true);
+            app(BackupImporter::class)->importSchedules($data, [0], $this->owner->id, BackupJob::create(['user_id' => $this->owner->id, 'type' => 'import', 'status' => 'processing']));
+
+            return Role::where('user_id', $this->owner->id)->latest('id')->first();
+        };
+
+        $this->assertFalse(AudienceSetting::reviewsSignups($restore(false)));
+
+        AudienceSetting::storeReviewSignups($this->role, true);
+        $this->assertTrue(AudienceSetting::reviewsSignups($restore(false)));
+        // On hosted the addresses stay behind, and the switch names nobody.
+        $this->assertTrue(AudienceSetting::reviewsSignups($restore(true)));
+    }
+
+    /** The counts are of the list, and a held sign-up is not on it, whatever it did before. */
+    public function test_a_held_sign_up_is_not_counted_among_the_unsubscribed(): void
+    {
+        foreach (['gone@fans.test' => null, 'back@fans.test' => now()] as $email => $heldAt) {
+            RoleSubscriber::create(['role_id' => $this->role->id, 'email' => $email, 'token' => RoleSubscriber::newToken(), 'held_at' => $heldAt]);
+            NewsletterUnsubscribe::create(['role_id' => $this->role->id, 'email' => $email, 'unsubscribed_at' => now()]);
+        }
+
+        $this->assertSame(1, $this->followersTab()->viewData('subscriberStats')['unsubscribed']);
     }
 
     public function test_a_viewer_or_a_stranger_cannot_review(): void
