@@ -30,6 +30,7 @@ use App\Models\TicketWaitlist;
 use App\Models\User;
 use App\Services\AudienceMailGuard;
 use App\Services\Events\EventTranslations;
+use App\Services\Events\EventUrls;
 use App\Services\Links\WebAddresses;
 use App\Services\Links\YouTubeLinks;
 use App\Services\Participants\ParticipantBookings;
@@ -42,6 +43,7 @@ use App\Utils\CountryUtils;
 use App\Utils\CssUtils;
 use App\Utils\JsonUtils;
 use App\Utils\MarkdownUtils;
+use App\Utils\SlugUtils;
 use App\Utils\TextUtils;
 use App\Utils\TimezoneUtils;
 use Carbon\Carbon;
@@ -1069,6 +1071,8 @@ final class BackupImporter
 
         $this->linkAppointmentType($event, $data, $idMap);
 
+        $this->giveSlug($event, $role);
+
         // Regenerate HTML fields
         $event->description_html = MarkdownUtils::convertToHtml($event->description);
         $event->description_html_en = MarkdownUtils::convertToHtml($event->description_en);
@@ -1169,6 +1173,29 @@ final class BackupImporter
         $event->contact_name = TextUtils::clamp($data['contact_name'] ?? null, 255);
         $event->contact_email = TextUtils::clamp($data['contact_email'] ?? null, 255);
         $event->contact_phone = TextUtils::clamp($data['contact_phone'] ?? null, 255);
+
+        // An address on another site, never the name of a file: the archive's own pictures come
+        // back under new names (importEventImages()). One too long for the column is no address.
+        $flyer = $data['flyer_image_url'] ?? null;
+        if (BackupImages::isExternalImageUrl($flyer) && mb_strlen($flyer) <= 255) {
+            $event->flyer_image_url = $flyer;
+        }
+    }
+
+    /** The slug an archive left out, from the event's name; one of its own is kept as it came. */
+    private function giveSlug(Event $event, Role $role): void
+    {
+        if (filled($event->slug)) {
+            return;
+        }
+
+        $slug = EventUrls::storableSlug(Str::limit(SlugUtils::slugOrRomanize($event->name_en ?: $event->name, 'event'), 180, ''));
+        $taken = fn (string $candidate) => Event::where('creator_role_id', $role->id)->where('slug', $candidate)->exists();
+
+        $event->slug = $slug;
+        for ($suffix = 2; $taken($event->slug); $suffix++) {
+            $event->slug = $slug.'-'.$suffix;
+        }
     }
 
     private function restoreTranslationOverrides(Event $event, array $data): void
@@ -1206,8 +1233,8 @@ final class BackupImporter
 
     private function clearLocalImages(Event $event): void
     {
-        // The flyer is not fillable, so fillEvent() never restores it; only importEventImages()
-        // sets one, under a new name. Read raw all the same, for the reason cleanRestoredRole() gives.
+        // restoreUnfillableFields() takes an address on another site, and importEventImages() sets a
+        // stored one, under a new name. Read raw, for the reason cleanRestoredRole() gives.
         if (! BackupImages::isExternalImageUrl($event->getAttributes()['flyer_image_url'] ?? null)) {
             $event->flyer_image_url = null;
         }

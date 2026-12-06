@@ -12,11 +12,14 @@ use App\Models\SeatingSeat;
 use App\Models\SeatingSection;
 use App\Models\SeatingTable;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 
 /**
  * A backup's seating restored: the schedule's reusable plans, and each event's per-date snapshot
  * with who is sitting where, every seat bound to the restored sale and ticket line or put back on
- * sale.
+ * sale. Row by row: a measure the archive leaves out is the column's default, and a row the
+ * database refuses is left out (with what stands on it) instead of taking the plan with it.
  */
 final class SeatingRestore
 {
@@ -61,8 +64,8 @@ final class SeatingRestore
             'event_date' => $data['event_date'] ?? null,
             'seating_plan_id' => $planRef ? ($idMap['seating_plans'][$planRef] ?? null) : null,
             'orphan_rule_enabled' => (bool) ($data['orphan_rule_enabled'] ?? true),
-            'orphan_rule_min_gap' => $data['orphan_rule_min_gap'] ?? null,
-            'orphan_rule_lift_pct' => $data['orphan_rule_lift_pct'] ?? null,
+            'orphan_rule_min_gap' => (int) ($data['orphan_rule_min_gap'] ?? 1),
+            'orphan_rule_lift_pct' => (int) ($data['orphan_rule_lift_pct'] ?? 90),
             'materialized_at' => $data['materialized_at'] ?? null,
         ]);
 
@@ -93,17 +96,29 @@ final class SeatingRestore
         self::insertSeats($rows, $refIds, $ownerAttrs, $idMap, $isMap);
     }
 
+    /** One row of the archive; null, reported, for one that cannot be written. */
+    private static function row(callable $create): ?Model
+    {
+        try {
+            return $create();
+        } catch (\Exception $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     private static function importLevels(array $data, array $ownerAttrs): array
     {
         $levelIds = [];
         foreach ($data['levels'] ?? [] as $row) {
-            $level = SeatingLevel::create($ownerAttrs + [
-                'name' => $row['name'] ?? null,
+            $level = self::row(fn () => SeatingLevel::create($ownerAttrs + [
+                'name' => $row['name'] ?? '',
                 'position' => $row['position'] ?? 0,
-                'width' => $row['width'] ?? null,
-                'height' => $row['height'] ?? null,
-            ]);
-            if (isset($row['_ref_id'])) {
+                'width' => $row['width'] ?? 1200,
+                'height' => $row['height'] ?? 800,
+            ]));
+            if ($level && isset($row['_ref_id'])) {
                 $levelIds[$row['_ref_id']] = $level->id;
             }
         }
@@ -123,7 +138,7 @@ final class SeatingRestore
                 continue;
             }
 
-            SeatingDecoration::create($ownerAttrs + [
+            self::row(fn () => SeatingDecoration::create($ownerAttrs + [
                 'seating_level_id' => $levelId,
                 'kind' => ($row['kind'] ?? 'stage') === 'text' ? 'text' : 'stage',
                 'label' => $row['label'] ?? null,
@@ -131,7 +146,7 @@ final class SeatingRestore
                 'width' => $row['width'] ?? 320, 'height' => $row['height'] ?? 40,
                 'rotation' => $row['rotation'] ?? 0,
                 'position' => $row['position'] ?? 0,
-            ]);
+            ]));
         }
     }
 
@@ -143,13 +158,13 @@ final class SeatingRestore
             $ticketRef = $row['_ticket_ref_id'] ?? null;
             $tableTicketRef = $row['_table_ticket_ref_id'] ?? null;
 
-            $section = SeatingSection::create($ownerAttrs + [
+            $section = self::row(fn () => SeatingSection::create($ownerAttrs + [
                 'seating_level_id' => $levelRef ? ($levelIds[$levelRef] ?? null) : null,
                 // Only a snapshot prices its sections; a template has no event to price against.
                 'ticket_id' => ($isMap && $ticketRef) ? ($idMap['tickets'][$ticketRef] ?? null) : null,
                 'table_ticket_id' => ($isMap && $tableTicketRef) ? ($idMap['tickets'][$tableTicketRef] ?? null) : null,
-                'name' => $row['name'] ?? null,
-                'color' => $row['color'] ?? null,
+                'name' => $row['name'] ?? '',
+                'color' => $row['color'] ?? '#4E81FA',
                 'kind' => $row['kind'] ?? 'seated',
                 'capacity' => $row['capacity'] ?? null,
                 'band' => $row['band'] ?? null,
@@ -159,8 +174,8 @@ final class SeatingRestore
                 'position' => $row['position'] ?? 0,
                 'shape' => $row['shape'] ?? null,
                 'is_deleted' => (bool) ($row['is_deleted'] ?? false),
-            ]);
-            if (isset($row['_ref_id'])) {
+            ]));
+            if ($section && isset($row['_ref_id'])) {
                 $sectionIds[$row['_ref_id']] = $section->id;
             }
         }
@@ -179,17 +194,17 @@ final class SeatingRestore
                 continue;
             }
 
-            $table = SeatingTable::create([
+            $table = self::row(fn () => SeatingTable::create([
                 'seating_section_id' => $sectionId,
-                'label' => $row['label'] ?? null,
+                'label' => $row['label'] ?? '',
                 'shape' => $row['shape'] ?? 'round',
                 'seat_count' => $row['seat_count'] ?? 0,
-                'booking_mode' => $row['booking_mode'] ?? null,
+                'booking_mode' => $row['booking_mode'] ?? 'seat',
                 'x' => $row['x'] ?? 0, 'y' => $row['y'] ?? 0,
                 'rotation' => $row['rotation'] ?? 0,
-                'width' => $row['width'] ?? null, 'height' => $row['height'] ?? null,
-            ]);
-            if (isset($row['_ref_id'])) {
+                'width' => $row['width'] ?? 120, 'height' => $row['height'] ?? 120,
+            ]));
+            if ($table && isset($row['_ref_id'])) {
                 $tableIds[$row['_ref_id']] = $table->id;
             }
         }
@@ -259,9 +274,23 @@ final class SeatingRestore
 
     private static function insertSeats(array $rows, array $refIds, array $ownerAttrs, array &$idMap, bool $isMap): void
     {
-        foreach (array_chunk($rows, 500) as $chunk) {
-            SeatingSeat::insert($chunk);
+        foreach (array_chunk($rows, 500, true) as $chunk) {
+            try {
+                SeatingSeat::insert(array_values($chunk));
+            } catch (QueryException $e) {
+                // One seat the database refuses refuses the block: that block again, seat by seat,
+                // so the rest come back and $refIds still lines up with what was written.
+                foreach ($chunk as $i => $row) {
+                    try {
+                        SeatingSeat::insert($row);
+                    } catch (QueryException $refused) {
+                        report($refused);
+                        unset($refIds[$i]);
+                    }
+                }
+            }
         }
+        $refIds = array_values($refIds);
 
         if (! $isMap && array_filter($refIds, fn ($ref) => $ref !== null)) {
             // insert() returns no ids. The plan was created moments ago and nothing else writes to
