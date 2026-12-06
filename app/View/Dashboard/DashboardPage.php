@@ -27,9 +27,8 @@ final class DashboardPage
     /**
      * @param  mixed  $month  the address's `month`, normalized here
      * @param  mixed  $year  the address's `year`, normalized here
-     * @param  mixed  $graphic  the address's `graphic`: the month drawn as a picture (calendarEvents())
      */
-    public function load(User $user, $month, $year, $graphic): array
+    public function load(User $user, $month, $year): array
     {
         $month = DateUtils::normalizeMonth($month);
         $year = DateUtils::normalizeYear($year);
@@ -42,7 +41,7 @@ final class DashboardPage
         $roleIds = $user->editor()->pluck('roles.id');
 
         // Events will be loaded via Ajax in the calendar partial
-        $events = $graphic ? $this->calendarEvents($user, $roleIds, $startOfMonth) : collect();
+        $events = collect();
 
         // Dashboard config
         $dashboardConfig = $this->getDashboardConfig($user);
@@ -102,38 +101,6 @@ final class DashboardPage
             'boostCampaigns', 'trafficSources', 'canCreateSchedule', 'defaultCurrency',
             'pendingActionItems', 'nextStepItems', 'nextStepsDismissedBefore', 'appUpdate',
         );
-    }
-
-    /**
-     * The month's events for ?graphic=1, which draws the month as a picture (role/partials/calendar-graphic):
-     * accepted on a schedule the person edits, or submitted by them anywhere, in the grid's window. The
-     * picture partial reads a schedule the dashboard does not have, so today this page fails before it
-     * draws them (DashboardPageCharacterizationTest).
-     */
-    private function calendarEvents(User $user, $roleIds, Carbon $startOfMonth)
-    {
-        // Convert to UTC for database query
-        $startOfMonthUtc = $startOfMonth->copy()->setTimezone('UTC');
-        // Upper-bound the query to the visible grid window so a user with many future events
-        // doesn't hydrate their entire event table (matches buildCalendarResponse's default grid).
-        $endOfGridUtc = $startOfMonth->copy()->endOfMonth()->endOfWeek(6)->addDays(2)->setTimezone('UTC');
-
-        return Event::with('roles')
-            ->where(function ($query) use ($roleIds, $user) {
-                $query->where(function ($query) use ($roleIds) {
-                    $query->whereIn('id', function ($query) use ($roleIds) {
-                        $query->select('event_id')
-                            ->from('event_role')
-                            ->whereIn('role_id', $roleIds)
-                            ->where('is_accepted', true);
-                    });
-                })->orWhere(function ($query) use ($user) {
-                    $query->where('user_id', $user->id);
-                });
-            })
-            ->inMonth($startOfMonthUtc, $endOfGridUtc)
-            ->orderBy('starts_at')
-            ->get();
     }
 
     /**

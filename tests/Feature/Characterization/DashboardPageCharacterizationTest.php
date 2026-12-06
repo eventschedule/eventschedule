@@ -16,7 +16,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Concerns\CreatesScheduleData;
-use Tests\Support\QueryGuard;
 use Tests\TestCase;
 
 /**
@@ -83,35 +82,20 @@ class DashboardPageCharacterizationTest extends TestCase
 
     /**
      * ?graphic=1 renders a schedule's month as a picture to share (role/partials/calendar-graphic,
-     * the guest page and the embed). The dashboard has no schedule, and the picture's first line
-     * reads one, so the dashboard's picture is a 500 whatever is in the month: the events home()
-     * reads for it are never drawn. BUG (reported, lane 12e): nothing links there; pinned as it is.
+     * the guest page and the embed). The dashboard has no schedule to draw, and the picture's first
+     * line reads one: the page was a 500. It ignores the parameter (the owner's decision of 2026-12-03).
      */
-    public function test_the_picture_mode_fails_with_or_without_events(): void
+    public function test_the_dashboard_has_no_picture_mode(): void
     {
         $owner = $this->createOwner();
-        $mine = $this->createRole($owner, 'talent');
+        $this->event($this->createRole($owner, 'talent'), ['name' => 'Mid July', 'starts_at' => '2026-07-16 18:00:00']);
 
-        $this->actingAs($owner)->get(route('home').'?graphic=1')->assertStatus(500);
+        $page = $this->open($owner, '?graphic=1&month=7&year=2026');
 
-        $this->event($mine, ['name' => 'Mid July', 'starts_at' => '2026-07-16 18:00:00']);
-        $this->event($this->createRole($this->createOwner(), 'venue'), ['name' => 'Submitted', 'starts_at' => '2026-07-17 18:00:00', 'user_id' => $owner->id, 'is_accepted' => false]);
-        app()->forgetInstance('userRoles');
-
-        // The partial walks the events before it fails, and asks for each one's parts: a page that
-        // never renders is not one to measure.
-        $from = count(QueryGuard::pending());
-        QueryGuard::$enforce = false;
-        try {
-            $response = $this->actingAs($owner)->get(route('home').'?graphic=1')->assertStatus(500);
-        } finally {
-            QueryGuard::$enforce = null;
-            QueryGuard::takePendingSince($from);
-        }
-        $this->assertStringContainsString('displayLanguageCode() on null', $response->exception->getMessage());
-
-        // Without ?graphic the calendar loads its events itself.
-        $this->assertCount(0, $this->open($owner)->viewData('events'));
+        $this->assertSame([7, 2026], [$page->viewData('month'), $page->viewData('year')]);
+        // The calendar loads its events itself.
+        $page->assertSee('isLoadingEvents: true', false);
+        $page->assertDontSee('isLoadingEvents: false', false);
     }
 
     public function test_the_month_on_screen_is_read_from_the_address_and_starts_in_the_viewers_zone(): void

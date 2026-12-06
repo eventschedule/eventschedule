@@ -132,7 +132,11 @@ class HomeController extends Controller
             return redirect()->route('getting-started');
         }
 
-        $page = (new DashboardPage)->load($user, $request->month, $request->year, $request->graphic);
+        // A picture of the month is a schedule's (role/partials/calendar reads the address for it),
+        // and the dashboard has no schedule to draw.
+        $request->query->remove('graphic');
+
+        $page = (new DashboardPage)->load($user, $request->month, $request->year);
         $asks = app(DashboardPrompts::class)->take($user, $page['pendingActionItems'], $page['nextStepItems']);
 
         return view('home', array_merge($page, $asks));
