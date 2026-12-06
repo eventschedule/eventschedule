@@ -37,7 +37,6 @@ return [
     'App\\Services\\AnalyticsService::getCheckinStats' => 197,
     'App\\Services\\AppointmentService::reschedule' => 183,
     'App\\Services\\BoostPartnerService::edit' => 156,
-    'App\\Services\\Dashboard\\NextSteps::items' => 390, // moved from HomeController::getNextStepItems (S1.3)
     'App\\Services\\Dashboard\\PendingActions::items' => 278, // moved from HomeController::getPendingActionItems (S1.3)
     'App\\Services\\DemoService::createDemoTalents' => 251,
     'App\\Services\\DemoService::createDemoVenues' => 241,
