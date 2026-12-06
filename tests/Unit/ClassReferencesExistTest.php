@@ -38,6 +38,15 @@ class ClassReferencesExistTest extends TestCase
         'App\Http\Controllers\Auth\SetupWizardRename',
     ];
 
+    /**
+     * Past migrations that name a class where it used to be, which App\Support\OldClassNames finds.
+     * A migration is never edited, and a new one names a class where it is.
+     */
+    private const MIGRATIONS = [
+        '2026_11_26_000000_widen_spam_watch_and_drop_edge_blocks' => ['App\\Services\\SpamWatch', 'App\\Utils\\EdgeAddress'],
+        '2026_11_27_000000_name_schedules_that_have_no_name' => ['App\\Utils\\CalendarPrivacy', 'App\\Utils\\ScheduleTypeLabel'],
+    ];
+
     /** @var array<string, true> the names there are: every class file of app/, and every folder */
     private array $known = [];
 
@@ -68,7 +77,8 @@ class ClassReferencesExistTest extends TestCase
         foreach (self::DIRECTORIES as $directory) {
             foreach ($this->filesIn(base_path($directory)) as $file) {
                 $read++;
-                array_push($missing, ...$this->missingIn(file_get_contents($file), $this->relative($file), strings: $directory !== 'tests'));
+                $named = $this->missingIn(file_get_contents($file), $this->relative($file), strings: $directory !== 'tests');
+                array_push($missing, ...array_filter($named, fn (string $line) => ! $this->isOldName($line)));
             }
         }
 
@@ -115,6 +125,14 @@ class ClassReferencesExistTest extends TestCase
         $this->assertSame(['App\Utils\NoSuch'], $found(Blade::compileString("@php\nuse App\\Utils\\NoSuch;\n@endphp")));
 
         $this->assertSame([], $found('<?php namespace App\Utils; use App\Services\{Mail}; UrlUtils::encodeId(1); strlen("App"); \App\Models\Role::find(1); // \App\Utils\NoSuch'));
+    }
+
+    /** Whether a "file:line name" is a past migration's, listed above, for a class that is found by it. */
+    private function isOldName(string $line): bool
+    {
+        [$place, $name] = explode(' ', $line);
+
+        return in_array($name, self::MIGRATIONS[basename(explode(':', $place)[0], '.php')] ?? [], true) && class_exists($name);
     }
 
     /** @return list<string> "file:line name" for each name of app/ in $code that is not there */

@@ -30,6 +30,7 @@ use App\Services\Schedules\SchedulePlan;
 use App\Services\Updates\PageVersionCheck;
 use App\Support\BladeJson;
 use App\Support\LocalDate;
+use App\Support\OldClassNames;
 use App\Support\PluralSelector;
 use App\Support\RetryingRateLimiter;
 use App\Support\SafeTranslationLoader;
@@ -63,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        OldClassNames::register();
+
         $this->app->singleton(GeoIpService::class);
 
         // The queue worker, asking for pcntl's FUNCTIONS and not only the extension: a shared host

@@ -314,10 +314,12 @@ registration order, a list of unconditional requires over `routes/web/*.php` (on
 the note at its top before adding a route or a file.
 
 ### Key Directories
-- `app/Services/` - Business logic (GoogleCalendarService, EmailService, EventGraphicGenerator)
+- `app/Actions/<Domain>/` - One class for each thing the app does (`Ticketing\CheckOut`, `Events\SaveEvent`), which the web, the API and the imports all call
+- `app/Services/<Domain>/` - Rules, integrations and business logic, filed by what a class is about (`Calendars\GoogleCalendarService`, `Mail\EmailService`, `Graphics\EventGraphicGenerator`). Nothing new lies flat in `app/Services` (`DomainFoldersTest`)
+- `app/Queries/<Domain>/` - Reads that a page or several share
+- `app/View/<Domain>/` - What a page shows, worked out before its view
 - `app/Jobs/` - Background jobs for async operations (Google Calendar sync)
-- `app/Utils/` - Helper utilities (MarkdownUtils, MoneyUtils)
-- `app/Repos/` - Data repositories
+- `app/Utils/` - Helpers that belong to no one domain (MarkdownUtils, MoneyUtils, UrlUtils), and nothing else
 
 ### Core Models
 - `User` - Authentication (supports Google/Facebook OAuth via Socialite)
