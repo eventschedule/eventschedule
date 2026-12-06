@@ -548,6 +548,17 @@ class SignUpDoorCharacterizationTest extends TestCase
         $this->assertSame([0, 1], [$this->stat('signup_code_verified'), $this->stat('signup_code_invalid')]);
     }
 
+    public function test_a_code_nobody_was_sent_is_refused_and_the_right_one_then_counts_too(): void
+    {
+        Cache::put('signup_code_email_654321', 'sam.signup@gmail.com', 600);
+
+        $this->postCode('111111')->assertStatus(422)->assertJsonValidationErrors(['verification_code' => __('messages.code_invalid')]);
+        $this->assertNothingMade();
+
+        $this->postCode('654321')->assertOk();
+        $this->assertSame([1, 1], [$this->stat('signup_code_verified'), $this->stat('signup_code_invalid')], 'one visitor, on both sides');
+    }
+
     public static function notPeople(): array
     {
         return ['a bot' => [['User-Agent' => 'Googlebot/2.1 (+http://www.google.com/bot.html)']], 'a probe' => [['Accept-Language' => '']]];
