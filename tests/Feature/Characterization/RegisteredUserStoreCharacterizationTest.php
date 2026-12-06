@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Characterization;
 
+use App\Jobs\SendQueuedEmail;
+use App\Models\AuditLog;
 use App\Models\Referral;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Utils\HeroExperiment;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -354,5 +359,84 @@ class RegisteredUserStoreCharacterizationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->remember_token);
         $this->assertDatabaseHas('audit_logs', ['action' => AuditService::AUTH_REGISTER, 'user_id' => $user->id, 'model_type' => 'User', 'model_id' => $user->id]);
+    }
+
+    /** Everything a new account is made with, a waiting one is given too (lane 14l). */
+    public function test_a_new_account_and_a_waiting_one_take_the_same_row(): void
+    {
+        $waiting = User::factory()->create(['email' => 'waiting.signup@gmail.com', 'password' => null, 'signup_intent' => null, 'arrival_intent' => null]);
+        $hero = array_key_first(HeroExperiment::variants());
+
+        foreach (['new.signup@gmail.com', 'waiting.signup@gmail.com'] as $email) {
+            $this->withSession([
+                'utm_params' => ['utm_source' => 'news', 'utm_medium' => 'mail', 'utm_campaign' => 'autumn', 'utm_content' => 'top', 'utm_term' => 'tickets'],
+                'utm_referrer_url' => 'https://session.example.org/',
+                'utm_landing_page' => 'from-the-session',
+                'signup_arrival_intent' => 'sell',
+                'signup_role_type' => 'venue',
+                'signup_schedule_name' => 'blue-room',
+                'pending_request' => 'somebody',
+                HeroExperiment::SESSION_KEY => $hero,
+            ])->post('/sign_up', $this->body(['email' => $email, 'timezone' => 'Asia/Calcutta', 'language_code' => 'de', 'sms_token' => 'unknown']))->assertSessionHasNoErrors();
+
+            $user = $this->account($email);
+            $this->assertSame([
+                'name' => 'Sam Signup', 'email' => $email, 'timezone' => 'Asia/Kolkata', 'language_code' => 'de',
+                'utm_source' => 'news', 'utm_medium' => 'mail', 'utm_campaign' => 'autumn', 'utm_content' => 'top', 'utm_term' => 'tickets',
+                'referrer_url' => 'https://session.example.org/', 'landing_page' => 'from-the-session', 'hero_variant' => $hero,
+                'signup_intent' => 'request', 'arrival_intent' => 'sell', 'pending_schedule_type' => 'venue', 'pending_schedule_name' => 'blue-room',
+                'signup_ip' => '127.0.0.1',
+            ], $user->only([
+                'name', 'email', 'timezone', 'language_code', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'referrer_url',
+                'landing_page', 'hero_variant', 'signup_intent', 'arrival_intent', 'pending_schedule_type', 'pending_schedule_name', 'signup_ip',
+            ]));
+            $this->assertTrue((bool) $user->use_24_hour_time);
+            $this->assertTrue(Hash::check('password-123', $user->password));
+            $this->assertNotNull($user->email_verified_at);
+            $this->assertNotNull($user->terms_accepted_at);
+            $this->assertAuthenticatedAs($user);
+            auth()->logout();
+            session()->flush();
+        }
+
+        $this->assertSame($waiting->id, $this->account('waiting.signup@gmail.com')->id);
+    }
+
+    public function test_off_hosted_a_waiting_account_is_mailed_its_link_and_left_as_it_was(): void
+    {
+        config(['app.hosted' => false, 'app.is_nexus' => false]);
+        Bus::fake([SendQueuedEmail::class]);
+        $stub = User::factory()->create(['email' => 'sam.signup@gmail.com', 'password' => null, 'name' => 'Invited']);
+        $before = $stub->fresh()->getAttributes();
+
+        $this->post('/sign_up', $this->body())->assertSessionHasErrors(['email' => __('messages.login_no_password_yet')]);
+        Bus::assertDispatchedTimes(SendQueuedEmail::class, 1);
+
+        // Asked again at once, it says one is on its way and sends no second.
+        $this->post('/sign_up', $this->body())->assertSessionHasErrors(['email' => __('messages.login_password_link_already_sent')]);
+        Bus::assertDispatchedTimes(SendQueuedEmail::class, 1);
+
+        $this->assertGuest();
+        $this->assertSame($before, $stub->fresh()->getAttributes());
+    }
+
+    public function test_an_account_is_given_what_waited_for_its_address_before_it_is_announced_and_signed_in(): void
+    {
+        $role = $this->createRole($this->createOwner(), 'talent', ['email' => 'sam.signup@gmail.com']);
+        Role::whereKey($role->id)->update(['user_id' => null, 'email_verified_at' => null]);
+        $role->users()->detach();
+        $elsewhere = $this->createRole($this->createOwner());
+        $sale = $this->createSale($this->createEvent($elsewhere), $elsewhere, ['email' => 'sam.signup@gmail.com']);
+        $order = [];
+        Event::listen(Registered::class, function (Registered $event) use ($role, $sale, &$order) {
+            $order[] = ['announced', auth()->check(), $event->user->fresh()->signup_ip, $role->fresh()->user_id === $event->user->id, $sale->fresh()->user_id === $event->user->id];
+        });
+        Event::listen(Login::class, function (Login $event) use (&$order) {
+            $order[] = ['signed in', $event->remember, AuditLog::where('action', AuditService::AUTH_REGISTER)->count()];
+        });
+
+        $this->post('/sign_up', $this->body())->assertSessionHasNoErrors()->assertRedirect(route('home', absolute: false));
+
+        $this->assertSame([['announced', false, '127.0.0.1', true, true], ['signed in', true, 0]], $order);
     }
 }
