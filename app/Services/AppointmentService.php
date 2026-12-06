@@ -394,142 +394,15 @@ class AppointmentService
         $stampedHostId = $event->appointment_host_user_id ? (int) $event->appointment_host_user_id : null;
 
         return DB::transaction(function () use ($sale, $event, $type, $role, $start, $newStartsAt, $initiator, $fromSlotUtc, $guestTimezone, $ownerMode, $stampedHostId) {
-            // Users first, then roles, as book() takes them (and AccountClaims::claimRolesByPhone()): the
-            // host's time spans schedules. Then the same schedule-wide lock as book(), because
-            // overlap conflicts span types and no unique index can express them. Then the Sale: a
-            // reschedule mutates it, and every transition that races us locks the Sale (guest
-            // cancel, the Stripe webhook, ReleaseTickets, the reminder claim). User -> Role -> Sale
-            // follows the codebase's users-before-roles order, and nothing takes Sale -> Role.
-            // The owner too: a move checked against the schedule's own time (no host, or one who
-            // has left) reads the owner's bookings elsewhere. In id order, so two moves never wait
-            // on each other in a cycle.
-            $people = array_values(array_unique(array_filter([$stampedHostId, (int) $role->user_id ?: null])));
-            sort($people);
-            foreach ($people as $personId) {
-                User::whereKey($personId)->lockForUpdate()->first();
-            }
-            Role::whereKey($role->id)->lockForUpdate()->first();
-            $lockedSale = Sale::whereKey($sale->id)->lockForUpdate()->first();
-            $lockedEvent = Event::whereKey($event->id)->first();
-
-            if (! $lockedSale || ! $lockedEvent
-                || $lockedSale->is_deleted
-                || $lockedEvent->is_cancelled
-                || in_array($lockedSale->status, ['cancelled', 'refunded', 'expired'], true)) {
-                // The :schedule replacement is not optional - this string reads "Contact :schedule if you
-                // need to change the time", and an unmatched placeholder renders verbatim to the guest.
-                throw new BusinessException(__('messages.appointments_reschedule_unavailable', [
-                    'schedule' => $role->name,
-                ]));
-            }
-
+            [$lockedSale, $lockedEvent] = $this->lockForMove($sale, $event, $role, $stampedHostId);
             $oldStartsAt = (string) $lockedEvent->starts_at;
 
-            // Conflict detection: the caller tells us what the page was showing, so two people moving the
-            // same booking to different slots resolve to a single winner rather than last-write-wins.
-            //
-            // NOT idempotency - the no-op return below already provided that, and this check running
-            // first used to defeat it. A duplicate delivery (guest taps once on a flaky connection, the
-            // request commits, the response is lost, they tap again) arrives with a from_slot that is now
-            // stale but a target that already IS the live start. Rejecting that told the guest their
-            // successful move had failed, and because the picker's recovery never refreshes
-            // currentSlotUtc, every retry re-sent the same stale from_slot: a dead end until reload.
-            if ($fromSlotUtc !== null) {
-                $fromParsed = $this->parseUtc($fromSlotUtc);
-                if (! $fromParsed || $fromParsed->format('Y-m-d H:i:s') !== $oldStartsAt) {
-                    if ($oldStartsAt === $newStartsAt) {
-                        return $oldStartsAt; // already where they asked for; report success
-                    }
-
-                    throw new SlotUnavailableException(__('messages.appointments_slot_taken'));
-                }
-            }
-
-            // Nothing to do - and nothing to announce.
-            if ($oldStartsAt === $newStartsAt) {
+            if ($this->isAlreadyThere($oldStartsAt, $newStartsAt, $fromSlotUtc)) {
                 return $oldStartsAt;
             }
 
-            // Per-booking cooldown. The per-IP throttle cannot bound this: the capability is the secret,
-            // not the address. Each accepted move costs an owner email plus INLINE Google/Microsoft/CalDAV
-            // calls (dispatchSync), so a guest rotating IPs could otherwise walk a booking across the
-            // calendar one notification at a time.
-            //
-            // Keyed on rescheduled_at, NOT updated_at. updated_at is set when the booking is created, so
-            // it refused the most common move of all - a guest fixing a slot seconds after booking it -
-            // with the actively false "this booking was just moved". It is also written by jobs that have
-            // nothing to do with rescheduling (the Translate command has no is_private filter, and
-            // inbound calendar sync calls save()), which turned a legitimate move into a random failure.
-            if ($lockedEvent->rescheduled_at
-                && $lockedEvent->rescheduled_at->diffInMinutes(now()) < self::RESCHEDULE_COOLDOWN_MINUTES) {
-                throw new BusinessException(__('messages.appointments_reschedule_too_soon'));
-            }
-
-            if ($lockedEvent->getStartDateTime()->isPast()) {
-                throw new BusinessException(__('messages.appointments_reschedule_unavailable', [
-                    'schedule' => $role->name,
-                ]));
-            }
-
-            // A floor on the NEW start. Belt-and-braces with the $earliest clamp in availableSlots():
-            // A/B'd, and either one alone closes the hole, but a booking parked in the past can no
-            // longer be moved OR cancelled by anyone, so an unrecoverable state is worth two guards.
-            // Do not remove the clamp on the strength of this check, or vice versa.
-            if ($start->isPast()) {
-                throw new SlotUnavailableException(__('messages.appointments_slot_taken'));
-            }
-
-            // Re-check inside the lock, excluding this booking's own event so it does not block itself.
-            // book()'s duplicate guard is deliberately NOT reused: it matches on subdomain + email + the
-            // exact target instant without excluding the current sale, so it would always false-positive.
-            if (! $this->isSlotAvailable($type, $start->format('Y-m-d\TH:i:s\Z'), null, $lockedEvent->id, $ownerMode)) {
-                throw new SlotUnavailableException(__('messages.appointments_slot_taken'));
-            }
-
-            $wasAccepted = $this->isPivotAccepted($lockedEvent);
-            // Branch on the LIVE pivot, not $type->requires_approval: the type is mutable, and an owner
-            // who switched approval off leaves older bookings pivot-null. And only a GUEST move needs
-            // re-approval - an owner would otherwise have to approve their own action.
-            $backToPending = $initiator === 'guest' && $type->requires_approval && $wasAccepted;
-
-            // duration is NOT optional. The slot grid is validated against the type's CURRENT duration
-            // while busyIntervals() blocks using the event's stored one, so leaving a stale 30 minutes on
-            // an event that now occupies a 60-minute slot lets a second guest book the uncovered half.
-            // Plain save() (not saveQuietly): the Event::saving cascade re-keys ticket.sold and rewrites
-            // sales.event_date off the new date, and saveQuietly would skip it.
-            $lockedEvent->forceFill([
-                'starts_at' => $newStartsAt,
-                'duration' => $type->duration_minutes / 60.0,
-                'ical_sequence' => ((int) $lockedEvent->ical_sequence) + 1,
-                // Only this method ever writes it, which is the whole point: it stays null until a real
-                // move happens, so a first move is never refused.
-                'rescheduled_at' => now(),
-            ])->save();
-
-            // AFTER the event write, and as a targeted update rather than a read-modify-write.
-            //
-            // The Event::saving cascade rewrote sales.event_date through its OWN freshly-loaded Sale
-            // instances, so every Sale object we are holding is now stale on that column. A plain
-            // $sale->save() would NOT actually write the old value back (dirty tracking excludes an
-            // untouched attribute - verified), but an update() or forceFill() that named event_date
-            // would, and the in-memory value is wrong either way. Hence: targeted update here, and a
-            // refresh below so callers building mail or guest URLs off this Sale see the new date.
-            $saleChanges = ['reminder_sent_at' => null];
-            if ($guestTimezone && AppointmentTimeUtils::resolveTimezone($guestTimezone)) {
-                $saleChanges['guest_timezone'] = $guestTimezone;
-            }
-            if ($backToPending) {
-                // confirm() is a one-shot latch on confirmed_at; without clearing it, re-approval would
-                // silently send no confirmation and never sync the calendar.
-                $saleChanges['confirmed_at'] = null;
-            }
-            Sale::whereKey($lockedSale->id)->update($saleChanges);
-
-            if ($backToPending) {
-                // Waiting again, so not yet told (RequestNotifier): the noon summary counts it
-                // as it did the first time it waited.
-                $lockedEvent->roles()->updateExistingPivot($role->id, ['is_accepted' => null, 'request_notified_at' => null]);
-            }
+            $this->assertMayMove($lockedEvent, $type, $role, $start, $ownerMode);
+            $this->writeMove($lockedSale, $lockedEvent, $type, $role, $newStartsAt, $initiator, $guestTimezone);
 
             DB::afterCommit(function () use ($lockedEvent) {
                 // dispatchSync runs these jobs INLINE and they re-throw. An afterCommit throw propagates
@@ -550,6 +423,167 @@ class AppointmentService
 
             return $oldStartsAt;
         });
+    }
+
+    /**
+     * Takes every lock a move needs and reads the booking under them, refusing one that no longer stands.
+     *
+     * @return array{0: Sale, 1: Event}
+     */
+    private function lockForMove(Sale $sale, Event $event, Role $role, ?int $stampedHostId): array
+    {
+        // Users first, then roles, as book() takes them (and AccountClaims::claimRolesByPhone()): the
+        // host's time spans schedules. Then the same schedule-wide lock as book(), because
+        // overlap conflicts span types and no unique index can express them. Then the Sale: a
+        // reschedule mutates it, and every transition that races us locks the Sale (guest
+        // cancel, the Stripe webhook, ReleaseTickets, the reminder claim). User -> Role -> Sale
+        // follows the codebase's users-before-roles order, and nothing takes Sale -> Role.
+        // The owner too: a move checked against the schedule's own time (no host, or one who
+        // has left) reads the owner's bookings elsewhere. In id order, so two moves never wait
+        // on each other in a cycle.
+        $people = array_values(array_unique(array_filter([$stampedHostId, (int) $role->user_id ?: null])));
+        sort($people);
+        foreach ($people as $personId) {
+            User::whereKey($personId)->lockForUpdate()->first();
+        }
+        Role::whereKey($role->id)->lockForUpdate()->first();
+        $lockedSale = Sale::whereKey($sale->id)->lockForUpdate()->first();
+        $lockedEvent = Event::whereKey($event->id)->first();
+
+        if (! $lockedSale || ! $lockedEvent
+            || $lockedSale->is_deleted
+            || $lockedEvent->is_cancelled
+            || in_array($lockedSale->status, ['cancelled', 'refunded', 'expired'], true)) {
+            // The :schedule replacement is not optional - this string reads "Contact :schedule if you
+            // need to change the time", and an unmatched placeholder renders verbatim to the guest.
+            throw new BusinessException(__('messages.appointments_reschedule_unavailable', [
+                'schedule' => $role->name,
+            ]));
+        }
+
+        return [$lockedSale, $lockedEvent];
+    }
+
+    /** Whether the booking is at the slot asked for already, so there is nothing to do. */
+    private function isAlreadyThere(string $oldStartsAt, string $newStartsAt, ?string $fromSlotUtc): bool
+    {
+        // Conflict detection: the caller tells us what the page was showing, so two people moving the
+        // same booking to different slots resolve to a single winner rather than last-write-wins.
+        //
+        // NOT idempotency - the no-op return below already provided that, and this check running
+        // first used to defeat it. A duplicate delivery (guest taps once on a flaky connection, the
+        // request commits, the response is lost, they tap again) arrives with a from_slot that is now
+        // stale but a target that already IS the live start. Rejecting that told the guest their
+        // successful move had failed, and because the picker's recovery never refreshes
+        // currentSlotUtc, every retry re-sent the same stale from_slot: a dead end until reload.
+        if ($fromSlotUtc !== null) {
+            $fromParsed = $this->parseUtc($fromSlotUtc);
+            if (! $fromParsed || $fromParsed->format('Y-m-d H:i:s') !== $oldStartsAt) {
+                if ($oldStartsAt === $newStartsAt) {
+                    return true; // already where they asked for; report success
+                }
+
+                throw new SlotUnavailableException(__('messages.appointments_slot_taken'));
+            }
+        }
+
+        // Nothing to do - and nothing to announce.
+        if ($oldStartsAt === $newStartsAt) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Refuses a move too soon after the last, of a booking in the past, or to a slot that is not free. */
+    private function assertMayMove(Event $lockedEvent, AppointmentType $type, Role $role, Carbon $start, bool $ownerMode): void
+    {
+        // Per-booking cooldown. The per-IP throttle cannot bound this: the capability is the secret,
+        // not the address. Each accepted move costs an owner email plus INLINE Google/Microsoft/CalDAV
+        // calls (dispatchSync), so a guest rotating IPs could otherwise walk a booking across the
+        // calendar one notification at a time.
+        //
+        // Keyed on rescheduled_at, NOT updated_at. updated_at is set when the booking is created, so
+        // it refused the most common move of all - a guest fixing a slot seconds after booking it -
+        // with the actively false "this booking was just moved". It is also written by jobs that have
+        // nothing to do with rescheduling (the Translate command has no is_private filter, and
+        // inbound calendar sync calls save()), which turned a legitimate move into a random failure.
+        if ($lockedEvent->rescheduled_at
+            && $lockedEvent->rescheduled_at->diffInMinutes(now()) < self::RESCHEDULE_COOLDOWN_MINUTES) {
+            throw new BusinessException(__('messages.appointments_reschedule_too_soon'));
+        }
+
+        if ($lockedEvent->getStartDateTime()->isPast()) {
+            throw new BusinessException(__('messages.appointments_reschedule_unavailable', [
+                'schedule' => $role->name,
+            ]));
+        }
+
+        // A floor on the NEW start. Belt-and-braces with the $earliest clamp in availableSlots():
+        // A/B'd, and either one alone closes the hole, but a booking parked in the past can no
+        // longer be moved OR cancelled by anyone, so an unrecoverable state is worth two guards.
+        // Do not remove the clamp on the strength of this check, or vice versa.
+        if ($start->isPast()) {
+            throw new SlotUnavailableException(__('messages.appointments_slot_taken'));
+        }
+
+        // Re-check inside the lock, excluding this booking's own event so it does not block itself.
+        // book()'s duplicate guard is deliberately NOT reused: it matches on subdomain + email + the
+        // exact target instant without excluding the current sale, so it would always false-positive.
+        if (! $this->isSlotAvailable($type, $start->format('Y-m-d\TH:i:s\Z'), null, $lockedEvent->id, $ownerMode)) {
+            throw new SlotUnavailableException(__('messages.appointments_slot_taken'));
+        }
+    }
+
+    /**
+     * Writes the new time on the event and the sale, and sends a guest's move back for approval where the type asks for it.
+     */
+    private function writeMove(Sale $lockedSale, Event $lockedEvent, AppointmentType $type, Role $role, string $newStartsAt, string $initiator, ?string $guestTimezone): void
+    {
+        $wasAccepted = $this->isPivotAccepted($lockedEvent);
+        // Branch on the LIVE pivot, not $type->requires_approval: the type is mutable, and an owner
+        // who switched approval off leaves older bookings pivot-null. And only a GUEST move needs
+        // re-approval - an owner would otherwise have to approve their own action.
+        $backToPending = $initiator === 'guest' && $type->requires_approval && $wasAccepted;
+
+        // duration is NOT optional. The slot grid is validated against the type's CURRENT duration
+        // while busyIntervals() blocks using the event's stored one, so leaving a stale 30 minutes on
+        // an event that now occupies a 60-minute slot lets a second guest book the uncovered half.
+        // Plain save() (not saveQuietly): the Event::saving cascade re-keys ticket.sold and rewrites
+        // sales.event_date off the new date, and saveQuietly would skip it.
+        $lockedEvent->forceFill([
+            'starts_at' => $newStartsAt,
+            'duration' => $type->duration_minutes / 60.0,
+            'ical_sequence' => ((int) $lockedEvent->ical_sequence) + 1,
+            // Only this method ever writes it, which is the whole point: it stays null until a real
+            // move happens, so a first move is never refused.
+            'rescheduled_at' => now(),
+        ])->save();
+
+        // AFTER the event write, and as a targeted update rather than a read-modify-write.
+        //
+        // The Event::saving cascade rewrote sales.event_date through its OWN freshly-loaded Sale
+        // instances, so every Sale object we are holding is now stale on that column. A plain
+        // $sale->save() would NOT actually write the old value back (dirty tracking excludes an
+        // untouched attribute - verified), but an update() or forceFill() that named event_date
+        // would, and the in-memory value is wrong either way. Hence: targeted update here, and a
+        // refresh below so callers building mail or guest URLs off this Sale see the new date.
+        $saleChanges = ['reminder_sent_at' => null];
+        if ($guestTimezone && AppointmentTimeUtils::resolveTimezone($guestTimezone)) {
+            $saleChanges['guest_timezone'] = $guestTimezone;
+        }
+        if ($backToPending) {
+            // confirm() is a one-shot latch on confirmed_at; without clearing it, re-approval would
+            // silently send no confirmation and never sync the calendar.
+            $saleChanges['confirmed_at'] = null;
+        }
+        Sale::whereKey($lockedSale->id)->update($saleChanges);
+
+        if ($backToPending) {
+            // Waiting again, so not yet told (RequestNotifier): the noon summary counts it
+            // as it did the first time it waited.
+            $lockedEvent->roles()->updateExistingPivot($role->id, ['is_accepted' => null, 'request_notified_at' => null]);
+        }
     }
 
     /**
