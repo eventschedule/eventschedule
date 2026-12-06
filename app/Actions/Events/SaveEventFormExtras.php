@@ -14,7 +14,6 @@ use App\Services\TicketPresets;
 use App\Utils\AiImageIssuance;
 use App\Utils\GalleryUtils;
 use App\Utils\UrlUtils;
-use Illuminate\Support\Str;
 
 /**
  * What the event form saves beside the event itself, once SaveEvent has saved it: the Participants
@@ -32,6 +31,12 @@ use Illuminate\Support\Str;
  */
 final class SaveEventFormExtras
 {
+    /** An event's polls, in all: what the page's own poll button allows (EventPollController::storePoll()). */
+    private const MAX_POLLS = 5;
+
+    /** event_polls.question. */
+    private const QUESTION_LENGTH = 500;
+
     public function handle(SaveEventFormExtrasInput $input): SaveEventFormExtrasOutcome
     {
         $role = $input->role;
@@ -129,14 +134,14 @@ final class SaveEventFormExtras
         // Create polls from form data
         if ($role->isPro() && $fields->has('polls')) {
             $sortOrder = 0;
-            foreach (array_slice($fields->input('polls', []), 0, 5) as $pollData) {
+            foreach (array_slice($fields->input('polls', []), 0, self::MAX_POLLS) as $pollData) {
                 $question = trim($pollData['question'] ?? '');
                 $options = json_decode($pollData['options'] ?? '[]', true);
                 $options = array_values(array_filter(array_map('trim', $options ?: [])));
                 if ($question && count($options) >= 2) {
                     EventPoll::create([
                         'event_id' => $event->id,
-                        'question' => Str::limit($question, 500),
+                        'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
                         'options' => array_slice($options, 0, 10),
                         'sort_order' => $sortOrder++,
                         'allow_user_options' => ! empty($pollData['allow_user_options']) && $pollData['allow_user_options'] !== '0',
@@ -150,14 +155,16 @@ final class SaveEventFormExtras
     /**
      * An update's polls: a poll the form sent with the hash of one of this event's own
      * is edited (its options only while nobody has voted), one without a hash is added after
-     * the highest, and a hash that is not this event's is dropped. Five looked at, on Pro.
+     * the highest while the event has fewer than five, and a hash that is not this event's is
+     * dropped. Five looked at, on Pro.
      */
     private function updatePolls(EventFields $fields, Role $role, Event $event): void
     {
         // Sync polls from form data
         if ($role->isPro() && $fields->has('polls')) {
             $maxSort = $event->polls()->max('sort_order') ?? 0;
-            foreach (array_slice($fields->input('polls', []), 0, 5) as $pollData) {
+            $room = self::MAX_POLLS - $event->polls()->count();
+            foreach (array_slice($fields->input('polls', []), 0, self::MAX_POLLS) as $pollData) {
                 $question = trim($pollData['question'] ?? '');
                 $options = json_decode($pollData['options'] ?? '[]', true);
                 $options = array_values(array_filter(array_map('trim', $options ?: [])));
@@ -175,7 +182,7 @@ final class SaveEventFormExtras
                         ->find(UrlUtils::decodeId($hash));
                     if ($poll) {
                         $data = [
-                            'question' => Str::limit($question, 500),
+                            'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
                             'allow_user_options' => $allowUserOptions,
                             'require_option_approval' => $requireOptionApproval,
                         ];
@@ -184,10 +191,10 @@ final class SaveEventFormExtras
                         }
                         $poll->update($data);
                     }
-                } else {
+                } elseif ($room-- > 0) {
                     EventPoll::create([
                         'event_id' => $event->id,
-                        'question' => Str::limit($question, 500),
+                        'question' => mb_substr($question, 0, self::QUESTION_LENGTH),
                         'options' => array_slice($options, 0, 10),
                         'sort_order' => ++$maxSort,
                         'allow_user_options' => $allowUserOptions,

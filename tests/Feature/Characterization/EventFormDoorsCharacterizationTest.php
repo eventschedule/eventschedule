@@ -145,6 +145,51 @@ class EventFormDoorsCharacterizationTest extends TestCase
         $this->assertSame('Foreign', $foreign->fresh()->question);
     }
 
+    /**
+     * A question longer than its column was cut to 500 characters with "..." after them, which the
+     * column refused: a 500, after the event had been saved.
+     */
+    public function test_a_question_is_cut_to_the_500_characters_it_is_kept_in(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $long = str_repeat('שאלה?', 120);
+
+        $this->postCreateEvent($owner, $role, ['polls' => [$this->poll($long, ['a', 'b'])]])->assertRedirect()->assertSessionHasNoErrors();
+        $event = $this->latestEvent();
+        $this->assertSame(mb_substr($long, 0, 500), $this->pollsOf($event)[0][0]);
+
+        $poll = EventPoll::where('event_id', $event->id)->sole();
+        $this->putUpdateEvent($owner, $role, $event, ['polls' => [
+            $this->poll(str_repeat('q', 600), ['a', 'b'], ['hash' => UrlUtils::encodeId($poll->id)]),
+            $this->poll(str_repeat('n', 600), ['a', 'b']),
+        ]])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame([str_repeat('q', 500), str_repeat('n', 500)], array_column($this->pollsOf($event), 0));
+    }
+
+    /** Five polls on one event, as the page's own poll button allows, however many saves add them. */
+    public function test_an_update_adds_polls_up_to_five_in_all(): void
+    {
+        $owner = $this->createOwner();
+        $role = $this->createRole($owner, 'talent');
+        $event = $this->createEvent($role, ['creator_role_id' => $role->id]);
+        foreach (range(1, 4) as $n) {
+            EventPoll::create(['event_id' => $event->id, 'question' => "Stored $n", 'options' => ['a', 'b'], 'sort_order' => $n]);
+        }
+        $first = EventPoll::where('event_id', $event->id)->orderBy('id')->first();
+
+        $save = fn () => $this->putUpdateEvent($owner, $role, $event, ['polls' => [
+            $this->poll('New 1', ['a', 'b']),
+            $this->poll('New 2', ['a', 'b']),
+            $this->poll('Stored 1, edited', ['a', 'b'], ['hash' => UrlUtils::encodeId($first->id)]),
+        ]])->assertRedirect()->assertSessionHasNoErrors();
+        $save();
+        $this->assertSame(['Stored 1, edited', 'Stored 2', 'Stored 3', 'Stored 4', 'New 1'], array_column($this->pollsOf($event), 0), 'one was free, and an edit needs none');
+
+        $save();
+        $this->assertCount(5, $this->pollsOf($event));
+    }
+
     public function test_an_update_numbers_the_first_poll_of_an_event_with_none_from_one(): void
     {
         $owner = $this->createOwner();
