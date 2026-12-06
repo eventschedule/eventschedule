@@ -196,26 +196,82 @@ class ScheduleTransferService
         // Step 1. Throws on failure, deliberately uncaught - see the docblock.
         $hadSubscription = $this->cancelSubscription($role);
 
-        $previousOwner = null;
-        $keptPrevious = false;
-        $webhooks = [];
-
         // Step 2. Pure DB.
-        $moved = DB::transaction(function () use ($transfer, $newOwner, &$previousOwner, &$keptPrevious, &$webhooks) {
+        $moved = $this->handOver($transfer, $newOwner);
+
+        if (! $moved) {
+            // The offer stopped being valid between the unlocked pre-check and the locked one:
+            // somebody else accepted, the owner cancelled, or the role was deleted. Nothing moved,
+            // which is the right outcome - EXCEPT that step 1 has already cancelled the previous
+            // owner's subscription, and nothing here can put it back (resuming is the customer's
+            // intent to express, not ours). They keep the schedule, so they CAN resume it from the
+            // plan page, but the caller only renders a generic "unavailable" and would never tell
+            // them. Loud on purpose, so the operator sees it even though the user will not.
+            //
+            // Closing the window properly means claiming the offer under lock BEFORE the Stripe
+            // call, which needs a fifth status the enum does not have. Deliberately not done here.
+            if ($hadSubscription) {
+                report(new \RuntimeException(
+                    'Schedule transfer '.$transfer->id.' (role '.$transfer->role_id.') aborted after its '
+                    .'subscription had already been cancelled. The previous owner keeps the schedule with '
+                    .'a subscription cancelling at period end and must resume it themselves.'
+                ));
+            }
+
+            return false;
+        }
+
+        [$previousOwner, $keptPrevious, $webhooks] = $moved;
+
+        // Step 3. Nothing below may throw into the caller: the handover is already done.
+        $role->refresh();
+
+        $this->forgetPaymentMethods($role);
+
+        if (! $keptPrevious && $previousOwner) {
+            $this->releaseCalendarWebhooks($role, $previousOwner, $webhooks);
+
+            // The previous owner is off the team now, so the appointment types they hosted here
+            // are switched off and the new owner is told (releaseHost() never throws). Not when
+            // they were kept on as an admin: an admin may host.
+            app(AppointmentHostService::class)->releaseHost($role, $previousOwner);
+        }
+
+        $this->declineOpenBoosts($role, $previousOwner, $newOwner);
+
+        // Cosmetic, and deliberately out of the transaction: writing `users` while holding
+        // the `roles` lock would invert AccountClaims::claimRolesByPhone(), which takes users then
+        // roles, and give the pair a deadlock cycle.
+        $this->moveDefaultSchedule($role, $previousOwner, $newOwner);
+
+        $this->announceHandover($transfer, $newOwner, $previousOwner, $hadSubscription);
+
+        return true;
+    }
+
+    /**
+     * Step 2 of accept(): the swap itself, in one transaction. Null when the offer stopped being valid.
+     *
+     * @return array{0: ?User, 1: bool, 2: array<string, ?string>}|null the previous owner, whether they
+     *                                                                  stayed on, and the calendar channels that were theirs
+     */
+    private function handOver(RoleTransfer $transfer, User $newOwner): ?array
+    {
+        return DB::transaction(function () use ($transfer, $newOwner) {
             // Re-read both rows under the lock. Every guard the controller checked against
             // the rendered page has to hold at write time too.
             $locked = RoleTransfer::lockForUpdate()->find($transfer->id);
             if (! $locked || ! $locked->isOpen() || ! $locked->isFor($newOwner)) {
-                return false;
+                return null;
             }
 
             $role = Role::lockForUpdate()->find($locked->role_id);
             if (! $role || $role->is_deleted || $role->user_id !== $locked->from_user_id) {
-                return false;
+                return null;
             }
 
             if ($role->user_id === $newOwner->id) {
-                return false;
+                return null;
             }
 
             $previousOwnerId = $role->user_id;
@@ -252,39 +308,7 @@ class ScheduleTransferService
                 $role->id => ['level' => 'owner'],
             ]);
 
-            $keptPrevious = $locked->keep_previous_owner
-                && $role->isEnterprise()
-                // The hosted 5-member cap is only enforced in createMember, so honour it
-                // here rather than quietly pushing the schedule over it. Ownership moves
-                // either way; the courtesy seat is what yields. The count already includes
-                // both the new owner (just synced) and the departing one, so it IS the
-                // final headcount if we keep them - hence <= rather than <.
-                && (! config('app.hosted') || $role->members()->count() <= 5);
-
-            if ($keptPrevious) {
-                RoleUser::where('role_id', $role->id)
-                    ->where('user_id', $previousOwnerId)
-                    ->update(['level' => 'admin']);
-            } else {
-                RoleUser::where('role_id', $role->id)
-                    ->where('user_id', $previousOwnerId)
-                    ->delete();
-
-                // Capture the channel ids before nulling them, so the after-commit
-                // teardown still knows what to delete.
-                $webhooks = [
-                    'google_id' => $role->google_webhook_id,
-                    'google_resource' => $role->google_webhook_resource_id,
-                    'microsoft_id' => $role->microsoft_webhook_id,
-                ];
-
-                $this->releaseCalendarRows($role, $previousOwner);
-
-                // The shared notification address was the previous owner's choice, most likely
-                // their own team's inbox. Left in place it would keep receiving the new owner's
-                // sales and requests, so the new owner starts without one.
-                (new NotificationEmails($role))->clearNotificationEmail();
-            }
+            [$keptPrevious, $webhooks] = $this->seatPreviousOwner($locked, $role, $previousOwnerId, $previousOwner);
 
             $this->repointEvents($role, $previousOwnerId, $newOwner->id);
 
@@ -305,45 +329,58 @@ class ScheduleTransferService
                 'from user_id:'.$previousOwnerId,
             );
 
-            return true;
+            return [$previousOwner, $keptPrevious, $webhooks];
         });
+    }
 
-        if (! $moved) {
-            // The offer stopped being valid between the unlocked pre-check and the locked one:
-            // somebody else accepted, the owner cancelled, or the role was deleted. Nothing moved,
-            // which is the right outcome - EXCEPT that step 1 has already cancelled the previous
-            // owner's subscription, and nothing here can put it back (resuming is the customer's
-            // intent to express, not ours). They keep the schedule, so they CAN resume it from the
-            // plan page, but the caller only renders a generic "unavailable" and would never tell
-            // them. Loud on purpose, so the operator sees it even though the user will not.
-            //
-            // Closing the window properly means claiming the offer under lock BEFORE the Stripe
-            // call, which needs a fifth status the enum does not have. Deliberately not done here.
-            if ($hadSubscription) {
-                report(new \RuntimeException(
-                    'Schedule transfer '.$transfer->id.' (role '.$transfer->role_id.') aborted after its '
-                    .'subscription had already been cancelled. The previous owner keeps the schedule with '
-                    .'a subscription cancelling at period end and must resume it themselves.'
-                ));
-            }
+    /**
+     * The previous owner stays on as an admin, or leaves the team and takes their calendars along.
+     *
+     * @return array{0: bool, 1: array<string, ?string>} whether they stayed, and the calendar channels to tear down
+     */
+    private function seatPreviousOwner(RoleTransfer $locked, Role $role, int $previousOwnerId, ?User $previousOwner): array
+    {
+        $webhooks = [];
 
-            return false;
+        $keptPrevious = $locked->keep_previous_owner
+            && $role->isEnterprise()
+            // The hosted 5-member cap is only enforced in createMember, so honour it
+            // here rather than quietly pushing the schedule over it. Ownership moves
+            // either way; the courtesy seat is what yields. The count already includes
+            // both the new owner (just synced) and the departing one, so it IS the
+            // final headcount if we keep them - hence <= rather than <.
+            && (! config('app.hosted') || $role->members()->count() <= 5);
+
+        if ($keptPrevious) {
+            RoleUser::where('role_id', $role->id)
+                ->where('user_id', $previousOwnerId)
+                ->update(['level' => 'admin']);
+        } else {
+            RoleUser::where('role_id', $role->id)
+                ->where('user_id', $previousOwnerId)
+                ->delete();
+
+            // Capture the channel ids before nulling them, so the after-commit
+            // teardown still knows what to delete.
+            $webhooks = [
+                'google_id' => $role->google_webhook_id,
+                'google_resource' => $role->google_webhook_resource_id,
+                'microsoft_id' => $role->microsoft_webhook_id,
+            ];
+
+            $this->releaseCalendarRows($role, $previousOwner);
+
+            // The shared notification address was the previous owner's choice, most likely
+            // their own team's inbox. Left in place it would keep receiving the new owner's
+            // sales and requests, so the new owner starts without one.
+            (new NotificationEmails($role))->clearNotificationEmail();
         }
 
-        // Step 3. Nothing below may throw into the caller: the handover is already done.
-        $role->refresh();
+        return [$keptPrevious, $webhooks];
+    }
 
-        $this->forgetPaymentMethods($role);
-
-        if (! $keptPrevious && $previousOwner) {
-            $this->releaseCalendarWebhooks($role, $previousOwner, $webhooks);
-
-            // The previous owner is off the team now, so the appointment types they hosted here
-            // are switched off and the new owner is told (releaseHost() never throws). Not when
-            // they were kept on as an admin: an admin may host.
-            app(AppointmentHostService::class)->releaseHost($role, $previousOwner);
-        }
-
+    private function declineOpenBoosts(Role $role, ?User $previousOwner, User $newOwner): void
+    {
         // A schedule that moved into or out of a boost partner's account leaves its open boost
         // requests with nobody to approve them; they are declined with a reason the Business
         // can read. A campaign already running keeps the partner it launched under.
@@ -355,12 +392,11 @@ class ScheduleTransferService
         } catch (\Throwable $e) {
             report($e);
         }
+    }
 
-        // Cosmetic, and deliberately out of the transaction: writing `users` while holding
-        // the `roles` lock would invert AccountClaims::claimRolesByPhone(), which takes users then
-        // roles, and give the pair a deadlock cycle.
-        $this->moveDefaultSchedule($role, $previousOwner, $newOwner);
-
+    /** Tell both of them. */
+    private function announceHandover(RoleTransfer $transfer, User $newOwner, ?User $previousOwner, bool $hadSubscription): void
+    {
         $transfer->refresh()->loadMissing('role');
 
         SendQueuedEmail::dispatch(
@@ -378,8 +414,6 @@ class ScheduleTransferService
                 $previousOwner->language_code,
             );
         }
-
-        return true;
     }
 
     /**
@@ -399,19 +433,6 @@ class ScheduleTransferService
         }
     }
 
-    /**
-     * Move the events this schedule owns onto the new owner.
-     *
-     * Scoped to `user_id = previous owner` on purpose. An event created by an admin team
-     * member carries THAT admin's user_id and settles into their gateway account today
-     * (SaveEvent); the handover must not redirect their money either.
-     *
-     * The creator_role_id branch mirrors EventSelling::ticketingRole(), including its
-     * fallback for rows predating the column - except that the fallback additionally
-     * requires this schedule to be the event's ONLY listing, so a legacy event shown on
-     * two of the previous owner's schedules is not claimed by whichever transfers first.
-     * A curated event owned by somebody else's schedule is never touched.
-     */
     /**
      * Somebody has left this schedule's team, or been made a viewer: the events they made on it
      * pass to its owner. Their rights over those events end either way (EventRights::madeAndStillRuns());
@@ -442,6 +463,19 @@ class ScheduleTransferService
             ->update(['user_id' => $role->user_id]);
     }
 
+    /**
+     * Move the events this schedule owns onto the new owner.
+     *
+     * Scoped to `user_id = previous owner` on purpose. An event created by an admin team
+     * member carries THAT admin's user_id and settles into their gateway account today
+     * (SaveEvent); the handover must not redirect their money either.
+     *
+     * The creator_role_id branch mirrors EventSelling::ticketingRole(), including its
+     * fallback for rows predating the column - except that the fallback additionally
+     * requires this schedule to be the event's ONLY listing, so a legacy event shown on
+     * two of the previous owner's schedules is not claimed by whichever transfers first.
+     * A curated event owned by somebody else's schedule is never touched.
+     */
     private function repointEvents(Role $role, int $previousOwnerId, int $newOwnerId): void
     {
         Event::where('user_id', $previousOwnerId)
