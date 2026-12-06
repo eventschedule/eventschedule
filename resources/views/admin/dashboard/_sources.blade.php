@@ -1,4 +1,4 @@
-{{-- Where the last 30 days' organizers came from (App\Utils\SignupSource). Every row is a share
+{{-- Where the last 30 days' organizers came from (App\Services\Accounts\SignupSource). Every row is a share
      of all of them, "Not recorded" included and always last, so the list adds up to the headline
      instead of to a base the reader cannot see. --}}
 @php

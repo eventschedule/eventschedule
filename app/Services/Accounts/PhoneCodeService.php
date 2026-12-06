@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Accounts;
 
 use App\Services\Messaging\SmsService;
 use Illuminate\Http\Client\PendingRequest;

@@ -4,7 +4,7 @@ namespace App\Services\VendorMaps;
 
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
-use App\Services\BlockedAccounts;
+use App\Services\Accounts\BlockedAccounts;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 

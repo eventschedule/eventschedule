@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Accounts;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Cookie;

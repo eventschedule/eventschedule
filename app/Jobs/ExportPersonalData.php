@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\PersonalDataExportReady;
 use App\Models\BackupJob;
-use App\Services\PersonalDataExportService;
+use App\Services\Accounts\PersonalDataExportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;

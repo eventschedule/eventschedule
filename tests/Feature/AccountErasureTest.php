@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\AccountDeletionService;
+use App\Services\Accounts\AccountDeletionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Deleting an account erases the person and leaves everyone else's records alone
- * (App\Services\AccountDeletionService, App\Actions\Accounts\DeleteAccount).
+ * (App\Services\Accounts\AccountDeletionService, App\Actions\Accounts\DeleteAccount).
  */
 class AccountErasureTest extends TestCase
 {

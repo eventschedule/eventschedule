@@ -580,7 +580,7 @@ class PlaceLookupTest extends TestCase
         VenueMap::venues($curator->fresh());
         $this->assertSame(1, PlaceLookup::where('address', '7 Olive Lane, Pardes Hanna')->count(), 'filed under the LISTING schedule\'s country, the venue having none');
 
-        app(\App\Services\AccountDeletionService::class)->prepare($host);
+        app(\App\Services\Accounts\AccountDeletionService::class)->prepare($host);
 
         $this->assertSame(0, PlaceLookup::where('address', '7 Olive Lane, Pardes Hanna')->count());
         $this->assertNotNull($elsewhere->fresh(), 'and nobody else\'s');

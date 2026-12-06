@@ -2,8 +2,8 @@
 
 namespace App\Rules;
 
-use App\Services\Blocklist;
-use App\Services\SpamWatch;
+use App\Services\Accounts\Blocklist;
+use App\Services\Accounts\SpamWatch;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 

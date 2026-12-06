@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Accounts;
 
 use App\Models\BackupJob;
 use App\Models\Event;
@@ -8,6 +8,7 @@ use App\Models\EventPhoto;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Appointments\AppointmentHostService;
+use App\Services\AudienceMailGuard;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Media\ImageUtils;
 use Illuminate\Support\Facades\DB;

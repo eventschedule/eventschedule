@@ -8,9 +8,9 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\SupportConversation;
 use App\Models\User;
+use App\Services\Accounts\BlockedAccounts;
+use App\Services\Accounts\Blocklist;
 use App\Services\Admin\PublicPageUrl;
-use App\Services\BlockedAccounts;
-use App\Services\Blocklist;
 use App\Services\Schedules\SchedulePlan;
 use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
@@ -607,7 +607,7 @@ class RealtimeDashboard
         };
     }
 
-    /** Public and static: App\Utils\SignupSource names its channels with the same words. */
+    /** Public and static: App\Services\Accounts\SignupSource names its channels with the same words. */
     public static function channelLabel(string $channel): string
     {
         return match ($channel) {

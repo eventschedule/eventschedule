@@ -6,7 +6,7 @@ use App\Http\Controllers\Auth\SetupWizardRename;
 use App\Models\BlocklistEntry;
 use App\Models\MarketingDailyStat;
 use App\Models\User;
-use App\Services\Blocklist;
+use App\Services\Accounts\Blocklist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;

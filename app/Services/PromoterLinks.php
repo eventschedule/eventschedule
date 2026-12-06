@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\PageView;
 use App\Models\PromoterLink;
 use App\Models\Role;
+use App\Services\Accounts\Blocklist;
 use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;

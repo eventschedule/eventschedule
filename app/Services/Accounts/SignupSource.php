@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Utils;
+namespace App\Services\Accounts;
 
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeTracker;

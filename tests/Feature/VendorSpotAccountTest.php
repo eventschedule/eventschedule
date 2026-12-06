@@ -10,7 +10,7 @@ use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
 use App\Notifications\SignupVerificationCode;
-use App\Services\Blocklist;
+use App\Services\Accounts\Blocklist;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

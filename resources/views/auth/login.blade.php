@@ -14,7 +14,7 @@
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     @php
-        $lastLoginMethod = \App\Utils\SocialLoginUtils::lastMethod();
+        $lastLoginMethod = \App\Services\Accounts\SocialLoginUtils::lastMethod();
     @endphp
 
     {{-- "Continue with Facebook" matched this account by email. Signing in below links it

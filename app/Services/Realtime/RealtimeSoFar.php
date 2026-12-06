@@ -2,7 +2,7 @@
 
 namespace App\Services\Realtime;
 
-use App\Services\BlockedAccounts;
+use App\Services\Accounts\BlockedAccounts;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;

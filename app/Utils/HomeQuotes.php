@@ -4,7 +4,7 @@ namespace App\Utils;
 
 use App\Models\Role;
 use App\Models\Setting;
-use App\Services\BlockedAccounts;
+use App\Services\Accounts\BlockedAccounts;
 use Throwable;
 
 /**

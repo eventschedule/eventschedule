@@ -4,7 +4,7 @@
     @include('profile.partials.heading')
     <p class="form-kit-lead">{{ __('messages.data_export_description') }}</p>
 
-    @if (\App\Services\PersonalDataExportService::canDeliver())
+    @if (\App\Services\Accounts\PersonalDataExportService::canDeliver())
     <form method="post" action="{{ route('profile.data_export') }}">
         @csrf
         <x-brand-button type="submit">{{ __('messages.data_export_button') }}</x-brand-button>

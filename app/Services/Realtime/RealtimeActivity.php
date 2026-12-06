@@ -9,12 +9,12 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SupportConversation;
 use App\Models\User;
+use App\Services\Accounts\BlockedAccounts;
+use App\Services\Accounts\SignupSource;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\PublicPageUrl;
-use App\Services\BlockedAccounts;
 use App\Services\DemoService;
 use App\Utils\MoneyUtils;
-use App\Utils\SignupSource;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -472,7 +472,7 @@ class RealtimeActivity
     }
 
     /**
-     * Where a new account came from: App\Utils\SignupSource, the one classifier the admin dashboard
+     * Where a new account came from: App\Services\Accounts\SignupSource, the one classifier the admin dashboard
      * uses too. Null when nothing was recorded, which is the usual case for a visitor who never
      * accepted cookies: calling that "Direct" would be a guess.
      *

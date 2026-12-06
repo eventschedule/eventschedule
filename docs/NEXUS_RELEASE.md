@@ -1386,7 +1386,7 @@ preview (`public/images/social/examples.jpg`) was re-cut and the image address c
   on them (an event counts while one of its schedules is not deleted). "All time" events can step
   down by that many.
 - On `/admin/realtime`, a sign-up that stored only the sign-up or login page reads "Not recorded"
-  where it read "Direct" (`App\Utils\SignupSource`, shared with the dashboard).
+  where it read "Direct" (`App\Services\Accounts\SignupSource`, shared with the dashboard).
 - "vs previous 7 days" for active users is measured between finished days (the 7 days to yesterday
   against the 7 before), so it does not sag every morning. The number itself includes today.
 

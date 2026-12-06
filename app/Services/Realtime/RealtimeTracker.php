@@ -5,9 +5,9 @@ namespace App\Services\Realtime;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Services\Accounts\EdgeAddress;
 use App\Services\Analytics\GeoIpService;
 use App\Services\DemoService;
-use App\Utils\EdgeAddress;
 use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -561,7 +561,7 @@ class RealtimeTracker
     /**
      * What campaign tags say about a visit, or null when there are none. The tag half of
      * classifySource(), on its own so a caller holding stored tags and no request (a sign-up's
-     * first touch, App\Utils\SignupSource) lands a visit in the same channel this tracker would.
+     * first touch, App\Services\Accounts\SignupSource) lands a visit in the same channel this tracker would.
      *
      * @return ?array{channel: string, name: ?string, campaign: ?string}
      */

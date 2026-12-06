@@ -17,16 +17,16 @@
         $field = 'block w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)]';
         $day = fn ($moment) => $moment ? $moment->copy()->setTimezone(auth()->user()->timezone ?: config('app.timezone'))->translatedFormat('M j, Y') : null;
         $typeNames = [
-            \App\Services\Blocklist::EMAIL => __('messages.blocklist_type_email'),
-            \App\Services\Blocklist::DOMAIN => __('messages.blocklist_type_domain'),
-            \App\Services\Blocklist::IP => __('messages.blocklist_type_ip'),
-            \App\Services\Blocklist::COUNTRY => __('messages.blocklist_type_country'),
+            \App\Services\Accounts\Blocklist::EMAIL => __('messages.blocklist_type_email'),
+            \App\Services\Accounts\Blocklist::DOMAIN => __('messages.blocklist_type_domain'),
+            \App\Services\Accounts\Blocklist::IP => __('messages.blocklist_type_ip'),
+            \App\Services\Accounts\Blocklist::COUNTRY => __('messages.blocklist_type_country'),
         ];
         // The two add rows post to one action; what came back from a refused one goes to it.
-        $countryPosted = old('type') === \App\Services\Blocklist::COUNTRY;
-        $typeValue = $countryPosted ? \App\Services\Blocklist::DOMAIN : old('type', \App\Services\Blocklist::DOMAIN);
-        $durationNames = collect(array_keys(\App\Services\Blocklist::DURATIONS))->mapWithKeys(fn ($key) => [$key => __('messages.blocklist_for_'.$key)]);
-        $countries = \App\Services\Blocklist::countries();
+        $countryPosted = old('type') === \App\Services\Accounts\Blocklist::COUNTRY;
+        $typeValue = $countryPosted ? \App\Services\Accounts\Blocklist::DOMAIN : old('type', \App\Services\Accounts\Blocklist::DOMAIN);
+        $durationNames = collect(array_keys(\App\Services\Accounts\Blocklist::DURATIONS))->mapWithKeys(fn ($key) => [$key => __('messages.blocklist_for_'.$key)]);
+        $countries = \App\Services\Accounts\Blocklist::countries();
     @endphp
 
     <div class="page-head">
@@ -58,7 +58,7 @@
             <h2>@lang('messages.spam_watch_title')</h2>
             <p>@lang('messages.spam_watch_lead')</p>
             @if ($spamWords)
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.spam_watch_signals_note', ['days' => \App\Services\SpamWatch::SIGNAL_DAYS]) }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('messages.spam_watch_signals_note', ['days' => \App\Services\Accounts\SpamWatch::SIGNAL_DAYS]) }}</p>
             @endif
         </div>
 
@@ -89,7 +89,7 @@
                                 </td>
                                 <td class="c-wrap" data-label="{{ __('messages.spam_watch_col_matched') }}">
                                     @forelse ($spamFound['items'] as $match)
-                                    <span class="spam-match"><span class="spam-kind">{{ \App\Services\SpamWatch::kindName($match['kind']) }}@if (! empty($match['signal'])) · {{ \App\Services\SpamWatch::signalName($match['signal']) }}@endif</span> <bdi>{{ \App\Services\SpamWatch::highlight($match['text'], $match['word'], 80) }}</bdi></span>
+                                    <span class="spam-match"><span class="spam-kind">{{ \App\Services\Accounts\SpamWatch::kindName($match['kind']) }}@if (! empty($match['signal'])) · {{ \App\Services\Accounts\SpamWatch::signalName($match['signal']) }}@endif</span> <bdi>{{ \App\Services\Accounts\SpamWatch::highlight($match['text'], $match['word'], 80) }}</bdi></span>
                                     @empty
                                     {{-- Renamed since the cached scan found it: it leaves the list with the next one. --}}
                                     <span class="spam-match c-sub">@lang('messages.none')</span>
@@ -272,7 +272,7 @@
                 <label class="page-filter">
                     <span>@lang('messages.type')</span>
                     <select name="type" class="{{ $field }}">
-                        @foreach (\Illuminate\Support\Arr::except($typeNames, [\App\Services\Blocklist::COUNTRY]) as $key => $name)
+                        @foreach (\Illuminate\Support\Arr::except($typeNames, [\App\Services\Accounts\Blocklist::COUNTRY]) as $key => $name)
                         <option value="{{ $key }}" {{ $typeValue === $key ? 'selected' : '' }}>{{ $name }}</option>
                         @endforeach
                     </select>
@@ -307,7 +307,7 @@
                  accounts made from there lately (Blocklist::recentSignupsFrom()). --}}
             <form method="POST" action="{{ route('admin.blocked.entry.store') }}" class="page-filters" id="blocklist-country">
                 @csrf
-                <input type="hidden" name="type" value="{{ \App\Services\Blocklist::COUNTRY }}">
+                <input type="hidden" name="type" value="{{ \App\Services\Accounts\Blocklist::COUNTRY }}">
                 <label class="page-filter is-grow">
                     <span>@lang('messages.blocklist_type_country')</span>
                     <select name="value" class="{{ $field }}" required>
@@ -365,8 +365,8 @@
                             @php $from = $entry->accountBlock?->user; @endphp
                             <tr>
                                 <td class="c-main c-wrap">
-                                    @if ($entry->type === \App\Services\Blocklist::COUNTRY)
-                                    <span class="c-strong"><bdi>{{ \App\Services\Blocklist::countryName($entry->value) }}</bdi></span>
+                                    @if ($entry->type === \App\Services\Accounts\Blocklist::COUNTRY)
+                                    <span class="c-strong"><bdi>{{ \App\Services\Accounts\Blocklist::countryName($entry->value) }}</bdi></span>
                                     <span class="c-sub">{{ $typeNames[$entry->type] }} · <span class="c-mono" dir="ltr">{{ $entry->value }}</span></span>
                                     @else
                                     <span class="c-strong c-mono" dir="ltr">{{ $entry->value }}</span>
@@ -391,7 +391,7 @@
                                 <td class="c-actions">
                                     <form method="POST" action="{{ route('admin.blocked.entry.remove', ['hash' => \App\Utils\UrlUtils::encodeId($entry->id)]) }}">
                                         @csrf
-                                        <button type="submit" class="event-link is-danger" data-confirm="{{ __('messages.blocklist_remove_confirm', ['value' => $entry->type === \App\Services\Blocklist::COUNTRY ? \App\Services\Blocklist::countryName($entry->value) : $entry->value]) }}">@lang('messages.remove')</button>
+                                        <button type="submit" class="event-link is-danger" data-confirm="{{ __('messages.blocklist_remove_confirm', ['value' => $entry->type === \App\Services\Accounts\Blocklist::COUNTRY ? \App\Services\Accounts\Blocklist::countryName($entry->value) : $entry->value]) }}">@lang('messages.remove')</button>
                                     </form>
                                 </td>
                             </tr>

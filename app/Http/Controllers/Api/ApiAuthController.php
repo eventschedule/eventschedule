@@ -7,8 +7,8 @@ use App\Models\User;
 use App\Notifications\SignupVerificationCode;
 use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
+use App\Services\Accounts\Blocklist;
 use App\Services\Admin\AuditService;
-use App\Services\Blocklist;
 use App\Utils\HoneypotUtils;
 use App\Utils\TimezoneUtils;
 use App\Utils\UrlUtils;
@@ -154,7 +154,7 @@ class ApiAuthController extends Controller
             // As on the sign-up page: off hosted nothing has shown that the caller reads this
             // address, so a waiting account is mailed its set-password link and not handed over.
             if (! config('app.hosted')) {
-                \App\Utils\StubAccountUtils::send($existingUser);
+                \App\Services\Accounts\StubAccountUtils::send($existingUser);
 
                 return response()->json([
                     'error' => 'Validation failed',

@@ -3,8 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\Accounts\Blocklist;
 use App\Services\Admin\AuditService;
-use App\Services\Blocklist;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
-use App\Services\AccountDeletionService;
+use App\Services\Accounts\AccountDeletionService;
 use App\Services\DemoService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;

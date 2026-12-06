@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Accounts;
 
 use App\Http\Middleware\CaptureUtmParameters;
 use App\Models\Role;
@@ -10,7 +10,6 @@ use App\Rules\NoFakeEmail;
 use App\Rules\NotBlocklisted;
 use App\Services\Admin\AuditService;
 use App\Services\Schedules\Subdomains;
-use App\Utils\StubAccountUtils;
 use App\Utils\TimezoneUtils;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\Request;

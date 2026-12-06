@@ -1826,7 +1826,7 @@ return [
     // Getting back into an account that has never had a password. Several paths mint one - a
     // confirmed newsletter subscription, an owner's newsletter import, a team invite - and these
     // are the three doors out: the login form, the emailed link, and the "Manage your account"
-    // link in every announcement and newsletter footer. See App\Utils\StubAccountUtils.
+    // link in every announcement and newsletter footer. See App\Services\Accounts\StubAccountUtils.
     'continue_with_google' => 'Continuă cu Google',
     'login_no_password_yet' => 'Această adresă are un cont, dar încă nu are parolă. Ți-am trimis un link ca să o setezi.',
     'login_password_link_already_sent' => 'Am trimis recent un link către această adresă. Verifică-ți e-mailul, inclusiv folderul spam.',

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
-use App\Services\AccountBlockService;
+use App\Services\Accounts\AccountBlockService;
 use App\Utils\HomeQuotes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -130,7 +130,7 @@ class HomeQuotesTest extends TestCase
             ['role_id' => $staying->id, 'quote' => 'Still here', 'title' => '', 'name' => ''],
         ]);
 
-        app(\App\Services\AccountDeletionService::class)->prepare($leaving);
+        app(\App\Services\Accounts\AccountDeletionService::class)->prepare($leaving);
 
         Cache::flush();
         $this->assertSame([['role_id' => $staying->id, 'quote' => 'Still here', 'title' => '', 'name' => '']], HomeQuotes::stored());

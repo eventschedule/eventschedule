@@ -119,7 +119,7 @@
                 'refusedUntil' => __('messages.blocklist_until', ['date' => ':label']),
                 'refusedForever' => __('messages.blocklist_for_forever'),
                 'openBlocked' => __('messages.realtime_open_blocked'),
-                'durations' => collect(array_keys(\App\Services\Blocklist::DURATIONS))->map(fn ($key) => ['key' => $key, 'label' => __('messages.blocklist_for_'.$key)])->all(),
+                'durations' => collect(array_keys(\App\Services\Accounts\Blocklist::DURATIONS))->map(fn ($key) => ['key' => $key, 'label' => __('messages.blocklist_for_'.$key)])->all(),
                 'views' => __('messages.realtime_views'),
                 'visits' => __('messages.realtime_visits'),
                 'unitViews30' => __('messages.realtime_unit_views_30'),

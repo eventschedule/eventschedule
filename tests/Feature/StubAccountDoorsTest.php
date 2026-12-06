@@ -3,9 +3,8 @@
 namespace Tests\Feature;
 
 use App\Mail\SetPassword;
-use App\Models\Role;
 use App\Models\User;
-use App\Utils\StubAccountUtils;
+use App\Services\Accounts\StubAccountUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;

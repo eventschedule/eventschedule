@@ -1383,7 +1383,7 @@
                                                     <li>Scroll down to find the "Delete Account" option</li>
                                                     <li>Click "Delete Account" to permanently remove your data</li>
                                                 </ol>
-                                                {{-- App\Services\AccountDeletionService, called by App\Actions\Accounts\DeleteAccount, and
+                                                {{-- App\Services\Accounts\AccountDeletionService, called by App\Actions\Accounts\DeleteAccount, and
                                                      the database cascades it prepares for. sales.user_id is nullOnDelete since
                                                      2026_10_04_000001. --}}
                                                 <p>

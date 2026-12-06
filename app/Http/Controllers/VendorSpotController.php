@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
 use App\Models\VendorMapSpot;
-use App\Services\GuestAccountService;
+use App\Services\Accounts\GuestAccountService;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\VendorMaps\VendorMapClaims;

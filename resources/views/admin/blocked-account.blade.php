@@ -30,11 +30,11 @@
         $domainHelp = e(__('messages.block_also_domain_note')).$others('messages.block_others_same_domain', $sameDomainCount);
         // A country's figure is the accounts made from there lately, not every account: it
         // cannot be counted in SQL, and the recent ones are what it would have refused.
-        $countryName = $country ? \App\Services\Blocklist::countryName($country) : null;
+        $countryName = $country ? \App\Services\Accounts\Blocklist::countryName($country) : null;
         $countryLabel = $country ? __('messages.block_also_country', ['country' => '<bdi>'.e($countryName).'</bdi>']) : '';
         $countryHelp = e(__('messages.block_also_country_note'))
-            .($sameCountryCount > 0 ? ' '.e(__('messages.block_others_same_country', ['count' => number_format($sameCountryCount), 'days' => \App\Services\Blocklist::RECENT_DAYS])) : '');
-        $durationNames = collect(array_keys(\App\Services\Blocklist::DURATIONS))->mapWithKeys(fn ($key) => [$key => __('messages.blocklist_for_'.$key)]);
+            .($sameCountryCount > 0 ? ' '.e(__('messages.block_others_same_country', ['count' => number_format($sameCountryCount), 'days' => \App\Services\Accounts\Blocklist::RECENT_DAYS])) : '');
+        $durationNames = collect(array_keys(\App\Services\Accounts\Blocklist::DURATIONS))->mapWithKeys(fn ($key) => [$key => __('messages.blocklist_for_'.$key)]);
         $countryFor = old('country_for', \App\Http\Controllers\AdminBlockController::COUNTRY_DURATION);
     @endphp
 
@@ -71,8 +71,8 @@
                 <dl class="page-kv block-facts">
                     @foreach ($spam['items'] as $match)
                     <div>
-                        <dt>{{ \App\Services\SpamWatch::kindName($match['kind']) }}@if (! empty($match['signal'])) · {{ \App\Services\SpamWatch::signalName($match['signal']) }}@endif</dt>
-                        <dd><bdi>{{ \App\Services\SpamWatch::highlight($match['text'], $match['word']) }}</bdi></dd>
+                        <dt>{{ \App\Services\Accounts\SpamWatch::kindName($match['kind']) }}@if (! empty($match['signal'])) · {{ \App\Services\Accounts\SpamWatch::signalName($match['signal']) }}@endif</dt>
+                        <dd><bdi>{{ \App\Services\Accounts\SpamWatch::highlight($match['text'], $match['word']) }}</bdi></dd>
                     </div>
                     @endforeach
                 </dl>
@@ -312,8 +312,8 @@
                         <dd>
                             @foreach ($block->entries as $entry)
                             <span class="block-line">
-                                @if ($entry->type === \App\Services\Blocklist::COUNTRY)
-                                <bdi>{{ \App\Services\Blocklist::countryName($entry->value) }}</bdi>
+                                @if ($entry->type === \App\Services\Accounts\Blocklist::COUNTRY)
+                                <bdi>{{ \App\Services\Accounts\Blocklist::countryName($entry->value) }}</bdi>
                                 @else
                                 <span class="font-mono" dir="ltr">{{ $entry->value }}</span>
                                 @endif

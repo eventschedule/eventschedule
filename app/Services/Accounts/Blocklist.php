@@ -1,13 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Accounts;
 
 use App\Models\BlocklistEntry;
 use App\Models\User;
 use App\Services\Analytics\GeoIpService;
 use App\Services\Realtime\RealtimeTracker;
 use App\Utils\CountryUtils;
-use App\Utils\EdgeAddress;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;

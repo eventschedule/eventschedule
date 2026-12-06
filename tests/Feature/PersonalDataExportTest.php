@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Mail\PersonalDataExportReady;
 use App\Models\BackupJob;
 use App\Models\User;
-use App\Services\PersonalDataExportService;
+use App\Services\Accounts\PersonalDataExportService;
 use App\Utils\SetupGuide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\URL;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
-/** "Download my data" (GDPR Arts. 15 and 20): App\Services\PersonalDataExportService. */
+/** "Download my data" (GDPR Arts. 15 and 20): App\Services\Accounts\PersonalDataExportService. */
 class PersonalDataExportTest extends TestCase
 {
     use CreatesScheduleData;

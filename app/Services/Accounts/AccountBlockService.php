@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Accounts;
 
 use App\Exceptions\BillingCancellationException;
 use App\Models\AccountBlock;
@@ -8,7 +8,10 @@ use App\Models\BlocklistEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\AuditService;
+use App\Services\DemoService;
 use App\Services\Realtime\RealtimeRollup;
+use App\Services\ScheduleDeletionService;
+use App\Services\SubdomainUnavailableException;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

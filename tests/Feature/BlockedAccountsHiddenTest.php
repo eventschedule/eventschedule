@@ -7,7 +7,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\AccountBlockService;
+use App\Services\Accounts\AccountBlockService;
 use App\Services\Admin\AdminDashboard;
 use App\Services\Admin\AuditService;
 use App\Services\Realtime\RealtimeDashboard;
@@ -22,7 +22,7 @@ use Tests\TestCase;
 
 /**
  * Once an account is blocked, /admin/dashboard (its cards and its live part) leaves out everything
- * that is its (App\Services\BlockedAccounts): the account, the schedules it owns, and the events it
+ * that is its (App\Services\Accounts\BlockedAccounts): the account, the schedules it owns, and the events it
  * made or those schedules own.
  *
  * The block takes the schedules down, which the pages already honoured; what they did not was

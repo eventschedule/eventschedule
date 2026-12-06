@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Auth;
 
 use App\Rules\ValidTurnstile;
+use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
-use App\Utils\StubAccountUtils;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One thing a new account is refused for: an email address, an email domain, a network address
  * or a country, until expires_at when it has one. Read and written through
- * App\Services\Blocklist. See the migrations.
+ * App\Services\Accounts\Blocklist. See the migrations.
  */
 class BlocklistEntry extends Model
 {

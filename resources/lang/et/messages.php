@@ -1819,7 +1819,7 @@ return [
     // Getting back into an account that has never had a password. Several paths mint one - a
     // confirmed newsletter subscription, an owner's newsletter import, a team invite - and these
     // are the three doors out: the login form, the emailed link, and the "Manage your account"
-    // link in every announcement and newsletter footer. See App\Utils\StubAccountUtils.
+    // link in every announcement and newsletter footer. See App\Services\Accounts\StubAccountUtils.
     'continue_with_google' => 'Jätka Google\'iga',
     'login_no_password_yet' => 'Sellel aadressil on konto, aga veel ei ole parooli. Saatsime sulle lingi selle määramiseks.',
     'login_password_link_already_sent' => 'Saatsime hiljuti sellele aadressile lingi. Vaata postkasti, ka rämpsposti.',

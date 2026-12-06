@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Accounts;
 
 use App\Models\Role;
 use Illuminate\Support\Facades\DB;

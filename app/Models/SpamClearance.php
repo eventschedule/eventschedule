@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An account an operator marked not spam on /admin/blocked. Written and removed only by
- * App\Services\SpamWatch. See the migration.
+ * App\Services\Accounts\SpamWatch. See the migration.
  */
 class SpamClearance extends Model
 {

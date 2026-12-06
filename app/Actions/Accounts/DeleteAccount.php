@@ -14,7 +14,7 @@ use App\Models\RealtimeHit;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\DeletedUserNotification;
-use App\Services\AccountDeletionService;
+use App\Services\Accounts\AccountDeletionService;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;

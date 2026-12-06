@@ -3,7 +3,7 @@
 namespace App\Services\Realtime;
 
 use App\Models\Role;
-use App\Services\BlockedAccounts;
+use App\Services\Accounts\BlockedAccounts;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

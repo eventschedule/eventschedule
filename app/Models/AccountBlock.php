@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A blocked account: who blocked it, the operator's note and the schedules the block took down.
- * Written and removed only by App\Services\AccountBlockService. See the migration.
+ * Written and removed only by App\Services\Accounts\AccountBlockService. See the migration.
  */
 class AccountBlock extends Model
 {
