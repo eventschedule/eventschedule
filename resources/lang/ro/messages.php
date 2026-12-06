@@ -1226,6 +1226,7 @@ return [
     'app_update_interrupted' => 'Actualizarea s-a oprit înainte de final, de exemplu pentru că serverul a fost repornit. Apăsați Actualizează pentru a o rula din nou.',
     'app_update_failed' => 'Actualizarea s-a oprit din cauza unei erori, care este în jurnal.',
     'app_update_done' => 'Folosiți acum :version, actualizată de la :from.',
+    'app_update_last' => 'Actualizată de la :from, :time.',
     'app_update_step_queued' => 'Se așteaptă ca planificatorul să pornească actualizarea',
     'app_update_queued' => 'Actualizarea pornește într-un minut sau două și rulează pe server: puteți părăsi această pagină.',
     'app_update_not_picked_up' => 'Planificatorul nu a pornit actualizarea. Apăsați din nou Actualizează și va rula din această pagină.',

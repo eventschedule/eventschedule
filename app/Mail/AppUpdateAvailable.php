@@ -17,6 +17,8 @@ class AppUpdateAvailable extends Mailable
         public string $version,
         public string $installed,
         public string $notesUrl,
+        /** What is new in it, sanitized (App\Services\Updates\ReleaseNotes), where that is known. */
+        public string $notesHtml = '',
     ) {}
 
     public function envelope(): Envelope

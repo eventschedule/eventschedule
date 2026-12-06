@@ -1221,6 +1221,7 @@ return [
     'app_update_interrupted' => 'Värskendus peatus enne lõppu, näiteks serveri taaskäivitamise tõttu. Vajutage „Värskenda“, et see uuesti käivitada.',
     'app_update_failed' => 'Värskendus peatus vea tõttu, mis on logis.',
     'app_update_done' => 'Kasutate nüüd versiooni :version, värskendatud versioonilt :from.',
+    'app_update_last' => 'Värskendatud versioonilt :from :time.',
     'app_update_step_queued' => 'Ootame, kuni ajasti värskenduse käivitab',
     'app_update_queued' => 'Värskendus algab minuti või kahe jooksul ja toimub serveris: võite sellelt lehelt lahkuda.',
     'app_update_not_picked_up' => 'Ajasti ei käivitanud värskendust. Vajutage uuesti „Värskenda“ ja see toimub sellelt lehelt.',

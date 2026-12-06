@@ -894,6 +894,31 @@ class AppUpdateEndToEndTest extends TestCase
         $this->assertSame(1, array_count_values($this->asked)['download'], 'asked for once, run once');
     }
 
+    /** Long after the page that watched it, App Update says which version this one was updated from. */
+    public function test_the_pages_say_which_version_this_one_was_updated_from(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $backups = storage_path('app/update-backup');
+        $this->assertNull(ReleaseInstaller::updateTo('v1.0.101', $backups));
+
+        $this->runUpdate();
+
+        $update = ReleaseInstaller::updateTo('v1.0.101', $backups);
+        $this->assertSame('v1.0.100', $update['from']);
+        $this->assertEqualsWithDelta(time(), strtotime($update['at']), 60);
+        // Another version than the one it put in: updated since by hand, or put back.
+        $this->assertNull(ReleaseInstaller::updateTo('v1.0.100', $backups));
+        $this->assertNull(ReleaseInstaller::updateTo('v1.0.102', $backups));
+
+        config(['self-update.version_installed' => 'v1.0.101']);
+        $this->travel(2)->days();
+        Cache::forget(UpdateProgress::KEY);
+        $this->admin = $this->createOwner(true);
+        $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($this->admin)->get(route('admin.app_update'))->assertOk()
+            ->assertSee(__('messages.app_update_last', ['from' => '<bdi dir="ltr">v1.0.100</bdi>', 'time' => now()->subDays(2)->diffForHumans()]), false);
+    }
+
     /** Sent without script, the page it goes to says when it starts. */
     public function test_a_page_without_script_is_told_the_update_will_start(): void
     {

@@ -32,7 +32,12 @@
     @elseif ($update_available)
         <p><span class="event-status is-warn">{{ $obstacle?->kind === 'php' ? __('messages.app_update_available_needs_php', $obstacle->with) : __('messages.app_update_available') }}</span></p>
     @elseif ($version_available !== null)
-        <p><span class="event-status is-on">{{ __('messages.up_to_date') }}</span></p>
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="event-status is-on">{{ __('messages.up_to_date') }}</span>
+            @if ($last_update && ($update_progress['step'] ?? null) !== 'done')
+            <span class="text-sm text-gray-600 dark:text-gray-400">{!! __('messages.app_update_last', ['from' => '<bdi dir="ltr">'.e($last_update['from']).'</bdi>', 'time' => e($last_update['at']->diffForHumans())]) !!}</span>
+            @endif
+        </p>
     @endif
 
     @if ($unfinished)
@@ -41,6 +46,7 @@
 
     @include('partials.app-update-outcome')
     @include('partials.app-update-progress')
+    @include('partials.app-update-notes')
 
     @if ($update_running)
         {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}

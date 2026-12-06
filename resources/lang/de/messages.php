@@ -1174,6 +1174,7 @@ return [
     'app_update_interrupted' => 'Das Update wurde vor dem Ende abgebrochen, zum Beispiel weil der Server neu gestartet wurde. Klicken Sie auf „Aktualisieren“, um es erneut auszuführen.',
     'app_update_failed' => 'Das Update wurde wegen eines Fehlers abgebrochen. Der Fehler steht im Log.',
     'app_update_done' => 'Sie verwenden jetzt :version, aktualisiert von :from.',
+    'app_update_last' => 'Aktualisiert von :from, :time.',
     'app_update_step_queued' => 'Warten, bis der Scheduler das Update startet',
     'app_update_queued' => 'Das Update startet in ein bis zwei Minuten und läuft auf dem Server: Sie können diese Seite verlassen.',
     'app_update_not_picked_up' => 'Der Scheduler hat das Update nicht gestartet. Klicken Sie erneut auf „Aktualisieren“, dann läuft es stattdessen über diese Seite.',

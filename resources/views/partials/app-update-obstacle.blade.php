@@ -5,16 +5,18 @@
      command does not work. --}}
 @php($ltrVersion = fn (?string $version) => '<bdi dir="ltr">'.e((string) $version).'</bdi>')
 <div class="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+    @unless ($release_notes)
     <p>
         {!! __('messages.app_update_is_available', ['version' => $ltrVersion($version_available)]) !!}
         <x-link :href="$notes_available_url" target="_blank">{!! __('messages.app_update_whats_new', ['version' => $ltrVersion($version_available)]) !!}</x-link>
     </p>
+    @endunless
     <x-page-notice tone="warn">{!! __($obstacle->key, collect($obstacle->with)->map($ltrVersion)->all()) !!}</x-page-notice>
     @if ($obstacle->command)
         <x-copy-command id="app-update-obstacle-command" :value="$obstacle->command" :label="__($obstacle->key, $obstacle->with)" />
     @endif
     @if ($obstacle->hint)
-        <p>{!! __($obstacle->hint, ['setting' => '<code class="break-all" dir="ltr">'.e($obstacle::BUTTON_SETTING).'</code>']) !!}</p>
+        <p>{!! __($obstacle->hint, ['setting' => '<code class="whitespace-nowrap" dir="ltr">'.e($obstacle::BUTTON_SETTING).'</code>']) !!}</p>
     @endif
     <p><x-link :href="marketing_url($obstacle->kind === 'docker' ? '/docs/selfhost/docker#updating' : '/docs/selfhost/installation#updating')" target="_blank">{{ __('messages.app_update_how_it_works') }}</x-link></p>
 </div>

@@ -4,8 +4,11 @@ namespace App\View;
 
 use App\Models\User;
 use App\Services\AppUpdateService;
+use App\Services\Updates\ReleaseInstaller;
+use App\Services\Updates\ReleaseNotes;
 use App\Services\Updates\UpdateMail;
 use Codedge\Updater\UpdaterManager;
+use Illuminate\Support\Carbon;
 
 /**
  * App Update, which a selfhost install has in two places: Admin > System > App Update, for its
@@ -33,7 +36,7 @@ final class AppUpdatePanel
         return [
             'version_installed' => $installed,
             'version_available' => $available,
-            'update_available' => $this->updates->isUpdateAvailable(),
+            'update_available' => $waiting = $this->updates->isUpdateAvailable(),
             'last_checked_at' => $this->updates->lastCheckedAt(),
             'update_running_since' => $since = $this->updates->updateRunningSince(),
             'update_progress' => $progress = $this->updates->progressForPage(),
@@ -43,11 +46,46 @@ final class AppUpdatePanel
             'files_blocked' => $obstacle === null ? $this->updates->blockedForPage() : null,
             'files_check' => $obstacle === null ? $this->updates->filesCheckShown() : null,
             'unfinished' => $this->updates->unfinishedUpdate(),
+            'last_update' => $last = $this->lastUpdate($installed),
+            'release_notes' => $this->notes($installed, $waiting ? $available : null, $last['from'] ?? null),
             'notes_available_url' => $available !== null ? $this->updates->releaseNotesUrl($available) : null,
             'notes_installed_url' => $this->updates->releaseNotesUrl($installed),
             'notes_all_url' => $this->updates->releaseNotesUrl(),
             // Told by email of a new version: the admins are, so only they are asked.
             'update_mail' => $viewer->isAdmin() ? ['wanted' => $this->mail->wanted($viewer), 'email' => (string) $viewer->email, 'can_send' => UpdateMail::canSend()] : null,
         ];
+    }
+
+    /**
+     * The version this one was updated from, and when, where an update from here put it in.
+     *
+     * @return array{from: string, at: Carbon}|null
+     */
+    private function lastUpdate(string $installed): ?array
+    {
+        $update = ReleaseInstaller::updateTo($installed, storage_path('app/update-backup'));
+
+        try {
+            return $update === null ? null : ['from' => $update['from'], 'at' => Carbon::parse($update['at'])];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * What is new: in every version between the one here and the one waiting, or, with none waiting,
+     * in what the last update brought (the version here, where that is not known).
+     *
+     * @return list<array{version: string, date: Carbon|null, html: string}>
+     */
+    private function notes(string $installed, ?string $waiting, ?string $from): array
+    {
+        $notes = $this->updates->cachedRelease()->notes ?? [];
+
+        return match (true) {
+            $waiting !== null => ReleaseNotes::between($notes, $installed, $waiting),
+            $from !== null => ReleaseNotes::between($notes, $from, $installed),
+            default => ReleaseNotes::of($notes, $installed),
+        };
     }
 }

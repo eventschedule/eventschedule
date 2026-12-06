@@ -689,6 +689,7 @@ return [
     'app_update_interrupted' => 'De update is voor het einde gestopt, bijvoorbeeld omdat de server opnieuw is gestart. Druk op Bijwerken om die opnieuw uit te voeren.',
     'app_update_failed' => 'De update is gestopt door een fout. Die staat in het logboek.',
     'app_update_done' => 'Je gebruikt nu :version, bijgewerkt van :from.',
+    'app_update_last' => 'Bijgewerkt vanaf :from, :time.',
     'app_update_step_queued' => 'Wachten tot de scheduler de update start',
     'app_update_queued' => 'De update start binnen een minuut of twee en draait op de server: je kunt deze pagina verlaten.',
     'app_update_not_picked_up' => 'De scheduler heeft de update niet gestart. Druk opnieuw op Bijwerken, dan wordt die vanaf deze pagina uitgevoerd.',

@@ -694,6 +694,7 @@ return [
     'app_update_interrupted' => 'L\'aggiornamento si è fermato prima della fine, per esempio perché il server è stato riavviato. Premi Aggiorna per eseguirlo di nuovo.',
     'app_update_failed' => 'L\'aggiornamento si è fermato per un errore, che si trova nel log.',
     'app_update_done' => 'Ora usi la :version, aggiornata dalla :from.',
+    'app_update_last' => 'Aggiornata da :from :time.',
     'app_update_step_queued' => 'In attesa che lo scheduler avvii l\'aggiornamento',
     'app_update_queued' => 'L\'aggiornamento parte entro un minuto o due e viene eseguito sul server: puoi lasciare questa pagina.',
     'app_update_not_picked_up' => 'Lo scheduler non ha avviato l\'aggiornamento. Premi di nuovo Aggiorna e verrà eseguito da questa pagina.',

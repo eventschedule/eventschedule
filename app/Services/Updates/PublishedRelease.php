@@ -4,7 +4,7 @@ namespace App\Services\Updates;
 
 use Illuminate\Support\Str;
 
-/** A release as GitHub lists it: its version, and the zip an update downloads. */
+/** A release as GitHub lists it: its version, the zip an update downloads, and what changed. */
 final class PublishedRelease
 {
     public function __construct(
@@ -15,6 +15,12 @@ final class PublishedRelease
         /** What GitHub says of the zip, where it says: its size in bytes and its SHA-256. */
         public readonly int $size = 0,
         public readonly string $sha256 = '',
+        /**
+         * Its notes and those of the releases before it (ReleaseNotes::fromGithub()).
+         *
+         * @var array<int, mixed>
+         */
+        public readonly array $notes = [],
     ) {}
 
     /**
@@ -28,7 +34,7 @@ final class PublishedRelease
             : null;
     }
 
-    /** @return array{version: string, name: string, url: string, size: int, sha256: string} */
+    /** @return array{version: string, name: string, url: string, size: int, sha256: string, notes: array<int, mixed>} */
     public function toArray(): array
     {
         return get_object_vars($this);
@@ -37,7 +43,7 @@ final class PublishedRelease
     /** From a cache the version before or after this one may have written: what it does not know, it leaves. */
     public static function fromArray(array $release): self
     {
-        return new self((string) ($release['version'] ?? ''), (string) ($release['name'] ?? ''), (string) ($release['url'] ?? ''), (int) ($release['size'] ?? 0), (string) ($release['sha256'] ?? ''));
+        return new self((string) ($release['version'] ?? ''), (string) ($release['name'] ?? ''), (string) ($release['url'] ?? ''), (int) ($release['size'] ?? 0), (string) ($release['sha256'] ?? ''), is_array($release['notes'] ?? null) ? $release['notes'] : []);
     }
 
     /**
@@ -71,10 +77,11 @@ final class PublishedRelease
                     (string) ($asset['browser_download_url'] ?? ''),
                     max(0, (int) ($asset['size'] ?? 0)),
                     str_starts_with($digest, 'sha256:') ? strtolower(substr($digest, 7)) : '',
+                    ReleaseNotes::fromGithub($releases),
                 );
             }
         }
 
-        return new self($version);
+        return new self($version, notes: ReleaseNotes::fromGithub($releases));
     }
 }

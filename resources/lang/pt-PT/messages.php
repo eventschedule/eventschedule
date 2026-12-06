@@ -3151,4 +3151,5 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_mail_help' => 'Um e-mail por cada nova versão, para :email.',
     'app_update_mail_not_set_up' => 'Este servidor ainda não envia e-mails, por isso nada é enviado até que isso seja configurado.',
     'app_update_mail_intro' => 'O seu site, :host, usa a versão :installed. A página Atualização da aplicação tem tudo o que é preciso para o atualizar.',
+    'app_update_last' => 'Atualizada a partir de :from :time.',
 ]);

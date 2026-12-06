@@ -86,11 +86,12 @@ class UpdateMail
     private function sendTo(User $admin): int
     {
         $version = (string) $this->updates->cachedVersionAvailable();
+        $notes = ReleaseNotes::of($this->updates->cachedRelease()->notes ?? [], $version);
 
         try {
             Mail::to($admin->email)
                 ->locale($admin->language_code ?: config('app.locale'))
-                ->send(new AppUpdateAvailable($version, $this->updates->versionInstalled(), $this->updates->releaseNotesUrl($version)));
+                ->send(new AppUpdateAvailable($version, $this->updates->versionInstalled(), $this->updates->releaseNotesUrl($version), $notes[0]['html'] ?? ''));
 
             // Only once it has left: a mail server that is down today is tried again tomorrow.
             $this->keep('told', $admin, $version);

@@ -1182,6 +1182,7 @@ return [
     'app_update_interrupted' => 'La actualización se detuvo antes de terminar, por ejemplo porque se reinició el servidor. Pulsa Actualizar para ejecutarla de nuevo.',
     'app_update_failed' => 'La actualización se detuvo por un error, que está en el registro.',
     'app_update_done' => 'Ya tienes :version, actualizada desde :from.',
+    'app_update_last' => 'Actualizada desde :from :time.',
     'app_update_step_queued' => 'Esperando a que el programador de tareas inicie la actualización',
     'app_update_queued' => 'La actualización empieza en un minuto o dos y se ejecuta en el servidor: puedes salir de esta página.',
     'app_update_not_picked_up' => 'El programador de tareas no inició la actualización. Pulsa Actualizar otra vez y se ejecutará desde esta página.',

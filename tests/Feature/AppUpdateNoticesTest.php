@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Mail\AppUpdateAvailable;
 use App\Models\Setting;
 use App\Models\User;
@@ -227,10 +228,9 @@ class AppUpdateNoticesTest extends TestCase
         $this->actingAs($member)->get(route('profile.edit'))->assertOk()
             ->assertSee('data-app-update-panel', false)
             ->assertDontSee('id="app-update-mail"', false);
-        // Refused: a 404, or, where the route carries the admin middleware (registered under
-        // IS_HOSTED=true, as a developer's .env may say), sent to the dashboard.
-        $refused = $this->actingAs($member)->post(route('app.update.mail'), ['email_updates' => '1']);
-        $this->assertTrue($refused->isNotFound() || $refused->isRedirect(route('home')));
+        // Without the admin middleware, which the route carries only where IS_HOSTED is true.
+        $this->withoutMiddleware(EnsureUserIsAdmin::class);
+        $this->actingAs($member)->post(route('app.update.mail'), ['email_updates' => '1'])->assertNotFound();
         $this->assertNull(Setting::get(UpdateMail::SETTING));
 
         $this->dailyCheck();

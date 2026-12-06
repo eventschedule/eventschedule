@@ -1561,6 +1561,7 @@ return [
     'app_update_interrupted' => 'The update stopped before it ended, for example because the server restarted. Press Update to run it again.',
     'app_update_failed' => 'The update stopped because of an error, which is in the log.',
     'app_update_done' => 'You\'re on :version, updated from :from.',
+    'app_update_last' => 'Updated from :from :time.',
     'app_update_step_queued' => 'Waiting for the scheduler to start the update',
     'app_update_queued' => 'The update starts within a minute or two and runs on the server: you can leave this page.',
     'app_update_not_picked_up' => 'The scheduler did not start the update. Press Update again and it runs from this page instead.',

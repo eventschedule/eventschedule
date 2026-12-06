@@ -156,6 +156,26 @@ final class ReleaseInstaller
         }
     }
 
+    /**
+     * The update that put this version in, from what it kept (backUp()), or null: of the first line
+     * or two of its record alone, which goes on to list every file.
+     *
+     * @return array{from: string, at: string}|null
+     */
+    public static function updateTo(string $version, string $backups): ?array
+    {
+        foreach (glob($backups.'/*.json') ?: [] as $record) {
+            $head = (string) @file_get_contents($record, length: 1000);
+            $said = fn (string $key) => preg_match('/"'.$key.'": "([^"]+)"/', $head, $m) === 1 ? $m[1] : '';
+
+            if ($version !== '' && $said('to') === $version && $said('from') !== '') {
+                return ['from' => $said('from'), 'at' => $said('at')];
+            }
+        }
+
+        return null;
+    }
+
     private function keepReplaced(): void
     {
         $this->makeFolder($this->backup);

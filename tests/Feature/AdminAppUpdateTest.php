@@ -1627,7 +1627,7 @@ class AdminAppUpdateTest extends TestCase
             $response->assertSee('git pull &amp;&amp; composer install', false);
             $response->assertDontSee($action, false);
             // One that took a release zip before is refused by git: what brings the button back.
-            $response->assertSee('<code class="break-all" dir="ltr">SELF_UPDATER_FINISH_UPDATES=true</code>', false);
+            $response->assertSee('<code class="whitespace-nowrap" dir="ltr">SELF_UPDATER_FINISH_UPDATES=true</code>', false);
         }
     }
 
