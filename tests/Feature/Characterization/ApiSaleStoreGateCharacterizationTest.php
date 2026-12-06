@@ -25,10 +25,8 @@ use Tests\TestCase;
  *
  * Planted but invisible: the eager loads of the event; leaving deleted ticket types in, because
  * Event::tickets() already leaves them out; the date test, because the order's own
- * (SaleDate::assertIsTheEvents()) refuses the same date in the same words; and turning off the
- * check that a recurring event's occurrence is over (or either of its arms), because
- * canSellTickets() has refused a past occurrence before it, in its own words; and the timezone
- * that check reads the occurrence in, which changes how the moment is written, not the moment.
+ * (SaleDate::assertIsTheEvents()) refuses the same date in the same words; and the timezone the
+ * check that a recurring event's occurrence is over reads the occurrence in, which changes how the moment is written, not the moment.
  */
 class ApiSaleStoreGateCharacterizationTest extends TestCase
 {
@@ -88,10 +86,12 @@ class ApiSaleStoreGateCharacterizationTest extends TestCase
             'runs for days, over' => [422, $past],
             'started an hour ago' => [422, $past],
             'weekly, tonight in New York' => [201, $sub],
-            // A past occurrence is refused by canSellTickets() first, in its words.
-            'weekly, last week' => [422, $notSelling],
+            // Said before whether the event sells at all, as for an event that does not repeat.
+            'weekly, last week' => [422, $past],
+            'weekly, last week, tickets off' => [422, $past],
+            'weekly, tonight, tickets off' => [422, $notSelling],
             'weekly, sells after start, under way' => [201, $sub],
-            'weekly, sells after start, over' => [422, $notSelling],
+            'weekly, sells after start, over' => [422, $past],
         ], [
             'sells after start, under way' => $this->sell($this->event(['starts_at' => '2026-06-15 19:00:00', 'duration' => 3, 'sell_after_start' => true])),
             'sells after start, over' => $this->sell($this->event(['starts_at' => '2026-06-15 15:00:00', 'duration' => 3, 'sell_after_start' => true])),
@@ -101,6 +101,8 @@ class ApiSaleStoreGateCharacterizationTest extends TestCase
             // 19:00 in New York on the 15th is 23:00 UTC: still ahead here, behind if read as UTC.
             'weekly, tonight in New York' => $this->sell($this->createRecurringEventWithTicket(['starts_at' => '2026-06-01 23:00:00', 'duration' => 2]), ['event_date' => '2026-06-15']),
             'weekly, last week' => $this->sell($this->createRecurringEventWithTicket(['starts_at' => '2026-06-01 23:00:00', 'duration' => 2]), ['event_date' => '2026-06-08']),
+            'weekly, last week, tickets off' => $this->sell($this->createRecurringEventWithTicket(['starts_at' => '2026-06-01 23:00:00', 'duration' => 2, 'tickets_enabled' => false]), ['event_date' => '2026-06-08']),
+            'weekly, tonight, tickets off' => $this->sell($this->createRecurringEventWithTicket(['starts_at' => '2026-06-01 23:00:00', 'duration' => 2, 'tickets_enabled' => false]), ['event_date' => '2026-06-15']),
             'weekly, sells after start, under way' => $this->sell($this->createRecurringEventWithTicket(['starts_at' => '2026-06-01 19:00:00', 'duration' => 3, 'sell_after_start' => true]), ['event_date' => '2026-06-15']),
             'weekly, sells after start, over' => $this->sell($this->createRecurringEventWithTicket(['starts_at' => '2026-06-01 15:00:00', 'duration' => 3, 'sell_after_start' => true]), ['event_date' => '2026-06-15']),
         ]);

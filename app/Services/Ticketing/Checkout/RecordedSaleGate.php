@@ -9,13 +9,14 @@ use Carbon\Carbon;
 
 /**
  * The checks a sale recorded through the API passes before its order (POST /api/sales): the event
- * is not over, the date is one it happens on (required of a recurring event), it may sell, every
+ * is not over, the date is one it happens on (required of a recurring event) and not past, it may sell, every
  * ticket type asked for exists by encoded id or by name, is on sale and may be sold on this plan,
  * every add-on likewise, and a schedule gives the sale its subdomain. The API's counterpart of
  * LegGate::check(), which the web checkout runs: the two ask differently and the API's answers are
  * its own, so each refusal is a code that ApiSaleController::refused() words exactly as the door
  * did (ApiSaleStoreErrorsCharacterizationTest). Moved from ApiSaleController::store()
- * (docs/REFACTOR_PLAN.md, lane 14j), in the order it asked.
+ * (docs/REFACTOR_PLAN.md, lane 14j), in the order it asked, but for a past occurrence, which it asked
+ * last and is asked before whether the event sells (the owner's decision of 2026-12-03).
  */
 final class RecordedSaleGate
 {
@@ -52,6 +53,11 @@ final class RecordedSaleGate
             return new CheckOutRefused(CheckOutRefused::INVALID_DATE);
         }
 
+        // Before the gate below, which refuses a past occurrence too, in words about tickets and plans.
+        if (self::occurrenceIsOver($event, $eventDate)) {
+            return new CheckOutRefused(CheckOutRefused::EVENT_PAST);
+        }
+
         // Verify event has tickets enabled and may sell
         if (! $event->canSellTickets($eventDate)) {
             return new CheckOutRefused(CheckOutRefused::NOT_SELLING);
@@ -65,10 +71,6 @@ final class RecordedSaleGate
         $addonRefusal = self::addons($event, $addons);
         if ($addonRefusal) {
             return $addonRefusal;
-        }
-
-        if (self::occurrenceIsOver($event, $eventDate)) {
-            return new CheckOutRefused(CheckOutRefused::EVENT_PAST);
         }
 
         $subdomain = self::subdomain($event);
