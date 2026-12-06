@@ -30,115 +30,100 @@ final class FilePendingFanContent
 {
     public function handle(array $pending, User $user): PendingFanContentFiled
     {
-        $flash = [];
-
-        $eventId = UrlUtils::decodeId($pending['event_hash'] ?? '');
-        if (! $eventId) {
-            return new PendingFanContentFiled(null, $flash);
-        }
-
-        $event = Event::with(['parts', 'roles'])->find($eventId);
+        $event = $this->event($pending);
         if (! $event) {
-            return new PendingFanContentFiled(null, $flash);
+            return new PendingFanContentFiled(null, []);
         }
 
+        $back = $this->wayBack($pending['return_url'] ?? null);
+
+        if ($pending['type'] === FanContentRules::PHOTO && $this->isOverPhotoLimit($pending)) {
+            $this->throwAway($pending);
+
+            return new PendingFanContentFiled($back, ['error' => __('messages.photo_limit_reached')]);
+        }
+
+        $content = match ($pending['type']) {
+            FanContentRules::VIDEO => $this->video($pending),
+            FanContentRules::COMMENT => $pending['comment'] ?? null,
+            FanContentRules::PHOTO => $this->photo($pending),
+            default => null,
+        };
+
+        return $content ? $this->file($pending, $user, $event, $content, $back) : new PendingFanContentFiled($back, []);
+    }
+
+    private function event(array $pending): ?Event
+    {
+        $eventId = UrlUtils::decodeId($pending['event_hash'] ?? '');
+
+        return $eventId ? Event::with(['parts', 'roles'])->find($eventId) : null;
+    }
+
+    /** The video's canonical watch address, so no guest-controlled query string is stored, or null when it is not YouTube's. */
+    private function video(array $pending): ?string
+    {
+        return YouTubeLinks::getCanonicalYouTubeUrl($pending['youtube_url'] ?? '');
+    }
+
+    /** Whether the schedule's plan has no room for another photo, asked again now that the poster is back. */
+    private function isOverPhotoLimit(array $pending): bool
+    {
         $role = Role::where('subdomain', $pending['subdomain'] ?? '')->first();
 
-        // Another event's part is dropped, and the post kept.
-        $eventPartId = (new FanContentRules($event))->partId($pending['event_part_id'] ?? null) ?: null;
+        return $role && ! (new ScheduleLimits($role))->canUploadPhoto();
+    }
 
-        $eventDate = $pending['event_date'] ?? null;
-        $returnUrl = $pending['return_url'] ?? null;
-        $returnUrl = $this->wayBack($returnUrl);
+    /** The name the upload is kept under, moved to its place from where it waited, or null when it is gone. */
+    private function photo(array $pending): ?string
+    {
+        $tempFilename = $pending['temp_filename'] ?? '';
+        $extension = $pending['extension'] ?? '';
+        if (! $tempFilename || ! $extension) {
+            $this->throwAway($pending);
 
-        if ($pending['type'] === 'video') {
-            $youtubeUrl = $pending['youtube_url'] ?? '';
-            $embedUrl = YouTubeLinks::getYouTubeEmbed($youtubeUrl);
-            if (! $embedUrl) {
-                return new PendingFanContentFiled($returnUrl, $flash);
-            }
-
-            // Store only the canonical watch URL so no guest-controlled query string is persisted
-            $youtubeUrl = YouTubeLinks::getCanonicalYouTubeUrl($youtubeUrl);
-
-            $video = app(AddFanContent::class)->handle(new AddFanContentInput(
-                kind: FanContentRules::VIDEO,
-                event: $event,
-                eventPartId: $eventPartId,
-                eventDate: $eventDate,
-                user: $user,
-                content: $youtubeUrl,
-            ));
-
-            if ($video instanceof AddFanContentRefused) {
-                $flash['error'] = __('messages.video_already_submitted');
-
-                return new PendingFanContentFiled($returnUrl, $flash);
-            }
-
-            $landing = FanContentLanding::of($video, $event, $pending['subdomain']);
-
-            return new PendingFanContentFiled($landing->url, $landing->flash);
-        } elseif ($pending['type'] === 'comment') {
-            $commentText = $pending['comment'] ?? '';
-            if (! $commentText) {
-                return new PendingFanContentFiled($returnUrl, $flash);
-            }
-
-            $comment = app(AddFanContent::class)->handle(new AddFanContentInput(
-                kind: FanContentRules::COMMENT,
-                event: $event,
-                eventPartId: $eventPartId,
-                eventDate: $eventDate,
-                user: $user,
-                content: $commentText,
-            ));
-            $landing = FanContentLanding::of($comment, $event, $pending['subdomain']);
-
-            return new PendingFanContentFiled($landing->url, $landing->flash);
-        } elseif ($pending['type'] === 'photo') {
-            if ($role && ! (new ScheduleLimits($role))->canUploadPhoto()) {
-                $tempFilename = $pending['temp_filename'] ?? '';
-                if ($tempFilename) {
-                    Storage::delete('temp/'.$tempFilename);
-                }
-                $flash['error'] = __('messages.photo_limit_reached');
-
-                return new PendingFanContentFiled($returnUrl, $flash);
-            }
-
-            $tempFilename = $pending['temp_filename'] ?? '';
-            $extension = $pending['extension'] ?? '';
-            if (! $tempFilename || ! $extension) {
-                if ($tempFilename) {
-                    Storage::delete('temp/'.$tempFilename);
-                }
-
-                return new PendingFanContentFiled($returnUrl, $flash);
-            }
-
-            if (! Storage::exists('temp/'.$tempFilename)) {
-                return new PendingFanContentFiled($returnUrl, $flash);
-            }
-
-            $filename = 'photo_'.Str::random(32).'.'.$extension;
-            Storage::move('temp/'.$tempFilename, StoredFiles::path($filename));
-
-            $photo = app(AddFanContent::class)->handle(new AddFanContentInput(
-                kind: FanContentRules::PHOTO,
-                event: $event,
-                eventPartId: $eventPartId,
-                eventDate: $eventDate,
-                user: $user,
-                content: $filename,
-            ));
-
-            $landing = FanContentLanding::of($photo, $event, $pending['subdomain'], gallery: ($pending['return_to'] ?? null) === 'gallery');
-
-            return new PendingFanContentFiled($landing->url, $landing->flash);
+            return null;
         }
 
-        return new PendingFanContentFiled($returnUrl, $flash);
+        if (! Storage::exists('temp/'.$tempFilename)) {
+            return null;
+        }
+
+        $filename = 'photo_'.Str::random(32).'.'.$extension;
+        Storage::move('temp/'.$tempFilename, StoredFiles::path($filename));
+
+        return $filename;
+    }
+
+    /** Deletes the upload that waited. */
+    private function throwAway(array $pending): void
+    {
+        $tempFilename = $pending['temp_filename'] ?? '';
+        if ($tempFilename) {
+            Storage::delete('temp/'.$tempFilename);
+        }
+    }
+
+    /** Stores the post and answers where its poster lands: on it, or where they came from for a video already there. */
+    private function file(array $pending, User $user, Event $event, string $content, ?string $back): PendingFanContentFiled
+    {
+        $post = app(AddFanContent::class)->handle(new AddFanContentInput(
+            kind: $pending['type'],
+            event: $event,
+            // Another event's part is dropped, and the post kept.
+            eventPartId: (new FanContentRules($event))->partId($pending['event_part_id'] ?? null) ?: null,
+            eventDate: $pending['event_date'] ?? null,
+            user: $user,
+            content: $content,
+        ));
+
+        if ($post instanceof AddFanContentRefused) {
+            return new PendingFanContentFiled($back, ['error' => __('messages.video_already_submitted')]);
+        }
+
+        $landing = FanContentLanding::of($post, $event, $pending['subdomain'], gallery: ($pending['return_to'] ?? null) === 'gallery');
+
+        return new PendingFanContentFiled($landing->url, $landing->flash);
     }
 
     /**

@@ -115,6 +115,16 @@ class FanContentSubmitCharacterizationTest extends TestCase
         $this->assertSame(1, EventVideo::count());
     }
 
+    public function test_only_a_video_can_be_a_repeat_of_one(): void
+    {
+        [$role, $event, , $poster] = $this->fixture();
+        EventVideo::create(['event_id' => $event->id, 'youtube_url' => self::VIDEO]);
+
+        $this->submit('comment', $role, $event, ['comment' => self::VIDEO], $poster)->assertSessionMissing('error');
+
+        $this->assertSame(self::VIDEO, EventComment::sole()->comment);
+    }
+
     public function test_a_repeat_is_counted_within_the_part_and_on_a_series_within_the_date(): void
     {
         [$role, $event, , $poster] = $this->fixture(['days_of_week' => '0000001']);

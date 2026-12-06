@@ -331,6 +331,22 @@ class PendingFanContentCharacterizationTest extends TestCase
 
         $this->assertSame(25, EventPhoto::count());
         Storage::assertMissing('temp/photo_waiting.jpg');
+
+        // The limit is the photos' alone.
+        $this->flushSession();
+        $this->land($poster, $this->pending($role, $event, ['type' => 'comment', 'comment' => 'No photo, then']))
+            ->assertSessionHas('message', __('messages.comment_submitted'));
+        $this->assertSame(1, EventComment::count());
+    }
+
+    public function test_a_post_lands_on_the_schedule_it_was_made_on(): void
+    {
+        [, $event, $poster] = $this->fixture();
+        $venue = $this->createRole($this->createOwner(), 'venue');
+        $event->roles()->attach($venue->id, ['is_accepted' => true]);
+
+        $this->land($poster, $this->pending($venue, $event, ['type' => 'comment', 'comment' => 'From the venue']))
+            ->assertRedirect((new EventUrls($event->fresh()))->fanContentReturnUrl($venue->subdomain, null));
     }
 
     public function test_a_photo_with_no_extension_is_thrown_away(): void
