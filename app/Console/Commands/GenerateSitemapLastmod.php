@@ -47,6 +47,9 @@ use Illuminate\Support\Facades\Route;
  * marketing page fails, including the one that dutifully refreshed the manifest. Do not restore
  * second precision.
  *
+ * A commit that edits views without changing a page (a class they call moved) dates nothing when
+ * its message says so: NEWEST_COMMIT.
+ *
  * Two cases still need a second run, both harmless and both a one-line fix: generating just before
  * UTC midnight and committing just after it, and a rebase, which resets committer dates to now.
  */
@@ -82,6 +85,19 @@ class GenerateSitemapLastmod extends Command
         'marketing.privacy' => 'marketing.privacy',
         'marketing.terms' => 'marketing.terms',
     ];
+
+    /**
+     * The newest commit of a file that changed what a page says, as `git log` is asked for it.
+     *
+     * A class moved to another folder edits every view that calls it, on the one line that names
+     * it, and dated from that commit half the site would tell Google it had changed on a day
+     * nobody touched a word of it. A commit like that says so, with a line of its message that
+     * begins "Sitemap: no page changed", and is passed over. (The A5 moves of December 2026 begin
+     * a line with a sentence of their own.) An uncommitted edit is still dated today, which cannot
+     * know the message to come: commit such an edit first, then run the command.
+     */
+    public const NEWEST_COMMIT = ['log', '-1', '--format=%cI', '--extended-regexp', '--invert-grep',
+        '--grep=^(Sitemap: no page changed|A5: the flat classes of app/Services)'];
 
     /** @var array<string, array<int, array{oldStart: int, oldCount: int, newStart: int, newCount: int}>>|null */
     private ?array $changes = null;
@@ -426,7 +442,7 @@ class GenerateSitemapLastmod extends Command
                 return Carbon::now()->utc();
             }
 
-            $raw = $this->git(['log', '-1', '--format=%cI', '--', $source['file']]);
+            $raw = $this->git([...self::NEWEST_COMMIT, '--', $source['file']]);
         } else {
             // A line range counts as changed only when an edit actually lands inside it. Dating
             // every range in a dirty MarketingController today would not converge: after the commit
@@ -438,7 +454,7 @@ class GenerateSitemapLastmod extends Command
 
             [$from, $to] = $this->rangeInHead($source['file'], $source['lines']);
 
-            $raw = $this->git(['log', '-1', '--format=%cI', '--no-patch', '-L'.$from.','.$to.':'.$source['file']]);
+            $raw = $this->git([...self::NEWEST_COMMIT, '--no-patch', '-L'.$from.','.$to.':'.$source['file']]);
         }
 
         if (! $raw) {

@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Console\Commands\GenerateSitemapLastmod;
 use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use ReflectionMethod;
 use Tests\TestCase;
@@ -88,7 +89,7 @@ class GenerateSitemapLastmodTest extends TestCase
 
     private function gitDate(string $file): string
     {
-        $raw = Process::path(base_path())->run(['git', 'log', '-1', '--format=%cI', '--', $file])->output();
+        $raw = Process::path(base_path())->run(['git', ...GenerateSitemapLastmod::NEWEST_COMMIT, '--', $file])->output();
 
         return Carbon::parse(trim($raw))->utc()->toDateString();
     }
@@ -97,7 +98,7 @@ class GenerateSitemapLastmodTest extends TestCase
     private function gitRangeDate(string $file, int $from, int $to): string
     {
         $raw = Process::path(base_path())
-            ->run(['git', 'log', '-1', '--format=%cI', '--no-patch', '-L'.$from.','.$to.':'.$file])
+            ->run(['git', ...GenerateSitemapLastmod::NEWEST_COMMIT, '--no-patch', '-L'.$from.','.$to.':'.$file])
             ->output();
 
         return Carbon::parse(trim($raw))->utc()->toDateString();
@@ -167,6 +168,39 @@ class GenerateSitemapLastmodTest extends TestCase
             $this->invokePrivate('newestDate', [[['file' => $file]]]),
             'a clean file must be dated from git, not from the clock'
         );
+    }
+
+    /** In a repository of its own, so the dates are the test's and not this one's history. */
+    public function test_a_commit_that_says_it_changed_no_page_dates_none(): void
+    {
+        $repository = storage_path('framework/testing/lastmod-'.bin2hex(random_bytes(4)));
+        mkdir($repository, 0755, true);
+
+        $git = fn (array $arguments, array $env = []) => Process::path($repository)->env($env)
+            ->run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...$arguments])->throw()->output();
+        $commit = function (string $content, string $date, string $message) use ($git, $repository) {
+            file_put_contents($repository.'/page.blade.php', $content);
+            $git(['add', '-A']);
+            $git(['commit', '--quiet', '-m', $message], ['GIT_AUTHOR_DATE' => $date, 'GIT_COMMITTER_DATE' => $date]);
+        };
+        $newest = fn () => [
+            substr($git([...GenerateSitemapLastmod::NEWEST_COMMIT, '--', 'page.blade.php']), 0, 10),
+            substr($git([...GenerateSitemapLastmod::NEWEST_COMMIT, '--no-patch', '-L1,2:page.blade.php']), 0, 10),
+        ];
+
+        try {
+            $git(['init', '--quiet']);
+            $commit("one\ntwo\n", '2026-01-01T12:00:00Z', 'The page says two');
+            $commit("one\n2\n", '2026-01-02T12:00:00Z', "A class moved\n\nSitemap: no page changed.");
+            $commit("one\nzwei\n", '2026-01-03T12:00:00Z', "Seating moved\n\nA5: the flat classes of app/Services and app/Utils filed by domain.");
+            $this->assertSame(['2026-01-01', '2026-01-01'], $newest());
+
+            // Said in passing, it is a commit like any other.
+            $commit("one\ntres\n", '2026-01-04T12:00:00Z', "The page says three\n\nNot one where the Sitemap: no page changed line belongs.");
+            $this->assertSame(['2026-01-04', '2026-01-04'], $newest());
+        } finally {
+            File::deleteDirectory($repository);
+        }
     }
 
     /**
