@@ -281,6 +281,8 @@
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">A recurring event is still a single event. It keeps one start time and one duration, so a matinee and an evening show on the same day are two separate events. The series never starts before the event's own date, so set the date to the first occurrence. A recurring event cannot also be a multi-day one: the <strong class="text-gray-900 dark:text-white">Multi-day event</strong> toggle is hidden while <strong class="text-gray-900 dark:text-white">Recurring</strong> is chosen.</p>
 
+        <p class="text-gray-600 dark:text-gray-300 mb-4">You can turn a recurring event back into a one-time one, and change its date in the same save, unless tickets are sold or seats are held for its first date. Those people keep the date they bought, so the save is refused and says why: keep that date, or keep the event recurring.</p>
+
         <p class="text-gray-600 dark:text-gray-300 mb-4">The pattern decides which days the event lands on. Pick a <strong class="text-gray-900 dark:text-white">Frequency</strong>:</p>
 
         <div class="doc-table-wrap">

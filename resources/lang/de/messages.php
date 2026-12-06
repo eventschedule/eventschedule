@@ -4197,6 +4197,7 @@ return [
     'backup_truncated_sales' => 'Import auf :limit Verkäufe begrenzt.',
     'backup_truncated_recipients' => 'Import auf :limit Newsletter-Empfänger begrenzt.',
     'backup_gift_card_codes_changed' => 'Einige wiederhergestellte Geschenkkarten haben einen neuen Code erhalten, weil ihr bisheriger hier bereits vergeben ist: :codes',
+    'series_first_date_sold' => 'Für den ersten Termin dieser Veranstaltung (:date) sind Tickets verkauft oder Plätze reserviert, daher kann sie keine einmalige Veranstaltung an einem anderen Datum werden. Behalten Sie dieses Datum bei oder lassen Sie die Veranstaltung wiederkehrend.',
     'backup_not_cancellable' => 'Dieser Vorgang kann nicht mehr abgebrochen werden.',
     'no_youtube_videos' => 'Keine YouTube-Videos',
     'no_social_links' => 'Keine sozialen Links',

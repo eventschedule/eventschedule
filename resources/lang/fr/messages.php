@@ -4198,6 +4198,7 @@ return [
     'backup_truncated_sales' => 'L\'importation limitée à :limit ventes.',
     'backup_truncated_recipients' => 'L\'importation limitée à :limit destinataires de newsletter.',
     'backup_gift_card_codes_changed' => 'Certaines cartes cadeaux restaurées ont reçu un nouveau code, car le leur est déjà utilisé ici : :codes',
+    'series_first_date_sold' => 'Des billets sont vendus ou des places réservées pour la première date de cet événement (:date), il ne peut donc pas devenir un événement unique à une autre date. Gardez cette date ou laissez l\'événement récurrent.',
     'backup_not_cancellable' => 'Cette tâche ne peut plus être annulée.',
     'no_youtube_videos' => 'Aucune vidéo YouTube',
     'no_social_links' => 'Aucun lien social',

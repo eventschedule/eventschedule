@@ -4717,6 +4717,7 @@ return [
     'backup_truncated_sales' => 'Import limited to :limit sales.',
     'backup_truncated_recipients' => 'Import limited to :limit newsletter recipients.',
     'backup_gift_card_codes_changed' => 'Some restored gift cards were given a new code, because theirs is already in use here: :codes',
+    'series_first_date_sold' => 'Tickets are sold or seats held for the first date of this event (:date), so it cannot become a one-time event on another date. Keep that date, or keep the event recurring.',
     'backup_not_cancellable' => 'This job can no longer be cancelled.',
     'no_youtube_videos' => 'No YouTube videos',
     'no_social_links' => 'No social links',

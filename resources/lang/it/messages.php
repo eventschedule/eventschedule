@@ -4196,6 +4196,7 @@ return [
     'backup_truncated_sales' => 'Importazione limitata a :limit vendite.',
     'backup_truncated_recipients' => 'Importazione limitata a :limit destinatari della newsletter.',
     'backup_gift_card_codes_changed' => 'Alcune carte regalo ripristinate hanno ricevuto un nuovo codice, perché il loro è già in uso qui: :codes',
+    'series_first_date_sold' => 'Ci sono biglietti venduti o posti riservati per la prima data di questo evento (:date), quindi non può diventare un evento singolo in un\'altra data. Mantieni quella data o lascia l\'evento ricorrente.',
     'backup_not_cancellable' => 'Questa operazione non puo piu essere annullata.',
     'no_youtube_videos' => 'Nessun video YouTube',
     'no_social_links' => 'Nessun link social',

@@ -4,6 +4,7 @@ namespace App\Actions\Events;
 
 use App\Actions\Events\Save\ApplyRecurrence;
 use App\Actions\Events\Save\EventFields;
+use App\Actions\Events\Save\KeepSoldFirstDate;
 use App\Actions\Events\Save\KeepUnsent;
 use App\Actions\Events\Save\ListingChoice;
 use App\Actions\Events\Save\ParticipantsChoice;
@@ -92,7 +93,7 @@ final class SaveEvent
     /** Whether the most recent save ignored a posted ai_flyer_image that was not issued to the schedule. */
     public bool $aiImageRejected = false;
 
-    public function __construct(private EventFlyer $flyers, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence) {}
+    public function __construct(private EventFlyer $flyers, private EventAnnouncer $announcer, private ResolveVenue $resolveVenue, private ResolveParticipants $resolveParticipants, private SyncTicketSetup $syncTicketSetup, private SyncListings $syncListings, private ApplyRecurrence $applyRecurrence, private KeepSoldFirstDate $keepSoldFirstDate) {}
 
     /**
      * Columns only the server writes: which schedule an event belongs to, its sold counter and its
@@ -329,6 +330,8 @@ final class SaveEvent
         [$mayEditTickets, $presetLocked, $appliedPreset, $presetOwningRole] = $this->ticketRights($fields, $event, $actor, $currentRole);
 
         $this->validatePassConfiguration($fields);
+
+        $this->keepSoldFirstDate->handle($input->recurrence ?? RecurrenceChoice::fromFields($fields), $event, $fields->input('starts_at'), $timezoneOverride ?? $currentRole?->timezone);
 
         $user = $actor;
         $venue = null;

@@ -4197,6 +4197,7 @@ return [
     'backup_truncated_sales' => 'Import beperkt tot :limit verkopen.',
     'backup_truncated_recipients' => 'Import beperkt tot :limit nieuwsbriefontvangers.',
     'backup_gift_card_codes_changed' => 'Sommige herstelde cadeaubonnen hebben een nieuwe code gekregen, omdat hun code hier al in gebruik is: :codes',
+    'series_first_date_sold' => 'Er zijn tickets verkocht of plaatsen gereserveerd voor de eerste datum van dit evenement (:date), dus het kan geen eenmalig evenement op een andere datum worden. Houd die datum aan of laat het evenement terugkeren.',
     'backup_not_cancellable' => 'Deze taak kan niet meer worden geannuleerd.',
     'no_youtube_videos' => 'Geen YouTube-video\'s',
     'no_social_links' => 'Geen sociale links',

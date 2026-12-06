@@ -4254,6 +4254,7 @@ return [
     'backup_truncated_sales' => 'הייבוא מוגבל ל-:limit מכירות.',
     'backup_truncated_recipients' => 'הייבוא מוגבל ל-:limit נמענים של ניוזלטר.',
     'backup_gift_card_codes_changed' => 'חלק מכרטיסי המתנה ששוחזרו קיבלו קוד חדש, כי הקוד שלהם כבר בשימוש כאן: :codes',
+    'series_first_date_sold' => 'נמכרו כרטיסים או נשמרו מושבים לתאריך הראשון של האירוע (:date), ולכן אי אפשר להפוך אותו לאירוע חד-פעמי בתאריך אחר. השאר את התאריך הזה, או השאר את האירוע חוזר.',
     'backup_not_cancellable' => 'לא ניתן לבטל משימה זו יותר.',
     'no_youtube_videos' => 'אין סרטוני YouTube',
     'no_social_links' => 'אין קישורים חברתיים',

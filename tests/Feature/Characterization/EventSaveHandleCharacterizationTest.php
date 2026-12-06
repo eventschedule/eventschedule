@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -51,7 +52,7 @@ use Tests\TestCase;
  * - The seat map moved without `$event->seating_plan_id` or for a one-off that stays one: the
  *   saving hook (EventObserver::rekeyMovedOneOff()) moves a one-off's map itself, first, so the
  *   second move finds nothing to move. A series made a one-off is where the two differ, and the
- *   test of it pins what happens today.
+ *   tests of it say when it may move.
  */
 class EventSaveHandleCharacterizationTest extends TestCase
 {
@@ -266,14 +267,51 @@ class EventSaveHandleCharacterizationTest extends TestCase
         $this->assertSame([$firstDate], EventSeatingMap::where('event_id', $event->id)->pluck('event_date')->all());
     }
 
+    /** Makes the series a one-off on 20 April, in one save. */
+    private function makeOneOff(User $owner, Role $venue, SeatingPlan $plan, Event $event, string $startsAt = '2027-04-20 20:00:00'): void
+    {
+        $this->save($owner, $venue, ['starts_at' => $startsAt, 'schedule_type' => 'one_time'] + array_diff_key($this->seatedSeries($plan, self::STARTS), ['starts_at' => 1, 'schedule_type' => 1]), $event);
+    }
+
     /**
-     * Today's behaviour, pinned for the owner's decision (lane 14g's report): a seated series made
-     * a one-off AND moved in one save. The saving hook leaves a series made a one-off alone on
-     * purpose (EventObserver::rekeyMovedOneOff(): its sales were bought for many dates and keep
-     * them), but SaveEvent still moves the series' FIRST date's seat map to the new date, so the
-     * map and a seat sold on it name the new night while the sale itself keeps the old date.
+     * A series made a one-off AND moved in one save. Its sales keep the date they were bought for
+     * (EventObserver::rekeyMovedOneOff()) while its first date's seat map moves with the event, so a
+     * seat sold on it named one night and its ticket another. The save is refused, before anything
+     * is written, while somebody holds a ticket or a seat on that first date (the owner's decision
+     * of 2026-12-03), and moves as it always did when nobody does.
      */
-    public function test_a_series_made_a_one_off_and_moved_takes_its_first_seat_map_but_not_its_sales(): void
+    public function test_a_series_with_sales_on_its_first_date_is_not_made_a_one_off_on_another(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $plan = $this->plan($venue);
+        $event = $this->save($owner, $venue, $this->seatedSeries($plan, self::STARTS))->event->fresh();
+        $firstDate = $event->saleEventDateFromStartsAt();
+        app(SeatingMapService::class)->materialize($event, $firstDate);
+        $sale = $this->createSale($event, $venue, ['email' => 'buyer@gmail.com', 'event_date' => $firstDate]);
+        $roles = Role::count();
+
+        foreach (['unpaid', 'paid', 'amount_mismatch'] as $status) {
+            $sale->forceFill(['status' => $status])->saveQuietly();
+            try {
+                $this->makeOneOff($owner, $venue, $plan, $event);
+                $this->fail('a series with a sale that is '.$status.' was moved');
+            } catch (ValidationException $e) {
+                $this->assertSame(['starts_at' => [__('messages.series_first_date_sold', ['date' => 'March 15, 2027'])]], $e->errors());
+            }
+        }
+
+        $this->assertNotEmpty($event->fresh()->days_of_week);
+        $this->assertSame([$firstDate, [$firstDate]], [$event->fresh()->saleEventDateFromStartsAt(), EventSeatingMap::where('event_id', $event->id)->pluck('event_date')->all()]);
+        $this->assertSame($roles, Role::count(), 'refused before anything was written');
+
+        // On its own first date it may become a one-off, at another hour too: nothing moves away.
+        $this->makeOneOff($owner, $venue, $plan, $event, '2027-03-15 21:00:00');
+        $this->assertEmpty($event->fresh()->days_of_week);
+        $this->assertSame($firstDate, $sale->fresh()->event_date);
+    }
+
+    public function test_a_series_nobody_holds_a_ticket_to_on_its_first_date_moves_with_its_seat_map(): void
     {
         $owner = $this->createOwner();
         $venue = $this->createRole($owner, 'venue');
@@ -281,17 +319,46 @@ class EventSaveHandleCharacterizationTest extends TestCase
         $event = $this->save($owner, $venue, $this->seatedSeries($plan, self::STARTS))->event->fresh();
         $firstDate = $event->saleEventDateFromStartsAt();
         $map = app(SeatingMapService::class)->materialize($event, $firstDate);
-        $sale = $this->createSale($event, $venue, ['email' => 'buyer@gmail.com', 'event_date' => $firstDate]);
-        SeatingSeat::where('event_seating_map_id', $map->id)->orderBy('position')->first()->forceFill(['status' => 'sold', 'sale_id' => $sale->id])->save();
+        // Given back, deleted, and bought for another night: none of them holds the first date.
+        foreach (['cancelled', 'refunded', 'expired'] as $status) {
+            $this->createSale($event, $venue, ['email' => $status.'@gmail.com', 'event_date' => $firstDate, 'status' => $status]);
+        }
+        $this->createSale($event, $venue, ['email' => 'deleted@gmail.com', 'event_date' => $firstDate, 'is_deleted' => true]);
+        $this->createSale($event, $venue, ['email' => 'later@gmail.com', 'event_date' => '2027-03-22']);
 
-        $this->save($owner, $venue, ['starts_at' => '2027-04-20 20:00:00', 'schedule_type' => 'one_time'] + array_diff_key($this->seatedSeries($plan, self::STARTS), ['starts_at' => 1, 'schedule_type' => 1]), $event);
+        // A seat held, by a visitor at the checkout or by the box office, holds it.
+        $seat = SeatingSeat::where('event_seating_map_id', $map->id)->orderBy('position')->first();
+        foreach ([['status' => 'sold'], ['status' => 'held', 'hold_expires_at' => now()->addMinutes(5)], ['status' => 'held', 'hold_expires_at' => null]] as $taken) {
+            $seat->forceFill($taken)->save();
+            try {
+                $this->makeOneOff($owner, $venue, $plan, $event);
+                $this->fail('a series with a seat taken was moved: '.json_encode($taken));
+            } catch (ValidationException $e) {
+                $this->assertSame(['starts_at'], array_keys($e->errors()));
+            }
+        }
+
+        // One whose hold has run out does not.
+        $seat->forceFill(['status' => 'held', 'hold_expires_at' => now()->subMinute()])->save();
+        $this->makeOneOff($owner, $venue, $plan, $event);
 
         $event = $event->fresh();
-        $this->assertEmpty($event->days_of_week, 'fixture: a one-off now');
-        $newDate = $event->saleEventDateFromStartsAt();
-        $this->assertSame('2027-04-20', $newDate);
-        $this->assertSame([$newDate], EventSeatingMap::where('event_id', $event->id)->pluck('event_date')->all(), 'the first date\'s map moved with the event');
-        $this->assertSame($firstDate, $sale->fresh()->event_date, 'the sale keeps the date it was bought for');
+        $this->assertEmpty($event->days_of_week, 'a one-off now');
+        $this->assertSame('2027-04-20', $event->saleEventDateFromStartsAt());
+        $this->assertSame(['2027-04-20'], EventSeatingMap::where('event_id', $event->id)->pluck('event_date')->all(), 'the first date\'s map moved with the event');
+    }
+
+    /** A series that stays one, and a one-off that stays one, are not asked. */
+    public function test_a_one_off_with_sales_still_moves_and_takes_them(): void
+    {
+        $owner = $this->createOwner();
+        $venue = $this->createRole($owner, 'venue');
+        $event = $this->save($owner, $venue, [])->event->fresh();
+        $sale = $this->createSale($event, $venue, ['email' => 'buyer@gmail.com', 'event_date' => $event->saleEventDateFromStartsAt()]);
+
+        $this->save($owner, $venue, ['starts_at' => '2027-04-20 20:00:00'], $event);
+
+        $this->assertSame('2027-04-20', $sale->fresh()->event_date);
     }
 
     public function test_a_preset_the_saved_tickets_do_not_match_is_unlinked_on_the_event_handed_back(): void
