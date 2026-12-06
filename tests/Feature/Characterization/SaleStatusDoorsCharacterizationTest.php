@@ -32,8 +32,8 @@ use Tests\TestCase;
  * (SaleAdminController::handleAction) and the API's PUT and DELETE /api/sales/{id}.
  *
  * Per action and door: the status and reference written, the audit row (action, values, detail),
- * the webhooks, the mail (the Sales page tells an appointment's guest and reminds its owner of
- * money taken, and sends the tickets on mark paid; the API mails nobody), and the answer. The
+ * the webhooks, the mail (both doors tell an appointment's guest and remind its owner of money
+ * taken, and send the tickets on mark paid; the API mailed nobody until 2026-12-06), and the answer. The
  * refund's outcomes are driven through a mocked SaleRefundService, which the doors resolve from the
  * container, so each of its statuses is reached without a gateway.
  *
@@ -193,7 +193,7 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
         $this->assertSame(0, $this->queuedMail());
     }
 
-    public function test_the_api_marks_paid_with_its_own_reference_and_mails_nobody(): void
+    public function test_the_api_marks_paid_with_its_own_reference_and_sends_the_tickets(): void
     {
         $sale = $this->sale(['status' => 'unpaid']);
         $id = UrlUtils::encodeId($sale->id);
@@ -205,7 +205,7 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
         $this->assertSame(['paid', 'Manual payment (API)'], [$sale->fresh()->status, $sale->fresh()->transaction_reference]);
         $this->assertSame([[AuditService::SALE_CHECKIN, $this->owner->id, $sale->id, ['status' => 'unpaid'], ['status' => 'paid'], 'mark_paid:event_id:'.$this->event->id]], $this->audits());
         $this->assertSame([['sale.paid', $id]], $this->hooks());
-        $this->assertSame(0, $this->queuedMail());
+        $this->assertGreaterThan(0, $this->queuedMail(), 'the tickets go to the buyer');
     }
 
     public function test_the_api_refuses_a_mark_paid_that_finds_nothing_to_change(): void
@@ -218,6 +218,7 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
             ->assertExactJson(['error' => 'Action "cancel" cannot be performed on a sale with status "cancelled"']);
         $this->assertSame([], $this->audits());
         $this->assertSame([], $this->hooks());
+        $this->assertSame(0, $this->queuedMail());
     }
 
     // ---- cancel and delete ------------------------------------------------------------------
@@ -266,7 +267,7 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
         $emails->shouldNotHaveReceived('sendAppointmentOwnerCancellation');
     }
 
-    public function test_the_api_cancels_without_telling_anyone(): void
+    public function test_the_api_cancels_a_paid_booking_telling_the_guest_and_the_owner(): void
     {
         $emails = $this->spy(EmailService::class);
         $sale = $this->sale(['status' => 'paid', 'payment_amount' => 30], $this->appointmentEvent());
@@ -274,8 +275,8 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
 
         $this->api($sale, ['action' => 'cancel'])->assertOk()->assertJsonPath('data.status', 'cancelled');
 
-        $emails->shouldNotHaveReceived('sendAppointmentGuestCancellation');
-        $emails->shouldNotHaveReceived('sendAppointmentOwnerCancellation');
+        $emails->shouldHaveReceived('sendAppointmentGuestCancellation')->once();
+        $emails->shouldHaveReceived('sendAppointmentOwnerCancellation')->once()->with(Mockery::type(Sale::class), true);
         $this->assertSame([[AuditService::SALE_CHECKIN, $this->owner->id, $sale->id, ['status' => 'paid'], ['status' => 'cancelled'], 'cancel:event_id:'.$sale->event_id]], $this->audits());
         $this->assertSame([['sale.cancelled', $id]], $this->hooks());
     }
@@ -317,6 +318,25 @@ class SaleStatusDoorsCharacterizationTest extends TestCase
         $this->assertTrue((bool) $sale->fresh()->is_deleted);
         $this->assertSame([[AuditService::SALE_CHECKIN, $this->owner->id, $sale->id, ['status' => 'paid'], ['status' => 'cancelled'], 'delete:event_id:'.$this->event->id]], $this->audits());
         $this->assertSame([], $this->hooks());
+    }
+
+    public function test_the_api_deletes_and_refunds_a_booking_telling_its_guest(): void
+    {
+        $emails = $this->spy(EmailService::class);
+        $event = $this->appointmentEvent();
+        $deleted = $this->sale(['status' => 'paid', 'payment_amount' => 30, 'email' => 'a@gmail.com'], $event);
+        $refunded = $this->sale(['status' => 'paid', 'payment_amount' => 30, 'email' => 'b@gmail.com'], $event);
+        $told = fn (Sale $sale) => Mockery::on(fn ($mailed) => $mailed->id === $sale->id);
+
+        $this->apiDelete($deleted)->assertOk();
+        $this->refundReturns(new SaleRefundResult(SaleRefundResult::UNSUPPORTED, null, 'Marked as refunded'));
+        $this->api($refunded, ['action' => 'refund'])->assertOk();
+
+        $emails->shouldHaveReceived('sendAppointmentGuestCancellation')->with($told($deleted))->once();
+        $emails->shouldHaveReceived('sendAppointmentGuestCancellation')->with($told($refunded))->once();
+        // Whoever refunds is already handling the money; a delete leaves it to be handled.
+        $emails->shouldHaveReceived('sendAppointmentOwnerCancellation')->with($told($deleted), true)->once();
+        $emails->shouldNotHaveReceived('sendAppointmentOwnerCancellation', [$told($refunded), true]);
     }
 
     /** Somebody else's delete of the row landed in between: the answer is the same, and nothing was done. */

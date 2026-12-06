@@ -11,8 +11,6 @@ use App\Models\Sale;
  *
  * @param  float|null  $amount  null is the whole remaining balance
  * @param  string|null  $idempotencyKey  a retry carrying the same key returns the first attempt's outcome
- * @param  bool  $mail  tell an appointment booking's guest (CancelledBookingMail), as the Sales page
- *                      does; the API has never mailed
  */
 final readonly class RefundSaleInput
 {
@@ -21,6 +19,5 @@ final readonly class RefundSaleInput
         public ?int $userId,
         public ?float $amount,
         public ?string $idempotencyKey,
-        public bool $mail,
     ) {}
 }

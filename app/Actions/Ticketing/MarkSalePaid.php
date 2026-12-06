@@ -8,9 +8,9 @@ use App\Traits\HandlesSaleStatusActions;
 
 /**
  * An owner marks an unpaid sale paid: the status and its revenue under the sale's lock
- * (HandlesSaleStatusActions::markSalePaid()), then the audit row, sale.paid across the order and,
- * when the door asks, the buyer's tickets. Shared by the Sales page and the API (docs/REFACTOR_PLAN.md,
- * lane 14j); a sale that is not unpaid changes nothing, and each door words that.
+ * (HandlesSaleStatusActions::markSalePaid()), then the audit row, sale.paid across the order and
+ * the buyer's tickets. Shared by the Sales page and the API (docs/REFACTOR_PLAN.md, lanes 14j and
+ * D); a sale that is not unpaid changes nothing, and each door words that.
  */
 final class MarkSalePaid
 {
@@ -36,9 +36,7 @@ final class MarkSalePaid
 
         $this->dispatchSaleWebhookAcrossOrder('sale.paid', $sale);
 
-        if ($input->mail) {
-            (new EmailService)->sendSaleConfirmationEmails($sale->refresh());
-        }
+        (new EmailService)->sendSaleConfirmationEmails($sale->refresh());
 
         return new SaleStatusChange($previousStatus);
     }

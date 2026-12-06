@@ -325,12 +325,12 @@ class SaleAdminController extends Controller
             }
         }
 
-        // Each action is an Action shared with the API (docs/REFACTOR_PLAN.md, lane 14j). The Sales
-        // page mails: the tickets on mark paid, and an appointment booking's guest and owner on a
+        // Each action is an Action shared with the API (docs/REFACTOR_PLAN.md, lane 14j), which
+        // mails: the tickets on mark paid, and an appointment booking's guest and owner on a
         // cancel, refund or delete. A sale the action does not apply to is still answered as done.
         switch ($request->action) {
             case 'mark_paid':
-                $outcome = app(MarkSalePaid::class)->handle(new MarkSalePaidInput($sale, $user->id, __('messages.manual_payment'), mail: true));
+                $outcome = app(MarkSalePaid::class)->handle(new MarkSalePaidInput($sale, $user->id, __('messages.manual_payment')));
                 break;
 
             case 'refund':
@@ -358,16 +358,15 @@ class SaleAdminController extends Controller
                     $user->id,
                     $request->filled('refund_amount') ? (float) $request->input('refund_amount') : null,
                     $request->input('idempotency_key'),
-                    mail: true,
                 ));
                 break;
 
             case 'cancel':
-                $outcome = app(CancelSale::class)->handle(new CancelSaleInput($sale, $user->id, mail: true));
+                $outcome = app(CancelSale::class)->handle(new CancelSaleInput($sale, $user->id));
                 break;
 
             case 'delete':
-                $outcome = app(DeleteSale::class)->handle(new DeleteSaleInput($sale, $user->id, mail: true));
+                $outcome = app(DeleteSale::class)->handle(new DeleteSaleInput($sale, $user->id));
                 break;
 
             default:

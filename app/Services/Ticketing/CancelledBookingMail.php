@@ -6,12 +6,12 @@ use App\Models\Sale;
 use App\Services\EmailService;
 
 /**
- * What the Sales page tells the people of an appointment booking it cancelled, refunded or
- * deleted: the guest is told (every appointment-native cancel path does), and the owner is
+ * What the Sales page and the API tell the people of an appointment booking they cancelled,
+ * refunded or deleted: the guest is told (every appointment-native cancel path does), and the owner is
  * reminded to refund real money unless the action was itself the refund. Only when the booking was
  * still live: a delete reports success even for a booking already cancelled, refunded or expired,
  * which would otherwise send the cancellation again. Moved from SaleAdminController::handleAction()
- * (docs/REFACTOR_PLAN.md, lane 14j); the API has never sent it.
+ * (docs/REFACTOR_PLAN.md, lane 14j).
  */
 final class CancelledBookingMail
 {

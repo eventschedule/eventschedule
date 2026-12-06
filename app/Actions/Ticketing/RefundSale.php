@@ -11,9 +11,8 @@ use App\Traits\HandlesSaleStatusActions;
 /**
  * An owner refunds a sale: the money goes back through SaleRefundService, or, on a rail that never
  * held any, the status alone moves (HandlesSaleStatusActions::refundSale()); a full refund is then
- * announced (the booking mail when the door asks, the audit row, sale.refunded across the order),
- * a partial one only audited. Shared by the Sales page and the API (docs/REFACTOR_PLAN.md, lane
- * 14j). The outcome carries the service's answer, and each door words a refund that did not move
+ * announced (the booking mail, the audit row, sale.refunded across the order), a partial one only
+ * audited. Shared by the Sales page and the API (docs/REFACTOR_PLAN.md, lanes 14j and D). The outcome carries the service's answer, and each door words a refund that did not move
  * money in its own way (SaleStatusDoorsCharacterizationTest).
  */
 final class RefundSale
@@ -76,9 +75,7 @@ final class RefundSale
         // The transition happened on the locked copy inside the transaction.
         $sale->refresh();
 
-        if ($input->mail) {
-            $this->bookingMail->send($sale, $previousStatus, remindOwner: false);
-        }
+        $this->bookingMail->send($sale, $previousStatus, remindOwner: false);
 
         AuditService::log(AuditService::SALE_REFUND, $input->userId, 'Sale', $sale->id,
             ['status' => $previousStatus],

@@ -183,11 +183,12 @@ class ApiSaleController extends Controller
             return response()->json(['error' => 'Cannot modify non-primary grouped sales'], 403);
         }
 
-        // The Sales page's Actions (docs/REFACTOR_PLAN.md, lane 14j), with this API's own reference
-        // and no mail: the API has never mailed a buyer or an owner.
+        // The Sales page's Actions (docs/REFACTOR_PLAN.md, lane 14j), which mail as the page does
+        // (a buyer must not hear differently by which door the organizer used), with this API's
+        // own reference.
         switch ($request->action) {
             case 'mark_paid':
-                $outcome = app(MarkSalePaid::class)->handle(new MarkSalePaidInput($sale, auth()->id(), 'Manual payment (API)', mail: false));
+                $outcome = app(MarkSalePaid::class)->handle(new MarkSalePaidInput($sale, auth()->id(), 'Manual payment (API)'));
                 break;
 
             case 'refund':
@@ -196,7 +197,6 @@ class ApiSaleController extends Controller
                     auth()->id(),
                     $request->filled('amount') ? (float) $request->input('amount') : null,
                     $request->input('idempotency_key'),
-                    mail: false,
                 ));
 
                 // A status-only refund (nothing is held at a gateway for this rail) is answered
@@ -226,7 +226,7 @@ class ApiSaleController extends Controller
                 break;
 
             case 'cancel':
-                $outcome = app(CancelSale::class)->handle(new CancelSaleInput($sale, auth()->id(), mail: false));
+                $outcome = app(CancelSale::class)->handle(new CancelSaleInput($sale, auth()->id()));
                 break;
 
             default:
@@ -283,7 +283,7 @@ class ApiSaleController extends Controller
             return response()->json(['error' => 'Cannot delete non-primary grouped sales'], 403);
         }
 
-        app(DeleteSale::class)->handle(new DeleteSaleInput($sale, auth()->id(), mail: false));
+        app(DeleteSale::class)->handle(new DeleteSaleInput($sale, auth()->id()));
 
         return response()->json([
             'data' => [

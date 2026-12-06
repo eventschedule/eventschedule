@@ -8,9 +8,9 @@ use App\Traits\HandlesSaleStatusActions;
 
 /**
  * An owner cancels an unpaid or paid sale: the status, its revenue and the cascade under the
- * sale's lock (HandlesSaleStatusActions::cancelSale()), then, when the door asks, the booking mail,
- * the audit row and sale.cancelled across the order. Shared by the Sales page and the API
- * (docs/REFACTOR_PLAN.md, lane 14j); a sale already released changes nothing.
+ * sale's lock (HandlesSaleStatusActions::cancelSale()), then the booking mail, the audit row and
+ * sale.cancelled across the order. Shared by the Sales page and the API (docs/REFACTOR_PLAN.md,
+ * lanes 14j and D); a sale already released changes nothing.
  */
 final class CancelSale
 {
@@ -30,9 +30,7 @@ final class CancelSale
         // The transition happened on the locked copy inside the transaction.
         $sale->refresh();
 
-        if ($input->mail) {
-            $this->bookingMail->send($sale, $previousStatus, remindOwner: true);
-        }
+        $this->bookingMail->send($sale, $previousStatus, remindOwner: true);
 
         AuditService::log(AuditService::SALE_CHECKIN, $input->userId, 'Sale', $sale->id,
             ['status' => $previousStatus],
