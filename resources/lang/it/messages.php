@@ -4172,6 +4172,7 @@ return [
     'backup_truncated_tickets' => 'Importazione limitata a :limit biglietti per ":event" (:total erano nel backup).',
     'backup_truncated_sales' => 'Importazione limitata a :limit vendite.',
     'backup_truncated_recipients' => 'Importazione limitata a :limit destinatari della newsletter.',
+    'backup_gift_card_codes_changed' => 'Alcune carte regalo ripristinate hanno ricevuto un nuovo codice, perché il loro è già in uso qui: :codes',
     'backup_not_cancellable' => 'Questa operazione non puo piu essere annullata.',
     'no_youtube_videos' => 'Nessun video YouTube',
     'no_social_links' => 'Nessun link social',

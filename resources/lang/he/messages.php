@@ -4230,6 +4230,7 @@ return [
     'backup_truncated_tickets' => 'הייבוא מוגבל ל-:limit כרטיסים עבור ":event" (:total היו בגיבוי).',
     'backup_truncated_sales' => 'הייבוא מוגבל ל-:limit מכירות.',
     'backup_truncated_recipients' => 'הייבוא מוגבל ל-:limit נמענים של ניוזלטר.',
+    'backup_gift_card_codes_changed' => 'חלק מכרטיסי המתנה ששוחזרו קיבלו קוד חדש, כי הקוד שלהם כבר בשימוש כאן: :codes',
     'backup_not_cancellable' => 'לא ניתן לבטל משימה זו יותר.',
     'no_youtube_videos' => 'אין סרטוני YouTube',
     'no_social_links' => 'אין קישורים חברתיים',

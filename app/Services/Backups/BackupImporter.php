@@ -206,7 +206,7 @@ final class BackupImporter
 
             $this->importGroups($scheduleData, $role, $report, $idMap);
 
-            $this->importWhatEventsReference($scheduleData, $role, $idMap);
+            $this->importWhatEventsReference($scheduleData, $role, $report, $idMap);
 
             $zip = $this->openArchive($includesImages, $job);
 
@@ -262,7 +262,7 @@ final class BackupImporter
         }
     }
 
-    private function importWhatEventsReference(array $scheduleData, Role $role, array &$idMap): void
+    private function importWhatEventsReference(array $scheduleData, Role $role, array &$report, array &$idMap): void
     {
         // Seating plans before events: importEvent() resolves seating_plan_id through this map,
         // and a map's snapshot points its seats back at the template they were copied from.
@@ -313,17 +313,7 @@ final class BackupImporter
             }
         }
 
-        // Import gift cards before events - sales reference them by gift_card_id
-        foreach ($scheduleData['gift_cards'] ?? [] as $giftCardData) {
-            try {
-                $giftCard = $this->importGiftCard($giftCardData, $role);
-                if (isset($giftCardData['_ref_id'])) {
-                    $idMap['gift_cards'][$giftCardData['_ref_id']] = $giftCard->id;
-                }
-            } catch (\Exception $e) {
-                report($e);
-            }
-        }
+        $this->importGiftCards($scheduleData, $role, $report, $idMap);
 
         // Import appointment types before events - appointment events reference them.
         foreach ($scheduleData['appointment_types'] ?? [] as $typeData) {
@@ -347,6 +337,30 @@ final class BackupImporter
             } catch (\Exception $e) {
                 report($e);
             }
+        }
+    }
+
+    /** Before events: sales reference gift cards by gift_card_id. */
+    private function importGiftCards(array $scheduleData, Role $role, array &$report, array &$idMap): void
+    {
+        $newCodes = [];
+
+        foreach ($scheduleData['gift_cards'] ?? [] as $giftCardData) {
+            try {
+                $giftCard = $this->importGiftCard($giftCardData, $role);
+                if (isset($giftCardData['_ref_id'])) {
+                    $idMap['gift_cards'][$giftCardData['_ref_id']] = $giftCard->id;
+                }
+                if ($giftCard->code !== $giftCardData['code']) {
+                    $newCodes[] = (new GiftCard(['code' => $giftCardData['code']]))->formattedCode().' → '.$giftCard->formattedCode();
+                }
+            } catch (\Exception $e) {
+                report($e);
+            }
+        }
+
+        if ($newCodes) {
+            $report['warnings'][] = __('messages.backup_gift_card_codes_changed', ['codes' => implode(', ', $newCodes)]);
         }
     }
 
@@ -1325,7 +1339,9 @@ final class BackupImporter
 
         $giftCard = new GiftCard;
         $giftCard->role_id = $role->id;
-        $giftCard->code = $data['code'];
+        // A code is unique on the whole install, and a restore usually lands beside the schedule it
+        // was taken from, whose cards still hold theirs.
+        $giftCard->code = GiftCard::where('code', $data['code'])->exists() ? GiftCard::generateCode() : $data['code'];
         // Preserve the secret so existing view links keep working; regenerate if absent
         $giftCard->secret = $data['secret'] ?? strtolower(Str::random(32));
         $giftCard->amount = $data['amount'];

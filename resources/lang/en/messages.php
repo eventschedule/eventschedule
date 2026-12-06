@@ -4693,6 +4693,7 @@ return [
     'backup_truncated_tickets' => 'Import limited to :limit tickets for ":event" (:total were in backup).',
     'backup_truncated_sales' => 'Import limited to :limit sales.',
     'backup_truncated_recipients' => 'Import limited to :limit newsletter recipients.',
+    'backup_gift_card_codes_changed' => 'Some restored gift cards were given a new code, because theirs is already in use here: :codes',
     'backup_not_cancellable' => 'This job can no longer be cancelled.',
     'no_youtube_videos' => 'No YouTube videos',
     'no_social_links' => 'No social links',

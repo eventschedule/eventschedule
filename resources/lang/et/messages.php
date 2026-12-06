@@ -4170,6 +4170,7 @@ return [
     'backup_truncated_tickets' => 'Import piirdati :limit piletiga ":event" jaoks (:total olid varundis).',
     'backup_truncated_sales' => 'Import piirdati :limit müügiga.',
     'backup_truncated_recipients' => 'Import piirdati :limit uudiskirja vastuvõtjaga.',
+    'backup_gift_card_codes_changed' => 'Mõni taastatud kinkekaart sai uue koodi, sest selle endine kood on siin juba kasutusel: :codes',
     'backup_not_cancellable' => 'Seda toimingut ei saa enam tühistada.',
     'no_youtube_videos' => 'YouTube videod puuduvad',
     'no_social_links' => 'Sotsiaalsed lingid puuduvad',

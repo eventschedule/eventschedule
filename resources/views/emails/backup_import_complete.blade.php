@@ -45,6 +45,15 @@
 </x-email.callout>
 @endif
 
+@if (! empty($schedule['warnings']))
+<x-email.callout tone="warning">
+@foreach ($schedule['warnings'] as $warning)
+{{ $warning }}@if (! $loop->last)<br>@endif
+
+@endforeach
+</x-email.callout>
+@endif
+
 @if (! empty($schedule['subdomain']))
 <x-email.text variant="small"><x-email.link :href="config('app.hosted') ? 'https://'.$schedule['subdomain'].'.'._base_domain().'/schedule' : url('/'.$schedule['subdomain'].'/schedule')">{{ __('messages.backup_view_schedule') }}</x-email.link></x-email.text>
 @endif

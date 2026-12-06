@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BackupImportComplete;
 use App\Models\BackupJob;
 use App\Models\EventPoll;
+use App\Models\GiftCard;
 use App\Models\Role;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
@@ -62,5 +64,60 @@ class BackupRestoreRowsTest extends TestCase
         $copy->votes()->create(['user_id' => $voter->id, 'option_index' => 0, 'event_date' => '2031-04-01']);
         $this->expectException(UniqueConstraintViolationException::class);
         $copy->votes()->create(['user_id' => $voter->id, 'option_index' => 1, 'event_date' => '2031-04-01']);
+    }
+
+    private function giftCard(Role $role, string $code): GiftCard
+    {
+        return GiftCard::create([
+            'role_id' => $role->id, 'code' => $code, 'secret' => str_repeat('s', 32), 'amount' => 50, 'remaining_amount' => 30,
+            'currency_code' => 'USD', 'status' => 'active', 'payment_method' => 'cash', 'purchaser_name' => 'Pat',
+            'purchaser_email' => 'pat@example.com', 'recipient_name' => 'Rae', 'recipient_email' => 'rae@example.com',
+        ]);
+    }
+
+    /**
+     * A code is unique on the whole install, and a restore usually lands beside the schedule it was
+     * taken from, whose cards still hold theirs: each card was then refused, and its money lost.
+     */
+    public function test_a_gift_card_whose_code_is_taken_is_given_a_new_one(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $this->giftCard($role, 'AAAABBBBCCCC');
+        $free = $this->giftCard($role, 'DDDDEEEEFFFF');
+
+        $restored = $this->roundTrip($role, function (array $data) use ($free) {
+            $free->delete();
+
+            return $data;
+        });
+
+        $cards = GiftCard::where('role_id', $restored->id)->orderBy('id')->get();
+        $this->assertCount(2, $cards);
+        $this->assertSame(['30.000', 'DDDDEEEEFFFF'], [$cards[0]->remaining_amount, $cards[1]->code]);
+        $this->assertNotSame('AAAABBBBCCCC', $cards[0]->code);
+        $this->assertMatchesRegularExpression('/^['.GiftCard::CODE_ALPHABET.']{12}$/', $cards[0]->code);
+        $this->assertSame('AAAABBBBCCCC', GiftCard::where('role_id', $role->id)->sole()->code, 'the original keeps its own');
+
+        // The summary says which, on the page and in the mail.
+        $warning = __('messages.backup_gift_card_codes_changed', ['codes' => 'AAAA-BBBB-CCCC → '.$cards[0]->formattedCode()]);
+        $this->assertSame([$warning], $this->report[0]['warnings']);
+        $mail = new BackupImportComplete($this->report);
+        $mail->assertSeeInHtml($warning);
+        $mail->assertSeeInText($warning);
+    }
+
+    public function test_gift_cards_whose_codes_are_free_keep_them_without_a_word(): void
+    {
+        $role = $this->createRole($this->createOwner());
+        $card = $this->giftCard($role, 'AAAABBBBCCCC');
+
+        $restored = $this->roundTrip($role, function (array $data) use ($card) {
+            $card->delete();
+
+            return $data;
+        });
+
+        $this->assertSame('AAAABBBBCCCC', GiftCard::where('role_id', $restored->id)->sole()->code);
+        $this->assertSame([], $this->report[0]['warnings']);
     }
 }

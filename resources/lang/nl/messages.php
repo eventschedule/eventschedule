@@ -4173,6 +4173,7 @@ return [
     'backup_truncated_tickets' => 'Import beperkt tot :limit kaarten voor ":event" (:total waren in de backup).',
     'backup_truncated_sales' => 'Import beperkt tot :limit verkopen.',
     'backup_truncated_recipients' => 'Import beperkt tot :limit nieuwsbriefontvangers.',
+    'backup_gift_card_codes_changed' => 'Sommige herstelde cadeaubonnen hebben een nieuwe code gekregen, omdat hun code hier al in gebruik is: :codes',
     'backup_not_cancellable' => 'Deze taak kan niet meer worden geannuleerd.',
     'no_youtube_videos' => 'Geen YouTube-video\'s',
     'no_social_links' => 'Geen sociale links',

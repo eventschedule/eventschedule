@@ -745,7 +745,7 @@
             <li>Open the <strong class="text-gray-900 dark:text-white">Import</strong> row, choose a <code class="doc-inline-code">.zip</code> export and click <strong class="text-gray-900 dark:text-white">Upload</strong>.</li>
             <li>A preview lists each schedule in the file with its type, its event, ticket and sale counts and its date range. All are selected, so clear any you do not want.</li>
             <li>Click <strong class="text-gray-900 dark:text-white">Start Import</strong>. Imported schedules are always created as new schedules, so nothing you already have is overwritten.</li>
-            <li>When it finishes you get a report per schedule, counting what was imported for each kind of record and listing any warnings, with a link to the new schedule. On installations that run a queue worker the detailed report is also emailed to you.</li>
+            <li>When it finishes you get a report per schedule, counting what was imported for each kind of record and listing any warnings, with a link to the new schedule. A gift card keeps its code unless another card on the site has it, usually because the schedule you exported is still there; it then gets a new code, and the report lists each old code beside its new one. On installations that run a queue worker the detailed report is also emailed to you.</li>
         </ol>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">

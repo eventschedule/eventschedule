@@ -37,7 +37,7 @@ return [
     '/contact' => '2026-10-15',
     '/dice-alternative' => '2026-11-28',
     '/docs' => '2026-11-23',
-    '/docs/account-settings' => '2026-12-03',
+    '/docs/account-settings' => '2026-12-06',
     '/docs/ai-import' => '2026-11-24',
     '/docs/allocated-seating' => '2026-11-20',
     '/docs/analytics' => '2026-12-03',

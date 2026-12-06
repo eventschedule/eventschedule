@@ -4234,6 +4234,7 @@ return [
     'backup_truncated_tickets' => 'تم تحديد الاستيراد إلى :limit تذاكر لـ ":event" (:total كانت في النسخة الاحتياطية).',
     'backup_truncated_sales' => 'تم تحديد الاستيراد إلى :limit عملية بيع.',
     'backup_truncated_recipients' => 'تم تحديد الاستيراد إلى :limit مستقبل نشرة إخبارية.',
+    'backup_gift_card_codes_changed' => 'حصلت بعض بطاقات الهدايا المستعادة على رمز جديد لأن رمزها مستخدم هنا بالفعل: :codes',
     'backup_not_cancellable' => 'لا يمكن إلغاء هذه المهمة بعد الآن.',
     'no_youtube_videos' => 'لا توجد فيديوهات يوتيوب',
     'no_social_links' => 'لا توجد روابط اجتماعية',

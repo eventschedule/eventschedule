@@ -2565,6 +2565,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'summary_unpaid_expire' => 'Bilhetes não pagos expiram',
     'settings_payment_url_about' => 'Envie os compradores para a sua página de pagamento',
     'backup_export_summary' => 'Transfira um backup dos seus calendários',
+    'backup_gift_card_codes_changed' => 'Alguns cartões-oferta restaurados receberam um novo código, porque o deles já está a ser usado aqui: :codes',
     'aurora_palette_glacier' => 'Glaciar',
     'aurora_shuffle' => 'Baralhar',
     'ticket_reminder_see_you' => 'Esperamos por si.',

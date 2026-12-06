@@ -4233,6 +4233,7 @@ return [
     'backup_truncated_tickets' => 'Импорт ограничен :limit билетами для ":event" (:total были в резервной копии).',
     'backup_truncated_sales' => 'Импорт ограничен :limit продажами.',
     'backup_truncated_recipients' => 'Импорт ограничен :limit подписчиками рассылки.',
+    'backup_gift_card_codes_changed' => 'Некоторые восстановленные подарочные карты получили новый код, потому что прежний здесь уже занят: :codes',
     'backup_not_cancellable' => 'Эту задачу больше нельзя отменить.',
     'no_youtube_videos' => 'Нет видео YouTube',
     'no_social_links' => 'Нет социальных ссылок',

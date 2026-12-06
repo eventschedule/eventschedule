@@ -27,6 +27,12 @@
 - {{ $failure }}
 @endforeach
 @endif
+@if (! empty($schedule['warnings']))
+
+@foreach ($schedule['warnings'] as $warning)
+{{ $warning }}
+@endforeach
+@endif
 @endif
 
 @endforeach

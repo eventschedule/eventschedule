@@ -4193,6 +4193,7 @@ return [
     'backup_truncated_tickets' => 'Importul a fost limitat la :limit de bilete pentru ":event" (:total au fost în backup).',
     'backup_truncated_sales' => 'Importul a fost limitat la :limit de vânzări.',
     'backup_truncated_recipients' => 'Importul a fost limitat la :limit de abonați la newsletter.',
+    'backup_gift_card_codes_changed' => 'Unele carduri cadou restaurate au primit un cod nou, deoarece codul lor este deja folosit aici: :codes',
     'backup_not_cancellable' => 'Aceasta sarcina nu mai poate fi anulata.',
     'no_youtube_videos' => 'Niciun videoclip YouTube',
     'no_social_links' => 'Niciun link social',
