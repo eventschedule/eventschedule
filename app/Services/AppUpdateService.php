@@ -8,6 +8,8 @@ use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
 use App\Services\Updates\ReleaseInstaller;
+use App\Services\Updates\UpdateObstacle;
+use App\Services\Updates\UpdatePreflight;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\Models\Release;
 use Codedge\Updater\UpdaterManager;
@@ -40,6 +42,9 @@ class AppUpdateService
      * When the cached value was last refreshed from GitHub.
      */
     public const CHECKED_AT_KEY = 'version_available_checked_at';
+
+    /** What GitHub said of that release: its zip's name, size and checksum (cachedRelease()). */
+    public const RELEASE_KEY = 'app_update.release';
 
     /**
      * Longer than the daily app:check-version cadence on purpose. At the old one hour the
@@ -190,7 +195,8 @@ class AppUpdateService
         $this->forgetPackageVersionFile();
 
         try {
-            $version = (string) $updater->source()->getVersionAvailable();
+            $release = $this->latestRelease($updater);
+            $version = $release->version;
         } catch (\Exception $e) {
             report($e);
             cache()->put(self::CACHE_KEY, false, self::FAILURE_CACHE_SECONDS);
@@ -206,8 +212,42 @@ class AppUpdateService
 
         cache()->put(self::CACHE_KEY, $version, self::CACHE_SECONDS);
         cache()->put(self::CHECKED_AT_KEY, now()->timestamp, self::CACHE_SECONDS);
+        cache()->put(self::RELEASE_KEY, $release->toArray(), self::CACHE_SECONDS);
 
         return $version;
+    }
+
+    /** The release the cached version is, with what GitHub said of its zip when it did; from cache alone. */
+    public function cachedRelease(): ?PublishedRelease
+    {
+        $version = $this->cachedVersionAvailable();
+        $release = cache()->get(self::RELEASE_KEY);
+
+        if ($version === null) {
+            return null;
+        }
+
+        return is_array($release) && ($release['version'] ?? null) === $version ? PublishedRelease::fromArray($release) : new PublishedRelease($version);
+    }
+
+    /**
+     * What stands in the way of the update the pages offer, before the click (UpdatePreflight): null
+     * when nothing does, none is waiting or one is running.
+     */
+    public function obstacleForPage(): ?UpdateObstacle
+    {
+        return ! $this->isUpdateAvailable() || $this->updateRunningSince() !== null ? null : $this->obstacleTo($this->cachedRelease());
+    }
+
+    private function obstacleTo(PublishedRelease $release): ?UpdateObstacle
+    {
+        return app(UpdatePreflight::class)->obstacle($release, $this->oldestOf($this->phpRuntimes()), $this->downloadFolders());
+    }
+
+    /** Where a release may be downloaded to. @return list<string> */
+    private function downloadFolders(): array
+    {
+        return array_values(array_filter([(string) config('self-update.repository_types.'.config('self-update.default').'.download_path'), storage_path('app/update-download')]));
     }
 
     /**
@@ -279,8 +319,10 @@ class AppUpdateService
             'update_available' => $this->isUpdateAvailable(),
             'last_checked_at' => $this->lastCheckedAt(),
             'update_running_since' => $this->updateRunningSince(),
-            'files_blocked' => $this->blockedForPage(),
-            'files_check' => $this->filesCheckShown(),
+            'obstacle' => $obstacle = $this->obstacleForPage(),
+            // The walk of every file is worth making only where the files are what is left to ask.
+            'files_blocked' => $obstacle === null ? $this->blockedForPage() : null,
+            'files_check' => $obstacle === null ? $this->filesCheckShown() : null,
             'unfinished' => $this->unfinishedUpdate(),
             'notes_available_url' => $available !== null ? $this->releaseNotesUrl($available) : null,
             'notes_installed_url' => $this->releaseNotesUrl($installed),
@@ -401,7 +443,12 @@ class AppUpdateService
                 return ['status' => 'error', 'message' => __('messages.app_update_already_running'), 'detail' => 'An earlier update is still being finished. Nothing was changed; try again in a few minutes.'];
             }
 
-            // Before anything is downloaded: a copy this process cannot make would fail half way.
+            // Before anything is downloaded: an install that is not updated from here, a PHP too old
+            // for the release, a disk without room; and a copy this process could not make.
+            if ($obstacle = $this->obstacleTo($published)) {
+                throw new UpdateStopped($obstacle->key, $obstacle->detail, $obstacle->with);
+            }
+
             if ($refused = $this->refusedUnwritable($forConsole)) {
                 return $refused;
             }
@@ -479,6 +526,14 @@ class AppUpdateService
             return $this->refusedAt($path, $forConsole);
         }
 
+        $room = app(UpdatePreflight::class)->freeSpace(base_path());
+
+        if ($room !== null && $room < $installer->bytesNeeded()) {
+            $sizes = ['needed' => UpdatePreflight::megabytes($installer->bytesNeeded()), 'free' => UpdatePreflight::megabytes($room)];
+
+            throw new UpdateStopped('messages.app_update_no_room', 'Installing it needs '.$sizes['needed'].' free in '.base_path().', which has '.$sizes['free'].'.', $sizes);
+        }
+
         try {
             $installer->backUp($this->versionInstalled(), $version);
         } catch (\Throwable $e) {
@@ -553,24 +608,31 @@ class AppUpdateService
             return $updater->source()->isNewVersionAvailable() ? new PublishedRelease((string) $updater->source()->getVersionAvailable()) : null;
         }
 
-        $response = $updater->source()->getReleases();
-        $release = PublishedRelease::newest($response->json(), (string) config('self-update.repository_types.github.package_file_name'));
-
-        if ($release === null) {
-            throw new UpdateStopped('messages.version_check_failed', 'GitHub answered '.$response->status().' and no list of releases.');
-        }
+        $release = $this->latestRelease($updater);
 
         return version_compare($this->normalize($this->versionInstalled()), $this->normalize($release->version), '<') ? $release : null;
+    }
+
+    /** The newest release there is, newer than this install or not. Asks GitHub. */
+    private function latestRelease(UpdaterManager $updater): PublishedRelease
+    {
+        if (! self::usesGithubReleases()) {
+            return new PublishedRelease((string) $updater->source()->getVersionAvailable());
+        }
+
+        $response = $updater->source()->getReleases();
+
+        return PublishedRelease::newest($response->json(), (string) config('self-update.repository_types.github.package_file_name'))
+            ?? throw new UpdateStopped('messages.version_check_failed', 'GitHub answered '.$response->status().' and no list of releases.');
     }
 
     /** The release, downloaded, checked (ReleaseDownload) and unpacked. */
     protected function fetchRelease(UpdaterManager $updater, PublishedRelease $published): FetchedRelease
     {
         if (self::usesGithubReleases()) {
-            $github = (array) config('self-update.repository_types.github');
-            $token = (string) ($github['private_access_token'] ?? '');
+            $token = (string) config('self-update.repository_types.github.private_access_token');
 
-            return ReleaseDownload::in([(string) ($github['download_path'] ?? ''), storage_path('app/update-download')])
+            return ReleaseDownload::in(app(UpdatePreflight::class)->withRoom($this->downloadFolders(), $published->size))
                 ->fetch($published, $token === '' ? [] : ['Authorization' => 'Bearer '.$token]);
         }
 

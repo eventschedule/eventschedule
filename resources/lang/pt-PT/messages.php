@@ -3122,4 +3122,7 @@ return array_replace(require __DIR__.'/../pt/messages.php', function_exists('ope
     'app_update_rolled_back' => 'Não foi possível copiar a nova versão, por isso a versão que tinha foi reposta e nada foi alterado. O erro está no registo.',
     'app_update_roll_back_failed' => 'Não foi possível copiar a nova versão, e alguns ficheiros da versão que tinha não puderam ser repostos. Estão em :folder: no servidor, copie o conteúdo dessa pasta sobre a pasta da aplicação.',
     'app_update_backup_failed' => 'Não foi possível guardar antes uma cópia da versão que tem, por isso a atualização não foi instalada e nada foi alterado. Verifique se é possível gravar na pasta storage e se há espaço livre em disco e tente novamente.',
+    'app_update_docker' => 'Esta instalação corre em Docker, por isso é atualizada criando novamente a imagem, e não a partir desta página. Execute isto na pasta onde está o seu docker-compose.yml:',
+    'app_update_git' => 'Esta instalação é uma cópia do git, por isso é atualizada com o git, e não a partir desta página. Execute isto no servidor, na pasta da aplicação:',
+    'app_update_no_room' => 'A atualização precisa de cerca de :needed de espaço livre em disco, e este servidor tem :free. Nada foi transferido nem alterado. Liberte espaço e tente novamente.',
 ]);

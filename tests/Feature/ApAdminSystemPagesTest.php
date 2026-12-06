@@ -263,6 +263,8 @@ class ApAdminSystemPagesTest extends TestCase
             'app.is_nexus' => false, 'app.is_testing' => false, 'app.hosted' => false,
             'app.url' => config('app.url') ?: 'http://localhost',
             'self-update.version_installed' => 'v1.0.100',
+            // The checkout these run in has a .git, and a git checkout is offered no button.
+            'self-update.finish_updates' => true,
         ]);
         AdminAlertService::flush();
         Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);

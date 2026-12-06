@@ -18,6 +18,29 @@ final class PublishedRelease
     ) {}
 
     /**
+     * The PHP the zip is named for, when the release needs a newer one than those before it did
+     * (eventschedule-php8.3.zip), or null.
+     */
+    public function phpRequired(): ?string
+    {
+        return preg_match('/-php(\d+)(?:\.(\d+))?(?:\.(\d+))?\.zip$/', $this->name, $m) === 1
+            ? $m[1].'.'.($m[2] ?? '0').'.'.($m[3] ?? '0')
+            : null;
+    }
+
+    /** @return array{version: string, name: string, url: string, size: int, sha256: string} */
+    public function toArray(): array
+    {
+        return get_object_vars($this);
+    }
+
+    /** From a cache the version before or after this one may have written: what it does not know, it leaves. */
+    public static function fromArray(array $release): self
+    {
+        return new self((string) ($release['version'] ?? ''), (string) ($release['name'] ?? ''), (string) ($release['url'] ?? ''), (int) ($release['size'] ?? 0), (string) ($release['sha256'] ?? ''));
+    }
+
+    /**
      * The newest release in GitHub's list (it lists them newest first), or null when that is not a
      * list of releases: an error GitHub answered with, a repository with none.
      *

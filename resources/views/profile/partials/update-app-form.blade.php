@@ -31,6 +31,8 @@
         @if ($update_running_since ?? null)
             {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
             @include('profile.partials.notice', ['noticeText' => __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]), 'noticeClass' => 'mt-4 mb-0'])
+        @elseif ($obstacle ?? null)
+            <div class="mt-4">@include('partials.app-update-obstacle')</div>
         @elseif ($files_blocked ?? null)
             <div class="mt-4">@include('partials.app-update-blocked', ['blocked' => $files_blocked])</div>
         @elseif ($update_available)

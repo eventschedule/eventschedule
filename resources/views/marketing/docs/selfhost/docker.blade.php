@@ -306,7 +306,7 @@ docker compose up -d</code></pre>
 
         <div class="doc-callout doc-callout-warning">
             <div class="doc-callout-title">Not the Update button</div>
-            <p>Settings &gt; App Update still offers an Update button in Docker. Do not use it there: it rewrites the files inside the running app container, which are replaced by the image the next time the container is created, and the <code class="doc-inline-code">web</code> container keeps serving the old build. Rebuild instead.</p>
+            <p>App Update says when a new version is out, and in Docker it gives these commands instead of an Update button: an update from the page would rewrite the files inside the running app container, which are replaced by the image the next time the container is created, while the <code class="doc-inline-code">web</code> and <code class="doc-inline-code">scheduler</code> containers kept the old ones. Version 1.0.153 and earlier still show the button there. Do not use it.</p>
         </div>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">The image builds from the <code class="doc-inline-code">main</code> branch. To stay on a release instead, set <code class="doc-inline-code">APP_REF</code> to a release tag such as <code class="doc-inline-code">v1.0.140</code> for both the <code class="doc-inline-code">app</code> and <code class="doc-inline-code">scheduler</code> services in <code class="doc-inline-code">docker-compose.yml</code>, and change it when you update. The <a href="https://github.com/eventschedule/eventschedule/releases" target="_blank" rel="noopener noreferrer" class="doc-link">release notes</a> list what each one changes.</p>

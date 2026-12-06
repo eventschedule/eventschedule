@@ -7,6 +7,7 @@ use App\Services\Updates\FetchedRelease;
 use App\Services\Updates\PublishedRelease;
 use App\Services\Updates\ReleaseDownload;
 use App\Services\Updates\ReleaseInstaller;
+use App\Services\Updates\UpdatePreflight;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -477,6 +478,178 @@ class AppUpdateEndToEndTest extends TestCase
         chmod($base.'/storage/app/update-backup/v1.0.99/app/Old.php', 0444);
 
         $this->assertNull(app(AppUpdateService::class)->filesBlocked());
+    }
+
+    /**
+     * A release whose PHP floor rose is named for it (eventschedule-php8.3.zip), so a server too old
+     * for it is told before it downloads 300 MB it cannot use.
+     */
+    public function test_a_release_named_for_a_newer_php_is_not_downloaded(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101', asset: ['name' => 'eventschedule-php99.1.zip']);
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_needs_newer_php', ['version' => 'v1.0.101', 'required' => '99.1.0', 'current' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'.'.PHP_RELEASE_VERSION]), $result['message']);
+        $this->assertNotContains('download', $this->asked);
+    }
+
+    /** One named for a PHP the server has goes through. */
+    public function test_a_release_named_for_the_php_the_server_has_is_installed(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101', asset: ['name' => 'eventschedule-php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'.zip']);
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+    }
+
+    public function test_a_disk_without_room_is_found_before_the_download(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101', asset: ['size' => 300000000]);
+        $this->preflight(fn () => 250000000);
+        $before = $this->installedFiles();
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_no_room', ['needed' => '900 MB', 'free' => '250 MB']), $result['message']);
+        $this->assertNotContains('download', $this->asked);
+        $this->assertSame($before, $this->installedFiles());
+    }
+
+    /** A small /tmp is not in the way when the disk the app is on has room. */
+    public function test_a_release_is_downloaded_where_there_is_room_for_it(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->preflight(fn (string $folder) => $folder === $this->downloads ? 10 : PHP_INT_MAX);
+
+        $this->assertSame('updated', $this->runUpdate()['status']);
+        $this->assertDirectoryExists($base.'/storage/app/update-download');
+        $this->assertSame([], glob($base.'/storage/app/update-download/*'));
+    }
+
+    /** And once it is unpacked, what the copy needs is known to the byte. */
+    public function test_a_disk_that_fills_up_meanwhile_stops_it_before_the_copy(): void
+    {
+        $base = $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->preflight(fn (string $folder) => $folder === $base && in_array('download', $this->asked, true) ? 10 : PHP_INT_MAX);
+        $before = $this->installedFiles();
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_no_room', ['needed' => '1 MB', 'free' => '1 MB']), $result['message']);
+        $this->assertSame($before, $this->installedFiles());
+        $this->assertSame([], glob($this->downloads.'/*'));
+    }
+
+    /**
+     * A git checkout is deployed and built by hand: a release zip copied over it leaves git with a
+     * thousand changed files and the next `git pull` refused. It is told how it is updated; an
+     * install whose .git is its owner's own says so, and updates as any other.
+     */
+    public function test_a_git_checkout_is_told_to_update_with_git(): void
+    {
+        $base = $this->scratchInstall(['.git/HEAD' => 'ref: refs/heads/main']);
+        $this->publishRelease('v1.0.101');
+        config(['self-update.finish_updates' => null]);
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_git'), $result['message']);
+        $this->assertStringContainsString('git pull && composer install', $result['detail']);
+        $this->assertStringContainsString('SELF_UPDATER_FINISH_UPDATES=true', $result['detail']);
+        $this->assertNotContains('download', $this->asked);
+
+        config(['self-update.finish_updates' => 'true']);
+        $this->assertSame('updated', $this->runUpdate()['status']);
+        $this->assertSame('<?php // v1.0.101', file_get_contents($base.'/app/Changed.php'));
+    }
+
+    /**
+     * In Docker the app's files are the image's: updated inside the container they are gone with it,
+     * and the scheduler runs in a container of its own with a copy of its own. An app whose folder
+     * is mounted into its container has files that stay, and updates as any other.
+     */
+    public function test_a_docker_image_is_told_to_be_built_again(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        config(['self-update.finish_updates' => null]);
+        $this->preflight(null, container: true, mounts: "overlay / overlay rw 0 0\n/dev/sda1 ".$this->install."/storage ext4 rw 0 0\n");
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(__('messages.app_update_docker'), $result['message']);
+        $this->assertStringContainsString('docker compose build --no-cache', $result['detail']);
+        $this->assertNotContains('download', $this->asked);
+
+        $this->preflight(null, container: true, mounts: "overlay / overlay rw 0 0\n/dev/sda1 ".dirname($this->install)." ext4 rw 0 0\n");
+        $this->assertSame('updated', $this->runUpdate()['status']);
+    }
+
+    public function test_a_server_without_zip_is_told_before_the_download(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        $this->preflight(null, zip: false);
+
+        $this->assertSame(__('messages.app_update_needs_zip'), $this->runUpdate()['message']);
+        $this->assertNotContains('download', $this->asked);
+    }
+
+    /** The daily check keeps what GitHub says of the zip, so the pages can say all of this first. */
+    public function test_the_daily_check_keeps_what_github_says_of_the_release(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101', asset: ['name' => 'eventschedule-php99.1.zip', 'size' => 123]);
+
+        $this->assertSame('v1.0.101', app(AppUpdateService::class)->versionAvailable(app(UpdaterManager::class), true));
+
+        $this->assertSame(['releases'], $this->asked, 'one call, as before');
+        $release = app(AppUpdateService::class)->cachedRelease();
+        $this->assertSame(['v1.0.101', '99.1.0', 123], [$release->version, $release->phpRequired(), $release->size]);
+        $this->assertSame('php', app(AppUpdateService::class)->obstacleForPage()?->kind);
+
+        // A cache another version of the app wrote, with something this one does not know.
+        Cache::put(AppUpdateService::RELEASE_KEY, ['version' => 'v1.0.101', 'notes' => 'x', 'size' => 5], 600);
+        $this->assertSame([5, ''], [app(AppUpdateService::class)->cachedRelease()->size, app(AppUpdateService::class)->cachedRelease()->name]);
+
+        // A version from a cache of before this, or from another source, has none of it.
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.102', 600);
+        $this->assertSame(0, app(AppUpdateService::class)->cachedRelease()->size);
+        $this->assertNull(app(AppUpdateService::class)->obstacleForPage());
+    }
+
+    /** The checks before a download, with the server's answers made up. */
+    private function preflight(?\Closure $freeSpace, bool $container = false, string $mounts = '', bool $zip = true): void
+    {
+        $this->app->instance(UpdatePreflight::class, new class($freeSpace, $container, $mounts, $zip) extends UpdatePreflight
+        {
+            public function __construct(private ?\Closure $space, private bool $container, private string $mounted, private bool $zip) {}
+
+            public function freeSpace(string $folder): ?int
+            {
+                return $this->space === null ? null : ($this->space)($folder);
+            }
+
+            protected function inContainer(): bool
+            {
+                return $this->container;
+            }
+
+            protected function mounts(): string
+            {
+                return $this->mounted;
+            }
+
+            protected function hasZip(): bool
+            {
+                return $this->zip;
+            }
+        });
     }
 
     /** The service, with the copy stopped by one file of the release it cannot read. */

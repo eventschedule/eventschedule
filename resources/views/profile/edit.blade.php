@@ -435,7 +435,7 @@
             // Which version is waiting, when it is known (the string carries its own "v").
             'section-app' => isset($version_installed)
                 ? (($unfinished ?? null) ? $filled(__('messages.app_update_not_finished')) : (($update_available ?? false)
-                    ? $filled(__('messages.settings_update_available').(($version_available ?? null) ? ': '.$version_available : ''))
+                    ? $filled(($obstacle ?? null)?->kind === 'php' ? __('messages.app_update_available_needs_php', $obstacle->with) : __('messages.settings_update_available').(($version_available ?? null) ? ': '.$version_available : ''))
                     : $quiet($settingsJoin([$version_installed, ($version_available ?? null) === null ? null : __('messages.settings_up_to_date')]))))
                 : $quiet(''),
             'section-password' => $user->hasPassword() ? $filled(__('messages.settings_password_set')) : $quiet(__('messages.settings_password_not_set')),

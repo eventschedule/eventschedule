@@ -303,7 +303,7 @@ sudo docker compose build --no-cache
 sudo docker compose up -d</code></pre>
         </div>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The migrations run when the app starts. Run the backup task first. Do not use the Update button under Settings &gt; App Update: in Docker it changes files that the next rebuild replaces (the <a href="{{ route('marketing.docs.selfhost.docker') }}#updating" class="doc-link">Docker guide</a> explains why, and how to stay on a release with <code class="doc-inline-code">APP_REF</code>).</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The migrations run when the app starts. Run the backup task first. App Update offers no Update button here, because in Docker it would change files that the next rebuild replaces; on version 1.0.153 and earlier it still does, and you should not use it (the <a href="{{ route('marketing.docs.selfhost.docker') }}#updating" class="doc-link">Docker guide</a> explains why, and how to stay on a release with <code class="doc-inline-code">APP_REF</code>).</p>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4">Now and then the Docker files themselves change. To pick those up, download them again over the old ones, leaving your <code class="doc-inline-code">.env</code> out, and run the two commands above:</p>
 

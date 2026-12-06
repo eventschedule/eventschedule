@@ -40,7 +40,7 @@
                 @if ($unfinished)
                     <span class="event-status is-warn">{{ __('messages.app_update_not_finished') }}</span>
                 @elseif ($update_available)
-                    <span class="event-status is-warn">{{ __('messages.app_update_available') }}</span>
+                    <span class="event-status is-warn">{{ $obstacle?->kind === 'php' ? __('messages.app_update_available_needs_php', $obstacle->with) : __('messages.app_update_available') }}</span>
                 @elseif ($version_available !== null)
                     <span class="event-status is-on">@lang('messages.up_to_date')</span>
                 @endif
@@ -54,6 +54,8 @@
                 @if ($update_running_since)
                     {{-- One update at a time (AppUpdateService::RUNNING_KEY): no second button. --}}
                     <x-page-notice tone="info">{{ __('messages.app_update_running', ['time' => $update_running_since->diffForHumans()]) }}</x-page-notice>
+                @elseif ($obstacle)
+                    @include('partials.app-update-obstacle')
                 @elseif ($files_blocked)
                     @include('partials.app-update-blocked', ['blocked' => $files_blocked, 'from' => 'admin'])
                 @elseif ($update_available)
@@ -77,7 +79,7 @@
                     </button>
                 </form>
 
-                @if ($update_available && ! $update_running_since && ! $files_blocked)
+                @if ($update_available && ! $update_running_since && ! $obstacle && ! $files_blocked)
                 {{-- data-busy: once confirmed, the layout's submit handler says it is working and
                      refuses a second send (the server refuses one too). --}}
                 <form method="POST" action="{{ route('admin.app_update.run') }}" data-confirm="{{ __('messages.confirm_app_update') }}" data-busy>

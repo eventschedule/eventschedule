@@ -1436,6 +1436,42 @@ class AdminAppUpdateTest extends TestCase
     }
 
     /**
+     * What stands in the way is said before the click, with what to do about it, and the button is
+     * not offered: a PHP too old for the release that is waiting, and (below) a git checkout.
+     */
+    public function test_the_pages_say_before_the_click_that_the_release_needs_a_newer_php(): void
+    {
+        $this->selfhost();
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        Cache::put(AppUpdateService::RELEASE_KEY, ['version' => 'v1.0.101', 'name' => 'eventschedule-php99.1.zip', 'url' => '', 'size' => 0, 'sha256' => ''], 600);
+        $admin = $this->createOwner(true);
+
+        foreach ([[route('admin.app_update'), route('admin.app_update.run')], [route('profile.edit'), route('app.update').'"']] as [$page, $action]) {
+            $response = $this->adminActing($admin)->get($page)->assertOk();
+            $response->assertSee('<bdi dir="ltr">99.1.0</bdi>', false);
+            $response->assertSee(__('messages.app_update_available_needs_php', ['required' => '99.1.0']));
+            $response->assertSee('releases/tag/v1.0.101', false);
+            $response->assertDontSee($action, false);
+        }
+    }
+
+    public function test_the_pages_tell_a_git_checkout_to_update_with_git(): void
+    {
+        // The checkout these tests run in, which is one.
+        $this->selfhost(['self-update.finish_updates' => null]);
+        $this->assertFileExists(base_path('.git'));
+        Cache::put(AppUpdateService::CACHE_KEY, 'v1.0.101', 600);
+        $admin = $this->createOwner(true);
+
+        foreach ([[route('admin.app_update'), route('admin.app_update.run')], [route('profile.edit'), route('app.update').'"']] as [$page, $action]) {
+            $response = $this->adminActing($admin)->get($page)->assertOk();
+            $response->assertSee(__('messages.app_update_git'));
+            $response->assertSee('git pull &amp;&amp; composer install', false);
+            $response->assertDontSee($action, false);
+        }
+    }
+
+    /**
      * What a waiting release changes was nowhere on either page, which linked the raw zip instead
      * (eventschedule.zip, a 404 for a release named eventschedule-php8.3.zip) under advice about
      * max_execution_time and /tmp/eventschedule/ that no longer applies. Both pages link the
