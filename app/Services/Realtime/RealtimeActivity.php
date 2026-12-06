@@ -13,7 +13,7 @@ use App\Services\Accounts\BlockedAccounts;
 use App\Services\Accounts\SignupSource;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\PublicPageUrl;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Support\Carbon;

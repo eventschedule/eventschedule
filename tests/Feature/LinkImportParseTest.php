@@ -8,7 +8,7 @@ use App\Models\UsageDaily;
 use App\Models\User;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Ai\GeminiClient;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Imports\LinkImportService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

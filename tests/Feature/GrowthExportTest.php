@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Services\Accounts\AccountBlockService;
 use App\Services\Admin\AuditService;
 use App\Services\Dashboard\SetupGuide;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Growth\GrowthExportService;
 use App\Services\Growth\ReleaseHistory;
 use Illuminate\Foundation\Testing\RefreshDatabase;

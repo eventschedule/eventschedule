@@ -168,7 +168,7 @@ class TranslationShareTest extends TestCase
     {
         config(['app.is_nexus' => false]);
         $admin = $this->createOwner(true);
-        $admin->forceFill(['email' => \App\Services\DemoService::DEMO_EMAIL])->saveQuietly();
+        $admin->forceFill(['email' => \App\Services\Demo\DemoService::DEMO_EMAIL])->saveQuietly();
         $this->createOverride();
 
         $this->adminActing($admin)->postJson(route('admin.translations.share'))->assertForbidden();

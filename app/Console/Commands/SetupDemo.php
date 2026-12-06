@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Console\Command;
 
 class SetupDemo extends Command

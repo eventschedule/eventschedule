@@ -6,7 +6,7 @@ use App\Console\Commands\PrunePersonalData;
 use App\Http\Middleware\RecordActiveDay;
 use App\Models\User;
 use App\Services\Accounts\PersonalDataExportService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Growth\ActiveDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -6,7 +6,7 @@ use App\Actions\Schedules\AutoCurateEvent;
 use App\Models\Event;
 use App\Models\Group;
 use App\Services\Accounts\GuestAccountService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\PendingRequestNotice;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;

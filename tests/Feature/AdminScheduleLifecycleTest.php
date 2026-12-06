@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\Role;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\ScheduleDeletionService;
 use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;

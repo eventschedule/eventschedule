@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Referral;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
 use Facebook\WebDriver\Chrome\ChromeOptions;

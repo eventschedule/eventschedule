@@ -7,7 +7,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\SetPassword;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\UserObserver;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\EventRights;
 use App\Services\Storage\StoredFiles;
 use Google\Service\Calendar;

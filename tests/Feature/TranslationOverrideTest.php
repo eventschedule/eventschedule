@@ -428,7 +428,7 @@ class TranslationOverrideTest extends TestCase
         // saveQuietly: the updating hook would null email_verified_at on an
         // email change (hosted mode), bouncing the request at the verified
         // middleware before the demo-mode check.
-        $admin->forceFill(['email' => \App\Services\DemoService::DEMO_EMAIL])->saveQuietly();
+        $admin->forceFill(['email' => \App\Services\Demo\DemoService::DEMO_EMAIL])->saveQuietly();
 
         $this->adminActing($admin)->postJson(route('admin.translations.save'), [
             'locale' => 'fr',

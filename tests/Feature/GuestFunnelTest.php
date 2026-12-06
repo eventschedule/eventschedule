@@ -7,7 +7,7 @@ use App\Models\MarketingDailyStat;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Services\Analytics\GuestFunnel;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

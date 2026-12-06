@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Services\Audience\AudienceResolver;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\HoneypotUtils;
 use App\Utils\UrlUtils;

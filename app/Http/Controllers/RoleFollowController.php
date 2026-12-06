@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Analytics\GuestFunnel;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Media\QrCodeUtils;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;

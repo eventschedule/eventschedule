@@ -6,7 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Marketing\HomeQuotes;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;

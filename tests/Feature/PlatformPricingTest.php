@@ -197,7 +197,7 @@ class PlatformPricingTest extends TestCase
         // is_demo_mode() keys off the signed-in user's EMAIL, not a config flag - setting
         // app.is_demo does nothing and the save would go straight through.
         $admin = $this->adminActing();
-        $admin->forceFill(['email' => \App\Services\DemoService::DEMO_EMAIL])->save();
+        $admin->forceFill(['email' => \App\Services\Demo\DemoService::DEMO_EMAIL])->save();
 
         $this->post(route('admin.settings.update_plan_pricing'), ['plan_price_pro_monthly' => '149']);
 

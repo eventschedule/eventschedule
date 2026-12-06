@@ -5,7 +5,7 @@ namespace App\Services\Realtime;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

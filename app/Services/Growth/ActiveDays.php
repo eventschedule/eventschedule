@@ -3,7 +3,7 @@
 namespace App\Services\Growth;
 
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

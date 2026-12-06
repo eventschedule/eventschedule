@@ -7,7 +7,7 @@ use App\Models\Group;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;

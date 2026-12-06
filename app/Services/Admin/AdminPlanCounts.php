@@ -3,7 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\Role;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Closure;
 
 /**

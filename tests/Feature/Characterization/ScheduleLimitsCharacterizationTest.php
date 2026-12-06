@@ -9,7 +9,7 @@ use App\Models\Role;
 use App\Models\UsageDaily;
 use App\Models\User;
 use App\Services\Admin\UsageTrackingService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleLimits;
 use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;

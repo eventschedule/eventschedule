@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\Accounts\AccountBlockService;
 use App\Services\Accounts\SpamWatch;
 use App\Services\Admin\AdminAlertService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

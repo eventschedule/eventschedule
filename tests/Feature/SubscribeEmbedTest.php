@@ -101,7 +101,7 @@ class SubscribeEmbedTest extends TestCase
     public function test_a_demo_schedule_has_no_embed(): void
     {
         $demoOwner = $this->createOwner();
-        $demoOwner->forceFill(['email' => \App\Services\DemoService::DEMO_EMAIL])->save();
+        $demoOwner->forceFill(['email' => \App\Services\Demo\DemoService::DEMO_EMAIL])->save();
         $demo = $this->createRole($demoOwner, 'venue', ['accept_requests' => false]);
         $this->assertTrue(is_demo_role($demo->fresh()));
 

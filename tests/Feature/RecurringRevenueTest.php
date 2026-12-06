@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Growth\GrowthExportService;
 use App\Services\Growth\RecurringRevenue;
 use Illuminate\Foundation\Testing\RefreshDatabase;

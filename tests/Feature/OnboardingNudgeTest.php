@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendQueuedEmail;
 use App\Mail\OnboardingNudge;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;

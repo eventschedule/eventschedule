@@ -9,7 +9,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Dashboard\SetupGuide;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\ScheduleForEvent;
 use App\Support\SiteAddress;
 use App\Utils\TimezoneUtils;

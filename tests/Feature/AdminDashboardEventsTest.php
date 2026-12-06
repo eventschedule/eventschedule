@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\AdminDashboard;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\View\Events\EventSchema;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;

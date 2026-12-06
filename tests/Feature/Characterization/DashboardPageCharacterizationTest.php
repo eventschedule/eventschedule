@@ -9,7 +9,7 @@ use App\Models\BoostCampaign;
 use App\Models\Newsletter;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Federation\FederationService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

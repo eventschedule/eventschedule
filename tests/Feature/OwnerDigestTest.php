@@ -6,7 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\OwnerDigest;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Mail\OwnerLocalTime;
 use App\Services\Schedules\NotificationEmails;
 use Carbon\Carbon;

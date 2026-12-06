@@ -13,7 +13,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\DigitalOceanService;
 use App\Services\InstallmentService;
 use App\Services\Promotions\PromotionBillingService;

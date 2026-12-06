@@ -477,7 +477,7 @@ class VenueMapTest extends TestCase
     public function test_a_demo_schedule_is_never_offered_a_map(): void
     {
         // Anybody can sign in to the demo, and a venue's address is sent to the address search.
-        $demoUser = \App\Models\User::factory()->create(['email' => \App\Services\DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
+        $demoUser = \App\Models\User::factory()->create(['email' => \App\Services\Demo\DemoService::DEMO_EMAIL, 'email_verified_at' => now()]);
         $demo = $this->createRole($demoUser, 'curator', ['country_code' => 'il']);
 
         $this->assertTrue(is_demo_role($demo->fresh()), 'sanity: the fixture is a demo schedule');

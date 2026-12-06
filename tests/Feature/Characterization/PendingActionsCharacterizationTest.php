@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Dashboard\PendingActions;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

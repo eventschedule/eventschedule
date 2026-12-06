@@ -5,7 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleMailServer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

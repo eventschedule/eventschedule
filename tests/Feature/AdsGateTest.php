@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Promotions\AdsService;
 use App\Services\Schedules\SchedulePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;

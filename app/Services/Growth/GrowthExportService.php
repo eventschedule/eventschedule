@@ -15,7 +15,7 @@ use App\Services\Accounts\BlockedAccounts;
 use App\Services\Admin\AuditService;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Dashboard\SetupGuide;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Federation\FederationStats;
 use App\Services\Links\WebAddresses;
 use App\Services\Marketing\HeroExperiment;

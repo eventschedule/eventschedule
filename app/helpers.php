@@ -5,7 +5,7 @@ use App\Models\BlogPost;
 use App\Models\LegalDocument;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Plans\PlatformCurrency;
 use App\Services\Realtime\RealtimeTracker;

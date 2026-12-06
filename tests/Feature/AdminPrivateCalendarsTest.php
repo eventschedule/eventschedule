@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Services\Admin\AdminAlertService;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\CalendarExposureWatch;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

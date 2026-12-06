@@ -13,7 +13,7 @@ use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Calendars\CalendarArrival;
 use App\Services\Calendars\GoogleCalendarService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\NotificationEmails;
 use App\Services\Schedules\ScheduleMailServer;

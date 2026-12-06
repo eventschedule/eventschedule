@@ -5,7 +5,7 @@ namespace App\Services\Calendars;
 use App\Models\CalendarExposure;
 use App\Models\Event;
 use App\Models\Role;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleCalendars;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;

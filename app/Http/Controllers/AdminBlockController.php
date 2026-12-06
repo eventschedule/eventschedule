@@ -11,7 +11,7 @@ use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\SpamWatch;
 use App\Services\Admin\AuditService;
 use App\Services\Audience\AudienceMailGuard;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -6,7 +6,7 @@ use App\Models\BlogPost;
 use App\Models\Event;
 use App\Models\Role;
 use App\Queries\Events\EventConstraints;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\EventUrls;
 use App\Services\Schedules\ScheduleAccess;
 use Illuminate\Database\Eloquent\Builder;

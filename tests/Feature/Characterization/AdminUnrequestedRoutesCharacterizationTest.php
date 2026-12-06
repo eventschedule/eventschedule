@@ -7,7 +7,7 @@ use App\Models\BoostCampaign;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\AppUpdateService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Promotions\PromotionBillingService;
 use App\Utils\UrlUtils;
 use Codedge\Updater\UpdaterManager;

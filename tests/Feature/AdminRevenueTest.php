@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\MoneyUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;

@@ -7,7 +7,7 @@ use App\Models\GiftCard;
 use App\Models\PromoCode;
 use App\Models\Role;
 use App\Models\Ticket;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Ticketing\EventSelling;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

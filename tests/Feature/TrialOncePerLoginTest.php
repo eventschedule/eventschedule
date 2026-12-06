@@ -103,7 +103,7 @@ class TrialOncePerLoginTest extends TestCase
     public function test_the_demo_schedule_and_a_selfhost_install_offer_no_trial(): void
     {
         $owner = $this->createOwner();
-        $demo = $this->freeSchedule($owner, 'venue', ['subdomain' => \App\Services\DemoService::DEMO_ROLE_SUBDOMAIN]);
+        $demo = $this->freeSchedule($owner, 'venue', ['subdomain' => \App\Services\Demo\DemoService::DEMO_ROLE_SUBDOMAIN]);
         $this->assertFalse($demo->isEligibleForTrial());
 
         $role = $this->freeSchedule($owner);

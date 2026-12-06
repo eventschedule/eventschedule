@@ -10,7 +10,7 @@ use App\Models\Sale;
 use App\Models\SaleTicket;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Schedules\ScheduleAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

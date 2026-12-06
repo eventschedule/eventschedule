@@ -8,7 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Accounts\BlockedAccounts;
 use App\Services\Accounts\SignupSource;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\EventUrls;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Federation\FederationService;

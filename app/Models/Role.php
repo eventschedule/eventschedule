@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Notifications\VerifyEmail as CustomVerifyEmail;
 use App\Observers\RoleObserver;
 use App\Services\Calendars\CalendarPrivacy;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Links\ShortLinks;
 use App\Services\Links\SocialPlatforms;
 use App\Services\Links\WebAddresses;

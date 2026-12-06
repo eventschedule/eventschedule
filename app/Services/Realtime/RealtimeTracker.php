@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Services\Accounts\EdgeAddress;
 use App\Services\Analytics\GeoIpService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;

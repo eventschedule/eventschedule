@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;

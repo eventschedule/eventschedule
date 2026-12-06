@@ -9,7 +9,7 @@ use App\Models\RoleSource;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
 use App\Services\CuratorSourceService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

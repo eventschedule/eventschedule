@@ -188,7 +188,7 @@ class Stay22RenderTest extends TestCase
         config(['app.hosted' => true]);
 
         [$role, $event] = $this->venueWithEvent([
-            'subdomain' => \App\Services\DemoService::DEMO_ROLE_SUBDOMAIN,
+            'subdomain' => \App\Services\Demo\DemoService::DEMO_ROLE_SUBDOMAIN,
         ]);
 
         $this->assertNull($this->payloadFor($role, $event));

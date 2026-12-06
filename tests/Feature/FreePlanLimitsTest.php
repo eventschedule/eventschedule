@@ -11,7 +11,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\EventRights;
 use App\Services\PassBookingService;
 use App\Services\Schedules\ScheduleLimits;

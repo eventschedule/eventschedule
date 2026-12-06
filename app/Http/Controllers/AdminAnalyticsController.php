@@ -7,7 +7,7 @@ use App\Models\AnalyticsDaily;
 use App\Models\AnalyticsReferrersDaily;
 use App\Models\Role;
 use App\Models\RoleUser;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Http\Request;
 
 /**

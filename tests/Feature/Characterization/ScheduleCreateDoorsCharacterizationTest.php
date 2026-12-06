@@ -11,7 +11,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Ai\GeminiClient;
 use App\Services\Calendars\GoogleCalendarService;
 use App\Services\Calendars\MicrosoftCalendarService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;

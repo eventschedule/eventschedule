@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Realtime\RealtimeDashboard;
 use App\Services\Realtime\RealtimeTracker;
 use App\Services\Realtime\ScheduleRealtime;

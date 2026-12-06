@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Queries\Admin\PlatformTrends;
 use App\Services\Admin\AdminAlertService;
 use App\Services\Admin\AdminPlanCounts;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Growth\RecurringRevenue;
 use App\Services\Promotions\BoostBillingService;
 use App\Utils\MoneyUtils;

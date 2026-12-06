@@ -6,7 +6,7 @@ use App\Models\Event;
 use App\Models\EventTemplate;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Events\ClonePayload;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;

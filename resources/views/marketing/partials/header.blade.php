@@ -87,7 +87,7 @@
                 <!-- Auth buttons -->
                 <div class="hidden sm:flex items-center gap-6">
                     @auth
-                        @if(auth()->user()->email === \App\Services\DemoService::DEMO_EMAIL)
+                        @if(auth()->user()->email === \App\Services\Demo\DemoService::DEMO_EMAIL)
                             <a href="{{ app_url('/login') }}" class="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
                                 Sign In
                             </a>
@@ -163,7 +163,7 @@
                 </a>
                 <div class="pt-3 border-t border-gray-200 dark:border-gray-700 flex sm:hidden flex-col gap-3">
                     @auth
-                        @if(auth()->user()->email === \App\Services\DemoService::DEMO_EMAIL)
+                        @if(auth()->user()->email === \App\Services\Demo\DemoService::DEMO_EMAIL)
                             <a href="{{ app_url('/login') }}" class="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white py-2">
                                 Sign In
                             </a>

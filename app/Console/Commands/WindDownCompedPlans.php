@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Role;
 use App\Services\Admin\AuditService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

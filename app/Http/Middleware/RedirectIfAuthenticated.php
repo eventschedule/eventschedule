@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Accounts\AccountClaims;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

@@ -8,7 +8,7 @@ use App\Models\BlocklistEntry;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Admin\AuditService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Realtime\RealtimeRollup;
 use App\Services\ScheduleDeletionService;
 use App\Services\SubdomainUnavailableException;

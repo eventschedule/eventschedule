@@ -6,7 +6,7 @@ use App\Mail\AppUpdateAvailable;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AppUpdateService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 

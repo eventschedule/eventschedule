@@ -7,7 +7,7 @@ use App\Models\EventFeedback;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\View\Sales\FeedbackTab;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

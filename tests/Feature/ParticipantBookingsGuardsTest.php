@@ -9,7 +9,7 @@ use App\Models\ParticipantBooking;
 use App\Models\ParticipantBookingItem;
 use App\Models\Role;
 use App\Services\Accounts\AccountDeletionService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Participants\ParticipantBookings;
 use App\Services\Participants\ParticipantDirectory;
 use App\Services\Participants\ParticipantFiles;

@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\MarkSignedIn;
 use App\Models\User;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpFoundation\Cookie;
 use Tests\TestCase;

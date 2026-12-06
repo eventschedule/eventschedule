@@ -5,7 +5,7 @@ namespace App\Services\Realtime;
 use App\Models\User;
 use App\Services\Accounts\BlockedAccounts;
 use App\Services\Admin\AuditService;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Utils\TimezoneUtils;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;

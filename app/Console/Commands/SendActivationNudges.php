@@ -6,7 +6,7 @@ use App\Jobs\SendQueuedEmail;
 use App\Mail\ActivationNudge;
 use App\Models\DismissedNextStep;
 use App\Models\Role;
-use App\Services\DemoService;
+use App\Services\Demo\DemoService;
 use App\Services\Mail\OwnerLocalTime;
 use App\Utils\UrlUtils;
 use Illuminate\Console\Command;
