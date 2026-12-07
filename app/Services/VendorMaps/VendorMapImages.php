@@ -39,6 +39,44 @@ class VendorMapImages
         return $path;
     }
 
+    /** Re-encode an upload as a JPEG of at most 1600px: no camera metadata (a location) survives. */
+    public static function shrink(string $bytes): ?string
+    {
+        if ($bytes === '' || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        // Read the size first: a small file can declare a huge picture, and decoding it would run
+        // out of memory (the browser sends ~1600px; the app's own 12-megapixel limit holds a camera's).
+        $size = @getimagesizefromstring($bytes);
+        if (! $size || $size[0] * $size[1] > ImageUtils::VARIANT_MAX_PIXELS) {
+            return null;
+        }
+        $image = @imagecreatefromstring($bytes);
+        if (! $image) {
+            return null;
+        }
+
+        $w = imagesx($image);
+        $h = imagesy($image);
+        $scale = min(1, 1600 / max($w, $h, 1));
+        $tw = max(1, (int) round($w * $scale));
+        $th = max(1, (int) round($h * $scale));
+
+        $out = imagecreatetruecolor($tw, $th);
+        $white = imagecolorallocate($out, 255, 255, 255);
+        imagefill($out, 0, 0, $white);
+        imagecopyresampled($out, $image, 0, 0, 0, 0, $tw, $th, $w, $h);
+
+        ob_start();
+        imagejpeg($out, null, 85);
+        $jpeg = (string) ob_get_clean();
+        imagedestroy($image);
+        imagedestroy($out);
+
+        return $jpeg !== '' ? $jpeg : null;
+    }
+
     public static function readPrivate(?string $path): ?string
     {
         if (! self::isPrivatePath($path)) {

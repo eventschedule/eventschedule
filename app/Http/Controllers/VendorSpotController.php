@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\VendorMaps\ClaimSpot;
+use App\Actions\VendorMaps\ClaimSpotInput;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\VendorMap;
 use App\Models\VendorMapOccupant;
-use App\Models\VendorMapSpot;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAccess;
@@ -14,13 +15,10 @@ use App\Services\VendorMaps\VendorMapClaims;
 use App\Services\VendorMaps\VendorMapImages;
 use App\Services\VendorMaps\VendorMapKinds;
 use App\Services\VendorMaps\VendorMapOccupancy;
-use App\Services\VendorMaps\VendorMapPresenter;
-use App\Services\VendorMaps\VendorMapSchematic;
+use App\Services\VendorMaps\VendorSpots;
 use App\Utils\HoneypotUtils;
 use App\Utils\TurnstileUtils;
-use App\Utils\UrlUtils;
-use Carbon\Carbon;
-use Illuminate\Database\QueryException;
+use App\View\VendorMaps\VendorSpotPage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -57,25 +55,6 @@ class VendorSpotController extends Controller
 
     private const MAX_PHOTOS = 3;
 
-    /** The words the Vue app says, as `vm_claim_{key}` (placeholders such as :name are filled there). */
-    private const STRINGS = [
-        'see_map',
-        'step_of', 'picked', 'few_words', 'few_words_hint', 'photo_optional', 'keep_title', 'keep_lead', 'keep_lead_plain', 'code_hint',
-        'sent_lead', 'status_waiting', 'status_asked', 'status_confirms', 'status_on_map', 'link_back', 'copy', 'preview_page',
-        'tap_your_spot', 'choose_another',
-        'is_one_you', 'search', 'map', 'list', 'free', 'someone_asked', 'taken_short', 'search_empty',
-        'spot_has_page', 'sign_in', 'back', 'is_this_you', 'not_me', 'yes_me', 'about_title', 'which_page',
-        'new_page', 'categories_hint', 'sells_placeholder', 'photo_label', 'photo_change', 'photo_add',
-        'photo_remove', 'uploading', 'photo_hint', 'phone_label', 'phone_hint', 'choose_dates', 'send',
-        'continue', 'account_title', 'account_lead', 'in_app_title', 'in_app_body', 'open_chrome',
-        'copy_link', 'copied', 'google', 'or', 'email_label', 'send_code', 'code_sent', 'code_label',
-        'other_email', 'resend', 'terms_link', 'privacy_link', 'terms_line', 'stopped', 'sent_title',
-        'waiting_title', 'sent_body', 'share', 'your_page', 'save_link', 'choose_another', 'name_required',
-        'pick_category', 'pick_date', 'turnstile_wait', 'photo_heic', 'photo_failed', 'no_signal', 'failed',
-        'expired', 'coming_after_all', 'not_coming_on', 'coming_dates', 'not_coming', 'change_details',
-        'cancel', 'save', 'stop', 'stop_confirm', 'stop_yes', 'absent_done', 'saved',
-    ];
-
     public function show(Request $request, $subdomain, $token)
     {
         // Signing in happens here, and a custom domain's session is that domain's alone: the
@@ -86,19 +65,24 @@ class VendorSpotController extends Controller
 
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
-        $map = $this->mapFor($role, $token);
+        $map = VendorSpots::mapFor($role, $token);
 
         $user = $request->user();
 
         // The vendor's home outlives the organizer closing the link to NEW vendors, as long as
         // the map is on and its event is still running.
-        $home = $map && $user && $this->homeOpen($map) ? $this->homeFor($map, $user) : null;
+        $home = $map && $user && VendorSpots::homeOpen($map) ? (new VendorSpotPage)->homeFor($map, $user) : null;
 
         if (! $home && (! $map || ! $map->takesClaims())) {
             return response()->view('vendor-map.claim-closed', ['role' => $role, 'map' => $map], 200);
         }
 
-        $props = $this->props($request, $role, $map, $token, $home);
+        $props = (new VendorSpotPage)->props($role, $map, $token, $user, $home, [
+            'sent' => (bool) session('vendor_claim_sent'),
+            'error' => session('vendor_claim_error'),
+            'google' => $this->googleAvailable($request),
+            'turnstile' => TurnstileUtils::isActiveForRequest() ? TurnstileUtils::getSiteKey() : null,
+        ]);
 
         return response()->view('vendor-map.claim', [
             'role' => $role,
@@ -124,7 +108,7 @@ class VendorSpotController extends Controller
 
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
-        $map = $this->mapFor($role, $token);
+        $map = VendorSpots::mapFor($role, $token);
 
         if (! $map || ! $map->takesClaims()) {
             return $this->closedJson();
@@ -159,14 +143,14 @@ class VendorSpotController extends Controller
 
             $this->finishClaim($user, $pending);
 
-            return response()->json(['waiting' => $this->waitingFor($map, $user, true)]);
+            return response()->json(['waiting' => (new VendorSpotPage)->waitingFor($map, $user, true)]);
         }
 
         if ($user) {
             // Signed in since the page was drawn (another tab): ask now.
             $this->finishClaim($user, $pending);
 
-            return response()->json(['waiting' => $this->waitingFor($map, $user, true)]);
+            return response()->json(['waiting' => (new VendorSpotPage)->waitingFor($map, $user, true)]);
         }
 
         if ($action === 'google') {
@@ -200,9 +184,9 @@ class VendorSpotController extends Controller
     {
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
-        $map = $this->mapFor($role, $token);
+        $map = VendorSpots::mapFor($role, $token);
 
-        if (! $map || (! $map->takesClaims() && ! ($request->user() && $this->homeFor($map, $request->user())))) {
+        if (! $map || (! $map->takesClaims() && ! ($request->user() && (new VendorSpotPage)->homeFor($map, $request->user())))) {
             return $this->closedJson();
         }
 
@@ -223,7 +207,7 @@ class VendorSpotController extends Controller
             throw ValidationException::withMessages(['photo' => [__('messages.vm_claim_photo_failed')]]);
         }
 
-        $jpeg = $this->shrink((string) file_get_contents($file->getRealPath()));
+        $jpeg = VendorMapImages::shrink((string) file_get_contents($file->getRealPath()));
         if ($jpeg === null) {
             throw ValidationException::withMessages(['photo' => [__('messages.vm_claim_photo_failed')]]);
         }
@@ -249,10 +233,10 @@ class VendorSpotController extends Controller
     {
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
-        $map = $this->mapFor($role, $token);
+        $map = VendorSpots::mapFor($role, $token);
         $user = $request->user();
 
-        if (! $map || ! $user || ! $this->homeOpen($map)) {
+        if (! $map || ! $user || ! VendorSpots::homeOpen($map)) {
             return $this->closedJson();
         }
 
@@ -260,7 +244,7 @@ class VendorSpotController extends Controller
             return response()->json(['message' => __('messages.not_authorized')], 403);
         }
 
-        $season = $this->seasonFor($map, $user);
+        $season = VendorSpots::seasonFor($map, $user);
         if (! $season) {
             return $this->closedJson();
         }
@@ -269,13 +253,13 @@ class VendorSpotController extends Controller
 
         switch ($action) {
             case 'absent':
-                $date = $this->upcomingDate($map, $request->input('date'));
+                $date = VendorSpots::upcomingDate($map, $request->input('date'));
                 VendorMapClaims::vendorAbsent($map, $season, [$date], $user);
-                $this->stampVendorMark($map, $season, [$date]);
+                VendorMapClaims::stampVendorMark($map, $season, [$date]);
                 break;
 
             case 'present':
-                $date = $this->upcomingDate($map, $request->input('date'));
+                $date = VendorSpots::upcomingDate($map, $request->input('date'));
                 VendorMapClaims::vendorPresent($map, $season, $date);
                 break;
 
@@ -304,7 +288,7 @@ class VendorSpotController extends Controller
                 return response()->json(['message' => __('messages.invalid_request')], 422);
         }
 
-        return response()->json(['home' => $this->homeFor($map, $user)]);
+        return response()->json(['home' => (new VendorSpotPage)->homeFor($map, $user)]);
     }
 
     /**
@@ -317,20 +301,20 @@ class VendorSpotController extends Controller
     {
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
-        [$map, $row] = $this->awayTarget($role, $occupant, $hash);
+        [$map, $row] = VendorSpots::awayTarget($role, $occupant, $hash);
 
         if (! $row) {
             return response()->view('vendor-map.away-stale', ['role' => $role, 'map' => $map], 200);
         }
 
-        return response()->view('vendor-map.away', $this->awayData($role, $map, $row, $occupant, $hash));
+        return response()->view('vendor-map.away', (new VendorSpotPage)->awayData($role, $map, $row, $occupant, $hash));
     }
 
     public function away(Request $request, $subdomain, $occupant, $hash)
     {
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
         $this->useScheduleLanguage($role);
-        [$map, $row] = $this->awayTarget($role, $occupant, $hash);
+        [$map, $row] = VendorSpots::awayTarget($role, $occupant, $hash);
 
         if (! $row) {
             return response()->view('vendor-map.away-stale', ['role' => $role, 'map' => $map], 200);
@@ -342,7 +326,7 @@ class VendorSpotController extends Controller
             return $back->with('error', __('messages.invalid_request'));
         }
 
-        $offered = array_column($this->nextDates($map, 4), 'date');
+        $offered = array_column(VendorMapOccupancy::nextDates($map, 4), 'date');
         $by = $row->vendor?->user_id ? User::find($row->vendor->user_id) : null;
 
         if (is_string($come = $request->input('come')) && in_array($come, $offered, true)) {
@@ -362,7 +346,7 @@ class VendorSpotController extends Controller
         }
 
         VendorMapClaims::vendorAbsent($map, $row, $dates, $by);
-        $this->stampVendorMark($map, $row, $dates);
+        VendorMapClaims::stampVendorMark($map, $row, $dates);
 
         return $back->with('vm_status', 'absent');
     }
@@ -435,7 +419,7 @@ class VendorSpotController extends Controller
             ]);
         }
 
-        return response()->json(['waiting' => $this->waitingFor($map, $user, true), 'signedIn' => true]);
+        return response()->json(['waiting' => (new VendorSpotPage)->waitingFor($map, $user, true), 'signedIn' => true]);
     }
 
     /**
@@ -464,8 +448,8 @@ class VendorSpotController extends Controller
             'categories.min' => __('messages.vm_claim_pick_category'),
         ]);
 
-        $spot = $this->spotOf($map, (int) $data['spot']);
-        $this->assertSpotOpen($map, $spot, $user);
+        $spot = VendorSpots::spotOf($map, (int) $data['spot']);
+        VendorSpots::assertSpotOpen($map, $spot, $user);
 
         $dates = null;
         if (! $request->boolean('every', true)) {
@@ -497,23 +481,12 @@ class VendorSpotController extends Controller
     }
 
     /**
-     * Make the request for a signed-in person: their page (one they own or run, or a new one in
-     * the market's language), then a waiting row on the spot.
+     * Make the request for a signed-in person (ClaimSpot), from what was held of it.
      *
      * @throws ValidationException
      */
     private function finishClaim(User $user, array $pending): VendorMapOccupant
     {
-        $map = VendorMap::with('role')->find($pending['map'] ?? 0);
-
-        if (! $map || ! $map->role || ! hash_equals((string) $map->claim_token, (string) ($pending['token'] ?? '')) || ! $map->takesClaims()) {
-            throw ValidationException::withMessages(['spot' => [__('messages.vm_claim_link_closed')]]);
-        }
-
-        $role = $map->role;
-        $spot = $this->spotOf($map, (int) ($pending['spot'] ?? 0));
-        $this->assertSpotOpen($map, $spot, $user);
-
         $details = (array) ($pending['details'] ?? []);
         // A photo picked long ago may have been cleaned up meanwhile (unsent files go after a
         // day): the request goes without it rather than pointing at nothing.
@@ -521,455 +494,20 @@ class VendorSpotController extends Controller
             $details['photo_path'] = null;
         }
 
-        if ($this->seasonFor($map, $user)) {
-            // Already at this market for the season: the link is their home, not a second stall.
-            throw ValidationException::withMessages(['spot' => [__('messages.vm_claim_already_here')]]);
-        }
-
-        $vendor = $this->vendorPageFor($user, $role, $pending['page'] ?? null, (string) ($details['name'] ?? ''));
-
-        try {
-            $row = VendorMapClaims::request($map, $spot, $vendor, $user, $details);
-        } catch (QueryException $e) {
-            report($e);
-            throw ValidationException::withMessages(['spot' => [__('messages.vm_claim_failed')]]);
-        }
+        $row = app(ClaimSpot::class)->handle(new ClaimSpotInput(
+            user: $user,
+            mapId: (int) ($pending['map'] ?? 0),
+            token: (string) ($pending['token'] ?? ''),
+            spotId: (int) ($pending['spot'] ?? 0),
+            page: $pending['page'] ?? null,
+            details: $details,
+        ));
 
         // The photo now belongs to the request: no longer an upload to tidy away.
         $photos = (array) session(self::PHOTOS, []);
         session()->put(self::PHOTOS, array_filter($photos, fn ($p) => $p !== ($details['photo_path'] ?? null)));
 
         return $row;
-    }
-
-    /**
-     * The page the request is made for. One the person owns or runs, never one they only follow
-     * (`talents()` is owners and admins), never a deleted or unowned one; otherwise one of theirs
-     * with the same name, otherwise a new page in the MARKET's language and timezone.
-     *
-     * @throws ValidationException
-     */
-    private function vendorPageFor(User $user, Role $market, ?string $page, string $name): Role
-    {
-        if ($page !== null && $page !== '' && $page !== 'new') {
-            $id = UrlUtils::decodeId($page);
-            $vendor = $id ? $user->talents()->where('roles.id', $id)->first() : null;
-
-            if (! $vendor || $vendor->is_deleted || ! $vendor->hasRealOwner()) {
-                throw ValidationException::withMessages(['page' => [__('messages.vm_claim_page_unavailable')]]);
-            }
-
-            return $vendor;
-        }
-
-        $name = trim($name);
-
-        if ($page !== 'new') {
-            $norm = fn ($s) => mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $s));
-            $same = $user->talents()->get()->first(fn ($r) => $norm($r->name) !== '' && $norm($r->name) === $norm($name) && $r->hasRealOwner());
-            if ($same) {
-                return $same;
-            }
-        }
-
-        if (config('app.hosted') && $user->owner()->count() >= 50) {
-            throw ValidationException::withMessages(['page' => [__('messages.schedule_limit')]]);
-        }
-
-        return app(GuestAccountService::class)->createTalentSchedule(
-            $user,
-            $name !== '' ? $name : (string) $user->name,
-            $market->timezone,
-            $market->language_code
-        );
-    }
-
-    /** @throws ValidationException */
-    private function spotOf(VendorMap $map, int $id): VendorMapSpot
-    {
-        $spot = $id > 0 ? VendorMapSpot::where('id', $id)->where('vendor_map_id', $map->id)->whereNull('retired_at')->first() : null;
-
-        if (! $spot) {
-            throw ValidationException::withMessages(['spot' => [__('messages.vm_claim_spot_gone')]]);
-        }
-
-        return $spot;
-    }
-
-    /**
-     * A spot somebody else asked for, or whose season vendor has a page, is not offered: the first
-     * waits for the organizer, the second is that vendor's (they sign in, never ask again).
-     *
-     * @throws ValidationException
-     */
-    private function assertSpotOpen(VendorMap $map, VendorMapSpot $spot, ?User $user): void
-    {
-        $mine = $user ? $this->vendorIdsOf($user) : [];
-
-        $holder = VendorMapOccupant::where('spot_id', $spot->id)
-            ->where('event_date', VendorMapOccupant::SEASON)
-            ->where('kind', 'present')
-            ->where('status', 'approved')
-            ->first(['id', 'vendor_role_id', 'user_id']);
-
-        if ($holder && $holder->vendor_role_id && ! in_array((int) $holder->vendor_role_id, $mine, true)) {
-            throw ValidationException::withMessages(['spot' => [__('messages.vm_claim_spot_has_page')]]);
-        }
-
-        $waiting = VendorMapOccupant::where('spot_id', $spot->id)
-            ->where('status', 'pending')
-            ->get(['vendor_role_id', 'user_id'])
-            ->reject(fn ($r) => ($user && (int) $r->user_id === (int) $user->id) || in_array((int) $r->vendor_role_id, $mine, true));
-
-        if ($waiting->isNotEmpty()) {
-            throw ValidationException::withMessages(['spot' => [__('messages.vm_claim_spot_waiting')]]);
-        }
-    }
-
-    /** @return int[] the pages this person may ask for a spot as */
-    private function vendorIdsOf(User $user): array
-    {
-        return $user->talents()->pluck('roles.id')->map(fn ($id) => (int) $id)->all();
-    }
-
-    /** The approved season row that is one of this person's pages on this map. */
-    private function seasonFor(VendorMap $map, User $user): ?VendorMapOccupant
-    {
-        $ids = $this->vendorIdsOf($user);
-
-        if (! $ids) {
-            return null;
-        }
-
-        return VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->whereIn('vendor_role_id', $ids)
-            ->where('event_date', VendorMapOccupant::SEASON)
-            ->where('kind', 'present')
-            ->where('status', 'approved')
-            ->with(['spot', 'vendor'])
-            ->first();
-    }
-
-    /**
-     * The vendor's home: open while the map is on and its event runs. Not tied to Pro: when a
-     * plan lapses, vendors already confirmed keep their stall and "Not coming" (docs/FEATURES.md);
-     * only new requests stop (takesClaims()).
-     */
-    private function homeOpen(VendorMap $map): bool
-    {
-        return $map->enabled && $map->role && $map->eventTakesVendors();
-    }
-
-    /** What the home view draws, or null when this person has no stall here for the season. */
-    private function homeFor(VendorMap $map, User $user): ?array
-    {
-        $season = $this->seasonFor($map, $user);
-
-        if (! $season || ! $season->spot || $season->spot->retired_at) {
-            return null;
-        }
-
-        $kind = $map->kind();
-        $dates = $this->nextDates($map, 4);
-        $absent = VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->where('spot_id', $season->spot_id)
-            ->where('vendor_role_id', $season->vendor_role_id)
-            ->where('kind', 'absent')
-            ->whereIn('event_date', array_column($dates, 'date') ?: ['-'])
-            ->pluck('event_date')
-            ->all();
-        // Moved to another spot for a date: coming, whatever the move wrote on their own spot.
-        $absent = array_diff($absent, VendorMapClaims::movedDates($map, $season, $absent));
-
-        return [
-            'spotId' => $season->spot_id,
-            'spot' => VendorMapKinds::say($kind, 'spot', ['number' => $season->spot->label]),
-            'label' => $season->spot->label,
-            'name' => $season->displayName(),
-            'pageUrl' => $season->vendor && ! $season->vendor->is_deleted ? $season->vendor->getGuestUrl() : null,
-            'every' => $this->everyLine($map),
-            'sells' => $season->sells,
-            'categories' => array_values((array) $season->categories),
-            'dates' => array_map(fn ($d) => $d + ['absent' => in_array($d['date'], $absent, true)], $dates),
-            'share' => $this->shareFor($map, $season->spot_id, $season->spot->label),
-        ];
-    }
-
-    /**
-     * The request this person has waiting on this map, for the Done screen ("Sent to Dana") and
-     * the link opened again later ("Waiting for Dana").
-     */
-    private function waitingFor(VendorMap $map, User $user, bool $justSent = false): ?array
-    {
-        $ids = $this->vendorIdsOf($user);
-
-        $row = VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->where('status', 'pending')
-            ->where(fn ($q) => $q->where('user_id', $user->id)->when($ids, fn ($q) => $q->orWhereIn('vendor_role_id', $ids)))
-            ->with(['spot', 'vendor'])
-            ->latest('id')
-            ->first();
-
-        if (! $row || ! $row->spot) {
-            return null;
-        }
-
-        return [
-            'justSent' => $justSent,
-            'spotId' => $row->spot_id,
-            'spot' => VendorMapKinds::say($map->kind(), 'spot', ['number' => $row->spot->label]),
-            'pageUrl' => $row->vendor && ! $row->vendor->is_deleted ? $row->vendor->getGuestUrl() : null,
-            'pageName' => $row->vendor ? $row->vendor->translatedName() : null,
-            'share' => $this->shareFor($map, $row->spot_id, $row->spot->label),
-        ];
-    }
-
-    private function shareFor(VendorMap $map, int $spotId, string $label): array
-    {
-        $role = $map->role;
-        $day = $this->weekdayOf($map);
-        $spot = VendorMapKinds::say($map->kind(), 'spot', ['number' => $label]);
-        // The stall NUMBER, which the map page looks up first (and a person can read in the link).
-        $url = VendorMapPresenter::publicUrl($role).'?s='.rawurlencode($label);
-
-        return [
-            'url' => $url,
-            'text' => $day
-                ? __('messages.vm_claim_share_text_day', ['day' => $day, 'name' => $role->translatedName(), 'spot' => $spot])
-                : __('messages.vm_claim_share_text', ['name' => $role->translatedName(), 'spot' => $spot]),
-        ];
-    }
-
-    /** "Every Friday at the market", or the kind's own "Every market day" for anything else. */
-    private function everyLine(VendorMap $map): string
-    {
-        $day = $this->weekdayOf($map);
-
-        return $day
-            ? __('messages.vm_claim_every_day_at', ['day' => $day, 'name' => $map->role->translatedName()])
-            : VendorMapKinds::say($map->kind(), 'every_date');
-    }
-
-    /** The weekday name when the market runs on exactly one day of the week, else null. */
-    private function weekdayOf(VendorMap $map): ?string
-    {
-        $event = $map->event;
-        $days = (string) ($event?->days_of_week ?? '');
-
-        if (! $event || substr_count($days, '1') !== 1) {
-            return null;
-        }
-
-        $next = VendorMapOccupancy::currentDate($map);
-
-        return $next ? Carbon::parse($next)->translatedFormat('l') : null;
-    }
-
-    /** A one-off event over more than a day (an expo): "Every day of the expo", no weekday. */
-    private function isMultiDay(VendorMap $map): bool
-    {
-        $event = $map->event;
-
-        return $event && ! $event->days_of_week && (float) $event->duration > 24;
-    }
-
-    /** @return array<int, array{date: string, label: string}> the next market days from today */
-    private function nextDates(VendorMap $map, int $count): array
-    {
-        $event = $map->event;
-        if (! $event) {
-            return [];
-        }
-
-        $out = [];
-        $cursor = Carbon::now($event->scheduleTimezone())->format('Y-m-d');
-        for ($i = 0; $i < $count; $i++) {
-            $cursor = $event->nextOccurrenceFrom($cursor);
-            if (! $cursor) {
-                break;
-            }
-            $out[] = ['date' => $cursor, 'label' => VendorMapPresenter::longDate($cursor)];
-            $cursor = Carbon::parse($cursor)->addDay()->format('Y-m-d');
-        }
-
-        return $out;
-    }
-
-    /** @throws ValidationException a date that is not one of the market's coming days */
-    private function upcomingDate(VendorMap $map, $date): string
-    {
-        $offered = array_column($this->nextDates($map, 12), 'date');
-
-        if (! is_string($date) || ! in_array($date, $offered, true)) {
-            throw ValidationException::withMessages(['date' => [__('messages.vm_claim_pick_date')]]);
-        }
-
-        return $date;
-    }
-
-    /**
-     * Mark the absent rows the vendor made as the vendor's, so the organizer's notice can tell
-     * "Avi is not coming" from a mark the organizer made themselves.
-     */
-    private function stampVendorMark(VendorMap $map, VendorMapOccupant $season, array $dates): void
-    {
-        VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->where('spot_id', $season->spot_id)
-            ->where('kind', 'absent')
-            ->whereIn('event_date', $dates)
-            ->when($season->vendor_role_id, fn ($q) => $q->where('vendor_role_id', $season->vendor_role_id), fn ($q) => $q->whereNull('vendor_role_id'))
-            ->whereNull('note')
-            ->update(['note' => 'vendor']);
-    }
-
-    /** @return array{0: ?VendorMap, 1: ?VendorMapOccupant} */
-    private function awayTarget(Role $role, $occupant, $hash): array
-    {
-        $map = VendorMap::where('role_id', $role->id)->first();
-        $map?->setRelation('role', $role);
-        $id = UrlUtils::decodeId($occupant);
-
-        if (! $map || ! $id || ! is_string($hash) || ! $map->enabled || ! $map->eventTakesVendors()) {
-            return [$map, null];
-        }
-
-        $row = VendorMapOccupant::where('id', $id)->where('vendor_map_id', $map->id)->with(['spot', 'vendor'])->first();
-
-        if (! $row || ! $row->isSeason() || $row->status !== 'approved' || $row->kind !== 'present'
-            || ! $row->spot || $row->spot->retired_at || ! hash_equals($row->stateHash(), $hash)) {
-            return [$map, null];
-        }
-
-        return [$map, $row];
-    }
-
-    private function awayData(Role $role, VendorMap $map, VendorMapOccupant $row, $occupant, $hash): array
-    {
-        $dates = $this->nextDates($map, 4);
-        $absent = VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->where('spot_id', $row->spot_id)
-            ->where('kind', 'absent')
-            ->whereIn('event_date', array_column($dates, 'date') ?: ['-'])
-            ->when($row->vendor_role_id, fn ($q) => $q->where('vendor_role_id', $row->vendor_role_id), fn ($q) => $q->whereNull('vendor_role_id'))
-            ->pluck('event_date')
-            ->all();
-        $absent = array_diff($absent, VendorMapClaims::movedDates($map, $row, $absent));
-
-        return [
-            'role' => $role,
-            'map' => $map,
-            'row' => $row,
-            'spotLabel' => VendorMapKinds::say($map->kind(), 'spot', ['number' => $row->spot->label]),
-            'dates' => array_map(fn ($d) => $d + ['absent' => in_array($d['date'], $absent, true)], $dates),
-            'ownerFirstName' => VendorMapPresenter::ownerFirstName($role),
-            'action' => route('vendor_map.away.submit', ['subdomain' => $role->subdomain, 'occupant' => $occupant, 'hash' => $hash]),
-        ];
-    }
-
-    /** Everything the Vue app is given. Never a phone, a user, or the name on a waiting request. */
-    private function props(Request $request, Role $role, VendorMap $map, string $token, ?array $home): array
-    {
-        $user = $request->user();
-        $kind = $map->kind();
-        $sub = $role->subdomain;
-        $mine = $user ? $this->vendorIdsOf($user) : [];
-
-        $date = VendorMapOccupancy::currentDate($map);
-        $payload = VendorMapPresenter::publicPayload($role, $map, $date);
-
-        $season = VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->where('event_date', VendorMapOccupant::SEASON)
-            ->where('kind', 'present')
-            ->where('status', 'approved')
-            ->with('vendor')
-            ->get()
-            ->keyBy('spot_id');
-
-        $waitingSpots = VendorMapOccupant::where('vendor_map_id', $map->id)
-            ->where('status', 'pending')
-            ->get(['spot_id', 'user_id', 'vendor_role_id'])
-            ->reject(fn ($r) => ($user && (int) $r->user_id === (int) $user->id) || in_array((int) $r->vendor_role_id, $mine, true))
-            ->pluck('spot_id')
-            ->unique()
-            ->all();
-
-        $areas = $map->areas->keyBy('id');
-
-        $spots = $map->spots()->get(['id', 'label', 'area_id'])->map(function ($spot) use ($season, $waitingSpots, $areas, $mine) {
-            $row = $season->get($spot->id);
-            $hidden = $row && $row->vendor_role_id && (! $row->vendor || $row->vendor->is_deleted);
-
-            return [
-                'id' => $spot->id,
-                'label' => $spot->label,
-                'area' => $spot->area_id ? ($areas[$spot->area_id]->name ?? null) : null,
-                'name' => $row && ! $hidden ? $row->displayName() : null,
-                // A vendor with a page holds it: they sign in, nobody asks for it again.
-                'page' => (bool) ($row && $row->vendor_role_id),
-                'mine' => (bool) ($row && $row->vendor_role_id && in_array((int) $row->vendor_role_id, $mine, true)),
-                'sells' => $row && ! $row->vendor_role_id ? $row->sells : null,
-                'categories' => $row && ! $row->vendor_role_id ? array_values((array) $row->categories) : [],
-                'waiting' => in_array($spot->id, $waitingSpots, true),
-            ];
-        })->values()->all();
-
-        $pages = $user
-            ? $user->talents()->get()->filter(fn ($r) => $r->hasRealOwner())->map(fn ($r) => [
-                'id' => UrlUtils::encodeId($r->id),
-                'name' => $r->translatedName(),
-            ])->values()->all()
-            : [];
-
-        return [
-            'map' => $payload,
-            // The market as blocks of equal stalls: what a vendor taps to say where they stand.
-            'schematic' => VendorMapSchematic::build($map, $payload),
-            'kind' => $kind,
-            'strings' => VendorMapKinds::stringsFor($kind),
-            'categories' => VendorMapKinds::categoryLabels($kind),
-            'spots' => $spots,
-            'dates' => $this->nextDates($map, 12),
-            'multiDay' => $this->isMultiDay($map),
-            'oneDay' => ! $map->event?->days_of_week && ! $this->isMultiDay($map),
-            'marketName' => $role->translatedName(),
-            'ownerFirstName' => VendorMapPresenter::ownerFirstName($role),
-            'rtl' => is_rtl(),
-            'signedIn' => (bool) $user,
-            'userName' => $user?->name,
-            'pages' => $pages,
-            'home' => $home,
-            'waiting' => $user && ! $home ? $this->waitingFor($map, $user, (bool) session('vendor_claim_sent')) : null,
-            'error' => session('vendor_claim_error'),
-            'google' => $this->googleAvailable($request),
-            'turnstileSiteKey' => TurnstileUtils::isActiveForRequest() ? TurnstileUtils::getSiteKey() : null,
-            'honeypotField' => HoneypotUtils::FIELD,
-            't' => collect(self::STRINGS)->mapWithKeys(fn ($k) => [$k => __('messages.vm_claim_'.$k)])->all(),
-            'storageKey' => 'vm-claim:'.substr(hash('sha256', $sub.'|'.$map->id), 0, 16),
-            'terms' => config('app.hosted') ? [
-                'terms' => policy_url('terms'),
-                'privacy' => policy_url('privacy'),
-            ] : null,
-            'loginUrl' => app_url(route('login', [], false)),
-            'publicUrl' => VendorMapPresenter::publicUrl($role),
-            // The address a vendor comes back to: this same page, signed in.
-            'linkBack' => VendorMapPresenter::claimUrl($role, $map),
-            'codeMinutes' => GuestAccountService::CODE_MINUTES,
-            // A big market on a phone: its areas first (AreaMap.vue).
-            'areaMap' => [
-                'allAreas' => __('messages.vm_public_all_areas'),
-                'tapArea' => __('messages.vm_claim_tap_area'),
-                'areaFree' => __('messages.vm_claim_area_free'),
-                'zoomIn' => __('messages.venue_map_zoom_in'),
-                'zoomOut' => __('messages.venue_map_zoom_out'),
-                'map' => __('messages.vm_claim_map'),
-                'results' => __('messages.vm_public_results'),
-            ],
-            'urls' => [
-                'submit' => route('vendor_map.claim.submit', ['subdomain' => $sub, 'token' => $token], false),
-                'photo' => route('vendor_map.claim.photo', ['subdomain' => $sub, 'token' => $token], false),
-                'home' => route('vendor_map.claim.home', ['subdomain' => $sub, 'token' => $token], false),
-            ],
-        ];
     }
 
     private function googleAvailable(Request $request): bool
@@ -982,20 +520,6 @@ class VendorSpotController extends Controller
             && ! $request->attributes->get('custom_domain_host');
     }
 
-    /** The map on this schedule whose vendor link is $token. Constant-time compare. */
-    private function mapFor(Role $role, $token): ?VendorMap
-    {
-        $map = VendorMap::where('role_id', $role->id)->first();
-
-        if (! $map || ! $map->claim_token || ! is_string($token) || ! hash_equals((string) $map->claim_token, $token)) {
-            return null;
-        }
-
-        $map->setRelation('role', $role);
-
-        return $map;
-    }
-
     private function useScheduleLanguage(Role $role): void
     {
         if (is_valid_language_code($role->language_code)) {
@@ -1006,43 +530,5 @@ class VendorSpotController extends Controller
     private function closedJson(): JsonResponse
     {
         return response()->json(['message' => __('messages.vm_claim_link_closed'), 'closed' => true], 410);
-    }
-
-    /** Re-encode an upload as a JPEG of at most 1600px: no camera metadata (a location) survives. */
-    private function shrink(string $bytes): ?string
-    {
-        if ($bytes === '' || ! function_exists('imagecreatefromstring')) {
-            return null;
-        }
-
-        // Read the size first: a small file can declare a huge picture, and decoding it would run
-        // out of memory (the browser sends ~1600px; the app's own 12-megapixel limit holds a camera's).
-        $size = @getimagesizefromstring($bytes);
-        if (! $size || $size[0] * $size[1] > ImageUtils::VARIANT_MAX_PIXELS) {
-            return null;
-        }
-        $image = @imagecreatefromstring($bytes);
-        if (! $image) {
-            return null;
-        }
-
-        $w = imagesx($image);
-        $h = imagesy($image);
-        $scale = min(1, 1600 / max($w, $h, 1));
-        $tw = max(1, (int) round($w * $scale));
-        $th = max(1, (int) round($h * $scale));
-
-        $out = imagecreatetruecolor($tw, $th);
-        $white = imagecolorallocate($out, 255, 255, 255);
-        imagefill($out, 0, 0, $white);
-        imagecopyresampled($out, $image, 0, 0, 0, 0, $tw, $th, $w, $h);
-
-        ob_start();
-        imagejpeg($out, null, 85);
-        $jpeg = (string) ob_get_clean();
-        imagedestroy($image);
-        imagedestroy($out);
-
-        return $jpeg !== '' ? $jpeg : null;
     }
 }

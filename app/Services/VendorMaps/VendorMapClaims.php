@@ -234,6 +234,21 @@ class VendorMapClaims
     }
 
     /**
+     * Mark the absent rows the vendor made as the vendor's, so the organizer's notice can tell
+     * "Avi is not coming" from a mark the organizer made themselves.
+     */
+    public static function stampVendorMark(VendorMap $map, VendorMapOccupant $season, array $dates): void
+    {
+        VendorMapOccupant::where('vendor_map_id', $map->id)
+            ->where('spot_id', $season->spot_id)
+            ->where('kind', 'absent')
+            ->whereIn('event_date', $dates)
+            ->when($season->vendor_role_id, fn ($q) => $q->where('vendor_role_id', $season->vendor_role_id), fn ($q) => $q->whereNull('vendor_role_id'))
+            ->whereNull('note')
+            ->update(['note' => 'vendor']);
+    }
+
+    /**
      * "I'm coming after all", said by the VENDOR. On a date a move put them on another spot they
      * are coming already, and the absent row on their own spot is the move's: it stays, or they
      * stood on two spots that day. Their own spot given to somebody else that day (the other

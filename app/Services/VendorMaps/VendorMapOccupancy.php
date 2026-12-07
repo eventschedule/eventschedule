@@ -99,6 +99,28 @@ class VendorMapOccupancy
         return $event->nextOccurrenceFrom(Carbon::now($event->scheduleTimezone()));
     }
 
+    /** @return array<int, array{date: string, label: string}> the next market days from today */
+    public static function nextDates(VendorMap $map, int $count): array
+    {
+        $event = $map->event;
+        if (! $event) {
+            return [];
+        }
+
+        $out = [];
+        $cursor = Carbon::now($event->scheduleTimezone())->format('Y-m-d');
+        for ($i = 0; $i < $count; $i++) {
+            $cursor = $event->nextOccurrenceFrom($cursor);
+            if (! $cursor) {
+                break;
+            }
+            $out[] = ['date' => $cursor, 'label' => VendorMapPresenter::longDate($cursor)];
+            $cursor = Carbon::parse($cursor)->addDay()->format('Y-m-d');
+        }
+
+        return $out;
+    }
+
     /** The next date after $date the market is on, or null. */
     public static function nextDateAfter(VendorMap $map, string $date): ?string
     {
