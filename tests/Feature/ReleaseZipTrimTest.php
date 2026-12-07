@@ -57,6 +57,7 @@ class ReleaseZipTrimTest extends TestCase
      */
     private const NEXUS_ONLY_VIEW_CALLERS = [
         // Its routes are registered inside `if (config('app.is_nexus'))` (routes/web/marketing.php).
+        'app/Http/Controllers/DiscoveryController.php',
         'app/Http/Controllers/MarketingController.php',
         // The blog writer's guide excerpts: the blog, its admin pages and its two generators are
         // nexus only (BlogNexusOnlyTest).

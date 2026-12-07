@@ -4890,7 +4890,7 @@
     {{-- A platform admin's pills on the rail's cards, and the note left by the last one pressed.
          This page is the edge's one anonymous copy for everyone (docs/CACHING.md), so they are
          asked for after it loads, by a browser that holds es_signed_in (MarkSignedIn), from
-         MarketingController::discoveryControls(), which answers an admin only. --}}
+         DiscoveryController::discoveryControls(), which answers an admin only. --}}
     <script {!! nonce_attr() !!}>
         (function () {
             if (!/(?:^|;\s*)es_signed_in=1(?:;|$)/.test(document.cookie) || !window.fetch) {

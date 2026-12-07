@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Marketing\BrowseWall;
+use App\Services\Marketing\DiscoveryWalls;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -354,14 +354,14 @@ class BrowseWallTest extends TestCase
     public function test_what_the_wall_is_chosen_from_is_cached_but_an_event_that_ends_is_gone_at_once(): void
     {
         config(['marketing.wall_cache_seconds' => 600]);
-        Cache::forget(MarketingController::browseCacheKey());
+        Cache::forget(DiscoveryWalls::browseCacheKey());
 
         $venue = $this->schedule('The Venue');
         // On now, for another three minutes: well inside the ten the cache lasts.
         $this->event($venue, 'Matinee', '2026-10-08 15:00:00', ['duration' => 0.8]);
 
         $this->assertSame(['Matinee'], $this->names($this->get('/browse')->assertOk()));
-        $this->assertTrue(Cache::has(MarketingController::browseCacheKey()));
+        $this->assertTrue(Cache::has(DiscoveryWalls::browseCacheKey()));
 
         // A new event waits out the cache...
         $late = $this->schedule('Late Arrival');
@@ -370,11 +370,11 @@ class BrowseWallTest extends TestCase
 
         // ...but one that has ended does not stay up for it.
         $this->travelTo(Carbon::parse(self::NOW, 'UTC')->addMinutes(5));
-        $this->assertTrue(Cache::has(MarketingController::browseCacheKey()), 'The cache has not run out: this is the pick, run again');
+        $this->assertTrue(Cache::has(DiscoveryWalls::browseCacheKey()), 'The cache has not run out: this is the pick, run again');
         $this->assertSame([], $this->names($this->get('/browse')->assertOk()));
 
         // And the homepage wall's own reset clears this one with it.
-        MarketingController::forgetWallCache();
+        DiscoveryWalls::forget();
         $this->assertSame(['Added Since'], $this->names($this->get('/browse')->assertOk()));
     }
 

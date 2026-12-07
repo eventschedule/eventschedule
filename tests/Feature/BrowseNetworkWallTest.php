@@ -3,14 +3,15 @@
 namespace Tests\Feature;
 
 use App\Console\Commands\FederationMaintenance;
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateFederatedImageVariants;
 use App\Models\Event;
 use App\Models\FederatedEvent;
 use App\Models\FederatedInstance;
 use App\Services\Marketing\BrowseWall;
+use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Media\ImageUtils;
 use App\Utils\UrlUtils;
+use App\View\Marketing\BrowsePage;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -233,7 +234,7 @@ class BrowseNetworkWallTest extends TestCase
         $start = now()->addDay();
         $rows = [];
 
-        foreach (range(1, MarketingController::NETWORK_VIEW_CAP + 1) as $i) {
+        foreach (range(1, BrowsePage::NETWORK_VIEW_CAP + 1) as $i) {
             $at = $start->copy()->addMinutes($i)->format('Y-m-d H:i:s');
             $rows[] = [
                 'federated_instance_id' => $instance->id,
@@ -252,7 +253,7 @@ class BrowseNetworkWallTest extends TestCase
 
         $response = $this->get('/browse?show=network&federated_limit=9999')->assertOk();
 
-        $this->assertCount(MarketingController::NETWORK_VIEW_CAP, $this->remoteTiles($response->viewData('wall')['tiles']));
+        $this->assertCount(BrowsePage::NETWORK_VIEW_CAP, $this->remoteTiles($response->viewData('wall')['tiles']));
         $response->assertSee('Pick a country to narrow it.')
             ->assertDontSee(__('messages.federation_show_more'));
     }
@@ -364,7 +365,7 @@ class BrowseNetworkWallTest extends TestCase
     public function test_a_cached_choice_without_the_network_keys_is_read_safely(): void
     {
         config(['marketing.wall_cache_seconds' => 600]);
-        Cache::put(MarketingController::browseCacheKey(), ['ids' => [], 'more' => []], 600);
+        Cache::put(DiscoveryWalls::browseCacheKey(), ['ids' => [], 'more' => []], 600);
 
         $this->get('/browse')->assertOk();
     }

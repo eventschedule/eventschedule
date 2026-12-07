@@ -49,7 +49,7 @@
     <a href="{{ $eventUrl }}" target="_blank" rel="noopener" class="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4E81FA] focus-visible:ring-offset-2" aria-label="{{ $event->name }}"></a>
 
     {{-- A platform admin's pills and Hidden badge go here, put in by the page's script from
-         MarketingController::discoveryControls(): the page is the edge's anonymous copy, so
+         DiscoveryController::discoveryControls(): the page is the edge's anonymous copy, so
          nothing drawn for an admin here would reach one (docs/CACHING.md). --}}
 </figure>
 @endif

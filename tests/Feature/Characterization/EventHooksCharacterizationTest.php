@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Characterization;
 
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateEventImageVariants;
 use App\Jobs\TranslateEventSoon;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Services\Events\EventTranslations;
+use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Schedules\ScheduleCategories;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -220,7 +220,7 @@ class EventHooksCharacterizationTest extends TestCase
     public function test_the_homepage_wall_is_dropped_for_a_new_event_and_a_deleted_one_but_not_for_any_save(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');
-        $key = MarketingController::wallCacheKey();
+        $key = DiscoveryWalls::wallCacheKey();
 
         Cache::put($key, 'cached wall', 600);
         $event = $this->createEvent($role, ['creator_role_id' => $role->id]);

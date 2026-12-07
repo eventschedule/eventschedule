@@ -201,7 +201,7 @@ class DiscoveryHiddenScheduleTest extends TestCase
         }
     }
 
-    /** What the homepage's script is given for these events (MarketingController::discoveryControls()). */
+    /** What the homepage's script is given for these events (DiscoveryController::discoveryControls()). */
     private function controls(Event ...$events)
     {
         $ids = implode(',', array_map(fn (Event $event) => $event->hashedId(), $events));

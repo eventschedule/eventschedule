@@ -259,7 +259,7 @@
             @if (count($tiles) && $networkView)
                 @include('marketing.partials.browse-wall', ['tiles' => $tiles, 'rows' => $rows, 'admin' => $browseAdmin, 'blankUrl' => $shareGuide, 'blankSay' => 'Share your site\'s events'])
 
-                @if ($nextHash && $federatedLimit < \App\Http\Controllers\MarketingController::NETWORK_VIEW_CAP)
+                @if ($nextHash && $federatedLimit < \App\View\Marketing\BrowsePage::NETWORK_VIEW_CAP)
                     <p class="bw-more">
                         <a href="{{ request()->fullUrlWithQuery(['federated_limit' => $federatedLimit + \App\Services\Marketing\BrowseWall::LIMIT]) }}#l-{{ $nextHash }}" class="bw-ghost">
                             {{ __('messages.federation_show_more') }}

@@ -267,7 +267,7 @@ class DiscoveryUtils
      * What the homepage shows, on its wall and in its rail. Unlike spread() this DROPS: a
      * schedule's second event is left off the list, not moved down it, so the list is as long
      * as the number of schedules in the pool and never longer. The caller has to be able to
-     * stand a short list, which the homepage can (see MarketingController::discoverWallEvents()).
+     * stand a short list, which the homepage can (see DiscoveryWalls::home()).
      *
      * An event counts against every schedule on it (scheduleKeys()), not only the one its card
      * names, so a second event that shares any of them is left off too.

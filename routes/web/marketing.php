@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\MarketingController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -26,14 +27,14 @@ if (config('app.is_nexus')) {
         Route::get('/pricing', [MarketingController::class, 'pricing'])->name('marketing.pricing');
         Route::get('/about', [MarketingController::class, 'about'])->name('marketing.about');
         Route::get('/examples', [MarketingController::class, 'demos'])->name('marketing.demos');
-        Route::get('/search', [MarketingController::class, 'search'])->name('marketing.search');
-        Route::get('/browse', [MarketingController::class, 'browse'])->name('marketing.browse');
-        Route::post('/browse/event/{hash}/toggle-discovery', [MarketingController::class, 'toggleEventDiscovery'])->name('marketing.discovery.toggle')->middleware('auth');
-        Route::post('/browse/schedule/{hash}/toggle-discovery', [MarketingController::class, 'toggleScheduleDiscovery'])->name('marketing.discovery.schedule')->middleware('auth');
+        Route::get('/search', [DiscoveryController::class, 'search'])->name('marketing.search');
+        Route::get('/browse', [DiscoveryController::class, 'browse'])->name('marketing.browse');
+        Route::post('/browse/event/{hash}/toggle-discovery', [DiscoveryController::class, 'toggleEventDiscovery'])->name('marketing.discovery.toggle')->middleware('auth');
+        Route::post('/browse/schedule/{hash}/toggle-discovery', [DiscoveryController::class, 'toggleScheduleDiscovery'])->name('marketing.discovery.schedule')->middleware('auth');
         // A platform admin's pills for the homepage rail, asked by the page after it loads (the page is
         // the edge's anonymous copy). Named outside marketing.* so it is never marked public.
-        Route::get('/browse/discovery-controls', [MarketingController::class, 'discoveryControls'])->name('discovery.controls')->middleware('throttle:60,1');
-        Route::post('/browse/federated/{hash}/block', [MarketingController::class, 'toggleFederatedBlock'])->name('marketing.federation.block')->middleware('auth');
+        Route::get('/browse/discovery-controls', [DiscoveryController::class, 'discoveryControls'])->name('discovery.controls')->middleware('throttle:60,1');
+        Route::post('/browse/federated/{hash}/block', [DiscoveryController::class, 'toggleFederatedBlock'])->name('marketing.federation.block')->middleware('auth');
         // Beacon target for outbound clicks on a federated listing. The card link
         // itself stays a direct followable link to the origin, so this cannot be a
         // tracking redirect without destroying the backlink federation exists to give.
@@ -47,7 +48,7 @@ if (config('app.is_nexus')) {
         // appears on any cacheable page - the homepage, a for-* page - this route has to join
         // STATELESS_ROUTES in the SAME commit, or that page's visitors are dropped off the edge
         // by their first click. It is the same failure the beacon below was moved there to fix.
-        Route::post('/browse/federated/{hash}/click', [MarketingController::class, 'federatedClick'])->name('marketing.federation.click')->middleware('throttle:120,1,federation_click');
+        Route::post('/browse/federated/{hash}/click', [DiscoveryController::class, 'federatedClick'])->name('marketing.federation.click')->middleware('throttle:120,1,federation_click');
         // Page-view beacon for the onboarding funnel. Anonymous marketing HTML is edge-cached,
         // so a cached page never reaches TrackMarketingVisit; layouts/marketing.blade.php
         // sendBeacon()s the route name here instead. CSRF only is excluded - sendBeacon cannot

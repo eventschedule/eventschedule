@@ -16,7 +16,7 @@ use Illuminate\Contracts\Session\Session;
  *    unattended machine.
  *
  * Lives here rather than inside EnsureUserIsAdmin because the middleware is not the only reader:
- * MarketingController's two platform-moderation actions are served from the base domain, outside
+ * DiscoveryController's two platform-moderation actions are served from the base domain, outside
  * the admin route group, and have to ask the same question. One definition, not two.
  */
 class AdminReauthUtils

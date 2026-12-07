@@ -1,5 +1,5 @@
 {{-- A platform admin's discovery pills for one card of the homepage rail, rendered by
-     MarketingController::discoveryControls() and put on the card by the page's script, because
+     DiscoveryController::discoveryControls() and put on the card by the page's script, because
      the page itself is the edge's anonymous copy. The schedule's pill comes first and the event's
      at the end, where the one pill always was; the schedule's is drawn light so the two do not read
      as one control (#hp .hp-pill-schedule). $schedule is null where hiding it would not take this

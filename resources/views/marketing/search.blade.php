@@ -485,7 +485,7 @@
 
     @php
         // What a query is actually matched against, straight out of
-        // MarketingController::search(): the schedule subdomain is a starts-with,
+        // SiteSearch::find(): the schedule subdomain is a starts-with,
         // name / city / short_description are contains, and an event is matched on
         // its own name and short_description only.
         $lookupRows = [

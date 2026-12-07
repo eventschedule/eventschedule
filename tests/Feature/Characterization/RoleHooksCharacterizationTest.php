@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Characterization;
 
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateRoleImageVariants;
 use App\Jobs\RegenerateRoleTranslations;
 use App\Models\BoostCampaign;
 use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\Setting;
+use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -515,11 +515,11 @@ class RoleHooksCharacterizationTest extends TestCase
     public function test_a_new_photo_forgets_the_wall_and_a_new_target_language_regenerates(): void
     {
         $role = $this->venue();
-        Cache::put(MarketingController::wallCacheKey(), 'wall');
+        Cache::put(DiscoveryWalls::wallCacheKey(), 'wall');
 
         $role->profile_image_url = 'profile_new.png';
         $role->save();
-        $this->assertFalse(Cache::has(MarketingController::wallCacheKey()));
+        $this->assertFalse(Cache::has(DiscoveryWalls::wallCacheKey()));
 
         $role->translation_language_code = 'fr';
         $role->save();

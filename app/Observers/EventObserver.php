@@ -4,7 +4,6 @@ namespace App\Observers;
 
 use App\Actions\Promotions\StopBoosts;
 use App\Actions\Promotions\StopBoostsInput;
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateEventImageVariants;
 use App\Jobs\TranslateEventSoon;
 use App\Models\Event;
@@ -15,6 +14,7 @@ use App\Services\Events\EventCalendarSync;
 use App\Services\Events\EventTranslations;
 use App\Services\Events\Occurrences;
 use App\Services\Links\WebAddresses;
+use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Media\GalleryUtils;
 use App\Services\Media\ImageUtils;
 use App\Services\Schedules\ScheduleAccess;
@@ -394,7 +394,7 @@ class EventObserver
         // wasChanged() is blind to it - and a brand new event is exactly the thing most
         // likely to belong on the wall.
         if ($model->wasRecentlyCreated || $model->wasChanged(Event::WALL_CACHE_FIELDS)) {
-            MarketingController::forgetWallCache();
+            DiscoveryWalls::forget();
         }
     }
 
@@ -407,7 +407,7 @@ class EventObserver
             ImageUtils::deleteStoredVariants($raw);
         }
 
-        MarketingController::forgetWallCache();
+        DiscoveryWalls::forget();
     }
 
     public function deleting(Event $event): void

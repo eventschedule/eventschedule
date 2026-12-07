@@ -1,4 +1,4 @@
-{{-- A platform admin's note after a discovery button (MarketingController::backToDiscovery()):
+{{-- A platform admin's note after a discovery button (DiscoveryController::backToDiscovery()):
      what it did, and Undo, the Hidden schedules list or the password confirmation it needs.
      $anchor is the section it is printed in, which Undo comes back to. --}}
 <div @class(['bw-flash', 'bw-note', 'bw-flash-bad' => ! empty($notice['bad'])]) role="status">

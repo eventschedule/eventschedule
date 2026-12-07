@@ -56,7 +56,7 @@ class BrowseWall
 
     /**
      * How long an event with no recorded length is taken to last. The same six hours the door
-     * card gives one (ScheduleActivity), and the same in MarketingController::browse()'s SQL.
+     * card gives one (ScheduleActivity), and the same in DiscoveryWalls::browse()'s SQL.
      */
     public const NO_LENGTH_HOURS = 6;
 
@@ -64,7 +64,7 @@ class BrowseWall
      * The longest run the wall shows, in days. An event that is running counts as on NOW, so it
      * sorts first under Today, and one that runs for months (an exhibition, a season, a listing
      * dated years ahead) stood at the top of the page for all of them: the wall never changed.
-     * A weekend festival is still on it. The same limit is in MarketingController::browseWall()'s
+     * A weekend festival is still on it. The same limit is in DiscoveryWalls::browse()'s
      * SQL, so the pool holds no row the pick throws away, and the page's FAQ says it.
      */
     public const MAX_RUN_DAYS = 7;

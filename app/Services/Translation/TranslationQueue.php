@@ -127,7 +127,7 @@ class TranslationQueue
      * Narrow an Event query to the events still worth paying to translate.
      *
      * The three-branch shape is this codebase's settled idiom for "not over yet" - it appears
-     * verbatim in FederationService::federatableQuery(), MarketingController::publicUpcomingEventsQuery(),
+     * verbatim in FederationService::federatableQuery(), DiscoverableEvents::upcoming(),
      * FeedController and PromotionService, the last of which states the rule outright: a recurring
      * event has no single date and is always current; a one-off is done once its end time passes.
      *

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateEventImageVariants;
 use App\Jobs\GenerateRoleImageVariants;
 use App\Models\BackupJob;
@@ -10,6 +9,7 @@ use App\Models\Event;
 use App\Models\Role;
 use App\Services\Backups\BackupExporter;
 use App\Services\Backups\BackupImporter;
+use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Media\ImageUtils;
 use App\View\Events\EventImages;
 use App\View\Schedules\ScheduleImages;
@@ -1698,7 +1698,7 @@ class ImageVariantsTest extends TestCase
             'The cached models must still resolve their derivative, not just their id'
         );
 
-        MarketingController::forgetWallCache();
+        DiscoveryWalls::forget();
 
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringContainsString('flyer_def456.png', $html);

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateEventImageVariants;
 use App\Observers\EventObserver;
 use App\Queries\Events\EventConstraints;
@@ -391,7 +390,7 @@ class Event extends Model
 
     /**
      * Columns that decide whether - or how - an event shows on the homepage poster wall, which
-     * MarketingController caches for `marketing.wall_cache_seconds`.
+     * DiscoveryWalls caches for `marketing.wall_cache_seconds`.
      *
      * The first four are the wall's own visibility filters; the last three are what its cards
      * print. Anything else (a description edit, a ticket price) leaves the wall identical, and

@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Models\Event;
 use App\Models\Role;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Marketing\DiscoveryUtils;
+use App\Services\Marketing\DiscoveryWalls;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -470,7 +470,7 @@ class DiscoveryPerScheduleCapTest extends TestCase
 
         $this->get('/')->assertOk();
 
-        $cached = Cache::get(MarketingController::wallCacheKey());
+        $cached = Cache::get(DiscoveryWalls::wallCacheKey());
 
         $this->assertNotNull($cached, 'The homepage wall must be cached');
         $this->assertSame(

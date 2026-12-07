@@ -4,7 +4,6 @@ namespace App\Observers;
 
 use App\Actions\Promotions\StopBoosts;
 use App\Actions\Promotions\StopBoostsInput;
-use App\Http\Controllers\MarketingController;
 use App\Jobs\GenerateRoleImageVariants;
 use App\Jobs\RegenerateRoleTranslations;
 use App\Models\Event;
@@ -12,6 +11,7 @@ use App\Models\GalleryImage;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Services\Links\WebAddresses;
+use App\Services\Marketing\DiscoveryWalls;
 use App\Services\Media\GalleryUtils;
 use App\Services\Media\ImageUtils;
 use App\Services\Participants\ParticipantFiles;
@@ -385,7 +385,7 @@ class RoleObserver
             // photo change busts, as Event::WALL_CACHE_FIELDS' flyer does; recording the new
             // derivatives later does not (see recordImageVariants()). The header and the
             // background are not on the wall.
-            MarketingController::forgetWallCache();
+            DiscoveryWalls::forget();
         }
 
         if ($model->wasChanged('translation_language_code')) {
