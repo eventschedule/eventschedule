@@ -728,6 +728,9 @@ class GraphicController extends Controller
         dispatch(function () use ($requestId, $text, $aiPrompt, $events, $aiModel, $roleId, $numberEvents, $forceEnglish, $role) {
             set_time_limit(120);
 
+            // Queued, the events come back as rows alone, and each one's price asks for its tickets.
+            $events->loadMissing('tickets');
+
             $result = $this->processTextWithAI($text, $aiPrompt, $events, $role, $aiModel, $numberEvents, $forceEnglish);
 
             if ($result) {
