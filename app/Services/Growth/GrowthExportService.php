@@ -1733,7 +1733,7 @@ class GrowthExportService
         // the export has ever carried - but that is exactly why it cannot measure this feature.
         // Dividing an all-time count by a 90-day view count is a stock over a flow: it rises with
         // platform age whatever ships. Worse, it would not move at all here: checkout capture
-        // writes role_subscribers and never calls linkAccount(), so no role_user pivot appears.
+        // writes role_subscribers and never calls ConfirmSubscription, so no role_user pivot appears.
         //
         // Two columns, because they answer different questions: how many addresses arrived in the
         // window (the rate, against views_90d), and how many the schedule holds now (the asset).

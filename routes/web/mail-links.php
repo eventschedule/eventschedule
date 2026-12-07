@@ -68,7 +68,7 @@ Route::post('/nl/u/{token}', [NewsletterTrackingController::class, 'unsubscribe'
 Route::get('/sub/c/{token}', [RoleSubscriberController::class, 'showConfirm'])->name('subscriber.show_confirm')->middleware(['app_subdomain', 'throttle:10,1,audience_confirm']);
 Route::post('/sub/c/{token}', [RoleSubscriberController::class, 'confirm'])->name('subscriber.confirm')->middleware('throttle:10,1,audience_confirm');
 // The GET half of confirm()'s post/redirect/get, and the one-shot "set a password" post. Both read
-// the claim credential from the session, never from the request - see claimState().
+// the claim credential from the session, never from the request - see SubscriberAccount::claim().
 Route::get('/sub/done', [RoleSubscriberController::class, 'confirmed'])->name('subscriber.confirmed')->middleware('app_subdomain');
 Route::post('/sub/account', [RoleSubscriberController::class, 'claimAccount'])->name('subscriber.claim_account')->middleware('throttle:5,1,audience_claim');
 // "Manage your account", the durable link in every announcement and newsletter footer. Same

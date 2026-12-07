@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
  * Getting somebody who has an account but no password back into it.
  *
  * A passwordless stub is minted by several paths - a confirmed newsletter subscription
- * (RoleSubscriberController::linkAccount), an owner's newsletter import, a team invite - and every
+ * (ConfirmSubscription), an owner's newsletter import, a team invite - and every
  * one of them leaves a person who cannot sign in and, at the login form, cannot be told why:
  * EloquentUserProvider::validateCredentials() returns false on a null hash, so a stub attempt is
  * indistinguishable from a wrong password.
@@ -64,7 +64,7 @@ class StubAccountUtils
      * The caller MUST branch on the return value rather than assume a send. There are two separate
      * throttles in play and the second is easy to walk into: PasswordBroker::sendResetLink()
      * refuses with RESET_THROTTLED while recentlyCreatedToken() is true, which config/auth.php sets
-     * to 60 seconds - and RoleSubscriberController::claimState() calls Password::createToken() on
+     * to 60 seconds - and SubscriberAccount::claim() calls Password::createToken() on
      * EVERY confirm. So for a minute after confirming a subscription, the most likely moment for
      * somebody to try one of these doors, nothing is sent. Telling them to check their inbox would
      * be a lie with a support ticket attached.
@@ -86,7 +86,7 @@ class StubAccountUtils
 
         // Spend the budget only on a mail that actually went. Hitting first - which is what
         // PasswordResetLinkController does - means the broker's own 60-second refusal costs a slot
-        // and delivers nothing, and that window is not exotic: claimState() mints a token on EVERY
+        // and delivers nothing, and that window is not exotic: SubscriberAccount::claim() mints a token on EVERY
         // confirm, so it is the minute right after somebody subscribes, which is exactly when they
         // try these doors. Three attempts there used to burn the whole ten-minute allowance with
         // zero mail sent, leaving the address locked out and the copy insisting a link was on its

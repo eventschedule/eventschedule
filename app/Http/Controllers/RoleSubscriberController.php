@@ -2,31 +2,29 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Audience\ConfirmSubscription;
+use App\Actions\Audience\JoinAudience;
+use App\Actions\Audience\JoinAudienceInput;
+use App\Actions\Audience\StopAudienceMail;
 use App\Models\AudienceSetting;
-use App\Models\NewsletterRecipient;
-use App\Models\NewsletterUnsubscribe;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
-use App\Models\RoleUser;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
 use App\Rules\ValidTurnstile;
+use App\Services\Accounts\FirstPassword;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
 use App\Services\Analytics\GuestFunnel;
+use App\Services\Audience\ManageLink;
+use App\Services\Audience\SubscriberAccount;
 use App\Services\Audience\SubscriberConfirmation;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\HoneypotUtils;
-use App\Utils\TimezoneUtils;
-use App\Utils\UrlUtils;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -39,32 +37,6 @@ use Illuminate\Validation\ValidationException;
  */
 class RoleSubscriberController extends Controller
 {
-    /**
-     * How many distinct schedules one email address may be subscribed to per hour, platform-wide.
-     *
-     * The route throttle is keyed on IP and is shared with every other throttled guest route in the
-     * group, so it does nothing to stop a distributed attempt to sign one victim up everywhere. The
-     * confirmation email makes each subscription an outbound message, so this is the limit that
-     * actually bounds the damage.
-     */
-    private const PER_EMAIL_HOURLY_LIMIT = 5;
-
-    /**
-     * How many confirmation emails one schedule may generate per day, from all addresses.
-     *
-     * The per-email limit above keys on the literal address, so subaddressing walks straight past
-     * it: victim+1@, victim+2@ ... each get their own bucket AND their own row (the unique index is
-     * (role_id, email)), while every message lands in one inbox. Canonicalising addresses is not
-     * the fix - plus-tags are meaningful at some providers and dots are only special at Gmail, so
-     * folding them would silently merge distinct people.
-     *
-     * A ceiling on the SCHEDULE is the lever that actually bounds it: an attacker can still flood,
-     * but only until the schedule's daily budget is spent, and the budget is per schedule so one
-     * target cannot exhaust another's. Sized well above real use - a schedule taking 500 genuine
-     * new subscribers in a day is doing extremely well - so this is a backstop, not a quota.
-     */
-    private const PER_ROLE_DAILY_LIMIT = 500;
-
     /**
      * The join, posted from the signup form a schedule embeds on its own website (issue #125).
      *
@@ -183,81 +155,29 @@ class RoleSubscriberController extends Controller
         $reviewing = AudienceSetting::reviewsSignups($role);
         $okMessage = __($reviewing ? 'messages.subscription_awaiting_review' : 'messages.subscription_check_your_email');
 
-        // Deliberately the SAME response as success. A distinct "slow down" message would leak
-        // that the address exists, and the point of the limit is to bound outbound mail, not to
-        // tell the caller anything.
-        $rateKey = 'audience-join:'.sha1($email);
-        $roleKey = 'audience-join-role:'.$role->id;
+        // Keyed on the ROUTE for the embed, not the posted field, so only the embedded
+        // form can produce it and the owner's "Website" chip on the Followers tab is true.
+        $source = $request->attributes->get('subscribe_embed')
+            ? 'embed'
+            : ($request->input('source') === 'modal' ? 'guest_modal' : 'guest_panel');
 
-        if (RateLimiter::tooManyAttempts($rateKey, self::PER_EMAIL_HOURLY_LIMIT)
-            || RateLimiter::tooManyAttempts($roleKey, self::PER_ROLE_DAILY_LIMIT)) {
-            return $this->respond($request, $subdomain, $okMessage, true);
-        }
+        $outcome = (new JoinAudience)->handle(new JoinAudienceInput(
+            role: $role,
+            email: $email,
+            // Already stripped and trimmed above, and validated non-empty.
+            name: $request->name,
+            locale: app()->getLocale(),
+            source: $source,
+            ipAddress: $request->ip(),
+            reviewing: $reviewing,
+        ));
 
-        $existing = RoleSubscriber::where('role_id', $role->id)->where('email', $email)->first();
-
-        if ($existing) {
-            $suppressed = NewsletterUnsubscribe::where('role_id', $role->id)
-                ->where('email', $email)
-                ->exists();
-
-            // Confirmed and not suppressed: nothing to do, and say nothing different about it.
-            // Returning a distinct "already subscribed" string is what makes
-            // WaitlistController::join() a membership oracle, and this endpoint is reachable on
-            // every schedule page.
-            //
-            // Confirmed but SUPPRESSED is a different case and must not fall in here: somebody who
-            // unsubscribed and later filled the form in again has to have a way back, and the form
-            // itself deliberately never lifts a suppression. Re-sending the confirmation is that
-            // way back - it costs one email to an address that already asked for it once.
-            if ($existing->isConfirmed() && ! $suppressed) {
-                return $this->respond($request, $subdomain, $okMessage, true);
-            }
-
-            RateLimiter::hit($rateKey, 3600);
-            RateLimiter::hit($roleKey, 86400);
-            $reviewing ? $existing->hold() : $this->sendConfirmation($role, $existing);
-
-            return $this->respond($request, $subdomain, $okMessage, true);
-        }
-
-        try {
-            $subscriber = RoleSubscriber::create([
-                'role_id' => $role->id,
-                'email' => $email,
-                // Already stripped and trimmed above, and validated non-empty.
-                'name' => $request->name,
-                'locale' => app()->getLocale(),
-                // Keyed on the ROUTE for the embed, not the posted field, so only the embedded
-                // form can produce it and the owner's "Website" chip on the Followers tab is true.
-                'source' => $request->attributes->get('subscribe_embed')
-                    ? 'embed'
-                    : ($request->input('source') === 'modal' ? 'guest_modal' : 'guest_panel'),
-                'token' => RoleSubscriber::newToken(),
-                'ip_address' => $request->ip(),
-                'held_at' => $reviewing ? now() : null,
-                // confirm_token is issued by sendConfirmation(), so every send gets a fresh one.
-            ]);
-        } catch (QueryException $e) {
-            // Lost a race with a concurrent identical submit. Indistinguishable from success, and
-            // it genuinely is one.
-            if (($e->errorInfo[1] ?? null) == 1062) {
-                return $this->respond($request, $subdomain, $okMessage, true);
-            }
-
-            report($e);
-
+        if ($outcome === JoinAudience::FAILED) {
             return $this->respond($request, $subdomain, __('messages.invalid_request'), false);
         }
 
-        RateLimiter::hit($rateKey, 3600);
-        RateLimiter::hit($roleKey, 86400);
-        if (! $reviewing) {
-            $this->sendConfirmation($role, $subscriber);
-        }
-
         // A new name on the list, from the schedule's own pages (the embedded form is not counted).
-        if (! $request->attributes->get('subscribe_embed')) {
+        if ($outcome === JoinAudience::ADDED && ! $request->attributes->get('subscribe_embed')) {
             GuestFunnel::count('follow', $request, $role);
         }
 
@@ -313,43 +233,8 @@ class RoleSubscriberController extends Controller
             'role' => $role,
             'subscriber' => $subscriber,
             'done' => false,
-            'offerPassword' => $this->offersPasswordOnConfirm($role, $subscriber),
+            'offerPassword' => SubscriberAccount::offersPassword($role, $subscriber, Auth::id()),
         ]);
-    }
-
-    /**
-     * Whether the confirm page carries its optional password field.
-     *
-     * The page has to be loaded and its button has to be pressed either way, so a field here costs
-     * nothing and saves the whole /sub/done round trip - and it puts the account offer ALONGSIDE
-     * the thing the visitor came for rather than after it, where the heading already says the work
-     * is done.
-     *
-     * OPTIONAL, always. A required field would turn a working confirmation into a signup form, and
-     * everyone it bounced would be somebody who was about to become a confirmed subscriber - the
-     * owner's actual product traded away for account conversion.
-     *
-     * Decidable at GET time even though linkAccount() has not run: the subscriber row carries the
-     * address, so the account that confirm() would reuse or create can be looked up now. The three
-     * refusals mirror claimState(), which answers the same question one step later.
-     */
-    private function offersPasswordOnConfirm(Role $role, RoleSubscriber $subscriber): bool
-    {
-        if (! (new ScheduleAccess($role))->willCreateAccountOnConfirm()) {
-            return false;
-        }
-
-        $user = User::where('email', $subscriber->email)->first();
-
-        // Signed in as somebody else, looking at a stub belonging to another mailbox. Offering the
-        // field would be offering them that person's account.
-        if (Auth::check() && (! $user || Auth::id() !== $user->id)) {
-            return false;
-        }
-
-        // A real account has nothing to set. /sub/done says "sign in and you will see this on your
-        // Following list", which is the useful thing, and it can say it after the pivot exists.
-        return ! $user || $user->isStub();
     }
 
     /**
@@ -383,24 +268,7 @@ class RoleSubscriberController extends Controller
         $request->validate(['password' => ['nullable', 'string', 'min:8']]);
         $password = (string) $request->input('password', '');
 
-        // Burn the token in the same write that confirms. Everything below is now unreachable by
-        // a replay of this URL.
-        $subscriber->forceFill([
-            'confirmed_at' => $subscriber->confirmed_at ?: now(),
-            'confirm_token' => null,
-            // Confirmed is never also awaiting review, where Delete would remove a real subscriber.
-            'held_at' => null,
-        ])->save();
-
-        // Confirming is an unambiguous affirmative act with proof of mailbox possession, so it
-        // lifts a previous opt-out for THIS schedule. The public form never does. Reachable only
-        // from the POST above, so "possession" now means a person pressed a button rather than
-        // anything that merely dereferenced a URL.
-        NewsletterUnsubscribe::where('role_id', $role->id)
-            ->where('email', $subscriber->email)
-            ->delete();
-
-        $user = $this->linkAccount($role, $subscriber);
+        $user = (new ConfirmSubscription)->handle($role, $subscriber);
 
         // The optional password, applied inline. Deliberately NOT routed through Password::reset():
         // no reset token is needed or wanted here, because this request already spent a single-use
@@ -435,7 +303,7 @@ class RoleSubscriberController extends Controller
         // The state goes in the SESSION rather than the URL. The only durable token this subscriber
         // has is the UNSUBSCRIBE one, which ships in every List-Unsubscribe header and is
         // dereferenced by mail gateways, so it must never be a credential for setting a password.
-        $request->session()->put('subscriber_confirmed', $this->claimState($role, $subscriber, $user));
+        $request->session()->put('subscriber_confirmed', SubscriberAccount::claim($role, $subscriber, $user, Auth::id()));
 
         return redirect()->route('subscriber.confirmed');
     }
@@ -487,139 +355,7 @@ class RoleSubscriberController extends Controller
     }
 
     /**
-     * Give a confirmed subscriber an account, and make that account follow the schedule.
-     *
-     * Runs on CONFIRM, never on submit. NewsletterSegment::resolveFollowers() and
-     * NewsletterService::resolveRecipientsUncached() resolve followers with no confirmation filter
-     * of their own, so a pivot written when the form was posted would put any address a stranger
-     * typed into the owner's next newsletter with no opt-in at all. Confirmation is the proof of
-     * mailbox possession that earns the row.
-     *
-     * The subscriber row is not replaced by this. It stays the mail-permission record - it carries
-     * confirmed_at, the locale, the source and the permanent RFC 8058 unsubscribe token, and
-     * EventAnnouncement takes a RoleSubscriber. The account is an identity layered on top of it.
-     *
-     * Modelled on NewsletterSegmentController::storeSegmentUser(), which has always created exactly this
-     * shape (passwordless stub + follower pivot) for an owner-imported address.
-     */
-    private function linkAccount(Role $role, RoleSubscriber $subscriber): ?User
-    {
-        // Every failure here is swallowed. The subscription is already committed a few lines above,
-        // so a throw would 500 a page whose actual work succeeded - and the repo's rule is that a
-        // user-facing catch never shows the exception.
-        try {
-            // Demo, unclaimed, or registration closed. The reasoning for each lives on the method
-            // - it is deliberately not inlined here, because the same three conditions decide
-            // whether the guest surfaces SAY an account is coming, and two copies of a rule that
-            // has to agree with itself is one copy too many. The role_subscribers row is written
-            // either way, so an unclaimed schedule's audience waits for whoever claims it.
-            if (! (new ScheduleAccess($role))->willCreateAccountOnConfirm()) {
-                return null;
-            }
-
-            $user = User::where('email', $subscriber->email)->first();
-
-            if (! $user) {
-                try {
-                    $user = User::create([
-                        'email' => $subscriber->email,
-                        'name' => $subscriber->name ?: '',
-                        'is_subscribed' => true,
-                        'language_code' => is_valid_language_code($subscriber->locale)
-                            ? $subscriber->locale
-                            : ($role->language_code ?: 'en'),
-                        // Keeps them out of the organizer funnel: AdminUserController,
-                        // GrowthExportService, SendOnboardingNudges and HomeController all scope
-                        // that cohort to signup_intent null-or-organizer. email_verified_at stays
-                        // null for the same reason - those counters also require a verified
-                        // account, and auto-verifying every subscriber would inflate all of them.
-                        'signup_intent' => 'subscriber',
-                    ]);
-                } catch (QueryException $e) {
-                    // Lost a race with a signup on the same address.
-                    if (($e->errorInfo[1] ?? null) != 1062) {
-                        throw $e;
-                    }
-
-                    $user = User::where('email', $subscriber->email)->first();
-                }
-            }
-
-            if (! $user) {
-                return null;
-            }
-
-            // isConnected() is any role_user row at any level, which is the guard
-            // FollowSchedule uses - so an owner or admin who subscribes to their own
-            // schedule does not get a second pivot, and does not get demoted to follower.
-            if (! $user->isConnected($role->subdomain)) {
-                try {
-                    $role->followers()->attach($user->id, ['level' => 'follower', 'created_at' => now()]);
-                } catch (QueryException $e) {
-                    if (($e->errorInfo[1] ?? null) != 1062) {
-                        throw $e;
-                    }
-                }
-            }
-
-            return $user;
-        } catch (\Throwable $e) {
-            report($e);
-
-            return null;
-        }
-    }
-
-    /**
-     * What /sub/done renders, and the one-shot credential POST /sub/account requires.
-     *
-     * The claim token is a standard password-reset token (60 minutes, config/auth.php) and it lives
-     * ONLY here. claimAccount() reads it from the session and ignores whatever the form posts,
-     * which is what stops that endpoint being a general stub-takeover: password reset links can be
-     * minted for any stub by anyone, including a team-invite stub sitting at admin level, and
-     * NewPasswordController deliberately refuses to verify an email or sign anybody in off one.
-     */
-    private function claimState(Role $role, RoleSubscriber $subscriber, ?User $user): array
-    {
-        $state = [
-            'role_id' => $role->id,
-            'locale' => $subscriber->locale,
-            'claim_token' => null,
-            'claim_email' => null,
-            'existing_email' => null,
-        ];
-
-        if (! $user || ! public_registration_enabled()) {
-            return $state;
-        }
-
-        // Somebody signed in as a different account is looking at a stub belonging to another
-        // mailbox. Offering them the password form would be offering them that person's account.
-        if (Auth::check() && Auth::id() !== $user->id) {
-            return $state;
-        }
-
-        if (! $user->isStub()) {
-            // A real account, already signed in as themselves, has nothing to do here. Signed out,
-            // the useful thing to say is "sign in and you will see this on your Following list".
-            $state['existing_email'] = Auth::check() ? null : $user->email;
-
-            return $state;
-        }
-
-        $state['claim_token'] = Password::createToken($user);
-        $state['claim_email'] = $user->email;
-        // Carried so claimAccount() can fill a blank account name without a second query.
-        // linkAccount() REUSES an account that already matches the address, and the newsletter
-        // import writes name => '', so the stub being claimed is often not the one this sign-up
-        // created and the subscription is the only place a real name exists.
-        $state['claim_name'] = $subscriber->name;
-
-        return $state;
-    }
-
-    /**
-     * Turn the stub created by linkAccount() into a real account.
+     * Turn the stub created by ConfirmSubscription into a real account.
      *
      * Legitimately skips the emailed verification code that RegisteredUserController requires on
      * hosted: the confirm click this page came from IS the proof of mailbox possession, and it is
@@ -641,7 +377,7 @@ class RoleSubscriberController extends Controller
         $token = is_array($state) ? ($state['claim_token'] ?? null) : null;
         $email = is_array($state) ? ($state['claim_email'] ?? null) : null;
 
-        // Never from the request. See claimState().
+        // Never from the request. See SubscriberAccount::claim().
         //
         // Back to /sub/done rather than password.request: the session holds ONE claim slot, so
         // confirming a second schedule in the same browser clears the first page's token. Sending
@@ -668,11 +404,7 @@ class RoleSubscriberController extends Controller
         $status = Password::reset(
             ['email' => $email, 'password' => $request->password, 'token' => $token],
             function (User $user) use ($request, $requestTimezone, $claimName) {
-                $user->forceFill(
-                    $this->firstPasswordAttributes($user, $request->password, $requestTimezone, $claimName)
-                )->save();
-
-                AuditService::log(AuditService::AUTH_REGISTER, $user->id);
+                FirstPassword::set($user, $request->password, $requestTimezone, $claimName);
             }
         );
 
@@ -728,7 +460,7 @@ class RoleSubscriberController extends Controller
      */
     public function showManage(Request $request, string $token)
     {
-        [$email, $role, $source, $locale] = $this->resolveManageToken($token);
+        [$email, $role, $source, $locale] = ManageLink::resolve($token);
 
         if (! $email) {
             return $this->linkExpired();
@@ -776,7 +508,7 @@ class RoleSubscriberController extends Controller
             throw ValidationException::withMessages(['email' => __('messages.invalid_request')]);
         }
 
-        [$email, $role] = $this->resolveManageToken($token);
+        [$email, $role] = ManageLink::resolve($token);
 
         if (! $email) {
             return $this->linkExpired();
@@ -806,89 +538,6 @@ class RoleSubscriberController extends Controller
     }
 
     /**
-     * Resolve a manage token to [email, role, source, locale].
-     *
-     * Two token namespaces reach this page and both mean the same thing here, so one route serves
-     * both rather than duplicating the page's four-state copy:
-     *
-     * - role_subscribers.token, permanent, the one announcement footers carry.
-     * - newsletter_recipients.token, minted per send. Rows survive - both delete paths are soft
-     *   updates to status = 'cancelled' - but it is the weaker of the two, so it is tried second.
-     *
-     * The address is normalised here rather than at each call site. RoleSubscriber lowercases on
-     * write but newsletter_recipients has no such mutator, so without this the GET could look the
-     * account up under one spelling while StubAccountUtils::find() - which lowercases and trims -
-     * found it under another, and the page would contradict its own button.
-     */
-    private function resolveManageToken(string $token): array
-    {
-        $subscriber = RoleSubscriber::where('token', $token)->with('role')->first();
-
-        if ($subscriber) {
-            return [
-                strtolower(trim($subscriber->email)),
-                $subscriber->role,
-                $subscriber->source,
-                $subscriber->locale,
-            ];
-        }
-
-        $recipient = NewsletterRecipient::where('token', $token)->with('newsletter.role')->first();
-
-        if ($recipient) {
-            // No locale on this row - a newsletter is composed in one language - so the schedule's
-            // is the best available signal, which applyLocale() falls back to anyway.
-            return [strtolower(trim((string) $recipient->email)), $recipient->newsletter?->role, 'newsletter', null];
-        }
-
-        return [null, null, null, null];
-    }
-
-    /**
-     * The attributes that turn a passwordless stub into a real account.
-     *
-     * Shared by the two doors that do it - the optional field on the confirm page and the one-shot
-     * form on /sub/done - so a preference added to one can never go missing from the other.
-     *
-     * Timezone and language are resolved from the USER row in one place: deriving use_24_hour_time
-     * from a different expression than the one stored meant a claim with JavaScript off saved
-     * America/New_York while detect_24_hour_time() saw null and left the preference unset.
-     */
-    private function firstPasswordAttributes(User $user, string $password, mixed $requestTimezone, ?string $fallbackName): array
-    {
-        // is_string(): input() hands back `timezone[]=x` as an array untouched, and this feeds a
-        // string column and detect_24_hour_time().
-        // TimezoneUtils stores the listed name for a browser alias (Asia/Calcutta), which the
-        // schedule form's timezone select has no option for.
-        $timezone = $user->timezone
-            ?: (TimezoneUtils::canonicalize(is_string($requestTimezone) ? $requestTimezone : null) ?? 'America/New_York');
-        $languageCode = is_valid_language_code($user->language_code) ? $user->language_code : 'en';
-
-        $attributes = [
-            'password' => Hash::make($password),
-            // The confirm link proved the mailbox, so this is verified in the same sense a
-            // registration verification code makes it verified. It is also load-bearing:
-            // EnsureEmailIsVerified is appended to the whole web middleware group in
-            // bootstrap/app.php, not merely aliased, so without this every authenticated page
-            // bounces to verification.notice.
-            'email_verified_at' => $user->email_verified_at ?: now(),
-            'remember_token' => Str::random(60),
-            'timezone' => $timezone,
-            'use_24_hour_time' => detect_24_hour_time($timezone, $languageCode),
-        ];
-
-        // Never overwrite a name the account already has - an imported stub can carry a real one
-        // while the subscription row is blank, and the reverse.
-        $fallbackName = is_string($fallbackName) ? trim($fallbackName) : '';
-
-        if ($fallbackName !== '' && trim((string) $user->name) === '') {
-            $attributes['name'] = $fallbackName;
-        }
-
-        return $attributes;
-    }
-
-    /**
      * Set a first password on a stub and sign them in, from a surface that has proved the mailbox
      * itself rather than by redeeming a reset token.
      *
@@ -902,11 +551,7 @@ class RoleSubscriberController extends Controller
      */
     private function applyFirstPassword(Request $request, User $user, string $password, ?string $fallbackName): void
     {
-        $user->forceFill(
-            $this->firstPasswordAttributes($user, $password, $request->input('timezone'), $fallbackName)
-        )->save();
-
-        AuditService::log(AuditService::AUTH_REGISTER, $user->id);
+        FirstPassword::set($user, $password, $request->input('timezone'), $fallbackName);
 
         // fresh(): the write above minted a new remember_token, and a stale instance would have
         // Auth::login() write a recaller cookie that AuthenticateSession later rejects.
@@ -989,17 +634,9 @@ class RoleSubscriberController extends Controller
 
         $this->applyLocale($subscriber->locale, $role);
 
-        // Any confirmation link still sitting in an inbox dies here, so it cannot be replayed -
-        // by the person or by their mail scanner - to undo what they just asked for.
-        $subscriber->forceFill(['confirm_token' => null])->save();
-
         $all = $request->boolean('all');
 
-        if ($all) {
-            $this->unsubscribeEverywhere($subscriber->email);
-        } elseif ($role) {
-            $this->suppress($role->id, $subscriber->email);
-        }
+        (new StopAudienceMail)->handle($subscriber, everywhere: $all);
 
         return view('subscriber.unsubscribe', [
             'role' => $role,
@@ -1010,68 +647,9 @@ class RoleSubscriberController extends Controller
     }
 
     /**
-     * Owner-facing removal from the followers/audience tab.
-     */
-    public function remove(Request $request, $subdomain, $hash)
-    {
-        $role = Role::subdomain($subdomain)->firstOrFail();
-
-        // isEditor, NOT isMember: member() is ['owner','admin','viewer'], and a viewer is who you
-        // hand the door to, not who prunes the mailing list. Reading the tab on isMember is right;
-        // destroying rows is not. Matches AppointmentTypeController::destroy and friends.
-        if (! auth()->user() || ! auth()->user()->isEditor($subdomain)) {
-            abort(403);
-        }
-
-        // Ids visible to users are encoded, per the repo rule and every sibling route on this page.
-        $id = UrlUtils::decodeId($hash);
-
-        $subscriber = RoleSubscriber::where('role_id', $role->id)->where('id', $id)->first();
-
-        if (! $subscriber) {
-            return back()->with('message', __('messages.deleted_subscriber'));
-        }
-
-        $email = $subscriber->email;
-        $confirmedAt = $subscriber->confirmed_at;
-        $subscriber->delete();
-
-        // Deleting the row stopped being the whole job the moment confirm() started creating an
-        // account and attaching a follower pivot. resolveFollowers() and NewsletterService resolve
-        // followers with no confirmation filter and no suppression of their own, and there is no
-        // newsletter_unsubscribes row here because the person never unsubscribed - so leaving the
-        // pivot meant the owner pressed Delete, was told the subscriber was removed, and carried on
-        // mailing them, with the person reappearing in the Followers table on the next load.
-        //
-        // But ONLY the pivot this subscription created, which is what the two conditions below
-        // establish. Without them a stranger could destroy a real follow: anybody can type a known
-        // follower's address into the public panel, which writes an UNCONFIRMED row (confirm() and
-        // therefore linkAccount() never run), and the owner tidying that row away would delete a
-        // Follow the person made themselves - the mirror image of the hazard
-        // Role::accountOnlyFollowers() is scoped against, and strictly worse because it destroys
-        // rather than hides. The created_at test covers the other order too: somebody who pressed
-        // Follow first and confirmed later owns their pivot, and it predates the confirmation.
-        //
-        // Scoped to level 'follower' explicitly rather than using followers()->detach(): that
-        // relation constrains the RELATED query, not the pivot, so detach() would happily delete an
-        // owner's own row if the owner had ever subscribed to their own schedule.
-        $user = $confirmedAt ? User::where('email', $email)->first() : null;
-
-        if ($user) {
-            RoleUser::where('role_id', $role->id)
-                ->where('user_id', $user->id)
-                ->where('level', 'follower')
-                ->where('created_at', '>=', $confirmedAt)
-                ->delete();
-        }
-
-        return back()->with('message', __('messages.deleted_subscriber'));
-    }
-
-    /**
      * One locale rule for every page in this flow.
      *
-     * sendConfirmation() dispatches the mail in $subscriber->locale, so resolving these pages off
+     * SubscriberConfirmation dispatches the mail in $subscriber->locale, so resolving these pages off
      * the ROLE meant a visitor browsing in French got a French email and an English landing page.
      * The address was captured with a language attached; use it, and keep the schedule's own
      * language as the fallback it always was.
@@ -1092,69 +670,6 @@ class RoleSubscriberController extends Controller
     {
         return response()->view('subscriber.link-expired', [], 410);
     }
-
-    /** The double opt-in email, a fresh confirm link each time (see SubscriberConfirmation). */
-    private function sendConfirmation(Role $role, RoleSubscriber $subscriber): void
-    {
-        SubscriberConfirmation::send($role, $subscriber);
-    }
-
-    /** The one suppression list, shared with the newsletter composer. */
-    private function suppress(int $roleId, string $email): void
-    {
-        NewsletterUnsubscribe::firstOrCreate(
-            ['role_id' => $roleId, 'email' => strtolower($email)],
-            ['unsubscribed_at' => now()],
-        );
-    }
-
-    /**
-     * Stop everything for this address, across every schedule it reaches.
-     *
-     * Without this a fan following six venues needs six links, and what they will actually do is
-     * press Report spam once - against a From address shared by every schedule on the platform.
-     */
-    private function unsubscribeEverywhere(string $email): void
-    {
-        $email = strtolower($email);
-
-        RoleSubscriber::where('email', $email)
-            ->pluck('role_id')
-            ->each(fn ($roleId) => $this->suppress($roleId, $email));
-
-        $user = User::where('email', $email)->first();
-
-        if ($user) {
-            $user->roles()->wherePivot('level', 'follower')
-                ->pluck('roles.id')
-                ->each(fn ($roleId) => $this->suppress($roleId, $email));
-        }
-    }
-
-    /*
-     * Two things this deliberately does NOT do, both of which look like obvious improvements and
-     * were briefly implemented here before being taken back out.
-     *
-     * It does not set users.is_subscribed = false. That flag is not a bigger version of the
-     * suppression list: User::sendEmailVerificationNotification() refuses to send while it is
-     * false, so it reaches a transactional path; AudienceResolver folds it in platform-wide while
-     * confirm() only ever clears the PER-SCHEDULE newsletter_unsubscribes row - so somebody who
-     * stops everything here and later deliberately subscribes to a DIFFERENT schedule would
-     * confirm, be told they are on the list, and then receive nothing, for ever, with no signal;
-     * and nothing anywhere in the app sets it back to true for an existing user, so there is no
-     * way out of it. The button says "Stop emails from every schedule I follow", present tense,
-     * and the loop above is exactly that.
-     *
-     * It does not delete a passwordless stub either, tempting though that is: a stub cannot sign
-     * in, so ProfileController::destroy() is unreachable for them and this link is their only
-     * control. But User has no SoftDeletes and the schema has 28 user_id foreign keys, 20 of them
-     * cascading, so a delete here is a HARD delete triggered from an unauthenticated link in an
-     * email, behind whatever guard list happened to be written that day. Erasure for account-less
-     * subscribers is worth doing and needs its own pass: a complete FK audit plus a test that
-     * fails when a new user_id foreign key appears. And the status quo is not "the address is
-     * retained because of this feature" - a role_subscribers row carrying the same name and email
-     * already survived an unsubscribe-all long before any account existed.
-     */
 
     /**
      * One shape for both the async modal and the no-JS form.

@@ -177,7 +177,7 @@
                     @endif
                 </td>
                 <td role="cell" class="c-date">{{ $subscriber->created_at->translatedFormat('M j, Y') }}</td>
-                {{-- isEditor, matching RoleSubscriberController::remove(). viewAdmin admits
+                {{-- isEditor, matching RoleSubscriberReviewController::remove(). viewAdmin admits
                      isMember, which includes viewers - who used to see this button on every row
                      and get a bare 403 on click. --}}
                 <td role="cell" class="c-actions">@if ($canManageSubscribers)

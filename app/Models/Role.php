@@ -484,7 +484,7 @@ class Role extends Model implements MustVerifyEmail
     /**
      * Followers whose pivot this schedule's subscribe panel did NOT create.
      *
-     * One person can hold both records: RoleSubscriberController::confirm() creates a stub account
+     * One person can hold both records: ConfirmSubscription creates a stub account
      * and attaches a follower pivot, so a confirmed subscriber is also an account follower. Three
      * read sites have to exclude that overlap or they double-count or misrepresent it - the two
      * audience tables on the Followers tab, and NewsletterSegment's all_followers segment.
@@ -500,9 +500,9 @@ class Role extends Model implements MustVerifyEmail
      *     owner who names only the all_followers segment must still reach them. Matching on email
      *     alone dropped them.
      *
-     * Hence the confirmed_at <= role_user.created_at comparison: linkAccount() attaches the pivot
+     * Hence the confirmed_at <= role_user.created_at comparison: ConfirmSubscription attaches the pivot
      * in the same request that stamps confirmed_at, so a pivot that PREDATES the confirmation was
-     * created by the person pressing Follow and is theirs. RoleSubscriberController::remove()
+     * created by the person pressing Follow and is theirs. RemoveSubscriber
      * applies the same test before detaching, for the same reason.
      *
      * Correlated on role_user.role_id rather than a captured $this->id: an eager load builds the

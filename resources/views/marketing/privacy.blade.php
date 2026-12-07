@@ -1104,7 +1104,7 @@
                                                 <p>
                                                     When you ask a schedule to list an event or take a booking, the schedule's team sees what you sent on its requests page, and its owners and admins also receive it in the email that tells them a request has arrived, which goes to the schedule's shared team mailbox too if it has set one up. If the schedule accepts, the event you described is published. Your answers to the schedule's own questions can be published with it: unless the schedule keeps a question private, an answer can be found through the search and filters on the schedule's page, and the schedule can choose to show it on the event's page.
                                                 </p>
-                                                {{-- Round 3 (2026-09-10): RoleSubscriberController::confirm() now calls linkAccount(),
+                                                {{-- Round 3 (2026-09-10): RoleSubscriberController::confirm() now calls ConfirmSubscription,
                                                      so confirming a schedule's sign-up panel creates a passwordless account that
                                                      follows the schedule wherever Role::willCreateAccountOnConfirm() allows it (on
                                                      this hosted install, any claimed schedule that is not a demo). The address is

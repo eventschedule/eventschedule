@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Audience\RemoveSubscriber;
 use App\Models\AudienceSetting;
 use App\Models\Role;
 use App\Models\RoleSubscriber;
@@ -10,12 +11,10 @@ use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
 
 /**
- * The owner's side of reviewing sign-ups (issue #144), on the schedule's Followers tab: the switch
- * that holds new sign-ups (AudienceSetting), approving one (which sends its confirmation email,
- * the double opt-in is unchanged), and clearing the queue in one go when it is a flood of fakes.
- * Deleting a single row is RoleSubscriberController::remove(), as for any other subscriber.
- *
- * isEditor throughout, matching remove(): a viewer reads the tab and does not prune the list.
+ * The owner's side of a schedule's sign-ups, on its Followers tab: taking one off the list, and
+ * reviewing them (issue #144): the switch that holds new sign-ups (AudienceSetting), approving one
+ * (which sends its confirmation email, the double opt-in is unchanged), and clearing the queue in
+ * one go when it is a flood of fakes.
  */
 class RoleSubscriberReviewController extends Controller
 {
@@ -64,6 +63,30 @@ class RoleSubscriberReviewController extends Controller
         return back()->with('message', __('messages.held_subscribers_deleted'));
     }
 
+    /**
+     * Owner-facing removal from the followers/audience tab.
+     */
+    public function remove(Request $request, $subdomain, $hash)
+    {
+        $role = $this->editableRole($subdomain);
+
+        // Ids visible to users are encoded, per the repo rule and every sibling route on this page.
+        $id = UrlUtils::decodeId($hash);
+
+        $subscriber = RoleSubscriber::where('role_id', $role->id)->where('id', $id)->first();
+
+        if ($subscriber) {
+            (new RemoveSubscriber)->handle($role, $subscriber);
+        }
+
+        return back()->with('message', __('messages.deleted_subscriber'));
+    }
+
+    /**
+     * isEditor, NOT isMember: member() is ['owner','admin','viewer'], and a viewer is who you hand the
+     * door to, not who prunes the mailing list. Reading the tab on isMember is right; destroying rows
+     * is not. Matches AppointmentTypeController::destroy and friends.
+     */
     private function editableRole($subdomain): Role
     {
         $role = Role::subdomain($subdomain)->firstOrFail();

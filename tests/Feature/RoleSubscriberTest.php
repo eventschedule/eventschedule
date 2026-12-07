@@ -596,7 +596,7 @@ class RoleSubscriberTest extends TestCase
     public function test_the_panel_offers_no_second_path_to_an_account(): void
     {
         // The panel used to end with "Prefer an account? Sign up and follow instead", linking to
-        // role.follow. It was a choice between a thing and the same thing: linkAccount() mints an
+        // role.follow. It was a choice between a thing and the same thing: ConfirmSubscription mints an
         // account on confirm anyway.
         //
         // Asserted against the whole page rather than a slice of it, and specifically against THIS
@@ -632,7 +632,7 @@ class RoleSubscriberTest extends TestCase
 
     public function test_the_panel_promises_no_account_where_none_is_created(): void
     {
-        // The note is gated on linkAccount()'s own two conditions, because a promise that outlives
+        // The note is gated on ConfirmSubscription's own two conditions, because a promise that outlives
         // the behaviour it describes is worse than silence.
         //
         // Rendered as a partial rather than through a page, because neither gate can be turned off
@@ -1003,7 +1003,7 @@ class RoleSubscriberTest extends TestCase
     {
         // The decoy and the only thing that can report it have to ship together. x-auth-layout
         // renders no $errors block, so the per-field error inside the password block is the single
-        // surface a trip has - and offersPasswordOnConfirm() is false for a real account, an
+        // surface a trip has - and SubscriberAccount::offersPassword() is false for a real account, an
         // unclaimed or demo schedule, and every selfhost install with registration closed. Rendered
         // outside that block, a trip made the Confirm button a silent no-op for ever and the
         // subscription could never complete.
@@ -1164,7 +1164,7 @@ class RoleSubscriberTest extends TestCase
 
     public function test_a_claim_takes_its_name_from_the_subscription_when_the_account_has_none(): void
     {
-        // linkAccount() reuses an existing account when one matches the address, and the newsletter
+        // ConfirmSubscription reuses an existing account when one matches the address, and the newsletter
         // import writes name => '' (NewsletterController), so the stub a subscriber claims is often
         // not the one their sign-up created. claimAccount() set every other preference and left
         // name alone, which renders as a bare caret in the admin header.
@@ -1211,7 +1211,7 @@ class RoleSubscriberTest extends TestCase
     public function test_a_stranger_cannot_get_a_real_follow_deleted(): void
     {
         // Anybody can type a known follower's address into the public panel. That writes an
-        // UNCONFIRMED row - confirm(), and therefore linkAccount(), never run - so the pivot on
+        // UNCONFIRMED row - ConfirmSubscription never runs - so the pivot on
         // the table is the one the person made themselves by pressing Follow. An owner tidying
         // that pending row away must not destroy it.
         $follower = $this->createOwner();
@@ -1233,7 +1233,7 @@ class RoleSubscriberTest extends TestCase
 
     public function test_removing_a_subscriber_keeps_a_follow_that_predates_it(): void
     {
-        // The other order: pressed Follow first, subscribed and confirmed later. linkAccount()
+        // The other order: pressed Follow first, subscribed and confirmed later. ConfirmSubscription
         // skips attach() because isConnected() is already true, so the only pivot is theirs.
         $follower = $this->createOwner();
         $this->followRole($follower, $this->role);
@@ -1441,7 +1441,7 @@ class RoleSubscriberTest extends TestCase
     public function test_the_follow_trigger_tells_the_modal_whether_an_account_follows(): void
     {
         // One modal serves every Follow trigger on the page, and on an event page each performer is
-        // a different schedule, so the modal cannot evaluate linkAccount()'s gates itself - the
+        // a different schedule, so the modal cannot evaluate ConfirmSubscription's gates itself - the
         // trigger carries the answer. This is the only automated guard on the modal half: it is a
         // Vue app inlined in Blade, and tools/check-vue-bindings.mjs (what npm run build runs) is
         // pointed at resources/js/components/*.vue, so it never sees that file.
@@ -1458,7 +1458,7 @@ class RoleSubscriberTest extends TestCase
 
     public function test_the_confirm_page_says_an_account_is_coming(): void
     {
-        // The button on this page POSTs straight into confirm() -> linkAccount(), so it is the last
+        // The button on this page POSTs straight into ConfirmSubscription, so it is the last
         // surface before the account exists - later than the email, and unlike the email it renders
         // at click time, so it is the one that can still be right if the schedule was claimed after
         // the mail went out.

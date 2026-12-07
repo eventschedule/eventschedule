@@ -235,7 +235,7 @@ class WindDownCompedPlans extends Command
             ->groupBy('role_id')
             ->pluck('v', 'role_id');
 
-        // Counts every follower pivot, which since RoleSubscriberController::confirm() started
+        // Counts every follower pivot, which since ConfirmSubscription started
         // minting accounts includes confirmed email subscribers. That is deliberate: five people
         // who confirmed an address are an audience in exactly the sense --min-followers is asking
         // about, and a schedule with one is not dormant. It does mean the flag name is narrower

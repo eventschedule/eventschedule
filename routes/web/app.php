@@ -83,7 +83,6 @@ use App\Http\Controllers\RoleFollowController;
 use App\Http\Controllers\RoleMailTestController;
 use App\Http\Controllers\RoleMergeController;
 use App\Http\Controllers\RoleSearchController;
-use App\Http\Controllers\RoleSubscriberController;
 use App\Http\Controllers\RoleSubscriberReviewController;
 use App\Http\Controllers\RoleTeamController;
 use App\Http\Controllers\RoleTransferController;
@@ -535,7 +534,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/publish-event/{hash}', [EventController::class, 'publish'])->name('event.publish');
     Route::post('/{subdomain}/preview-link', [RoleController::class, 'previewLink'])->name('role.preview_link');
     Route::get('/{subdomain}/followers/qr-code', [RoleFollowController::class, 'qrCode'])->name('role.qr_code');
-    Route::delete('/{subdomain}/subscribers/{hash}', [RoleSubscriberController::class, 'remove'])
+    Route::delete('/{subdomain}/subscribers/{hash}', [RoleSubscriberReviewController::class, 'remove'])
         ->name('role.subscribers.remove')->where('hash', '[A-Za-z0-9+=]+');
     // Reviewing sign-ups before anybody is mailed (issue #144). Paths of their own, outside
     // /subscribers/{hash}, whose pattern would take "held" for a subscriber.

@@ -29,7 +29,7 @@ final class ScheduleAccess
     /**
      * Whether confirming an audience subscription to this schedule will mint an account.
      *
-     * The single definition of RoleSubscriberController::linkAccount()'s three refusals, because
+     * The single definition of ConfirmSubscription's three refusals, because
      * the answer is also a SENTENCE shown to the visitor - "Confirming also sets up an account for
      * you" - on the subscribe panel, in the follow modal, on the confirm page and in the
      * confirmation email. Seven places asking the question, one place answering it: a promise that

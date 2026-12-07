@@ -1104,7 +1104,7 @@ class GrowthExportTest extends TestCase
     {
         // Without these the feature is invisible to measurement, and worse than invisible: a fully
         // successful capture change moves `followers` by exactly zero, because checkout capture
-        // writes role_subscribers and never calls linkAccount(). `followers` is also all-time while
+        // writes role_subscribers and never calls ConfirmSubscription. `followers` is also all-time while
         // views_90d is a 90-day window, so the two cannot be divided into a rate at all.
         $owner = $this->createOwner();
         $role = $this->createRole($owner);

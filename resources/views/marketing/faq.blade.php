@@ -804,9 +804,9 @@
                         'links' => [['Followers', marketing_url('/docs/managing-schedules#followers')]],
                     ],
                     [
-                        // RoleSubscriberController::confirm() -> linkAccount(): a passwordless account
+                        // ConfirmSubscription: a passwordless account
                         // plus the follower pivot, on CONFIRM only. The checkout tick box
-                        // (TicketController) writes role_subscribers and never calls linkAccount().
+                        // (TicketController) writes role_subscribers and never calls ConfirmSubscription.
                         // The panel requires a name as well as the address (subscribe-panel.blade.php).
                         'q' => 'Does signing up for a schedule\'s emails create an account?',
                         'a' => 'Yes, once the address is confirmed. The sign-up panel on a schedule asks for a name and an email address, and confirming the link we send also sets up a passwordless account that follows the schedule; adding a password takes one step. What the panel promises is occasional email updates: a digest when the schedule publishes new events, at most one every three days. Ticking the box at checkout joins the same list without creating an account.',

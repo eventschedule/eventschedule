@@ -464,7 +464,7 @@
             ],
             [
                 // Hosted: a signed-out Follow opens the subscribe form (action-buttons.blade.php), and
-                // confirming it runs RoleSubscriberController::linkAccount(). A signed-in Follow
+                // confirming it runs ConfirmSubscription. A signed-in Follow
                 // (RoleController::follow) writes the pivot only, with no subscriber row.
                 'Follow a schedule',
                 'Follow opens a short form for your name and email address instead. Confirm the link it sends and you are following, on an account set up for you, and on the new-event digest as well.',

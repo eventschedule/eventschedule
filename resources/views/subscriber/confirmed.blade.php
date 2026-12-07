@@ -50,7 +50,7 @@
                 {{ __('messages.subscription_confirm_cadence') }}
             </p>
             {{-- The last thing before the account exists, and the only surface that can say so
-                 accurately: the button below POSTs straight into confirm() -> linkAccount(), and
+                 accurately: the button below POSTs straight into ConfirmSubscription, and
                  this renders on the CLICK, whereas the confirmation email's copy of this line was
                  rendered when the mail was built. A schedule claimed in between would have sent a
                  mail with no note and then made an account anyway. --}}
@@ -68,7 +68,7 @@
                     {{-- The honeypot lives INSIDE this block, with the only thing that can report
                          it. x-auth-layout renders no $errors block, so the per-field error at the
                          foot of this block is the single surface a tripped honeypot has - and
-                         offersPasswordOnConfirm() is false for a real account, an unclaimed or demo
+                         SubscriberAccount::offersPassword() is false for a real account, an unclaimed or demo
                          schedule, and every selfhost install with registration closed. Rendered
                          outside, the decoy shipped to all of those while its error did not, so a
                          trip made the Confirm button a silent no-op for ever and the subscription

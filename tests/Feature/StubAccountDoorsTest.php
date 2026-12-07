@@ -98,7 +98,7 @@ class StubAccountDoorsTest extends TestCase
 
     public function test_a_throttled_broker_does_not_spend_the_budget(): void
     {
-        // The window is the 60 seconds after every confirm, because claimState() mints a token on
+        // The window is the 60 seconds after every confirm, because SubscriberAccount::claim() mints a token on
         // each one - i.e. exactly when people try these doors. Hitting the bucket before the broker
         // call meant three attempts there burned the whole ten-minute allowance while delivering
         // nothing, leaving the address locked out with no mail and a message insisting one was sent.
@@ -121,7 +121,7 @@ class StubAccountDoorsTest extends TestCase
     public function test_a_throttled_broker_never_claims_a_fresh_send(): void
     {
         // PasswordBroker refuses with RESET_THROTTLED while recentlyCreatedToken() is true, which
-        // config/auth.php sets to 60 seconds - and claimState() mints a token on EVERY confirm. So
+        // config/auth.php sets to 60 seconds - and SubscriberAccount::claim() mints a token on EVERY confirm. So
         // this is the ordinary state for a minute after somebody confirms a subscription.
         $stub = $this->stub();
         Password::createToken($stub);

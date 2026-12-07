@@ -234,7 +234,7 @@
             <x-link href="{{ policy_url('privacy') }}" target="_blank">{{ __('messages.privacy_policy') }}</x-link>
         </p>
 
-        {{-- willCreateAccountOnConfirm() is the same predicate linkAccount() refuses on, which is
+        {{-- willCreateAccountOnConfirm() is the same predicate ConfirmSubscription refuses on, which is
              the only way a sentence like this stays true. --}}
         @if ((new \App\Services\Schedules\ScheduleAccess($subscribePanelRole))->willCreateAccountOnConfirm())
         <p>{{ __('messages.subscribe_account_note') }}</p>

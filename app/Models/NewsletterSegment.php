@@ -82,7 +82,7 @@ class NewsletterSegment extends Model
      * Account followers, meaning people who pressed Follow - NOT everyone holding a follower pivot.
      *
      * accountOnlyFollowers() excludes anyone with a confirmed role_subscribers row on this
-     * schedule, because RoleSubscriberController::confirm() now gives a confirmed subscriber an
+     * schedule, because ConfirmSubscription now gives a confirmed subscriber an
      * account and attaches a pivot. Without the exclusion this segment would silently widen to
      * cover both lists, which is exactly what resolveSubscribers() below says must never happen:
      * NewsletterService::send() resolves at SEND time, so a newsletter already sitting in
