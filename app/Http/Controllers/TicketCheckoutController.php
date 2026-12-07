@@ -282,20 +282,11 @@ class TicketCheckoutController extends Controller
         // A deleted schedule, or an unpublished one to anybody outside it, answers as an unknown
         // subdomain does.
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        if (! $event->roles()->wherePivot('role_id', $role->id)->exists()) {
-            abort(403);
-        }
-
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
-        if ($event->isMembersOnly() && ! $isMemberOrAdmin) {
-            abort(404);
-        }
-        if ($event->is_private
-            && ! $isMemberOrAdmin
-            && ! ($event->isPasswordProtected() && session()->has('event_password_'.$event->id))
-        ) {
-            abort(404);
+
+        if ($visibility = (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin)) {
+            abort($visibility === 'not_on_schedule' ? 403 : 404);
         }
 
         if (! (new EventSelling($event))->canAcceptRsvp($request->event_date)) {

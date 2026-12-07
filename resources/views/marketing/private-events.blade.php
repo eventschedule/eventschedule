@@ -495,7 +495,7 @@
             ],
             [
                 'q' => 'How do I share a private event link safely?',
-                'a' => 'Set the event to Unlisted, give it a password, and send the two separately: the link in the invitation, the password in a second message or in person. Pick a password that is not the event\'s name or date, and remember it must be typed exactly, capitals included. If the event sells tickets or takes registrations, set a password and send it with the link. Keep door codes and home addresses out of the description and send them to confirmed guests directly.',
+                'a' => 'Set the event to Unlisted, give it a password, and send the two separately: the link in the invitation, the password in a second message or in person. Pick a password that is not the event\'s name or date, and remember it must be typed exactly, capitals included. Anybody who opens an Unlisted event can book it, so on one that sells tickets or takes registrations the password is what keeps booking to the people you invited. Keep door codes and home addresses out of the description and send them to confirmed guests directly.',
             ],
             [
                 'q' => 'Can I make a private event on the free plan?',
@@ -515,7 +515,7 @@
             ],
             [
                 'q' => 'Who can see an unlisted event?',
-                'a' => 'Anyone holding its link can open it, and if you set a password they see only the title until they enter it. Guests will not find it on your schedule page, in your iCal or RSS feed, the sitemap or search, or in the digest your email subscribers get, and the "Tell me when tickets go on sale" sign-up is not offered on it. Signed-in members of your schedule still see it on the calendar. If it sells tickets or takes registrations, set a password and send it with the link.',
+                'a' => 'Anyone holding its link can open it, and if you set a password they see only the title until they enter it. Guests will not find it on your schedule page, in your iCal or RSS feed, the sitemap or search, or in the digest your email subscribers get, and the "Tell me when tickets go on sale" sign-up is not offered on it. Signed-in members of your schedule still see it on the calendar. Whoever opens it can also buy a ticket or register, so set a password if only the people you invited should.',
             ],
             [
                 'q' => 'Does a private event still sync to my own calendar?',
@@ -523,7 +523,7 @@
             ],
             [
                 'q' => 'Can I sell tickets to an unlisted event?',
-                'a' => 'Yes, on Enterprise. Set a password on the event and send it with the link, so that the people you invited are the ones who book.',
+                'a' => 'Yes, on Enterprise. Anyone with the link can open the page and buy a ticket or register, as on a public event, while the event stays off your schedule, your feeds and search. To keep booking to the people you invited, add a password: without it the link alone gets nobody in.',
             ],
             [
                 'q' => 'What if people asked to hear about an event I then hide?',
@@ -554,14 +554,14 @@
             ['Somebody else\'s party in your room', 'The public should see the room is taken, not whose party it is', 'Public, named "Private event", with nothing else in it (it also reaches your feeds and the subscriber digest, so keep the name plain)', 'Free'],
         ];
 
-        // Sending an unlisted link. Sourced: checkout refused to a guest without the
-        // password (Event::guestVisibilityFailure via TicketController); the password is
+        // Sending an unlisted link. Sourced: checkout open to whoever may open the
+        // page, so behind its password (EventSelling::guestVisibilityFailure); the password is
         // compared exactly (RoleController::checkEventPassword, hash_equals); the check is
         // throttled to 10 tries in 5 minutes (routes/web.php throttle:10,5); an unlock is
         // a session flag that a new password does not clear; the locked page and an
         // unlisted page both carry noindex, nofollow (layouts/app-guest).
         $shareSteps = [
-            ['Give it a password if anyone will book', 'An Unlisted event that sells tickets or takes registrations should have a password. Set one and send it with the link, so the people booking are the people you invited.'],
+            ['Give it a password if anyone will book', 'Whoever opens an Unlisted event can buy a ticket or register for it. With a password, only the people you gave it to can, so a forwarded link does not fill the room.'],
             ['Send the link and the password apart', 'The link in the invitation, the password in a second message, a text or on the printed card. An invitation forwarded whole then carries half of what it takes to get in.'],
             ['Make it typeable, not guessable', 'It is matched exactly, capitals included, so avoid characters people mistype on a phone. Avoid the event\'s name and date too: those are the first guesses. The form allows ten tries in five minutes before it makes the visitor wait.'],
             ['Change it, and know what changing does', 'A new password stops the old one working for anybody new. A guest who already unlocked the page keeps it open on that browser for as long as their session lasts (a day after their last visit), so change it before the link spreads, not after.'],
@@ -812,7 +812,7 @@
                 </div>
                 <div class="es-vault-card p-5" data-reveal="panel">
                     <p class="es-vault-tag mb-2">Set a password</p>
-                    <p class="es-vault-muted text-sm">An Unlisted event that sells tickets or takes registrations should have a password. Set one and send it with the link, so the people booking are the ones you invited.</p>
+                    <p class="es-vault-muted text-sm">Whoever opens an Unlisted event can buy a ticket or register for it. With a password, only the people you gave it to can, so the ones booking are the ones you invited.</p>
                 </div>
                 <div class="es-vault-card p-5" data-reveal="panel">
                     <p class="es-vault-tag mb-2">A separate gate</p>

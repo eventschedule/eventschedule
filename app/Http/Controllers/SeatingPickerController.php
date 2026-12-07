@@ -477,7 +477,7 @@ class SeatingPickerController extends Controller
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
-        // The SAME rule checkout applies. Guarding only is_draft here left an unlisted,
+        // The SAME rule checkout applies. Guarding only is_draft here left a
         // password-protected event's entire seating plan - every section, every seat reference,
         // and its exact sold/free pattern - readable by anyone with the event id.
         if ($event->is_cancelled || (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) !== null) {

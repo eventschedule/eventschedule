@@ -885,7 +885,7 @@
                 @foreach ([
                     ['It runs both ways', 'While a driver is deciding they see the requester\'s name, their rating and their message. The requester\'s email and phone arrive only once the driver has approved them.'],
                     ['A phone number is opt-in', 'Nobody has to give one. Carpool suggests adding one to your profile because it is easier for a pick-up, and it is shown only where the email address already is.'],
-                    ['Nothing here is public', 'The carpool list needs a sign-in. On a draft or internal event it needs to be your schedule, and on an unlisted one it needs that or the event password. Follower and ticket-buyer addresses are not part of carpool.'],
+                    ['Nothing here is public', 'The carpool list needs a sign-in. On a draft or internal event it needs to be your schedule, and on one with a password it needs that or the password. Follower and ticket-buyer addresses are not part of carpool.'],
                 ] as [$t, $d])
                     <div class="es-seat-card es-seat-hover p-6" data-reveal>
                         <h3 class="es-seat-ink mb-2 text-lg font-bold">{{ $t }}</h3>

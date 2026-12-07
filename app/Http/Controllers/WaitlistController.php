@@ -33,15 +33,19 @@ class WaitlistController extends Controller
         $eventId = UrlUtils::decodeId($request->event_id);
         $event = Event::with('tickets')->findOrFail($eventId);
 
+        // Nobody waits for a draft or a booking, the schedule's own people included.
         if ($event->isMembersOnly()) {
             abort(404);
         }
 
-        // Verify event belongs to this schedule. A deleted schedule, or an unpublished one to
-        // anybody outside it, answers as an unknown subdomain does.
+        // The event is on this schedule, and this visitor may open its page. A deleted schedule, or
+        // an unpublished one to anybody outside it, answers as an unknown subdomain does.
         $role = ScheduleAccess::findForGuestOrFail($subdomain);
-        if (! $event->roles()->wherePivot('role_id', $role->id)->exists()) {
-            abort(403);
+        $user = auth()->user();
+        $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
+
+        if ($visibility = (new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin)) {
+            abort($visibility === 'not_on_schedule' ? 403 : 404);
         }
 
         // Only allow joining waitlist if actually sold out

@@ -128,11 +128,11 @@ class EventInterestTest extends TestCase
 
     public function test_a_public_event_with_a_password_takes_no_signups(): void
     {
-        // The page refuses every password-protected event, private or not, and store() now asks
-        // the same question (EventSelling::offersInterestCapture()) instead of keeping its own copy.
+        // Its page asks for the password before it shows anything, so this answers as every other
+        // door of it does.
         $this->event->forceFill(['event_password' => 'secret'])->save();
 
-        $this->postJson($this->joinUrl(), $this->payload())->assertOk()->assertJson(['success' => false]);
+        $this->postJson($this->joinUrl(), $this->payload())->assertNotFound();
         $this->assertSame(0, EventInterest::count());
     }
 
@@ -147,7 +147,7 @@ class EventInterestTest extends TestCase
 
     public function test_a_pending_listing_takes_no_signups(): void
     {
-        // guestVisibilityFailure() only asks whether the event is attached. A listing that is not
+        // isListedOn() only asks whether the event is attached. A listing that is not
         // accepted never renders the page (GuestEventLookup::getEvent()), so it takes no direct POST.
         $other = $this->createCurator($this->createOwner());
         $this->event->roles()->attach($other->id, ['is_accepted' => null]);

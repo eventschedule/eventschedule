@@ -894,7 +894,7 @@
             <li>Save the event</li>
         </ol>
 
-        <p class="text-gray-600 dark:text-gray-300 mb-4">Unlisted events are hidden from your schedule page and calendar views. Visitors reach them only by direct link, and where you set a password they have to enter it before they see the event. An unlisted event is also left out of the calendar feed and the subscriber digest, and never offers the interest sign-up, with or without a password.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Unlisted events are hidden from your schedule page and calendar views. Visitors reach them only by direct link, and where you set a password they have to enter it before they see the event. Whoever can open the page can do everything on it: buy tickets, register, pick a seat, join the waitlist or share a ride. If only the people you invited should be able to book, set a password. An unlisted event is also left out of the calendar feed and the subscriber digest, and never offers the interest sign-up, with or without a password.</p>
 
         <div class="doc-fields">
             <div class="doc-field">
@@ -903,7 +903,7 @@
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Sharing Unlisted Events</h4>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Share the event's direct link, and its password if you set one, with your intended audience by email, messaging, or any other channel. Only people with the link (and password) can view the event.</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Share the event's direct link, and its password if you set one, with your intended audience by email, messaging, or any other channel. Only people with the link (and password) can view the event or book it.</p>
             </div>
             <div class="doc-field">
                 <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Going public later</h4>

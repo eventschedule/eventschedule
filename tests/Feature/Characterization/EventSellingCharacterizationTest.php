@@ -89,13 +89,14 @@ class EventSellingCharacterizationTest extends TestCase
         $this->assertTrue((new EventSelling($event))->hasActivePromoCodes());
     }
 
-    public function test_a_private_event_is_shown_to_members_and_to_whoever_gave_its_password(): void
+    public function test_an_unlisted_event_is_open_by_its_link_and_a_locked_one_to_whoever_gave_its_password(): void
     {
         $venue = $this->createRole($this->createOwner(), 'venue');
         $private = $this->createEvent($venue, ['is_private' => true]);
 
         $this->assertNull((new EventSelling($private))->guestVisibilityFailure($venue, true));
-        $this->assertSame('hidden', (new EventSelling($private))->guestVisibilityFailure($venue, false));
+        $this->assertNull((new EventSelling($private))->guestVisibilityFailure($venue, false));
+        $this->assertFalse((new EventSelling($private))->isListedOn($venue));
 
         $locked = $this->createEvent($venue, ['is_private' => true, 'event_password' => 'secret']);
         $this->assertSame('hidden', (new EventSelling($locked))->guestVisibilityFailure($venue, false));
@@ -104,7 +105,13 @@ class EventSellingCharacterizationTest extends TestCase
         session()->put('event_password_'.$locked->id, true);
         $this->assertNull((new EventSelling($locked))->guestVisibilityFailure($venue, false));
 
-        $this->assertNull((new EventSelling($this->createEvent($venue)))->guestVisibilityFailure($venue, false));
+        $this->assertFalse((new EventSelling($locked))->isListedOn($venue), 'unlocked here, and listed nowhere');
+        $this->assertNull((new EventSelling($locked))->guestVisibilityFailure($venue, true));
+
+        $public = $this->createEvent($venue);
+        $this->assertNull((new EventSelling($public))->guestVisibilityFailure($venue, false));
+        $this->assertTrue((new EventSelling($public))->isListedOn($venue));
+        $this->assertFalse((new EventSelling($public))->isListedOn($this->createRole($this->createOwner(), 'venue')), 'another schedule');
         $this->assertSame('not_on_schedule', (new EventSelling($private))->guestVisibilityFailure($this->createRole($this->createOwner(), 'venue'), true));
     }
 

@@ -148,11 +148,12 @@ class SendEventInterestMail extends Command
             // Visibility is re-checked at SEND time, not just at capture. An owner who moves an
             // event to Draft, Internal, Unlisted or password-protected after somebody asked about
             // it would otherwise still have "tickets are on sale" mailed to strangers, with a
-            // primary button pointing at a page that 404s or password-gates for them.
+            // primary button pointing at a page that 404s or password-gates for them, or that the
+            // owner now gives only to the people they choose.
             //
             // Memoised per event: it costs a pivot query, and this loop streams.
             if (! isset($this->visible[$event->id])) {
-                $this->visible[$event->id] = ! (new EventSelling($event))->guestVisibilityFailure($role, false);
+                $this->visible[$event->id] = (new EventSelling($event))->isListedOn($role);
             }
 
             if (! $this->visible[$event->id]) {
@@ -245,7 +246,7 @@ class SendEventInterestMail extends Command
 
         $query = EventInterest::confirmed()
             ->whereNull($column)
-            ->with(['event.creatorRole.ticketReminderSetting', 'event.creatorRole.subscriptions', 'event.venue'])
+            ->with(['event.creatorRole.ticketReminderSetting', 'event.creatorRole.subscriptions', 'event.venue', 'event.tickets'])
             // A cancelled event owes its list a cancellation notice, which EventChangeNotifier
             // sends. It will never owe them either of these, so its rows must not sit in the window
             // for ever - see the starvation note below.

@@ -49,10 +49,18 @@ final class EventSelling
     /**
      * Why a guest may not buy or see this event on $role's schedule, or null if they may.
      *
-     * Extracted so the seat-map endpoints cannot drift from checkout: they used to guard only
-     * is_draft, which left an unlisted password-protected event's entire seating plan readable
-     * anonymously. Returns a reason rather than a bool so checkout can keep telling 403
-     * (not on this schedule) apart from 404 (hidden).
+     * The one rule for every door a guest spends from or signs up at: checkout (single and cart),
+     * registration, the seat map and its holds, the waitlist and the ride board. It is the event
+     * page's own rule, so a page that opens never leads to a door that answers 404:
+     * - Draft, Internal and an appointment booking are the schedule's own people's (isMembersOnly());
+     * - a password holds back everyone else until it has been entered, whatever the visibility;
+     * - Unlisted without one is open to whoever has the link. Until 2026-12 it was shut here like a
+     *   draft, on a page that showed its buy button to everybody. What an unlisted event is never
+     *   part of (lists, feeds, mail to people who do not have its link) asks isListedOn() or its
+     *   own query instead.
+     *
+     * Returns a reason rather than a bool so checkout can keep telling 403 (not on this schedule)
+     * apart from 404 (hidden).
      *
      * @return null|'not_on_schedule'|'hidden'
      */
@@ -62,16 +70,29 @@ final class EventSelling
             return 'not_on_schedule';
         }
 
-        if ($this->event->isMembersOnly() && ! $isMemberOrAdmin) {
+        if ($isMemberOrAdmin) {
+            return null;
+        }
+
+        if ($this->event->isMembersOnly()) {
             return 'hidden';
         }
 
-        if ($this->event->is_private && ! $isMemberOrAdmin
-            && ! ($this->event->isPasswordProtected() && session()->has('event_password_'.$this->event->id))) {
+        if ($this->event->isPasswordProtected() && ! session()->has('event_password_'.$this->event->id)) {
             return 'hidden';
         }
 
         return null;
+    }
+
+    /**
+     * Whether anybody may come upon this event on $role's schedule, link or no link: what a guest
+     * may open, less an unlisted event. The "Notify me" list asks it, because its mail goes to
+     * people who asked while the event was public and the owner has since taken it out of sight.
+     */
+    public function isListedOn(Role $role): bool
+    {
+        return ! $this->event->is_private && $this->guestVisibilityFailure($role, false) === null;
     }
 
     /**

@@ -21,6 +21,7 @@ use App\Models\CarpoolReview;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\Schedules\ScheduleAccess;
+use App\Services\Ticketing\EventSelling;
 use App\Utils\UrlUtils;
 use App\View\Events\CarpoolPage;
 use Carbon\Carbon;
@@ -46,17 +47,12 @@ class CarpoolController extends Controller
             abort(404);
         }
 
-        // Draft and internal events are members-only (internal reuses the is_draft gate); unlisted
-        // events need membership or an unlocked password. Without this, the carpool page would expose
-        // a hidden event's name, date, and participants to anyone with the (enumerable) event hash.
+        // The event page's own rule: without it, the carpool page would expose a hidden event's
+        // name, date, and participants to anyone with the (enumerable) event hash.
         $user = auth()->user();
         $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
 
-        if ($event->isMembersOnly() && ! $isMemberOrAdmin) {
-            abort(404);
-        }
-        if ($event->is_private && ! $isMemberOrAdmin
-            && ! ($event->isPasswordProtected() && session()->has('event_password_'.$event->id))) {
+        if ((new EventSelling($event))->guestVisibilityFailure($role, $isMemberOrAdmin) !== null) {
             abort(404);
         }
 

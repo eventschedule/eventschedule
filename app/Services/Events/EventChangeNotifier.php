@@ -222,7 +222,7 @@ class EventChangeNotifier
         // A cancellation still goes out to an event that has since been hidden - that is the whole
         // point of telling them - so only the other kinds check visibility.
         if ($kind !== EventInterestNotification::KIND_CANCELLED
-            && (new EventSelling($event))->guestVisibilityFailure($role, false)) {
+            && ! (new EventSelling($event))->isListedOn($role)) {
             return 0;
         }
 

@@ -354,11 +354,12 @@ class SeatingE2EFixesTest extends TestCase
 
     // ------------------------------------------------------------ B6
 
-    public function test_an_unlisted_events_seat_map_is_not_readable(): void
+    public function test_a_password_events_seat_map_is_not_readable(): void
     {
         $role = $this->createRole($this->createOwner(), 'venue');
         $event = $this->seatedEvent($role, $this->makePlan($role));
         $event->is_private = true;
+        $event->event_password = 'opensesame';
         $event->save();
 
         $args = [

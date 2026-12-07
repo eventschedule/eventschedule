@@ -110,14 +110,13 @@ class EventInterestController extends Controller
             abort(404);
         }
 
-        // The canonical gate, shared with checkout and the seat-map endpoints. Guarding is_draft by
-        // hand is what let an unlisted password-protected event leak once already; a guest is never
-        // a member or admin on this endpoint, so pass false.
-        if ((new EventSelling($event))->guestVisibilityFailure($role, false)) {
+        // The canonical gate, shared with checkout and the seat-map endpoints, less an unlisted
+        // event: those doors are open to whoever has its link, and this list is never offered on it.
+        if (! (new EventSelling($event))->isListedOn($role)) {
             abort(404);
         }
 
-        // guestVisibilityFailure() only asks whether the event is ATTACHED to this schedule. The
+        // isListedOn() only asks whether the event is ATTACHED to this schedule. The
         // page that carries the form is stricter - GuestEventLookup::getEvent() renders an event on a
         // schedule only once that listing is accepted - so a pending or declined listing must not
         // take sign-ups by direct POST either.
