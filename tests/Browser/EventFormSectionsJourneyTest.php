@@ -3,12 +3,16 @@
 namespace Tests\Browser;
 
 use App\Models\Event;
+use App\Models\EventPart;
 use App\Models\EventPoll;
+use App\Models\PromoCode;
 use App\Models\Role;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Storage\StoredFiles;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -566,5 +570,84 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         });
 
         $this->assertSame(['Duff', 'Buzz Cola'], array_column($this->stored($event), 'name'), 'nothing was saved');
+    }
+
+    /**
+     * The agenda's times, a ticket type's sales times and a promo code's. Every key was an unsaved
+     * change, which redraws the form, and the redraw put the field back to what is stored: from
+     * 2026-10 no time could be typed, only picked from the list, which has the quarter hours alone.
+     */
+    public function test_a_time_typed_by_hand_is_the_time_that_is_saved(): void
+    {
+        $event = $this->makeEvent(['tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'payment_method' => 'cash']);
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '', 'description' => '', 'sort_order' => 0]);
+        EventPart::create(['event_id' => $event->id, 'name' => 'First set', 'start_time' => '20:00', 'end_time' => '21:00', 'description' => '', 'sort_order' => 1]);
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'General';
+        $ticket->price = 25;
+        $ticket->quantity = 100;
+        $ticket->sales_start_at = now()->addDay()->format('Y-m-d').' 08:00:00';
+        $ticket->sales_end_at = now()->addDays(3)->format('Y-m-d').' 20:00:00';
+        $ticket->save();
+        $promo = PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 10, 'is_active' => true, 'expires_at' => now()->addDays(2)->format('Y-m-d').' 12:00:00']);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $start = '.event-agenda-row:nth-child(1) .event-agenda-times > div:nth-child(1) input';
+            $end = '.event-agenda-row:nth-child(1) .event-agenda-times > div:nth-child(2) input';
+
+            // The first thing done on the page, a key at a time.
+            $this->typeIn($browser, $end, '9:4');
+            $this->assertSame('9:4', $browser->value($end), 'the keys stay where they were typed');
+            $browser->driver->getKeyboard()->sendKeys('7 pm');
+            $browser->pause(200);
+            $this->assertSame('9:47 pm', $browser->value($end));
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame('9:47 PM', $browser->value($end));
+            $this->assertSame(['event_parts[0][end_time]=21:47'], $this->posted($browser, 'event_parts[0][end_time]'));
+
+            // Something that is no time, over one that is stored: the field says what will be kept.
+            $this->typeIn($browser, '.event-agenda-row:nth-child(2) .event-agenda-times > div:nth-child(2) input', 'late');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame('', $browser->value('.event-agenda-row:nth-child(2) .event-agenda-times > div:nth-child(2) input'));
+            $this->assertSame(['event_parts[1][end_time]='], $this->posted($browser, 'event_parts[1][end_time]'));
+            // And again over nothing, where nothing changes.
+            $this->typeIn($browser, '.event-agenda-row:nth-child(2) .event-agenda-times > div:nth-child(2) input', 'late');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame('', $browser->value('.event-agenda-row:nth-child(2) .event-agenda-times > div:nth-child(2) input'));
+
+            // Picked from the list, as it always could be.
+            $this->press($browser, $start);
+            $browser->driver->getKeyboard()->sendKeys([WebDriverKeys::ARROW_DOWN]);
+            $browser->driver->getKeyboard()->sendKeys([WebDriverKeys::ENTER]);
+            $browser->pause(300);
+            $this->assertSame('7:15 PM', $browser->value($start));
+            $this->assertSame(['event_parts[0][start_time]=19:15'], $this->posted($browser, 'event_parts[0][start_time]'));
+
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(400);
+            $this->typeIn($browser, '.ticket-sales-start-time-input', '8:05 am');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $this->typeIn($browser, '.ticket-sales-end-time-input', '8:10 pm');
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::TAB);
+            $browser->pause(300);
+            $this->assertSame(['8:05 AM', '8:10 PM'], array_merge($this->values($browser, '.ticket-sales-start-time-input'), $this->values($browser, '.ticket-sales-end-time-input')));
+
+            // The last one saved from inside its field: Ctrl+S leaves no field, so nothing has said it yet.
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+            $this->typeIn($browser, '.promo-time-input', '12:34 pm');
+            $browser->script('window._skipUnsavedWarning = true;');
+            $browser->driver->getKeyboard()->sendKeys([WebDriverKeys::CONTROL, 's']);
+            $browser->waitUntil('! window.location.pathname.includes("edit-event")', 25);
+        });
+
+        $this->assertSame([['19:15', '21:47'], ['20:00', null]], EventPart::where('event_id', $event->id)->orderBy('sort_order')->get()->map(fn ($part) => [$part->start_time, $part->end_time ?: null])->all());
+        $this->assertSame('08:05', Carbon::parse($ticket->fresh()->sales_start_at)->format('H:i'));
+        $this->assertSame('20:10', Carbon::parse($ticket->fresh()->sales_end_at)->format('H:i'));
+        $this->assertSame('12:34', Carbon::parse($promo->fresh()->expires_at)->format('H:i'));
     }
 }

@@ -2590,6 +2590,7 @@ if (EventEditConfig.saveAsTemplate) {
           event.target.value = formatMinutesToTime(minutes);
         } else {
           this.eventParts[index][field] = '';
+          event.target.value = '';
         }
       },
       initPartTimePickerOnFocus(event, uid, type) {
@@ -3582,6 +3583,7 @@ if (EventEditConfig.saveAsTemplate) {
           event.target.value = formatMinutesToTime(minutes);
         } else {
           this.promoCodes[pcIndex].expires_at_time = '';
+          event.target.value = '';
         }
       },
       initTicketSalesStartDatePicker(ticketIndex) {
@@ -3634,6 +3636,7 @@ if (EventEditConfig.saveAsTemplate) {
           event.target.value = formatMinutesToTime(minutes);
         } else {
           this.tickets[ticketIndex].sales_start_at_time = '';
+          event.target.value = '';
         }
       },
       initTicketSalesEndDatePicker(ticketIndex) {
@@ -3686,6 +3689,7 @@ if (EventEditConfig.saveAsTemplate) {
           event.target.value = formatMinutesToTime(minutes);
         } else {
           this.tickets[ticketIndex].sales_end_at_time = '';
+          event.target.value = '';
         }
       },
       togglePoll(poll) {
@@ -5318,6 +5322,25 @@ if (EventEditConfig.saveAsTemplate) {
     }
   });
   app.component('gallery-editor', window.EsGallery.component);
+  // The text of a field typed in by hand that is kept in another form than it is shown ("19:45" for
+  // "7:45 PM"), so it cannot be a v-model. As :value it could not be typed in at all: every key is
+  // an unsaved change, which redraws the form, and a redraw puts a :value back whether or not it
+  // changed. This writes only a text that did change, and otherwise leaves the field with the
+  // caret in it alone.
+  app.directive('typed-text', {
+    beforeMount(el, binding) {
+      el.value = binding.value;
+      el._saysItOnLeaving = true;
+    },
+    beforeUpdate(el, binding) {
+      if (binding.value === binding.oldValue && document.activeElement === el) {
+        return;
+      }
+      if (el.value !== binding.value) {
+        el.value = binding.value;
+      }
+    },
+  });
   const vueInstance = app.mount('#app');
 
   // Store reference for section navigation
@@ -5603,6 +5626,13 @@ document.addEventListener('keydown', function (e) {
             // A key held down repeats, and a save already on its way must not be sent again: on a
             // new event that made two events.
             if (e.repeat || (window.vueApp && window.vueApp.isSaving)) {
+                return;
+            }
+            // A time being typed (v-typed-text) is heard when its field is left, and this leaves none.
+            var field = document.activeElement;
+            if (field && field._saysItOnLeaving) {
+                field.dispatchEvent(new Event('change', { bubbles: true }));
+                Vue.nextTick(function () { form.requestSubmit(); });
                 return;
             }
             form.requestSubmit();

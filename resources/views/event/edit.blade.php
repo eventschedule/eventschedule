@@ -3506,7 +3506,7 @@
                                                             <div class="relative w-28">
                                                             <input type="text"
                                                                 dir="ltr" class="ticket-sales-start-time-input w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm"
-                                                                :value="formatPartTime(ticket.sales_start_at_time)"
+                                                                v-typed-text="formatPartTime(ticket.sales_start_at_time)"
                                                                 @focus="initTicketSalesStartTimePickerOnFocus($event, index)"
                                                                 @change="onTicketSalesStartTimeChange(index, $event)"
                                                                 autocomplete="off" placeholder="{{ __('messages.time') }}" />
@@ -3525,7 +3525,7 @@
                                                             <div class="relative w-28">
                                                             <input type="text"
                                                                 dir="ltr" class="ticket-sales-end-time-input w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm"
-                                                                :value="formatPartTime(ticket.sales_end_at_time)"
+                                                                v-typed-text="formatPartTime(ticket.sales_end_at_time)"
                                                                 @focus="initTicketSalesEndTimePickerOnFocus($event, index)"
                                                                 @change="onTicketSalesEndTimeChange(index, $event)"
                                                                 autocomplete="off" placeholder="{{ __('messages.time') }}" />
@@ -4521,7 +4521,7 @@
                                                         <input type="text"
                                                             class="promo-time-input w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm"
                                                             :data-pc-index="pcIndex"
-                                                            :value="formatPartTime(promoCode.expires_at_time)"
+                                                            v-typed-text="formatPartTime(promoCode.expires_at_time)"
                                                             @focus="initPromoTimePickerOnFocus($event, pcIndex)"
                                                             @change="onPromoTimeChange(pcIndex, $event)"
                                                             autocomplete="off" placeholder="{{ __('messages.time') }}" />
@@ -5082,13 +5082,13 @@
                                     </div>
                                     <div class="event-agenda-times" v-if="agendaShowTimes">
                                         <div class="relative">
-                                            <input type="text" :value="formatPartTime(part.start_time)" placeholder="{{ __('messages.start_time') }}" aria-label="{{ __('messages.start_time') }}"
+                                            <input type="text" v-typed-text="formatPartTime(part.start_time)" placeholder="{{ __('messages.start_time') }}" aria-label="{{ __('messages.start_time') }}"
                                                    @focus="initPartTimePickerOnFocus($event, part.uid, 'start')" @change="onPartTimeChange(index, 'start_time', $event)" @keydown.enter.prevent
                                                    class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
                                             <div class="time-dropdown" :ref="'part_start_dropdown_' + part.uid"></div>
                                         </div>
                                         <div class="relative">
-                                            <input type="text" :value="formatPartTime(part.end_time)" placeholder="{{ __('messages.end_time') }}" aria-label="{{ __('messages.end_time') }}"
+                                            <input type="text" v-typed-text="formatPartTime(part.end_time)" placeholder="{{ __('messages.end_time') }}" aria-label="{{ __('messages.end_time') }}"
                                                    @focus="initPartTimePickerOnFocus($event, part.uid, 'end')" @change="onPartTimeChange(index, 'end_time', $event)" @keydown.enter.prevent
                                                    class="block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm" />
                                             <div class="time-dropdown" :ref="'part_end_dropdown_' + part.uid"></div>
