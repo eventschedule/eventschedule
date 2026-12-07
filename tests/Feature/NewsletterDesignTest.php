@@ -2,21 +2,23 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\Traits\SanitizesNewsletterContent;
 use App\Models\Event;
 use App\Models\EventPoll;
 use App\Models\Newsletter;
 use App\Models\NewsletterRecipient;
 use App\Models\Role;
+use App\Models\User;
 use App\Queries\Events\UpcomingEvents;
 use App\Services\Mail\EmailTheme;
+use App\Services\Media\YouTubeThumbnails;
 use App\Services\Newsletters\NewsletterService;
 use App\Services\Newsletters\NewsletterTheme;
 use App\Utils\ColorUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -433,7 +435,7 @@ class NewsletterDesignTest extends TestCase
     public function test_a_video_thumbnail_can_be_asked_for_with_a_play_mark_drawn_into_it(): void
     {
         $id = 'PlayMark_01';
-        $dir = storage_path('app/'.AppController::YOUTUBE_THUMB_CACHE_DIR);
+        $dir = storage_path('app/'.YouTubeThumbnails::CACHE_DIR);
         $forget = fn () => array_map(fn ($file) => @unlink($file), glob("{$dir}/{$id}_*") ?: []);
         $forget();
 
@@ -479,7 +481,7 @@ class NewsletterDesignTest extends TestCase
         return json_decode(html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5), true);
     }
 
-    private function rows(Role $role, array $ids = []): \Illuminate\Support\Collection
+    private function rows(Role $role, array $ids = []): Collection
     {
         $blocks = app(NewsletterService::class)->processBlocks($this->newsletter($role, [$this->eventsBlock($ids)], 'minimal'));
 
@@ -754,7 +756,7 @@ class NewsletterDesignTest extends TestCase
         $this->assertNull(Newsletter::movedToCurrentPreset('minimal', null));
 
         // Through the page that starts a newsletter from the last one.
-        $owner = \App\Models\User::find($role->user_id);
+        $owner = User::find($role->user_id);
         Newsletter::create(['role_id' => $role->id, 'user_id' => $owner->id, 'type' => 'schedule', 'subject' => 'September', 'status' => 'sent', 'template' => 'minimal', 'style_settings' => $oldMinimal + ['previewText' => 'Written for September']]);
 
         $props = $this->builderProps($this->actingAs($owner)->get(route('newsletter.create', ['role_id' => UrlUtils::encodeId($role->id)]))->assertOk()->getContent());
@@ -780,7 +782,7 @@ class NewsletterDesignTest extends TestCase
     public function test_the_builders_picker_offers_what_the_mail_would_list(): void
     {
         $role = $this->venue();
-        $owner = \App\Models\User::find($role->user_id);
+        $owner = User::find($role->user_id);
         $this->event($role, 'Accepted Show', 3, 20);
         $request = $this->event($role, 'Unanswered Booking Request', 5, 20);
         $role->events()->updateExistingPivot($request->id, ['is_accepted' => null]);

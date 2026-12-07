@@ -138,7 +138,7 @@ Gated by `$role->isPro()`. Enterprise users also get all Pro features.
 | Sponsor/partner logos | `RoleController`, `$role->isPro()` | Display sponsor logos with tiers on schedule page. The **Show sponsors** switch (`roles.show_sponsors`) hides the section without deleting them and is not plan-gated, so a lapsed schedule can still hide what it has stored |
 | Guest portal banner | `RoleController`, `$role->isPro()` | Show a custom announcement banner at the top of the schedule's guest pages |
 | Custom labels | `RoleController::update()` (the `custom_labels_submitted` block), `$role->isPro()` | Rename the words guests see on a schedule's pages (`ScheduleLook::getCustomizableLabels()`: Events, Follow, Get Tickets and the rest) |
-| Custom guest favicon | `app-guest.blade.php` / `ticket/view.blade.php`, `$role->isPro()` | Schedule's logo becomes the browser-tab icon on its guest pages. The home-screen icon is NOT plan-gated: it follows the logo on every plan, and falls back to a neutral glyph rather than ours - see `AppController::scheduleManifest()` |
+| Custom guest favicon | `app-guest.blade.php` / `ticket/view.blade.php`, `$role->isPro()` | Schedule's logo becomes the browser-tab icon on its guest pages. The home-screen icon is NOT plan-gated: it follows the logo on every plan, and falls back to a neutral glyph rather than ours - see `App\View\WebManifest::forSchedule()` |
 
 ## Enterprise Features
 

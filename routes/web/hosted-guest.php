@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlogController;
@@ -12,6 +11,7 @@ use App\Http\Controllers\EventPollController;
 use App\Http\Controllers\EventSubmissionController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GiftCardController;
+use App\Http\Controllers\ImageProxyController;
 use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\RoleCalendarController;
@@ -21,6 +21,8 @@ use App\Http\Controllers\RoleGuestController;
 use App\Http\Controllers\RoleSubscriberController;
 use App\Http\Controllers\RoleVideoController;
 use App\Http\Controllers\SeatingPickerController;
+use App\Http\Controllers\SetupController;
+use App\Http\Controllers\SiteFileController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TicketCheckoutController;
 use App\Http\Controllers\VendorMapPublicController;
@@ -64,8 +66,8 @@ if (config('app.hosted') && ! config('app.is_testing')) {
             ->withoutMiddleware('web');
         // This schedule's own web app manifest. It has to be registered per tenant host, ahead of
         // the domain-less platform manifest below, or every schedule's site is installable as an
-        // app called "Event Schedule" showing our logo as its splash - see AppController::manifest.
-        Route::get('/manifest.webmanifest', [AppController::class, 'manifest'])
+        // app called "Event Schedule" showing our logo as its splash - see SiteFileController::manifest().
+        Route::get('/manifest.webmanifest', [SiteFileController::class, 'manifest'])
             ->name('role.manifest')
             ->withoutMiddleware('web');
         Route::get('/api/past-events', [RoleCalendarController::class, 'listPastEvents'])->name('role.list_past_events');
@@ -207,8 +209,8 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/carpool/{event_hash}/offer/{offer_hash}/review', [CarpoolController::class, 'storeReview'])->name('carpool.store_review')->middleware('throttle:5,60');
         Route::post('/carpool/{event_hash}/offer/{offer_hash}/report/{user_hash}', [CarpoolController::class, 'report'])->name('carpool.report')->middleware('throttle:5,60');
         // Static map image (must be before catch-all /{slug}/{id} routes)
-        Route::get('/map-image/{id}', [AppController::class, 'mapImage']);
-        Route::get('/yt-thumb/{id}', [AppController::class, 'youtubeThumbnail'])->where('id', '[A-Za-z0-9_-]{11}')->middleware('throttle:300,1');
+        Route::get('/map-image/{id}', [ImageProxyController::class, 'mapImage']);
+        Route::get('/yt-thumb/{id}', [ImageProxyController::class, 'youtubeThumbnail'])->where('id', '[A-Za-z0-9_-]{11}')->middleware('throttle:300,1');
 
         // Photo gallery
         Route::get('/{slug}/{id}/{date}/photos', [EventFanContentController::class, 'photoGallery'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
@@ -229,5 +231,5 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/{slug}', [RoleGuestController::class, 'viewGuest'])->name('event.view_guest');
     });
 } else {
-    Route::post('/test_database', [AppController::class, 'testDatabase'])->name('app.test_database');
+    Route::post('/test_database', [SetupController::class, 'testDatabase'])->name('app.test_database');
 }

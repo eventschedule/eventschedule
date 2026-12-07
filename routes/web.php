@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SiteFileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 // Outside 'web' for the reason the sitemap routes are: crawler traffic never needs a session, and
 // the group's StartSession set a cookie on every fetch, which also stops the CDN caching the body.
 // ResolveCustomDomain is global middleware, so a custom domain still gets its own Sitemap line.
-Route::get('/robots.txt', [AppController::class, 'robots'])->withoutMiddleware('web');
+Route::get('/robots.txt', [SiteFileController::class, 'robots'])->withoutMiddleware('web');
 
 require __DIR__.'/web/hosted-guest.php';
 require __DIR__.'/web/platform.php';

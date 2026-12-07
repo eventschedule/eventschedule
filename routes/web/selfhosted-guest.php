@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CarpoolController;
@@ -20,6 +19,7 @@ use App\Http\Controllers\RoleGuestController;
 use App\Http\Controllers\RoleSubscriberController;
 use App\Http\Controllers\RoleVideoController;
 use App\Http\Controllers\SeatingPickerController;
+use App\Http\Controllers\SiteFileController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TicketCheckoutController;
 use App\Http\Controllers\VendorMapPublicController;
@@ -39,8 +39,8 @@ if (! config('app.hosted') || config('app.is_testing')) {
         ->withoutMiddleware('web');
     // Nested under the tenant path, and registered ahead of the /{subdomain}/{slug} catch-all at
     // the bottom of this group, so a guest page advertises the schedule's own manifest rather
-    // than the platform one - see AppController::manifest.
-    Route::get('/{subdomain}/manifest.webmanifest', [AppController::class, 'manifest'])
+    // than the platform one - see SiteFileController::manifest().
+    Route::get('/{subdomain}/manifest.webmanifest', [SiteFileController::class, 'manifest'])
         ->name('role.manifest')
         ->withoutMiddleware('web');
     Route::get('/{subdomain}/api/past-events', [RoleCalendarController::class, 'listPastEvents'])->name('role.list_past_events');

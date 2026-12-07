@@ -510,7 +510,7 @@ class LinkImportService
             mkdir($directory, 0700, true);
         }
 
-        // The "event_" prefix is what AppController::tempEventImage() serves and what
+        // The "event_" prefix is what ImageProxyController::tempEventImage() serves and what
         // EventImportController::import() will attach.
         $path = $directory.'/event_'.strtolower(Str::random(32)).'.'.$extension;
 

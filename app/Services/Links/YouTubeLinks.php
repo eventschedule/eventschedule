@@ -12,7 +12,7 @@ final class YouTubeLinks
     {
         $videoId = self::extractYouTubeVideoId($url);
 
-        // Through this install (AppController::youtubeThumbnail), never i.ytimg.com directly: a
+        // Through this install (ImageProxyController::youtubeThumbnail()), never i.ytimg.com directly: a
         // thumbnail is shown before anyone chooses to play the video.
         if ($videoId && preg_match('/^[A-Za-z0-9_-]{11}$/', $videoId)) {
             return route('youtube.thumbnail', ['id' => $videoId]);

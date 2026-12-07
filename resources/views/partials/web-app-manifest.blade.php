@@ -7,14 +7,14 @@
     manifest names the app a browser installs, and once installed Android hands it every link a
     visitor opens on that host and shows its icon as the launch splash first. One static
     public/manifest.webmanifest naming "Event Schedule" therefore put our logo full screen in
-    front of every schedule's audience. See AppController::manifest().
+    front of every schedule's audience. See SiteFileController::manifest().
 
     Include one of two ways:
 
       @include('partials.web-app-manifest', ['manifestRole' => $role])   tenant surface
       @include('partials.web-app-manifest', ['platformApp' => true])     admin portal
 
-    The tenant manifest is also deliberately NOT installable - see AppController::scheduleManifest().
+    The tenant manifest is also deliberately NOT installable - see WebManifest::forSchedule().
     This partial's job on a tenant page is to point Chrome at that document, so a WebAPK installed
     back when the static manifest was live re-brands itself off it, and to echo its theme colour.
     It is not to make anything installable.
@@ -41,7 +41,7 @@
     // prompt, whereas a blocked one is a console error on every ticket page.
     $manifestUrl = null;
 
-    // isClaimed(), mirroring the claimed() scope AppController::scheduleManifest() itself applies.
+    // isClaimed(), mirroring the claimed() scope WebManifest::forSchedule() itself applies.
     // Without it the claim page - the one tenant surface that renders for a schedule nobody owns -
     // advertises a document that abort(404)s, costing a failed request and a console error on every
     // view. Every other tenant page already needs a claimed schedule to render at all, so this

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\AppController;
+use App\Http\Controllers\SetupController;
 use App\Models\User;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,7 +117,7 @@ class StateChangingAddressTest extends TestCase
         config(['app.hosted' => false]);
         $this->actingAs($this->createOwner());
 
-        $response = app(AppController::class)->testDatabase(Request::create('/test_database', 'POST', [
+        $response = app(SetupController::class)->testDatabase(Request::create('/test_database', 'POST', [
             'host' => '127.0.0.1', 'port' => 1, 'database' => 'x', 'username' => 'x', 'password' => 'x',
         ]));
 
@@ -129,7 +129,7 @@ class StateChangingAddressTest extends TestCase
         config(['app.hosted' => false]);
         $this->assertSame(0, User::count());
 
-        $response = app(AppController::class)->testDatabase(Request::create('/test_database', 'POST', [
+        $response = app(SetupController::class)->testDatabase(Request::create('/test_database', 'POST', [
             'host' => '127.0.0.1', 'port' => 1, 'database' => 'x', 'username' => 'x', 'password' => 'x',
         ]));
 
@@ -141,7 +141,7 @@ class StateChangingAddressTest extends TestCase
     public function test_the_wizard_is_told_when_the_connection_works(): void
     {
         $mysql = config('database.connections.mysql');
-        $ask = fn () => app(AppController::class)->testDatabase(Request::create('/test_database', 'POST', [
+        $ask = fn () => app(SetupController::class)->testDatabase(Request::create('/test_database', 'POST', [
             'host' => $mysql['host'], 'port' => $mysql['port'], 'database' => $mysql['database'], 'username' => $mysql['username'], 'password' => $mysql['password'],
         ]));
 

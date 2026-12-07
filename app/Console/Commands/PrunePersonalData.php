@@ -2,9 +2,12 @@
 
 namespace App\Console\Commands;
 
-use App\Http\Controllers\AppController;
+use App\Services\Audience\AudienceMailGuard;
 use App\Services\Growth\ActiveDays;
+use App\Services\Media\YouTubeThumbnails;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -91,7 +94,7 @@ class PrunePersonalData extends Command
             'hashed card fingerprints' => $this->deleteInBatches(
                 DB::table('payment_fingerprints')
                     ->whereNull('user_id')
-                    ->where('hashed_at', '<', now()->subMonths(\App\Services\Audience\AudienceMailGuard::HASHED_FINGERPRINT_MONTHS))
+                    ->where('hashed_at', '<', now()->subMonths(AudienceMailGuard::HASHED_FINGERPRINT_MONTHS))
             ),
             'unconfirmed sign-ups' => $this->deleteInBatches(
                 DB::table('role_subscribers')
@@ -161,7 +164,7 @@ class PrunePersonalData extends Command
 
                 $total += DB::table('users')->whereIn('id', $ids->all())->update(['signup_ip' => null]);
             } while ($ids->count() === self::BATCH);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
         }
 
@@ -187,7 +190,7 @@ class PrunePersonalData extends Command
 
                 $total += DB::table('support_messages')->whereIn('id', $ids->all())->update(['logs' => null]);
             } while ($ids->count() === self::BATCH);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
         }
 
@@ -208,7 +211,7 @@ class PrunePersonalData extends Command
                         ->orWhere(fn ($inner) => $inner->whereNull('last_seen_at')
                             ->where('created_at', '<', now()->subMonths(self::GUEST_SUPPORT_CHAT_MONTHS))))
             );
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             report($e);
 
             return 0;
@@ -251,13 +254,13 @@ class PrunePersonalData extends Command
     }
 
     /**
-     * AppController::youtubeThumbnail() caches each poster on local disk. A thumbnail is public,
+     * YouTubeThumbnails caches each poster on local disk. A thumbnail is public,
      * but the cache would otherwise only ever grow.
      */
     private function pruneThumbnailCache(): int
     {
-        $dir = storage_path('app/'.AppController::YOUTUBE_THUMB_CACHE_DIR);
-        $cutoff = time() - AppController::YOUTUBE_THUMB_TTL_DAYS * 24 * 60 * 60;
+        $dir = storage_path('app/'.YouTubeThumbnails::CACHE_DIR);
+        $cutoff = time() - YouTubeThumbnails::TTL_DAYS * 24 * 60 * 60;
         $deleted = 0;
 
         foreach (glob($dir.'/*') ?: [] as $file) {
@@ -269,7 +272,7 @@ class PrunePersonalData extends Command
         return $deleted;
     }
 
-    private function deleteInBatches(\Illuminate\Database\Query\Builder $query): int
+    private function deleteInBatches(Builder $query): int
     {
         $total = 0;
 

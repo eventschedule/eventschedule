@@ -183,7 +183,7 @@ class UnclaimedSchedulePageTest extends TestCase
 
     public function test_the_page_does_not_advertise_a_manifest_that_does_not_exist(): void
     {
-        // AppController::scheduleManifest() gates on claimed() and abort(404)s, so the claim page
+        // WebManifest::forSchedule() gates on claimed() and the address answers 404, so the claim page
         // was asking every browser for a document that is not there.
         $placeholder = $this->placeholder(['email' => 'band@gmail.com']);
         $this->listedOn($placeholder);

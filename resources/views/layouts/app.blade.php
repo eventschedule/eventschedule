@@ -18,7 +18,7 @@
          and colour the site as an app, and this layout is the shell for the guest portal as well
          as the admin portal, so a single value here brands every schedule's site as ours: it made
          each of them installable as an app called "Event Schedule", whose launch splash is our
-         logo. Each inner layout supplies its own instead - see AppController::manifest(). --}}
+         logo. Each inner layout supplies its own instead - see SiteFileController::manifest(). --}}
     {{-- Host-aware: this layout's head renders on guest pages too, custom domains included. --}}
     <link rel="sitemap" type="application/xml" href="{{ sitemap_url() }}">
 

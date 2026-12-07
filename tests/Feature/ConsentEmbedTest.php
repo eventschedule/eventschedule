@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\AppController;
+use App\Http\Controllers\ImageProxyController;
+use App\Services\Media\YouTubeThumbnails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -88,7 +89,7 @@ class ConsentEmbedTest extends TestCase
     {
         $this->forgetThumbnails(['Linked_0002']);
         Http::fake(['i.ytimg.com/*' => Http::response('jpeg-bytes', 200, ['Content-Type' => 'image/jpeg'])]);
-        Route::get('/tenant-probe/{subdomain}/yt-thumb/{id}', [AppController::class, 'youtubeThumbnail']);
+        Route::get('/tenant-probe/{subdomain}/yt-thumb/{id}', [ImageProxyController::class, 'youtubeThumbnail']);
 
         $this->createRole($this->createOwner(), 'talent', [
             'youtube_links' => json_encode([['url' => 'https://youtu.be/Linked_0002']]),
@@ -105,7 +106,7 @@ class ConsentEmbedTest extends TestCase
     {
         foreach ($ids as $id) {
             foreach (['mq', 'hq'] as $quality) {
-                @unlink(storage_path('app/'.AppController::YOUTUBE_THUMB_CACHE_DIR.'/'.$id.'_'.$quality.'.jpg'));
+                @unlink(storage_path('app/'.YouTubeThumbnails::CACHE_DIR.'/'.$id.'_'.$quality.'.jpg'));
                 Cache::forget('yt-thumb-missing:'.$id.':'.$quality);
             }
         }

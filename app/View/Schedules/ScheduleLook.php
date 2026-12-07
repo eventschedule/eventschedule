@@ -291,7 +291,7 @@ final class ScheduleLook
     /**
      * The colour a browser may tint its own chrome with on this schedule's pages, or null.
      *
-     * One value for the two consumers that have to agree: AppController::scheduleManifest() puts
+     * One value for the two consumers that have to agree: WebManifest::forSchedule() puts
      * it in the manifest as theme_color, and partials/web-app-manifest.blade.php emits the
      * matching <meta name="theme-color">. Null means "say nothing", never a default. The meta tag
      * used to fall back to #4E81FA while the manifest omitted the field in exactly that case, so a

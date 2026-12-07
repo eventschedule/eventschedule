@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\AppController;
+use App\Services\Media\YouTubeThumbnails;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -97,13 +97,13 @@ class PrunePersonalDataTest extends TestCase
 
     public function test_stale_cached_thumbnails_are_deleted_and_fresh_ones_kept(): void
     {
-        $dir = storage_path('app/'.AppController::YOUTUBE_THUMB_CACHE_DIR);
+        $dir = storage_path('app/'.YouTubeThumbnails::CACHE_DIR);
         @mkdir($dir, 0755, true);
         $stale = $dir.'/Stale_00001_mq.jpg';
         $fresh = $dir.'/Fresh_00001_mq.jpg';
         file_put_contents($stale, 'x');
         file_put_contents($fresh, 'x');
-        touch($stale, time() - (AppController::YOUTUBE_THUMB_TTL_DAYS + 1) * 24 * 60 * 60);
+        touch($stale, time() - (YouTubeThumbnails::TTL_DAYS + 1) * 24 * 60 * 60);
 
         try {
             $this->artisan('app:prune-personal-data')->assertSuccessful();

@@ -1,6 +1,6 @@
 {{--
     A video, as its thumbnail with a play mark on it. The mark is part of the picture
-    (AppController::youtubeThumbnail() draws it for play=1), because nothing layered over an image
+    (YouTubeThumbnails draws it for play=1), because nothing layered over an image
     survives Outlook, and a bare thumbnail read as one more photo.
 --}}
 @php

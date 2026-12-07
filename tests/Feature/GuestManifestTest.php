@@ -14,7 +14,7 @@ use Tests\TestCase;
  * to link one static public/manifest.webmanifest naming "Event Schedule" with our logo. That made
  * every schedule's site installable as an app branded as ours, and Android shows an installed
  * app's icon as its launch splash - so a visitor who had added the schedule to their home screen
- * saw OUR logo for a couple of seconds on every link they opened. See AppController::manifest().
+ * saw OUR logo for a couple of seconds on every link they opened. See SiteFileController::manifest().
  *
  * Routes are registered at boot from the environment's IS_HOSTED, so these run path-based
  * (app.is_testing) whatever the assertions below say about deployment mode.

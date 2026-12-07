@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\AppController;
 use App\Http\Controllers\AppUpdateController;
+use App\Http\Controllers\SiteFileController;
 use Illuminate\Support\Facades\Route;
 
 // The platform's own web app manifest and the self-update endpoint.
@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\Route;
 // The platform's own web app manifest, for the admin portal and the apex. Deliberately below the
 // tenant group above rather than beside /robots.txt at the top of this file: a domain-less route
 // registered first matches on tenant subdomains too, and would hand every schedule the Event
-// Schedule identity - which is the thing AppController::manifest() exists to stop.
+// Schedule identity - which is the thing SiteFileController::manifest() exists to stop.
 // withoutMiddleware('web') on all three registrations for the same reason the sitemap routes use
 // it, plus one this file did not have before: until now /manifest.webmanifest was a static file
 // that never reached Laravel, so putting it in the web group would start counting a browser's
 // manifest fetch as a marketing visit (TrackMarketingVisit) and attach a session cookie that stops
 // the CDN caching it.
-Route::get('/manifest.webmanifest', [AppController::class, 'manifest'])
+Route::get('/manifest.webmanifest', [SiteFileController::class, 'manifest'])
     ->name('app.manifest')
     ->withoutMiddleware('web');
 
