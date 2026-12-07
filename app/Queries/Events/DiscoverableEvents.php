@@ -83,7 +83,7 @@ final class DiscoverableEvents
             // that is a wider question than the subdomain shapes this used to test.
             //
             // Note this drops an event if ANY attached schedule is demo, where
-            // SitemapController::eventQuery() instead binds its demo check to the same pivot row as
+            // SitemapQueries::eventQuery() instead binds its demo check to the same pivot row as
             // is_accepted, so a real schedule's event survives a demo curator picking it up. The
             // stricter rule here is what actually removes the reported "Wine & Jazz Evening", whose
             // only schedules are demo ones - but widening the predicate widens that exposure, so

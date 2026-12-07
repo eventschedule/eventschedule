@@ -56,7 +56,7 @@ class RoleReleasedSubdomainTest extends TestCase
 
     /**
      * Subdomains longer than the 50-character cap were grandfathered in before it existed
-     * (SitemapController::isListable), so this genuinely has to truncate rather than assume.
+     * (SitemapScope::isListable()), so this genuinely has to truncate rather than assume.
      * Staying inside the cap keeps the row editable through RoleUpdateRequest's max:50 later.
      */
     public function test_it_truncates_to_fifty_characters_without_a_trailing_hyphen(): void

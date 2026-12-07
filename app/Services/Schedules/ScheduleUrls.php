@@ -38,7 +38,7 @@ final class ScheduleUrls
      * The public address of a schedule nobody has claimed yet.
      *
      * A separate method rather than relaxing getGuestUrl(), whose '' for an unclaimed schedule is
-     * load-bearing falsiness: SitemapController::writeSchedules skips on it, EventUrls::getGuestUrlData()
+     * load-bearing falsiness: SitemapEntries::schedules() skips on it, EventUrls::getGuestUrlData()
      * picks a subdomain by it, and two guest views print a fallback when it is empty. Widening it
      * would put placeholders into the sitemap and behind other schedules' canonical URLs.
      *

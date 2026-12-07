@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\SitemapController;
 use App\Models\BlogPost;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Sitemap\SitemapQueries;
+use App\Services\Sitemap\SitemapScope;
+use App\Services\Sitemap\SitemapSections;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -364,8 +366,8 @@ class SitemapTest extends TestCase
     {
         // Private: the fallback is an implementation detail of staticLastmod(), but it only fires
         // on a filesystem whose mtimes are normalized, which is not reproducible from a test.
-        $method = new \ReflectionMethod(SitemapController::class, 'staticLastmodFallback');
-        $lastmod = fn () => $method->invoke(new SitemapController);
+        $method = new \ReflectionMethod(SitemapSections::class, 'staticLastmodFallback');
+        $lastmod = fn () => $method->invoke(new SitemapSections(new SitemapQueries));
 
         config(['self-update.version_installed' => 'v9.9.9']);
         $first = $lastmod();
@@ -627,16 +629,12 @@ class SitemapTest extends TestCase
      */
     public function test_only_in_scope_hosts_with_valid_labels_are_listable(): void
     {
-        $method = new \ReflectionMethod(SitemapController::class, 'isListable');
-        $controller = new SitemapController;
-
-        (new \ReflectionMethod(SitemapController::class, 'scopeToBaseDomain'))->invoke($controller);
-
+        $scope = SitemapScope::baseDomain();
         $base = _base_domain();
         $long = str_repeat('a', 64);
 
         foreach (["https://{$base}/pricing", "https://tenant.{$base}", "https://blog.{$base}/post"] as $loc) {
-            $this->assertTrue($method->invoke($controller, $loc), $loc.' should be listable');
+            $this->assertTrue($scope->isListable($loc), $loc.' should be listable');
         }
 
         foreach ([
@@ -645,7 +643,7 @@ class SitemapTest extends TestCase
             "https://{$base}.evil.test",                 // suffix match must not be a substring match
             'not a url',
         ] as $loc) {
-            $this->assertFalse($method->invoke($controller, $loc), $loc.' should not be listable');
+            $this->assertFalse($scope->isListable($loc), $loc.' should not be listable');
         }
     }
 
@@ -660,8 +658,7 @@ class SitemapTest extends TestCase
      */
     public function test_only_hosts_that_serve_schedules_are_tenant_urls(): void
     {
-        $method = new \ReflectionMethod(SitemapController::class, 'isTenantUrl');
-        $controller = new SitemapController;
+        $scope = SitemapScope::baseDomain();
         $base = _base_domain();
 
         foreach ([
@@ -671,11 +668,11 @@ class SitemapTest extends TestCase
             'https://www.customer-bar.test',       // a custom domain may well be www.
             'https://app.customer-bar.test/x',
         ] as $loc) {
-            $this->assertTrue($method->invoke($controller, $loc), $loc.' should be a tenant URL');
+            $this->assertTrue($scope->isTenantUrl($loc), $loc.' should be a tenant URL');
         }
 
         foreach (["https://app.{$base}/x", "https://www.{$base}", "https://blog.{$base}/post", 'https://WWW.'.strtoupper($base)] as $loc) {
-            $this->assertFalse($method->invoke($controller, $loc), $loc.' should not be a tenant URL');
+            $this->assertFalse($scope->isTenantUrl($loc), $loc.' should not be a tenant URL');
         }
     }
 
@@ -689,9 +686,9 @@ class SitemapTest extends TestCase
         config(['app.hosted' => false]);
         $this->pinAppUrl('https://www.selfhost-install.test');
 
-        $method = new \ReflectionMethod(SitemapController::class, 'isTenantUrl');
-        $this->assertTrue($method->invoke(new SitemapController, 'https://www.selfhost-install.test/some-schedule'));
-        $this->assertTrue($method->invoke(new SitemapController, 'https://app.selfhost-install.test/some-schedule'));
+        $scope = SitemapScope::baseDomain();
+        $this->assertTrue($scope->isTenantUrl('https://www.selfhost-install.test/some-schedule'));
+        $this->assertTrue($scope->isTenantUrl('https://app.selfhost-install.test/some-schedule'));
 
         $role = $this->createRole($this->createOwner(), 'venue');
         $this->createEvent($role, ['creator_role_id' => $role->id]);

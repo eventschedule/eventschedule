@@ -93,7 +93,7 @@ class ReleaseZipTrimTest extends TestCase
         // A page's own share picture is asked with file_exists() and falls back to home.jpg.
         'resources/views/layouts/marketing.blade.php' => 'file_exists() first',
         // The sitemap's fallback date globs whatever marketing views there are.
-        'app/Http/Controllers/SitemapController.php' => 'a glob of what exists',
+        'app/Services/Sitemap/SitemapSections.php' => 'a glob of what exists',
     ];
 
     /**

@@ -5,6 +5,7 @@ namespace Tests\Feature\Characterization;
 use App\Models\BlogPost;
 use App\Models\Event;
 use App\Models\Role;
+use App\View\SitemapXml;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -15,8 +16,8 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * How the sitemap is divided, and what happens at its edges, before SitemapController's queries and
- * rules move below it. SitemapTest and its siblings hold what it lists.
+ * How the sitemap is divided, and what happens at its edges. SitemapTest and its siblings hold what
+ * it lists.
  */
 class SitemapCharacterizationTest extends TestCase
 {
@@ -193,5 +194,16 @@ class SitemapCharacterizationTest extends TestCase
             $dates[basename($loc)] = substr((string) $date, 0, 10);
         }
         $this->assertSame(['edited' => '2026-03-01', 'scheduled' => '2026-03-05'], $dates);
+    }
+
+    /** Whatever an address holds, the document it is written in is still XML. */
+    public function test_an_address_cannot_break_the_document(): void
+    {
+        $address = "https://tenant.test/a&b<c>\"d\"'\x07/e";
+        $node = simplexml_load_string(SitemapXml::urlNode($address, '2026-03-01 10:00:00'));
+
+        $this->assertSame("https://tenant.test/a&b<c>\"d\"'/e", (string) $node->loc);
+        $this->assertStringStartsWith('2026-03-01T10:00:00', (string) $node->lastmod);
+        $this->assertStringNotContainsString('lastmod', SitemapXml::urlNode('https://tenant.test'));
     }
 }
