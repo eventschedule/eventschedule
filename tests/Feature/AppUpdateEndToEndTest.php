@@ -1219,7 +1219,10 @@ class AppUpdateEndToEndTest extends TestCase
             .' $owner = new App\\Services\\AppUpdateService;'
             .' echo (new ReflectionMethod($scheduler, "place"))->invoke($scheduler), PHP_EOL, implode(":", $owner->processOwner()), PHP_EOL, $owner->ownerOf("storage");';
 
-        $run = Process::path(dirname(__DIR__, 2))->run([PHP_BINARY, '-d', 'disable_functions=gethostname,posix_getpwuid,posix_getgrgid', '-r', $asks]);
+        // And the HTTP cron's first line.
+        $asks .= ' set_time_limit(900);';
+
+        $run = Process::path(dirname(__DIR__, 2))->run([PHP_BINARY, '-d', 'disable_functions=set_time_limit,gethostname,posix_getpwuid,posix_getgrgid', '-r', $asks]);
 
         $this->assertTrue($run->successful(), $run->output().$run->errorOutput());
         [$place, $process, $owner] = explode(PHP_EOL, $run->output());

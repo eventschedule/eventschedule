@@ -174,7 +174,7 @@ class ScheduledTaskRecorder
         // guard(), reported ~38 times a minute, and per-task recording silently dead while the
         // heartbeat stays green. Exactly the invisible failure this class is written against.
         $values['last_via'] = TextUtils::clamp(config('app.scheduler_rail', 'cron'), 20);
-        $values['last_host'] = TextUtils::clamp(gethostname() ?: null, 64);
+        $values['last_host'] = TextUtils::clamp(function_exists('gethostname') ? gethostname() ?: null : null, 64);
 
         if ($resetFailures) {
             $values['consecutive_failures'] = 0;

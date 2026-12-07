@@ -19,6 +19,18 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
+if (! function_exists('set_time_limit')) {
+    /**
+     * A shared host may turn PHP's own off (disable_functions), which leaves it undefined, and
+     * calling it a fatal error that @ does not cover: the HTTP cron began with it. Where it does,
+     * the limit stays what the host set, which is what PHP's own says with false.
+     */
+    function set_time_limit(int $seconds): bool
+    {
+        return false;
+    }
+}
+
 if (! function_exists('webp_path')) {
     /**
      * Convert an image path to its WebP equivalent
