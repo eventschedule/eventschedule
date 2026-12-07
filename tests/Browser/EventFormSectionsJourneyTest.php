@@ -206,7 +206,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
 
             // Enter in a field of a poll is not Save.
             $browser->keys($this->option(1, 1).' input', '{enter}')->pause(300);
-            $this->assertStringContainsString('edit-event', $browser->driver->getCurrentURL());
+            $this->assertFalse($browser->script('return window.vueApp.formSubmitAttempted;')[0]);
 
             $this->typeIn($browser, $this->option(1, 2).' input', 'Freddie');
             $this->press($browser, $this->pollCard(1).' .mb-4 > .justify-between button:first-child');
@@ -511,6 +511,15 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->assertSame(0, count($browser->elements(self::ADD_BOX)));
             $this->assertSame(['Duff', 'Buzz Cola'], $this->sponsorNames($browser));
 
+            // Left while the add form is open under it: that form comes back empty, its file with it.
+            $this->press($browser, self::SPONSORS.' .event-link');
+            $this->press($browser, $this->sponsorRow(1).' .event-icon-btn:nth-of-type(1)');
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+            $this->press($browser, self::ADD_BOX.' .event-link-quiet');
+            $this->assertSame(['', ''], [$browser->value('#event_sponsor_name_input'), $browser->value(self::ADD_BOX.' input[type="file"]')]);
+            $this->assertSame(0, count($browser->elements(self::ADD_BOX.' img')));
+
             // Edited for good: the second, while the first is removed from above it.
             $this->press($browser, $this->sponsorRow(2).' .event-icon-btn:nth-of-type(1)');
             $this->press($browser, $this->sponsorRow(1).' .event-icon-btn:nth-of-type(2)');
@@ -546,6 +555,7 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $browser->waitFor(self::ADD_BOX.' img', 5);
             $this->press($browser, self::ADD);
             $this->assertSame(['Duff', 'Buzz Cola Zero', 'Krusty Burger'], $this->sponsorNames($browser));
+            $this->assertSame(0, count($browser->elements(self::ADD_BOX)), 'added, and the form opened for it put away');
             $this->assertSame(['event_sponsor_names[0]=Buzz Cola Zero', 'event_sponsor_names[1]=Krusty Burger'], $this->posted($browser, 'event_sponsor_names'));
 
             $this->refuseOverTheName($browser);
