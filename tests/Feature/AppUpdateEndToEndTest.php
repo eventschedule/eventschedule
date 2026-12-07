@@ -754,6 +754,8 @@ class AppUpdateEndToEndTest extends TestCase
 
         $this->assertSame(__('messages.app_update_docker'), $result['message']);
         $this->assertStringContainsString('docker compose build --no-cache', $result['detail']);
+        // A new image makes a new key: the one the install runs on is kept before anything is built.
+        $this->assertMatchesRegularExpression('/APP_KEY=.* >> \\.env\\) && git pull && docker compose build/', $result['detail']);
         $this->assertNotContains('download', $this->asked);
 
         $this->preflight(null, container: true, mounts: "overlay / overlay rw 0 0\n/dev/sda1 ".dirname($this->install)." ext4 rw 0 0\n");

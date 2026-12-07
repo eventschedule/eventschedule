@@ -290,7 +290,19 @@ docker run --rm -v eventschedule_storage:/data -v "$PWD":/backup alpine \
             </svg>
             Updating
         </h2>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">The image copies Event Schedule's source when it is built, so updating means building it again. Docker caches that step, so build without the cache, then recreate the containers:</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">The image copies Event Schedule's source when it is built, so updating means building it again.</p>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">If your <code class="doc-inline-code">.env</code> has no <code class="doc-inline-code">APP_KEY</code>, save the key the install runs on first. A new image makes a new one, and passwords saved under the old key could not be read again:</p>
+
+        <div class="doc-code-block">
+            <div class="doc-code-header">
+                <span>bash</span>
+                <button class="doc-copy-btn">Copy</button>
+            </div>
+            <pre><code>grep -q '^APP_KEY=.' .env || (echo; docker compose exec -T app grep '^APP_KEY=' .env) &gt;&gt; .env</code></pre>
+        </div>
+
+        <p class="text-gray-600 dark:text-gray-300 mb-4">Docker caches the step that copies the source, so build without the cache, then recreate the containers:</p>
 
         <div class="doc-code-block">
             <div class="doc-code-header">

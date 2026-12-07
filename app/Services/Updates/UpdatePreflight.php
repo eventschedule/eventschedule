@@ -17,8 +17,13 @@ class UpdatePreflight
     /** Bringing a git checkout up to date, in its folder. */
     private const GIT = 'git pull && composer install --no-dev --optimize-autoloader && npm ci && npm run build && php artisan migrate --force && php artisan config:clear && php artisan route:clear && php artisan view:clear';
 
-    /** Building the Docker image again, where its compose file is. */
-    private const DOCKER = 'git pull && docker compose build --no-cache && docker compose up -d';
+    /**
+     * Building the Docker image again, where its compose file is. First the key: an install whose
+     * .env names none runs on the one made with its image, and a new image makes another, with which
+     * nothing saved under the old one can be read. So the key it runs on is written into its .env,
+     * and where that cannot be done nothing is built.
+     */
+    private const DOCKER = "(grep -q '^APP_KEY=.' .env || (echo; docker compose exec -T app grep '^APP_KEY=' .env) >> .env) && git pull && docker compose build --no-cache && docker compose up -d";
 
     /**
      * @param  PublishedRelease  $release  the one waiting
