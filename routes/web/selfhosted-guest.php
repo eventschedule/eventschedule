@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\BookingRequestController;
 use App\Http\Controllers\CarpoolController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFanContentController;
@@ -84,8 +85,8 @@ if (! config('app.hosted') || config('app.is_testing')) {
     // Same bucket name as the hosted copy above: this is the selfhost path-based twin, and on
     // selfhost there is no domain group to keep the pools apart in the first place.
     Route::post('/{subdomain}/guest-add/send-code', [RegisteredUserController::class, 'sendVerificationCode'])->name('event.guest_send_code')->middleware('throttle:5,1,guest_add_code');
-    Route::get('/{subdomain}/booking-request', [EventSubmissionController::class, 'showBookingRequest'])->name('event.booking_request');
-    Route::post('/{subdomain}/booking-request', [EventSubmissionController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
+    Route::get('/{subdomain}/booking-request', [BookingRequestController::class, 'showBookingRequest'])->name('event.booking_request');
+    Route::post('/{subdomain}/booking-request', [BookingRequestController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
     // Appointments (Calendly-style booking). Registered before the /{subdomain}/{slug} catch-all below.
     Route::get('/{subdomain}/book', [AppointmentController::class, 'showBook'])->name('appointments.book');
     Route::get('/{subdomain}/book/{typeSlug}', [AppointmentController::class, 'showBookType'])->name('appointments.book_type');

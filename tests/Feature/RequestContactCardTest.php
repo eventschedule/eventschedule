@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * The Requests tab card for a booking-form request (issue #124).
  *
- * A booking-form request has no submitting schedule: EventSubmissionController::bookingRequest() re-attributes
+ * A booking-form request has no submitting schedule: BookingRequestController::bookingRequest() re-attributes
  * the row to the schedule's own owner, so the card used to headline the stub venue the guest typed
  * (a link to a page they invented) on a talent, or nothing at all on a venue, and never said who
  * asked. It also printed the VENUE's description under "Description", which for these rows is

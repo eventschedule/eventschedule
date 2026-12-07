@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  * (built here, never through SaveEvent), its count toward the schedule's daily cap,
  * its place on the schedule and the venue, the owners told, and the schedule's default curators.
  *
- * The door (EventSubmissionController::bookingRequest()) keeps what only it knows: the honeypot,
+ * The door (BookingRequestController::bookingRequest()) keeps what only it knows: the honeypot,
  * the schedule's gates and its daily cap, the validation by the schedule's own form, the account
  * the visitor asked for and the sign-in, the session and the funnel counter, and the answer.
  * Moved out of the door as it was (docs/REFACTOR_PLAN.md, Stage 4 for events; the plan's S2.8

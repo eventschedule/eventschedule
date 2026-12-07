@@ -6,7 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 
 /**
- * A booking request a visitor sent a schedule, as EventSubmissionController::bookingRequest() has
+ * A booking request a visitor sent a schedule, as BookingRequestController::bookingRequest() has
  * validated it: the door has already turned a bot away (the honeypot), checked that the schedule
  * takes booking requests and has room today, validated the fields by the schedule's own form and
  * made and signed in the account the visitor asked for.

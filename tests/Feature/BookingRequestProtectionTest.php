@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\EventSubmissionController;
+use App\Http\Controllers\BookingRequestController;
 use App\Models\Event;
 use App\Models\MarketingDailyStat;
 use App\Models\Role;
@@ -423,7 +423,7 @@ class BookingRequestProtectionTest extends TestCase
                 $request->attributes->set('custom_domain_host', 'tickets.example.com');
             }
 
-            return app(EventSubmissionController::class)->showBookingRequest($request, $role->subdomain)->getData()['offerAccount'];
+            return app(BookingRequestController::class)->showBookingRequest($request, $role->subdomain)->getData()['offerAccount'];
         };
 
         $this->assertTrue($offered(false));

@@ -83,7 +83,7 @@ class MarketingDailyStat extends Model
         'guest_submit_views',
         'guest_submit_code_requests',
         'guest_submit_submissions',
-        // The public booking request page (event.booking_request), written by EventSubmissionController: a
+        // The public booking request page (event.booking_request), written by BookingRequestController: a
         // visitor who saw the form, and one who sent a request. No code stage of its own: an
         // account is optional there, so a code is asked of the few who tick the box, and
         // sendVerificationCode() leaves those out of guest_submit_code_requests.

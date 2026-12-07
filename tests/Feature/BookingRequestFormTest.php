@@ -529,7 +529,7 @@ class BookingRequestFormTest extends TestCase
     }
 
     /**
-     * createAndLoginUser() used to gate on config('app.hosted') alone, so ALLOW_REGISTRATION never
+     * GuestAccountService::createAtOnce() used to gate on config('app.hosted') alone, so ALLOW_REGISTRATION never
      * reached this path and every booking-form account on a selfhost was refused.
      */
     public function test_a_selfhost_that_opened_registration_creates_the_account(): void

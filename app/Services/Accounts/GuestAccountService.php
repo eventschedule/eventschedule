@@ -30,6 +30,8 @@ use Illuminate\Validation\ValidationException;
  * createAccountWithCode() and createTalentSchedule()) and moved here unchanged, with the intent
  * as a parameter, so the vendor link could stand on the same door rather than a copy of it.
  *
+ * createAtOnce() is the account the other request pages offer, where nothing proves the address.
+ *
  * The last two are the vendor link's own: a sign-in with an emailed code and NO password, because
  * a farmer who joins a market from a WhatsApp link on a phone will not remember one. It is a new
  * door, so it carries what every sign-in door must (CLAUDE.md): an account with two-factor is
@@ -206,6 +208,84 @@ class GuestAccountService
             $user->terms_accepted_at = now();
         }
         $user->save();
+
+        Auth::login($user);
+
+        return $user;
+    }
+
+    /**
+     * Create a new user and log them in, with no code (the optional account on a schedule that does
+     * NOT require one). An address that has an account is refused, waiting for its owner or not.
+     */
+    public function createAtOnce(Request $request): User
+    {
+        // The form posts account fields under account_* to avoid colliding with the event's own
+        // name/email fields in the same payload (older callers may still send name/email/password).
+        $name = $request->input('account_name', $request->input('name'));
+        $email = strtolower((string) $request->input('account_email', $request->input('email')));
+        $password = $request->input('account_password', $request->input('password'));
+
+        $request->merge(['account_name' => $name, 'account_email' => $email, 'account_password' => $password]);
+
+        // Selfhost does not allow public self-registration after the first user unless the operator
+        // sets ALLOW_REGISTRATION - the same gate as RegisteredUserController::store() and
+        // createWithCode(). This one used to test config('app.hosted') alone, so an install
+        // that had opened registration still refused every booking-form account.
+        if (! self::registrationOpen()) {
+            throw ValidationException::withMessages([
+                'account_email' => [__('messages.account_creation_disabled')],
+            ]);
+        }
+
+        $request->validate([
+            'account_name' => ['required', 'string', 'max:255'],
+            'account_email' => array_merge(
+                ['required', 'string', 'email', 'max:255', 'unique:users,email', new NotBlocklisted],
+                config('app.hosted') ? [new NoFakeEmail] : []
+            ),
+            'account_password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'password' => Hash::make($password),
+            'timezone' => 'America/New_York',
+            'language_code' => self::guestLanguage(),
+            'signup_intent' => 'request',
+        ] + self::attribution($request));
+
+        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language']);
+
+        $user->forceFill(['signup_ip' => Blocklist::address($request)])->save();
+
+        // The form's terms checkbox, recorded as Actions\Accounts\RegisterUser does (hosted only, where
+        // the box is shown with the privacy policy).
+        if (config('app.hosted') && $request->boolean('terms')) {
+            $user->forceFill(['terms_accepted_at' => now()])->save();
+        }
+
+        // Nothing on these forms proves the address, so on hosted it stays unverified until the
+        // emailed link is clicked - the same bar as registration, whose emailed code is its proof
+        // (createWithCode() asks for that code too). Marking it verified here minted a
+        // verified account for any address that had none yet, which is what every
+        // hasVerifiedEmail() gate trusts: claiming schedules registered to it, and the ticket
+        // link on an event page. Selfhost has no code step anywhere, as in registration.
+        if (config('app.hosted')) {
+            // VerifyEmail is sent synchronously, and neither caller runs in a transaction: a mail
+            // failure escaping here would leave the account created, the request unsaved, and a
+            // retry refused as "email already taken". The verify-email page every unverified
+            // request lands on has its own resend button.
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        } else {
+            $user->email_verified_at = now();
+            $user->save();
+        }
 
         Auth::login($user);
 

@@ -40,7 +40,7 @@ class ArrayLanguageParamTest extends TestCase
     }
 
     /**
-     * EventSubmissionController::showBookingRequest(). This one 302s rather than 200s, and that is the
+     * BookingRequestController::showBookingRequest(). This one 302s rather than 200s, and that is the
      * intended contract, not a workaround: it passes $request->lang straight through, so an
      * unusable value is redirected away to the clean URL. showGuestSubmit() narrows $lang to null
      * for an array first and so renders 200 instead - which is why the two tests here assert

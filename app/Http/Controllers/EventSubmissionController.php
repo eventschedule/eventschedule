@@ -3,29 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Events\Save\EventFields;
-use App\Actions\Events\SubmitBookingRequest;
-use App\Actions\Events\SubmitBookingRequestInput;
 use App\Actions\Events\SubmitEventRequest;
 use App\Actions\Events\SubmitEventRequestInput;
 use App\Actions\Events\SubmitEventRequestRefused;
 use App\Exceptions\EventCreationLimitException;
-use App\Http\Middleware\CaptureUtmParameters;
+use App\Http\Controllers\Traits\SpeaksRequestLanguage;
 use App\Http\Requests\Concerns\ValidatesCouponDiscount;
 use App\Http\Requests\EventParseRequest;
-use App\Mail\EventAccepted;
-use App\Mail\EventDeclined;
-use App\Models\Event;
 use App\Models\Group;
-use App\Models\MarketingDailyStat;
-use App\Models\PageView;
 use App\Models\Role;
 use App\Models\User;
-use App\Rules\NoFakeEmail;
-use App\Rules\NotBlocklisted;
-use App\Services\Accounts\Blocklist;
 use App\Services\Accounts\GuestAccountService;
 use App\Services\Ai\EventParser;
+use App\Services\Analytics\RequestFormFunnel;
 use App\Services\Imports\ImportOptions;
+use App\Services\Media\WaitingImage;
 use App\Services\Schedules\BookingForm;
 use App\Services\Schedules\ScheduleAccess;
 use App\Services\Schedules\ScheduleCustomFields;
@@ -33,23 +25,18 @@ use App\Services\Schedules\ScheduleLimits;
 use App\Utils\HoneypotUtils;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * What a visitor sends a schedule: the "Submit your event" and import request pages, the booking
- * request form, and their sign-in, email check and image upload.
+ * An event a visitor sends a schedule: the "Submit your event" and import request pages, and their
+ * sign-in, email check and image upload. The booking request form is BookingRequestController's.
  *
  * Moved verbatim out of EventController (docs/REFACTOR_PLAN.md, S2.8).
  */
 class EventSubmissionController extends Controller
 {
+    use SpeaksRequestLanguage;
     use ValidatesCouponDiscount;
 
     public function showGuestImport(Request $request, $subdomain)
@@ -88,36 +75,8 @@ class EventSubmissionController extends Controller
             session()->put('pending_request', $subdomain);
         }
 
-        // Store guest language for auth flow
-        if (session()->has('translate')) {
-            session()->put('guest_language', $role->translation_language_code);
-        } elseif ($lang && is_valid_language_code($lang)) {
-            session()->put('guest_language', $lang);
-        } elseif (is_valid_language_code($role->language_code)) {
-            session()->put('guest_language', $role->language_code);
-        }
-
-        if ($lang) {
-            // Validate the language code before setting it
-            if (is_valid_language_code($lang)) {
-                app()->setLocale($lang);
-
-                if ($lang == $role->translation_language_code && $lang != $role->language_code) {
-                    session()->put('translate', true);
-                } else {
-                    session()->forget('translate');
-                }
-            } else {
-                // If invalid language code, redirect to the same URL without the lang parameter
-                return redirect(request()->url());
-            }
-        } elseif (session()->has('translate')) {
-            app()->setLocale($role->translation_language_code);
-        } else {
-            // Validate the language code from database before setting it
-            if (is_valid_language_code($role->language_code)) {
-                app()->setLocale($role->language_code);
-            }
+        if ($elsewhere = $this->speakRequestLanguage($role, $lang)) {
+            return $elsewhere;
         }
 
         $currencies = json_decode(file_get_contents(base_path('storage/currencies.json')));
@@ -171,41 +130,13 @@ class EventSubmissionController extends Controller
         // for a non-string, so this only narrows what gets stored as the guest language.
         $lang = is_string($request->lang) ? $request->lang : null;
 
-        // Store guest language for auth flow
-        if (session()->has('translate')) {
-            session()->put('guest_language', $role->translation_language_code);
-        } elseif ($lang && is_valid_language_code($lang)) {
-            session()->put('guest_language', $lang);
-        } elseif (is_valid_language_code($role->language_code)) {
-            session()->put('guest_language', $role->language_code);
-        }
-
-        if ($lang) {
-            // Validate the language code before setting it
-            if (is_valid_language_code($lang)) {
-                app()->setLocale($lang);
-
-                if ($lang == $role->translation_language_code && $lang != $role->language_code) {
-                    session()->put('translate', true);
-                } else {
-                    session()->forget('translate');
-                }
-            } else {
-                // If invalid language code, redirect to the same URL without the lang parameter
-                return redirect(request()->url());
-            }
-        } elseif (session()->has('translate')) {
-            app()->setLocale($role->translation_language_code);
-        } else {
-            // Validate the language code from database before setting it
-            if (is_valid_language_code($role->language_code)) {
-                app()->setLocale($role->language_code);
-            }
+        if ($elsewhere = $this->speakRequestLanguage($role, $lang)) {
+            return $elsewhere;
         }
 
         $currencies = json_decode(file_get_contents(base_path('storage/currencies.json')));
 
-        $this->countGuestSubmit('guest_submit_views', 'guest_submit_view', $request);
+        RequestFormFunnel::count('guest_submit_views', 'guest_submit_view', $request);
 
         return view('event.guest-submit', ['role' => $role, 'isGuest' => true, 'requireAccount' => true, 'venues' => [], 'currencies' => $currencies, 'defaultCurrency' => MoneyUtils::getCurrencyForCountry($role->country_code)]);
     }
@@ -368,7 +299,7 @@ class EventSubmissionController extends Controller
                 $request->validate(['terms' => ['accepted']], [], ['terms' => __('messages.terms_of_service')]);
             }
 
-            $this->createAndLoginUser($request);
+            app(GuestAccountService::class)->createAtOnce($request);
         }
 
         $filed = app(SubmitEventRequest::class)->handle($this->eventRequestInput($request, $role, $request->user()));
@@ -573,7 +504,7 @@ class EventSubmissionController extends Controller
 
         session()->forget(['pending_request', 'pending_request_allow_guest', 'pending_request_form']);
 
-        $this->countGuestSubmit('guest_submit_submissions', 'guest_submit_submission', $request);
+        RequestFormFunnel::count('guest_submit_submissions', 'guest_submit_submission', $request);
 
         return response()->json([
             'success' => true,
@@ -611,32 +542,6 @@ class EventSubmissionController extends Controller
     }
 
     /**
-     * Count one stage of a public request form's funnel: the "Submit your event" page or the
-     * booking request page (MarketingDailyStat::COLUMNS).
-     *
-     * One visitor per UTC day per stage, with the bot filters the sign-up counters use, so the
-     * stages compare with each other: someone who submits three events is one visitor who
-     * submitted, as they were one visitor who saw the form.
-     */
-    private function countGuestSubmit(string $column, string $bucket, Request $request): void
-    {
-        // A counter never costs a page view or a saved event: the daily slot is a cache write,
-        // which on hosted is a database write, and this runs on a public page and again after
-        // the submission is already stored.
-        try {
-            $ip = PageView::clientIp($request);
-
-            if (! PageView::isBot($request->userAgent())
-                && ! PageView::isSuspiciousRequest($request)
-                && PageView::isFirstDailyVisit($bucket, $ip, $request->userAgent())) {
-                MarketingDailyStat::record($column);
-            }
-        } catch (\Throwable $e) {
-            report($e);
-        }
-    }
-
-    /**
      * Check whether an account already exists for the given email (drives the single-page
      * on-blur register/login switch). Returns whether it exists and whether it is a stub.
      */
@@ -650,432 +555,6 @@ class EventSubmissionController extends Controller
             'exists' => (bool) $user,
             'stub' => $user ? $user->isStub() : false,
         ]);
-    }
-
-    /**
-     * Create a new user and log them in (optional account on curators that do NOT require one).
-     */
-    private function createAndLoginUser(Request $request)
-    {
-        // The form posts account fields under account_* to avoid colliding with the event's own
-        // name/email fields in the same payload (older callers may still send name/email/password).
-        $name = $request->input('account_name', $request->input('name'));
-        $email = strtolower((string) $request->input('account_email', $request->input('email')));
-        $password = $request->input('account_password', $request->input('password'));
-
-        $request->merge(['account_name' => $name, 'account_email' => $email, 'account_password' => $password]);
-
-        // Selfhost does not allow public self-registration after the first user unless the operator
-        // sets ALLOW_REGISTRATION - the same gate as RegisteredUserController::store() and
-        // GuestAccountService::createWithCode(). This one used to test config('app.hosted') alone, so an install
-        // that had opened registration still refused every booking-form account.
-        if (! public_registration_enabled() && ! config('app.is_testing') && User::count() > 0) {
-            throw ValidationException::withMessages([
-                'account_email' => [__('messages.account_creation_disabled')],
-            ]);
-        }
-
-        $request->validate([
-            'account_name' => ['required', 'string', 'max:255'],
-            'account_email' => array_merge(
-                ['required', 'string', 'email', 'max:255', 'unique:users,email', new NotBlocklisted],
-                config('app.hosted') ? [new NoFakeEmail] : []
-            ),
-            'account_password' => ['required', 'string', 'min:8'],
-        ]);
-
-        $utmParams = session('utm_params', []);
-        if (empty($utmParams) && $request->cookie('utm_params')) {
-            $utmParams = json_decode($request->cookie('utm_params'), true) ?? [];
-        }
-
-        // Last fallback: the browser-written es_attribution cookie, for a guest who arrived
-        // through an edge-cached marketing page and so never got a server session.
-        $clientAttribution = CaptureUtmParameters::clientAttribution($request);
-
-        if (empty($utmParams)) {
-            $utmParams = $clientAttribution['utm_params'];
-        }
-
-        $user = User::create([
-            'name' => $name,
-            'email' => $email,
-            'password' => Hash::make($password),
-            'timezone' => 'America/New_York',
-            'language_code' => (session()->has('guest_language') && is_valid_language_code(session('guest_language')))
-                ? session('guest_language')
-                : 'en',
-            'utm_source' => $utmParams['utm_source'] ?? null,
-            'utm_medium' => $utmParams['utm_medium'] ?? null,
-            'utm_campaign' => $utmParams['utm_campaign'] ?? null,
-            'utm_content' => $utmParams['utm_content'] ?? null,
-            'utm_term' => $utmParams['utm_term'] ?? null,
-            'referrer_url' => session('utm_referrer_url') ?? $request->cookie('utm_referrer_url') ?? $clientAttribution['utm_referrer_url'],
-            'landing_page' => session('utm_landing_page') ?? $request->cookie('utm_landing_page') ?? $clientAttribution['utm_landing_page'],
-            'signup_intent' => 'request',
-        ]);
-
-        session()->forget(['utm_params', 'utm_referrer_url', 'utm_landing_page', 'guest_language']);
-
-        $user->forceFill(['signup_ip' => Blocklist::address($request)])->save();
-
-        // The form's terms checkbox, recorded as Actions\Accounts\RegisterUser does (hosted only, where
-        // the box is shown with the privacy policy).
-        if (config('app.hosted') && $request->boolean('terms')) {
-            $user->forceFill(['terms_accepted_at' => now()])->save();
-        }
-
-        // Nothing on these forms proves the address, so on hosted it stays unverified until the
-        // emailed link is clicked - the same bar as registration, whose emailed code is its proof
-        // (GuestAccountService::createWithCode() asks for that code too). Marking it verified here minted a
-        // verified account for any address that had none yet, which is what every
-        // hasVerifiedEmail() gate trusts: claiming schedules registered to it, and the ticket
-        // link on an event page. Selfhost has no code step anywhere, as in registration.
-        if (config('app.hosted')) {
-            // VerifyEmail is sent synchronously, and neither caller runs in a transaction: a mail
-            // failure escaping here would leave the account created, the request unsaved, and a
-            // retry refused as "email already taken". The verify-email page every unverified
-            // request lands on has its own resend button.
-            try {
-                $user->sendEmailVerificationNotification();
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        } else {
-            $user->email_verified_at = now();
-            $user->save();
-        }
-
-        Auth::login($user);
-
-        return $user;
-    }
-
-    public function showBookingRequest(Request $request, $subdomain)
-    {
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-
-        if (! (new BookingForm($role))->bookingFormOpens() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
-            abort(404);
-        }
-
-        // A venue or curator that requires an account never shows guests this form -
-        // RoleGuestController::request() sends them through sign-up instead - so a typed or stale link
-        // takes the same route. Before the session writes below, which would label the pending
-        // request as a booking-form one. ?lang= can arrive as an array, so narrow it first.
-        if (! auth()->check() && (new BookingForm($role))->bookingFormRequiresAccount()) {
-            $lang = is_string($request->lang) && is_valid_language_code($request->lang) ? $request->lang : null;
-
-            return redirect(route('role.request', array_filter([
-                'subdomain' => $role->subdomain,
-                'lang' => $lang,
-            ])));
-        }
-
-        if (! auth()->check()) {
-            session()->put('pending_request', $subdomain);
-            session()->put('pending_request_form', 'booking');
-        }
-
-        // Store guest language for auth flow
-        if (session()->has('translate')) {
-            session()->put('guest_language', $role->translation_language_code);
-        } elseif ($request->lang && is_valid_language_code($request->lang)) {
-            session()->put('guest_language', $request->lang);
-        } elseif (is_valid_language_code($role->language_code)) {
-            session()->put('guest_language', $role->language_code);
-        }
-
-        if ($request->lang) {
-            if (is_valid_language_code($request->lang)) {
-                app()->setLocale($request->lang);
-
-                if ($request->lang == $role->translation_language_code && $request->lang != $role->language_code) {
-                    session()->put('translate', true);
-                } else {
-                    session()->forget('translate');
-                }
-            } else {
-                return redirect(request()->url());
-            }
-        } elseif (session()->has('translate')) {
-            app()->setLocale($role->translation_language_code);
-        } else {
-            if (is_valid_language_code($role->language_code)) {
-                app()->setLocale($role->language_code);
-            }
-        }
-
-        $this->countGuestSubmit('booking_request_views', 'booking_request_view', $request);
-
-        return view('event.booking-request', [
-            'role' => $role,
-            // Offer an account only where creating one can succeed: createAndLoginUser() refuses on
-            // a selfhost that has not opened registration.
-            // ...and where its address can be proved. On hosted that is the emailed code, whose bot
-            // check is registered for our own hosts: on a schedule's custom domain it cannot run,
-            // so the form there takes requests without offering an account.
-            'offerAccount' => ! auth()->check() && public_registration_enabled()
-                && ! (config('app.hosted') && $request->attributes->get('custom_domain_host')),
-            'requiredFields' => (new BookingForm($role))->bookingFormRequiredFields(),
-            'allowOnline' => (new BookingForm($role))->bookingFormAllowsOnline(),
-            'askPhone' => (new BookingForm($role))->bookingFormAsksPhone(),
-        ]);
-    }
-
-    public function bookingRequest(Request $request, $subdomain)
-    {
-        // Honeypot. Before the cap check and before createAndLoginUser() below, so a bot
-        // can neither burn the schedule's daily allowance nor mint an account. The form posts
-        // over fetch and reads a JSON body: a redirect would be followed to an HTML page it cannot
-        // parse, leaving only the generic error, so answer in kind (as guestImport() does).
-        if (HoneypotUtils::isTripped($request)) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => __('messages.invalid_request')], 422);
-            }
-
-            return back()->withInput()->with('error', __('messages.invalid_request'));
-        }
-
-        $role = ScheduleAccess::findForGuestOrFail($subdomain);
-
-        if (! (new BookingForm($role))->bookingFormOpens() || ! (new ScheduleAccess($role))->acceptEventRequests()) {
-            abort(403, __('messages.not_authorized'));
-        }
-
-        // Anti-abuse: this guest vector writes an event directly (bypassing SaveEvent),
-        // so it enforces the daily creation cap itself. Guests key on the target schedule's cap.
-        if (! (new ScheduleLimits($role))->canCreateEvent(auth()->user())) {
-            throw new EventCreationLimitException;
-        }
-
-        $isGuest = ! auth()->check();
-        $creatingAccount = $isGuest && $request->boolean('create_account');
-        $allowOnline = (new BookingForm($role))->bookingFormAllowsOnline();
-        $askPhone = (new BookingForm($role))->bookingFormAsksPhone();
-
-        $rules = $this->bookingRules($role, $isGuest, $creatingAccount, $allowOnline, $askPhone);
-
-        // Custom fields the schedule opted to ask here. The page posts JSON (and once posted
-        // FormData): either way a multiselect already arrives as an array and needs no normalizing.
-        $requestCustomFields = $role->isPro() ? (new ScheduleCustomFields($role))->getRequestFormCustomFields() : [];
-        $customFieldAttributes = [];
-        if ($requestCustomFields) {
-            $rules = array_merge($rules, (new ScheduleCustomFields($role))->getEventCustomFieldValidationRules($requestCustomFields));
-            $customFieldAttributes = (new ScheduleCustomFields($role))->getEventCustomFieldValidationAttributes($requestCustomFields, forGuest: true);
-        }
-
-        $validator = $this->bookingValidator($request, $role, $rules, $customFieldAttributes, $allowOnline);
-
-        $validator->validate();
-
-        // Handle user creation if requested
-        // Map contact fields to account fields for createAndLoginUser
-        if ($creatingAccount) {
-            $this->createBookingAccount($request, $role);
-        }
-
-        $user = auth()->user();
-
-        // Everything from the place it names to the schedule's curators is SubmitBookingRequest's;
-        // the session, the funnel and the answer are this door's.
-        $filed = app(SubmitBookingRequest::class)->handle($this->bookingRequestInput($request, $role, $user, $requestCustomFields));
-
-        // Clear the pending request session
-        session()->forget('pending_request');
-        session()->forget('pending_request_allow_guest');
-        session()->forget('pending_request_form');
-
-        $this->countGuestSubmit('booking_request_submissions', 'booking_request_submission', $request);
-
-        return response()->json([
-            'success' => true,
-            // live: on the schedule now. pending: waiting for the schedule's answer.
-            'status' => $filed->isAccepted ? 'live' : 'pending',
-            // Whether an answer will be emailed by the app (EventAccepted / EventDeclined go to an
-            // account, never to a typed contact address: see RequestDecisionNotice::recipient()).
-            'emails_you' => ! $filed->isGuestSubmission,
-            'message' => __('messages.booking_request_submitted'),
-            // For a page loaded before this answer had a status: it still goes somewhere.
-            'redirect_url' => $role->getGuestUrl(),
-        ]);
-    }
-
-    /**
-     * What the booking form asks of this visitor: the schedule's own choices of what is required,
-     * the guest's contact details, and the account they asked for.
-     */
-    private function bookingRules(Role $role, bool $isGuest, bool $creatingAccount, bool $allowOnline, bool $askPhone): array
-    {
-        // The default fields are optional unless the owner required them (Engagement > Requests).
-        // One thing overrides that: an event that will appear at once is a public listing the
-        // moment it is sent, so it needs a name and a time whatever was left optional for requests
-        // the owner reads first. It used to go up as "Booking Request", with no date.
-        $appearsAtOnce = (new ScheduleAccess($role))->autoAcceptsEventFrom(auth()->user());
-        $presence = fn (string $field) => ((new BookingForm($role))->bookingFormRequires($field) || ($appearsAtOnce && in_array($field, ['event_name', 'date_time'], true)))
-            ? 'required'
-            : 'nullable';
-
-        $rules = [
-            'event_name' => [$presence('event_name'), 'string', 'max:255'],
-            // starts_at is only built from a date AND a time (below), so each needs the other or the
-            // date is silently dropped. date_format rather than date: the date rule also passes
-            // "15-09-2026", which createFromFormat('Y-m-d H:i') then throws on.
-            'date' => [$presence('date_time'), 'required_with:start_time', 'date_format:Y-m-d'],
-            'start_time' => [$presence('date_time'), 'required_with:date', 'required_with:end_time', 'date_format:H:i'],
-            // Optional, and only ever the length of the event: it is stored as a duration.
-            'end_time' => ['nullable', 'date_format:H:i'],
-            'description' => [$presence('description'), 'string', 'max:5000'],
-            'is_online' => ['nullable'],
-            'venue_name' => ['nullable', 'string', 'max:255'],
-            'venue_country_code' => ['nullable', 'string', 'max:2'],
-            'venue_address1' => ['nullable', 'string', 'max:255'],
-            'venue_city' => ['nullable', 'string', 'max:255'],
-            'venue_state' => ['nullable', 'string', 'max:255'],
-            'venue_postal_code' => ['nullable', 'string', 'max:20'],
-        ];
-
-        // With Online switched off the form has no URL field and nothing posted here is used.
-        if ($allowOnline) {
-            $rules['event_url'] = ['nullable', 'url', 'max:500'];
-        }
-
-        // Outside the $isGuest branch below, deliberately: the form asks a signed-in visitor for a
-        // phone too, because their account supplies a name and an email but never this. A
-        // requirement the form cannot ask for is a requirement that cannot be met.
-        if ($askPhone) {
-            $rules['contact_phone'] = [$presence('phone'), 'string', 'max:255'];
-        }
-
-        if ($isGuest) {
-            $rules['contact_name'] = ['required', 'string', 'max:255'];
-            $rules['contact_email'] = ['required', 'string', 'email', 'max:255'];
-
-            // showBookingRequest() already sends these guests to sign up. This catches a page that
-            // was open when the owner switched Require Account on, and a direct post.
-            //
-            // The same rule where nobody owns the schedule: an anonymous request is filed under the
-            // owner (events.user_id is NOT NULL), and a placeholder nobody has claimed has none to
-            // stand in, so its form's optional account is required. It used to be a server error.
-            if ((new BookingForm($role))->bookingFormRequiresAccount() || ! $role->user) {
-                $rules['create_account'] = ['accepted'];
-            }
-
-            // In the same pass as the event fields, so a request that fails validation never leaves
-            // an account behind. createAndLoginUser() re-checks the password and the email.
-            if ($creatingAccount) {
-                $rules['password'] = ['required', 'string', 'min:8'];
-                $rules['terms'] = ['accepted'];
-            }
-        }
-
-        return $rules;
-    }
-
-    /**
-     * The validator for those rules, with the form's words for each field and the place a request
-     * must name where the schedule asks for one.
-     */
-    private function bookingValidator(Request $request, Role $role, array $rules, array $customFieldAttributes, bool $allowOnline): Validator
-    {
-        $validator = validator($request->all(), $rules, [
-            // "Reload" where the owner turned Require Account on, because the reloaded page sends
-            // the visitor to sign up. A placeholder's page cannot, so there the form's own account
-            // option is the way through.
-            'create_account.accepted' => __((new BookingForm($role))->bookingFormRequiresAccount()
-                ? 'messages.booking_request_account_required'
-                : 'messages.request_needs_account'),
-        ], array_merge([
-            'event_name' => __('messages.event_name'),
-            'date' => __('messages.date'),
-            'start_time' => __('messages.start_time'),
-            'end_time' => __('messages.end_time'),
-            'description' => __('messages.description'),
-            'venue_name' => __('messages.venue_name'),
-            'event_url' => __('messages.event_url'),
-            'contact_name' => __('messages.name'),
-            'contact_email' => __('messages.email'),
-            'contact_phone' => __('messages.phone'),
-            'password' => __('messages.password'),
-            'terms' => __('messages.terms_of_service'),
-        ], $customFieldAttributes));
-
-        // Satisfied by any venue detail, or by the Online box where the form offers it. The page
-        // clears the venue fields when In person is unticked, so a venue detail means in person.
-        // Never asked on a venue schedule, which is its own location (see bookingFormRequires()).
-        if ((new BookingForm($role))->bookingFormRequires('location')) {
-            $validator->after(function ($validator) use ($request, $allowOnline) {
-                $hasVenue = $request->filled('venue_name') || $request->filled('venue_address1') || $request->filled('venue_city');
-
-                if (! $hasVenue && ! ($allowOnline && $request->boolean('is_online'))) {
-                    $validator->errors()->add('location', __($allowOnline ? 'messages.booking_location_required' : 'messages.booking_venue_required'));
-                }
-            });
-        }
-
-        return $validator;
-    }
-
-    /**
-     * The account a guest asked for, made from the contact fields they typed, and signed in: with
-     * the emailed code where sign-up asks for one, at once elsewhere.
-     */
-    private function createBookingAccount(Request $request, Role $role): void
-    {
-        if (! $request->has('name') || ! $request->input('name')) {
-            $request->merge(['name' => $request->input('contact_name')]);
-        }
-        if (! $request->has('email') || ! $request->input('email')) {
-            $request->merge(['email' => $request->input('contact_email')]);
-        }
-
-        if (config('app.hosted')) {
-            // Where sign-up and the submit page ask for the emailed code, so does this form
-            // (GuestAccountService::createWithCode() checks it, hosted and not under test, exactly as the
-            // submit page's account does). It used to make the account on the spot and mail a
-            // link afterwards: anyone could register an address that was not theirs, and the
-            // person signed in "unverified" was sent to the verify-your-email wall instead of
-            // the page they were promised.
-            $request->merge([
-                'account_name' => $request->input('name'),
-                'account_email' => $request->input('email'),
-                'account_password' => $request->input('password'),
-            ]);
-            app(GuestAccountService::class)->createWithCode($request, $role, 'request');
-        } else {
-            $this->createAndLoginUser($request);
-        }
-    }
-
-    /**
-     * The input SubmitBookingRequest files from: what the form sent, each optional value only when
-     * it was filled, and the contact details only from a guest.
-     */
-    private function bookingRequestInput(Request $request, Role $role, ?User $user, array $requestCustomFields): SubmitBookingRequestInput
-    {
-        return new SubmitBookingRequestInput(
-            role: $role,
-            submitter: $user,
-            eventName: $request->input('event_name'),
-            date: $request->input('date'),
-            startTime: $request->input('start_time'),
-            endTime: $request->filled('end_time') ? $request->input('end_time') : null,
-            description: $request->input('description'),
-            wantsOnline: $request->boolean('is_online'),
-            eventUrl: $request->input('event_url'),
-            venueName: $request->input('venue_name'),
-            venueNameEn: $request->input('venue_name_en'),
-            venueAddress1: $request->input('venue_address1'),
-            venueCity: $request->input('venue_city'),
-            venueState: $request->input('venue_state'),
-            venuePostalCode: $request->input('venue_postal_code'),
-            venueCountryCode: $request->input('venue_country_code'),
-            contactName: $user ? null : $request->input('contact_name'),
-            contactEmail: $user ? null : $request->input('contact_email'),
-            contactPhone: $request->filled('contact_phone') ? $request->input('contact_phone') : null,
-            requestFields: $requestCustomFields,
-            customFieldValues: $request->input('custom_field_values', []),
-        );
     }
 
     public function guestUploadImage(Request $request, $subdomain)
@@ -1096,35 +575,11 @@ class EventSubmissionController extends Controller
             return response()->json(['success' => false, 'error' => 'No file uploaded', 'message' => __('messages.error_uploading_image')], 400);
         }
 
-        // Validate file extension (whitelist only safe image extensions)
-        $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-        $extension = strtolower($file->getClientOriginalExtension());
-        if (! in_array($extension, $allowedExtensions)) {
-            return response()->json(['success' => false, 'error' => 'Invalid file type. Allowed: jpg, jpeg, png, gif, webp', 'message' => __('messages.image_type_not_supported')], 400);
+        if ($refused = WaitingImage::refuses($file)) {
+            return response()->json(['success' => false, 'error' => $refused, 'message' => __('messages.image_type_not_supported')], 400);
         }
 
-        // Validate MIME type
-        $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        $mimeType = $file->getMimeType();
-        if (! in_array($mimeType, $allowedMimeTypes)) {
-            return response()->json(['success' => false, 'error' => 'Invalid file type', 'message' => __('messages.image_type_not_supported')], 400);
-        }
-
-        // Validate that it's actually an image
-        $imageInfo = @getimagesize($file->getPathname());
-        if ($imageInfo === false) {
-            return response()->json(['success' => false, 'error' => 'File is not a valid image', 'message' => __('messages.image_type_not_supported')], 400);
-        }
-
-        // Use Laravel's storage directory instead of /tmp for security
-        $tempDir = storage_path('app/temp');
-        if (! is_dir($tempDir)) {
-            mkdir($tempDir, 0700, true);
-        }
-
-        $basename = 'event_'.strtolower(Str::random(32)).'.'.$extension;
-        $filename = $tempDir.'/'.$basename;
-        move_uploaded_file($file->getPathname(), $filename);
+        $basename = WaitingImage::keep($file);
 
         return response()->json(['success' => true, 'filename' => $basename]);
     }

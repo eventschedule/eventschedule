@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * What a booking request writes, beyond what BookingRequestFormTest, BookingRequestProtectionTest
- * and RequestMailTest hold, before the part of EventSubmissionController::bookingRequest() after
+ * and RequestMailTest hold, before the part of BookingRequestController::bookingRequest() after
  * the sign-in becomes App\Actions\Events\SubmitBookingRequest (docs/REFACTOR_PLAN.md, Stage 4 for
  * events; S2.8's tail). Breaks planted there that those files missed are each caught here: the
  * venue a request names (its country, its timezone, its owner's default schedule), the event's

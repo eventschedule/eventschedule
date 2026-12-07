@@ -3,6 +3,7 @@
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\BookingRequestController;
 use App\Http\Controllers\CarpoolController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFanContentController;
@@ -150,8 +151,8 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         // host. That pool mixes decay windows - /submit-comment is 20,60 - so one comment could
         // set an hour-long timer that then locked this out after five hits.
         Route::post('/guest-add/send-code', [RegisteredUserController::class, 'sendVerificationCode'])->name('event.guest_send_code')->middleware('throttle:5,1,guest_add_code');
-        Route::get('/booking-request', [EventSubmissionController::class, 'showBookingRequest'])->name('event.booking_request');
-        Route::post('/booking-request', [EventSubmissionController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
+        Route::get('/booking-request', [BookingRequestController::class, 'showBookingRequest'])->name('event.booking_request');
+        Route::post('/booking-request', [BookingRequestController::class, 'bookingRequest'])->name('event.booking_request.store')->middleware('throttle:10,1,booking_request');
         // Appointments (Calendly-style booking). Registered before the /{slug} catch-alls below.
         Route::get('/book', [AppointmentController::class, 'showBook'])->name('appointments.book');
         Route::get('/book/{typeSlug}', [AppointmentController::class, 'showBookType'])->name('appointments.book_type');

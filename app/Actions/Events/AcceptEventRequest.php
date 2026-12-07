@@ -65,7 +65,7 @@ final class AcceptEventRequest
     /**
      * A booking-form request brings its place with it: a venue nobody owns, attached as waiting so
      * that the request is not public before it is answered (see
-     * EventSubmissionController::bookingRequest()). Nobody could ever accept on that venue's
+     * BookingRequestController::bookingRequest()). Nobody could ever accept on that venue's
      * behalf (ScheduleAccess::autoAcceptsEventFrom(), rule 2), so accepting the request is what lists the
      * event there. Venues only, and only ones with no owner: a waiting link to a schedule somebody
      * runs is theirs to answer.

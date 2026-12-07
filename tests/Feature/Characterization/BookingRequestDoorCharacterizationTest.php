@@ -14,7 +14,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * What the booking request door (EventSubmissionController::bookingRequest()) decides before it
+ * What the booking request door (BookingRequestController::bookingRequest()) decides before it
  * hands the request to SubmitBookingRequest, beyond what BookingRequestFormTest,
  * BookingRequestProtectionTest and BookingRequestSubmitCharacterizationTest hold: which schedules
  * take a booking request at all, the daily cap, what a signed-in visitor is not asked, the
