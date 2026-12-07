@@ -1056,6 +1056,21 @@ if (! function_exists('app_url')) {
     }
 }
 
+if (! function_exists('route_path')) {
+    /**
+     * A route's address for a page to use from whatever host it is on: the path alone, so a request
+     * made by script stays on a schedule's custom domain or subdomain (an absolute address there is
+     * another site's). Never route(..., false) for that: it leaves out the folder of an install in a
+     * folder of its site (example.com/events), and the page asks example.com.
+     */
+    function route_path(string $name, mixed $parameters = []): string
+    {
+        $path = preg_replace('#^[a-z]+://[^/?\#]+#i', '', route($name, $parameters));
+
+        return str_starts_with($path, '/') ? $path : '/'.$path;
+    }
+}
+
 if (! function_exists('sitemap_url')) {
     /**
      * The sitemap that applies to the host the current request arrived on.

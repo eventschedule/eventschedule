@@ -534,7 +534,7 @@ class VendorMapController extends Controller
         $out = [];
         foreach ((array) $draft->images as $i => $path) {
             $out[] = [
-                'url' => route('vendor_map.private_image', ['subdomain' => $role->subdomain, 'kind' => 'draft', 'id' => UrlUtils::encodeId($draft->id), 'index' => $i], false),
+                'url' => route_path('vendor_map.private_image', ['subdomain' => $role->subdomain, 'kind' => 'draft', 'id' => UrlUtils::encodeId($draft->id), 'index' => $i]),
                 'pdf' => str_ends_with($path, '.pdf'),
             ];
         }

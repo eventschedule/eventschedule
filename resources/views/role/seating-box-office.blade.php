@@ -19,14 +19,14 @@
             // Bare $args on purpose: seat-map-store appends `?event_id=..&date=..` to this one
             // unconditionally, so a query string already on it produces a second `?` and a
             // malformed request. The store sends the same date from the `date` prop below.
-            'stateUrl' => route('box_office.state', $args, false),
-            'blockUrl' => route('box_office.block', $dateArgs, false),
-            'unblockUrl' => route('box_office.unblock', $dateArgs, false),
-            'releaseUrl' => route('box_office.release_seat', $dateArgs, false),
-            'exchangeUrl' => route('box_office.exchange', $dateArgs, false),
-            'bookUrl' => route('box_office.book', $dateArgs, false),
-            'backUrl' => route('event.edit', $args, false),
-            'reportUrl' => route('box_office.report', $dateArgs, false),
+            'stateUrl' => route_path('box_office.state', $args),
+            'blockUrl' => route_path('box_office.block', $dateArgs),
+            'unblockUrl' => route_path('box_office.unblock', $dateArgs),
+            'releaseUrl' => route_path('box_office.release_seat', $dateArgs),
+            'exchangeUrl' => route_path('box_office.exchange', $dateArgs),
+            'bookUrl' => route_path('box_office.book', $dateArgs),
+            'backUrl' => route_path('event.edit', $args),
+            'reportUrl' => route_path('box_office.report', $dateArgs),
             'csrfToken' => csrf_token(),
             'strings' => [
                 'back' => __('messages.back'),

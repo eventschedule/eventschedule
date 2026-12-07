@@ -548,7 +548,7 @@ class BoxOfficeController extends Controller
                 // sales() takes a `filter` and nothing else - so this is as close as the console
                 // can get to "show me this order", and it beats leaving the screen and searching
                 // by name, which is what staff do today.
-                'sales_url' => route('sales', ['subdomain' => $seat->sale->subdomain], false)
+                'sales_url' => route_path('sales', ['subdomain' => $seat->sale->subdomain])
                     .'?filter='.urlencode((string) $seat->sale->email),
             ] : null,
         ];

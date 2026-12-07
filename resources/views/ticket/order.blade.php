@@ -51,7 +51,7 @@
             @if ($waitingLeg)
               <div class="gk-note" data-ticket-state="confirming" role="status"
                 data-confirming="{{ \App\Services\Payments\PaymentGatewayDriver::landedSecondsLeft($waitingLeg) }}"
-                data-status-url="{{ route('ticket.status', ['event_id' => \App\Utils\UrlUtils::encodeId($waitingLeg->event_id), 'secret' => $waitingLeg->secret], false) }}">
+                data-status-url="{{ route_path('ticket.status', ['event_id' => \App\Utils\UrlUtils::encodeId($waitingLeg->event_id), 'secret' => $waitingLeg->secret]) }}">
                 @include('ticket.partials.icon', ['icon' => 'clock'])
                 <div><strong>{{ __('messages.ticket_confirming_payment') }}</strong><br>{{ __('messages.ticket_confirming_payment_hint') }}</div>
               </div>

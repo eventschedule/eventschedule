@@ -6,7 +6,7 @@
 @php($watched = Route::has('home.app_update_status'))
 <div @if ($watched) id="app-update-progress" @endif class="empty:hidden" data-props="{{ json_encode([
     'status' => ($update_progress['active'] ?? false) ? $update_progress : null,
-    'url' => $watched ? route('home.app_update_status', [], false) : '',
+    'url' => $watched ? route_path('home.app_update_status') : '',
     'words' => [
         'starting' => __('messages.app_update_starting'),
         'waiting' => __('messages.app_update_waiting_for_site'),

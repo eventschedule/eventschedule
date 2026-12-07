@@ -152,7 +152,7 @@
                   </div>
                 </div>
               @elseif ($confirming)
-                <div class="gk-tk-msg" data-ticket-state="confirming" data-confirming="{{ $confirmingFor }}" data-status-url="{{ route('ticket.status', ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'secret' => $sale->secret], false) }}">
+                <div class="gk-tk-msg" data-ticket-state="confirming" data-confirming="{{ $confirmingFor }}" data-status-url="{{ route_path('ticket.status', ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'secret' => $sale->secret]) }}">
                   @include('ticket.partials.icon', ['icon' => 'clock'])
                   <div><strong>{{ __('messages.ticket_confirming_payment') }}</strong><br>{{ __('messages.ticket_confirming_payment_hint') }}</div>
                 </div>

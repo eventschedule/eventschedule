@@ -92,13 +92,13 @@
             // ones - the public slots route is domain-scoped on hosted and would 404 from the apex.
             'slotsUrl' => $isReschedule
                 ? $rescheduleSlotsUrl
-                : route('appointments.slots', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug], false),
+                : route_path('appointments.slots', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]),
             'bookUrl' => $isReschedule
                 ? $rescheduleUrl
-                : route('appointments.book.store', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug], false),
+                : route_path('appointments.book.store', ['subdomain' => $role->subdomain, 'typeSlug' => $type->slug]),
             'backUrl' => $isReschedule
                 ? $backUrl
-                : route('appointments.book', ['subdomain' => $role->subdomain], false),
+                : route_path('appointments.book', ['subdomain' => $role->subdomain]),
             'currentSlotUtc' => $currentSlotUtc,
             'approvalWarning' => $approvalWarning,
             // Owner mode only: whose booking is being moved. Guest-supplied text, so it travels as a

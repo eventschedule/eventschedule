@@ -54,8 +54,8 @@
     $seatingPickerProps = ! $event->hasAllocatedSeating() ? null : [
         'eventId' => \App\Utils\UrlUtils::encodeId($event->id),
         'date' => $date ?? request()->date ?? '',
-        'stateUrl' => route('seating.state', ['subdomain' => $subdomain], false),
-        'holdUrl' => route('seating.hold', ['subdomain' => $subdomain], false),
+        'stateUrl' => route_path('seating.state', ['subdomain' => $subdomain]),
+        'holdUrl' => route_path('seating.hold', ['subdomain' => $subdomain]),
         'csrfToken' => csrf_token(),
         'strings' => [
         'legendUnavailable' => __('messages.seating_legend_unavailable'),

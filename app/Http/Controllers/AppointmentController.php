@@ -245,9 +245,9 @@ class AppointmentController extends Controller
             'mode' => 'reschedule',
             'sale' => $sale,
             'event' => $event,
-            'rescheduleUrl' => route('appointments.reschedule.store', ['event_id' => $eventId, 'secret' => $secret], false),
-            'rescheduleSlotsUrl' => route('appointments.reschedule_slots', ['event_id' => $eventId, 'secret' => $secret], false),
-            'backUrl' => route('appointments.manage', ['event_id' => $eventId, 'secret' => $secret], false),
+            'rescheduleUrl' => route_path('appointments.reschedule.store', ['event_id' => $eventId, 'secret' => $secret]),
+            'rescheduleSlotsUrl' => route_path('appointments.reschedule_slots', ['event_id' => $eventId, 'secret' => $secret]),
+            'backUrl' => route_path('appointments.manage', ['event_id' => $eventId, 'secret' => $secret]),
         ]);
     }
 

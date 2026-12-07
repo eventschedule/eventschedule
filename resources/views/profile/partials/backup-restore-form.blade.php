@@ -391,7 +391,7 @@ document.addEventListener('DOMContentLoaded', function() {
             pollExportStatus: function(jobId) {
                 var self = this;
                 self.exportPollTimer = setInterval(function() {
-                    fetch('/settings/backup/status/' + jobId, {
+                    fetch(@json(route_path('backup.status', ['backupJob' => '__JOB__'])).replace('__JOB__', jobId), {
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
                     })
                     .then(function(r) {
@@ -506,7 +506,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var job = type === 'export' ? self.exportJob : self.importJob;
                 if (!job) return;
 
-                fetch('/settings/backup/cancel/' + job.id, {
+                fetch(@json(route_path('backup.cancel', ['backupJob' => '__JOB__'])).replace('__JOB__', job.id), {
                     method: 'POST',
                     headers: {
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -554,7 +554,7 @@ document.addEventListener('DOMContentLoaded', function() {
             pollImportStatus: function(jobId) {
                 var self = this;
                 self.importPollTimer = setInterval(function() {
-                    fetch('/settings/backup/status/' + jobId, {
+                    fetch(@json(route_path('backup.status', ['backupJob' => '__JOB__'])).replace('__JOB__', jobId), {
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
                     })
                     .then(function(r) {

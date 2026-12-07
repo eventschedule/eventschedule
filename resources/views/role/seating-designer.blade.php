@@ -21,14 +21,14 @@
         $props = [
             'planName' => $isOccurrence ? $occurrenceEvent->translatedName() : $plan->name,
             'structureUrl' => $isOccurrence
-                ? route('seating.occurrence_structure', ['subdomain' => $subdomain, 'hash' => $hash] + $occurrenceQuery, false)
-                : route('seating.structure', ['subdomain' => $subdomain, 'hash' => $hash], false),
+                ? route_path('seating.occurrence_structure', ['subdomain' => $subdomain, 'hash' => $hash] + $occurrenceQuery)
+                : route_path('seating.structure', ['subdomain' => $subdomain, 'hash' => $hash]),
             'saveUrl' => $isOccurrence
-                ? route('seating.occurrence_save', ['subdomain' => $subdomain, 'hash' => $hash] + $occurrenceQuery, false)
-                : route('seating.save_structure', ['subdomain' => $subdomain, 'hash' => $hash], false),
+                ? route_path('seating.occurrence_save', ['subdomain' => $subdomain, 'hash' => $hash] + $occurrenceQuery)
+                : route_path('seating.save_structure', ['subdomain' => $subdomain, 'hash' => $hash]),
             'backUrl' => $isOccurrence
-                ? route('event.edit', ['subdomain' => $subdomain, 'hash' => $hash], false)
-                : route('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'seating'], false),
+                ? route_path('event.edit', ['subdomain' => $subdomain, 'hash' => $hash])
+                : route_path('role.view_admin', ['subdomain' => $subdomain, 'tab' => 'seating']),
             // Renaming is a TEMPLATE operation. On one date it would be meaningless and confusing.
             'nameEditable' => ! $isOccurrence,
             // Set only on the redirect out of seating.store. The tab no longer asks for a name, so

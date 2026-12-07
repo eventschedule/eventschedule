@@ -21,7 +21,7 @@
                 'draft' => \App\Utils\UrlUtils::encodeId($latest->id),
                 'status' => $latest->status,
                 'images' => collect($latest->images)->map(fn ($path, $i) => [
-                    'url' => route('vendor_map.private_image', ['subdomain' => $role->subdomain, 'kind' => 'draft', 'id' => \App\Utils\UrlUtils::encodeId($latest->id), 'index' => $i], false),
+                    'url' => route_path('vendor_map.private_image', ['subdomain' => $role->subdomain, 'kind' => 'draft', 'id' => \App\Utils\UrlUtils::encodeId($latest->id), 'index' => $i]),
                     'pdf' => str_ends_with($path, '.pdf'),
                 ])->values()->all(),
             ];

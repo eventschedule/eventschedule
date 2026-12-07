@@ -195,9 +195,9 @@ class AppointmentTypeController extends Controller
             'ownerMode' => true,
             'sale' => $sale,
             'event' => $event,
-            'rescheduleUrl' => route('appointments.booking_reschedule.store', $params, false),
-            'rescheduleSlotsUrl' => route('appointments.booking_reschedule_slots', $params, false),
-            'backUrl' => route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'appointments', 'view' => 'bookings'], false),
+            'rescheduleUrl' => route_path('appointments.booking_reschedule.store', $params),
+            'rescheduleSlotsUrl' => route_path('appointments.booking_reschedule_slots', $params),
+            'backUrl' => route_path('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'appointments', 'view' => 'bookings']),
         ]);
     }
 

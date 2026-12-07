@@ -103,7 +103,7 @@ class AppointmentBookingFlow
         // Path-relative, like the form's own bookUrl: the form posts it from whichever host the
         // booking page was served on, a schedule's custom domain included.
         return response()->json([
-            'pay_url' => route('appointments.pay', $this->manageParams($sale), false),
+            'pay_url' => route_path('appointments.pay', $this->manageParams($sale)),
             'manage_url' => $managePath,
         ]);
     }
@@ -163,7 +163,7 @@ class AppointmentBookingFlow
     /** The manage page as a path, for the booking form to navigate to from whatever host it is on. */
     public function managePath(Sale $sale): string
     {
-        return route('appointments.manage', $this->manageParams($sale), false);
+        return route_path('appointments.manage', $this->manageParams($sale));
     }
 
     /** @return array{event_id: string, secret: string} */

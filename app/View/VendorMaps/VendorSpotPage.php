@@ -109,9 +109,9 @@ final class VendorSpotPage
                 'results' => __('messages.vm_public_results'),
             ],
             'urls' => [
-                'submit' => route('vendor_map.claim.submit', ['subdomain' => $sub, 'token' => $token], false),
-                'photo' => route('vendor_map.claim.photo', ['subdomain' => $sub, 'token' => $token], false),
-                'home' => route('vendor_map.claim.home', ['subdomain' => $sub, 'token' => $token], false),
+                'submit' => route_path('vendor_map.claim.submit', ['subdomain' => $sub, 'token' => $token]),
+                'photo' => route_path('vendor_map.claim.photo', ['subdomain' => $sub, 'token' => $token]),
+                'home' => route_path('vendor_map.claim.home', ['subdomain' => $sub, 'token' => $token]),
             ],
         ];
     }
