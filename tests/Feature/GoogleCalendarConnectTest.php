@@ -359,6 +359,8 @@ class GoogleCalendarConnectTest extends TestCase
     {
         // A deploy serves this code for a moment before its migration has run. An UPDATE that
         // names a column not there yet fails as a whole.
+        // (Asked first, and remembered: the mock below has no database to ask about tables.)
+        \App\Services\Calendars\CalendarArrival::tablesReady();
         \Illuminate\Support\Facades\Schema::partialMock()->shouldReceive('hasColumn')->with('users', 'google_token_scopes')->andReturnFalse();
 
         // A grant withdrawn at Google is forgotten all the same. (The column does exist here,
