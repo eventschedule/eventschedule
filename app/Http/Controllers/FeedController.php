@@ -7,7 +7,11 @@ use App\Models\Role;
 use App\Queries\Schedules\ScheduleListColumns;
 use App\Services\Calendars\IcsUtils;
 use App\Services\Events\EventUrls;
+use App\Services\Schedules\ScheduleAccess;
+use App\Services\Schedules\ScheduleUrls;
+use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 
 class FeedController extends Controller
 {
@@ -177,6 +181,136 @@ class FeedController extends Controller
                 'items' => $items,
             ])
             ->header('Content-Type', 'application/rss+xml; charset=UTF-8');
+    }
+
+    public function downloadIcal($subdomain, $slug, $id, $date = null)
+    {
+        $user = auth()->user();
+
+        // The abort(404) a subdomain that matches nothing reaches below, for a deleted schedule
+        // or an unpublished one to anybody outside it. Its events' .ics files used to be served.
+        $role = Role::subdomain($subdomain)->first();
+
+        if (! $role || ! (new ScheduleAccess($role))->isVisibleToGuest($user)) {
+            abort(404);
+        }
+
+        $isMemberOrAdmin = $user && ($user->isMember($subdomain) || $user->isAdmin());
+
+        $event = $this->eventToDownload($role, (bool) $isMemberOrAdmin, $id);
+
+        $to = request()->query('to');
+        if (in_array($to, ['google', 'outlook'], true) && ! $event->is_cancelled) {
+            return $this->newEntry($to, $event, $role, $date);
+        }
+
+        return response($this->icalOf($event, $role, $date), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="event.ics"',
+        ]);
+    }
+
+    /** The event of that id, if this visitor may have its file from this schedule's page. */
+    private function eventToDownload(Role $role, bool $isMemberOrAdmin, $id): Event
+    {
+        // Only an event this schedule's own page shows this visitor, and otherwise the 404 an
+        // unknown event gets. This used to serve any event merely attached to the schedule, one
+        // it had declined or not yet answered included, to answer a locked one with a 403 that
+        // said it was there, and to refuse an unlisted one to the very people its page shows it
+        // to, so the page's own Apple Calendar link 404'd for them. The page's rules:
+        // - accepted on this schedule, as GuestEventLookup::getEvent() asks; its own people also reach
+        //   what is pending here, as they do on the page;
+        // - not members-only (Event::isMembersOnly()): not a draft, and not an appointment
+        //   booking, whose .ics goes out behind the booking's own secret instead
+        //   (AppointmentController::ical());
+        // - past any password: a member, an admin or a session that entered it, as
+        //   RoleGuestController::bypassesEventPassword() has it. Unlisted is no bar of its own, as it
+        //   is none on the page: anybody holding the link may open it.
+        $event = Event::whereHas('roles', fn ($q) => $q->where('roles.id', $role->id)
+            ->when(! $isMemberOrAdmin, fn ($q) => $q->where('event_role.is_accepted', true)))
+            ->find(UrlUtils::decodeId($id));
+
+        if (! $event
+            || ($event->isMembersOnly() && ! $isMemberOrAdmin)
+            || ($event->isPasswordProtected() && ! $isMemberOrAdmin && ! session()->has('event_password_'.$event->id))) {
+            abort(404);
+        }
+
+        return $event;
+    }
+
+    /**
+     * ?to=google and ?to=outlook: that calendar's own "new entry" address, for the month's
+     * preview card, which holds what an entry needs only here, on the server. Behind the
+     * gate above, so the link answers exactly where this event's .ics does. The address is
+     * built here and nothing in it comes from the request but which of the two is wanted.
+     * Its notes are the event's page, as in the mails: the description has no length cap
+     * and would otherwise ride in the Location header.
+     * The date in the address is used only where it is one of this event's own nights (a
+     * one-off event has none, a series only the days it is on), the page it names is the
+     * schedule's own domain where it has one, as in the mails, and a cancelled event is
+     * left to the file, which says STATUS:CANCELLED: an entry made here could not.
+     */
+    private function newEntry(string $to, Event $event, Role $role, ?string $date): RedirectResponse
+    {
+        // isOccurrenceDate() first: the route lets any eight digits through, and
+        // matchesDate() parses what it is handed (2026-13-45 was a 500 here, where the
+        // file itself ignores such a date).
+        $night = ($date && $event->days_of_week && Event::isOccurrenceDate($date) && $event->matchesDate($date, $event->scheduleTimezone())) ? $date : null;
+        // No night, no dated page: handed null, getGuestUrl() names the series' first date.
+        $page = $event->getGuestUrl($role->subdomain, $night ?: false, true) ?: '';
+        // Asked from the page's translation (?lang=), the entry links to that translation.
+        $pageLang = request()->query('lang');
+        if ($page !== '' && is_string($pageLang) && $pageLang === $role->translation_language_code) {
+            $page .= (new ScheduleUrls($role))->langQuerySuffix($pageLang);
+        }
+        $entryEvent = (is_string($pageLang) && $role->offersTranslation() && $pageLang === $role->translation_language_code) ? $event->readIn($pageLang) : $event;
+        $entry = $to === 'google' ? (new EventUrls($entryEvent))->getGoogleCalendarUrl($night, $page) : (new EventUrls($entryEvent))->getMicrosoftCalendarUrl($night, $page);
+
+        return redirect()->away($entry)->withHeaders([
+            'Cache-Control' => 'no-store, private',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
+    }
+
+    private function icalOf(Event $event, Role $role, ?string $date): string
+    {
+        // Asked from the page's translation (?lang=, which the guest mails carry too), the entry is
+        // named and described in it, as the page is.
+        $fileLang = request()->query('lang');
+        $read = (is_string($fileLang) && $role->offersTranslation() && $fileLang === $role->translation_language_code)
+            ? $event->readIn($fileLang)
+            : $event;
+        $title = (new EventUrls($read))->getTitle();
+        $description = $read->description_html ? strip_tags($read->description_html) : ($event->role() ? strip_tags($event->role()->description_html) : '');
+        $location = $event->venue ? $event->venue->bestAddress() : '';
+        $duration = $event->duration > 0 ? $event->duration : 2;
+        // UTC stamp: rebuild a dated occurrence from the venue's time-of-day so this .ics agrees
+        // with the subscription feed it shares a UID with (buildVevent()).
+        $startAt = $date ? $event->occurrenceStartUtc($date) : $event->getStartDateTime();
+        $startDate = $startAt->format('Ymd\THis\Z');
+        $endDate = $startAt->addMinutes(Event::durationHoursToMinutes($duration))->format('Ymd\THis\Z');
+
+        // Stable UID shared with the subscription feed so calendar clients update the
+        // existing entry rather than creating a duplicate; SEQUENCE bumps whenever a material detail
+        // changes (SaveEvent), and STATUS:CANCELLED marks a cancelled occurrence.
+        $domain = parse_url(config('app.url'), PHP_URL_HOST) ?: 'eventschedule.com';
+        $uid = $date ? "event-{$event->id}-{$date}@{$domain}" : "event-{$event->id}@{$domain}";
+
+        $ical = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Event Schedule//EN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n";
+        $ical .= 'UID:'.$uid."\r\n";
+        $ical .= 'SEQUENCE:'.((int) $event->ical_sequence)."\r\n";
+        $ical .= 'SUMMARY:'.$this->escapeIcalText($title)."\r\n";
+        $ical .= 'DESCRIPTION:'.$this->escapeIcalText($description)."\r\n";
+        $ical .= 'DTSTART:'.$startDate."\r\n";
+        $ical .= 'DTEND:'.$endDate."\r\n";
+        $ical .= 'LOCATION:'.$this->escapeIcalText($location)."\r\n";
+        if ($event->is_cancelled) {
+            $ical .= "STATUS:CANCELLED\r\n";
+        }
+        $ical .= "END:VEVENT\r\nEND:VCALENDAR";
+
+        return $ical;
     }
 
     /**

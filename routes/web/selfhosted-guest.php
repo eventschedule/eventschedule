@@ -4,9 +4,9 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BookingRequestController;
 use App\Http\Controllers\CarpoolController;
-use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFanContentController;
 use App\Http\Controllers\EventInterestController;
+use App\Http\Controllers\EventListingController;
 use App\Http\Controllers\EventPollController;
 use App\Http\Controllers\EventSubmissionController;
 use App\Http\Controllers\FeedController;
@@ -95,7 +95,7 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::post('/{subdomain}/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
     Route::post('/{subdomain}/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
     Route::get('/{subdomain}/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
-    Route::post('/{subdomain}/curate-event/{hash}', [EventController::class, 'curate'])->name('event.curate');
+    Route::post('/{subdomain}/curate-event/{hash}', [EventListingController::class, 'curate'])->name('event.curate');
     Route::post('/{subdomain}/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
     Route::post('/{subdomain}/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
     Route::post('/{subdomain}/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
@@ -125,8 +125,8 @@ if (! config('app.hosted') || config('app.is_testing')) {
     Route::get('/{subdomain}', [RoleGuestController::class, 'viewGuest'])->name('role.view_guest');
 
     // iCal download for Apple Calendar
-    Route::get('/{subdomain}/{slug}/{id}/ical', [EventController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
-    Route::get('/{subdomain}/{slug}/{id}/{date}/ical', [EventController::class, 'downloadIcal'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
+    Route::get('/{subdomain}/{slug}/{id}/ical', [FeedController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
+    Route::get('/{subdomain}/{slug}/{id}/{date}/ical', [FeedController::class, 'downloadIcal'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
     // Feed subscription endpoints
     Route::get('/{subdomain}/feed/ical', [FeedController::class, 'icalFeed'])->name('feed.ical');
     Route::get('/{subdomain}/feed/rss', [FeedController::class, 'rssFeed'])->name('feed.rss');

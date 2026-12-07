@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Listing an event is not running it.
  *
- * Any curator can put a public event on its own list (EventController::curate(), or by naming a
+ * Any curator can put a public event on its own list (EventListingController::curate(), or by naming a
  * schedule as a source), and no one is asked. That link used to carry every right over the event:
  * a stranger's schedule that listed one could delete it, cancel it with a note mailed to its
  * buyers, and rewrite it, and a talent or venue schedule that listed one was also given its buyers.

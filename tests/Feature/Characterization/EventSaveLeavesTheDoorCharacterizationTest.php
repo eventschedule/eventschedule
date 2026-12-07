@@ -138,7 +138,7 @@ class EventSaveLeavesTheDoorCharacterizationTest extends TestCase
     public function test_a_submission_with_an_account_is_saved_as_the_submitters_own_event(): void
     {
         // Who saves is the account the door signed in, not a stand-in: the event is theirs and
-        // not marked as a guest's (EventController::decline() mails a guest submission's maker).
+        // not marked as a guest's (EventListingController::decline() mails a guest submission's maker).
         $curator = $this->createCurator($this->createOwner(), ['accept_requests' => true, 'require_account' => true]);
 
         $this->postJson(route('event.guest_import.store', ['subdomain' => $curator->subdomain]), [

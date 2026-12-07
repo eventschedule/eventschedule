@@ -5,9 +5,9 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BookingRequestController;
 use App\Http\Controllers\CarpoolController;
-use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFanContentController;
 use App\Http\Controllers\EventInterestController;
+use App\Http\Controllers\EventListingController;
 use App\Http\Controllers\EventPollController;
 use App\Http\Controllers\EventSubmissionController;
 use App\Http\Controllers\FeedController;
@@ -161,7 +161,7 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::post('/guest-parse', [EventSubmissionController::class, 'guestParse'])->name('event.guest_parse')->middleware('throttle:10,1');
         Route::post('/guest-upload-image', [EventSubmissionController::class, 'guestUploadImage'])->name('event.guest_upload_image')->middleware('throttle:20,1');
         Route::get('/guest-search-youtube', [RoleVideoController::class, 'guestSearchYouTube'])->name('role.guest_search_youtube');
-        Route::post('/curate-event/{hash}', [EventController::class, 'curate'])->name('event.curate');
+        Route::post('/curate-event/{hash}', [EventListingController::class, 'curate'])->name('event.curate');
         Route::post('/submit-video/{event_hash}', [EventFanContentController::class, 'submitVideo'])->name('event.submit_video')->middleware('throttle:10,60');
         Route::post('/submit-comment/{event_hash}', [EventFanContentController::class, 'submitComment'])->name('event.submit_comment')->middleware('throttle:20,60,submit_comment');
         Route::post('/submit-photo/{event_hash}', [EventFanContentController::class, 'submitPhoto'])->name('event.submit_photo')->middleware('throttle:10,60,submit_photo');
@@ -191,8 +191,8 @@ if (config('app.hosted') && ! config('app.is_testing')) {
         Route::get('/gift-cards/payment/cancel/{gift_card_id}', [GiftCardController::class, 'paymentUrlCancel'])->name('gift_card.payment_url.cancel')->middleware('throttle:100,1');
         Route::post('/gift-card/validate', [GiftCardController::class, 'validateCode'])->name('gift_card.validate')->middleware('throttle:20,1');
         // iCal download for Apple Calendar
-        Route::get('/{slug}/{id}/ical', [EventController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
-        Route::get('/{slug}/{id}/{date}/ical', [EventController::class, 'downloadIcal'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
+        Route::get('/{slug}/{id}/ical', [FeedController::class, 'downloadIcal'])->where(['id' => '[A-Za-z0-9+=]+']);
+        Route::get('/{slug}/{id}/{date}/ical', [FeedController::class, 'downloadIcal'])->where(['date' => '\d{4}-\d{2}-\d{2}', 'id' => '[A-Za-z0-9+=]+']);
         // Feed subscription endpoints
         Route::get('/feed/ical', [FeedController::class, 'icalFeed'])->name('feed.ical');
         Route::get('/feed/rss', [FeedController::class, 'rssFeed'])->name('feed.rss');

@@ -48,7 +48,7 @@ Route::get('/appointment/view/{event_id}/{secret}', [AppointmentController::clas
 Route::post('/appointment/cancel/{event_id}/{secret}', [AppointmentController::class, 'cancelBooking'])->name('appointments.manage_cancel')->middleware('throttle:10,1,appt_cancel');
 Route::post('/appointment/pay/{event_id}/{secret}', [AppointmentController::class, 'pay'])->name('appointments.pay')->middleware('throttle:10,1,appt_pay');
 Route::get('/appointment/checkout/success/{sale_id}', [AppointmentController::class, 'checkoutSuccess'])->name('appointments.checkout_success')->middleware('throttle:100,1,appt_success');
-// Bookings are is_private events, so EventController::downloadIcal() 404s for the guest who made
+// Bookings are is_private events, so FeedController::downloadIcal() 404s for the guest who made
 // them. Same secret-link protection as the manage page, no new auth surface.
 //
 // Every route in this block carries a DISTINCT throttle prefix. For an unauthenticated request the

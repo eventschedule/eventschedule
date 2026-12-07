@@ -1213,7 +1213,7 @@ class ApiEventController extends Controller
         // Cancelling stops an event's installments, cancels its boosts and can mail every
         // buyer the caller's own words, and restoring undoes somebody's cancellation. Editing
         // rights reach every schedule the event is listed on, and any schedule can list a
-        // public event (EventController::curate()). So these two are for the event's own
+        // public event (EventListingController::curate()). So these two are for the event's own
         // people: whoever made it, or an owner or admin of the schedule that owns it.
         if (! $this->runsTheEvent($event)) {
             return [null, response()->json(['error' => 'Only the event\'s own schedule can cancel or restore it. A schedule that lists the event can take it off its own list instead.'], 403)];

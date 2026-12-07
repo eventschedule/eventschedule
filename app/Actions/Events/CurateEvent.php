@@ -3,7 +3,7 @@
 namespace App\Actions\Events;
 
 /**
- * A curator puts an event on its own list by hand (EventController::curate(): the Add button on an
+ * A curator puts an event on its own list by hand (EventListingController::curate(): the Add button on an
  * event's page and the import page's list). The door has decided who may reach the event (a draft,
  * a booking or an unlisted event only by its own people) and who may add to this schedule (its
  * team, or anybody while it takes requests), and words each answer, for the page or its script.

@@ -133,7 +133,7 @@ final class EventImages
 
     /**
      * Whether $role is a deleted schedule, or one that declined this event: a decline leaves its
-     * pivot at is_accepted = false (EventController::decline()), where null is still pending. A
+     * pivot at is_accepted = false (EventListingController::decline()), where null is still pending. A
      * schedule that did not come through the roles relation has no such pivot and is not
      * declined.
      */

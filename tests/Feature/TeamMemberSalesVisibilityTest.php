@@ -436,7 +436,7 @@ class TeamMemberSalesVisibilityTest extends TestCase
 
     public function test_a_schedule_that_declined_an_event_does_not_see_its_sales(): void
     {
-        // Declining does NOT detach the pivot - EventController::decline() and ::uncurate() both
+        // Declining does NOT detach the pivot - EventListingController::decline() and ::uncurate() both
         // just set is_accepted = false - so a scope that ignored is_accepted handed the buyer
         // list to a schedule that turned the event down.
         [, $venue, $event] = $this->scheduleWithASale();

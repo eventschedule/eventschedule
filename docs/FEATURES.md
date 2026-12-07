@@ -148,10 +148,10 @@ Gated by `$role->isEnterprise()`.
 |---------|--------------|-------|
 | Agenda scanning | `EventImportController::parseEventParts`, `$role->isEnterprise()` | Scan agendas to auto-create event parts |
 | FAQ suggestions | `EventFaqController::suggestions()`, `$role->isEnterprise()` | "Suggest questions" on the event form's FAQ row drafts questions from the event's own text (`App\Services\Ai\FaqWriter`); policy questions come back unanswered. Counts against `ScheduleLimits::canMakeAiContentRequest()` |
-| AI flyer generation | `EventController`, `$role->isEnterprise()` | Generate event flyer images from event details via OpenAI DALL-E |
+| AI flyer generation | `EventAiController`, `$role->isEnterprise()` | Generate event flyer images from event details via OpenAI DALL-E |
 | AI style generation | `RoleAiController`, `$role->isEnterprise()` | Generate cohesive schedule branding (profile/header/background images via OpenAI DALL-E, accent color and font via Gemini) |
 | AI schedule details generation | `RoleAiController::generateScheduleDetails`, `$role->isEnterprise()` | Generate schedule short description and description via Gemini |
-| AI event details generation | `EventController::generateEventDetails`, `$role->isEnterprise()` | Generate event category, short description, and description via Gemini |
+| AI event details generation | `EventAiController::generateEventDetails`, `$role->isEnterprise()` | Generate event category, short description, and description via Gemini |
 | Save parsed event parts | `EventImportController::saveEventParts`, `$role->isEnterprise()` | Save AI-parsed event data |
 | AI text processing on graphics | `GraphicController::processGraphicAIText()` and the `ai_prompt_enabled` flag of `generateGraphicData()`, `$role->isEnterprise()`; in the scheduled email, `GraphicEmailService` | An instruction that rewrites the graphic's caption via Gemini. The page shows the field with a lock badge below Enterprise |
 | Email scheduling (graphic emails) | Enforced when a send is made, not when settings are saved: `SendGraphicEmails` (the cron), `GraphicEmailService`, and `GraphicController::sendTestEmail()`, each `$role->isEnterprise()`. `saveSettings()` has no plan check, and the page leaves the email keys out of a save below Enterprise, so a plan that lapses keeps its schedule stored and paused (the page says "Paused: needs Enterprise") and it resumes if the plan returns | Schedule automated graphic emails |

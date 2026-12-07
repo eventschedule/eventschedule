@@ -45,12 +45,15 @@ use App\Http\Controllers\CalDAVController;
 use App\Http\Controllers\CalendarReviewController;
 use App\Http\Controllers\CarpoolController;
 use App\Http\Controllers\CheckInController;
+use App\Http\Controllers\EventAiController;
 use App\Http\Controllers\EventbriteController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFanContentController;
 use App\Http\Controllers\EventFaqController;
 use App\Http\Controllers\EventFeedController;
 use App\Http\Controllers\EventImportController;
+use App\Http\Controllers\EventLifecycleController;
+use App\Http\Controllers\EventListingController;
 use App\Http\Controllers\EventPollController;
 use App\Http\Controllers\EventTemplateController;
 use App\Http\Controllers\FeedbackController;
@@ -425,10 +428,10 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/{subdomain}/templates/{hash}/apply', [EventTemplateController::class, 'apply'])->name('event_template.apply');
     Route::put('/{subdomain}/templates/{hash}', [EventTemplateController::class, 'update'])->name('event_template.update');
     Route::delete('/{subdomain}/templates/{hash}', [EventTemplateController::class, 'destroy'])->name('event_template.destroy');
-    Route::delete('/{subdomain}/delete-event/{hash}', [EventController::class, 'delete'])->name('event.delete');
+    Route::delete('/{subdomain}/delete-event/{hash}', [EventLifecycleController::class, 'delete'])->name('event.delete');
     Route::put('/{subdomain}/update-event/{hash}', [EventController::class, 'update'])->name('event.update');
-    Route::post('/{subdomain}/cancel-event/{hash}', [EventController::class, 'cancel'])->name('event.cancel');
-    Route::post('/{subdomain}/restore-event/{hash}', [EventController::class, 'restore'])->name('event.restore');
+    Route::post('/{subdomain}/cancel-event/{hash}', [EventLifecycleController::class, 'cancel'])->name('event.cancel');
+    Route::post('/{subdomain}/restore-event/{hash}', [EventLifecycleController::class, 'restore'])->name('event.restore');
     Route::post('/{subdomain}/notify-preview/{hash}', [EventController::class, 'notifyPreview'])->name('event.notify_preview');
     Route::delete('/{subdomain}/delete-event-image', [EventController::class, 'deleteImage'])->name('event.delete_image');
     Route::get('/{subdomain}/events-graphic', [GraphicController::class, 'generateGraphic'])->name('event.generate_graphic');
@@ -443,9 +446,9 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/events-graphic/header-image', [GraphicController::class, 'uploadHeaderImage'])->name('event.graphic_upload_header_image');
     Route::delete('/{subdomain}/events-graphic/header-image', [GraphicController::class, 'deleteHeaderImage'])->name('event.graphic_delete_header_image');
     Route::post('/{subdomain}/clear-videos/{event_hash}/{role_hash}', [EventFanContentController::class, 'clearVideos'])->name('event.clear_videos');
-    Route::post('/{subdomain}/requests/accept-event/{hash}', [EventController::class, 'accept'])->name('event.accept');
-    Route::post('/{subdomain}/requests/decline-event/{hash}', [EventController::class, 'decline'])->name('event.decline');
-    Route::post('/{subdomain}/requests/accept-all', [EventController::class, 'acceptAll'])->name('event.accept_all');
+    Route::post('/{subdomain}/requests/accept-event/{hash}', [EventListingController::class, 'accept'])->name('event.accept');
+    Route::post('/{subdomain}/requests/decline-event/{hash}', [EventListingController::class, 'decline'])->name('event.decline');
+    Route::post('/{subdomain}/requests/accept-all', [EventListingController::class, 'acceptAll'])->name('event.accept_all');
     // Appointments: owner-side type management (guest booking routes are in the public blocks).
     Route::post('/{subdomain}/appointments', [AppointmentTypeController::class, 'store'])->name('appointments.store');
     Route::put('/{subdomain}/appointments/{hash}', [AppointmentTypeController::class, 'update'])->name('appointments.update');
@@ -531,7 +534,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/{subdomain}/appointments/bookings/{saleHash}/reschedule/slots', [AppointmentTypeController::class, 'bookingRescheduleSlots'])->name('appointments.booking_reschedule_slots')->middleware('throttle:60,1,owner_resched_slots');
     Route::post('/{subdomain}/appointments/bookings/{saleHash}/reschedule', [AppointmentTypeController::class, 'bookingReschedule'])->name('appointments.booking_reschedule.store')->middleware('throttle:30,1,owner_resched_post');
     Route::post('/{subdomain}/appointments/bookings/{saleHash}/cancel', [AppointmentTypeController::class, 'bookingCancel'])->name('appointments.booking_cancel');
-    Route::post('/{subdomain}/publish-event/{hash}', [EventController::class, 'publish'])->name('event.publish');
+    Route::post('/{subdomain}/publish-event/{hash}', [EventLifecycleController::class, 'publish'])->name('event.publish');
     Route::post('/{subdomain}/preview-link', [RoleController::class, 'previewLink'])->name('role.preview_link');
     Route::get('/{subdomain}/followers/qr-code', [RoleFollowController::class, 'qrCode'])->name('role.qr_code');
     Route::delete('/{subdomain}/subscribers/{hash}', [RoleSubscriberReviewController::class, 'remove'])
@@ -585,7 +588,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
         Route::post('/{subdomain}/calendar-review/publish-all', [CalendarReviewController::class, 'publishAll'])->name('role.calendar_review.publish_all');
         Route::post('/{subdomain}/calendar-review/keep-publishing/{provider}', [CalendarReviewController::class, 'keepPublishing'])->name('role.calendar_review.keep_publishing')->where('provider', 'google|microsoft|caldav');
     });
-    Route::delete('/{subdomain}/uncurate-event/{hash}', [EventController::class, 'uncurate'])->name('event.uncurate');
+    Route::delete('/{subdomain}/uncurate-event/{hash}', [EventListingController::class, 'uncurate'])->name('event.uncurate');
     Route::get('/{subdomain}/import', [EventImportController::class, 'showImportHub'])->name('event.show_import');
     Route::get('/{subdomain}/import/ai', [EventImportController::class, 'showImport'])->name('event.show_import_ai');
     // One request per event, and an import offers up to 100 at a time. At 60 a minute a full
@@ -598,8 +601,8 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/import/eventbrite/import', [EventbriteController::class, 'import'])->name('event.eventbrite_import')->middleware('throttle:60,1');
     Route::post('/{subdomain}/parse', [EventImportController::class, 'parse'])->name('event.parse')->middleware('throttle:30,1');
     Route::post('/{subdomain}/parse-event-parts', [EventImportController::class, 'parseEventParts'])->name('event.parse_parts')->middleware('throttle:30,1');
-    Route::post('/{subdomain}/generate-flyer', [EventController::class, 'generateFlyer'])->name('event.generate_flyer');
-    Route::get('/{subdomain}/generate-flyer/{requestId}', [EventController::class, 'pollFlyer'])->name('event.poll_flyer');
+    Route::post('/{subdomain}/generate-flyer', [EventAiController::class, 'generateFlyer'])->name('event.generate_flyer');
+    Route::get('/{subdomain}/generate-flyer/{requestId}', [EventAiController::class, 'pollFlyer'])->name('event.poll_flyer');
     Route::post('/{subdomain}/generate-style', [RoleAiController::class, 'generateStyle'])->name('role.generate_style');
     Route::post('/{subdomain}/generate-style-image', [RoleAiController::class, 'generateStyleImage'])->name('role.generate_style_image');
     Route::get('/{subdomain}/generate-style-image/{requestId}', [RoleAiController::class, 'pollStyleImage'])->name('role.poll_style_image');
@@ -612,8 +615,8 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/generate-schedule-details', [RoleAiController::class, 'generateScheduleDetailsNew'])->name('role.generate_schedule_details_new');
     Route::post('/get-style-prompt', [RoleAiController::class, 'getStylePromptNew'])->name('role.get_style_prompt_new');
     Route::post('/get-schedule-details-prompt', [RoleAiController::class, 'getScheduleDetailsPromptNew'])->name('role.get_schedule_details_prompt_new');
-    Route::post('/{subdomain}/generate-event-details', [EventController::class, 'generateEventDetails'])->name('event.generate_event_details');
-    Route::post('/{subdomain}/get-event-details-prompt', [EventController::class, 'getEventDetailsPrompt'])->name('event.get_event_details_prompt');
+    Route::post('/{subdomain}/generate-event-details', [EventAiController::class, 'generateEventDetails'])->name('event.generate_event_details');
+    Route::post('/{subdomain}/get-event-details-prompt', [EventAiController::class, 'getEventDetailsPrompt'])->name('event.get_event_details_prompt');
     Route::post('/{subdomain}/test-import', [RoleController::class, 'testImport'])->name('role.test_import');
     Route::post('/{subdomain}/update-all-categories', [RoleController::class, 'updateAllCategories'])->name('role.update_all_categories');
     Route::post('/{subdomain}/update-all-slugs', [RoleController::class, 'updateAllSlugs'])->name('role.update_all_slugs');

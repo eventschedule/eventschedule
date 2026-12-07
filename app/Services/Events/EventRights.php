@@ -32,7 +32,7 @@ final class EventRights
         // (not just any member - followers should not be able to edit)
         foreach ($event->roles as $role) {
             // Listing an event is not running it. Any curator can put a public event on its own
-            // list (EventController::curate(), or by naming a schedule as a source), so a
+            // list (EventListingController::curate(), or by naming a schedule as a source), so a
             // curator's link carries rights over the event only where the curator is the event's
             // own schedule.
             if ($role->isCurator() && (int) $role->id !== $owning) {

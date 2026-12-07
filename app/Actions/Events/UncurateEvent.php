@@ -3,7 +3,7 @@
 namespace App\Actions\Events;
 
 /**
- * A schedule takes an event off its own list (EventController::uncurate()). The door has decided
+ * A schedule takes an event off its own list (EventListingController::uncurate()). The door has decided
  * the caller is an editor of the schedule, and words the answer.
  */
 final class UncurateEvent

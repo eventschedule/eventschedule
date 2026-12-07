@@ -651,7 +651,7 @@ final class BackupExporter
         // just-moved booking be moved again immediately.
         $eventData['rescheduled_at'] = optional($event->rescheduled_at)->toDateTimeString();
         // Also not fillable: it marks a user_id that is a stand-in for an anonymous submitter.
-        // Losing it on restore makes EventController::decline() mail that person about a request
+        // Losing it on restore makes EventListingController::decline() mail that person about a request
         // they never made - the exact bug the column exists to prevent.
         $eventData['is_guest_submission'] = (bool) $event->is_guest_submission;
         // Also not fillable (deliberately - see the migration): the details of whoever sent a guest

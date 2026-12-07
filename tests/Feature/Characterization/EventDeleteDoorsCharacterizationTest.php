@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * The three doors that delete an event, rule by rule (docs/REFACTOR_PLAN.md, Stage 4 for events:
- * `App\Actions\Events\DeleteEvent`): deleting by hand (EventController::delete()), taking back an
+ * `App\Actions\Events\DeleteEvent`): deleting by hand (EventLifecycleController::delete()), taking back an
  * import (EventImportController::importUndo()) and the API (ApiEventController::destroy()). They
  * share four rules (a booking is not deleted, an event with sales is refused, a feed's item is
  * dismissed, then EventLifecycleService::delete()). They applied them differently until the

@@ -12,7 +12,7 @@ use App\Services\Events\RequestDecisionNotice;
 
 /**
  * A schedule accepts a request to list an event, for the two doors on its Requests tab that do:
- * Accept (EventController::accept()) and Accept all (::acceptAll(), once per waiting event). Each
+ * Accept (EventListingController::accept()) and Accept all (::acceptAll(), once per waiting event). Each
  * door has decided the caller runs the schedule and found the event on it; each resets the
  * schedule's request counter and words the answer itself.
  *

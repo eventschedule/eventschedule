@@ -495,7 +495,7 @@ class SendActivationNudges extends Command
      * The `events` relation is a plain pivot, so without this a schedule is nudged about events
      * it does not own. Two cases, both real:
      *
-     * 1. A DECLINE does not detach. EventController::decline() and ::uncurate() leave the row at
+     * 1. A DECLINE does not detach. EventListingController::decline() and ::uncurate() leave the row at
      *    is_accepted = false, so a venue that turned an event down would be told to put tickets
      *    on it.
      * 2. A CURATOR that merely lists someone else's event would be told to price it - and since

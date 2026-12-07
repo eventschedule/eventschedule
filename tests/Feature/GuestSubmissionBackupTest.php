@@ -14,7 +14,7 @@ use Tests\TestCase;
  * events.is_guest_submission has to survive a backup round trip.
  *
  * The column marks a user_id that is a stand-in for an anonymous submitter, so
- * EventController::decline() knows not to mail that person about a request they never made. It is
+ * EventListingController::decline() knows not to mail that person about a request they never made. It is
  * deliberately not fillable, and BackupExporter::exportEvent() iterates getFillable() - so without
  * an explicit export it is dropped and comes back false, which is the value that SENDS the mail.
  * That would quietly re-create the bug the column exists to prevent, for every restored schedule.

@@ -174,7 +174,7 @@ class Event extends Model
         // for, and the backup (BackupExporter, BackupImporter) walks getFillable() in both directions.
         'published_at' => 'datetime',
         'is_internal' => 'boolean',
-        // Cancellation state is set only via EventController::cancel()/restore() (intentionally NOT in
+        // Cancellation state is set only via EventLifecycleController::cancel()/restore() (intentionally NOT in
         // $fillable, so the edit form's fill() can never toggle it via mass-assignment).
         'is_cancelled' => 'boolean',
         'cancelled_at' => 'datetime',

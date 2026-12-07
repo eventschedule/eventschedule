@@ -7,7 +7,7 @@ use App\Services\Admin\AuditService;
 use App\Services\Events\EventLifecycleService;
 
 /**
- * Delete an event, for the three doors that do: deleting it by hand (EventController::delete()),
+ * Delete an event, for the three doors that do: deleting it by hand (EventLifecycleController::delete()),
  * taking back an import (EventImportController::importUndo()) and the API
  * (ApiEventController::destroy()). Each door has already decided the caller may; this holds the
  * rules every one of them repeated, in the order they ran:

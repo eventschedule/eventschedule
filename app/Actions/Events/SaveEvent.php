@@ -357,7 +357,7 @@ final class SaveEvent
 
         // events.user_id is NOT NULL, so an anonymous save has to borrow somebody. The schedule's
         // owner is the least-wrong choice, but they are a stand-in and never a submitter - flag it
-        // so EventController::decline() does not mail them about a request they never made.
+        // so EventListingController::decline() does not mail them about a request they never made.
         $isGuestSubmission = false;
         if (! $user) {
             $user = $currentRole->user;
@@ -1182,7 +1182,7 @@ final class SaveEvent
             $this->flyers->store($event, $flyerFile);
         }
 
-        // The name EventController::generateFlyer() wrote, posted back by the form. It is stored and
+        // The name EventAiController::generateFlyer() wrote, posted back by the form. It is stored and
         // the flyer it replaces deleted, so it has to be a name issued to the schedule this event
         // is saved under (AiImageIssuance). The shape check alone accepted any PNG flyer, which an
         // uploaded one is too, and refused every AI flyer saved as a JPEG or WebP. Anything else is

@@ -138,7 +138,7 @@ final class EventStock
      *    so that state is real - CheckData::checkEventCreatorRoles() exists to find it.
      *
      * 2. Someone ELSE's event needs an ACCEPTED pivot. A decline does not detach: both
-     *    EventController::decline() and ::uncurate() leave the row at is_accepted = false, so
+     *    EventListingController::decline() and ::uncurate() leave the row at is_accepted = false, so
      *    without this a venue that turned an event down keeps its buyer names, emails and revenue
      *    on the Sales page. Your OWN schedule's event (er.role_id = creator_role_id) is exempt,
      *    because an appointment booking sits at is_accepted null while it awaits approval and

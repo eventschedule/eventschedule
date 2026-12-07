@@ -11,7 +11,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * A curator listing an event by hand and taking it off again (EventController::curate() and
+ * A curator listing an event by hand and taking it off again (EventListingController::curate() and
  * ::uncurate()), pinned before both become doors over Actions (docs/REFACTOR_PLAN.md, lane 13):
  * every answer in both shapes (JSON for the page's script, a flash otherwise), which answer comes
  * first when several apply, the link each writes, and the decline uncurate() writes instead of a

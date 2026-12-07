@@ -10,7 +10,7 @@ use App\Services\Mail\EmailService;
 
 /**
  * A schedule turns down a request to list an event (Decline on its Requests tab,
- * EventController::decline()). The link stays, at is_accepted = false, which every read honours
+ * EventListingController::decline()). The link stays, at is_accepted = false, which every read honours
  * as declined. The door has decided the caller runs the schedule and found the event on it; it
  * resets the schedule's request counter and words the answer. The audit row is written here, as
  * AcceptEventRequest writes Accept's, for the person who pressed Decline.

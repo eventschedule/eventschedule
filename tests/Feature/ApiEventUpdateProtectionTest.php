@@ -35,7 +35,7 @@ use Tests\TestCase;
  * ticket type it had.
  *
  * And DELETE went straight to $event->delete(), which cascades to the event's sales. The admin
- * portal refuses that delete (EventController::delete()).
+ * portal refuses that delete (EventLifecycleController::delete()).
  */
 class ApiEventUpdateProtectionTest extends TestCase
 {

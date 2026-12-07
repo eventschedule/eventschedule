@@ -400,7 +400,7 @@ class CuratorSourcesUiTest extends TestCase
 
         $this->putRole($curator, ['source_schedules' => [$venue->subdomain], 'source_groups' => ['']]);
 
-        // The shape EventController::uncurate() writes.
+        // The shape EventListingController::uncurate() writes.
         DB::table('event_role')
             ->where('role_id', $curator->id)
             ->where('event_id', $events[0]->id)

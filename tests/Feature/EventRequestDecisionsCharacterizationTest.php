@@ -21,7 +21,7 @@ use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
 /**
- * Accepting and declining a request on a schedule's Requests tab (EventController::accept(),
+ * Accepting and declining a request on a schedule's Requests tab (EventListingController::accept(),
  * ::decline() and ::acceptAll()), pinned before the three become doors over shared Actions
  * (docs/REFACTOR_PLAN.md, lane 13): where each lands and what it says, the request counter they
  * reset, the audit row (one per event accepted or declined, by either door), the unowned venue a
