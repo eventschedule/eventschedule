@@ -47,7 +47,7 @@
             <li>The public import page reads only text and images, so on a schedule that accepts requests with <strong class="text-gray-900 dark:text-white">AI Import</strong> as its <strong class="text-gray-900 dark:text-white">Event submission form</strong> and <strong class="text-gray-900 dark:text-white">Require Account</strong> off, visitors are given the <strong class="text-gray-900 dark:text-white">Booking Form</strong>, which uses no AI, until a key is in place. The schedule form says so under AI Import.</li>
             <li>The submission form used when <strong class="text-gray-900 dark:text-white">Require Account</strong> is on keeps working. It only loses its <strong class="text-gray-900 dark:text-white">Auto-fill</strong> box.</li>
         </ul>
-        <p class="text-gray-600 dark:text-gray-300">Both panels walk through <strong class="text-gray-900 dark:text-white">Get API Key</strong>, <strong class="text-gray-900 dark:text-white">Add to Environment</strong> and <strong class="text-gray-900 dark:text-white">Restart Application</strong>. Despite the second panel's heading, an OpenAI key satisfies it just as well. Nothing else in the app is affected.</p>
+        <p class="text-gray-600 dark:text-gray-300">The panel walks through <strong class="text-gray-900 dark:text-white">Get API Key</strong>, <strong class="text-gray-900 dark:text-white">Add to Environment</strong> and <strong class="text-gray-900 dark:text-white">Restart Application</strong>. An OpenAI key does as well as a Gemini one. Nothing else in the app is affected.</p>
     </section>
 
     <!-- AI Features -->

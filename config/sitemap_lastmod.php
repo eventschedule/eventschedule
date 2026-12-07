@@ -64,7 +64,7 @@ return [
     '/docs/selfhost' => '2026-11-28',
     '/docs/selfhost/accessibility' => '2026-10-23',
     '/docs/selfhost/admin' => '2026-12-06',
-    '/docs/selfhost/ai' => '2026-12-04',
+    '/docs/selfhost/ai' => '2026-12-07',
     '/docs/selfhost/apple-wallet' => '2026-11-11',
     '/docs/selfhost/boost' => '2026-10-23',
     '/docs/selfhost/docker' => '2026-12-06',
