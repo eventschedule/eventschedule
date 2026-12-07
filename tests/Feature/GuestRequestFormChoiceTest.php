@@ -76,9 +76,14 @@ class GuestRequestFormChoiceTest extends TestCase
         $role = $this->createRole($owner, 'curator', ['accept_requests' => true, 'require_account' => false]);
 
         config(['services.google.gemini_key' => null, 'services.openai.api_key' => null]);
-        $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))
+        $html = $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))
             ->assertOk()
-            ->assertSee(__('messages.ai_import_needs_key'));
+            ->assertSee(__('messages.ai_import_needs_key'))
+            ->getContent();
+
+        // In the panel every warning of the portal stands in, not in amber text.
+        $before = substr($html, 0, strpos($html, e(__('messages.ai_import_needs_key'))));
+        $this->assertStringContainsString('border-amber-200 dark:border-amber-700 rounded-lg p-3', substr($before, -1000));
 
         config(['services.google.gemini_key' => 'test-key']);
         $this->actingAs($owner)->get(route('role.edit', ['subdomain' => $role->subdomain]))
