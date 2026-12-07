@@ -25,6 +25,14 @@ class CodeSizeBudgetTest extends TestCase
 
     public const DIRECTORIES = ['app/Http', 'app/Actions', 'app/Services', 'app/View', 'app/Queries', 'app/Observers'];
 
+    /**
+     * A controller's lines, its imports and comments among them (target A9). Twelve were longer on
+     * 2026-12-07, one of them 3,024 lines: there is no list of exceptions, so the next one is
+     * divided before it lands. What made a controller long was almost always work that belongs
+     * below it: an Action, a query class, a page's view-model, a rule's own service.
+     */
+    public const CONTROLLER_LIMIT = 800;
+
     private const BASELINE = __DIR__.'/../size-baseline.php';
 
     public function test_no_method_grows_past_its_budget(): void
@@ -57,6 +65,30 @@ class CodeSizeBudgetTest extends TestCase
 
         $this->assertSame([], $problems, "Method size budget (docs/REFACTOR_PLAN.md, S0.3):\n  ".implode("\n  ", $problems)
             ."\n\nPut the new code in a method or a class of its own rather than raising a number. If a number truly must rise, change it by hand with a comment saying why.");
+    }
+
+    public function test_no_controller_grows_past_its_budget(): void
+    {
+        $root = dirname(__DIR__, 2).'/app/Http/Controllers';
+        $long = [];
+        $seen = 0;
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $seen++;
+            $lines = count(file($file->getPathname()));
+            if ($lines > self::CONTROLLER_LIMIT) {
+                $long[] = substr($file->getPathname(), strlen($root) + 1).' is '.$lines.' lines';
+            }
+        }
+
+        $this->assertGreaterThan(100, $seen, 'the controllers were found');
+        sort($long);
+        $this->assertSame([], $long, 'A controller may have at most '.self::CONTROLLER_LIMIT." lines (docs/REFACTOR_PLAN.md, A9):\n  ".implode("\n  ", $long)
+            ."\n\nMove what is not HTTP down (an Action, a query class, a view-model, a service), or divide the controller where it serves two areas.");
     }
 
     /**
