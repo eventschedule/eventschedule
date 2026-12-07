@@ -97,12 +97,9 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringContainsString('<div id="page-tab-gallery" v-show="activePageTab === \'gallery\'"', $page);
         $this->assertStringContainsString('<div id="page-tab-sponsors" v-show="activePageTab === \'sponsors\'"', $page);
         $this->assertStringContainsString('<gallery-editor', $page);
-        $this->assertStringContainsString('<event-sponsors ref="sponsorsEditor"', $page);
-        $this->assertSame(1, substr_count($html, '<event-sponsors'));
-        $sponsors = file_get_contents(resource_path('js/pages/event-edit/EventSponsors.vue'));
-        $this->assertSame(1, substr_count($sponsors, 'name="sponsor_mode"'));
-        // Where the logos' file fields are put by hand: in what is only ever hidden.
-        $this->assertStringContainsString('id="new-event-sponsor-inputs-container"', $this->slice($sponsors, '<div v-show="mode === \'custom\'">', 'id="event-sponsors-list"'));
+        $this->assertStringContainsString('name="sponsor_mode"', $page);
+        $this->assertStringContainsString('id="new-event-sponsor-inputs-container"', $page);
+        $this->assertSame(1, substr_count($html, 'name="sponsor_mode"'));
         $this->assertSame(1, substr_count($html, '<gallery-editor'));
     }
 
@@ -121,8 +118,7 @@ class EventFormPlacementTest extends TestCase
         // brings a second "Sponsors" and a second lock badge with it.
         $sponsorsPane = substr($page, strpos($page, '<div id="page-tab-sponsors"'));
         $this->assertStringNotContainsString('rounded-full bg-gray-100 dark:bg-white/[0.06]', $sponsorsPane, 'no lock badge inside the box');
-        $this->assertStringNotContainsString('<event-sponsors', $html, 'a locked row posts nothing');
-        $this->assertStringContainsString('sponsorsSetup: null,', $html);
+        $this->assertStringNotContainsString('name="sponsor_mode"', $html, 'a locked row posts nothing');
 
         // The rows carry the locks; the tab does not, since its name and a badge wrapped onto two
         // lines in French, and its summary names the locked rows instead.

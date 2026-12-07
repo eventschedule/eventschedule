@@ -355,7 +355,7 @@ class EventFormKeepsWhatWasTypedTest extends TestCase
         // The brand-new one cannot come back without its file: its form is open with what was typed.
         $this->assertStringContainsString('sponsorFormOpen: true,', $html);
         $this->assertSame(['name' => 'Krusty Burger', 'url' => 'https://krusty.example.org', 'tier' => 'gold'], $this->seeded($html, '/^\s*sponsorForm: (\{.*\}),$/m'));
-        $this->assertSame(__('messages.sponsor_needs_logo'), $this->seeded($html, '/^\s*sponsorsSetup: (\{.*\}),$/m')['problem']);
+        $this->assertStringContainsString('sponsorFormError: '.json_encode(__('messages.sponsor_needs_logo')).',', $html);
     }
 
     /** A page that came back from a refusal holds edits that are not saved, and says so. */

@@ -17,7 +17,6 @@
 // inline handler reads is put on window explicitly.
 
 import EventPolls from './event-edit/EventPolls.vue';
-import EventSponsors from './event-edit/EventSponsors.vue';
 import { faqEditorMixin } from './event-faq-editor.js';
 
 const EventEditConfig = window.EventEditConfig;
@@ -1069,7 +1068,7 @@ if (EventEditConfig.saveAsTemplate) {
         memberMoreOpen: false,
         partDescOpen: {},
         partsImportError: '',
-        sponsorsSetup: EventEditConfig.sponsorsSetup,
+        sponsorFormError: EventEditConfig.sponsorFormError,
         engagementSettings: EventEditConfig.engagementSettings,
         engagementInherited: EventEditConfig.engagementInherited,
         savedSponsorCount: EventEditConfig.savedSponsorCount,
@@ -1252,9 +1251,17 @@ if (EventEditConfig.saveAsTemplate) {
           return onError || window.resolveEventSectionHash(window.location.hash, window.location.search).pageTab;
         })(),
         pageFlags: EventEditConfig.pageFlags,
-        // A sponsor typed into the add form and not added yet, with its logo: Save adds it (pendingSponsor).
-        sponsorForm: { ...EventEditConfig.sponsorForm, file: null },
+        sponsorForm: EventEditConfig.sponsorForm,
+        sponsorLogoPreview: null,
+        sponsorLogoFile: null,
+        editingSponsorIndex: -1,
+        eventSponsorSortableInstance: null,
+        eventSponsorFileCounter: 0,
         eventSponsors: EventEditConfig.eventSponsors,
+        maxSponsors: EventEditConfig.maxSponsors,
+        // PHP's max_file_uploads defaults to 20, and every unsaved sponsor adds one file input
+        // to the same POST. Warn well before that so uploads can't be silently dropped.
+        maxPendingSponsorUploads: 15,
         promoCodes: (() => {
           var pcs = EventEditConfig.promoCodesNow.map(pc => ({
             ...pc,
@@ -1395,6 +1402,158 @@ if (EventEditConfig.saveAsTemplate) {
           : band;
       },
 
+      previewEventSponsorLogo(e) {
+        var file = e.target.files[0];
+        if (!file) {
+          this.sponsorLogoPreview = null;
+          this.sponsorLogoFile = null;
+          return;
+        }
+        this.sponsorLogoFile = file;
+        var reader = new FileReader();
+        reader.onload = (ev) => { this.sponsorLogoPreview = ev.target.result; };
+        reader.readAsDataURL(file);
+      },
+      addOrSaveEventSponsor() {
+        var name = (this.sponsorForm.name || '').trim();
+        var url = (this.sponsorForm.url || '').trim();
+        var tier = this.sponsorForm.tier || '';
+
+        if (this.editingSponsorIndex >= 0) {
+          // Editing existing
+          var sponsor = this.eventSponsors[this.editingSponsorIndex];
+          sponsor.name = name;
+          sponsor.url = url || null;
+          sponsor.tier = tier;
+          if (this.sponsorLogoFile) {
+            sponsor.logo_url = this.sponsorLogoPreview;
+            sponsor.newFile = this.sponsorLogoFile;
+          }
+          this.cancelEditEventSponsor();
+        } else {
+          // Adding new. A logo is what a sponsor is shown by: say so, where this used to do nothing.
+          if (!this.sponsorLogoFile) {
+            this.sponsorFormError = this.tabLabels.sponsor_needs_logo;
+            return false;
+          }
+          if (this.eventSponsors.length >= this.maxSponsors) return false;
+          this.eventSponsors.push({
+            name: name,
+            logo: '',
+            logo_url: this.sponsorLogoPreview,
+            url: url || null,
+            tier: tier,
+            newFile: this.sponsorLogoFile,
+          });
+          this.resetSponsorForm();
+          this.sponsorFormOpen = false;
+        }
+        this.syncEventSponsorInputs();
+        this.markTabDirty('section-page');
+
+        return true;
+      },
+      editEventSponsor(index) {
+        this.editingSponsorIndex = index;
+        var sponsor = this.eventSponsors[index];
+        this.sponsorForm.name = sponsor.name || '';
+        this.sponsorForm.url = sponsor.url || '';
+        this.sponsorForm.tier = sponsor.tier || '';
+        this.sponsorLogoPreview = null;
+        this.sponsorLogoFile = null;
+        if (this.$refs.eventSponsorLogoInput) this.$refs.eventSponsorLogoInput.value = '';
+      },
+      removeEventSponsor(index) {
+        if (this.editingSponsorIndex === index) {
+          this.cancelEditEventSponsor();
+        } else if (this.editingSponsorIndex > index) {
+          this.editingSponsorIndex--;
+        }
+        this.eventSponsors.splice(index, 1);
+        this.syncEventSponsorInputs();
+      },
+      cancelEditEventSponsor() {
+        this.editingSponsorIndex = -1;
+        this.resetSponsorForm();
+      },
+      resetSponsorForm() {
+        this.sponsorFormError = '';
+        this.sponsorForm = { name: '', url: '', tier: '' };
+        this.sponsorLogoPreview = null;
+        this.sponsorLogoFile = null;
+        if (this.$refs.eventSponsorLogoInput) this.$refs.eventSponsorLogoInput.value = '';
+      },
+      syncEventSponsorInputs() {
+        // Rebuild hidden file inputs for new/changed logos
+        var container = document.getElementById('new-event-sponsor-inputs-container');
+        if (!container) return;
+        container.innerHTML = '';
+        var existing = [];
+        var newIdx = 0;
+        this.eventSponsors.forEach((sponsor) => {
+          if (sponsor.newFile) {
+            var dt = new DataTransfer();
+            dt.items.add(sponsor.newFile);
+            var fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.name = 'event_sponsor_logos[' + newIdx + ']';
+            fileInput.style.display = 'none';
+            fileInput.files = dt.files;
+            container.appendChild(fileInput);
+
+            var nameInput = document.createElement('input');
+            nameInput.type = 'hidden';
+            nameInput.name = 'event_sponsor_names[' + newIdx + ']';
+            nameInput.value = sponsor.name || '';
+            container.appendChild(nameInput);
+
+            var urlInput = document.createElement('input');
+            urlInput.type = 'hidden';
+            urlInput.name = 'event_sponsor_urls[' + newIdx + ']';
+            urlInput.value = sponsor.url || '';
+            container.appendChild(urlInput);
+
+            var tierInput = document.createElement('input');
+            tierInput.type = 'hidden';
+            tierInput.name = 'event_sponsor_tiers[' + newIdx + ']';
+            tierInput.value = sponsor.tier || '';
+            container.appendChild(tierInput);
+            newIdx++;
+          } else {
+            existing.push({ name: sponsor.name || '', logo: sponsor.logo || '', url: sponsor.url || null, tier: sponsor.tier || '' });
+          }
+        });
+        // Update the hidden existing sponsors input via Vue data (bound in template)
+      },
+      initEventSponsorSortable() {
+        var el = document.getElementById('event-sponsors-list');
+        var rowAfter = null;
+        if (el && typeof Sortable !== 'undefined') {
+          if (this.eventSponsorSortableInstance) {
+            this.eventSponsorSortableInstance.destroy();
+          }
+          this.eventSponsorSortableInstance = Sortable.create(el, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'opacity-50',
+            onStart: (evt) => {
+              rowAfter = evt.item.nextSibling;
+            },
+            onEnd: (evt) => {
+              // The row goes back where Vue drew it, and Vue draws the new order from the list. Left
+              // where it was dropped, it was moved a second time: the screen showed an order that
+              // was neither the old one nor the one a save kept.
+              evt.from.insertBefore(evt.item, rowAfter);
+              // The one open in the form below is the same one wherever it goes.
+              var editing = this.editingSponsorIndex >= 0 ? this.eventSponsors[this.editingSponsorIndex] : null;
+              var item = this.eventSponsors.splice(evt.oldIndex, 1)[0];
+              this.eventSponsors.splice(evt.newIndex, 0, item);
+              this.editingSponsorIndex = editing ? this.eventSponsors.indexOf(editing) : -1;
+              this.syncEventSponsorInputs();
+            }
+          });
+        }
+      },
       showBoostError() {
         alert(this.boostDynamicReason);
       },
@@ -2905,7 +3064,7 @@ if (EventEditConfig.saveAsTemplate) {
         // The same for a sponsor: added if it can be (it has its logo, or is an edit), shown if not.
         if (this.pendingSponsor) {
           event.preventDefault();
-          if (this.$refs.sponsorsEditor.addOrSave()) {
+          if (this.addOrSaveEventSponsor()) {
             this.$nextTick(() => document.getElementById('edit-form').requestSubmit());
           } else {
             this.sponsorFormOpen = true;
@@ -4659,7 +4818,7 @@ if (EventEditConfig.saveAsTemplate) {
       // nothing of it.
       pendingSponsor() {
         return this.event.sponsor_mode === 'custom'
-          && !! ((this.sponsorForm.name || '').trim() || (this.sponsorForm.url || '').trim() || this.sponsorForm.file);
+          && !! ((this.sponsorForm.name || '').trim() || (this.sponsorForm.url || '').trim() || this.sponsorLogoFile);
       },
       // Something typed into the add form and not added yet. The form shows for "someone new" and
       // also when there is nobody to pick from, which leaves memberType on its first value.
@@ -4850,6 +5009,14 @@ if (EventEditConfig.saveAsTemplate) {
           this.destroyAllPartEditors();
         }
       },
+      'event.sponsor_mode'(newVal) {
+        if (newVal === 'custom') {
+          this.$nextTick(() => this.initEventSponsorSortable());
+        }
+        if (newVal !== 'custom') {
+          this.cancelEditEventSponsor();
+        }
+      },
     },
     mounted() {
       this.showMemberTypeRadio = this.selectedMembers.length === 0;
@@ -4870,6 +5037,7 @@ if (EventEditConfig.saveAsTemplate) {
       // The add form's phone field, wired once: its element is always on the page.
       this.$nextTick(() => this.initPhoneInput('member_phone_input', (number) => { this.memberPhone = number; }));
       this.$nextTick(() => updateRecurringFieldVisibility());
+      this.$nextTick(() => this.initEventSponsorSortable());
 
       const isCloned = EventEditConfig.isCloned;
 
@@ -5021,7 +5189,6 @@ if (EventEditConfig.saveAsTemplate) {
   });
   app.component('gallery-editor', window.EsGallery.component);
   app.component('event-polls', EventPolls);
-  app.component('event-sponsors', EventSponsors);
   // The text of a field typed in by hand that is kept in another form than it is shown ("19:45" for
   // "7:45 PM"), so it cannot be a v-model. As :value it could not be typed in at all: every key is
   // an unsaved change, which redraws the form, and a redraw puts a :value back whether or not it
