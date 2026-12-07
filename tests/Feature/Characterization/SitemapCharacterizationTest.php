@@ -143,4 +143,55 @@ class SitemapCharacterizationTest extends TestCase
         $sections = fn (string $section) => count(array_filter($all, fn ($loc) => str_ends_with($loc, '/topics/'.$section)));
         $this->assertSame([1, 0], [$sections('promotion'), $sections('selling-tickets')]);
     }
+
+    /** A schedule is listed while it has something to show: an event it took that anybody may see. */
+    public function test_a_schedule_is_listed_with_an_event_to_show(): void
+    {
+        $columns = [
+            'shown' => [], 'private' => ['is_private' => true], 'draft' => ['is_draft' => true], 'cancelled' => ['is_cancelled' => true],
+            'locked' => ['event_password' => 'sesame'], 'pulled' => ['is_hidden_from_discovery' => true], 'long gone' => ['starts_at' => '2020-01-01 10:00:00'],
+            'nameless' => ['slug' => ''], 'asked' => [], 'declined' => [],
+        ];
+        $roles = [];
+        foreach ($columns as $kind => $change) {
+            $roles[$kind] = $this->createRole($this->createOwner());
+            $event = $this->event($roles[$kind], 'An event', $change);
+            if (in_array($kind, ['asked', 'declined'], true)) {
+                DB::table('event_role')->where('event_id', $event->id)->update(['is_accepted' => $kind === 'asked' ? null : false]);
+            }
+        }
+        $this->createRole($this->createOwner());
+
+        $this->assertSame(['/'.$roles['shown']->subdomain], array_keys($this->entries('/sitemap-schedules-1.xml')));
+        $this->assertCount(1, $this->entries('/sitemap-events-1.xml'));
+    }
+
+    /** A file that breaks off half way is still a whole document. */
+    public function test_a_file_that_breaks_off_is_still_a_document(): void
+    {
+        Exceptions::fake();
+        $this->event($this->createRole($this->createOwner()), 'Shown');
+        $this->assertCount(1, $this->entries('/sitemap-events-1.xml'));
+
+        Event::retrieved(fn () => throw new \RuntimeException('broke off'));
+        $this->assertSame([], $this->entries('/sitemap-events-1.xml'));
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'broke off');
+    }
+
+    /** A post is dated by its last edit, or by the day it came out when that is later. */
+    public function test_a_post_is_dated_by_the_later_of_its_two_days(): void
+    {
+        foreach (['edited' => ['2026-02-01 08:00:00', '2026-03-01 08:00:00'], 'scheduled' => ['2026-03-05 08:00:00', '2026-01-01 08:00:00']] as $slug => [$published, $updated]) {
+            $post = new BlogPost;
+            $post->forceFill(['title' => $slug, 'slug' => $slug, 'content' => 'Body', 'is_published' => true, 'published_at' => $published])->save();
+            DB::table('blog_posts')->where('id', $post->id)->update(['updated_at' => $updated]);
+        }
+
+        $entries = $this->entries('/sitemap-blog-1.xml');
+        $dates = [];
+        foreach ($entries as $loc => $date) {
+            $dates[basename($loc)] = substr((string) $date, 0, 10);
+        }
+        $this->assertSame(['edited' => '2026-03-01', 'scheduled' => '2026-03-05'], $dates);
+    }
 }
