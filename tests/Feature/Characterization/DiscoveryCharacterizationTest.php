@@ -226,6 +226,15 @@ class DiscoveryCharacterizationTest extends TestCase
         $this->assertSame([], $this->names($this->get('/search?q='.urlencode('%_')), 'schedules'));
     }
 
+    /** A list where words belong, or nothing at all, is a search for nothing. */
+    public function test_a_search_for_a_list_finds_nothing(): void
+    {
+        foreach (['/search?q[]=quartz', '/search?q[a][b]=quartz', '/search?q=', '/search'] as $address) {
+            $page = $this->get($address)->assertOk();
+            $this->assertSame(['', false], [$page->viewData('query'), $page->viewData('searched')], $address);
+        }
+    }
+
     private function listing(array $attributes, array $instance = []): FederatedEvent
     {
         $site = FederatedInstance::create(array_merge([

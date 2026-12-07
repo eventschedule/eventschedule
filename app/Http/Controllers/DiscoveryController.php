@@ -35,7 +35,8 @@ class DiscoveryController extends Controller
      */
     public function search(Request $request)
     {
-        $query = trim($request->input('q', ''));
+        // ?q[]=x is a list, which trim() dies on: a 500 on a public page.
+        $query = is_string($request->input('q')) ? trim($request->input('q')) : '';
         $found = SiteSearch::find($query);
 
         return view('marketing.search', [
