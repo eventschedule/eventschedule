@@ -161,7 +161,6 @@
       'saving_removes_times' => __('messages.saving_removes_agenda_times'),
       'saving_removes_sponsors' => __('messages.saving_removes_event_sponsors'),
       'import_found_nothing' => __('messages.agenda_import_found_nothing'),
-      'sponsor_needs_logo' => __('messages.sponsor_needs_logo'),
       'engagement' => [
           'names' => [
               'fan_comments_enabled' => __('messages.fan_comments_enabled'),
@@ -5265,150 +5264,8 @@
                         </button>
                         <div id="page-tab-sponsors" v-show="activePageTab === 'sponsors'" class="event-subrow-body" data-page-pane="sponsors">
                         @if ($sponsorsUnlocked)
-                        <div>
-                            <input type="hidden" name="sponsor_mode" :value="event.sponsor_mode">
-                            <div class="event-tiles mb-6" role="group" aria-label="{{ __('messages.sponsors') }}">
-                                <button type="button" class="event-tile" :class="{ 'is-on': event.sponsor_mode === 'default' }" :aria-pressed="event.sponsor_mode === 'default' ? 'true' : 'false'" @click="event.sponsor_mode = 'default'; markTabDirty('section-page')">
-                                    <span class="event-tile-title">{{ __('messages.same_as_schedule') }}</span>
-                                    {{-- Whose and which: the names of the schedule's sponsors, or that it has none.
-                                         v-pre: a sponsor's name is its owner's text, inside the Vue mount. --}}
-                                    @php $scheduleSponsorNames = collect((new \App\View\Schedules\ScheduleLook($role))->getSponsorLogos())->pluck('name')->filter()->implode(', '); @endphp
-                                    {{-- And when the schedule has them switched off (Page content > Sponsors), the tile says
-                                         so: an event that follows the schedule shows none then. --}}
-                                    <span class="event-tile-help" v-pre>{{ $scheduleSponsorNames ? $scheduleSponsorNames.($role->show_sponsors === false ? ' · '.__('messages.sponsors_hidden') : '') : __('messages.sponsors_same_help').': '.mb_strtolower(__('messages.none')) }}</span>
-                                </button>
-                                <button type="button" class="event-tile" :class="{ 'is-on': event.sponsor_mode === 'none' }" :aria-pressed="event.sponsor_mode === 'none' ? 'true' : 'false'" @click="event.sponsor_mode = 'none'; markTabDirty('section-page')">
-                                    <span class="event-tile-title">{{ __('messages.no_sponsors') }}</span>
-                                    <span class="event-tile-help">{{ __('messages.sponsors_none_help') }}</span>
-                                </button>
-                                <button type="button" class="event-tile" :class="{ 'is-on': event.sponsor_mode === 'custom' }" :aria-pressed="event.sponsor_mode === 'custom' ? 'true' : 'false'" @click="event.sponsor_mode = 'custom'; markTabDirty('section-page')">
-                                    <span class="event-tile-title">{{ __('messages.sponsors_own') }}</span>
-                                    <span class="event-tile-help">{{ __('messages.sponsors_own_help') }}</span>
-                                </button>
-                            </div>
-
-                            <div v-show="event.sponsor_mode === 'custom'">
-                                <input type="hidden" name="existing_event_sponsors" :value="JSON.stringify(eventSponsors.filter(s => !s.newFile))">
-                                {{-- The ones posted as uploads, without their files: for the page a refused save
-                                     comes back to, which cannot be sent the files again. A stored sponsor being
-                                     given a new logo is in this list and not the one above, and used to vanish
-                                     from the page, so that the next save deleted it. The server ignores it. --}}
-                                <input type="hidden" name="pending_event_sponsors" :value="JSON.stringify(eventSponsors.filter(s => s.newFile).map(s => ({ logo: s.logo || '', name: s.name || '', url: s.url || '', tier: s.tier || '' })))">
-                                <div id="new-event-sponsor-inputs-container"></div>
-
-                                <!-- Sponsor list -->
-                                <p class="event-hint">{{ __('messages.sponsors_own_hint') }}</p>
-                                <div id="event-sponsors-list" class="event-list mb-4">
-                                    <div v-for="(sponsor, index) in eventSponsors" :key="index"
-                                        class="sponsor-item event-list-row is-centered"
-                                        :class="{'ring-2 ring-[var(--brand-blue)]': editingSponsorIndex === index}">
-                                        <div class="drag-handle cursor-grab text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 flex-shrink-0">
-                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                                                <path d="M7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
-                                            </svg>
-                                        </div>
-                                        <div class="flex-shrink-0 bg-white dark:bg-gray-700 rounded border border-gray-200 dark:border-gray-600 flex items-center justify-center overflow-hidden" style="width: 72px; height: 48px;">
-                                            <img v-if="sponsor.logo_url" :src="sponsor.logo_url" :alt="sponsor.name || ''" class="max-w-full max-h-full object-contain" />
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <div class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">@{{ sponsor.name || '' }}</div>
-                                            <span v-if="sponsor.tier === 'gold'" class="inline-block text-xs px-1.5 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300">{{ __('messages.gold') }}</span>
-                                            <span v-if="sponsor.tier === 'silver'" class="inline-block text-xs px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300">{{ __('messages.silver') }}</span>
-                                            <span v-if="sponsor.tier === 'bronze'" class="inline-block text-xs px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300">{{ __('messages.bronze') }}</span>
-                                            <div v-if="sponsor.url" class="text-xs text-gray-500 dark:text-gray-400 truncate">@{{ sponsor.url }}</div>
-                                        </div>
-                                        <button type="button" @click="editEventSponsor(index)" class="event-icon-btn" title="{{ __('messages.edit') }}" aria-label="{{ __('messages.edit') }}">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                            </svg>
-                                        </button>
-                                        <button type="button" @click="removeEventSponsor(index)" class="event-icon-btn" title="{{ __('messages.remove') }}" aria-label="{{ __('messages.remove') }}">
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Limit message -->
-                                <div v-if="eventSponsors.length >= maxSponsors" class="mb-4">
-                                    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
-                                        <p class="text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
-                                            <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                                            </svg>
-                                            <span>{{ __('messages.max_sponsors_reached', ['count' => config('app.max_sponsors')]) }}</span>
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <!-- Unsaved-uploads advisory: PHP caps files per request -->
-                                <div v-if="eventSponsors.filter(s => s.newFile).length >= maxPendingSponsorUploads" class="mb-4">
-                                    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
-                                        <p class="text-sm text-amber-800 dark:text-amber-200 flex items-start gap-2">
-                                            <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                                            </svg>
-                                            <span>{{ __('messages.save_sponsors_before_adding_more') }}</span>
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <!-- Add/Edit sponsor form -->
-                                <div v-if="eventSponsors.length > 0 && eventSponsors.length < maxSponsors && ! sponsorFormOpen && editingSponsorIndex < 0">
-                                    <button type="button" class="event-link" @click="sponsorFormOpen = true">+ {{ __('messages.add_sponsor') }}</button>
-                                </div>
-                                <div v-if="(eventSponsors.length < maxSponsors && (sponsorFormOpen || eventSponsors.length === 0)) || editingSponsorIndex >= 0">
-                                    <div class="event-add-box">
-                                        <div v-if="sponsorFormError" role="alert" class="mb-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">@{{ sponsorFormError }}</div>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                                            <div>
-                                                <x-input-label for="event_sponsor_name_input" :value="__('messages.sponsor_name')" />
-                                                <input type="text" id="event_sponsor_name_input" maxlength="100" v-model="sponsorForm.name"
-                                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm" />
-                                            </div>
-                                            <div>
-                                                <x-input-label for="event_sponsor_url_input" :value="__('messages.sponsor_url')" optional />
-                                                <input type="url" id="event_sponsor_url_input" maxlength="500" v-model="sponsorForm.url"
-                                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm" />
-                                            </div>
-                                        </div>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                                            <div>
-                                                <x-input-label :value="__('messages.sponsor_tier')" />
-                                                <select id="event_sponsor_tier_input" v-model="sponsorForm.tier"
-                                                    class="mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] rounded-lg shadow-sm text-sm">
-                                                    <option value="">-</option>
-                                                    <option value="gold">{{ __('messages.gold') }}</option>
-                                                    <option value="silver">{{ __('messages.silver') }}</option>
-                                                    <option value="bronze">{{ __('messages.bronze') }}</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label class="block font-medium text-sm text-gray-700 dark:text-gray-300">{{ __('messages.logo') }}</label>
-                                                <input type="file" ref="eventSponsorLogoInput" accept="image/*" @change="previewEventSponsorLogo"
-                                                    class="mt-1 block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[var(--brand-button-bg)] file:text-white hover:file:bg-[var(--brand-button-bg-hover)]" />
-                                                <img v-if="sponsorLogoPreview" :src="sponsorLogoPreview" alt="Logo Preview" style="max-height:120px;" class="mt-2 rounded-lg border border-gray-200 dark:border-gray-600" />
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                            <button v-if="editingSponsorIndex >= 0" type="button" @click="cancelEditEventSponsor" class="event-link event-link-quiet">
-                                                {{ __('messages.cancel') }}
-                                            </button>
-                                            <x-secondary-button @click="addOrSaveEventSponsor">
-                                                <svg v-if="editingSponsorIndex < 0" class="w-4 h-4 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                                                </svg>
-                                                <svg v-else class="w-4 h-4 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                                </svg>
-                                                <span>@{{ editingSponsorIndex >= 0 ? @json(__('messages.done')) : @json(__('messages.add_sponsor')) }}</span>
-                                            </x-secondary-button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        {{-- resources/js/pages/event-edit/EventSponsors.vue: the choice, the list, and the fields Save posts for them. --}}
+                        <event-sponsors ref="sponsorsEditor" v-model:mode="event.sponsor_mode" v-model:open="sponsorFormOpen" :sponsors="eventSponsors" :draft="sponsorForm" :setup="sponsorsSetup" @changed="markTabDirty('section-page')"></event-sponsors>
                         @else
                             {{-- Neither this schedule nor the event's own is on a plan with sponsors
                                  (SaveEvent's $sponsorsOnPlan). Nothing here is posted, and a
@@ -6307,48 +6164,6 @@
     @endif
 
 
-@php
-    $eventSponsorsWithUrls = collect(json_decode($event->sponsor_logos ?? '[]', true) ?: [])->map(function ($s) {
-        $logoUrl = '';
-        if (!empty($s['logo'])) {
-            if (str_starts_with($s['logo'], 'demo_')) {
-                $logoUrl = url('/images/demo/' . $s['logo']);
-            } elseif (config('app.hosted') && config('filesystems.default') == 'do_spaces') {
-                $logoUrl = 'https://eventschedule.nyc3.cdn.digitaloceanspaces.com/' . $s['logo'];
-            } elseif (in_array(config('filesystems.default'), ['local', 'public'])) {
-                $logoUrl = url('/storage/' . $s['logo']);
-            } else {
-                $logoUrl = $s['logo'];
-            }
-        }
-        return array_merge($s, ['logo_url' => $logoUrl]);
-    })->values()->toArray();
-    if (session()->hasOldInput('existing_event_sponsors')) {
-        $storedSponsors = collect($eventSponsorsWithUrls)->keyBy('logo');
-        $eventSponsorsWithUrls = collect(json_decode(old('existing_event_sponsors') ?: '[]', true) ?: [])
-            ->map(fn ($s) => isset($s['logo']) && $storedSponsors->has($s['logo'])
-                ? array_merge($storedSponsors->get($s['logo']), ['name' => (string) ($s['name'] ?? ''), 'url' => $s['url'] ?? null, 'tier' => (string) ($s['tier'] ?? '')])
-                : null)
-            ->filter()->values()->all();
-
-        // What was posted as an upload. One that is stored comes back under the logo it has, with
-        // what was typed; a new one cannot come back without its file, so its form opens on it.
-        $lostSponsor = null;
-        foreach ((array) (json_decode(old('pending_event_sponsors') ?: '[]', true) ?: []) as $pending) {
-            $pending = (array) $pending;
-            $typedSponsor = ['name' => (string) ($pending['name'] ?? ''), 'url' => ($pending['url'] ?? '') ?: null, 'tier' => (string) ($pending['tier'] ?? '')];
-            if (! empty($pending['logo']) && $storedSponsors->has($pending['logo'])) {
-                $place = min($storedSponsors->keys()->search($pending['logo']), count($eventSponsorsWithUrls));
-                array_splice($eventSponsorsWithUrls, $place, 0, [array_merge($storedSponsors->get($pending['logo']), $typedSponsor)]);
-            } elseif ($lostSponsor === null) {
-                $lostSponsor = ['name' => $typedSponsor['name'], 'url' => (string) $typedSponsor['url'], 'tier' => $typedSponsor['tier']];
-            }
-        }
-    }
-    $sponsorFormNow = ($lostSponsor ?? null) ?: ['name' => '', 'url' => '', 'tier' => ''];
-    $sponsorFormOpenNow = ! empty($lostSponsor);
-@endphp
-
     {{-- Attendee change-notification confirm dialog (issue #94). Vue-driven (not the Alpine x-modal). --}}
     <div v-if="showNotifyModal" v-cloak @keydown.esc="closeNotifyModal()" tabindex="-1" class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="notify-modal-title">
         <div class="fixed inset-0 bg-black/50" @click="closeNotifyModal()"></div>
@@ -6484,7 +6299,10 @@
      loads ahead of resources/js/app.js: `page_vite_entries` at the top of this page). Every value
      the server writes into that script is here, in the form it had there, so the module reads
      what the inline code read. A module is deferred, so this runs before it wherever it sits. --}}
-@php $pollsEditor = new \App\View\Events\PollsEditor($event, $subdomain); @endphp
+@php
+    $pollsEditor = new \App\View\Events\PollsEditor($event, $subdomain);
+    $sponsorsEditor = new \App\View\Events\SponsorsEditor($event, $role);
+@endphp
 <script {!! nonce_attr() !!}>
   window.EventEditConfig = {
     saveAsTemplate: @json($event->exists && $role->isPro()),
@@ -6608,8 +6426,8 @@
     savedVenueId: @json($savedVenueId),
     eventLink: @json($eventEditUrl),
     externalChosen: @json($externalChosenNow),
-    sponsorFormOpen: @json($sponsorFormOpenNow),
-    sponsorFormError: @json($sponsorFormOpenNow ? __('messages.sponsor_needs_logo') : ''),
+    sponsorFormOpen: @json($sponsorsEditor->formOpen()),
+    sponsorsSetup: @json($sponsorsShown && $sponsorsUnlocked ? $sponsorsEditor->setup() : null),
     engagementSettings: @json($engagementSettingsNow),
     engagementInherited: @json($engagementInherited),
     savedSponsorCount: @json($event->exists && $event->sponsor_mode === 'custom' ? count(json_decode($event->sponsor_logos ?? '[]', true) ?: []) : 0),
@@ -6675,11 +6493,10 @@
     showExpireUnpaid: @json($showExpireUnpaidNow),
     isInvoiceNinjaPaymentLink: @json($user->invoiceninja_api_key && $user->invoiceninja_mode === 'payment_link'),
     activeTicketTab: @json($ticketTabOnError ?? 'tickets'),
-    get pageTabOnError() { return @json($pageTabOnError ?? ($sponsorFormOpenNow ? 'sponsors' : '')); },
+    get pageTabOnError() { return @json($pageTabOnError ?? ($sponsorsEditor->formOpen() ? 'sponsors' : '')); },
     pageFlags: @json($pageFlags),
-    sponsorForm: @json($sponsorFormNow),
-    eventSponsors: @json($eventSponsorsWithUrls),
-    maxSponsors: @json(config('app.max_sponsors')),
+    sponsorForm: @json($sponsorsEditor->draft()),
+    eventSponsors: @json($sponsorsEditor->rows()),
     get promoCodesNow() { return @json($promoCodesNow); },
     get ticketExtrasTyped() { return @json($ticketExtrasTyped); },
     get defaultPromoCodes() { return @json($defaultPromoCodes ?? []); },

@@ -44,7 +44,7 @@ const GLOBALS = new Set([
     'requestAnimationFrame', 'sessionStorage', 'setInterval', 'setTimeout', 'structuredClone',
     'window', 'CustomEvent', 'Event', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'WheelEvent',
     'FormData', 'URL', 'URLSearchParams', 'Intl', 'ResizeObserver', 'IntersectionObserver',
-    'MutationObserver', 'AbortController', 'Blob', 'FileReader', 'Image',
+    'MutationObserver', 'AbortController', 'Blob', 'DataTransfer', 'FileReader', 'Image',
     'if', 'for', 'while', 'switch', 'catch', 'return', 'typeof', 'function', 'await', 'super',
     // Vue compiler macros: available in <script setup> without an import.
     'defineProps', 'defineEmits', 'defineExpose', 'defineOptions', 'defineModel', 'withDefaults',
