@@ -204,7 +204,7 @@ class SecurityHeaders
 
             'base-uri' => ["'self'"],
 
-            // Only where the app's own links are https (AppServiceProvider::servedOverHttps()): on a
+            // Only where the app's own links are https (App\Support\SiteScheme): on a
             // plain-http selfhost it sent every stylesheet and script to a port nothing answers.
             ...($isLocal || ! str_starts_with(url('/'), 'https://') ? [] : ['upgrade-insecure-requests' => []]),
         ];

@@ -72,7 +72,7 @@ return [
     '/docs/selfhost/federation' => '2026-11-23',
     '/docs/selfhost/google-calendar' => '2026-11-11',
     '/docs/selfhost/google-wallet' => '2026-11-10',
-    '/docs/selfhost/installation' => '2026-12-06',
+    '/docs/selfhost/installation' => '2026-12-07',
     '/docs/selfhost/microsoft-calendar' => '2026-10-23',
     '/docs/selfhost/stripe' => '2026-10-23',
     '/docs/selfhost/synology' => '2026-12-06',

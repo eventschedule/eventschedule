@@ -34,6 +34,7 @@ use App\Support\OldClassNames;
 use App\Support\PluralSelector;
 use App\Support\RetryingRateLimiter;
 use App\Support\SafeTranslationLoader;
+use App\Support\SiteScheme;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -166,32 +167,12 @@ class AppServiceProvider extends ServiceProvider
             Artisan::call('key:generate', ['--force' => true]);
         }
 
-        if (config('app.env') !== 'local' && $this->servedOverHttps()) {
+        // A test runs in the console and makes web visits.
+        if (SiteScheme::isHttps($this->app['request'], $this->app->runningInConsole() && ! $this->app->runningUnitTests())) {
             URL::forceScheme('https');
         }
 
         static::defaultHostedSessionDomain();
-    }
-
-    /**
-     * Whether links are https: APP_URL says so, or this visit came in over https. Not APP_ENV, which
-     * the setup wizard writes as production on a plain-http install too, where a forced https left
-     * every page without its styles. The proxy's word is taken whether or not it is trusted: it
-     * decides nothing here but this answer's own links, and behind an untrusted proxy the wizard
-     * wrote an http:// APP_URL for a site that is https.
-     */
-    private function servedOverHttps(): bool
-    {
-        if (str_starts_with(strtolower((string) config('app.url')), 'https://')) {
-            return true;
-        }
-
-        $request = $this->app['request'];
-
-        return $request->isSecure()
-            || str_starts_with(strtolower((string) $request->header('X-Forwarded-Proto')), 'https')
-            || strtolower((string) $request->header('X-Forwarded-Ssl')) === 'on'
-            || str_contains((string) $request->header('CF-Visitor'), '"https"');
     }
 
     /** The Blade directives the app registers over Laravel's own (@json, @context). */
@@ -318,6 +299,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
 
             app(PageVersionCheck::class)->after(auth()->user());
+            SiteScheme::remember(request(), auth()->user());
 
             // Where the setup guide is about to say "that worked" itself (arriving at the first
             // event form from the wizard, and the page a schedule goes live on), the success
