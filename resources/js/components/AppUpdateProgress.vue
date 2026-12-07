@@ -78,11 +78,19 @@ function send(event) {
     [form, ...document.querySelectorAll('[data-app-update-offer]')].forEach((el) => { el.hidden = true; });
 
     fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null)
-        // Whatever came back (a proxy may have given up long before the update ends), the next
-        // answer says whether it is still running.
-        .then(() => { sending.value = false; });
+        .then((response) => {
+            // The password is asked for first (EnsureUserIsAdmin): sent as a page, the form goes there.
+            if ([403, 423].includes(response.status)) {
+                clearTimeout(timer);
+
+                return HTMLFormElement.prototype.submit.call(form);
+            }
+
+            // Whatever else came back (a proxy may have given up long before the update ends), the
+            // next answer says whether it is still running.
+            sending.value = false;
+        })
+        .catch(() => { sending.value = false; });
 
     again();
 }
