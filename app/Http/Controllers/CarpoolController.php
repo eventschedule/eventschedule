@@ -2,23 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Carpools\ApproveRideRequest;
+use App\Actions\Carpools\CancelRide;
+use App\Actions\Carpools\CancelRideRequest;
+use App\Actions\Carpools\ChangeRideSpots;
+use App\Actions\Carpools\DeclineRideRequest;
+use App\Actions\Carpools\OfferRide;
+use App\Actions\Carpools\OfferRideInput;
+use App\Actions\Carpools\RequestRide;
+use App\Actions\Carpools\RideRefused;
 use App\Http\Requests\CarpoolOfferRequest;
 use App\Http\Requests\CarpoolReportRequest;
 use App\Http\Requests\CarpoolReviewRequest;
-use App\Jobs\SendQueuedEmail;
-use App\Mail\CarpoolNotification;
 use App\Models\CarpoolOffer;
 use App\Models\CarpoolReport;
 use App\Models\CarpoolRequest;
 use App\Models\CarpoolReview;
 use App\Models\Event;
+use App\Models\User;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\UrlUtils;
+use App\View\Events\CarpoolPage;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class CarpoolController extends Controller
 {
@@ -56,6 +63,31 @@ class CarpoolController extends Controller
         return [$role, $event];
     }
 
+    private function signedIn(): User
+    {
+        return auth()->user() ?? abort(403);
+    }
+
+    /** The ride of that id, on this event's board. */
+    private function rideTo(Event $event, $offer_hash): CarpoolOffer
+    {
+        $offer = CarpoolOffer::findOrFail(UrlUtils::decodeId($offer_hash));
+
+        if ($offer->event_id !== $event->id) {
+            abort(404);
+        }
+
+        return $offer;
+    }
+
+    /** The night the ride is for has ended. */
+    private function isOver(Event $event, CarpoolOffer $offer): bool
+    {
+        $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
+
+        return $endDateTime && $endDateTime->isPast();
+    }
+
     public function index(Request $request, $subdomain, $event_hash, $date = null)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
@@ -79,82 +111,14 @@ class CarpoolController extends Controller
             abort(404);
         }
 
-        $query = CarpoolOffer::where('event_id', $event->id)
-            ->where('status', 'active')
-            ->with(['user', 'approvedRequests.user', 'pendingRequests.user']);
-
-        if ($isRecurring) {
-            $query->where('event_date', $date);
-        }
-
-        $offers = $query->orderBy('created_at', 'desc')->get();
-
-        $myOffers = collect();
-        $myRequests = collect();
-        if ($user) {
-            $myOffers = $offers->where('user_id', $user->id);
-
-            $offerIds = $offers->pluck('id');
-            $myRequests = CarpoolRequest::where('user_id', $user->id)
-                ->whereIn('carpool_offer_id', $offerIds)
-                ->whereNot('status', 'cancelled')
-                ->get()
-                ->keyBy('carpool_offer_id');
-        }
-
-        $eventEnded = false;
-        $endDateTime = $event->getEndDateTime($date, true, $event->scheduleTimezone());
-        if ($endDateTime && $endDateTime->isPast()) {
-            $eventEnded = true;
-        }
-
-        $myReviews = collect();
-        if ($user && $eventEnded) {
-            $myReviews = CarpoolReview::where('reviewer_user_id', $user->id)
-                ->whereIn('carpool_offer_id', $offers->pluck('id'))
-                ->get();
-        }
-
-        // Batch-load carpool ratings to avoid N+1 queries
-        $allUserIds = $offers->pluck('user_id');
-        foreach ($offers as $offer) {
-            $allUserIds = $allUserIds->merge($offer->pendingRequests->pluck('user_id'));
-            $allUserIds = $allUserIds->merge($offer->approvedRequests->pluck('user_id'));
-        }
-        $allUserIds = $allUserIds->unique()->values();
-
-        $carpoolRatings = [];
-        if ($allUserIds->isNotEmpty()) {
-            $ratingsData = CarpoolReview::selectRaw('reviewed_user_id, AVG(rating) as avg_rating, COUNT(*) as review_count')
-                ->whereIn('reviewed_user_id', $allUserIds)
-                ->groupBy('reviewed_user_id')
-                ->get()
-                ->keyBy('reviewed_user_id');
-
-            foreach ($ratingsData as $userId => $data) {
-                $carpoolRatings[$userId] = [
-                    'rating' => $data->avg_rating,
-                    'count' => $data->review_count,
-                ];
-            }
-        }
-
-        $fonts = array_unique(array_filter($event->roles->pluck('font_family')->toArray()));
-
-        return view('carpool.index', compact(
-            'role', 'event', 'date', 'offers', 'user', 'fonts',
-            'myOffers', 'myRequests', 'isRecurring', 'eventEnded', 'myReviews', 'carpoolRatings'
-        ));
+        return view('carpool.index', (new CarpoolPage)->build($role, $event, $date, $user));
     }
 
     public function agreeDisclaimer(Request $request, $subdomain, $event_hash)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
         $request->validate([
             'agree' => ['required', 'accepted'],
@@ -166,14 +130,11 @@ class CarpoolController extends Controller
         return redirect()->back()->with('success', __('messages.carpool_disclaimer_agreed'));
     }
 
-    public function storeOffer(CarpoolOfferRequest $request, $subdomain, $event_hash)
+    public function storeOffer(CarpoolOfferRequest $request, $subdomain, $event_hash, OfferRide $offerRide)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
         if (! $user->hasAgreedToCarpool()) {
             return redirect()->back()->with('error', __('messages.carpool_must_agree'));
@@ -204,48 +165,23 @@ class CarpoolController extends Controller
             return redirect()->back()->with('error', __('messages.carpool_event_ended'));
         }
 
-        try {
-            $result = DB::transaction(function () use ($user, $event, $direction, $isRecurring, $eventDate, $request, $role) {
-                $directionsToCheck = match ($direction) {
-                    'round_trip' => ['round_trip', 'to_event', 'from_event'],
-                    'to_event' => ['to_event', 'round_trip'],
-                    'from_event' => ['from_event', 'round_trip'],
-                };
+        $offered = $offerRide->handle(new OfferRideInput(
+            event: $event,
+            role: $role,
+            driver: $user,
+            direction: $direction,
+            eventDate: $isRecurring ? $eventDate : null,
+            city: $request->input('city'),
+            departureTime: $request->input('departure_time'),
+            meetingPoint: $request->input('meeting_point'),
+            totalSpots: (int) $request->input('total_spots'),
+            note: $request->input('note'),
+        ));
 
-                $existingOffer = CarpoolOffer::where('event_id', $event->id)
-                    ->where('user_id', $user->id)
-                    ->whereIn('direction', $directionsToCheck)
-                    ->where('status', 'active')
-                    ->when($isRecurring, fn ($q) => $q->where('event_date', $eventDate))
-                    ->when(! $isRecurring, fn ($q) => $q->whereNull('event_date'))
-                    ->lockForUpdate()
-                    ->exists();
-
-                if ($existingOffer) {
-                    return null;
-                }
-
-                return CarpoolOffer::create([
-                    'event_id' => $event->id,
-                    'user_id' => $user->id,
-                    'role_id' => $role->id,
-                    'event_date' => $isRecurring ? $eventDate : null,
-                    'direction' => $direction,
-                    'city' => $request->input('city'),
-                    'departure_time' => $request->input('departure_time'),
-                    'meeting_point' => $request->input('meeting_point'),
-                    'total_spots' => $request->input('total_spots'),
-                    'note' => $request->input('note'),
-                ]);
-            });
-
-            if (! $result) {
-                return redirect()->back()->with('error', __('messages.carpool_duplicate_offer'));
-            }
-        } catch (QueryException $e) {
-            report($e);
-
-            return redirect()->back()->with('error', __('messages.error'));
+        if ($offered instanceof RideRefused) {
+            return redirect()->back()->with('error', $offered->code === RideRefused::ALREADY_OFFERED
+                ? __('messages.carpool_duplicate_offer')
+                : __('messages.error'));
         }
 
         session(['has_carpool_activity' => true]);
@@ -253,109 +189,42 @@ class CarpoolController extends Controller
         return redirect()->back()->with('success', __('messages.carpool_offer_created'));
     }
 
-    public function cancelOffer(Request $request, $subdomain, $event_hash, $offer_hash)
+    public function cancelOffer(Request $request, $subdomain, $event_hash, $offer_hash, CancelRide $cancelRide)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
-        $offer = CarpoolOffer::findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         if ($offer->user_id !== $user->id) {
             abort(403);
         }
 
-        $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
-        if ($endDateTime && $endDateTime->isPast()) {
+        if ($this->isOver($event, $offer)) {
             return redirect()->back()->with('error', __('messages.carpool_event_ended'));
         }
 
-        $approvedRequests = collect();
-        $pendingRequests = collect();
-
-        $result = DB::transaction(function () use ($offer, &$approvedRequests, &$pendingRequests) {
-            $locked = CarpoolOffer::lockForUpdate()->find($offer->id);
-
-            if ($locked->status !== 'active') {
-                return false;
-            }
-
-            $locked->status = 'cancelled';
-            $locked->save();
-
-            // Collect pending requests before cancelling them
-            $pendingRequests = $locked->pendingRequests()->with('user')->get();
-            $locked->requests()->where('status', 'pending')->update(['status' => 'cancelled']);
-
-            // Cancel approved requests
-            $approvedRequests = $locked->approvedRequests()->with('user')->get();
-            foreach ($approvedRequests as $carpoolRequest) {
-                $carpoolRequest->status = 'cancelled';
-                $carpoolRequest->save();
-            }
-
-            return true;
-        });
-
-        if (! $result) {
+        if ($cancelRide->handle($offer, $event, $role)) {
             return redirect()->back()->with('error', __('messages.carpool_offer_not_available'));
-        }
-
-        // Notify approved riders (outside transaction)
-        foreach ($approvedRequests as $carpoolRequest) {
-            $this->sendCarpoolEmail(
-                $carpoolRequest->user,
-                $role,
-                'carpool_offer_cancelled',
-                $event,
-                $offer,
-                $carpoolRequest
-            );
-        }
-
-        // Notify pending riders (outside transaction)
-        foreach ($pendingRequests as $carpoolRequest) {
-            $this->sendCarpoolEmail(
-                $carpoolRequest->user,
-                $role,
-                'carpool_offer_cancelled',
-                $event,
-                $offer,
-                $carpoolRequest
-            );
         }
 
         return redirect()->back()->with('success', __('messages.carpool_offer_cancelled'));
     }
 
-    public function updateSpots(Request $request, $subdomain, $event_hash, $offer_hash)
+    public function updateSpots(Request $request, $subdomain, $event_hash, $offer_hash, ChangeRideSpots $changeSpots)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
-        $offer = CarpoolOffer::findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         if ($offer->user_id !== $user->id) {
             abort(403);
         }
 
-        $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
-        if ($endDateTime && $endDateTime->isPast()) {
+        if ($this->isOver($event, $offer)) {
             return redirect()->back()->with('error', __('messages.carpool_event_ended'));
         }
 
@@ -367,56 +236,28 @@ class CarpoolController extends Controller
             'total_spots' => ['required', 'integer', 'min:1', 'max:10'],
         ]);
 
-        $newSpots = (int) $request->input('total_spots');
+        $refused = $changeSpots->handle($offer, (int) $request->input('total_spots'));
 
-        $result = DB::transaction(function () use ($offer, $newSpots) {
-            $locked = CarpoolOffer::lockForUpdate()->find($offer->id);
-
-            if ($locked->status !== 'active') {
-                return 'not_active';
-            }
-
-            $approvedCount = $locked->approvedRequests()->count();
-
-            if ($newSpots < $approvedCount) {
-                return 'below_approved';
-            }
-
-            $locked->total_spots = $newSpots;
-            $locked->save();
-
-            return 'ok';
-        });
-
-        if ($result === 'not_active') {
-            return redirect()->back()->with('error', __('messages.carpool_offer_not_available'));
-        }
-
-        if ($result === 'below_approved') {
-            return redirect()->back()->with('error', __('messages.carpool_spots_below_approved'));
+        if ($refused) {
+            return redirect()->back()->with('error', $refused->code === RideRefused::BELOW_APPROVED
+                ? __('messages.carpool_spots_below_approved')
+                : __('messages.carpool_offer_not_available'));
         }
 
         return redirect()->back()->with('success', __('messages.carpool_spots_updated'));
     }
 
-    public function requestRide(Request $request, $subdomain, $event_hash, $offer_hash)
+    public function requestRide(Request $request, $subdomain, $event_hash, $offer_hash, RequestRide $requestRide)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
         if (! $user->hasAgreedToCarpool()) {
             return redirect()->back()->with('error', __('messages.carpool_must_agree'));
         }
 
-        $offer = CarpoolOffer::with('approvedRequests')->findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         if ($offer->user_id === $user->id) {
             return redirect()->back()->with('error', __('messages.carpool_cannot_request_own'));
@@ -434,8 +275,7 @@ class CarpoolController extends Controller
                 return redirect()->back()->with('error', __('messages.carpool_event_started'));
             }
         } else {
-            $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
-            if ($endDateTime && $endDateTime->isPast()) {
+            if ($this->isOver($event, $offer)) {
                 return redirect()->back()->with('error', __('messages.carpool_event_ended'));
             }
         }
@@ -444,85 +284,27 @@ class CarpoolController extends Controller
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
-        try {
-            $carpoolRequest = DB::transaction(function () use ($offer, $user, $request) {
-                $lockedOffer = CarpoolOffer::lockForUpdate()->find($offer->id);
+        $refused = $requestRide->handle($offer, $event, $role, $user, $request->input('message'));
 
-                if ($lockedOffer->status !== 'active') {
-                    return 'not_active';
-                }
-
-                // Check fullness atomically inside transaction
-                $approvedCount = CarpoolRequest::where('carpool_offer_id', $offer->id)
-                    ->where('status', 'approved')
-                    ->count();
-                if ($approvedCount >= $lockedOffer->total_spots) {
-                    return 'full';
-                }
-
-                // Check for existing cancelled/declined request and reuse it
-                $existing = CarpoolRequest::lockForUpdate()
-                    ->where('carpool_offer_id', $offer->id)
-                    ->where('user_id', $user->id)
-                    ->whereIn('status', ['cancelled', 'declined'])
-                    ->first();
-
-                if ($existing) {
-                    $existing->status = 'pending';
-                    $existing->message = $request->input('message');
-                    $existing->reminder_sent_at = null;
-                    $existing->save();
-
-                    return $existing;
-                }
-
-                return CarpoolRequest::create([
-                    'carpool_offer_id' => $offer->id,
-                    'user_id' => $user->id,
-                    'message' => $request->input('message'),
-                ]);
+        if ($refused) {
+            return redirect()->back()->with('error', match ($refused->code) {
+                RideRefused::ALREADY_REQUESTED => __('messages.carpool_already_requested'),
+                RideRefused::NOT_ACTIVE => __('messages.carpool_offer_not_available'),
+                RideRefused::FULL => __('messages.carpool_offer_full'),
+                default => __('messages.error'),
             });
-        } catch (QueryException $e) {
-            report($e);
-
-            if ($e->errorInfo[1] == 1062) {
-                return redirect()->back()->with('error', __('messages.carpool_already_requested'));
-            }
-
-            return redirect()->back()->with('error', __('messages.error'));
         }
-
-        if ($carpoolRequest === 'not_active') {
-            return redirect()->back()->with('error', __('messages.carpool_offer_not_available'));
-        }
-
-        if ($carpoolRequest === 'full') {
-            return redirect()->back()->with('error', __('messages.carpool_offer_full'));
-        }
-
-        // Notify driver
-        $this->sendCarpoolEmail(
-            $offer->user,
-            $role,
-            'carpool_ride_requested',
-            $event,
-            $offer,
-            $carpoolRequest
-        );
 
         session(['has_carpool_activity' => true]);
 
         return redirect()->back()->with('success', __('messages.carpool_request_sent'));
     }
 
-    public function cancelRequest(Request $request, $subdomain, $event_hash, $request_hash)
+    public function cancelRequest(Request $request, $subdomain, $event_hash, $request_hash, CancelRideRequest $cancelRequest)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
         $carpoolRequest = CarpoolRequest::with('offer')->findOrFail(UrlUtils::decodeId($request_hash));
 
@@ -534,64 +316,30 @@ class CarpoolController extends Controller
             abort(403);
         }
 
-        $endDateTime = $event->getEndDateTime($carpoolRequest->offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
-        if ($endDateTime && $endDateTime->isPast()) {
+        if ($this->isOver($event, $carpoolRequest->offer)) {
             return redirect()->back()->with('error', __('messages.carpool_event_ended'));
         }
 
-        $result = DB::transaction(function () use ($carpoolRequest) {
-            $locked = CarpoolRequest::lockForUpdate()->find($carpoolRequest->id);
-            if (! in_array($locked->status, ['pending', 'approved'])) {
-                return null;
-            }
-            $wasApproved = $locked->status === 'approved';
-            $locked->status = 'cancelled';
-            $locked->save();
-
-            return $wasApproved;
-        });
-
-        if ($result === null) {
+        if ($cancelRequest->handle($carpoolRequest, $event, $role)) {
             return redirect()->back()->with('error', __('messages.carpool_request_already_cancelled'));
-        }
-
-        // Notify driver if rider was already approved
-        if ($result) {
-            $offer = $carpoolRequest->offer;
-            $this->sendCarpoolEmail(
-                $offer->user,
-                $role,
-                'carpool_request_cancelled',
-                $event,
-                $offer,
-                $carpoolRequest
-            );
         }
 
         return redirect()->back()->with('success', __('messages.carpool_request_cancelled'));
     }
 
-    public function approveRequest(Request $request, $subdomain, $event_hash, $offer_hash, $request_hash)
+    public function approveRequest(Request $request, $subdomain, $event_hash, $offer_hash, $request_hash, ApproveRideRequest $approveRequest)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
-        $offer = CarpoolOffer::findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         if ($offer->user_id !== $user->id) {
             abort(403);
         }
 
-        $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
-        if ($endDateTime && $endDateTime->isPast()) {
+        if ($this->isOver($event, $offer)) {
             return redirect()->back()->with('error', __('messages.carpool_event_ended'));
         }
 
@@ -601,79 +349,32 @@ class CarpoolController extends Controller
             abort(404);
         }
 
-        // Atomically check status, spots and approve
-        $result = DB::transaction(function () use ($offer, $carpoolRequest) {
-            $lockedOffer = CarpoolOffer::lockForUpdate()->find($offer->id);
-            $lockedRequest = CarpoolRequest::lockForUpdate()->find($carpoolRequest->id);
+        $refused = $approveRequest->handle($carpoolRequest, $offer, $event, $role);
 
-            if ($lockedOffer->status !== 'active') {
-                return 'cancelled';
-            }
-
-            if ($lockedRequest->status !== 'pending') {
-                return 'not_pending';
-            }
-
-            $approvedCount = CarpoolRequest::where('carpool_offer_id', $lockedOffer->id)
-                ->where('status', 'approved')
-                ->count();
-
-            if ($approvedCount >= $lockedOffer->total_spots) {
-                return 'full';
-            }
-
-            $lockedRequest->status = 'approved';
-            $lockedRequest->save();
-
-            return 'approved';
-        });
-
-        if ($result === 'cancelled') {
-            return redirect()->back()->with('error', __('messages.carpool_offer_cancelled'));
+        if ($refused) {
+            return redirect()->back()->with('error', match ($refused->code) {
+                RideRefused::NOT_ACTIVE => __('messages.carpool_offer_cancelled'),
+                RideRefused::FULL => __('messages.carpool_offer_full'),
+                default => __('messages.carpool_request_not_pending'),
+            });
         }
-
-        if ($result === 'not_pending') {
-            return redirect()->back()->with('error', __('messages.carpool_request_not_pending'));
-        }
-
-        if ($result === 'full') {
-            return redirect()->back()->with('error', __('messages.carpool_offer_full'));
-        }
-
-        // Notify rider with contact info
-        $this->sendCarpoolEmail(
-            $carpoolRequest->user,
-            $role,
-            'carpool_request_approved',
-            $event,
-            $offer,
-            $carpoolRequest
-        );
 
         return redirect()->back()->with('success', __('messages.carpool_request_approved'));
     }
 
-    public function declineRequest(Request $request, $subdomain, $event_hash, $offer_hash, $request_hash)
+    public function declineRequest(Request $request, $subdomain, $event_hash, $offer_hash, $request_hash, DeclineRideRequest $declineRequest)
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
-        $offer = CarpoolOffer::findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         if ($offer->user_id !== $user->id) {
             abort(403);
         }
 
-        $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
-        if ($endDateTime && $endDateTime->isPast()) {
+        if ($this->isOver($event, $offer)) {
             return redirect()->back()->with('error', __('messages.carpool_event_ended'));
         }
 
@@ -683,30 +384,9 @@ class CarpoolController extends Controller
             abort(404);
         }
 
-        $declined = DB::transaction(function () use ($carpoolRequest) {
-            $locked = CarpoolRequest::lockForUpdate()->find($carpoolRequest->id);
-            if ($locked->status !== 'pending') {
-                return false;
-            }
-            $locked->status = 'declined';
-            $locked->save();
-
-            return true;
-        });
-
-        if (! $declined) {
+        if ($declineRequest->handle($carpoolRequest, $offer, $event, $role)) {
             return redirect()->back()->with('error', __('messages.carpool_request_not_pending'));
         }
-
-        // Notify rider
-        $this->sendCarpoolEmail(
-            $carpoolRequest->user,
-            $role,
-            'carpool_request_declined',
-            $event,
-            $offer,
-            $carpoolRequest
-        );
 
         return redirect()->back()->with('success', __('messages.carpool_request_declined'));
     }
@@ -715,16 +395,9 @@ class CarpoolController extends Controller
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
-        $offer = CarpoolOffer::with('approvedRequests')->findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         // Check event has ended
         $endDateTime = $event->getEndDateTime($offer->event_date?->format('Y-m-d'), true, $event->scheduleTimezone());
@@ -785,16 +458,9 @@ class CarpoolController extends Controller
     {
         [$role, $event] = $this->resolveEventAndRole($subdomain, $event_hash);
 
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
-        $offer = CarpoolOffer::with('approvedRequests')->findOrFail(UrlUtils::decodeId($offer_hash));
-
-        if ($offer->event_id !== $event->id) {
-            abort(404);
-        }
+        $offer = $this->rideTo($event, $offer_hash);
 
         $reporterIsDriver = $offer->user_id === $user->id;
         $reporterIsApprovedRider = $offer->approvedRequests->contains('user_id', $user->id);
@@ -838,7 +504,7 @@ class CarpoolController extends Controller
         return redirect()->back()->with('success', __('messages.carpool_report_submitted'));
     }
 
-    public function adminRemoveOffer(Request $request, $subdomain, $offer_hash)
+    public function adminRemoveOffer(Request $request, $subdomain, $offer_hash, CancelRide $cancelRide)
     {
         $offer = CarpoolOffer::with(['event', 'role'])->findOrFail(UrlUtils::decodeId($offer_hash));
 
@@ -846,29 +512,7 @@ class CarpoolController extends Controller
             return redirect()->back()->with('error', __('messages.not_authorized'));
         }
 
-        $role = $offer->role;
-
-        $approvedRequests = collect();
-        $pendingRequests = collect();
-
-        DB::transaction(function () use ($offer, &$approvedRequests, &$pendingRequests) {
-            $locked = CarpoolOffer::lockForUpdate()->find($offer->id);
-            $locked->update(['status' => 'cancelled']);
-
-            $pendingRequests = $locked->pendingRequests()->with('user')->get();
-            $approvedRequests = $locked->approvedRequests()->with('user')->get();
-            $locked->requests()->whereIn('status', ['pending', 'approved'])->update(['status' => 'cancelled']);
-        });
-
-        // Notify riders after successful cancellation
-        if ($role) {
-            foreach ($approvedRequests as $carpoolRequest) {
-                $this->sendCarpoolEmail($carpoolRequest->user, $role, 'carpool_offer_cancelled', $offer->event, $offer, $carpoolRequest);
-            }
-            foreach ($pendingRequests as $carpoolRequest) {
-                $this->sendCarpoolEmail($carpoolRequest->user, $role, 'carpool_offer_cancelled', $offer->event, $offer, $carpoolRequest);
-            }
-        }
+        $cancelRide->handle($offer, $offer->event, $offer->role, byOrganizer: true);
 
         // The event form's own fragment for this tab: back() alone lands on the form's first section.
         return redirect()->to(url()->previous().'#section-carpool')->with('message', __('messages.carpool_offer_removed'));
@@ -889,10 +533,7 @@ class CarpoolController extends Controller
 
     public function myCarpools(Request $request)
     {
-        $user = auth()->user();
-        if (! $user) {
-            abort(403);
-        }
+        $user = $this->signedIn();
 
         $myOffers = CarpoolOffer::where('user_id', $user->id)
             ->with(['event.roles', 'role', 'approvedRequests', 'pendingRequests'])
@@ -905,48 +546,5 @@ class CarpoolController extends Controller
             ->get();
 
         return view('carpool.my-carpools', compact('user', 'myOffers', 'myRequests'));
-    }
-
-    protected function sendCarpoolEmail($recipient, $role, $type, $event, $offer, $carpoolRequest = null)
-    {
-        if (is_demo_role($role)) {
-            return;
-        }
-
-        // Loose, never `=== false`: users.is_subscribed has no cast, so an opted-out row reads as
-        // int 0 and a strict check let every carpool email through after an unsubscribe.
-        if (! $recipient->is_subscribed) {
-            return;
-        }
-
-        // Check if email sending is possible
-        if (config('app.hosted')) {
-            if (! $role->hasEmailSettings()) {
-                return;
-            }
-        } else {
-            $mailer = config('mail.default');
-            if (in_array($mailer, ['log', 'array'])) {
-                return;
-            }
-        }
-
-        try {
-            $mailable = new CarpoolNotification($type, $event, $offer, $carpoolRequest, $role, $recipient);
-
-            SendQueuedEmail::dispatch(
-                $mailable,
-                $recipient->email,
-                $role->id,
-                $recipient->language_code ?? app()->getLocale()
-            );
-        } catch (\Exception $e) {
-            report($e);
-            Log::error('Failed to send carpool notification: '.$e->getMessage(), [
-                'type' => $type,
-                'offer_id' => $offer->id,
-                'recipient_id' => $recipient->id,
-            ]);
-        }
     }
 }

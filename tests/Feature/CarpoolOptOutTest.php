@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Console\Commands\SendCarpoolReminders;
-use App\Http\Controllers\CarpoolController;
 use App\Jobs\SendQueuedEmail;
 use App\Models\CarpoolOffer;
 use App\Models\User;
+use App\Services\Carpools\CarpoolMail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -56,13 +56,12 @@ class CarpoolOptOutTest extends TestCase
     {
         $role = $this->createRole($this->createOwner(), 'venue');
         $event = $this->createEvent($role);
-        $controller = app(CarpoolController::class);
 
-        $this->send($controller, 'sendCarpoolEmail', [$this->recipient(false), $role, 'request_received', $event, new CarpoolOffer]);
+        CarpoolMail::send($this->recipient(false), $role, 'request_received', $event, new CarpoolOffer);
         $this->assertSame(0, $this->dispatched());
 
         // Anchor the absence: the same call for a subscribed user does send.
-        $this->send($controller, 'sendCarpoolEmail', [$this->recipient(true), $role, 'request_received', $event, new CarpoolOffer]);
+        CarpoolMail::send($this->recipient(true), $role, 'request_received', $event, new CarpoolOffer);
         $this->assertSame(1, $this->dispatched());
     }
 
