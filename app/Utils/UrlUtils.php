@@ -56,6 +56,9 @@ class UrlUtils
             return null;
         }
 
+        // An id that is all digits arrives as a number where it was an array key (tickets[256380]=1).
+        $value = (string) $value;
+
         // Try Sqids decode first (verify round-trip to avoid false positives)
         $decoded = self::getSqids()->decode($value);
         if (! empty($decoded) && self::getSqids()->encode($decoded) === $value) {
