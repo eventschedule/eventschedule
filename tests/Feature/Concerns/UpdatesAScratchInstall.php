@@ -56,6 +56,10 @@ trait UpdatesAScratchInstall
         ]);
         File::ensureDirectoryExists($this->install.'/database/migrations');
 
+        // A file of the app that every page inlines, read once a process: read now, or a test that
+        // opens a page passes only where another test has opened one before it.
+        consent_state_script();
+
         $real = base_path();
         $this->app->setBasePath($this->install);
         $this->beforeApplicationDestroyed(function () use ($root, $real) {
