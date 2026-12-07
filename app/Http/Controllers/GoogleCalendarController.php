@@ -2,23 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Calendars\CopyEventToGoogle;
+use App\Actions\Calendars\RemoveEventFromGoogle;
+use App\Actions\Calendars\SetGoogleSyncDirection;
+use App\Actions\Calendars\StopMemberSync;
+use App\Actions\Calendars\SyncScheduleWithGoogle;
 use App\Exceptions\LinkImportException;
 use App\Jobs\ForceResyncGoogleCalendar;
-use App\Models\CalendarSync;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\RoleUser;
 use App\Models\User;
 use App\Services\Admin\AuditService;
 use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Calendars\GoogleGrant;
 use App\Services\Events\EventCalendarSync;
 use App\Services\Imports\GoogleImportUtils;
 use App\Services\Imports\IcsImportUtils;
 use App\Services\Imports\LinkImportService;
 use App\Services\Schedules\ScheduleCalendars;
 use App\Utils\UrlUtils;
-use Carbon\Carbon;
-use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -34,22 +37,6 @@ class GoogleCalendarController extends Controller
     public function __construct(GoogleCalendarService $googleCalendarService)
     {
         $this->googleCalendarService = $googleCalendarService;
-    }
-
-    /**
-     * Safely calculate expires_in seconds from google_token_expires_at
-     */
-    private function calculateExpiresIn($expiresAt): int
-    {
-        if (! $expiresAt) {
-            return 3600; // Default to 1 hour
-        }
-
-        if (is_string($expiresAt)) {
-            $expiresAt = Carbon::parse($expiresAt);
-        }
-
-        return now()->diffInSeconds($expiresAt);
     }
 
     /** Where a connection may be started from, other than account settings. */
@@ -188,14 +175,14 @@ class GoogleCalendarController extends Controller
             // connection was started for there is nothing it can do, and nothing to replace a
             // working one with.
             $granted = isset($token['scope']) ? (string) $token['scope'] : null;
-            if ($granted !== null && ! $this->grantCovers($granted, $target[1])) {
+            if ($granted !== null && ! GoogleGrant::covers($granted, $target[1])) {
                 return $this->backWith($target, 'error', __('messages.google_connect_no_calendar_access'));
             }
 
             // Store tokens in user record
             $user = Auth::user();
             $user->update([
-                'google_id' => ! empty($token['id_token']) ? $this->extractGoogleId($token['id_token']) : null,
+                'google_id' => ! empty($token['id_token']) ? GoogleGrant::accountId($token['id_token']) : null,
                 'google_token' => $token['access_token'],
                 'google_refresh_token' => $token['refresh_token'] ?? null,
                 'google_token_expires_at' => now()->addSeconds($token['expires_in']),
@@ -269,25 +256,6 @@ class GoogleCalendarController extends Controller
 
         return redirect()->to(route('profile.edit').'#section-google-calendar')
             ->with('message', 'Google Calendar disconnected successfully.');
-    }
-
-    /**
-     * Whether what Google granted is enough for where the connection was started. Whole scope
-     * names are compared: "calendar.events" contains "calendar" and is a different permission.
-     *
-     * The import page starts by listing the person's calendars, which takes calendar.readonly
-     * (or the whole calendar scope). The full request asks for that and for "edit events", and
-     * Google lets a person tick either one alone: with only "edit events" the list answers 403.
-     * Anywhere else a connection that can do one of the two is kept, as it always was.
-     */
-    private function grantCovers(string $granted, ?string $from): bool
-    {
-        $scopes = preg_split('/\s+/', trim($granted)) ?: [];
-        $listsCalendars = [GoogleCalendar::CALENDAR_READONLY, GoogleCalendar::CALENDAR];
-
-        return (bool) array_intersect($scopes, $from === 'import'
-            ? $listsCalendars
-            : array_merge($listsCalendars, [GoogleCalendar::CALENDAR_EVENTS]));
     }
 
     /**
@@ -523,24 +491,7 @@ class GoogleCalendarController extends Controller
                 return response()->json(['error' => 'Role not found'], 404);
             }
 
-            $sync = CalendarSync::where('user_id', $user->id)
-                ->where('event_id', $event->id)
-                ->where('role_id', $role->id)
-                ->first();
-
-            if ($sync?->google_event_id) {
-                $calendarId = $sync->google_calendar_id ?: (new ScheduleCalendars($role))->getGoogleCalendarId();
-                $googleEvent = $this->googleCalendarService->updateEvent($event, $sync->google_event_id, $role, $calendarId);
-            } else {
-                $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
-                $googleEvent = $this->googleCalendarService->createEvent($event, $role, $calendarId);
-                if ($googleEvent) {
-                    CalendarSync::updateOrCreate(
-                        ['user_id' => $user->id, 'event_id' => $event->id, 'role_id' => $role->id],
-                        ['google_event_id' => $googleEvent->getId(), 'google_calendar_id' => $calendarId]
-                    );
-                }
-            }
+            $googleEvent = (new CopyEventToGoogle($this->googleCalendarService))->handle($user, $event, $role);
 
             if ($googleEvent) {
                 return response()->json([
@@ -594,20 +545,8 @@ class GoogleCalendarController extends Controller
                 return response()->json(['error' => 'Role not found'], 404);
             }
 
-            $sync = CalendarSync::where('user_id', $user->id)
-                ->where('event_id', $event->id)
-                ->where('role_id', $role->id)
-                ->first();
-
-            if ($sync?->google_event_id) {
-                // Ensure user has valid token before deleting
-                if (! $this->googleCalendarService->ensureValidToken($user)) {
-                    return response()->json(['error' => 'Google Calendar token invalid and refresh failed'], 401);
-                }
-
-                $calendarId = $sync->google_calendar_id ?: (new ScheduleCalendars($role))->getGoogleCalendarId();
-                $this->googleCalendarService->deleteEvent($sync->google_event_id, $calendarId, $role->id);
-                $sync->delete();
+            if (! (new RemoveEventFromGoogle($this->googleCalendarService))->handle($user, $event, $role)) {
+                return response()->json(['error' => 'Google Calendar token invalid and refresh failed'], 401);
             }
 
             return response()->json(['message' => 'Event removed from Google Calendar']);
@@ -662,7 +601,7 @@ class GoogleCalendarController extends Controller
 
             // Update the role's sync_direction if provided
             if ($request->has('sync_direction')) {
-                $this->updateRoleSyncDirection($user, $syncDirection, $role);
+                (new SetGoogleSyncDirection($this->googleCalendarService))->handle($user, $syncDirection, $role);
             }
 
             // Persist the deletion policy if provided (shared across providers; also saved via the
@@ -676,28 +615,7 @@ class GoogleCalendarController extends Controller
                 return response()->json(['error' => 'Google Calendar token invalid and refresh failed'], 401);
             }
 
-            $results = [];
-
-            // Handle different sync directions
-            switch ($syncDirection) {
-                case 'to':
-                    $results['to'] = $this->googleCalendarService->syncUserEvents($user, $role);
-                    break;
-
-                case 'from':
-                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
-                    $results['from'] = $this->googleCalendarService->syncFromGoogleCalendar($user, $role, $calendarId);
-                    break;
-
-                case 'both':
-                    // Sync to Google Calendar first
-                    $results['to'] = $this->googleCalendarService->syncUserEvents($user, $role);
-
-                    // Then sync from Google Calendar
-                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
-                    $results['from'] = $this->googleCalendarService->syncFromGoogleCalendar($user, $role, $calendarId);
-                    break;
-            }
+            $results = (new SyncScheduleWithGoogle($this->googleCalendarService))->handle($user, $role, $syncDirection);
 
             AuditService::log(AuditService::GOOGLE_CALENDAR_SYNC, $user->id, 'Role', $role->id, null, null, $syncDirection);
 
@@ -842,43 +760,7 @@ class GoogleCalendarController extends Controller
                 ]);
             } else {
                 // Disable sync - delete synced events from Google Calendar
-                $oldCalendarId = $roleUser->google_calendar_id;
-
-                if ($oldCalendarId) {
-                    // Ensure valid token
-                    if ($this->googleCalendarService->ensureValidToken($user)) {
-                        $this->googleCalendarService->setAccessToken([
-                            'access_token' => $user->google_token,
-                            'refresh_token' => $user->google_refresh_token,
-                            'expires_in' => $this->calculateExpiresIn($user->google_token_expires_at),
-                        ]);
-
-                        // Delete synced events from member's Google Calendar
-                        $syncs = CalendarSync::where('user_id', $user->id)
-                            ->where('role_id', $role->id)
-                            ->whereNotNull('google_event_id')
-                            ->get();
-
-                        foreach ($syncs as $sync) {
-                            try {
-                                $this->googleCalendarService->deleteEvent($sync->google_event_id, $oldCalendarId, $role->id);
-                            } catch (\Exception $e) {
-                                Log::warning('Failed to delete member synced event from Google Calendar', [
-                                    'user_id' => $user->id,
-                                    'event_id' => $sync->event_id,
-                                    'error' => $e->getMessage(),
-                                ]);
-                            }
-                        }
-                    }
-
-                    // Clean up sync records
-                    CalendarSync::where('user_id', $user->id)
-                        ->where('role_id', $role->id)
-                        ->delete();
-                }
-
-                $roleUser->update(['google_calendar_id' => null]);
+                (new StopMemberSync($this->googleCalendarService))->handle($user, $role, $roleUser);
 
                 AuditService::log(AuditService::GOOGLE_CALENDAR_MEMBER_SYNC, $user->id, 'Role', $role->id, null, null, 'disabled');
 
@@ -895,100 +777,6 @@ class GoogleCalendarController extends Controller
             ]);
 
             return response()->json(['error' => __('messages.sync_error')], 500);
-        }
-    }
-
-    /**
-     * Update role's sync direction and handle webhook management
-     */
-    private function updateRoleSyncDirection($user, $syncDirection, $role = null)
-    {
-        try {
-            // If no specific role provided, get the first role for this user
-            if (! $role) {
-                $role = $user->roles()->first();
-                if (! $role) {
-                    return;
-                }
-            }
-
-            $oldSyncDirection = $role->sync_direction;
-
-            // Update sync direction
-            $role->update(['sync_direction' => $syncDirection]);
-
-            // Handle webhook management based on sync direction
-            if ($syncDirection === 'from' || $syncDirection === 'both') {
-                // Need webhook for syncing from Google
-                if (! (new ScheduleCalendars($role))->hasActiveWebhook()) {
-                    // Ensure user has valid token before creating webhook
-                    if (! $this->googleCalendarService->ensureValidToken($user)) {
-                        Log::warning('Google Calendar token invalid and refresh failed during sync direction update', [
-                            'user_id' => $user->id,
-                            'role_id' => $role->id,
-                        ]);
-
-                        return;
-                    }
-
-                    $calendarId = (new ScheduleCalendars($role))->getGoogleCalendarId();
-                    $webhookUrl = route('google.calendar.webhook.handle');
-
-                    // Create webhook
-                    $webhook = $this->googleCalendarService->createWebhook($calendarId, $webhookUrl);
-
-                    // Not update(): the google_webhook_* columns are not fillable, so it dropped them.
-                    $role->writeOperationalColumns([
-                        'google_webhook_id' => $webhook['id'],
-                        'google_webhook_resource_id' => $webhook['resourceId'],
-                        'google_webhook_expires_at' => Carbon::createFromTimestamp($webhook['expiration'] / 1000),
-                    ]);
-                }
-            } else {
-                // No webhook needed for 'to' direction or no sync
-                if ($role->google_webhook_id) {
-                    // Delete existing webhook
-                    if ($this->googleCalendarService->ensureValidToken($user)) {
-                        $this->googleCalendarService->deleteWebhook($role->google_webhook_id, $role->google_webhook_resource_id);
-                    }
-                }
-
-                $role->writeOperationalColumns([
-                    'google_webhook_id' => null,
-                    'google_webhook_resource_id' => null,
-                    'google_webhook_expires_at' => null,
-                ]);
-            }
-
-        } catch (\Exception $e) {
-            Log::error('Failed to update role sync direction', [
-                'user_id' => $user->id,
-                'role_id' => $role ? $role->id : null,
-                'sync_direction' => $syncDirection,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Extract Google ID from ID token
-     */
-    private function extractGoogleId(string $idToken): ?string
-    {
-        try {
-            $parts = explode('.', $idToken);
-            if (count($parts) !== 3) {
-                return null;
-            }
-
-            // A token's parts are base64url: "-" and "_" where base64 has "+" and "/". Read as
-            // plain base64 those two are skipped, everything after them shifts, and the payload
-            // is no longer JSON. A name with a letter outside ASCII is enough to put one there.
-            $payload = json_decode((string) base64_decode(strtr($parts[1], '-_', '+/')), true);
-
-            return is_array($payload) && isset($payload['sub']) ? (string) $payload['sub'] : null;
-        } catch (\Exception $e) {
-            return null;
         }
     }
 }
