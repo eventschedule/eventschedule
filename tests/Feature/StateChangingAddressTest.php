@@ -136,4 +136,20 @@ class StateChangingAddressTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $this->assertFalse($response->getData(true)['success']);
     }
+
+    /** A connection that works says so, and a hosted platform has no wizard to ask. */
+    public function test_the_wizard_is_told_when_the_connection_works(): void
+    {
+        $mysql = config('database.connections.mysql');
+        $ask = fn () => app(AppController::class)->testDatabase(Request::create('/test_database', 'POST', [
+            'host' => $mysql['host'], 'port' => $mysql['port'], 'database' => $mysql['database'], 'username' => $mysql['username'], 'password' => $mysql['password'],
+        ]));
+
+        config(['app.hosted' => false]);
+        $this->assertSame(['success' => true], $ask()->getData(true));
+
+        config(['app.hosted' => true]);
+        $this->assertSame(403, $ask()->getStatusCode());
+        $this->assertSame('Not available', $ask()->getData(true)['error']);
+    }
 }

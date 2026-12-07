@@ -287,7 +287,7 @@ class GuestManifestTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['name' => 'Placeholder Venue']);
-        \App\Models\Role::where('id', $role->id)->update(['user_id' => null, 'email_verified_at' => null]);
+        Role::where('id', $role->id)->update(['user_id' => null, 'email_verified_at' => null]);
 
         $this->get('/'.$role->subdomain.'/manifest.webmanifest')->assertNotFound();
     }
@@ -296,7 +296,7 @@ class GuestManifestTest extends TestCase
     {
         $owner = $this->createOwner();
         $role = $this->createRole($owner, 'venue', ['name' => 'Gone Venue']);
-        \App\Models\Role::where('id', $role->id)->update(['is_deleted' => true]);
+        Role::where('id', $role->id)->update(['is_deleted' => true]);
 
         $this->get('/'.$role->subdomain.'/manifest.webmanifest')->assertNotFound();
     }
@@ -338,5 +338,17 @@ class GuestManifestTest extends TestCase
         $response = $this->get('/'.$role->subdomain.'/manifest.webmanifest')->assertOk();
 
         $this->assertEmpty($response->headers->getCookies());
+    }
+
+    /** Either one may be kept for an hour, and its addresses are written as they are read. */
+    public function test_a_manifest_may_be_kept_for_an_hour(): void
+    {
+        foreach (['/manifest.webmanifest', '/'.$this->role()->subdomain.'/manifest.webmanifest'] as $address) {
+            $response = $this->get($address)->assertOk();
+
+            $this->assertStringContainsString('max-age=3600', (string) $response->headers->get('Cache-Control'));
+            $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
+            $this->assertStringNotContainsString('\\/', $response->getContent());
+        }
     }
 }

@@ -342,6 +342,12 @@ class GuestFunnelTest extends TestCase
         ], [], [], $this->browser('203.0.113.51'));
         $this->assertSame(2, $this->stat('gp_follows'), 'a new name on the mailing list');
 
+        // Nor is a name taken by the form on somebody's own website: it never saw these pages.
+        $this->call('POST', route('role.audience.join_embed', ['subdomain' => $this->role->subdomain]), [
+            'name' => 'Elsewhere', 'email' => 'elsewhere@gmail.com',
+        ], [], [], $this->browser('203.0.113.53'));
+        $this->assertSame(2, $this->stat('gp_follows'), 'the embedded form');
+
         // A follow made as the stop on the way to a booking request is not somebody choosing to follow.
         $booker = $this->createOwner();
         $this->actingAs($booker)->withSession(['pending_request' => $this->role->subdomain])
