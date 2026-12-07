@@ -663,6 +663,8 @@ class FederationWelcomeTest extends TestCase
      */
     public function test_the_admin_screen_says_sent_once_the_mail_server_took_it(): void
     {
+        // The page says how long ago, and the test works out the same words a moment later.
+        $this->freezeTime();
         $this->adminActing();
         Mail::fake();
 
