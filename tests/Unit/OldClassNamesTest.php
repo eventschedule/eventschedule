@@ -54,7 +54,7 @@ class OldClassNamesTest extends TestCase
         $process = new Process([PHP_BINARY, '-r', $code, '--', base_path('vendor/autoload.php')]);
         $process->run();
 
-        $this->assertSame('App\Services\Accounts\EdgeAddress App\Services\Schedules\ScheduleTypeLabel once', $process->getOutput().$process->getErrorOutput());
+        $this->assertSame('App\Services\Accounts\EdgeAddress App\Services\Schedules\ScheduleTypeLabel once', $process->getOutput(), $process->getErrorOutput());
     }
 
     /** Found by its short name alone, so there can be only one of it. */
