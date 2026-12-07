@@ -304,6 +304,18 @@ docker compose up -d</code></pre>
 
         <p class="text-gray-600 dark:text-gray-300 mb-4"><code class="doc-inline-code">git pull</code> picks up changes to the Docker files themselves. The migrations run when the app container starts. Take a <a href="#backups" class="doc-link">backup</a> first.</p>
 
+        <p class="text-gray-600 dark:text-gray-300 mb-4">If <code class="doc-inline-code">git pull</code> refuses because you edited <code class="doc-inline-code">.env</code>, run all three of these instead, which keep your copy, then go on with the build. If it names <code class="doc-inline-code">docker-compose.yml</code> too, note your change, run <code class="doc-inline-code">git checkout docker-compose.yml</code> first, and make the change again after.</p>
+
+        <div class="doc-code-block">
+            <div class="doc-code-header">
+                <span>bash</span>
+                <button class="doc-copy-btn">Copy</button>
+            </div>
+            <pre><code>cp .env my.env &amp;&amp; git checkout .env
+git pull
+cp my.env .env</code></pre>
+        </div>
+
         <div class="doc-callout doc-callout-warning">
             <div class="doc-callout-title">Not the Update button</div>
             <p>App Update says when a new version is out, and in Docker it gives these commands instead of an Update button: an update from the page would rewrite the files inside the running app container, which are replaced by the image the next time the container is created, while the <code class="doc-inline-code">web</code> and <code class="doc-inline-code">scheduler</code> containers kept the old ones. Version 1.0.153 and earlier still show the button there. Do not use it.</p>
