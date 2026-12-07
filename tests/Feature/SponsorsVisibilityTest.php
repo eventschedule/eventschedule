@@ -207,10 +207,14 @@ class SponsorsVisibilityTest extends TestCase
     {
         [$role, $event, $owner] = $this->sponsoredSchedule(['show_sponsors' => false]);
 
-        $this->actingAs($owner)
+        $html = $this->actingAs($owner)
             ->get(route('event.edit', ['subdomain' => $role->subdomain, 'hash' => UrlUtils::encodeId($event->id)]))
             ->assertOk()
-            ->assertSee('Partner 1, Partner 2 · '.__('messages.sponsors_hidden'));
+            ->getContent();
+
+        // The page's data, which the Sponsors component prints it from (EventSponsors.vue).
+        $this->assertSame(1, preg_match('/^\s*sponsorsSetup: (\{.*\}),$/m', $html, $setup));
+        $this->assertSame('Partner 1, Partner 2 · '.__('messages.sponsors_hidden'), json_decode($setup[1], true)['sameAsSchedule']);
     }
 
     public function test_a_backup_round_trip_keeps_the_switch(): void

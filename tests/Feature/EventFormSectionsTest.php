@@ -357,15 +357,27 @@ class EventFormSectionsTest extends TestCase
     {
         $event = $this->createEvent($this->role);
         $none = $this->page($this->editUrl($event));
-        $this->assertStringContainsString('<span class="event-tile-help" v-pre>'.e(__('messages.sponsors_same_help').': '.mb_strtolower(__('messages.none'))).'</span>', $none);
+        $said = function (string $html): string {
+            $this->assertSame(1, preg_match('/^\s*sponsorsSetup: (\{.*\}),$/m', $html, $setup));
+
+            return json_decode($setup[1], true)['sameAsSchedule'];
+        };
+        $this->assertSame(__('messages.sponsors_same_help').': '.mb_strtolower(__('messages.none')), $said($none));
 
         $this->role->forceFill(['sponsor_logos' => json_encode([
             ['logo' => 'sponsor_a.png', 'name' => 'Duff {{ 7*7 }}', 'url' => '', 'tier' => ''],
             ['logo' => 'sponsor_b.png', 'name' => 'Kwik-E-Mart', 'url' => '', 'tier' => ''],
         ])])->save();
         $named = $this->page($this->editUrl($event));
-        // The names are the owner's text inside the Vue mount: v-pre, on the element itself.
-        $this->assertStringContainsString('<span class="event-tile-help" v-pre>'.e('Duff {{ 7*7 }}, Kwik-E-Mart').'</span>', $named);
+        // The names are the owner's text: in the page's data, which the component prints as text, and
+        // nowhere in the markup that Vue compiles.
+        $this->assertSame('Duff {{ 7*7 }}, Kwik-E-Mart', $said($named));
+        $this->assertStringNotContainsString('Duff', substr($named, strpos($named, '<div id="app">'), strpos($named, 'window.EventEditConfig = {') - strpos($named, '<div id="app">')));
+        $this->assertStringContainsString('<span class="event-tile-help">{{ setup.sameAsSchedule }}</span>', file_get_contents(resource_path('js/pages/event-edit/EventSponsors.vue')));
+
+        // Switched off on the schedule: an event that follows it shows none.
+        $this->role->forceFill(['show_sponsors' => false])->save();
+        $this->assertSame('Duff {{ 7*7 }}, Kwik-E-Mart · '.__('messages.sponsors_hidden'), $said($this->page($this->editUrl($event))));
     }
 
     /** A sub-schedule is optional, and its empty choice says "None" where it said "Please select". */
