@@ -3,6 +3,7 @@
 namespace App\Services\Events;
 
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -126,6 +127,41 @@ final class EventRights
         $first = DB::table('event_role')->where('event_id', $event->id)->orderBy('id')->value('role_id');
 
         return $first ? (int) $first : null;
+    }
+
+    /**
+     * The schedule an API update of the event is saved through, or null when the person runs none
+     * of those it is on. $through is the one they named, if they named one.
+     */
+    public function scheduleToSaveThrough(Event $event, ?Role $through): ?Role
+    {
+        // The schedule the save runs through: the one the caller named, when the event is on it
+        // (store() has already checked the caller runs it), else the first of the event's
+        // schedules the caller runs under the rule canEditEvent() asks: owner or admin on a plan
+        // that lets a team member act there (manageableRoles()), and never a curator that merely
+        // lists the event or a schedule that turned it down. A bare owner/admin row used to pick
+        // a schedule the plan had closed to the caller, or a curator's list, to save through.
+        $currentRole = $through ? $event->roles->firstWhere('id', $through->id) : null;
+
+        if (! $currentRole) {
+            $runs = $this->user->manageableRoles()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $owning = (int) $this->owningScheduleId($event);
+
+            foreach ($event->roles as $role) {
+                if (! in_array((int) $role->id, $runs, true)) {
+                    continue;
+                }
+
+                if ((int) $role->id !== $owning && ($role->isCurator() || self::declined($role))) {
+                    continue;
+                }
+
+                $currentRole = $role;
+                break;
+            }
+        }
+
+        return $currentRole;
     }
 
     public function canScanEvent($event)
