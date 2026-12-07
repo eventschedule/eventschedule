@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\ChargeInstallments;
+use App\Jobs\SendQueuedEmail;
 use App\Mail\InstallmentAuthenticationRequired;
 use App\Mail\InstallmentFailed;
 use App\Mail\InstallmentFinalNotice;
@@ -9,12 +11,15 @@ use App\Mail\InstallmentOnHold;
 use App\Mail\InstallmentOrganizerDigest;
 use App\Mail\InstallmentReminder;
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleInstallment;
 use App\Models\SaleInstallmentPlan;
 use App\Services\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Stripe\ErrorObject;
+use Stripe\Exception\CardException;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -31,7 +36,7 @@ class ChargeInstallmentsTest extends TestCase
     use CreatesScheduleData;
     use RefreshDatabase;
 
-    /** @return array{0: Event, 1: Sale, 2: SaleInstallmentPlan, 3: \App\Models\Role} */
+    /** @return array{0: Event, 1: Sale, 2: SaleInstallmentPlan, 3: Role} */
     private function scaffold(array $eventAttrs = []): array
     {
         $owner = $this->createOwner();
@@ -72,7 +77,7 @@ class ChargeInstallmentsTest extends TestCase
     private function dispatchedMailables(): array
     {
         $out = [];
-        foreach (Bus::dispatched(\App\Jobs\SendQueuedEmail::class) as $job) {
+        foreach (Bus::dispatched(SendQueuedEmail::class) as $job) {
             $ref = new \ReflectionProperty($job, 'mailable');
             $ref->setAccessible(true);
             $out[] = get_class($ref->getValue($job));
@@ -337,15 +342,65 @@ class ChargeInstallmentsTest extends TestCase
 
     private function invokeCardFailure(SaleInstallment $installment, SaleInstallmentPlan $plan, string $code): void
     {
-        $command = app(\App\Console\Commands\ChargeInstallments::class);
+        $command = app(ChargeInstallments::class);
         $method = new \ReflectionMethod($command, 'handleCardFailure');
         $method->setAccessible(true);
 
-        $error = new \Stripe\ErrorObject;
+        $error = new ErrorObject;
         $error->updateAttributes(['code' => $code]);
-        $exception = new \Stripe\Exception\CardException('declined');
+        $exception = new CardException('declined');
         $exception->setError($error);
 
         $method->invoke($command, $installment, $plan->fresh('installments'), $exception);
+    }
+
+    /**
+     * The first part is the buyer's own payment in Checkout. When its webhook was lost it was taken
+     * for a charge of the cron's left mid-flight, and after six hours the card Checkout had saved
+     * was charged for it again.
+     */
+    public function test_a_first_part_whose_webhook_was_lost_is_never_charged_again(): void
+    {
+        Bus::fake();
+        [, , $plan] = $this->scaffold();
+
+        $first = $plan->installments->firstWhere('sequence', 1);
+        $first->update(['status' => 'processing', 'paid_at' => null, 'due_at' => now()->subHours(8)]);
+        SaleInstallment::whereKey($first->id)->toBase()->update(['updated_at' => now()->subHours(8)]);
+
+        $this->artisan('app:charge-installments --dry-run')
+            ->doesntExpectOutputToContain('would charge installment')
+            ->assertSuccessful();
+
+        $this->assertSame('processing', $first->fresh()->status);
+    }
+
+    /** One that an earlier run had put back in the ladder already. */
+    public function test_a_first_part_already_put_back_in_the_ladder_is_not_charged(): void
+    {
+        Bus::fake();
+        [, , $plan] = $this->scaffold();
+
+        $plan->installments->firstWhere('sequence', 1)
+            ->update(['status' => 'scheduled', 'paid_at' => null, 'due_at' => now()->subHours(8)]);
+
+        $this->artisan('app:charge-installments --dry-run')
+            ->doesntExpectOutputToContain('would charge installment')
+            ->assertSuccessful();
+    }
+
+    /** The parts the cron does charge are still taken up again after a run that was killed. */
+    public function test_a_later_part_left_mid_flight_is_still_recovered(): void
+    {
+        Bus::fake();
+        [, , $plan] = $this->scaffold();
+
+        $second = $plan->installments->firstWhere('sequence', 2);
+        $second->update(['status' => 'processing', 'due_at' => now()->subDay()]);
+        SaleInstallment::whereKey($second->id)->toBase()->update(['updated_at' => now()->subHours(8)]);
+
+        $this->artisan('app:charge-installments --dry-run')
+            ->expectsOutputToContain("would charge installment {$second->id}")
+            ->assertSuccessful();
     }
 }

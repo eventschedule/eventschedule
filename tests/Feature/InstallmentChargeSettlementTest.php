@@ -9,7 +9,10 @@ use App\Models\SaleInstallmentPlan;
 use App\Services\InstallmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Mockery;
+use Stripe\Exception\ApiConnectionException;
+use Stripe\PaymentIntent;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -67,9 +70,9 @@ class InstallmentChargeSettlementTest extends TestCase
      * Constructed properly rather than as a stdClass so it satisfies chargeOffSession()'s declared
      * return type - the fake stays faithful to the contract the production code relies on.
      */
-    private function fakeIntent(string $id = 'pi_ok', string $status = 'succeeded'): \Stripe\PaymentIntent
+    private function fakeIntent(string $id = 'pi_ok', string $status = 'succeeded'): PaymentIntent
     {
-        return \Stripe\PaymentIntent::constructFrom([
+        return PaymentIntent::constructFrom([
             'id' => $id,
             'status' => $status,
             'customer' => 'cus_x',
@@ -133,7 +136,7 @@ class InstallmentChargeSettlementTest extends TestCase
 
         $this->fakeStripe(function ($mock) {
             $mock->shouldReceive('chargeOffSession')->once()
-                ->andThrow(new \Stripe\Exception\ApiConnectionException('timeout'));
+                ->andThrow(new ApiConnectionException('timeout'));
         });
 
         $this->artisan('app:charge-installments')->assertSuccessful();
@@ -279,5 +282,30 @@ class InstallmentChargeSettlementTest extends TestCase
     {
         Mockery::close();
         parent::tearDown();
+    }
+
+    /**
+     * Every payment shares the usage counter's row, so a deadlock there is possible, and MySQL
+     * answers one by rolling the whole transaction back. Inside the payment's transaction that lost
+     * the payment while the app said it was settled; it is counted after the commit.
+     */
+    public function test_a_payment_is_counted_after_it_is_committed(): void
+    {
+        config(['app.hosted' => true]);
+        [$plan, $second] = $this->planDueForCharge();
+
+        $outside = DB::transactionLevel();
+        $counted = [];
+        DB::listen(function ($query) use (&$counted) {
+            if (str_contains($query->sql, 'usage_daily') && str_contains(strtolower($query->sql), 'insert')) {
+                $counted[] = DB::transactionLevel();
+            }
+        });
+
+        $this->assertSame('settled', app(InstallmentService::class)
+            ->settle($plan, $second, false, (float) $second->amount, 'pi_counted'));
+
+        $this->assertSame('paid', $second->fresh()->status);
+        $this->assertSame([$outside], $counted);
     }
 }

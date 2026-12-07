@@ -87,6 +87,10 @@ class ChargeInstallments extends Command
     private function recoverStranded(): void
     {
         $recovered = SaleInstallment::query()
+            // Never the first part: the buyer pays that one in Checkout, so there is no charge of
+            // ours to take up again. One whose webhook was lost went back in the ladder here, and
+            // the card Checkout had saved was charged for it a second time.
+            ->where('sequence', '>', 1)
             ->where('status', 'processing')
             ->where('updated_at', '<', now()->subHours(self::STRANDED_AFTER_HOURS))
             ->whereHas('plan', fn ($q) => $q->whereIn('status', ['active', 'delinquent']))
@@ -217,6 +221,9 @@ class ChargeInstallments extends Command
     private function chargeDue(): void
     {
         $due = SaleInstallment::query()
+            // Not the first part either (see recoverStranded()), whatever its row says: an earlier
+            // run may have put one back in the ladder already.
+            ->where('sequence', '>', 1)
             ->where('status', 'scheduled')
             ->where('due_at', '<=', now())
             // Without next_attempt_at this selector would re-attempt a declined card on every

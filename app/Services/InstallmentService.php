@@ -446,9 +446,14 @@ class InstallmentService
                 null, ['amount' => $paidAmount],
                 'installment:event_id:'.($sale?->event_id ?? 0)
             );
-
-            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
         });
+
+        // Counted after the commit. Every payment shares the counter's row, so it can deadlock, and
+        // MySQL answers a deadlock by rolling back the whole transaction: the payment was lost while
+        // the app said it was settled.
+        if ($outcome === 'settled') {
+            UsageTrackingService::track(UsageTrackingService::STRIPE_PAYMENT);
+        }
 
         // Outside the transaction on purpose: this is the one part of the capture that talks to
         // Stripe, and the plan row was locked in there. A replayed webhook returns early inside it
