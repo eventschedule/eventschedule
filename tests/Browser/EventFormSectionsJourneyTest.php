@@ -1,0 +1,560 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Models\Event;
+use App\Models\EventPoll;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\Storage\StoredFiles;
+use App\Utils\UrlUtils;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Laravel\Dusk\Browser;
+use Tests\DuskTestCase;
+
+/**
+ * The event form's Polls and Sponsors, typed and pressed by hand, saved, and read back from the
+ * database.
+ *
+ * EventFormJourneyTest has their rows and what the save bar says. Nothing typed a poll or added a
+ * sponsor and saved it, and both are lists the page's script draws and posts: a field that goes
+ * missing there is a poll or a sponsor lost, with no error anywhere.
+ */
+class EventFormSectionsJourneyTest extends DuskTestCase
+{
+    use DatabaseTruncation;
+
+    private const POLLS = '[data-engagement-pane="polls"]';
+
+    private const SPONSORS = '#page-tab-sponsors';
+
+    private User $owner;
+
+    private Role $talent;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->owner = User::factory()->create(['email_verified_at' => now()]);
+
+        $role = new Role;
+        $role->subdomain = 'sectionstalent';
+        $role->user_id = $this->owner->id;
+        $role->type = 'talent';
+        $role->name = 'Sections Quartet';
+        $role->email = 'sectionstalent@gmail.com';
+        $role->timezone = 'America/New_York';
+        $role->email_verified_at = now();
+        $role->plan_type = 'enterprise';
+        $role->plan_expires = now()->addYear()->format('Y-m-d');
+        $role->save();
+        $role->users()->attach($this->owner->id, ['level' => 'owner']);
+        $this->talent = $role->fresh();
+    }
+
+    private function makeEvent(array $attrs = []): Event
+    {
+        $event = new Event;
+        $event->user_id = $this->owner->id;
+        $event->creator_role_id = $this->talent->id;
+        $event->name = 'Jazz Night';
+        $event->slug = 'jazz-night';
+        $event->starts_at = Carbon::now()->addDays(10)->setTime(18, 0)->format('Y-m-d H:i:s');
+        $event->duration = 2;
+        foreach ($attrs as $key => $value) {
+            $event->{$key} = $value;
+        }
+        $event->save();
+        $event->roles()->attach($this->talent->id, ['is_accepted' => true]);
+
+        return $event->fresh();
+    }
+
+    private function makePoll(Event $event, string $question, array $options, array $attrs = []): EventPoll
+    {
+        return EventPoll::create($attrs + ['event_id' => $event->id, 'question' => $question, 'options' => $options, 'is_active' => true, 'sort_order' => 0]);
+    }
+
+    private function open(Browser $browser, Event $event, string $fragment): void
+    {
+        // See EventFormJourneyTest::leave(): the same address from a changed form is not a load.
+        $browser->script('window._skipUnsavedWarning = true;');
+        $browser->loginAs($this->owner)
+            ->visit('/sectionstalent/edit-event/'.UrlUtils::encodeId($event->id).'?visit='.uniqid().$fragment)
+            ->waitFor('#edit-form', 15)
+            ->waitUntil('window.vueApp !== undefined && window.vueApp.dirtyArmed', 15)
+            ->pause(500);
+    }
+
+    private function save(Browser $browser): void
+    {
+        $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+        $browser->waitUntil('! window.location.pathname.includes("edit-event")', 25);
+    }
+
+    /** Pressed, and expected to stay on the form. */
+    private function saveHeld(Browser $browser): void
+    {
+        $browser->script('document.getElementById("edit-form").requestSubmit();');
+        $browser->pause(700);
+        $this->assertStringContainsString('edit-event', $browser->driver->getCurrentURL(), 'the save was held');
+    }
+
+    /** A name longer than the server stores, set past the field's own limit: only the server objects. */
+    private function refuseOverTheName(Browser $browser): void
+    {
+        $browser->script('
+            window.__beforeRefusal = true;
+            var name = document.getElementById("event_name");
+            name.value = "x".repeat(300);
+            name.dispatchEvent(new Event("input", { bubbles: true }));
+        ');
+        $browser->pause(200);
+        $browser->script('window._skipUnsavedWarning = true; document.getElementById("edit-form").requestSubmit();');
+        $browser->waitUntil('window.__beforeRefusal === undefined && window.vueApp !== undefined && window.location.pathname.includes("edit-event")', 25);
+        $browser->pause(800);
+        $browser->script('var name = document.getElementById("event_name"); name.value = "Jazz Night"; name.dispatchEvent(new Event("input", { bubbles: true }));');
+    }
+
+    /** To the middle of the window: the save bar sits over the bottom of the page. */
+    private function center(Browser $browser, string $selector): void
+    {
+        $browser->waitFor($selector, 5);
+        $browser->script('document.querySelector('.json_encode($selector).').scrollIntoView({ block: "center" });');
+        $browser->pause(150);
+    }
+
+    private function press(Browser $browser, string $selector): void
+    {
+        $this->center($browser, $selector);
+        $browser->click($selector)->pause(250);
+    }
+
+    /**
+     * Over what the field holds, key by key. Not clear(): it empties the field with a `change` and
+     * no `input`, so the page's script never hears it and puts the old text back.
+     */
+    private function typeIn(Browser $browser, string $selector, string $text): void
+    {
+        $this->center($browser, $selector);
+        $browser->click($selector);
+        $browser->script('document.querySelector('.json_encode($selector).').select();');
+        $browser->driver->getKeyboard()->sendKeys($text);
+        $browser->pause(150);
+    }
+
+    private function barText(Browser $browser): string
+    {
+        return trim(preg_replace('/\s+/', ' ', $browser->script('return document.querySelector(".event-save-status").innerText;')[0]));
+    }
+
+    private function text(Browser $browser, string $selector): string
+    {
+        return trim(preg_replace('/\s+/', ' ', (string) $browser->script('var el = document.querySelector('.json_encode($selector).'); return el ? el.innerText : "";')[0]));
+    }
+
+    private function values(Browser $browser, string $selector): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll('.json_encode($selector).'), function (el) { return el.value; });')[0];
+    }
+
+    /** What the form would send for names that start this way, in order. */
+    private function posted(Browser $browser, string $prefix): array
+    {
+        return $browser->script('
+            return Array.from(new FormData(document.getElementById("edit-form"))).filter(function (pair) {
+                return pair[0].indexOf('.json_encode($prefix).') === 0;
+            }).map(function (pair) { return pair[0] + "=" + (pair[1] instanceof File ? pair[1].name : pair[1]); });
+        ')[0];
+    }
+
+    private function pollCard(int $n): string
+    {
+        return self::POLLS.' .space-y-4 > div:nth-child('.$n.')';
+    }
+
+    private function option(int $poll, int $n): string
+    {
+        // The line of one option: an input of its own and, past two, its Remove.
+        return $this->pollCard($poll).' .mb-4 > div:nth-of-type('.$n.')';
+    }
+
+    private const QUESTION = ' input[maxlength="500"]';
+
+    private const OPTION = ' input[maxlength="200"]';
+
+    public function test_a_poll_typed_on_the_form_is_the_poll_that_is_saved(): void
+    {
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-polls');
+            $this->assertSame(__('messages.no_polls'), $this->text($browser, self::POLLS.' > p'));
+            $this->assertSame([], $this->posted($browser, 'polls'));
+            $this->assertSame('No unsaved changes', $this->barText($browser));
+
+            // Adding one is a change, though nothing has been typed.
+            $this->press($browser, self::POLLS.' > button');
+            $this->assertStringContainsString('Engagement', $this->barText($browser));
+            $this->assertSame(['', ''], $this->values($browser, $this->pollCard(1).self::OPTION), 'two options to begin with');
+
+            $this->typeIn($browser, $this->pollCard(1).self::QUESTION, 'Which song first?');
+            $this->assertSame('Which song first?', $this->text($browser, '.engagement-tab[data-tab="polls"] .event-row-summary'), 'the row says the question');
+            $this->typeIn($browser, $this->option(1, 1).' input', 'So What');
+
+            // Enter in a field of a poll is not Save.
+            $browser->keys($this->option(1, 1).' input', '{enter}')->pause(300);
+            $this->assertStringContainsString('edit-event', $browser->driver->getCurrentURL());
+
+            $this->typeIn($browser, $this->option(1, 2).' input', 'Freddie');
+            $this->press($browser, $this->pollCard(1).' .mb-4 > .justify-between button:first-child');
+            $this->typeIn($browser, $this->option(1, 3).' input', 'Blue in Green');
+
+            // With a third, each can go. The second does.
+            $this->press($browser, $this->option(1, 2).' button');
+            $this->assertSame(['So What', 'Blue in Green'], $this->values($browser, $this->pollCard(1).self::OPTION));
+            $this->assertSame(0, count($browser->elements($this->pollCard(1).' .event-icon-btn')), 'never fewer than two');
+
+            // Guests may add options, and theirs are asked about; switching the first off takes the second with it.
+            $switches = $this->pollCard(1).' .mb-3.space-y-2 > div';
+            $this->press($browser, $switches.':nth-child(1) label');
+            $this->press($browser, $switches.':nth-child(2) label');
+            $this->assertSame(['polls[0][hash]=', 'polls[0][question]=Which song first?', 'polls[0][options]=["So What","Blue in Green"]', 'polls[0][allow_user_options]=1', 'polls[0][require_option_approval]=1'], $this->posted($browser, 'polls'));
+            $this->press($browser, $switches.':nth-child(1) label');
+            $this->assertSame(1, count($browser->elements($switches)), 'the second switch belongs to the first');
+            $this->assertSame('polls[0][require_option_approval]=0', $this->posted($browser, 'polls')[4]);
+            $this->press($browser, $switches.':nth-child(1) label');
+
+            $this->save($browser);
+        });
+
+        $poll = EventPoll::where('event_id', $event->id)->sole();
+        $this->assertSame('Which song first?', $poll->question);
+        $this->assertSame(['So What', 'Blue in Green'], $poll->options);
+        $this->assertTrue($poll->allow_user_options);
+        $this->assertFalse($poll->require_option_approval);
+
+        // Opened again: the same poll, changed, and not a second one.
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-polls');
+            $this->assertSame('No unsaved changes', $this->barText($browser), 'opening it is not an edit');
+            $this->assertSame(['So What', 'Blue in Green'], $this->values($browser, $this->pollCard(1).self::OPTION));
+            $this->typeIn($browser, $this->pollCard(1).self::QUESTION, 'Which song last?');
+            $this->assertStringContainsString('Engagement', $this->barText($browser), 'typing in it is');
+            $this->typeIn($browser, $this->option(1, 2).' input', 'All Blues');
+            $this->save($browser);
+        });
+
+        $again = EventPoll::where('event_id', $event->id)->sole();
+        $this->assertSame($poll->id, $again->id);
+        $this->assertSame('Which song last?', $again->question);
+        $this->assertSame(['So What', 'All Blues'], $again->options);
+    }
+
+    /** Up to five, one with no hash can be taken off again, and an unfinished one holds the save. */
+    public function test_polls_stop_at_five_and_an_unfinished_one_is_shown(): void
+    {
+        $event = $this->makeEvent();
+        foreach (['One?', 'Two?', 'Three?', 'Four?'] as $i => $question) {
+            $this->makePoll($event, $question, ['Yes', 'No'], ['sort_order' => $i]);
+        }
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-polls');
+            $this->press($browser, self::POLLS.' > button');
+            $this->assertSame(5, count($browser->elements(self::POLLS.self::QUESTION)));
+            $this->assertSame(0, count($browser->elements(self::POLLS.' > button')), 'no sixth');
+            // A saved poll is closed or deleted; only one never saved is simply removed.
+            $this->assertSame(0, count($browser->elements($this->pollCard(1).' .mb-4 > .justify-between .text-red-600')));
+
+            $this->typeIn($browser, $this->pollCard(5).self::QUESTION, 'Five?');
+            $browser->script('window.showEventSection("section-details");');
+            $this->saveHeld($browser);
+            $browser->waitFor(self::POLLS.' .bg-red-50', 5);
+            $this->assertSame('A poll needs a question and at least two options.', $this->text($browser, self::POLLS.' .bg-red-50'));
+
+            $this->press($browser, $this->pollCard(5).' .mb-4 > .justify-between .text-red-600');
+            $this->assertSame(['One?', 'Two?', 'Three?', 'Four?'], $this->values($browser, self::POLLS.self::QUESTION));
+            $this->save($browser);
+        });
+
+        $this->assertSame(['One?', 'Two?', 'Three?', 'Four?'], EventPoll::where('event_id', $event->id)->orderBy('sort_order')->pluck('question')->all());
+    }
+
+    /** Close, reopen, approve, turn down and delete are done at once, and none of them is an unsaved change. */
+    public function test_the_buttons_of_a_saved_poll_act_at_once_and_leave_the_form_clean(): void
+    {
+        $event = $this->makeEvent();
+        $voted = $this->makePoll($event, 'Which song first?', ['So What', 'Freddie'], [
+            'allow_user_options' => true, 'require_option_approval' => true,
+            'pending_options' => [['label' => 'All {{ 7 * 7 }} Blues'], ['label' => 'Wonderwall']],
+        ]);
+        foreach ([0, 0, 1] as $option) {
+            $voted->votes()->create(['user_id' => User::factory()->create()->id, 'option_index' => $option, 'event_date' => '2030-01-01']);
+        }
+        $other = $this->makePoll($event, 'Encore?', ['Yes', 'No'], ['sort_order' => 1]);
+
+        $this->browse(function (Browser $browser) use ($event, $voted, $other) {
+            $this->open($browser, $event, '#section-polls');
+            $browser->script('window.confirm = function (q) { window._asked = q; return true; };');
+
+            // Voted on: the options are read, not typed.
+            $this->assertSame(0, count($browser->elements($this->pollCard(1).self::OPTION)));
+            $card = $this->text($browser, $this->pollCard(1));
+            $this->assertStringContainsString('So What 2 (67%)', $card);
+            $this->assertStringContainsString('Freddie 1 (33%)', $card);
+            $this->assertStringContainsString('3 votes', $card);
+            $this->assertStringContainsString(__('messages.cannot_edit_poll_with_votes'), $card);
+            $this->assertStringContainsString('All {{ 7 * 7 }} Blues', $card, 'a guest\'s own words, as they wrote them');
+            $this->assertSame('2', $this->text($browser, '.engagement-tab[data-tab="polls"] .event-badge-count'));
+            $bars = $browser->script('return Array.prototype.map.call(document.querySelectorAll('.json_encode($this->pollCard(1).' .h-2 > .h-2').'), function (bar) { return bar.style.width + " " + bar.style.backgroundColor; });')[0];
+            $this->assertSame(['67% var(--brand-blue)', '33% rgb(156, 163, 175)'], $bars, 'the leader in the brand colour');
+
+            // Approved: it is the poll's third option. Turned down: gone.
+            $this->press($browser, $this->pollCard(1).' .bg-amber-50 .bg-green-100');
+            $browser->waitForTextIn(self::POLLS.' .bg-green-50', __('messages.option_approved'), 10);
+            $this->assertStringContainsString('All {{ 7 * 7 }} Blues 0 (0%)', $this->text($browser, $this->pollCard(1)));
+            $this->assertSame('1', $this->text($browser, '.engagement-tab[data-tab="polls"] .event-badge-count'));
+            $this->press($browser, $this->pollCard(1).' .bg-amber-50 .bg-red-100');
+            $browser->waitUntilMissing($this->pollCard(1).' .bg-amber-50', 10);
+            $this->assertSame(0, count($browser->elements('.engagement-tab[data-tab="polls"] .event-badge-count')));
+            $this->assertNull($voted->fresh()->pending_options);
+            $this->assertSame(['So What', 'Freddie', 'All {{ 7 * 7 }} Blues'], $voted->fresh()->options);
+
+            // Closed, and open again.
+            $this->press($browser, $this->pollCard(1).' .event-link:not(.is-danger)');
+            $browser->waitForTextIn($this->pollCard(1), __('messages.reopen_poll'), 10);
+            $this->assertStringContainsString(__('messages.poll_closed_status'), $this->text($browser, $this->pollCard(1).' .flex.items-start'));
+            $this->assertFalse($voted->fresh()->is_active);
+            $this->press($browser, $this->pollCard(1).' .event-link:not(.is-danger)');
+            $browser->waitForTextIn($this->pollCard(1), __('messages.close_poll'), 10);
+            $this->assertTrue($voted->fresh()->is_active);
+
+            // Deleted, once it has been asked about.
+            $this->press($browser, $this->pollCard(2).' .event-link.is-danger');
+            $browser->waitForTextIn(self::POLLS.' .bg-green-50', __('messages.poll_deleted'), 10);
+            $this->assertSame(__('messages.delete_poll').'?', $browser->script('return window._asked;')[0]);
+            $this->assertNull(EventPoll::find($other->id));
+            $this->assertSame(['Which song first?'], $this->values($browser, self::POLLS.self::QUESTION));
+
+            $this->assertSame('No unsaved changes', $this->barText($browser), 'all of it is done already');
+            $this->assertFalse($browser->script('return window.vueApp.isDirty;')[0]);
+
+            // What could not be done is said.
+            EventPoll::find($voted->id)->delete();
+            $this->press($browser, $this->pollCard(1).' .event-link:not(.is-danger)');
+            $browser->waitFor(self::POLLS.' .bg-red-50', 10);
+            $this->assertSame(0, count($browser->elements(self::POLLS.' .bg-green-50')));
+        });
+    }
+
+    public function test_polls_are_on_screen_as_they_were_left_after_a_refused_save(): void
+    {
+        $event = $this->makeEvent();
+        $poll = $this->makePoll($event, 'Stored?', ['A', 'B']);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-polls');
+            $this->typeIn($browser, $this->pollCard(1).self::QUESTION, 'Edited?');
+            $this->press($browser, self::POLLS.' > button');
+            $this->typeIn($browser, $this->pollCard(2).self::QUESTION, 'New?');
+            $this->typeIn($browser, $this->option(2, 1).' input', 'Yes');
+            $this->typeIn($browser, $this->option(2, 2).' input', 'No');
+            $this->refuseOverTheName($browser);
+
+            $this->assertSame(['Edited?', 'New?'], $this->values($browser, self::POLLS.self::QUESTION));
+            $this->assertSame(['A', 'B', 'Yes', 'No'], $this->values($browser, self::POLLS.self::OPTION));
+            $this->save($browser);
+        });
+
+        $this->assertSame([$poll->id => 'Edited?'], EventPoll::where('id', $poll->id)->pluck('question', 'id')->all());
+        $this->assertSame(['Yes', 'No'], EventPoll::where('event_id', $event->id)->where('question', 'New?')->sole()->options);
+        $this->assertSame(2, EventPoll::where('event_id', $event->id)->count());
+    }
+
+    private const LOGO = 'images/favicon-96.png';
+
+    private const ADD_BOX = self::SPONSORS.' .event-add-box';
+
+    /** The add form's own button: Add sponsor, or Done while one is being edited. */
+    private const ADD = self::ADD_BOX.' .gap-2 button:not(.event-link)';
+
+    private function sponsorRow(int $n): string
+    {
+        return '#event-sponsors-list .sponsor-item:nth-child('.$n.')';
+    }
+
+    private function sponsorNames(Browser $browser): array
+    {
+        return $browser->script('return Array.prototype.map.call(document.querySelectorAll("#event-sponsors-list .sponsor-item .truncate.font-medium"), function (el) { return el.textContent.trim(); });')[0];
+    }
+
+    private function stored(Event $event): array
+    {
+        return json_decode(Event::findOrFail($event->id)->sponsor_logos ?? '[]', true);
+    }
+
+    /** Two sponsors the event already has; their pictures are the demo's, which every install ships. */
+    private function sponsored(): Event
+    {
+        return $this->makeEvent(['sponsor_mode' => 'custom', 'sponsor_logos' => json_encode([
+            ['name' => 'Duff', 'logo' => 'demo_flyer_jazz.jpg', 'url' => 'https://duff.example.org', 'tier' => 'gold'],
+            ['name' => 'Buzz Cola', 'logo' => 'demo_flyer_dj.jpg', 'url' => null, 'tier' => ''],
+        ])]);
+    }
+
+    public function test_a_sponsor_is_added_with_its_logo_and_saved(): void
+    {
+        $event = $this->makeEvent();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-event-settings');
+            $this->assertFalse($browser->element('#event-sponsors-list')->isDisplayed(), 'nothing to choose until its own is chosen');
+            $this->assertSame(['sponsor_mode=default'], $this->posted($browser, 'sponsor_mode'));
+
+            $this->press($browser, self::SPONSORS.' .event-tile:nth-child(3)');
+            $this->assertSame(['sponsor_mode=custom'], $this->posted($browser, 'sponsor_mode'));
+            $this->assertStringContainsString('Page content', $this->barText($browser), 'a tile is a change');
+            $this->assertSame('true', $browser->attribute(self::SPONSORS.' .event-tile:nth-child(3)', 'aria-pressed'));
+
+            // The form is open: there is nobody in the list. A logo is what a sponsor is shown by.
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Krusty Burger');
+            $this->press($browser, self::ADD);
+            $this->assertSame(__('messages.sponsor_needs_logo'), $this->text($browser, self::ADD_BOX.' [role="alert"]'));
+            $this->assertSame([], $this->sponsorNames($browser));
+
+            $this->typeIn($browser, '#event_sponsor_url_input', 'https://krusty.example.org');
+            $this->center($browser, '#event_sponsor_tier_input');
+            // By the keyboard, the way a person picks: the browser fires `input` and then `change`.
+            $browser->keys('#event_sponsor_tier_input', 'S')->pause(300);
+            $this->assertSame('silver', $browser->value('#event_sponsor_tier_input'));
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+
+            $this->press($browser, self::ADD);
+            $this->assertSame(['Krusty Burger'], $this->sponsorNames($browser));
+            $this->assertStringContainsString('https://krusty.example.org', $this->text($browser, $this->sponsorRow(1)));
+            $this->assertStringContainsString(__('messages.silver'), $this->text($browser, $this->sponsorRow(1)));
+            $this->assertStringStartsWith('data:image/png', $browser->attribute($this->sponsorRow(1).' img', 'src'));
+            $this->assertSame(0, count($browser->elements(self::ADD_BOX)), 'and the form is put away');
+            $this->assertSame('Krusty Burger', $this->text($browser, '.page-tab[data-tab="sponsors"] .event-row-summary'));
+
+            // Another, in the form as it comes back: empty, its file with it.
+            $this->press($browser, self::SPONSORS.' .event-link');
+            $this->assertSame('', $browser->value('#event_sponsor_name_input'));
+            $this->assertSame('', $browser->value(self::ADD_BOX.' input[type="file"]'));
+            $this->assertSame(0, count($browser->elements(self::ADD_BOX.' img')));
+
+            $this->assertSame([
+                'event_sponsor_logos[0]=favicon-96.png', 'event_sponsor_names[0]=Krusty Burger',
+                'event_sponsor_urls[0]=https://krusty.example.org', 'event_sponsor_tiers[0]=silver',
+            ], $this->posted($browser, 'event_sponsor_'));
+            $this->assertSame(['existing_event_sponsors=[]'], $this->posted($browser, 'existing_event_sponsors'));
+            $this->save($browser);
+        });
+
+        $stored = $this->stored($event);
+        $this->assertCount(1, $stored);
+        $this->assertSame(['Krusty Burger', 'https://krusty.example.org', 'silver'], [$stored[0]['name'], $stored[0]['url'], $stored[0]['tier']]);
+        $this->assertMatchesRegularExpression('/^sponsor_[a-z0-9]{32}\.png$/', $stored[0]['logo'], 'the file arrived');
+        StoredFiles::delete($stored[0]['logo']);
+    }
+
+    /** Typed and not added: Save adds it. With no logo it cannot be, and it is shown instead of dropped. */
+    public function test_a_sponsor_typed_but_not_added_is_saved_or_shown(): void
+    {
+        $event = $this->sponsored();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-event-settings');
+            $this->press($browser, self::SPONSORS.' .event-link');
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Krusty Burger');
+
+            // From another tab, with its row closed.
+            $this->press($browser, '.page-tab[data-tab="sponsors"]');
+            $browser->script('window.showEventSection("section-details");');
+            $this->saveHeld($browser);
+            $browser->waitFor('#event_sponsor_name_input', 5);
+            $this->assertSame('Krusty Burger', $browser->value('#event_sponsor_name_input'));
+            $this->assertSame(__('messages.sponsor_needs_logo'), $this->text($browser, self::ADD_BOX.' [role="alert"]'));
+
+            $this->center($browser, self::ADD_BOX);
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+            $this->save($browser);
+        });
+
+        $stored = $this->stored($event);
+        $this->assertSame(['Duff', 'Buzz Cola', 'Krusty Burger'], array_column($stored, 'name'));
+        StoredFiles::delete($stored[2]['logo']);
+    }
+
+    public function test_a_saved_sponsor_is_edited_and_another_removed(): void
+    {
+        $event = $this->sponsored();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-event-settings');
+            $this->assertSame('No unsaved changes', $this->barText($browser), 'opening it is not an edit');
+            $this->assertSame('Duff, Buzz Cola', $this->text($browser, '.page-tab[data-tab="sponsors"] .event-row-summary'));
+
+            // Edited and left: nothing changed.
+            $this->press($browser, $this->sponsorRow(1).' .event-icon-btn:nth-of-type(1)');
+            $this->assertStringContainsString('ring-2', $browser->attribute($this->sponsorRow(1), 'class'));
+            $this->assertSame('Duff', $browser->value('#event_sponsor_name_input'));
+            $this->assertSame('https://duff.example.org', $browser->value('#event_sponsor_url_input'));
+            $this->assertSame('gold', $browser->value('#event_sponsor_tier_input'));
+            $this->assertSame(__('messages.done'), $this->text($browser, self::ADD));
+            $this->press($browser, self::ADD_BOX.' .event-link-quiet');
+            $this->assertSame(0, count($browser->elements(self::ADD_BOX)));
+            $this->assertSame(['Duff', 'Buzz Cola'], $this->sponsorNames($browser));
+
+            // Edited for good: the second, while the first is removed from above it.
+            $this->press($browser, $this->sponsorRow(2).' .event-icon-btn:nth-of-type(1)');
+            $this->press($browser, $this->sponsorRow(1).' .event-icon-btn:nth-of-type(2)');
+            $this->assertSame(['Buzz Cola'], $this->sponsorNames($browser));
+            $this->assertStringContainsString('Page content', $this->barText($browser));
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Buzz Cola Zero');
+            $this->press($browser, self::ADD);
+            $this->assertSame(['Buzz Cola Zero'], $this->sponsorNames($browser));
+            $this->save($browser);
+        });
+
+        $stored = $this->stored($event);
+        $this->assertCount(1, $stored);
+        $this->assertSame(['Buzz Cola Zero', 'demo_flyer_dj.jpg', null, ''], [$stored[0]['name'], $stored[0]['logo'], $stored[0]['url'], $stored[0]['tier']]);
+    }
+
+    /** A saved sponsor given a new logo, and a new one, through a save the server refuses: files do not come back. */
+    public function test_sponsors_are_on_screen_as_they_were_left_after_a_refused_save(): void
+    {
+        $event = $this->sponsored();
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-event-settings');
+            $this->press($browser, $this->sponsorRow(2).' .event-icon-btn:nth-of-type(1)');
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Buzz Cola Zero');
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+            $this->press($browser, self::ADD);
+
+            $this->press($browser, self::SPONSORS.' .event-link');
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Krusty Burger');
+            $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
+            $browser->waitFor(self::ADD_BOX.' img', 5);
+            $this->press($browser, self::ADD);
+            $this->assertSame(['Duff', 'Buzz Cola Zero', 'Krusty Burger'], $this->sponsorNames($browser));
+            $this->assertSame(['event_sponsor_names[0]=Buzz Cola Zero', 'event_sponsor_names[1]=Krusty Burger'], $this->posted($browser, 'event_sponsor_names'));
+
+            $this->refuseOverTheName($browser);
+
+            $this->assertSame(['Duff', 'Buzz Cola Zero'], $this->sponsorNames($browser), 'the stored one is still there, with what was typed');
+            $this->assertSame('Krusty Burger', $browser->script('return document.getElementById("event_sponsor_name_input").value;')[0], 'and the new one in the form');
+            $this->assertStringContainsString(__('messages.sponsor_needs_logo'), $browser->script('return document.querySelector('.json_encode(self::ADD_BOX).').textContent;')[0]);
+        });
+
+        $this->assertSame(['Duff', 'Buzz Cola'], array_column($this->stored($event), 'name'), 'nothing was saved');
+    }
+}
