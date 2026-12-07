@@ -110,6 +110,19 @@ class AppUpdateReleaseNotesTest extends TestCase
         $this->assertSame(1, $this->asked, 'with the version, in one call');
     }
 
+    /** A draft and a prerelease are listed beside the releases, and are neither offered nor read out. */
+    public function test_a_release_that_is_not_out_is_not_the_newest(): void
+    {
+        $listed = [['tag_name' => 'v1.0.105', 'draft' => true, 'body' => 'Drafted'], ['tag_name' => 'v1.0.104', 'prerelease' => true, 'body' => 'Tried out'], ...self::RELEASES];
+
+        $newest = PublishedRelease::newest($listed, 'eventschedule.zip');
+
+        $this->assertSame('v1.0.103', $newest->version);
+        $this->assertSame('v1.0.103', $newest->notes[0]['version']);
+        $this->assertNull(PublishedRelease::newest(array_slice($listed, 0, 2), 'eventschedule.zip'));
+        $this->assertNull(PublishedRelease::newest(['message' => 'Not Found'], 'eventschedule.zip'));
+    }
+
     /** Whoever wrote them, they are text: no script, no styling, no id of ours, and nothing loaded from elsewhere. */
     public function test_notes_bring_nothing_but_words(): void
     {

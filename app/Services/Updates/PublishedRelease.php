@@ -47,15 +47,20 @@ final class PublishedRelease
     }
 
     /**
-     * The newest release in GitHub's list (it lists them newest first), or null when that is not a
-     * list of releases: an error GitHub answered with, a repository with none.
+     * The newest release in GitHub's list (it lists them newest first), or null when there is none in
+     * it: an error GitHub answered with, a repository that has published nothing.
      *
      * @param  string  $packageName  the zip's name as the updater package reads it: part of it, or
      *                               a pattern after "regex:"
      */
     public static function newest(mixed $releases, string $packageName): ?self
     {
-        $release = is_array($releases) ? ($releases[0] ?? null) : null;
+        // A draft, or one marked as a prerelease to be tried out, is not for every install.
+        $releases = array_values(array_filter(
+            is_array($releases) && array_is_list($releases) ? $releases : [],
+            fn ($release) => is_array($release) && empty($release['draft']) && empty($release['prerelease']),
+        ));
+        $release = $releases[0] ?? null;
         $version = is_array($release) ? ($release['tag_name'] ?? null) : null;
 
         if (! is_string($version) || $version === '') {
