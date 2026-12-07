@@ -111,6 +111,6 @@ jobs:
           draft: false
           prerelease: false
           name: "Latest Release"
-          tag_name: "v1.0.153"
+          tag_name: "v1.0.154"
           files: |
             eventschedule.zip
