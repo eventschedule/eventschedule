@@ -1721,6 +1721,9 @@ onBeforeUnmount(() => {
   inset-inline-end: 1rem;
   z-index: 45;
   display: none;
+  /* The box is as wide as the label that unrolls; the ring and the label take the mouse themselves.
+     At the foot of the event form the rest of it lay over Save. */
+  pointer-events: none;
 }
 
 @media (min-width: 1280px) {

@@ -487,7 +487,11 @@ class EventFormSectionsJourneyTest extends DuskTestCase
             $this->center($browser, self::ADD_BOX);
             $browser->attach(self::ADD_BOX.' input[type="file"]', public_path(self::LOGO));
             $browser->waitFor(self::ADD_BOX.' img', 5);
-            $this->save($browser);
+
+            // With the mouse: the press itself is what the save has to outlive (sendOnceAdded()).
+            $browser->script('window._skipUnsavedWarning = true;');
+            $browser->click('.event-bar-save');
+            $browser->waitUntil('! window.location.pathname.includes("edit-event")', 25);
         });
 
         $stored = $this->stored($event);

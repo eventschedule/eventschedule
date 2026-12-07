@@ -1389,6 +1389,18 @@ class EventFormJourneyTest extends DuskTestCase
             $this->assertTrue($overlap['shown'], 'sanity check: the ring is on screen');
             $this->assertTrue($overlap['clearOfSave'], 'the ring does not sit on Save');
             $this->assertTrue($overlap['clearOfBar'], 'nor anywhere on the bar');
+
+            // At the foot of the page the bar rides up past the ring, whose box is far wider than
+            // what is drawn of it: the mouse has to reach Save through the rest.
+            $onTop = $browser->script('
+                window.scrollTo(0, document.documentElement.scrollHeight);
+                var save = document.querySelector(".event-bar-save").getBoundingClientRect();
+                return [.1, .5].map(function (part) {
+                    var hit = document.elementFromPoint(save.left + save.width * part, save.top + save.height / 2);
+                    return hit && hit.closest(".event-bar-save") ? "save" : (hit ? hit.className : "nothing");
+                });
+            ')[0];
+            $this->assertSame(['save', 'save'], $onTop, 'Save is pressed at the foot of the page');
         });
     }
 

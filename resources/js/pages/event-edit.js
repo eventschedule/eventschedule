@@ -2876,6 +2876,12 @@ if (EventEditConfig.saveAsTemplate) {
         }
         this.markDateTimeFields();
       },
+      // The save again, once the row it has just added is on the page. After a tick of Vue's it is too
+      // soon: where a person pressed the button that tick falls inside the submit still being
+      // announced, and a browser ignores a second submit there, so Save took two presses.
+      sendOnceAdded() {
+        setTimeout(() => document.getElementById('edit-form').requestSubmit(), 0);
+      },
       validateForm(event) {
         // Already on its way: a second press, or Ctrl+S after the button, sends nothing more.
         if (this.isSaving) {
@@ -2885,13 +2891,13 @@ if (EventEditConfig.saveAsTemplate) {
         this.formSubmitAttempted = true;
 
         // A participant typed into the add form but not added was left out of the save without a
-        // word. One with a name is added now, and the save goes a tick later, once its fields are
+        // word. One with a name is added now, and the save goes again once its fields are
         // on the page: that covers the button, Ctrl+S and every scripted submit alike. One with
         // no name is shown, with the caret where the name goes.
         if (this.pendingMember) {
           event.preventDefault();
           if (this.memberName.trim() && this.addMember()) {
-            this.$nextTick(() => document.getElementById('edit-form').requestSubmit());
+            this.sendOnceAdded();
           } else {
             this.goToTab('section-participants');
             this.$nextTick(() => {
@@ -2906,7 +2912,7 @@ if (EventEditConfig.saveAsTemplate) {
         if (this.pendingSponsor) {
           event.preventDefault();
           if (this.$refs.sponsorsEditor.addOrSave()) {
-            this.$nextTick(() => document.getElementById('edit-form').requestSubmit());
+            this.sendOnceAdded();
           } else {
             this.sponsorFormOpen = true;
             this.activePageTab = 'sponsors';
