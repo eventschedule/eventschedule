@@ -137,6 +137,23 @@ class EventFormPlacementTest extends TestCase
         $this->assertStringContainsString('"sponsorsUnlocked":true', $proHtml);
     }
 
+    /** The polls are a component (resources/js/pages/event-edit/EventPolls.vue): its tag is all the page holds of them. */
+    public function test_polls_are_inside_their_row_and_a_free_schedules_row_is_locked(): void
+    {
+        $event = $this->createEvent($this->role, ['creator_role_id' => $this->role->id]);
+        $html = $this->page($this->editUrl($event, $this->role));
+        $pane = $this->slice($html, 'data-engagement-pane="polls"', 'data-tab="fan_content"');
+        $this->assertStringContainsString('<event-polls :polls="polls"', $pane);
+        $this->assertSame(1, substr_count($html, '<event-polls'));
+        $this->assertGreaterThan(strpos($html, 'id="edit-form"'), strpos($html, '<event-polls'), 'inside the form, which posts its fields');
+
+        $free = $this->createFreeRole($this->owner, 'talent');
+        $freeEvent = $this->createEvent($free, ['creator_role_id' => $free->id]);
+        $freeHtml = $this->page($this->editUrl($freeEvent, $free));
+        $this->assertStringContainsString(e(__('messages.polls_pro_only')), $this->slice($freeHtml, 'data-engagement-pane="polls"', 'data-tab="fan_content"'));
+        $this->assertStringNotContainsString('<event-polls', $freeHtml, 'a locked row posts nothing');
+    }
+
     public function test_a_first_event_on_a_free_schedule_has_no_page_content_tab(): void
     {
         $owner = $this->createOwner();

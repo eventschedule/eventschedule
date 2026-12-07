@@ -5830,146 +5830,8 @@
                     </button>
                     <div v-show="activeEngagementTab === 'polls'" class="event-subrow-body" data-engagement-pane="polls">
                     @if ($role->isPro())
-                        {{-- Poll message/error --}}
-                        <div v-if="pollMessage" class="mb-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg text-sm text-green-700 dark:text-green-400">
-                            @{{ pollMessage }}
-                        </div>
-                        <div v-if="pollError" class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">
-                            @{{ pollError }}
-                        </div>
-
-                        {{-- Existing Polls --}}
-                        <div v-if="polls.length > 0" class="space-y-4 mb-4">
-                            <div v-for="(poll, pollIndex) in polls" :key="poll.hash || ('new-' + pollIndex)" class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                                {{-- Question input --}}
-                                <div class="flex items-start justify-between gap-3 mb-3">
-                                    <div class="flex-1">
-                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.poll_question') }}</label>
-                                        <input type="text" v-model="poll.question" maxlength="500" @keydown.enter.prevent class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] sm:text-sm" :placeholder="'{{ __('messages.poll_question') }}'">
-                                    </div>
-                                    <span v-if="poll.hash" class="shrink-0 mt-6 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
-                                          :class="poll.is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-400'">
-                                        @{{ poll.is_active ? pollLabelActive : pollLabelClosed }}
-                                    </span>
-                                </div>
-
-                                {{-- Options: read-only with vote results when has votes --}}
-                                <template v-if="poll.votes_count > 0">
-                                    <div v-for="(option, idx) in poll.options" :key="idx" class="mb-2">
-                                        <div class="flex justify-between text-sm mb-1">
-                                            <span class="text-gray-700 dark:text-gray-300">@{{ option }}</span>
-                                            <span class="text-gray-500 dark:text-gray-400 text-xs tabular-nums">@{{ pollOptionCount(poll, idx) }} (@{{ pollOptionPct(poll, idx) }}%)</span>
-                                        </div>
-                                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                                            <div class="h-2 rounded-full" :style="pollBarStyle(poll, idx)"></div>
-                                        </div>
-                                    </div>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2 mb-3">
-                                        @{{ poll.votes_count }} {{ __('messages.votes') }}
-                                    </p>
-                                    <p class="event-hint">{{ __('messages.cannot_edit_poll_with_votes') }}</p>
-                                </template>
-
-                                {{-- Options: editable when no votes --}}
-                                <template v-else>
-                                    <div class="mb-4">
-                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('messages.poll_options') }}</label>
-                                        <div v-for="(option, idx) in poll.options" :key="idx" class="flex items-center gap-2 mb-2">
-                                            <input type="text" v-model="poll.options[idx]" maxlength="200" @keydown.enter.prevent class="flex-1 rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 shadow-sm focus:border-[var(--brand-blue)] focus:ring-[var(--brand-blue)] sm:text-sm" :placeholder="'{{ __('messages.option_placeholder') }} ' + (idx + 1)">
-                                            <button v-if="poll.options.length > 2" type="button" @click="poll.options.splice(idx, 1); markTabDirty('section-engagement')" class="event-icon-btn is-remove flex-shrink-0" title="{{ __('messages.remove') }}" aria-label="{{ __('messages.remove') }}">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                                            </button>
-                                        </div>
-                                        <div class="flex items-center justify-between mt-1">
-                                            <button v-if="poll.options.length < 10" type="button" @click="poll.options.push(''); markTabDirty('section-engagement')" class="text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)] flex items-center gap-1">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                                                {{ __('messages.add_option') }}
-                                            </button>
-                                            <span v-else></span>
-                                            <button v-if="!poll.hash" type="button" @click="polls.splice(pollIndex, 1); markTabDirty('section-engagement')" class="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300">
-                                                {{ __('messages.remove') }}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                {{-- User options toggles --}}
-                                <div class="mb-3 space-y-2">
-                                    <div class="flex items-center gap-3">
-                                        <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                            <input type="checkbox" :checked="poll.allow_user_options"
-                                                @change="poll.allow_user_options = $event.target.checked; if (!$event.target.checked) poll.require_option_approval = false"
-                                                class="sr-only peer">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('messages.allow_user_options') }}</span>
-                                    </div>
-                                    <div v-if="poll.allow_user_options" class="flex items-center gap-3">
-                                        <label class="relative w-11 h-6 cursor-pointer flex-shrink-0">
-                                            <input type="checkbox" :checked="poll.require_option_approval"
-                                                @change="poll.require_option_approval = $event.target.checked"
-                                                class="sr-only peer">
-                                            <div class="w-11 h-6 bg-gray-300 dark:bg-gray-600 rounded-full peer-checked:bg-[var(--brand-button-bg)] transition-colors"></div>
-                                            <div class="absolute top-0.5 ltr:left-0.5 rtl:right-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200 peer-checked:ltr:translate-x-5 peer-checked:rtl:-translate-x-5"></div>
-                                        </label>
-                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('messages.require_option_approval') }}</span>
-                                    </div>
-                                </div>
-
-                                {{-- Pending options --}}
-                                <template v-if="poll.hash && poll.pending_options && poll.pending_options.length > 0">
-                                    <div class="mb-3">
-                                        <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                            {{ __('messages.pending_options') }}
-                                            <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-red-500 rounded-full ms-1">@{{ poll.pending_options.length }}</span>
-                                        </p>
-                                        <div v-for="(pending, pendingIdx) in poll.pending_options" :key="pendingIdx" class="flex items-center justify-between gap-2 mb-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700">
-                                            <span class="text-sm text-gray-800 dark:text-gray-200">@{{ pending.label }}</span>
-                                            <div class="flex items-center gap-1 shrink-0">
-                                                <button type="button" @click="approvePollOption(poll, pendingIdx)" :disabled="pollSubmitting"
-                                                        class="text-xs px-2 py-1 rounded bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 disabled:opacity-50">
-                                                    {{ __('messages.approve') }}
-                                                </button>
-                                                <button type="button" @click="rejectPollOption(poll, pendingIdx)" :disabled="pollSubmitting"
-                                                        class="text-xs px-2 py-1 rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 disabled:opacity-50">
-                                                    {{ __('messages.reject') }}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
-
-                                {{-- Actions --}}
-                                <div v-if="poll.hash" class="flex items-center gap-4">
-                                    <button type="button" @click="togglePoll(poll)" :disabled="pollSubmitting" class="event-link disabled:opacity-50">
-                                        @{{ poll.is_active ? pollLabelClose : pollLabelReopen }}
-                                    </button>
-                                    <button type="button" @click="deletePoll(poll, pollIndex)" :disabled="pollSubmitting" class="event-link is-danger disabled:opacity-50">
-                                        {{ __('messages.delete') }}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <p v-else class="text-gray-500 dark:text-gray-400 mb-4">{{ __('messages.no_polls') }}</p>
-
-                        {{-- Hidden inputs for form submission --}}
-                        <template v-for="(poll, pIdx) in polls" :key="'poll-input-' + pIdx">
-                            <input type="hidden" :name="'polls[' + pIdx + '][hash]'" :value="poll.hash || ''">
-                            <input type="hidden" :name="'polls[' + pIdx + '][question]'" :value="poll.question">
-                            <input type="hidden" :name="'polls[' + pIdx + '][options]'" :value="JSON.stringify(poll.options)">
-                            <input type="hidden" :name="'polls[' + pIdx + '][allow_user_options]'" :value="poll.allow_user_options ? '1' : '0'">
-                            <input type="hidden" :name="'polls[' + pIdx + '][require_option_approval]'" :value="poll.require_option_approval ? '1' : '0'">
-                        </template>
-
-                        {{-- Add Poll Link --}}
-                        <button type="button" @click="polls.push({hash: null, question: '', options: ['', ''], is_active: true, allow_user_options: false, require_option_approval: false, pending_options: [], votes_count: 0, results: []}); markTabDirty('section-engagement')" v-if="polls.length < 5"
-                                class="text-sm text-[var(--brand-blue)] hover:text-[var(--brand-blue-dark)] flex items-center gap-1">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                            {{ __('messages.add_poll') }}
-                        </button>
+                        {{-- resources/js/pages/event-edit/EventPolls.vue: the list, and the fields Save posts for it. --}}
+                        <event-polls :polls="polls" :setup="pollsSetup" v-model:message="pollMessage" v-model:error="pollError" @changed="markTabDirty('section-engagement')"></event-polls>
                     @else
                         <x-upgrade-prompt tier="pro" :learnMoreUrl="marketing_url('/features/polls')" :subdomain="$subdomain">
                             <x-slot:icon>
@@ -6618,44 +6480,11 @@
             'events' => collect($t->pass_event_ids ?? [])->map(fn ($id) => \App\Utils\UrlUtils::encodeId($id))->values()->all(),
         ]])->all();
         @endphp
-        @php
-            $pollsJson = $polls->map(function ($poll) {
-                return [
-                    'hash' => \App\Utils\UrlUtils::encodeId($poll->id),
-                    'question' => $poll->question,
-                    'options' => $poll->options,
-                    'is_active' => $poll->is_active,
-                    'allow_user_options' => $poll->allow_user_options,
-                    'require_option_approval' => $poll->require_option_approval,
-                    'pending_options' => $poll->pending_options ?? [],
-                    'votes_count' => $poll->votes_count ?? 0,
-                    'results' => $poll->getResults(),
-                ];
-            })->values();
-            // After a refused save: the polls as they were being edited. One that has votes cannot
-            // be edited, so it stays as stored.
-            if (is_array(old('polls'))) {
-                $storedPolls = $pollsJson->keyBy('hash');
-                $pollsJson = collect(old('polls'))->map(function ($posted) use ($storedPolls) {
-                    $stored = $storedPolls->get($posted['hash'] ?? '') ?? ['hash' => null, 'is_active' => true, 'pending_options' => [], 'votes_count' => 0, 'results' => []];
-                    if (($stored['votes_count'] ?? 0) > 0) {
-                        return $stored;
-                    }
-                    $postedOptions = json_decode($posted['options'] ?? '[]', true);
-
-                    return array_merge($stored, [
-                        'question' => (string) ($posted['question'] ?? ''),
-                        'options' => is_array($postedOptions) ? array_values(array_map('strval', $postedOptions)) : [],
-                        'allow_user_options' => (bool) ($posted['allow_user_options'] ?? false),
-                        'require_option_approval' => (bool) ($posted['require_option_approval'] ?? false),
-                    ]);
-                })->values();
-            }
-        @endphp
 {{-- The one data island of the form's script (resources/js/pages/event-edit.js, which the layout
      loads ahead of resources/js/app.js: `page_vite_entries` at the top of this page). Every value
      the server writes into that script is here, in the form it had there, so the module reads
      what the inline code read. A module is deferred, so this runs before it wherever it sits. --}}
+@php $pollsEditor = new \App\View\Events\PollsEditor($event, $subdomain); @endphp
 <script {!! nonce_attr() !!}>
   window.EventEditConfig = {
     saveAsTemplate: @json($event->exists && $role->isPro()),
@@ -6675,10 +6504,6 @@
       gallery_recurring_hint: @json(__('messages.gallery_recurring_hint')),
       gallery_finishing: @json(__('messages.gallery_finishing')),
       sold_reserved: @json(__('messages.sold_reserved')),
-      poll_active: @json(__('messages.poll_active')),
-      poll_closed_status: @json(__('messages.poll_closed_status')),
-      close_poll: @json(__('messages.close_poll')),
-      reopen_poll: @json(__('messages.reopen_poll')),
       seating_seats: @json(__('messages.seating_seats')),
       ai_rate_limit: @json(__('messages.ai_rate_limit')),
       something_went_wrong: @json(__('messages.something_went_wrong')),
@@ -6704,7 +6529,6 @@
       pass_type_season_help: @json(__('messages.pass_type_season_help')),
       pass_cancel_hours_before: @json(__('messages.pass_cancel_hours_before')),
       save_event_first: @json(__('messages.save_event_first')),
-      error: @json(__("messages.error")),
       seating_bands_unmapped: @json(__('messages.seating_bands_unmapped')),
       installments_does_not_fit: @json(__('messages.installments_does_not_fit')),
       installment_preview: @json(__('messages.installment_preview')),
@@ -6884,7 +6708,8 @@
     agendaImageUrl: @json($event->getAttributes()['agenda_image_url'] ?? ''),
     agendaImageFullUrl: @json($event->agenda_image_url ?: ''),
     promoLinkBaseUrl: @json($event->exists ? $event->getGuestUrl($subdomain) : ''),
-    polls: @json($pollsJson),
+    polls: @json($pollsEditor->polls($polls)),
+    pollsSetup: @json($pollsEditor->setup()),
     eventExists: @json($event->exists),
     get searchRolesUrl() { return `{{ url('/search-roles') }}`; },
     get pickerKeyPrefix() { return @json(\App\Services\Participants\ParticipantBookings::PICKER_KEY_PREFIX); },
@@ -6902,11 +6727,6 @@
 @endif
     get venueTypeForInPerson() { return '{{ (count($venues) > 0 ? 'use_existing' : 'create_new'); }}'; },
     get newEventAtSelectedVenue() { return @json(! $event->exists && $selectedVenue); },
-    get togglePollUrl() { return '{{ $event->exists ? route("event.toggle_poll", ["subdomain" => $subdomain, "event_hash" => \App\Utils\UrlUtils::encodeId($event->id), "poll_hash" => "POLL_HASH"]) : "" }}'; },
-    get deletePollQuestion() { return @json(__("messages.delete_poll") . '?'); },
-    get deletePollUrl() { return '{{ $event->exists ? route("event.delete_poll", ["subdomain" => $subdomain, "event_hash" => \App\Utils\UrlUtils::encodeId($event->id), "poll_hash" => "POLL_HASH"]) : "" }}'; },
-    get approvePollOptionUrl() { return '{{ $event->exists ? route("event.approve_poll_option", ["subdomain" => $subdomain, "event_hash" => \App\Utils\UrlUtils::encodeId($event->id), "poll_hash" => "POLL_HASH"]) : "" }}'; },
-    get rejectPollOptionUrl() { return '{{ $event->exists ? route("event.reject_poll_option", ["subdomain" => $subdomain, "event_hash" => \App\Utils\UrlUtils::encodeId($event->id), "poll_hash" => "POLL_HASH"]) : "" }}'; },
     get donationGateways() { return @json(\App\Models\Event::DONATION_GATEWAYS); },
     get defaultDonationAmounts() { return @json(\App\Services\Ticketing\EventSelling::allDefaultDonationAmounts()); },
     get defaultCountry() { return "{{ $role && $role->country_code ? $role->country_code : '' }}"; },

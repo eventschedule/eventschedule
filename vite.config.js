@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import vue from '@vitejs/plugin-vue';
+import pageVue from './tools/vite-page-vue.mjs';
 
 export default defineConfig({
     server: {
@@ -51,6 +52,8 @@ export default defineConfig({
             ],
             refresh: true,
         }),
+        // The event form's components run on the page's own Vue, not npm's.
+        pageVue(),
         vue(),
     ],
 });

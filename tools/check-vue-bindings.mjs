@@ -9,7 +9,7 @@
  * In <script setup>, an identifier that is not a setup binding compiles to `_ctx.<name>`. This
  * project uses no Options API and no mixins in these components, so `_ctx.` is always a hole.
  *
- * Usage: node tools/check-vue-bindings.mjs resources/js/components/*.vue
+ * Usage: node tools/check-vue-bindings.mjs resources/js/components/*.vue resources/js/pages/event-edit/*.vue
  *
  * This runs from `npm run build`, so a false positive BLOCKS A RELEASE. If one shows up and the
  * identifier really is fine:

@@ -16,6 +16,7 @@
 // A module is strict mode and its top-level names are its own: anything another script or an
 // inline handler reads is put on window explicitly.
 
+import EventPolls from './event-edit/EventPolls.vue';
 import { faqEditorMixin } from './event-faq-editor.js';
 
 const EventEditConfig = window.EventEditConfig;
@@ -1374,14 +1375,10 @@ if (EventEditConfig.saveAsTemplate) {
         promoLinkBaseUrl: EventEditConfig.promoLinkBaseUrl,
         partEditors: {},
         polls: EventEditConfig.polls,
+        pollsSetup: EventEditConfig.pollsSetup,
         eventExists: EventEditConfig.eventExists,
-        pollSubmitting: false,
         pollMessage: '',
         pollError: '',
-        pollLabelActive: EventEditConfig.t.poll_active,
-        pollLabelClosed: EventEditConfig.t.poll_closed_status,
-        pollLabelClose: EventEditConfig.t.close_poll,
-        pollLabelReopen: EventEditConfig.t.reopen_poll,
       }
     },
     methods: {
@@ -3703,148 +3700,6 @@ if (EventEditConfig.saveAsTemplate) {
           event.target.value = '';
         }
       },
-      togglePoll(poll) {
-        this.pollSubmitting = true;
-        this.pollMessage = '';
-        this.pollError = '';
-
-        const url = EventEditConfig.togglePollUrl.replace('POLL_HASH', poll.hash);
-
-        fetch(url, {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': EventEditConfig.csrfToken,
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json',
-          },
-        })
-        .then(response => {
-          if (!response.ok) return response.json().then(data => { throw data; });
-          return response.json();
-        })
-        .then(data => {
-          poll.is_active = data.is_active;
-          this.pollMessage = data.message;
-        })
-        .catch(err => {
-          this.pollError = err.error || err.message || EventEditConfig.t.error;
-        })
-        .finally(() => {
-          this.pollSubmitting = false;
-        });
-      },
-      deletePoll(poll, index) {
-        if (!confirm(EventEditConfig.deletePollQuestion)) return;
-
-        this.pollSubmitting = true;
-        this.pollMessage = '';
-        this.pollError = '';
-
-        const url = EventEditConfig.deletePollUrl.replace('POLL_HASH', poll.hash);
-
-        fetch(url, {
-          method: 'DELETE',
-          headers: {
-            'X-CSRF-TOKEN': EventEditConfig.csrfToken,
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json',
-          },
-        })
-        .then(response => {
-          if (!response.ok) return response.json().then(data => { throw data; });
-          return response.json();
-        })
-        .then(data => {
-          this.polls.splice(index, 1);
-          this.pollMessage = data.message;
-        })
-        .catch(err => {
-          this.pollError = err.error || err.message || EventEditConfig.t.error;
-        })
-        .finally(() => {
-          this.pollSubmitting = false;
-        });
-      },
-      pollOptionCount(poll, idx) {
-        return poll.results[idx] || 0;
-      },
-      pollOptionPct(poll, idx) {
-        const count = poll.results[idx] || 0;
-        return poll.votes_count > 0 ? Math.round(count / poll.votes_count * 100) : 0;
-      },
-      pollBarStyle(poll, idx) {
-        const count = poll.results[idx] || 0;
-        const pct = poll.votes_count > 0 ? Math.round(count / poll.votes_count * 100) : 0;
-        const maxCount = poll.votes_count > 0 ? Math.max(...poll.options.map((_, i) => poll.results[i] || 0)) : 0;
-        const width = Math.max(pct, poll.votes_count > 0 ? 2 : 0);
-        const color = (count === maxCount && poll.votes_count > 0) ? 'var(--brand-blue)' : '#9ca3af';
-        return { width: width + '%', backgroundColor: color };
-      },
-      approvePollOption(poll, pendingIdx) {
-        this.pollSubmitting = true;
-        this.pollMessage = '';
-        this.pollError = '';
-
-        const url = EventEditConfig.approvePollOptionUrl.replace('POLL_HASH', poll.hash);
-
-        fetch(url, {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': EventEditConfig.csrfToken,
-            'X-Requested-With': 'XMLHttpRequest',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify({ option_index: pendingIdx }),
-        })
-        .then(response => {
-          if (!response.ok) return response.json().then(data => { throw data; });
-          return response.json();
-        })
-        .then(data => {
-          poll.options = data.options;
-          poll.pending_options = data.pending_options;
-          this.pollMessage = data.message;
-        })
-        .catch(err => {
-          this.pollError = err.error || err.message || EventEditConfig.t.error;
-        })
-        .finally(() => {
-          this.pollSubmitting = false;
-        });
-      },
-      rejectPollOption(poll, pendingIdx) {
-        this.pollSubmitting = true;
-        this.pollMessage = '';
-        this.pollError = '';
-
-        const url = EventEditConfig.rejectPollOptionUrl.replace('POLL_HASH', poll.hash);
-
-        fetch(url, {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': EventEditConfig.csrfToken,
-            'X-Requested-With': 'XMLHttpRequest',
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          body: JSON.stringify({ option_index: pendingIdx }),
-        })
-        .then(response => {
-          if (!response.ok) return response.json().then(data => { throw data; });
-          return response.json();
-        })
-        .then(data => {
-          poll.pending_options = data.pending_options;
-          this.pollMessage = data.message;
-        })
-        .catch(err => {
-          this.pollError = err.error || err.message || EventEditConfig.t.error;
-        })
-        .finally(() => {
-          this.pollSubmitting = false;
-        });
-      },
       getNextAvailableEventFieldIndex() {
         const usedIndices = Object.values(this.eventCustomFields || {}).map(f => f.index).filter(i => i);
         for (let i = 1; i <= 10; i++) {
@@ -5333,6 +5188,7 @@ if (EventEditConfig.saveAsTemplate) {
     }
   });
   app.component('gallery-editor', window.EsGallery.component);
+  app.component('event-polls', EventPolls);
   // The text of a field typed in by hand that is kept in another form than it is shown ("19:45" for
   // "7:45 PM"), so it cannot be a v-model. As :value it could not be typed in at all: every key is
   // an unsaved change, which redraws the form, and a redraw puts a :value back whether or not it
