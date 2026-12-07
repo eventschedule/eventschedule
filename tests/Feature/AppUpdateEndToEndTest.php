@@ -553,6 +553,36 @@ class AppUpdateEndToEndTest extends TestCase
     }
 
     /** A file it has to write and may not, found after the download, still replaces nothing. */
+    public function test_what_an_update_adds_can_be_read_by_whoever_reads_the_folder_it_is_in(): void
+    {
+        $base = $this->scratchInstall(['app/Closed/Old.php' => '<?php']);
+        chmod($base.'/app', 0755);
+        chmod($base.'/app/Closed', 0710);
+        chmod($base.'/app/Changed.php', 0664);
+        chmod($base.'/storage', 0777);
+        $installer = $this->installer($this->unpackedRelease('v1.0.101', ['app/Closed/New.php' => '<?php', 'storage/new/more.json' => '{}']));
+
+        // A cron job whose user keeps what it makes to itself.
+        $umask = umask(0077);
+        try {
+            $installer->backUp('v1.0.100', 'v1.0.101');
+            $installer->copyIn();
+        } finally {
+            umask($umask);
+        }
+
+        clearstatcache();
+        $mode = fn (string $path) => substr(sprintf('%o', fileperms($base.'/'.$path)), -3);
+        $this->assertSame([
+            'app/Added' => '755',
+            'app/Added/New.php' => '644',
+            'app/Closed/New.php' => '600',
+            'app/Changed.php' => '664',
+            'storage/new' => '700',
+            'storage/new/more.json' => '600',
+        ], collect(['app/Added', 'app/Added/New.php', 'app/Closed/New.php', 'app/Changed.php', 'storage/new', 'storage/new/more.json'])->mapWithKeys(fn ($path) => [$path => $mode($path)])->all());
+    }
+
     public function test_a_file_that_cannot_be_written_is_found_before_the_first_is_replaced(): void
     {
         if (function_exists('posix_geteuid') && posix_geteuid() === 0) {

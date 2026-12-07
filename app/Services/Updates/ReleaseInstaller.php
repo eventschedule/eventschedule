@@ -250,10 +250,14 @@ final class ReleaseInstaller
         $this->copying = true;
 
         try {
-            foreach ($this->plan() as ['path' => $path]) {
+            foreach ($this->plan() as ['path' => $path, 'replaces' => $replaces]) {
                 $target = $this->base.'/'.$path;
                 $this->makeFolder(dirname($target), remember: true);
                 $this->copyFile($this->release.'/'.$path, $target);
+
+                if (! $replaces) {
+                    $this->readAsItsFolder($target, 0444);
+                }
             }
         } catch (\Throwable $e) {
             $left = $this->rollBack();
@@ -397,6 +401,7 @@ final class ReleaseInstaller
 
         if ($remember) {
             $this->madeFolders[] = $folder;
+            $this->readAsItsFolder($folder, 0555);
         }
     }
 
@@ -425,6 +430,25 @@ final class ReleaseInstaller
         if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
             @chown($path, (int) fileowner(dirname($path)));
             @chgrp($path, (int) filegroup(dirname($path)));
+        }
+    }
+
+    /**
+     * A cron job's user may keep what it makes to itself (a umask of 077), and the website, which
+     * is another user, then cannot read the file the new version loads: what is new is as readable
+     * as the folder it is in, and no more. Never under storage, which holds what is the install's own.
+     */
+    private function readAsItsFolder(string $path, int $bits): void
+    {
+        if (str_starts_with($path, $this->base.'/storage/') || ! function_exists('chmod')) {
+            return;
+        }
+
+        $mode = (int) @fileperms($path) & 0777;
+        $read = $mode | ((int) @fileperms(dirname($path)) & $bits);
+
+        if ($mode !== 0 && $read !== $mode) {
+            @chmod($path, $read);
         }
     }
 
