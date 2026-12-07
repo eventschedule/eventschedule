@@ -73,6 +73,10 @@ class AppUpdateController extends Controller
     {
         $this->assertMayUpdate();
 
+        // The watcher loads the page again when there is nothing left to watch: what run() flashed
+        // is for that page, and this request between the two would use it up.
+        session()->keep([self::SAID, self::REFUSED]);
+
         $updates->readNewFiles();
         $status = $updates->progressForPage();
 

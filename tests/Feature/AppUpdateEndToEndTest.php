@@ -928,6 +928,22 @@ class AppUpdateEndToEndTest extends TestCase
         $this->press(route('admin.app_update.run'), json: false)->assertRedirect(route('admin.app_update'))->assertSessionHas('app_update_said', __('messages.app_update_queued'));
     }
 
+    /** An error the click itself met is said by the page it loads again, after the watcher has asked. */
+    public function test_why_a_click_did_nothing_is_still_there_when_the_page_loads_again(): void
+    {
+        $this->scratchInstall();
+        $this->publishRelease('v1.0.101');
+        // Held by an update that has only just begun.
+        Cache::lock(AppUpdateService::RUNNING_KEY, 600)->get();
+
+        $this->press(route('admin.app_update.run'))->assertExactJson(['status' => 'error']);
+        $this->getJson(route('home.app_update_status'))->assertExactJson(['status' => null]);
+        $this->getJson(route('home.app_update_status'));
+
+        $this->get(route('admin.app_update'))->assertOk()->assertSee(__('messages.app_update_already_running'));
+        $this->get(route('admin.app_update'))->assertOk()->assertDontSee(__('messages.app_update_already_running'));
+    }
+
     /** Anywhere else the button runs the update itself, as it always has. */
     #[DataProvider('schedulersThatWouldNotRunIt')]
     public function test_an_update_runs_from_the_page_where_the_scheduler_would_not(\Closure $setUp): void
