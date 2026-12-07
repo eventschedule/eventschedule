@@ -5,26 +5,23 @@ namespace App\Http\Controllers;
 use App\Actions\Promotions\BuyBoost;
 use App\Actions\Promotions\BuyBoostInput;
 use App\Actions\Promotions\BuyBoostRefused;
+use App\Actions\Promotions\CancelBoost;
+use App\Actions\Promotions\OpenBoostPayment;
+use App\Actions\Promotions\OpenBoostPaymentInput;
+use App\Actions\Promotions\PauseOrResumeBoost;
 use App\Models\BoostCampaign;
 use App\Models\BoostPartner;
 use App\Models\Event;
-use App\Models\Role;
-use App\Services\Admin\AuditService;
 use App\Services\Events\ScheduleForEvent;
 use App\Services\Promotions\BoostAudience;
 use App\Services\Promotions\BoostBillingService;
 use App\Services\Promotions\MetaAdsService;
 use App\Services\Promotions\MetaAdsServiceFake;
 use App\Services\Promotions\PromotionAnalyticsService;
-use App\Services\Promotions\PromotionService;
 use App\Services\Schedules\ScheduleLimits;
 use App\Utils\MoneyUtils;
 use App\Utils\UrlUtils;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
-use Stripe\StripeClient;
 
 class BoostController extends Controller
 {
@@ -420,96 +417,21 @@ class BoostController extends Controller
             }
         }
 
-        // A network promotion is served by this platform, so pausing is purely local -
-        // there is nothing to tell Meta, and no meta_campaign_id will ever exist. Without
-        // this branch the guard below would reject every pause/resume on the channel.
         // A partner boost has no pause: an edit pauses it for approval, and Stop ends it.
         if ($campaign->isPartner()) {
             return back()->with('error', __('messages.boost_partner_use_stop'));
         }
 
-        if ($campaign->isNetwork()) {
-            return $this->toggleNetworkPause($campaign);
-        }
+        [$key, $message] = match ((new PauseOrResumeBoost($this->getMetaService()))->handle($campaign, auth()->id())) {
+            PauseOrResumeBoost::PAUSED => ['success', 'messages.boost_paused'],
+            PauseOrResumeBoost::PAUSE_FAILED => ['error', 'messages.boost_pause_failed'],
+            PauseOrResumeBoost::RESUMED => ['success', 'messages.boost_resumed'],
+            PauseOrResumeBoost::RESUME_FAILED => ['error', 'messages.boost_resume_failed'],
+            PauseOrResumeBoost::NOT_READY => ['error', 'messages.boost_not_ready'],
+            default => ['error', 'messages.boost_cannot_toggle'],
+        };
 
-        if (! $campaign->meta_campaign_id) {
-            return back()->with('error', __('messages.boost_not_ready'));
-        }
-
-        $metaService = $this->getMetaService();
-
-        if ($campaign->isActive()) {
-            $success = $metaService->pauseCampaign($campaign);
-            if ($success) {
-                DB::transaction(function () use ($campaign) {
-                    $campaign = BoostCampaign::lockForUpdate()->find($campaign->id);
-                    if ($campaign->isActive()) {
-                        $campaign->update(['status' => 'paused', 'meta_status' => 'PAUSED']);
-                    }
-                });
-
-                AuditService::log(AuditService::BOOST_PAUSE, auth()->id(), 'BoostCampaign', $campaign->id, null, null, 'role_id:'.$campaign->role_id);
-            }
-
-            return back()->with($success ? 'success' : 'error',
-                $success ? __('messages.boost_paused') : __('messages.boost_pause_failed'));
-        }
-
-        if ($campaign->isPaused()) {
-            $success = $metaService->resumeCampaign($campaign);
-            if ($success) {
-                DB::transaction(function () use ($campaign) {
-                    $campaign = BoostCampaign::lockForUpdate()->find($campaign->id);
-                    if ($campaign->isPaused()) {
-                        $campaign->update(['status' => 'active', 'meta_status' => 'ACTIVE', 'budget_alert_sent_at' => null]);
-                    }
-                });
-
-                AuditService::log(AuditService::BOOST_RESUME, auth()->id(), 'BoostCampaign', $campaign->id, null, null, 'role_id:'.$campaign->role_id);
-            }
-
-            return back()->with($success ? 'success' : 'error',
-                $success ? __('messages.boost_resumed') : __('messages.boost_resume_failed'));
-        }
-
-        return back()->with('error', __('messages.boost_cannot_toggle'));
-    }
-
-    /**
-     * Pause or resume an on-network promotion.
-     *
-     * Purely a local status flip: delivery is decided by PromotionService's candidate
-     * query, which only considers active campaigns. The snapshot is dropped so the change
-     * takes effect immediately rather than after the cache TTL.
-     */
-    private function toggleNetworkPause(BoostCampaign $campaign)
-    {
-        if (! $campaign->isActive() && ! $campaign->isPaused()) {
-            return back()->with('error', __('messages.boost_cannot_toggle'));
-        }
-
-        $paused = $campaign->isActive();
-
-        DB::transaction(function () use ($campaign, $paused) {
-            $locked = BoostCampaign::lockForUpdate()->find($campaign->id);
-
-            if ($paused && $locked->isActive()) {
-                $locked->update(['status' => 'paused']);
-            } elseif (! $paused && $locked->isPaused()) {
-                // Clearing the alert flag lets the 75% budget warning fire again for the
-                // remainder of the run, as it does on the Meta side.
-                $locked->update(['status' => 'active', 'budget_alert_sent_at' => null]);
-            }
-        });
-
-        app(PromotionService::class)->forgetCandidates();
-
-        AuditService::log(
-            $paused ? AuditService::BOOST_PAUSE : AuditService::BOOST_RESUME,
-            auth()->id(), 'BoostCampaign', $campaign->id, null, null, 'role_id:'.$campaign->role_id
-        );
-
-        return back()->with('success', $paused ? __('messages.boost_paused') : __('messages.boost_resumed'));
+        return back()->with($key, __($message));
     }
 
     /**
@@ -536,85 +458,8 @@ class BoostController extends Controller
             return back()->with('error', __('messages.boost_cannot_cancel'));
         }
 
-        // Update status in a transaction with locking (before Meta deletion, which is irreversible)
-        $cancelled = DB::transaction(function () use ($campaign) {
-            $campaign = BoostCampaign::lockForUpdate()->find($campaign->id);
-            if (! $campaign->canBeCancelled()) {
-                return false;
-            }
-            $campaign->update([
-                'status' => 'cancelled',
-                'meta_status' => $campaign->meta_campaign_id ? 'DELETED' : null,
-            ]);
-
-            return true;
-        });
-
-        if (! $cancelled) {
+        if (! (new CancelBoost($this->getMetaService()))->handle($campaign, auth()->id())) {
             return back()->with('error', __('messages.boost_cannot_cancel'));
-        }
-
-        AuditService::log(AuditService::BOOST_CANCEL, auth()->id(), 'BoostCampaign', $campaign->id, null, null, 'role_id:'.$campaign->role_id);
-
-        if ($campaign->meta_campaign_id) {
-            $metaService = $this->getMetaService();
-            $deleted = $metaService->deleteCampaign($campaign);
-            if (! $deleted) {
-                Log::warning('Boost Meta campaign deletion failed after local cancellation', [
-                    'campaign_id' => $campaign->id,
-                    'meta_campaign_id' => $campaign->meta_campaign_id,
-                ]);
-            }
-        }
-
-        // Attempt refund outside the transaction (billing methods handle their own locking)
-        $campaign->refresh();
-        if (! in_array($campaign->billing_status, ['refunded', 'partially_refunded'])) {
-            if (! $campaign->stripe_payment_intent_id && $campaign->billing_status === 'charged') {
-                // Credit-paid campaign - return the UNDELIVERED portion to the wallet.
-                // This used to hand back total_charged in full without subtracting delivered
-                // spend, so a campaign could be run to near-exhaustion and then cancelled for a
-                // complete refund. refundOnCancellation() syncs spend first and returns only
-                // what was never delivered.
-                (new BoostBillingService)->refundOnCancellation($campaign);
-            } elseif (config('app.hosted') && ! config('app.is_testing')) {
-                $billingService = new BoostBillingService;
-
-                if ($campaign->billing_status === 'pending') {
-                    // Payment may not have been confirmed yet - cancel the intent
-                    if ($campaign->stripe_payment_intent_id) {
-                        $billingService->cancelPaymentIntent($campaign);
-                    }
-                } else {
-                    // Sync actual_spend from Meta before refund to prevent over-refund
-                    if ($campaign->meta_campaign_id && $campaign->actual_spend === null) {
-                        try {
-                            $metaService = $this->getMetaService();
-                            $insights = $metaService->fetchCampaignInsights($campaign);
-                            if ($insights && isset($insights['spend'])) {
-                                $campaign->update([
-                                    'actual_spend' => (float) $insights['spend'],
-                                    'analytics_synced_at' => now(),
-                                ]);
-                                $campaign->refresh();
-                            }
-                        } catch (\Exception $e) {
-                            Log::warning('Failed to sync Meta spend before boost refund', [
-                                'campaign_id' => $campaign->id,
-                                'error' => $e->getMessage(),
-                            ]);
-                        }
-                    }
-
-                    $refunded = $billingService->refundOnCancellation($campaign);
-
-                    if (! $refunded) {
-                        Log::warning('Boost cancellation refund failed', [
-                            'campaign_id' => $campaign->id,
-                        ]);
-                    }
-                }
-            }
         }
 
         return back()->with('success', __('messages.boost_cancelled'));
@@ -706,10 +551,7 @@ class BoostController extends Controller
         }
 
         $budget = (float) $request->budget;
-        $markupRate = config('app.hosted') ? config('services.meta.markup_rate', 0.20) : 0;
-        $totalAmount = round($budget * (1 + $markupRate), 2);
 
-        // Check if role has enough boost credit to cover the total
         $event->loadMissing('roles');
         $role = $request->role_id
             ? $event->roles->firstWhere('id', UrlUtils::decodeId($request->role_id))
@@ -723,113 +565,17 @@ class BoostController extends Controller
             }
         }
 
-        if ($role && $role->boost_credit >= $totalAmount) {
-            return response()->json([
-                'use_credit' => true,
-                'credit_balance' => $role->boost_credit,
-                'total_amount' => $totalAmount,
-            ]);
-        }
+        $answer = (new OpenBoostPayment)->handle(new OpenBoostPaymentInput(
+            event: $event,
+            role: $role,
+            userId: auth()->id(),
+            budget: $budget,
+            previousPaymentIntentId: $request->previous_payment_intent_id,
+        ));
 
-        if (config('app.is_testing')) {
-            $fakeId = 'test_pi_'.Str::random(24);
-
-            return response()->json([
-                'client_secret' => $fakeId.'_secret_test',
-                'payment_intent_id' => $fakeId,
-                'total_amount' => $totalAmount,
-            ]);
-        }
-
-        $amountInCents = (int) round($totalAmount * 100);
-
-        try {
-            $stripe = new StripeClient(config('services.stripe_platform.secret'));
-
-            // Cancel previous payment intent if provided
-            if ($request->previous_payment_intent_id) {
-                try {
-                    $previous = $stripe->paymentIntents->retrieve($request->previous_payment_intent_id);
-                    // Only one this form made for this event and this person: the id is the
-                    // request's, and anything else on the account (another advertiser's
-                    // checkout, a boost partner's fee waiting on 3-D Secure) must not be cancelled.
-                    if (! BoostBillingService::intentIsFor($previous->metadata ? $previous->metadata->toArray() : [], 'boost', (int) $eventId, (int) auth()->id())) {
-                        Log::warning('Previous payment intent is not this checkout\'s', [
-                            'previous_id' => $request->previous_payment_intent_id,
-                            'expected_event_id' => $eventId,
-                        ]);
-                    } elseif (in_array($previous->status, ['requires_payment_method', 'requires_confirmation', 'requires_action'])) {
-                        $stripe->paymentIntents->cancel($request->previous_payment_intent_id);
-                    }
-                } catch (\Exception $e) {
-                    // Non-critical - previous intent may already be cancelled or expired
-                    Log::info('Could not cancel previous payment intent', [
-                        'previous_id' => $request->previous_payment_intent_id,
-                        'reason' => $e->getMessage(),
-                    ]);
-                }
-            }
-
-            $params = [
-                'amount' => $amountInCents,
-                'currency' => strtolower(config('services.meta.default_currency', 'USD')),
-                'payment_method_types' => ['card'],
-                'metadata' => [
-                    'type' => 'boost',
-                    'event_id' => $eventId,
-                    // Who made it: only they can have it given back or cancelled from a request
-                    // (BoostBillingService::intentIsFor()), and only their campaign can take it.
-                    'user_id' => (string) auth()->id(),
-                    'user_budget' => $budget,
-                    'markup_rate' => $markupRate,
-                ],
-                'description' => "Boost: {$event->translatedName()}",
-            ];
-
-            // Attach Stripe customer so saved payment methods are available
-            $customerSessionClientSecret = null;
-            if ($role && $role->stripe_id) {
-                $params['customer'] = $role->stripe_id;
-
-                try {
-                    $customerSession = $stripe->customerSessions->create([
-                        'customer' => $role->stripe_id,
-                        'components' => [
-                            'payment_element' => [
-                                'enabled' => true,
-                                'features' => [
-                                    'payment_method_redisplay' => 'enabled',
-                                ],
-                            ],
-                        ],
-                    ]);
-                    $customerSessionClientSecret = $customerSession->client_secret;
-                } catch (\Exception $e) {
-                    // Non-critical - fall back to manual card entry
-                    Log::info('Could not create customer session for boost', [
-                        'role_id' => $role->id,
-                        'reason' => $e->getMessage(),
-                    ]);
-                }
-            }
-
-            $paymentIntent = $stripe->paymentIntents->create($params);
-
-            return response()->json([
-                'client_secret' => $paymentIntent->client_secret,
-                'payment_intent_id' => $paymentIntent->id,
-                'total_amount' => $totalAmount,
-                'has_saved_card' => $role && ! empty($role->pm_last_four),
-                'pm_last_four' => $role?->pm_last_four,
-                'customer_session_client_secret' => $customerSessionClientSecret,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Stripe payment intent creation failed', [
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json(['error' => __('messages.payment_error')], 500);
-        }
+        return $answer === null
+            ? response()->json(['error' => __('messages.payment_error')], 500)
+            : response()->json($answer);
     }
 
     /**
@@ -860,25 +606,5 @@ class BoostController extends Controller
             'primary_text' => $defaults['primary_text'],
             'description' => $defaults['description'],
         ]);
-    }
-
-    protected static function countryName(string $code): string
-    {
-        $map = [
-            'US' => 'United States', 'GB' => 'United Kingdom', 'CA' => 'Canada',
-            'AU' => 'Australia', 'DE' => 'Germany', 'FR' => 'France',
-            'ES' => 'Spain', 'IT' => 'Italy', 'NL' => 'Netherlands',
-            'BR' => 'Brazil', 'MX' => 'Mexico', 'IL' => 'Israel',
-            'PT' => 'Portugal', 'IE' => 'Ireland', 'NZ' => 'New Zealand',
-            'AT' => 'Austria', 'CH' => 'Switzerland', 'BE' => 'Belgium',
-            'SE' => 'Sweden', 'NO' => 'Norway', 'DK' => 'Denmark',
-            'FI' => 'Finland', 'JP' => 'Japan', 'KR' => 'South Korea',
-            'IN' => 'India', 'AR' => 'Argentina', 'CL' => 'Chile',
-            'CO' => 'Colombia', 'PL' => 'Poland', 'RU' => 'Russia',
-            'ZA' => 'South Africa', 'EE' => 'Estonia', 'SA' => 'Saudi Arabia',
-            'AE' => 'United Arab Emirates', 'EG' => 'Egypt',
-        ];
-
-        return $map[strtoupper($code)] ?? strtoupper($code);
     }
 }
