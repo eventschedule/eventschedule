@@ -2,14 +2,13 @@
 
 namespace App\Services\Graphics;
 
-use App\Http\Controllers\GraphicController;
 use App\Mail\GraphicEmail;
 use App\Models\Role;
+use App\Queries\Events\GraphicEvents;
 use App\Services\Admin\UsageTrackingService;
 use App\Services\Ai\GeminiClient;
 use App\Services\Ai\OpenAIUtils;
 use App\Services\Mail\RoleMailerService;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -30,53 +29,21 @@ class GraphicEmailService
         try {
             $settings = $role->graphic_settings;
             $directRegistration = $role->direct_registration;
-            $excludeRecurring = $settings['exclude_recurring'] ?? false;
 
-            // Use saved event_count setting (default 20, matching web preview)
-            $eventLimit = GraphicController::resolveGraphicEventLimit($settings['event_count'] ?? null);
-
-            // Use saved max_per_schedule setting (empty = no cap, matching web preview)
-            $maxPerSchedule = GraphicController::resolveMaxPerSchedule($settings['max_per_schedule'] ?? null);
-            $poolLimit = GraphicController::resolveGraphicPoolLimit($eventLimit, $maxPerSchedule);
-
-            $events = $this->posterEvents($role);
+            $lineup = GraphicEvents::saved($role);
+            $events = $lineup->poster();
 
             if ($events->isEmpty()) {
                 return false;
             }
 
-            $numberEvents = (bool) ($settings['number_events'] ?? false);
+            $textEvents = $lineup->caption((bool) ($settings['number_events'] ?? false), (bool) ($settings['text_show_all'] ?? false));
 
-            // Determine text events: when numbering is on, the text must match
-            // the flyer-only list so badges and {number} stay in sync.
-            $textShowAll = $settings['text_show_all'] ?? false;
-            // $events is the poster. Seeding the cap with it keeps the emailed text
-            // describing the same line-up as the attached image.
-            $posterEvents = $maxPerSchedule ? $events : null;
-
-            if ($numberEvents) {
-                $textEvents = $events;
-            } elseif ($textShowAll) {
-                $textEvents = GraphicController::applyPerScheduleCap(
-                    GraphicController::upcomingGraphicEvents($role, (bool) $excludeRecurring), $maxPerSchedule, $role, $posterEvents
-                );
-            } else {
-                $textEvents = GraphicController::takeWithPosterReserved(
-                    GraphicController::applyPerScheduleCap(
-                        GraphicController::upcomingGraphicEvents($role, (bool) $excludeRecurring, false, $poolLimit),
-                        $maxPerSchedule,
-                        $role,
-                        $posterEvents
-                    ),
-                    $eventLimit,
-                    $posterEvents
-                );
-            }
-
-            $forceEnglish = $this->forcesEnglish($role);
+            $graphic = new SavedGraphic($role);
+            $forceEnglish = $graphic->forcesEnglish();
 
             // Generate the graphic image
-            $imageData = $this->drawPoster($role, $events);
+            $imageData = $graphic->draw($events);
 
             // Generate event text using shared template logic
             $textTemplate = $settings['text_template'] ?? '';
@@ -145,66 +112,14 @@ class GraphicEmailService
     }
 
     /**
-     * The events on the saved graphic: upcoming, each series under its next occurrence (as on the
-     * page), with a flyer, under the saved count and per-schedule cap.
-     */
-    public function posterEvents(Role $role): Collection
-    {
-        $settings = $role->graphic_settings;
-        $eventLimit = GraphicController::resolveGraphicEventLimit($settings['event_count'] ?? null);
-        $maxPerSchedule = GraphicController::resolveMaxPerSchedule($settings['max_per_schedule'] ?? null);
-        $poolLimit = GraphicController::resolveGraphicPoolLimit($eventLimit, $maxPerSchedule);
-
-        return GraphicController::applyPerScheduleCap(
-            GraphicController::upcomingGraphicEvents($role, (bool) ($settings['exclude_recurring'] ?? false), true, $poolLimit),
-            $maxPerSchedule,
-            $role
-        )->take($eventLimit);
-    }
-
-    /**
      * The saved graphic as the scheduled email attaches it, or null when there is nothing to
      * draw. The public link (GraphicLink) stores the same picture.
      */
     public function posterImage(Role $role): ?string
     {
-        $events = $this->posterEvents($role);
+        $events = GraphicEvents::saved($role)->poster();
 
-        return $events->isEmpty() ? null : $this->drawPoster($role, $events);
-    }
-
-    /**
-     * Generate output in English instead of the schedule language (no-op for English schedules).
-     * canForceEnglish(): the `_en` columns hold the schedule's translation TARGET, so a stale flag
-     * left over from when that target was English sent subscribers a graphic in the wrong
-     * language with English dates.
-     */
-    private function forcesEnglish(Role $role): bool
-    {
-        return $role->canForceEnglish() && (bool) (($role->graphic_settings ?? [])['force_english'] ?? false);
-    }
-
-    private function drawPoster(Role $role, Collection $events): string
-    {
-        $settings = $role->graphic_settings;
-        $layout = $settings['layout'] ?? 'grid';
-        $flyerLayout = in_array($layout, ['grid', 'row']);
-
-        // Build options array for the generator (matching web preview)
-        $options = [
-            'date_position' => $flyerLayout ? ($settings['date_position'] ?? null) : null,
-            'max_per_row' => $flyerLayout ? GraphicController::resolveMaxPerRow($settings['max_per_row'] ?? null) : null,
-            'image_size' => $settings['image_size'] ?? null,
-            'overlay_text' => $settings['overlay_text'] ?? '',
-            'header_image_url' => $settings['header_image_url'] ?? null,
-            'profile_image' => (bool) ($settings['profile_image'] ?? false),
-            'header_text' => $settings['header_text'] ?? '',
-            'footer_text' => $settings['footer_text'] ?? '',
-            'number_events' => (bool) ($settings['number_events'] ?? false),
-            'force_english' => $this->forcesEnglish($role),
-        ];
-
-        return (new EventGraphicGenerator($role, $events, $layout, $role->direct_registration, $options))->generate();
+        return $events->isEmpty() ? null : (new SavedGraphic($role))->draw($events);
     }
 
     /**

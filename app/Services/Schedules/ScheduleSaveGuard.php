@@ -25,7 +25,7 @@ final class ScheduleSaveGuard
      * server its events are synced to (CalDAVController takes those from the owner, over https,
      * after testing them), the import list, which is rebuilt from import_urls through a check of
      * each address, and the event graphics settings, which decide who is mailed and how often and
-     * are saved by GraphicController::saveSettings() after it has checked them. sponsor_logos and
+     * are saved by SaveGraphicSettings after it has checked them. sponsor_logos and
      * the geocode columns are held elsewhere.
      */
     public const SERVER_OWNED_FIELDS = [

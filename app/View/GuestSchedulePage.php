@@ -81,7 +81,7 @@ final class GuestSchedulePage
             // Never a password-protected event, for anyone, members included: this page is made to
             // be shared as an image, and its builder serializes the name, flyer, venue,
             // registration link and coupon unblanked. The downloadable graphic has always left
-            // those events out (GraphicController), and so do the past events fetched below for
+            // those events out (GraphicEvents), and so do the past events fetched below for
             // this same view.
             if ($role->isCurator()) {
                 $events = Event::with(['roles', 'parts', 'tickets', 'approvedVideos', 'approvedPhotos', 'approvedComments.user', 'polls' => fn ($q) => $q->withCount('votes')])->withCount(['approvedVideos', 'approvedComments', 'approvedPhotos', 'polls'])

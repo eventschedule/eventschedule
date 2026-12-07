@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\GraphicController;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\GraphicEvents;
+use App\Services\Graphics\GraphicSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -26,16 +27,16 @@ class GraphicPerScheduleCapTest extends TestCase
 
     public function test_resolve_max_per_schedule_treats_empty_and_zero_as_no_cap(): void
     {
-        $this->assertNull(GraphicController::resolveMaxPerSchedule(null));
-        $this->assertNull(GraphicController::resolveMaxPerSchedule(''));
-        $this->assertNull(GraphicController::resolveMaxPerSchedule(0));
-        $this->assertNull(GraphicController::resolveMaxPerSchedule('0'));
-        $this->assertNull(GraphicController::resolveMaxPerSchedule(-3));
+        $this->assertNull(GraphicSettings::resolveMaxPerSchedule(null));
+        $this->assertNull(GraphicSettings::resolveMaxPerSchedule(''));
+        $this->assertNull(GraphicSettings::resolveMaxPerSchedule(0));
+        $this->assertNull(GraphicSettings::resolveMaxPerSchedule('0'));
+        $this->assertNull(GraphicSettings::resolveMaxPerSchedule(-3));
 
-        $this->assertSame(3, GraphicController::resolveMaxPerSchedule('3'));
-        $this->assertSame(1, GraphicController::resolveMaxPerSchedule(1));
+        $this->assertSame(3, GraphicSettings::resolveMaxPerSchedule('3'));
+        $this->assertSame(1, GraphicSettings::resolveMaxPerSchedule(1));
         // Clamped to the same ceiling as event_count, so the pool sizing stays sane.
-        $this->assertSame(20, GraphicController::resolveMaxPerSchedule(99));
+        $this->assertSame(20, GraphicSettings::resolveMaxPerSchedule(99));
     }
 
     public function test_resolve_max_per_row_clamps_to_the_saved_range(): void
@@ -43,22 +44,22 @@ class GraphicPerScheduleCapTest extends TestCase
         // The preview endpoint reads this straight off the query string, so it has to
         // land in the same range saveSettings() validates - otherwise the preview can
         // render a shape that cannot be saved.
-        $this->assertNull(GraphicController::resolveMaxPerRow(null));
-        $this->assertNull(GraphicController::resolveMaxPerRow(''));
-        $this->assertNull(GraphicController::resolveMaxPerRow(0));
-        $this->assertNull(GraphicController::resolveMaxPerRow(-5));
-        $this->assertNull(GraphicController::resolveMaxPerRow('auto'));
+        $this->assertNull(GraphicSettings::resolveMaxPerRow(null));
+        $this->assertNull(GraphicSettings::resolveMaxPerRow(''));
+        $this->assertNull(GraphicSettings::resolveMaxPerRow(0));
+        $this->assertNull(GraphicSettings::resolveMaxPerRow(-5));
+        $this->assertNull(GraphicSettings::resolveMaxPerRow('auto'));
 
-        $this->assertSame(4, GraphicController::resolveMaxPerRow('4'));
-        $this->assertSame(20, GraphicController::resolveMaxPerRow(999));
+        $this->assertSame(4, GraphicSettings::resolveMaxPerRow('4'));
+        $this->assertSame(20, GraphicSettings::resolveMaxPerRow(999));
     }
 
     public function test_pool_limit_only_widens_when_a_cap_is_set(): void
     {
         // No cap: the query must keep the exact LIMIT it had before this feature.
-        $this->assertSame(6, GraphicController::resolveGraphicPoolLimit(6, null));
+        $this->assertSame(6, GraphicEvents::resolveGraphicPoolLimit(6, null));
         // With a cap the query needs spare candidates to backfill from.
-        $this->assertGreaterThan(20, GraphicController::resolveGraphicPoolLimit(6, 1));
+        $this->assertGreaterThan(20, GraphicEvents::resolveGraphicPoolLimit(6, 1));
     }
 
     public function test_cap_limits_each_linked_talent_and_venue(): void
@@ -79,7 +80,7 @@ class GraphicPerScheduleCapTest extends TestCase
             $this->createLinkedEvent($curator, 'Marlow Trio', 9, [$marlow, $hive]),
         ]);
 
-        $capped = GraphicController::applyPerScheduleCap($events, 2, $curator);
+        $capped = GraphicEvents::applyPerScheduleCap($events, 2, $curator);
 
         // Kays Late is dropped because The Kays is at the cap; Duo Set because Roxy is.
         $this->assertSame(
@@ -105,7 +106,7 @@ class GraphicPerScheduleCapTest extends TestCase
             $this->createLinkedEvent($curator, 'Three', 5, [$marlow]),
         ]);
 
-        $capped = GraphicController::applyPerScheduleCap($events, 1, $curator);
+        $capped = GraphicEvents::applyPerScheduleCap($events, 1, $curator);
 
         $this->assertSame(['One', 'Three'], $capped->pluck('name')->all());
         $this->assertSame([0, 1], $capped->keys()->all());
@@ -126,7 +127,7 @@ class GraphicPerScheduleCapTest extends TestCase
             $this->createLinkedEvent($venue, 'Resident Five', 9, []),
         ]);
 
-        $capped = GraphicController::applyPerScheduleCap($events, 1, $venue);
+        $capped = GraphicEvents::applyPerScheduleCap($events, 1, $venue);
 
         $this->assertCount(5, $capped);
     }
@@ -145,7 +146,7 @@ class GraphicPerScheduleCapTest extends TestCase
             $this->createLinkedEvent($talent, 'Show Three', 5, [$otherCurator]),
         ]);
 
-        $capped = GraphicController::applyPerScheduleCap($events, 1, $talent);
+        $capped = GraphicEvents::applyPerScheduleCap($events, 1, $talent);
 
         $this->assertCount(3, $capped);
     }
@@ -162,8 +163,8 @@ class GraphicPerScheduleCapTest extends TestCase
             $this->createLinkedEvent($curator, 'Two', 3, [$kays]),
         ]);
 
-        $this->assertSame($events, GraphicController::applyPerScheduleCap($events, null, $curator));
-        $this->assertSame($events, GraphicController::applyPerScheduleCap($events, 0, $curator));
+        $this->assertSame($events, GraphicEvents::applyPerScheduleCap($events, null, $curator));
+        $this->assertSame($events, GraphicEvents::applyPerScheduleCap($events, 0, $curator));
     }
 
     public function test_caption_never_describes_a_different_lineup_than_the_poster(): void
@@ -422,7 +423,7 @@ class GraphicPerScheduleCapTest extends TestCase
 
         $this->createLinkedEvent($curator, 'Club Night', 2, [$club]);
 
-        $capped = GraphicController::applyPerScheduleCap(
+        $capped = GraphicEvents::applyPerScheduleCap(
             collect([$curator->events()->firstWhere('name', 'Club Night')]),
             1,
             $curator,
@@ -443,7 +444,7 @@ class GraphicPerScheduleCapTest extends TestCase
 
         $this->assertInstanceOf(
             Collection::class,
-            GraphicController::applyPerScheduleCap(collect(), 2, $role)
+            GraphicEvents::applyPerScheduleCap(collect(), 2, $role)
         );
     }
 }

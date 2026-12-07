@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\GraphicController;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Ai\GeminiClient;
 use App\Services\Graphics\EventTextGenerator;
+use App\View\Schedules\GraphicPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -90,7 +90,7 @@ class GraphicPageTest extends TestCase
         $role->graphic_settings = ['enabled' => true, 'frequency' => 'weekly', 'send_days' => [0], 'send_day' => 0, 'send_hour' => 0, 'recipient_emails' => 'owner@gmail.com'];
         $role->save();
 
-        $settings = GraphicController::pageSettings($role->fresh());
+        $settings = GraphicPage::pageSettings($role->fresh());
         $this->assertSame(0, $settings['send_hour'], 'midnight was read as another hour');
         $this->assertSame([0], $settings['send_days'], 'Sunday was read as another day');
 
@@ -109,12 +109,12 @@ class GraphicPageTest extends TestCase
         $role->graphic_settings = ['frequency' => 'weekly', 'send_days' => [0], 'send_day' => 0];
         $role->save();
 
-        $settings = GraphicController::pageSettings($role->fresh());
+        $settings = GraphicPage::pageSettings($role->fresh());
         $this->assertSame(1, $settings['send_day']);
 
         $role->graphic_settings = ['frequency' => 'monthly', 'send_day' => 31];
         $role->save();
-        $this->assertSame(28, GraphicController::pageSettings($role->fresh())['send_day']);
+        $this->assertSame(28, GraphicPage::pageSettings($role->fresh())['send_day']);
     }
 
     public function test_a_row_from_before_week_days_existed_can_still_be_saved(): void
@@ -125,7 +125,7 @@ class GraphicPageTest extends TestCase
         $role->graphic_settings = ['enabled' => true, 'frequency' => 'monthly', 'send_day' => 15, 'send_hour' => 9, 'recipient_emails' => 'owner@gmail.com'];
         $role->save();
 
-        $settings = GraphicController::pageSettings($role->fresh());
+        $settings = GraphicPage::pageSettings($role->fresh());
         // 15 is not a day of the week: seeded into send_days it was posted back on every save
         // and refused by "send_days.* max:6".
         $this->assertSame([], $settings['send_days']);
@@ -145,7 +145,7 @@ class GraphicPageTest extends TestCase
         // A weekly row of the same age keeps its one day.
         $role->graphic_settings = ['frequency' => 'weekly', 'send_day' => 4];
         $role->save();
-        $this->assertSame([4], GraphicController::pageSettings($role->fresh())['send_days']);
+        $this->assertSame([4], GraphicPage::pageSettings($role->fresh())['send_days']);
     }
 
     public function test_a_save_that_does_not_mention_the_email_keeps_it_and_is_not_refused_for_it(): void

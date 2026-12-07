@@ -21,7 +21,6 @@ return [
     'App\\Http\\Controllers\\BoostController::createPaymentIntent' => 151,
     'App\\Http\\Controllers\\EventbriteController::connect' => 152,
     'App\\Http\\Controllers\\EventbriteController::import' => 155,
-    'App\\Http\\Controllers\\GraphicController::generateGraphicData' => 207,
     'App\\Http\\Controllers\\InstallmentController::pay' => 155,
     'App\\Http\\Controllers\\InvoiceNinjaController::eventPurchaseWebhook' => 198,
     'App\\Http\\Controllers\\NewsletterAbTestController::sendAbTest' => 205,

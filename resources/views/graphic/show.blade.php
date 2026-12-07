@@ -11,7 +11,7 @@
        commas), and the schedule's own timezone carries v-pre. No directive is named with its
        at-sign in this comment: Blade pairs a php block's opening with the next closing one
        before it removes comments, and this page did not compile until that was learned.
-     - The page posts back what GraphicController::pageSettings() handed it, so a stored value
+     - The page posts back what GraphicPage::pageSettings() handed it, so a stored value
        the page cannot show must never make a save fail.
      - Only what the plan shows is sent: a locked part keeps what it holds.
      - Each row carries data-row-group and aria-controls, which is how the Help link follows it

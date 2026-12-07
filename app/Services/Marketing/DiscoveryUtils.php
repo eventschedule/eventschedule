@@ -30,7 +30,7 @@ use Illuminate\Support\Collection;
  * with the rows it passed over. The count a caller gets back is therefore what it would be with
  * no spreading at all, which matters to /for-talent, which hides its whole section below 4, and
  * to /search, where one schedule may be the only answer. That is the one real difference from
- * GraphicController::applyPerScheduleCap(), which drops, and is why the two are separate: that
+ * GraphicEvents::applyPerScheduleCap(), which drops, and is why the two are separate: that
  * one also keys on every linked talent and venue minus the schedule the graphic is for, which has
  * no analogue here. Neither should be bent into the other.
  *

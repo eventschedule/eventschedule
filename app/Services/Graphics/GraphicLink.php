@@ -120,6 +120,20 @@ class GraphicLink
         return true;
     }
 
+    /**
+     * The picture at the public link is the saved graphic, so whatever changes the saved graphic
+     * draws it again. A failure there leaves the last picture and must not fail the save that
+     * did go through.
+     */
+    public static function redraw(Role $role): void
+    {
+        try {
+            self::refresh($role);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     /** The picture behind a key, or null when no live schedule publishes one there. */
     public static function image(string $key): ?string
     {

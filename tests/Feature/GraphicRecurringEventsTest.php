@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\GraphicController;
 use App\Mail\GraphicEmail;
 use App\Models\Event;
 use App\Models\Role;
+use App\Queries\Events\GraphicEvents;
 use App\Services\Graphics\GraphicEmailService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +19,7 @@ use Tests\TestCase;
  * Its events used to be one query on `starts_at >= now`, and a series' starts_at is its FIRST
  * date, so a weekly night begun last month was on no image and in no caption. Each series is now
  * listed once, under its next occurrence in the schedule's timezone, and that occurrence's date is
- * the one the caption prints (GraphicController::upcomingGraphicEvents()).
+ * the one the caption prints (GraphicEvents::upcomingGraphicEvents()).
  */
 class GraphicRecurringEventsTest extends TestCase
 {
@@ -130,7 +130,7 @@ class GraphicRecurringEventsTest extends TestCase
         $role = $this->createRole($owner, 'venue');
         [$series, $next] = $this->runningSeries($role, ['flyer_image_url' => 'quiz.jpg']);
 
-        $listed = GraphicController::upcomingGraphicEvents($role, false, true, 5);
+        $listed = GraphicEvents::upcomingGraphicEvents($role, false, true, 5);
 
         $this->assertCount(1, $listed);
         $this->assertSame($series->id, $listed->first()->id);
@@ -164,7 +164,7 @@ class GraphicRecurringEventsTest extends TestCase
                 'creator_role_id' => $role->id,
             ]);
 
-            $listed = GraphicController::upcomingGraphicEvents($role, false, false, 2);
+            $listed = GraphicEvents::upcomingGraphicEvents($role, false, false, 2);
 
             $this->assertCount(2, $listed);
             $this->assertSame($show->id, $listed->first()->id, 'the show tonight comes before classes moved to tomorrow');
