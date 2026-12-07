@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\UpdateApp;
 use App\Models\User;
 use App\Services\AppUpdateService;
 use App\Services\Updates\BackgroundUpdate;
@@ -14,6 +15,7 @@ use App\Services\Updates\UpdateProgress;
 use App\Services\Updates\UpdateStopped;
 use Codedge\Updater\UpdaterManager;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -867,6 +869,25 @@ class AppUpdateEndToEndTest extends TestCase
      * Update, pressed where the scheduler runs: the page is answered at once, the scheduler's next
      * run does the work, once, and the page that was watching says how it ended.
      */
+    public function test_root_is_told_to_hand_the_folders_back_however_the_command_ends(): void
+    {
+        $command = new class extends UpdateApp
+        {
+            protected function runsAsRoot(): bool
+            {
+                return true;
+            }
+        };
+        $this->app->make(Kernel::class)->registerCommand($command);
+        $hint = 'cd '.$this->scratchInstall().' && chown -R '.app(AppUpdateService::class)->ownerOf(storage_path()).' storage bootstrap public';
+
+        $this->publishRelease('v1.0.101', download: 'not a zip');
+        $this->artisan('app:update')->expectsOutputToContain('Update failed')->expectsOutputToContain($hint)->assertExitCode(1);
+
+        config(['self-update.version_installed' => 'v1.0.101']);
+        $this->artisan('app:update')->expectsOutputToContain('No updates available')->expectsOutputToContain($hint)->assertExitCode(0);
+    }
+
     public function test_an_update_is_handed_to_the_scheduler_where_it_runs(): void
     {
         $base = $this->scratchInstall();

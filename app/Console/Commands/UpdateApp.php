@@ -64,23 +64,20 @@ class UpdateApp extends Command
 
         if ($result['status'] === 'up_to_date') {
             $this->info('No updates available');
+            $this->sayHowToHandBack($appUpdate);
 
             return self::SUCCESS;
         }
 
         if ($result['status'] === 'error') {
             $this->error('Update failed: '.($result['detail'] ?? $result['message']));
+            $this->sayHowToHandBack($appUpdate);
 
             return self::FAILURE;
         }
 
         $this->info($result['message']);
-
-        // Run as root, what it made under storage (caches, compiled pages) is root's until this.
-        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
-            $this->warn('Run as root: give the web server its folders back with');
-            $this->line('  cd '.base_path().' && chown -R '.$appUpdate->ownerOf(storage_path()).' storage bootstrap public');
-        }
+        $this->sayHowToHandBack($appUpdate);
 
         // An update installed but not finished says what failed and what to run.
         if (! empty($result['detail'])) {
@@ -88,5 +85,19 @@ class UpdateApp extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Run as root, what it made under storage (caches, logs, compiled pages) is root's until this. */
+    private function sayHowToHandBack(AppUpdateService $appUpdate): void
+    {
+        if ($this->runsAsRoot()) {
+            $this->warn('Run as root: give the web server its folders back with');
+            $this->line('  cd '.base_path().' && chown -R '.$appUpdate->ownerOf(storage_path()).' storage bootstrap public');
+        }
+    }
+
+    protected function runsAsRoot(): bool
+    {
+        return function_exists('posix_geteuid') && posix_geteuid() === 0;
     }
 }

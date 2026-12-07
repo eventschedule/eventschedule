@@ -922,13 +922,15 @@ class AppUpdateService
         [$user, $group] = $this->processOwner();
         $owner = $user.':'.$group;
         $base = self::shellWord(base_path());
+        $handBack = implode(' ', array_map(fn ($folder) => self::shellWord(base_path($folder)), ['storage', 'bootstrap', 'public']));
 
         return [
             'path' => $path,
             'user' => $user,
             'group' => $group,
             'own' => 'sudo chown -R '.$owner.' '.$base.' && sudo chmod -R u+w '.$base,
-            'root' => 'cd '.$base.' && sudo php artisan app:update && sudo chown -R '.$owner.' storage bootstrap public',
+            // `;`: an update that refuses has still written its caches and logs as root.
+            'root' => 'cd '.$base.' && sudo php artisan app:update; sudo chown -R '.$owner.' '.$handBack,
         ];
     }
 

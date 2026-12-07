@@ -1374,7 +1374,8 @@ class AdminAppUpdateTest extends TestCase
         $this->assertSame(__('messages.app_update_cannot_write', ['user' => $user, 'path' => $base.'/artisan']), $result['message']);
         $this->assertSame($base.'/artisan', $result['blocked']['path']);
         $this->assertSame('sudo chown -R '.$user.':'.$group.' '.$base.' && sudo chmod -R u+w '.$base, $result['blocked']['own']);
-        $this->assertSame('cd '.$base.' && sudo php artisan app:update && sudo chown -R '.$user.':'.$group.' storage bootstrap public', $result['blocked']['root']);
+        // The folders are handed back whether or not the update went through, and only in this install.
+        $this->assertSame('cd '.$base.' && sudo php artisan app:update; sudo chown -R '.$user.':'.$group.' '.$base.'/storage '.$base.'/bootstrap '.$base.'/public', $result['blocked']['root']);
         $this->assertSame('v9.9.9', Cache::get(AppUpdateService::CACHE_KEY), 'the update is still waiting');
     }
 
