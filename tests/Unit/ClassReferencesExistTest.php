@@ -40,12 +40,20 @@ class ClassReferencesExistTest extends TestCase
 
     /**
      * Past migrations that name a class where it used to be, which App\Support\OldClassNames finds.
-     * A migration is never edited, and a new one names a class where it is.
+     * A migration is never edited, and a new one names a class where it is. And the two aliases.
      */
     private const MIGRATIONS = [
         '2026_11_26_000000_widen_spam_watch_and_drop_edge_blocks' => ['App\\Services\\SpamWatch', 'App\\Utils\\EdgeAddress'],
         '2026_11_27_000000_name_schedules_that_have_no_name' => ['App\\Utils\\CalendarPrivacy', 'App\\Utils\\ScheduleTypeLabel'],
+        'EdgeAddress' => ['App\\Utils\\EdgeAddress'],
+        'ScheduleTypeLabel' => ['App\\Utils\\ScheduleTypeLabel'],
     ];
+
+    /**
+     * Old names that are a file of app/ all the same, an alias for those migrations (OldClassNamesTest).
+     * Nothing else may say one.
+     */
+    private const ALIASES = ['App\\Utils\\EdgeAddress', 'App\\Utils\\ScheduleTypeLabel'];
 
     /** @var array<string, true> the names there are: every class file of app/, and every folder */
     private array $known = [];
@@ -67,6 +75,8 @@ class ClassReferencesExistTest extends TestCase
                 $name = substr($name, 0, (int) strrpos($name, '\\'));
             }
         }
+
+        $this->known = array_diff_key($this->known, array_flip(self::ALIASES));
     }
 
     public function test_every_class_of_the_app_that_the_code_names_exists(): void

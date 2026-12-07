@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Queue;
 use Laravel\SerializableClosure\SerializableClosure;
 use ReflectionClass;
 use ReflectionFunction;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,29 @@ class OldClassNamesTest extends TestCase
         $this->assertFalse(class_exists('App\\Services\\Utils\\SpamWatch'));
         // A class in its place is Composer's to find.
         $this->assertSame('App\\Utils\\UrlUtils', (new ReflectionClass('App\\Utils\\UrlUtils'))->getName());
+    }
+
+    /**
+     * The process that updates from v1.0.140-149 runs this version's migrations with Composer's old
+     * autoloader and no OldClassNames, which is registered by a provider it booted without.
+     */
+    public function test_a_past_migration_finds_its_class_in_the_process_of_an_older_version(): void
+    {
+        $code = <<<'PHP'
+            set_error_handler(fn ($level, $message) => throw new ErrorException($message));
+            require $argv[1];
+            foreach (['App\Utils\EdgeAddress', 'App\Utils\ScheduleTypeLabel'] as $name) {
+                echo (new ReflectionClass($name))->getName(), ' ';
+            }
+            // And beside OldClassNames, whichever name is asked for first, nothing is declared twice.
+            App\Support\OldClassNames::register();
+            class_exists('App\Services\Accounts\EdgeAddress') && class_exists('App\Utils\EdgeAddress') && print 'once';
+            PHP;
+
+        $process = new Process([PHP_BINARY, '-r', $code, '--', base_path('vendor/autoload.php')]);
+        $process->run();
+
+        $this->assertSame('App\Services\Accounts\EdgeAddress App\Services\Schedules\ScheduleTypeLabel once', $process->getOutput().$process->getErrorOutput());
     }
 
     /** Found by its short name alone, so there can be only one of it. */

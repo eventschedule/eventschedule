@@ -27,6 +27,8 @@ class DomainFoldersTest extends TestCase
         'HoneypotUtils', 'TurnstileUtils',
         // Named in config/sentry.php, which an install may have cached under this name.
         'SentryScrubber',
+        // Aliases, for a past migration run by an older version's process (OldClassNamesTest).
+        'EdgeAddress', 'ScheduleTypeLabel',
     ];
 
     public function test_a_service_is_in_the_folder_of_its_domain(): void
