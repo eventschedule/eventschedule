@@ -7,7 +7,7 @@ use App\Services\Plans\PlatformPricing;
 /**
  * The two figures of our own that the marketing copy assembled in PHP quotes: the Pro (or
  * Enterprise) monthly price and the trial length, both as the installation sets them.
- * MarketingController and the comparison and replacement data share them.
+ * The comparison and replacement data and the user guide's search index share them.
  */
 trait PlanFigures
 {

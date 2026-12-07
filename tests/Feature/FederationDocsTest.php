@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Marketing\DocSearchIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,10 +26,7 @@ class FederationDocsTest extends TestCase
      */
     public function test_both_pages_are_in_the_docs_search_index(): void
     {
-        $controller = new \App\Http\Controllers\MarketingController;
-        $method = new \ReflectionMethod($controller, 'getDocSearchIndex');
-        $method->setAccessible(true);
-        $urls = array_column($method->invoke($controller), 'url');
+        $urls = array_column(DocSearchIndex::entries(), 'url');
 
         $this->assertNotEmpty(array_filter($urls, fn ($u) => str_contains($u, '/docs/selfhost/federation')));
         $this->assertNotEmpty(array_filter($urls, fn ($u) => str_contains($u, '/docs/saas/federation')));

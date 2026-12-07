@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Services\Blog\BlogFacts;
+use App\Services\Marketing\ComparisonData;
 use App\Services\Plans\PlatformPricing;
 use Illuminate\Support\Facades\File;
 use Tests\Support\MarketingSources;
@@ -58,12 +58,8 @@ class MarketingTrialLengthTest extends TestCase
 
     public function test_the_comparison_pages_say_the_configured_length(): void
     {
-        $controller = app(MarketingController::class);
-        $method = new \ReflectionMethod($controller, 'getComparisonData');
-        $method->setAccessible(true);
-
         foreach (['luma', 'eventbrite', 'the-events-calendar', 'universe'] as $key) {
-            $json = json_encode($method->invoke($controller, $key), JSON_UNESCAPED_SLASHES);
+            $json = json_encode(ComparisonData::for($key), JSON_UNESCAPED_SLASHES);
 
             $this->assertStringContainsString('14-day free trial', $json, $key);
             $this->assertStringNotContainsString('7-day free trial', $json, $key);
@@ -79,7 +75,7 @@ class MarketingTrialLengthTest extends TestCase
             $this->assertDoesNotMatchRegularExpression(self::TYPED_WEEK, $html, $view);
         }
 
-        $html = view('marketing.ticketing', ['ticketFeatures' => []])->render();
+        $html = view('marketing.ticketing')->render();
         $this->assertStringContainsString('14-day free trial', $html);
     }
 

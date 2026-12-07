@@ -2,7 +2,7 @@
     @php
         /* ==================================================================
            EVERY fact about the competitor on this page comes from
-           MarketingController::getComparisonData(). This ONE template renders
+           App\Services\Marketing\ComparisonData. This ONE template renders
            every /{competitor}-alternative URL, so a hard-coded rival name,
            price or fee would be wrong on all the others. Nothing below authors
            a competitor claim: it reads the rows, counts them, and prints them

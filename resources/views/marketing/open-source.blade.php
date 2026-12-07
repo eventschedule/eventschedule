@@ -1711,8 +1711,7 @@
          ============================================================ --}}
     @php
         // Every line about another project is taken from its comparison page
-        // (MarketingController: comparePretix, compareHiEvents, compareMobilizon,
-        // compareTheEventsCalendar), so this card and that page say the same thing.
+        // (ComparisonData: pretix, hi-events, mobilizon, the-events-calendar), so this card and that page say the same thing.
         $ourCard = [
             'name' => 'Event Schedule',
             'rows' => [

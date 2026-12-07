@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\Marketing\ComparisonData;
 use App\Services\Marketing\ReplacementData;
 use Illuminate\Console\Command;
+use Illuminate\Routing\ViewController;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Route;
@@ -24,15 +25,16 @@ use Illuminate\Support\Facades\Route;
  * <lastmod>, which Google prefers to a wrong one.
  *
  * Resolution, per marketing GET route:
- *   1. Reflect the controller method and take the single view('marketing.…') literal in its body.
- *      Routes with no literal (JSON endpoints, redirects) or several are skipped and reported;
- *      the two legal pages whose view is chosen at runtime are pinned in VIEW_OVERRIDES.
+ *   1. A Route::view() names its view. For any other, reflect the controller method and take the
+ *      single view('marketing.…') literal in its body. Routes with no literal (JSON endpoints,
+ *      redirects) or several are skipped and reported; the two legal pages whose view is chosen at
+ *      runtime are pinned in VIEW_OVERRIDES.
  *   2. Follow @include() one level at a time, so a page whose body lives in a shared partial
  *      (both federation docs pages) tracks that partial.
  *   3. A view shared by several routes (compare-single, replace-single) also tracks the data block
- *      that distinguishes this page from its siblings - `'<key>' => [` inside the data the
- *      controller helper reads (ComparisonData, ReplacementData) - via `git log -L`, falling back
- *      to the whole file.
+ *      that distinguishes this page from its siblings - `'<key>' => [` inside ComparisonData or
+ *      ReplacementData, the key being the route's own default - via `git log -L`, falling back to
+ *      the whole file.
  *   4. The date is the newest `git log -1 --format=%cI` across that file set, as a plain Y-m-d in
  *      UTC. A source the working tree has already changed is dated TODAY instead of read from git,
  *      and a view that exists but has no history at all - a page being added in the commit being
@@ -61,15 +63,13 @@ class GenerateSitemapLastmod extends Command
 
     private const MANIFEST = 'config/sitemap_lastmod.php';
 
-    private const CONTROLLER = 'app/Http/Controllers/MarketingController.php';
-
     /**
-     * The controller helpers whose per-page data lives in a class of its own, and the method there
-     * that holds the array (see sharedDataSource()).
+     * The route defaults that name one page's data (`->defaults('competitor', 'luma')`), and the
+     * method that holds the array it is a key of (see sharedDataSource()).
      */
     private const DATA_METHODS = [
-        'getComparisonData' => [ComparisonData::class, 'for'],
-        'getReplacementData' => [ReplacementData::class, 'for'],
+        'competitor' => [ComparisonData::class, 'for'],
+        'tool' => [ReplacementData::class, 'for'],
     ];
 
     /**
@@ -135,7 +135,7 @@ class GenerateSitemapLastmod extends Command
         $uncommitted = [];
 
         foreach ($routes as $name => $route) {
-            $sources = $this->sourcesFor($name, $route['action'], $routes);
+            $sources = $this->sourcesFor($name, $route, $routes);
 
             if (! $sources) {
                 $skipped[$name] = $route['path'];
@@ -212,6 +212,7 @@ class GenerateSitemapLastmod extends Command
             $routes[$name] ??= [
                 'path' => '/'.ltrim($route->uri() === '/' ? '' : $route->uri(), '/'),
                 'action' => $action,
+                'defaults' => $route->defaults,
             ];
         }
 
@@ -224,16 +225,9 @@ class GenerateSitemapLastmod extends Command
      *
      * @return array<int, array{file: string, lines?: array{int, int}}>
      */
-    private function sourcesFor(string $name, string $action, array $routes): array
+    private function sourcesFor(string $name, array $route, array $routes): array
     {
-        [$class, $method] = array_pad(explode('@', $action, 2), 2, '__invoke');
-
-        if (! class_exists($class) || ! method_exists($class, $method)) {
-            return [];
-        }
-
-        $body = $this->methodSource($class, $method);
-        $view = $this->viewFor($name, $body);
+        $view = $this->viewFor($name, $route);
 
         if (! $view) {
             return [];
@@ -254,20 +248,32 @@ class GenerateSitemapLastmod extends Command
         // compare-single and replace-single render 28 different pages; the view alone would give
         // all of them one shared date, which is the failure mode this whole manifest exists to
         // undo. The page's own data block is what actually changes.
-        if ($this->sharedView($view, $routes) && ($shared = $this->sharedDataSource($class, $body))) {
+        if ($this->sharedView($view, $routes) && ($shared = $this->sharedDataSource($route['defaults']))) {
             $sources[] = $shared;
         }
 
         return $sources;
     }
 
-    private function viewFor(string $name, string $body): ?string
+    private function viewFor(string $name, array $route): ?string
     {
         if (isset(self::VIEW_OVERRIDES[$name])) {
             return self::VIEW_OVERRIDES[$name];
         }
 
-        preg_match_all("/view\(\s*'(marketing\.[A-Za-z0-9_.-]+)'/", $body, $matches);
+        [$class, $method] = array_pad(explode('@', ltrim($route['action'], '\\'), 2), 2, '__invoke');
+
+        if ($class === ViewController::class) {
+            $view = $route['defaults']['view'];
+
+            return str_starts_with($view, 'marketing.') ? $view : null;
+        }
+
+        if (! class_exists($class) || ! method_exists($class, $method)) {
+            return null;
+        }
+
+        preg_match_all("/view\(\s*'(marketing\.[A-Za-z0-9_.-]+)'/", $this->methodSource($class, $method), $matches);
 
         $views = array_unique($matches[1]);
 
@@ -280,13 +286,7 @@ class GenerateSitemapLastmod extends Command
         $seen = 0;
 
         foreach ($routes as $name => $route) {
-            [$class, $method] = array_pad(explode('@', $route['action'], 2), 2, '__invoke');
-
-            if (! class_exists($class) || ! method_exists($class, $method)) {
-                continue;
-            }
-
-            if ($this->viewFor($name, $this->methodSource($class, $method)) === $view) {
+            if ($this->viewFor($name, $route) === $view) {
                 $seen++;
             }
         }
@@ -295,45 +295,28 @@ class GenerateSitemapLastmod extends Command
     }
 
     /**
-     * The line range of the page's own entry in the data its method asks the controller for, e.g.
-     * the `'eventbrite' => [ … ]` block that getComparisonData() reads. Falls back to the whole
-     * file that holds the data (the controller, when the helper is not a known delegate), which is
-     * coarse but never wrong.
+     * The line range of the page's own entry in the data its route names, e.g. the
+     * `'eventbrite' => [ … ]` block of ComparisonData for a route whose `competitor` is eventbrite.
+     * Falls back to the whole file that holds the data, which is coarse but never wrong.
      *
+     * @param  array<string, mixed>  $defaults  the route's own
      * @return array{file: string, lines?: array{int, int}}|null
      */
-    private function sharedDataSource(string $class, string $body): ?array
+    private function sharedDataSource(array $defaults): ?array
     {
-        $whole = ['file' => self::CONTROLLER];
+        $param = array_key_first(array_intersect_key(self::DATA_METHODS, $defaults));
 
-        if (! is_file(base_path(self::CONTROLLER))) {
+        if ($param === null) {
             return null;
         }
 
-        if (! preg_match("/\\\$this->(\w+)\(\s*'([^']+)'\s*\)/", $body, $call)) {
-            return $whole;
-        }
-
-        [, $helper, $key] = $call;
-
-        // The controller helpers are one-line delegates now, so the array a page's block sits in
-        // is the data class's, not the helper's own body.
-        [$dataClass, $dataMethod] = self::DATA_METHODS[$helper] ?? [$class, $helper];
-
-        if (! method_exists($dataClass, $dataMethod)) {
-            return $whole;
-        }
-
-        try {
-            $reflection = new \ReflectionMethod($dataClass, $dataMethod);
-        } catch (\ReflectionException) {
-            return $whole;
-        }
-
+        $key = $defaults[$param];
+        [$dataClass, $dataMethod] = self::DATA_METHODS[$param];
+        $reflection = new \ReflectionMethod($dataClass, $dataMethod);
         $path = (string) $reflection->getFileName();
 
         if (! str_starts_with($path, base_path().DIRECTORY_SEPARATOR)) {
-            return $whole;
+            return null;
         }
 
         $file = substr($path, strlen(base_path()) + 1);
@@ -445,7 +428,7 @@ class GenerateSitemapLastmod extends Command
             $raw = $this->git([...self::NEWEST_COMMIT, '--', $source['file']]);
         } else {
             // A line range counts as changed only when an edit actually lands inside it. Dating
-            // every range in a dirty MarketingController today would not converge: after the commit
+            // every range in a dirty ComparisonData today would not converge: after the commit
             // `git log -L` still reports the older commit for the data blocks that commit left
             // alone, so the 29 compare and replace pages would drift straight back on the next run.
             if ($this->rangeIsDirty($source['file'], $source['lines'])) {

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
+use App\Services\Marketing\DocSearchIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -201,7 +201,7 @@ class UnconfiguredFeatureClaimsGuideTest extends TestCase
     private function searchText(string $key): string
     {
         foreach ($this->searchIndex() as $row) {
-            if ($row['page'].'|'.$row['section'] === $key) {
+            if ($key === $row['page'].'|'.$row['section']) {
                 return $row['description'].' '.$row['keywords'];
             }
         }
@@ -211,7 +211,7 @@ class UnconfiguredFeatureClaimsGuideTest extends TestCase
 
     private function searchIndex(): array
     {
-        return (new \ReflectionMethod(MarketingController::class, 'getDocSearchIndex'))->invoke(app(MarketingController::class));
+        return DocSearchIndex::entries();
     }
 
     /** Explicit both ways, so a developer's own .env cannot set a feature up under the test. */

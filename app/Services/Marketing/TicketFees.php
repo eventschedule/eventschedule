@@ -36,8 +36,8 @@ use App\Services\Plans\PlatformPricing;
  *   label             the rate in words, for a calculator card
  *   basis             the sentence a calculator's footnote uses to say how the figure was worked out
  *
- * The same rates are also written out as TEXT in MarketingController, in the /compare grid
- * (getHubComparisonData()) and in each platform's getComparisonData() entry. A rate that changes here
+ * The same rates are also written out as TEXT in the /compare grid (ComparisonHub::sections()) and
+ * in each platform's entry of ComparisonData. A rate that changes here
  * changes there too.
  */
 final class TicketFees

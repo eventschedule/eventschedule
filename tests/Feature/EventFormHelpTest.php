@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\TicketPreset;
 use App\Models\User;
+use App\Services\Marketing\DocSearchIndex;
 use App\Services\Ticketing\TicketPresets;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -148,7 +148,7 @@ class EventFormHelpTest extends TestCase
     /** A place Help opens for a tab or a row is one the guide's search can also find. */
     public function test_the_guides_search_knows_each_of_those_places(): void
     {
-        $index = (new \ReflectionMethod(MarketingController::class, 'getDocSearchIndex'))->invoke(app(MarketingController::class));
+        $index = DocSearchIndex::entries();
         $indexed = array_map(fn ($entry) => parse_url($entry['url'], PHP_URL_PATH).'#'.parse_url($entry['url'], PHP_URL_FRAGMENT), $index);
 
         $html = $this->page($this->pages()['edit']);
@@ -206,7 +206,7 @@ class EventFormHelpTest extends TestCase
         ]]);
         TicketPresets::setTeamUsesPresets($this->role, true);
 
-        $index = (new \ReflectionMethod(MarketingController::class, 'getDocSearchIndex'))->invoke(app(MarketingController::class));
+        $index = DocSearchIndex::entries();
         $indexed = array_map(fn ($entry) => parse_url($entry['url'], PHP_URL_PATH).'#'.parse_url($entry['url'], PHP_URL_FRAGMENT), $index);
 
         foreach ($this->pages() as $name => $url) {

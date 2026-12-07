@@ -3,7 +3,6 @@
 namespace Tests\Unit;
 
 use App\Console\Commands\GenerateSitemapLastmod;
-use App\Http\Controllers\MarketingController;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -114,24 +113,20 @@ class GenerateSitemapLastmodTest extends TestCase
 
     /**
      * The comparison and replacement pages share one view each, so their dates come from their own
-     * block of data. That data moved out of MarketingController into ComparisonData and
-     * ReplacementData, behind one-line delegates; a block looked for in the delegate's body is
-     * never found, and every page would quietly fall back to the whole controller's date.
+     * block of data in ComparisonData or ReplacementData, whose key is their route's own default.
+     * A block that is never found would quietly leave every page the whole file's date.
      */
     public function test_a_shared_page_is_dated_from_its_own_block_in_the_data_class(): void
     {
         $cases = [
-            ['getComparisonData', 'eventbrite', 'app/Services/Marketing/ComparisonData.php'],
-            ['getComparisonData', 'universe', 'app/Services/Marketing/ComparisonData.php'],
-            ['getReplacementData', 'google-forms', 'app/Services/Marketing/ReplacementData.php'],
-            ['getReplacementData', 'trello', 'app/Services/Marketing/ReplacementData.php'],
+            ['competitor', 'eventbrite', 'app/Services/Marketing/ComparisonData.php'],
+            ['competitor', 'universe', 'app/Services/Marketing/ComparisonData.php'],
+            ['tool', 'google-forms', 'app/Services/Marketing/ReplacementData.php'],
+            ['tool', 'trello', 'app/Services/Marketing/ReplacementData.php'],
         ];
 
-        foreach ($cases as [$helper, $key, $file]) {
-            $source = $this->invokePrivate('sharedDataSource', [
-                MarketingController::class,
-                "return view('marketing.compare-single', \$this->shownMarketingData(\$this->{$helper}('{$key}')));",
-            ]);
+        foreach ($cases as [$param, $key, $file]) {
+            $source = $this->invokePrivate('sharedDataSource', [[$param => $key]]);
 
             $this->assertSame($file, $source['file'], $key);
             $this->assertArrayHasKey('lines', $source, "{$key}: its block was not found in {$file}");
@@ -223,7 +218,7 @@ class GenerateSitemapLastmodTest extends TestCase
     /**
      * A line range - how the 29 compare and replace pages are told apart inside one shared view -
      * counts as changed only when an edit lands in it. Dating every range in a dirty
-     * MarketingController today would not converge: after the commit `git log -L` still reports the
+     * ComparisonData today would not converge: after the commit `git log -L` still reports the
      * older commit for the blocks that commit left alone.
      */
     public function test_a_line_range_is_dated_today_only_when_a_hunk_lands_in_it(): void

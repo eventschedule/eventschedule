@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Models\BlogPost;
 use App\Models\LegalDocument;
 use App\Services\Docs\DocsUtils;
+use App\Services\Marketing\ComparisonData;
+use App\Services\Marketing\ReplacementData;
 use App\Services\Marketing\SeoUtils;
 use App\Services\Plans\PlatformPricing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -163,11 +164,9 @@ class MarketingStructuredDataTest extends TestCase
     public function test_the_compare_and_replace_templates_encode_their_json_ld(): void
     {
         $hostile = 'Rock "N" Roll\'s </script><script>alert(1)</script> & Co';
-        $controller = app(MarketingController::class);
-
         $templates = [
-            'compare-single' => (new \ReflectionMethod($controller, 'getComparisonData'))->invoke($controller, 'eventbrite'),
-            'replace-single' => (new \ReflectionMethod($controller, 'getReplacementData'))->invoke($controller, 'google-forms'),
+            'compare-single' => ComparisonData::for('eventbrite'),
+            'replace-single' => ReplacementData::for('google-forms'),
         ];
 
         foreach ($templates as $view => $data) {

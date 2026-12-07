@@ -2,6 +2,7 @@
 
 namespace App\Services\Marketing;
 
+use App\Services\Docs\DocsUtils;
 use App\Services\Messaging\OneSignalService;
 use App\Services\Promotions\Stay22Service;
 use App\Services\Wallet\AppleWalletService;
@@ -9,11 +10,10 @@ use App\Services\Wallet\GoogleWalletService;
 
 /**
  * The user guide's search index: one row per section of every doc page, which /docs/search-index.json
- * serves (MarketingController::docsSearchIndex()) and the guide's search box reads.
+ * serves (DocsController::searchIndex()) and the guide's search box reads.
  *
- * Moved verbatim out of MarketingController (docs/REFACTOR_PLAN.md, S1.1), which keeps
- * getDocSearchIndex() and docFeaturesOffered() as one-line delegates. When a doc section is added,
- * removed or renamed, this is the list to update (CLAUDE.md, "Keep doc search index up-to-date").
+ * When a doc section is added, removed or renamed, this is the list to update (CLAUDE.md, "Keep
+ * doc search index up-to-date").
  */
 class DocSearchIndex
 {
@@ -895,5 +895,32 @@ class DocSearchIndex
             'google_wallet' => GoogleWalletService::isConfigured() || $selfhost,
             'apple_wallet' => AppleWalletService::isConfigured() || $selfhost,
         ];
+    }
+
+    /** The entries with the icon of the page each is on, as the search box draws them. */
+    public static function withIcons(): array
+    {
+        // Attach the manifest's icon key to each row so the results can
+        // render <use href="#docs-icon-..."> against the page sprite.
+        // The /docs search widget used to carry its own hand-written
+        // 26-entry copy of the icon paths in JavaScript.
+        // Keyed on the short nav_title as well as the title, lowercased:
+        // search rows label the page the way a reader would say it
+        // ("Sharing"), which is exactly what nav_title is for. Matching
+        // on title alone silently fell back to the generic book icon.
+        $icons = [];
+        foreach (DocsUtils::pages() as $page) {
+            $icons[mb_strtolower($page['title'])] = $page['icon'];
+
+            if (! empty($page['nav_title'])) {
+                $icons[mb_strtolower($page['nav_title'])] = $page['icon'];
+            }
+        }
+
+        return array_map(function ($row) use ($icons) {
+            $row['icon'] = $icons[mb_strtolower($row['page'])] ?? 'book';
+
+            return $row;
+        }, self::entries());
     }
 }

@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
+use App\Services\Marketing\ComparisonData;
+use App\Services\Marketing\ComparisonHub;
 use Illuminate\Support\Facades\File;
 use Tests\Support\MarketingSources;
 use Tests\Support\PlanSections;
@@ -316,16 +317,11 @@ class MarketingTicketingTierTest extends TestCase
      */
     public function test_no_comparison_row_says_ticketing_is_free_or_wins_against_real_ticketing(): void
     {
-        $controller = app(MarketingController::class);
-        $slugs = (new \ReflectionClassConstant($controller, 'HUB_PICKER_ORDER'))->getValue();
-        $comparison = new \ReflectionMethod($controller, 'getComparisonData');
-        $hub = new \ReflectionMethod($controller, 'getHubComparisonData');
-
         $restricted = ['Participation and place limits only', 'Yes (US and UK hosts)'];
 
         $rows = [];
-        foreach ($slugs as $slug) {
-            foreach ($comparison->invoke($controller, $slug)['sections'] as $sectionRows) {
+        foreach (ComparisonHub::PICKER_ORDER as $slug) {
+            foreach (ComparisonData::for($slug)['sections'] as $sectionRows) {
                 foreach ($sectionRows as $row) {
                     if ($row[0] === 'Ticketing') {
                         $rows[$slug] = $row;
@@ -333,7 +329,7 @@ class MarketingTicketingTierTest extends TestCase
                 }
             }
         }
-        foreach ($hub->invoke($controller) as $sectionRows) {
+        foreach (ComparisonHub::sections() as $sectionRows) {
             foreach ($sectionRows as $row) {
                 if ($row[0] === 'Ticketing') {
                     $rows['/compare hub'] = $row;

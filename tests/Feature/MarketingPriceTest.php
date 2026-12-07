@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
+use App\Services\Marketing\ComparisonData;
 use App\Services\Plans\PlatformPricing;
 use Illuminate\Support\Facades\File;
 use Tests\Support\MarketingSources;
@@ -413,10 +413,10 @@ class MarketingPriceTest extends TestCase
 
     /**
      * The comparison and replacement pages build their tables, FAQs and JSON-LD in PHP arrays
-     * inside MarketingController, which this test only scanned views for - so ~94 quotes of the
+     * in app/Services/Marketing, and this test once scanned views only - so ~94 quotes of the
      * old $5/mo survived a price change and shipped on the same documents whose offers block
-     * already emitted the new one. The composer does not reach the controller, so it reads
-     * config directly there; either way a literal must not come back.
+     * already emitted the new one. The composer does not reach those classes, so they read
+     * config directly; either way a literal must not come back.
      */
     public function test_no_hardcoded_plan_price_in_the_marketing_controller(): void
     {
@@ -485,8 +485,7 @@ class MarketingPriceTest extends TestCase
         // admin-set path is covered by PlatformPricingTest, which has a database.
         PlatformPricing::flush();
 
-        $controller = app(MarketingController::class);
-        $method = new \ReflectionMethod($controller, 'planPrice');
+        $method = new \ReflectionMethod(ComparisonData::class, 'planPrice');
         $method->setAccessible(true);
 
         // Both halves assert a literal. Comparing the enterprise half against
@@ -494,8 +493,8 @@ class MarketingPriceTest extends TestCase
         // an empty STRIPE_ENTERPRISE_PRICE_MONTHLY_AMOUNT priced the plan at 0.
         // Floats: plan amounts are settable to two decimal places, so planPrice() stopped
         // casting to int - 14.50 used to be quoted as 14.
-        $this->assertSame(77.0, $method->invoke($controller, false));
-        $this->assertSame(88.0, $method->invoke($controller, true));
+        $this->assertSame(77.0, $method->invoke(null, false));
+        $this->assertSame(88.0, $method->invoke(null, true));
     }
 
     public function test_no_hardcoded_plan_price_in_structured_data(): void

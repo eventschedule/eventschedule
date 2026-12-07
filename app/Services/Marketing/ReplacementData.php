@@ -2,10 +2,8 @@
 
 namespace App\Services\Marketing;
 
-
 /**
  * The data behind each replacement page (/replace/google-forms and its siblings), keyed by tool.
- * Moved verbatim out of MarketingController, whose getReplacementData() still answers for it;
  * tests/fixtures/replacement_data.json pins the result byte for byte
  * (MarketingDataCharacterizationTest).
  *

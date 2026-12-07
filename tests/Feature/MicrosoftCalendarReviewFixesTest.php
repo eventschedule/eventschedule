@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\MarketingController;
 use App\Models\User;
 use App\Services\Calendars\MicrosoftCalendarService;
+use App\Services\Marketing\DocSearchIndex;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -99,10 +99,7 @@ class MicrosoftCalendarReviewFixesTest extends TestCase
 
     public function test_doc_search_index_includes_outlook_subsections(): void
     {
-        $controller = app(MarketingController::class);
-        $method = new \ReflectionMethod($controller, 'getDocSearchIndex');
-        $method->setAccessible(true);
-        $urls = array_column($method->invoke($controller), 'url');
+        $urls = array_column(DocSearchIndex::entries(), 'url');
 
         $this->assertTrue(
             collect($urls)->contains(fn ($u) => str_contains($u, '#integrations-microsoft')),

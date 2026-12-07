@@ -8,9 +8,8 @@ use App\Utils\MoneyUtils;
 
 /**
  * The data behind each comparison page (/eventbrite-alternative and its siblings) and the /compare
- * hub's summaries, keyed by competitor. Moved verbatim out of MarketingController, whose
- * getComparisonData() still answers for it; tests/fixtures/comparison_data.json pins the result
- * byte for byte (MarketingDataCharacterizationTest).
+ * hub's summaries (ComparisonHub), keyed by competitor. tests/fixtures/comparison_data.json pins the
+ * result byte for byte (MarketingDataCharacterizationTest).
  *
  * GenerateSitemapLastmod dates each comparison page from its own `'<key>' => [` block in for(),
  * so a block stays one literal entry of the array there.

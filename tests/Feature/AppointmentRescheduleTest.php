@@ -3,11 +3,33 @@
 namespace Tests\Feature;
 
 use App\Exceptions\BusinessException;
+use App\Exceptions\SlotUnavailableException;
+use App\Jobs\SendQueuedEmail;
+use App\Jobs\SyncEventToGoogleCalendar;
+use App\Mail\AppointmentBookedNotification;
+use App\Mail\AppointmentRescheduled;
+use App\Models\AnalyticsEventsDaily;
+use App\Models\AppointmentType;
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\Sale;
+use App\Models\UsageDaily;
 use App\Services\Appointments\AppointmentService;
+use App\Services\Calendars\CalDAVService;
+use App\Services\Calendars\GoogleCalendarService;
+use App\Services\Calendars\IcsUtils;
+use App\Services\Calendars\MicrosoftCalendarService;
+use App\Services\Marketing\DocSearchIndex;
+use App\Utils\UrlUtils;
 use Carbon\Carbon;
+use Google\Service\Calendar\EventDateTime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -36,7 +58,7 @@ class AppointmentRescheduleTest extends TestCase
      * ReleaseReviewFixesTest::bookingAt() hand-builds only an Event and Sale, which would make the
      * ticket.sold assertion below pass vacuously.
      *
-     * @return array{0:\App\Models\Role, 1:\App\Models\AppointmentType, 2:Sale, 3:Event}
+     * @return array{0:Role, 1:AppointmentType, 2:Sale, 3:Event}
      */
     private function booking(array $typeAttrs = [], array $guest = []): array
     {
@@ -318,7 +340,7 @@ class AppointmentRescheduleTest extends TestCase
         $this->assertMoveRefused(
             fn () => $this->service()->reschedule($sale, $target, 'guest', '2020-01-01T10:00:00Z'),
             __('messages.appointments_slot_taken'),
-            \App\Exceptions\SlotUnavailableException::class
+            SlotUnavailableException::class
         );
     }
 
@@ -339,7 +361,7 @@ class AppointmentRescheduleTest extends TestCase
         try {
             $this->service()->reschedule($sale->fresh(), $this->otherSlot($type, $event->fresh()));
         } catch (BusinessException $e) {
-            $this->assertNotInstanceOf(\App\Exceptions\SlotUnavailableException::class, $e);
+            $this->assertNotInstanceOf(SlotUnavailableException::class, $e);
         }
     }
 
@@ -385,7 +407,7 @@ class AppointmentRescheduleTest extends TestCase
         $this->assertMoveRefused(
             fn () => $this->service()->reschedule($sale->fresh(), $target),
             __('messages.appointments_slot_taken'),
-            \App\Exceptions\SlotUnavailableException::class
+            SlotUnavailableException::class
         );
 
         // The second clause the old name promised but never checked: the booking's OWN slot is still
@@ -401,7 +423,7 @@ class AppointmentRescheduleTest extends TestCase
 
     private function guestUrls(Event $event, Sale $sale): array
     {
-        $params = ['event_id' => \App\Utils\UrlUtils::encodeId($event->id), 'secret' => $sale->secret];
+        $params = ['event_id' => UrlUtils::encodeId($event->id), 'secret' => $sale->secret];
 
         return [
             'page' => route('appointments.reschedule', $params),
@@ -541,7 +563,7 @@ class AppointmentRescheduleTest extends TestCase
     public function test_a_wrong_secret_and_a_deleted_sale_both_404(): void
     {
         [, , $sale, $event] = $this->booking();
-        $encoded = \App\Utils\UrlUtils::encodeId($event->id);
+        $encoded = UrlUtils::encodeId($event->id);
 
         $this->get(route('appointments.reschedule', ['event_id' => $encoded, 'secret' => str_repeat('x', 32)]))
             ->assertNotFound();
@@ -580,7 +602,7 @@ class AppointmentRescheduleTest extends TestCase
 
     private function ownerUrls($role, Sale $sale): array
     {
-        $params = ['subdomain' => $role->subdomain, 'saleHash' => \App\Utils\UrlUtils::encodeId($sale->id)];
+        $params = ['subdomain' => $role->subdomain, 'saleHash' => UrlUtils::encodeId($sale->id)];
 
         return [
             'page' => route('appointments.booking_reschedule', $params),
@@ -623,7 +645,7 @@ class AppointmentRescheduleTest extends TestCase
 
     public function test_the_owner_move_notifies_the_guest_and_can_be_suppressed(): void
     {
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         config(['app.hosted' => false, 'mail.default' => 'smtp']);
 
         [$role, $type, $sale, $event] = $this->booking();
@@ -636,11 +658,11 @@ class AppointmentRescheduleTest extends TestCase
             'notify' => true,
         ])->assertOk();
 
-        $guestMails = $this->queuedFor(\App\Mail\AppointmentRescheduled::class);
+        $guestMails = $this->queuedFor(AppointmentRescheduled::class);
         $this->assertCount(1, $guestMails);
 
         // "Don't notify" suppresses the guest mail only - the move itself still happens.
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         $event->refresh();
         $this->clearCooldown($event);
         $before = $event->fresh()->starts_at;
@@ -651,7 +673,7 @@ class AppointmentRescheduleTest extends TestCase
         ])->assertOk();
 
         $this->assertNotSame($before, $event->fresh()->starts_at, 'the booking still moved');
-        $this->assertCount(0, $this->queuedFor(\App\Mail\AppointmentRescheduled::class));
+        $this->assertCount(0, $this->queuedFor(AppointmentRescheduled::class));
     }
 
     /**
@@ -673,7 +695,7 @@ class AppointmentRescheduleTest extends TestCase
 
         $this->actingAs($ownerB)
             ->get(route('appointments.booking_reschedule', [
-                'subdomain' => $roleB->subdomain, 'saleHash' => \App\Utils\UrlUtils::encodeId($saleA->id),
+                'subdomain' => $roleB->subdomain, 'saleHash' => UrlUtils::encodeId($saleA->id),
             ]))
             ->assertNotFound();
     }
@@ -724,10 +746,10 @@ class AppointmentRescheduleTest extends TestCase
     private function queuedOwnerNotifications(): array
     {
         $found = [];
-        foreach (\Illuminate\Support\Facades\Queue::pushedJobs() as $jobs) {
+        foreach (Queue::pushedJobs() as $jobs) {
             foreach ($jobs as $job) {
                 $payload = $job['job'] ?? null;
-                if (! $payload instanceof \App\Jobs\SendQueuedEmail) {
+                if (! $payload instanceof SendQueuedEmail) {
                     continue;
                 }
                 $mailable = null;
@@ -735,7 +757,7 @@ class AppointmentRescheduleTest extends TestCase
                 foreach ((new \ReflectionClass($payload))->getProperties() as $prop) {
                     $prop->setAccessible(true);
                     $value = $prop->getValue($payload);
-                    if ($value instanceof \App\Mail\AppointmentBookedNotification) {
+                    if ($value instanceof AppointmentBookedNotification) {
                         $mailable = $value;
                     } elseif (is_string($value) && str_contains($value, '@')) {
                         $to ??= $value;
@@ -752,14 +774,14 @@ class AppointmentRescheduleTest extends TestCase
         return $found;
     }
 
-    /** @return array<int, \Illuminate\Mail\Mailable> */
+    /** @return array<int, Mailable> */
     private function queuedFor(string $class): array
     {
         $found = [];
-        foreach (\Illuminate\Support\Facades\Queue::pushedJobs() as $jobs) {
+        foreach (Queue::pushedJobs() as $jobs) {
             foreach ($jobs as $job) {
                 $payload = $job['job'] ?? null;
-                if ($payload instanceof \App\Jobs\SendQueuedEmail) {
+                if ($payload instanceof SendQueuedEmail) {
                     $r = new \ReflectionClass($payload);
                     foreach ($r->getProperties() as $prop) {
                         $prop->setAccessible(true);
@@ -782,14 +804,14 @@ class AppointmentRescheduleTest extends TestCase
         // Seeded, because AnalyticsEventsDaily is only ever written by TicketCheckoutController and SaleAdminController - book() never
         // touches it - so comparing the natural state would be 0 against 0 and would not notice a move
         // that started double-counting or re-keying rows.
-        $analyticsRow = \App\Models\AnalyticsEventsDaily::create([
+        $analyticsRow = AnalyticsEventsDaily::create([
             'event_id' => $event->id,
             'role_id' => $role->id,
             'date' => $sale->created_at->format('Y-m-d'),
             'sales_count' => 3,
         ]);
 
-        $usageBefore = (int) \App\Models\UsageDaily::where('role_id', $role->id)->sum('count');
+        $usageBefore = (int) UsageDaily::where('role_id', $role->id)->sum('count');
         $this->assertGreaterThan(0, $usageBefore, 'fixture premise: book() recorded an EVENT_CREATE');
 
         $this->service()->reschedule($sale, $this->otherSlot($type, $event));
@@ -797,7 +819,7 @@ class AppointmentRescheduleTest extends TestCase
         // No new Event exists, so EVENT_CREATE must not fire again...
         $this->assertSame(
             $usageBefore,
-            (int) \App\Models\UsageDaily::where('role_id', $role->id)->sum('count'),
+            (int) UsageDaily::where('role_id', $role->id)->sum('count'),
             'a move is not a creation'
         );
 
@@ -806,7 +828,7 @@ class AppointmentRescheduleTest extends TestCase
         $analyticsRow->refresh();
         $this->assertSame(3, (int) $analyticsRow->sales_count);
         $this->assertSame($sale->created_at->format('Y-m-d'), $analyticsRow->date->format('Y-m-d'));
-        $this->assertSame(1, \App\Models\AnalyticsEventsDaily::where('event_id', $event->id)->count(),
+        $this->assertSame(1, AnalyticsEventsDaily::where('event_id', $event->id)->count(),
             'a move must not spawn a second analytics row');
     }
 
@@ -814,7 +836,7 @@ class AppointmentRescheduleTest extends TestCase
     private function syncActions(string $jobClass): array
     {
         $actions = [];
-        \Illuminate\Support\Facades\Bus::assertDispatchedSync($jobClass, function ($job) use (&$actions) {
+        Bus::assertDispatchedSync($jobClass, function ($job) use (&$actions) {
             $prop = new \ReflectionProperty($job, 'action');
             $prop->setAccessible(true);
             $actions[] = $prop->getValue($job);
@@ -838,10 +860,10 @@ class AppointmentRescheduleTest extends TestCase
         $role->user->forceFill(['google_token' => '{"access_token":"x"}'])->save();
 
         // First approval: nothing synced yet, so this is the create.
-        \Illuminate\Support\Facades\Bus::fake();
+        Bus::fake();
         $event->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
         $this->service()->confirm($sale->fresh());
-        $this->assertSame(['update'], $this->syncActions(\App\Jobs\SyncEventToGoogleCalendar::class),
+        $this->assertSame(['update'], $this->syncActions(SyncEventToGoogleCalendar::class),
             "the action is always 'update'; each provider falls back to create when it has no external id");
 
         // Guest moves it -> back to pending, confirmed_at cleared, so the latch is re-armed.
@@ -849,10 +871,10 @@ class AppointmentRescheduleTest extends TestCase
         $this->assertNull($sale->fresh()->confirmed_at, 'fixture premise: the latch really is re-armed');
 
         // Second approval must NOT create a second remote event.
-        \Illuminate\Support\Facades\Bus::fake();
+        Bus::fake();
         $event->fresh()->roles()->updateExistingPivot($role->id, ['is_accepted' => true]);
         $this->service()->confirm($sale->fresh());
-        $this->assertSame(['update'], $this->syncActions(\App\Jobs\SyncEventToGoogleCalendar::class));
+        $this->assertSame(['update'], $this->syncActions(SyncEventToGoogleCalendar::class));
     }
 
     /**
@@ -1098,7 +1120,7 @@ class AppointmentRescheduleTest extends TestCase
     {
         $prefixes = [];
 
-        foreach (\Illuminate\Support\Facades\Route::getRoutes() as $route) {
+        foreach (Route::getRoutes() as $route) {
             if (! str_starts_with((string) $route->uri(), 'appointment/')) {
                 continue;
             }
@@ -1137,7 +1159,7 @@ class AppointmentRescheduleTest extends TestCase
         $role->users()->attach($coAdmin->id, ['level' => 'admin']);
 
         $this->enableOwnerNotifications();
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         $this->postJson($this->guestUrls($event, $sale)['post'], [
             'slot' => $this->otherSlot($type, $event),
         ])->assertOk();
@@ -1155,7 +1177,7 @@ class AppointmentRescheduleTest extends TestCase
         );
 
         // And the guest is told once.
-        $this->assertCount(1, $this->queuedFor(\App\Mail\AppointmentRescheduled::class));
+        $this->assertCount(1, $this->queuedFor(AppointmentRescheduled::class));
     }
 
     /** An owner-initiated move excludes the acting user and nobody else. */
@@ -1167,7 +1189,7 @@ class AppointmentRescheduleTest extends TestCase
         $role->users()->attach($coAdmin->id, ['level' => 'admin']);
 
         $this->enableOwnerNotifications();
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         $this->actingAs($acting)->postJson($this->ownerUrls($role, $sale)['post'], [
             'slot' => $this->otherSlot($type, $event),
         ])->assertOk();
@@ -1192,7 +1214,7 @@ class AppointmentRescheduleTest extends TestCase
         ]);
 
         $this->enableOwnerNotifications();
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         $this->postJson($this->guestUrls($event, $sale)['post'], [
             'slot' => $this->otherSlot($type, $event),
         ])->assertOk();
@@ -1214,7 +1236,7 @@ class AppointmentRescheduleTest extends TestCase
         ]);
 
         $this->enableOwnerNotifications();
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
         $this->postJson($this->guestUrls($event, $sale)['post'], [
             'slot' => $this->otherSlot($type, $event),
         ])->assertOk();
@@ -1237,8 +1259,8 @@ class AppointmentRescheduleTest extends TestCase
         $html = $this->get($this->guestUrls($event, $sale)['page'])->assertOk()->getContent();
 
         $props = json_decode(html_entity_decode(
-            \Illuminate\Support\Str::before(
-                \Illuminate\Support\Str::after($html, 'data-props="'), '"'
+            Str::before(
+                Str::after($html, 'data-props="'), '"'
             )
         ), true);
         $this->assertNotNull($props, 'the picker props must parse');
@@ -1273,14 +1295,14 @@ class AppointmentRescheduleTest extends TestCase
             return null;
         };
 
-        $before = \App\Services\Calendars\IcsUtils::buildInvite($event, $role, $sale, 'REQUEST');
+        $before = IcsUtils::buildInvite($event, $role, $sale, 'REQUEST');
         $uidBefore = $read($before, 'UID');
         $seqBefore = (int) $read($before, 'SEQUENCE');
         $this->assertNotNull($uidBefore);
 
         $this->service()->reschedule($sale, $this->otherSlot($type, $event), 'guest');
 
-        $after = \App\Services\Calendars\IcsUtils::buildInvite($event->fresh(), $role, $sale->fresh(), 'REQUEST');
+        $after = IcsUtils::buildInvite($event->fresh(), $role, $sale->fresh(), 'REQUEST');
 
         // Same UID, or the client adds a second entry instead of updating the one it has.
         $this->assertSame($uidBefore, $read($after, 'UID'), 'the UID must not change across a move');
@@ -1338,12 +1360,12 @@ class AppointmentRescheduleTest extends TestCase
         [$role, , , $event] = $this->booking();
         $before = $event->only(['name', 'description', 'starts_at', 'duration']);
 
-        $start = new \Google\Service\Calendar\EventDateTime;
+        $start = new EventDateTime;
         $start->setDateTime('2020-01-01T10:00:00Z');
-        $end = new \Google\Service\Calendar\EventDateTime;
+        $end = new EventDateTime;
         $end->setDateTime('2020-01-01T12:00:00Z');
 
-        $changed = $this->callInbound(app(\App\Services\Calendars\GoogleCalendarService::class), 'updateEventFromGoogle', [
+        $changed = $this->callInbound(app(GoogleCalendarService::class), 'updateEventFromGoogle', [
             $event,
             ['summary' => 'Hijacked', 'description' => 'Template text', 'start' => $start, 'end' => $end, 'location' => null],
             $role,
@@ -1358,7 +1380,7 @@ class AppointmentRescheduleTest extends TestCase
         [$role, , , $event] = $this->booking();
         $before = $event->only(['name', 'description', 'starts_at', 'duration']);
 
-        $changed = $this->callInbound(app(\App\Services\Calendars\MicrosoftCalendarService::class), 'updateEventFromMicrosoft', [
+        $changed = $this->callInbound(app(MicrosoftCalendarService::class), 'updateEventFromMicrosoft', [
             [
                 'subject' => 'Hijacked',
                 'body' => ['content' => 'Template text'],
@@ -1382,7 +1404,7 @@ class AppointmentRescheduleTest extends TestCase
         // CalDAV resolves the event through the pivot rather than being handed one.
         $event->roles()->updateExistingPivot($role->id, ['caldav_event_uid' => 'uid-abc']);
 
-        $changed = $this->callInbound(app(\App\Services\Calendars\CalDAVService::class), 'updateEventFromCalDAV', [
+        $changed = $this->callInbound(app(CalDAVService::class), 'updateEventFromCalDAV', [
             [
                 'uid' => 'uid-abc',
                 'summary' => 'Hijacked',
@@ -1411,9 +1433,7 @@ class AppointmentRescheduleTest extends TestCase
             ->assertSee('href="#rescheduling"', false)
             ->assertSee('Rescheduling');
 
-        $method = new \ReflectionMethod(\App\Http\Controllers\MarketingController::class, 'getDocSearchIndex');
-        $method->setAccessible(true);
-        $urls = array_column($method->invoke(app(\App\Http\Controllers\MarketingController::class)), 'url');
+        $urls = array_column(DocSearchIndex::entries(), 'url');
 
         $this->assertNotEmpty(array_filter($urls, fn ($u) => str_contains($u, '/docs/appointments#rescheduling')));
     }
@@ -1442,7 +1462,7 @@ class AppointmentRescheduleTest extends TestCase
         $this->assertNotNull(session('utm_landing_page'));
     }
 
-    private function utmLandingCookie(\Illuminate\Testing\TestResponse $response): ?string
+    private function utmLandingCookie(TestResponse $response): ?string
     {
         foreach ($response->headers->getCookies() as $cookie) {
             if ($cookie->getName() === 'utm_landing_page') {

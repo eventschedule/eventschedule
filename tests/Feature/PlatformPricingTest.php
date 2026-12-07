@@ -5,11 +5,18 @@ namespace Tests\Feature;
 use App\Models\Referral;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Demo\DemoService;
+use App\Services\Growth\RecurringRevenue;
+use App\Services\Marketing\ComparisonData;
+use App\Services\Marketing\TicketFees;
+use App\Services\Plans\PlanPriceUtils;
 use App\Services\Plans\PlatformCurrency;
 use App\Services\Plans\PlatformPricing;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Tests\Feature\Concerns\CreatesScheduleData;
 use Tests\TestCase;
 
@@ -197,7 +204,7 @@ class PlatformPricingTest extends TestCase
         // is_demo_mode() keys off the signed-in user's EMAIL, not a config flag - setting
         // app.is_demo does nothing and the save would go straight through.
         $admin = $this->adminActing();
-        $admin->forceFill(['email' => \App\Services\Demo\DemoService::DEMO_EMAIL])->save();
+        $admin->forceFill(['email' => DemoService::DEMO_EMAIL])->save();
 
         $this->post(route('admin.settings.update_plan_pricing'), ['plan_price_pro_monthly' => '149']);
 
@@ -270,19 +277,17 @@ class PlatformPricingTest extends TestCase
 
     public function test_the_pages_the_composer_does_not_reach_quote_it_too(): void
     {
-        // The comparison and replacement copy is assembled in PHP arrays inside the controller,
+        // The comparison and replacement copy is assembled in PHP arrays in ComparisonData,
         // where the view composer has not run. This is the half that desynced last time.
         $this->usePrices();
 
-        $controller = app(\App\Http\Controllers\MarketingController::class);
-
-        $planPrice = new \ReflectionMethod($controller, 'planPrice');
+        $planPrice = new \ReflectionMethod(ComparisonData::class, 'planPrice');
         $planPrice->setAccessible(true);
-        $this->assertSame(4321.0, $planPrice->invoke($controller, false));
-        $this->assertSame(8765.0, $planPrice->invoke($controller, true));
+        $this->assertSame(4321.0, $planPrice->invoke(null, false));
+        $this->assertSame(8765.0, $planPrice->invoke(null, true));
 
         // Every fee calculator's own price, from the same reader.
-        $this->assertSame(4321.0, \App\Services\Marketing\TicketFees::rates()['eventschedule']['monthly']);
+        $this->assertSame(4321.0, TicketFees::rates()['eventschedule']['monthly']);
     }
 
     public function test_the_referral_program_quotes_it(): void
@@ -305,7 +310,7 @@ class PlatformPricingTest extends TestCase
 
         // Blade::render, not view(): an anonymous component's @props compile against $attributes,
         // which only exists when it is resolved as a component.
-        $html = \Illuminate\Support\Facades\Blade::render('<x-plan-gate tier="pro" :bullets="[]" />');
+        $html = Blade::render('<x-plan-gate tier="pro" :bullets="[]" />');
 
         $this->assertStringContainsString(plan_price(4321), $html);
         $this->assertStringContainsString(plan_price(43210), $html);
@@ -404,7 +409,7 @@ class PlatformPricingTest extends TestCase
         config(['services.stripe_platform.price_monthly' => 'price_pro_monthly_test']);
         $this->usePrices();
 
-        $this->assertSame(9.0, \App\Services\Plans\PlanPriceUtils::amountFor('price_pro_monthly_test'));
+        $this->assertSame(9.0, PlanPriceUtils::amountFor('price_pro_monthly_test'));
     }
 
     public function test_the_admin_price_does_not_move_revenue_reporting(): void
@@ -415,7 +420,7 @@ class PlatformPricingTest extends TestCase
         $role = $this->createRole($this->createOwner(), 'venue', ['plan_type' => 'free', 'plan_expires' => null]);
         $role->subscriptions()->create([
             'type' => 'default',
-            'stripe_id' => 'sub_'.\Illuminate\Support\Str::random(14),
+            'stripe_id' => 'sub_'.Str::random(14),
             'stripe_status' => 'active',
             'stripe_price' => 'price_pro_monthly_test',
             'quantity' => 1,
@@ -423,7 +428,7 @@ class PlatformPricingTest extends TestCase
 
         $this->usePrices();
 
-        $this->assertSame(9.0, \App\Services\Growth\RecurringRevenue::summary()['mrr']);
-        $this->assertSame(108.0, \App\Services\Growth\RecurringRevenue::summary()['arr']);
+        $this->assertSame(9.0, RecurringRevenue::summary()['mrr']);
+        $this->assertSame(108.0, RecurringRevenue::summary()['arr']);
     }
 }

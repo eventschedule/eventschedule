@@ -2,21 +2,24 @@
 
 namespace Tests\Feature\Characterization;
 
-use App\Http\Controllers\MarketingController;
+use App\Models\Setting;
+use App\Services\Marketing\ComparisonData;
+use App\Services\Marketing\GitHubUtils;
+use App\Services\Marketing\ReplacementData;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Characterizes MarketingController's hardcoded data arrays ahead of the P2
- * extraction (REFACTOR_PLAN.md): golden-fixture tests pin the FULL return
- * value of getComparisonData()/getReplacementData(), and route smokes pin
- * every compare_* and replace_* page rendering with its competitor's name.
+ * Characterizes the comparison and replacement pages' data: golden-fixture
+ * tests pin the FULL return value of ComparisonData and ReplacementData, and
+ * route smokes pin every compare_* and replace_* page rendering with its
+ * competitor's name.
  *
  * Golden-file pattern: the fixture is written when absent (inspect + commit
- * it), asserted against byte-for-byte when present. After P2 moves the arrays
- * to app/Services/Marketing/, these tests must still pass unchanged.
+ * it), asserted against byte-for-byte when present.
  *
- * NOTE: the fixtures contain the plan price, which the controller now reads from
+ * NOTE: the fixtures contain the plan price, which the data reads from
  * services.stripe_platform.*_amount rather than hardcoding. Changing that config
  * therefore fails these two tests until the fixtures are regenerated (delete them
  * and re-run). That is a deliberate trade: byte-for-byte is the point of a
@@ -30,14 +33,14 @@ class MarketingDataCharacterizationTest extends TestCase
     {
         parent::setUp();
 
-        // getReplacementData() embeds GitHubUtils::getStars(), and a varying star count must not
+        // ReplacementData embeds GitHubUtils::getStars(), and a varying star count must not
         // leak into the golden fixture. getStars() no longer fetches - it reads a settings row the
         // daily app:check-github-stars command writes - so the old cached-failure seed would be a
         // no-op. This class has no RefreshDatabase, so it reads committed schema state: delete the
         // row rather than trusting the table to be empty. Idempotent, and it can only ever remove
         // something a scheduled command wrote.
-        \App\Models\Setting::where('key', \App\Services\Marketing\GitHubUtils::STARS_KEY)->delete();
-        \Illuminate\Support\Facades\Http::fake();
+        Setting::where('key', GitHubUtils::STARS_KEY)->delete();
+        Http::fake();
 
         // The comparison rows say the trial length the installation sets (TRIAL_DAYS), and CI
         // ships 365 where a machine with no value has 7: the fixture holds 7.
@@ -61,17 +64,17 @@ class MarketingDataCharacterizationTest extends TestCase
 
     public function test_comparison_data_matches_golden_fixture(): void
     {
-        $this->assertMatchesGoldenFixture('comparison_data.json', 'getComparisonData', self::COMPARISON_KEYS);
+        $this->assertMatchesGoldenFixture('comparison_data.json', ComparisonData::class, self::COMPARISON_KEYS);
     }
 
     public function test_replacement_data_matches_golden_fixture(): void
     {
-        $this->assertMatchesGoldenFixture('replacement_data.json', 'getReplacementData', self::REPLACEMENT_KEYS);
+        $this->assertMatchesGoldenFixture('replacement_data.json', ReplacementData::class, self::REPLACEMENT_KEYS);
     }
 
     public function test_every_comparison_route_renders_with_its_competitor_name(): void
     {
-        $data = $this->collectData('getComparisonData', self::COMPARISON_KEYS);
+        $data = $this->collectData(ComparisonData::class, self::COMPARISON_KEYS);
 
         $routes = $this->namedRoutesMatching('marketing.compare_');
         $this->assertCount(count(self::COMPARISON_KEYS), $routes);
@@ -91,7 +94,7 @@ class MarketingDataCharacterizationTest extends TestCase
 
     public function test_every_replacement_route_renders_with_its_tool_name(): void
     {
-        $data = $this->collectData('getReplacementData', self::REPLACEMENT_KEYS);
+        $data = $this->collectData(ReplacementData::class, self::REPLACEMENT_KEYS);
 
         $routes = $this->namedRoutesMatching('marketing.replace_');
         $this->assertCount(count(self::REPLACEMENT_KEYS), $routes);
@@ -107,10 +110,10 @@ class MarketingDataCharacterizationTest extends TestCase
         }
     }
 
-    private function assertMatchesGoldenFixture(string $fixture, string $method, array $keys): void
+    private function assertMatchesGoldenFixture(string $fixture, string $source, array $keys): void
     {
         $json = json_encode(
-            $this->collectData($method, $keys),
+            $this->collectData($source, $keys),
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
         );
 
@@ -127,20 +130,16 @@ class MarketingDataCharacterizationTest extends TestCase
         $this->assertSame(
             file_get_contents($path),
             $json."\n",
-            "{$method}() output no longer matches tests/fixtures/{$fixture}. ".
+            "{$source} no longer matches tests/fixtures/{$fixture}. ".
             'A P2 data move must be byte-identical; regenerate the fixture only for an intentional content change.'
         );
     }
 
-    private function collectData(string $method, array $keys): array
+    private function collectData(string $source, array $keys): array
     {
-        $controller = app(MarketingController::class);
-        $reflection = new \ReflectionMethod($controller, $method);
-        $reflection->setAccessible(true);
-
         $data = [];
         foreach ($keys as $key) {
-            $data[$key] = $reflection->invoke($controller, $key);
+            $data[$key] = $source::for($key);
         }
 
         return $data;
