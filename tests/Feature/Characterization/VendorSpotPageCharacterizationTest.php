@@ -375,7 +375,7 @@ class VendorSpotPageCharacterizationTest extends TestCase
         $dated = $this->row('15', ['vendor_role_id' => $this->page->id, 'event_date' => '2030-06-07']);
         $stale($at($dated));
         $stale($at($this->row('15', ['placeholder_name' => 'Waiting'], 'pending')));
-        $stale(['occupant' => 'nothing'] + $at($season));
+        $stale(['occupant' => 'no-such-id'] + $at($season));
         $this->map->forceFill(['enabled' => false])->save();
         $stale($at($season));
         $this->map->forceFill(['enabled' => true])->save();
@@ -415,7 +415,7 @@ class VendorSpotPageCharacterizationTest extends TestCase
         $this->assertSame(["Avi's Bread", 'talent', $this->vendor->id, 'America/New_York', 'en'], [$new->name, $new->type, $new->user_id, $new->timezone, $new->language_code]);
         $this->assertSame('Pickles', $askedAs(['name' => 'Pickles'])->name);
 
-        foreach (['nothing', UrlUtils::encodeId($this->market->id)] as $page) {
+        foreach (['no-such-id', UrlUtils::encodeId($this->market->id)] as $page) {
             $this->claim(['page' => $page])->assertStatus(422)->assertJsonPath('errors.page.0', __('messages.vm_claim_page_unavailable'));
         }
         Role::whereKey($this->page->id)->update(['is_deleted' => true]);

@@ -22,6 +22,9 @@ use Tests\TestCase;
 /**
  * An event's ride board: who may offer, ask, answer, cancel, rate and report, what each writes and
  * who hears of it, before those rules left CarpoolController (docs/REFACTOR_PLAN.md, lane C2).
+ *
+ * An id that names nothing is written with a hyphen. Ids are spelled in letters and digits shuffled
+ * by the app key, which CI makes anew each run, so any plain word is a real id now and then.
  */
 class CarpoolDoorsCharacterizationTest extends TestCase
 {
@@ -366,7 +369,7 @@ class CarpoolDoorsCharacterizationTest extends TestCase
             ['decline', ['offer_hash' => $here, 'request_hash' => $request], $this->driver, []],
             ['store_review', ['offer_hash' => $offer], $this->driver, ['reviewed_user_id' => 'x', 'rating' => 5]],
             ['report', ['offer_hash' => $offer, 'user_hash' => $this->driver], $this->rider, ['reason' => 'x']],
-            ['cancel_offer', ['offer_hash' => 'nothing'], $this->driver, []],
+            ['cancel_offer', ['offer_hash' => 'no-such-id'], $this->driver, []],
         ] as [$name, $parameters, $user, $fields]) {
             $user->forceFill(['carpool_agreed_at' => now()])->save();
             $this->as($user)->post($this->at($name, $parameters), $fields)->assertNotFound();
@@ -527,7 +530,7 @@ class CarpoolDoorsCharacterizationTest extends TestCase
 
         $post(null, $this->driver)->assertForbidden();
         $post($waiting, $this->driver)->assertForbidden();
-        $post($this->rider, 'nobody')->assertNotFound();
+        $post($this->rider, 'no-such-id')->assertNotFound();
         $post($this->rider, $this->rider)->assertForbidden();
         $post($this->rider, $waiting)->assertForbidden();
         $post($this->driver, $waiting)->assertForbidden();
@@ -551,7 +554,7 @@ class CarpoolDoorsCharacterizationTest extends TestCase
 
         $post(null, $this->driver)->assertForbidden();
         $post($waiting, $this->driver)->assertForbidden();
-        $post($this->rider, 'nobody')->assertNotFound();
+        $post($this->rider, 'no-such-id')->assertNotFound();
         $post($this->rider, $this->rider)->assertForbidden();
         $post($this->rider, $waiting)->assertForbidden();
         $this->assertSame(0, CarpoolReport::count());
