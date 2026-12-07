@@ -1530,6 +1530,7 @@ if (EventEditConfig.saveAsTemplate) {
       },
       initEventSponsorSortable() {
         var el = document.getElementById('event-sponsors-list');
+        var rowAfter = null;
         if (el && typeof Sortable !== 'undefined') {
           if (this.eventSponsorSortableInstance) {
             this.eventSponsorSortableInstance.destroy();
@@ -1538,9 +1539,19 @@ if (EventEditConfig.saveAsTemplate) {
             handle: '.drag-handle',
             animation: 150,
             ghostClass: 'opacity-50',
+            onStart: (evt) => {
+              rowAfter = evt.item.nextSibling;
+            },
             onEnd: (evt) => {
+              // The row goes back where Vue drew it, and Vue draws the new order from the list. Left
+              // where it was dropped, it was moved a second time: the screen showed an order that
+              // was neither the old one nor the one a save kept.
+              evt.from.insertBefore(evt.item, rowAfter);
+              // The one open in the form below is the same one wherever it goes.
+              var editing = this.editingSponsorIndex >= 0 ? this.eventSponsors[this.editingSponsorIndex] : null;
               var item = this.eventSponsors.splice(evt.oldIndex, 1)[0];
               this.eventSponsors.splice(evt.newIndex, 0, item);
+              this.editingSponsorIndex = editing ? this.eventSponsors.indexOf(editing) : -1;
               this.syncEventSponsorInputs();
             }
           });

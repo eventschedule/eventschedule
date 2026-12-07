@@ -573,6 +573,79 @@ class EventFormSectionsJourneyTest extends DuskTestCase
     }
 
     /**
+     * One sponsor dragged onto the far side of another, as Sortable hears it. WebDriver's mouse never
+     * starts a browser's own drag (the press and the moves arrive, dragstart does not), so the drag
+     * events are sent by hand; everything from there on is Sortable's and the page's.
+     */
+    private function dragSponsor(Browser $browser, int $from, int $to): void
+    {
+        $this->center($browser, '#event-sponsors-list');
+        $browser->driver->manage()->timeouts()->setScriptTimeout(20);
+        $browser->driver->executeAsyncScript(<<<'JS'
+            var from = arguments[0] - 1, to = arguments[1] - 1, done = arguments[2];
+            var rows = Array.from(document.querySelectorAll('#event-sponsors-list .sponsor-item'));
+            var item = rows[from], handle = item.querySelector('.drag-handle'), data = new DataTransfer();
+            var fire = function (el, type, part, Kind) {
+                var box = el.getBoundingClientRect();
+                el.dispatchEvent(new (Kind || DragEvent)(type, {
+                    bubbles: true, cancelable: true, composed: true, button: 0, buttons: 1, pointerType: 'mouse',
+                    clientX: box.left + 20, clientY: box.top + box.height * part, dataTransfer: data,
+                }));
+            };
+            fire(handle, 'pointerdown', 0.5, PointerEvent);
+            fire(item, 'dragstart', 0.5);
+            var step = to > from ? 1 : -1, at = from;
+            // Sortable starts on the next turn; what comes before that it does not hear.
+            setTimeout(function next() {
+                if (at !== to) {
+                    at += step;
+                    // Past the middle of the row, on the side it is heading for.
+                    fire(rows[at], 'dragover', step > 0 ? 0.9 : 0.1);
+                    return setTimeout(next, 250);
+                }
+                fire(item, 'drop', 0.5);
+                fire(item, 'dragend', 0.5);
+                setTimeout(done, 500);
+            }, 250);
+        JS, [$from, $to]);
+    }
+
+    /** The row was moved twice, by the drag and then by the redraw: the screen showed an order Save did not keep. */
+    public function test_a_dragged_sponsor_is_where_it_was_dropped(): void
+    {
+        $event = $this->makeEvent(['sponsor_mode' => 'custom', 'sponsor_logos' => json_encode(array_map(
+            fn ($name, $logo) => ['name' => $name, 'logo' => 'demo_flyer_'.$logo.'.jpg', 'url' => null, 'tier' => ''],
+            ['Duff', 'Buzz Cola', 'Krusty Burger'],
+            ['jazz', 'dj', 'comedy'],
+        ))]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-event-settings');
+            $this->dragSponsor($browser, 1, 3);
+            $this->assertSame(['Buzz Cola', 'Krusty Burger', 'Duff'], $this->sponsorNames($browser), 'on the screen');
+            $this->assertSame('Buzz Cola, Krusty Burger, Duff', $this->text($browser, '.page-tab[data-tab="sponsors"] .event-row-summary'), 'and in the list');
+            $this->assertStringContainsString('Page content', $this->barText($browser));
+
+            // While one is open in the form: Done changes that one, wherever it has gone.
+            $this->press($browser, $this->sponsorRow(3).' .event-icon-btn:nth-of-type(1)');
+            $this->typeIn($browser, '#event_sponsor_name_input', 'Duff Dry');
+            $this->dragSponsor($browser, 3, 1);
+            $this->assertSame(['Duff', 'Buzz Cola', 'Krusty Burger'], $this->sponsorNames($browser));
+            $this->assertStringContainsString('ring-2', $browser->attribute($this->sponsorRow(1), 'class'));
+            $this->press($browser, self::ADD);
+            $this->assertSame(['Duff Dry', 'Buzz Cola', 'Krusty Burger'], $this->sponsorNames($browser));
+
+            // The order on the screen goes on being the list's once it has been moved about.
+            $this->dragSponsor($browser, 2, 3);
+            $this->press($browser, $this->sponsorRow(1).' .event-icon-btn:nth-of-type(2)');
+            $this->assertSame(['Krusty Burger', 'Buzz Cola'], $this->sponsorNames($browser));
+            $this->save($browser);
+        });
+
+        $this->assertSame(['Krusty Burger', 'Buzz Cola'], array_column($this->stored($event), 'name'));
+    }
+
+    /**
      * The agenda's times, a ticket type's sales times and a promo code's. Every key was an unsaved
      * change, which redraws the form, and the redraw put the field back to what is stored: from
      * 2026-10 no time could be typed, only picked from the list, which has the quarter hours alone.
