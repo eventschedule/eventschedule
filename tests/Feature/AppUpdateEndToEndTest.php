@@ -19,8 +19,10 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Concerns\CreatesScheduleData;
@@ -968,6 +970,17 @@ class AppUpdateEndToEndTest extends TestCase
         $this->admin = $this->createOwner(true);
         $this->withSession(['admin_password_confirmed_at' => now()->timestamp])->actingAs($this->admin)->get(route('admin.app_update'))->assertOk()
             ->assertSee(__('messages.app_update_last', ['from' => '<bdi dir="ltr">v1.0.100</bdi>', 'time' => now()->subDays(2)->diffForHumans()]), false);
+    }
+
+    /** Right after the update from v1.0.153 a page may be drawn by its provider and this version's views. */
+    public function test_the_sidebar_is_drawn_with_what_the_version_before_gave_it(): void
+    {
+        $this->actingAs($this->createOwner(true));
+        Event::forget('composing: layouts.navigation');
+        // Its composer, as far as it went.
+        View::composer('layouts.navigation', fn ($view) => $view->with(['schedules' => collect(), 'venues' => collect(), 'curators' => collect(), 'hasTickets' => false, 'hasCarpoolActivity' => false]));
+
+        $this->get(route('following'))->assertOk()->assertSee(route('newsletter.index'));
     }
 
     /** Sent without script, the page it goes to says when it starts. */

@@ -266,7 +266,8 @@
                     </a>
                 </li>
 
-                @if ($runsNewsletters)
+                {{-- ??: in the seconds after the update from v1.0.153, its provider may still share for this view. --}}
+                @if ($runsNewsletters ?? true)
                 <li>
                     <a href="{{ route('newsletter.index') }}"
                         class="dark-nav-hover group flex gap-x-4 items-center rounded-lg p-2 text-lg font-semibold leading-6 text-gray-400 hover:text-white {{ request()->is('newsletters*') || request()->is('newsletter-segments*') ? 'dark-nav-active text-white' : '' }}">
