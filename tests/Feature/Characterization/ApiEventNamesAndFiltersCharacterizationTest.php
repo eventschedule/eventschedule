@@ -202,6 +202,20 @@ class ApiEventNamesAndFiltersCharacterizationTest extends TestCase
         $this->change(Event::find(UrlUtils::decodeId($id)), ['members' => [['name' => 'Stranger']]])->assertStatus(422)->assertExactJson(['error' => 'Participant not found: Stranger']);
     }
 
+    public function test_the_days_of_a_series_are_the_ones_it_was_sent(): void
+    {
+        $hall = $this->createRole($this->owner, 'venue', ['name' => 'Hall']);
+
+        $id = $this->create($hall, ['schedule_type' => 'recurring', 'recurring_frequency' => 'weekly', 'days_of_week' => '0100010'])->assertCreated()->json('data.id');
+        $event = Event::find(UrlUtils::decodeId($id));
+        $this->assertSame(['0100010', 'weekly'], [$event->days_of_week, $event->recurring_frequency]);
+
+        $this->change($event, ['name' => 'Renamed'])->assertOk();
+        $this->assertSame('0100010', $event->fresh()->days_of_week);
+        $this->change($event, ['schedule_type' => 'recurring', 'recurring_frequency' => 'weekly', 'days_of_week' => '0000001'])->assertOk();
+        $this->assertSame('0000001', $event->fresh()->days_of_week);
+    }
+
     public function test_a_curators_event_is_on_the_curator(): void
     {
         $curator = $this->createRole($this->owner, 'curator', ['name' => 'Curator']);
