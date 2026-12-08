@@ -1155,7 +1155,7 @@ www.yourdomain.com.  CNAME    yourdomain.com.
         </div>
 
         <h3 id="support-chat-visitors" class="doc-subheading">Website Visitors</h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-4">On eventschedule.com, the marketing site also offers signed-out visitors a chat with a person, and only while you are available. Visitors can leave an email so a reply reaches them after they leave, and it is required once you are away. Their conversations appear in the same Support inbox, marked Visitor, with the page they are on and their country. This needs the marketing site, so it does not apply to your own SaaS install.</p>
+        <p class="text-gray-600 dark:text-gray-300 mb-4">On eventschedule.com, the marketing site also offers signed-out visitors a chat with our team. Visitors can leave an email so a reply reaches them after they leave, and it is required while the chat is switched off. Their conversations appear in the same Support inbox, marked Visitor, with the page they are on and their country. This needs the marketing site, so it does not apply to your own SaaS install.</p>
     </section>
 
     {{-- Custom translations --}}

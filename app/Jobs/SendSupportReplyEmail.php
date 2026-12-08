@@ -4,8 +4,6 @@ namespace App\Jobs;
 
 use App\Mail\SupportMessageNotification;
 use App\Models\SupportConversation;
-use App\Models\User;
-use App\Services\Support\SupportPresence;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -109,13 +107,9 @@ class SendSupportReplyEmail implements ShouldBeUniqueUntilProcessing, ShouldQueu
                 true
             ));
         } elseif ($conversation->isGuest()) {
-            // Signed by whoever actually wrote the newest reply, not by whoever is online now.
-            $author = SupportPresence::describe(User::find($unread->last()->user_id))
-                ?? SupportPresence::agent();
-
             Mail::to($email)->send(new SupportMessageNotification(
                 $unread->pluck('body')->all(),
-                $author['name'] ?? 'Event Schedule',
+                'Event Schedule Support',
                 true,
                 self::guestResumeUrl($conversation),
                 true

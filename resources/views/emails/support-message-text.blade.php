@@ -1,8 +1,6 @@
 {{-- Plain text, so {!! !!}: an escaped apostrophe would print as &#039;. --}}
 @php($app = config('app.name'))
-@if ($isAdminReply && $isGuest)
-{!! __('messages.support_answered_intro', ['name' => $senderName, 'app' => $app]) !!}
-@elseif ($isAdminReply)
+@if ($isAdminReply)
 {!! __('messages.support_new_reply_intro', ['app' => $app]) !!}
 @elseif ($isGuest && $senderName)
 {!! __('messages.support_visitor_named_intro', ['name' => $senderName]) !!}

@@ -2,6 +2,7 @@
 
 namespace App\Services\Support;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -24,6 +25,10 @@ use Illuminate\Support\Facades\Cache;
  * pings count as presence, and only they are asked the hourly question. Another admin's open tab
  * must not keep someone else looking available.
  *
+ * Neither is asked while the chat STAYS ON (the STAYS_ON setting): it is answered around the clock,
+ * whoever has a tab open, so it is on until an admin switches it off and off until one switches it
+ * on. The setting has no page of its own; unset, which is every install but ours, is the rule above.
+ *
  * isAvailable() is the conjunction, and is what every visitor- or customer-facing surface reads.
  * isOnline() alone drives the admin's own UI (the toggle and the hourly prompt), because an admin
  * looking at the AP is by definition present.
@@ -41,14 +46,32 @@ class SupportPresence
     /** The key this class replaced: a bare `true` with a fixed four-hour TTL. */
     public const LEGACY_KEY = 'support_available';
 
+    /** Setting: '1' on and '0' off, for good; unset, the chat is confirmed every hour. */
+    public const STAYS_ON = 'support_stays_on';
+
     public const CONFIRM_EVERY_MINUTES = 60;
 
     public const GRACE_MINUTES = 10;
 
     public const AWAY_AFTER_MINUTES = 5;
 
+    public static function staysOn(): bool
+    {
+        return Setting::get(self::STAYS_ON) === '1';
+    }
+
+    /** What the switch says is kept, on an install whose chat stays on. */
+    private static function keep(bool $on): void
+    {
+        if (Setting::get(self::STAYS_ON) !== null) {
+            Setting::set(self::STAYS_ON, $on ? '1' : '0');
+        }
+    }
+
     public static function goOnline(User $user): void
     {
+        self::keep(true);
+
         self::locked(function () use ($user) {
             $now = now()->getTimestamp();
 
@@ -89,6 +112,8 @@ class SupportPresence
 
     public static function goOffline(): void
     {
+        self::keep(false);
+
         self::locked(function () {
             $userId = self::data()['user_id'] ?? null;
 
@@ -110,11 +135,15 @@ class SupportPresence
     {
         $data = self::data();
 
-        return $data && now()->getTimestamp() < self::expiresAt($data);
+        return self::staysOn() || ($data && now()->getTimestamp() < self::expiresAt($data));
     }
 
     public static function isPresent(): bool
     {
+        if (self::staysOn()) {
+            return true;
+        }
+
         $data = self::data();
 
         if (! $data) {
@@ -150,6 +179,18 @@ class SupportPresence
      */
     public static function state(?User $viewer = null): array
     {
+        // Nobody is asked whether they are still there, so nobody is the agent.
+        if (self::staysOn()) {
+            return [
+                'online' => true,
+                'available' => true,
+                'confirm_in' => self::CONFIRM_EVERY_MINUTES * 60,
+                'expires_in' => (self::CONFIRM_EVERY_MINUTES + self::GRACE_MINUTES) * 60,
+                'is_agent' => false,
+                'agent_name' => self::agent()['name'] ?? null,
+            ];
+        }
+
         $data = self::data();
         $online = self::isOnline();
         $now = now()->getTimestamp();

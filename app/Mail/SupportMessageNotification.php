@@ -56,9 +56,7 @@ class SupportMessageNotification extends Mailable
         $app = config('app.name');
 
         if ($this->isAdminReply) {
-            $subject = $this->isGuest
-                ? __('messages.support_reply_subject_guest', ['name' => $this->senderName ?: $app, 'app' => $app])
-                : __('messages.support_reply_subject', ['app' => $app]);
+            $subject = __('messages.support_reply_subject', ['app' => $app]);
         } elseif ($this->isGuest) {
             $subject = $this->senderName
                 ? __('messages.support_chat_subject_named', ['name' => $this->senderName])

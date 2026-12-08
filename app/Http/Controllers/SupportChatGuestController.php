@@ -76,7 +76,6 @@ class SupportChatGuestController extends Controller
 
         return $this->json([
             'available' => SupportPresence::isAvailable(),
-            'agent' => SupportPresence::agent(),
         ]);
     }
 
@@ -266,7 +265,6 @@ class SupportChatGuestController extends Controller
         return [
             'messages' => $messages,
             'available' => SupportPresence::isAvailable(),
-            'agent' => SupportPresence::agent(),
             'agent_typing' => Cache::has($conversation->typingKey()),
             'unread_count' => $conversation->unreadForUser()->count(),
             'has_email' => (bool) $conversation->guest_email,

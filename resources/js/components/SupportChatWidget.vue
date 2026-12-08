@@ -1,6 +1,6 @@
 <template>
   <div class="es-support-chat">
-    <!-- Greeting: once per browser session, after the cookie banner is out of the way -->
+    <!-- Greeting: once per browser, not on a phone, after the cookie banner is out of the way -->
     <transition
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="opacity-0 translate-y-3 scale-95"
@@ -12,22 +12,9 @@
         class="fixed end-4 z-40 sm:end-6"
         :style="{ bottom: (launcherBottom + (isMobile ? 68 : 72)) + 'px' }"
       >
-        <!-- Mobile: one line -->
+        <!-- A card with suggestions -->
         <div
-          v-if="isMobile"
-          class="flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-gray-200 bg-white py-2 ps-3 pe-2 text-sm text-gray-800 shadow-lg dark:border-white/10 dark:bg-gray-800 dark:text-gray-100"
-        >
-          <button type="button" class="min-w-0 truncate text-start" @click="openFromGreeting()">
-            Hi! Questions? I'm online now.
-          </button>
-          <button type="button" class="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Dismiss" @click="dismissGreeting">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-          </button>
-        </div>
-
-        <!-- Desktop: a card with suggestions -->
-        <div
-          v-else
+          v-if="!isMobile"
           class="relative w-80 rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 shadow-xl dark:border-white/10 dark:bg-gray-800 dark:text-gray-100"
         >
           <button type="button" class="absolute end-2 top-2 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Dismiss" @click="dismissGreeting">
@@ -36,18 +23,17 @@
           <button type="button" class="flex w-full items-center gap-3 text-start" @click="openFromGreeting()">
             <span class="relative shrink-0">
               <span class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] text-sm font-semibold text-white">
-                <img v-if="avatarOk && agent && agent.avatar_url" :src="agent.avatar_url" alt="" class="h-full w-full object-cover" @error="avatarOk = false">
-                <span v-else>{{ initials }}</span>
+                <span>ES</span>
               </span>
               <span class="absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-green-500 dark:border-gray-800"></span>
             </span>
             <span class="min-w-0 pe-6">
-              <span class="block text-sm font-semibold">{{ agentName }}</span>
-              <span class="block text-xs text-green-600 dark:text-green-400">Online now</span>
+              <span class="block text-sm font-semibold">Event Schedule team</span>
+              <span class="block text-xs text-green-600 dark:text-green-400">Usually replies within an hour</span>
             </span>
           </button>
           <p class="mt-3 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-            Hi! I'm online right now. Any questions about Event Schedule?
+            Hi! Any questions about Event Schedule? Ask us anything.
           </p>
           <div class="mt-3 flex flex-wrap gap-2">
             <button
@@ -81,7 +67,7 @@
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
           <button type="button" class="block w-full text-start" @click="openPanel()">
-            <span class="block text-xs font-semibold text-gray-500 dark:text-gray-400">{{ agentName }} replied</span>
+            <span class="block text-xs font-semibold text-gray-500 dark:text-gray-400">New reply from our team</span>
             <span class="mt-0.5 line-clamp-3 block text-sm">{{ preview }}</span>
           </button>
         </div>
@@ -96,7 +82,7 @@
       class="group fixed end-4 z-40 flex items-center gap-2.5 rounded-full bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] text-white shadow-lg shadow-[#4E81FA]/30 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:shadow-[#4E81FA]/40 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#4E81FA]/40 motion-reduce:hover:scale-100 sm:end-6"
       :class="[isMobile || panelOpen ? 'h-14 w-14 justify-center' : 'h-14 py-2 ps-2 pe-5', entered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4']"
       :style="{ bottom: launcherBottom + 'px' }"
-      :aria-label="panelOpen ? 'Close chat' : 'Chat with ' + agentName"
+      :aria-label="panelOpen ? 'Close chat' : 'Chat with our team'"
       :aria-expanded="panelOpen ? 'true' : 'false'"
       aria-controls="es-support-chat-panel"
       @click="togglePanel"
@@ -106,18 +92,16 @@
       </template>
       <template v-else>
         <span class="relative shrink-0">
-          <span class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white/20 text-sm font-semibold ring-2 ring-white/40">
-            <img v-if="avatarOk && agent && agent.avatar_url" :src="agent.avatar_url" alt="" class="h-full w-full object-cover" @error="avatarOk = false">
-            <span v-else>{{ initials }}</span>
+          <span class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white/20 ring-2 ring-white/40">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
           </span>
           <span v-if="available" class="absolute -bottom-0.5 -end-0.5 flex h-3.5 w-3.5">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75 motion-reduce:animate-none"></span>
             <span class="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white bg-green-500"></span>
           </span>
         </span>
         <span v-if="!isMobile" class="text-start leading-tight">
-          <span class="block text-sm font-semibold">Chat with {{ agentName }}</span>
-          <span class="block text-xs text-white/85">{{ available ? 'Online now' : 'Leave a message' }}</span>
+          <span class="block text-sm font-semibold">Chat with our team</span>
+          <span class="block text-xs text-white/85">{{ available ? 'Ask us anything' : 'Leave a message' }}</span>
         </span>
         <span
           v-if="unreadCount > 0"
@@ -138,7 +122,7 @@
         id="es-support-chat-panel"
         ref="panel"
         role="dialog"
-        :aria-label="'Chat with ' + agentName"
+        aria-label="Chat with our team"
         class="fixed z-[60] flex flex-col overflow-hidden bg-white text-gray-900 shadow-2xl dark:bg-gray-900 dark:text-gray-100 sm:z-[55] sm:rounded-2xl sm:border sm:border-gray-200 sm:dark:border-white/10"
         :class="isMobile ? 'inset-0' : 'end-6 w-[24rem]'"
         :style="isMobile ? {} : { bottom: (launcherBottom + 72) + 'px', height: 'min(600px, calc(100vh - ' + (launcherBottom + 96) + 'px))' }"
@@ -149,8 +133,7 @@
           <div class="flex items-center gap-3">
             <span class="relative shrink-0">
               <span class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white/20 text-base font-semibold ring-2 ring-white/40">
-                <img v-if="avatarOk && agent && agent.avatar_url" :src="agent.avatar_url" alt="" class="h-full w-full object-cover" @error="avatarOk = false">
-                <span v-else>{{ initials }}</span>
+                <span>ES</span>
               </span>
               <span
                 class="absolute -bottom-0.5 -end-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#3b8ff5]"
@@ -158,9 +141,9 @@
               ></span>
             </span>
             <div class="min-w-0 flex-1">
-              <div class="truncate text-base font-semibold">{{ agentName }} from Event Schedule</div>
+              <div class="truncate text-base font-semibold">Event Schedule team</div>
               <div class="text-sm text-white/85">
-                {{ available ? 'Online now · replies in minutes' : 'Away now · replies by email' }}
+                {{ available ? 'Usually replies within an hour' : 'Away now · replies by email' }}
               </div>
             </div>
             <button type="button" class="shrink-0 rounded-lg p-1.5 text-white/90 transition-colors hover:bg-white/20" aria-label="Close chat" @click="closePanel">
@@ -177,11 +160,10 @@
           <!-- Intro, always first -->
           <div class="flex items-end gap-2">
             <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] text-[11px] font-semibold text-white">
-              <img v-if="avatarOk && agent && agent.avatar_url" :src="agent.avatar_url" alt="" class="h-full w-full object-cover" @error="avatarOk = false">
-              <span v-else>{{ initials }}</span>
+              <span>ES</span>
             </span>
             <div class="max-w-[80%] rounded-2xl rounded-bl-md bg-white px-4 py-2.5 text-sm shadow-sm ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-white/5">
-              Hi! I'm {{ agentName }} from Event Schedule. Ask me anything, I'm happy to help.
+              Hi! What can we help you with?
             </div>
           </div>
 
@@ -202,8 +184,7 @@
               <div v-if="showTimestamp(idx)" class="py-1 text-center text-xs text-gray-400 dark:text-gray-500">{{ formatGroupTime(msg.created_at) }}</div>
               <div v-if="msg.is_from_admin" class="flex items-end gap-2">
                 <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] text-[11px] font-semibold text-white" aria-hidden="true">
-                  <img v-if="avatarOk && agent && agent.avatar_url" :src="agent.avatar_url" alt="" class="h-full w-full object-cover" @error="avatarOk = false">
-                  <span v-else>{{ initials }}</span>
+                  <span>ES</span>
                 </span>
                 <div class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-white px-4 py-2.5 text-sm shadow-sm ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-white/5">
                   <template v-for="(seg, sIdx) in segments(msg.body)" :key="sIdx">
@@ -233,10 +214,9 @@
           </div>
 
           <!-- Typing -->
-          <div v-if="agentTyping" class="flex items-end gap-2" aria-live="polite" :aria-label="agentName + ' is typing'">
+          <div v-if="agentTyping" class="flex items-end gap-2" aria-live="polite" aria-label="Our team is typing">
             <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] text-[11px] font-semibold text-white" aria-hidden="true">
-              <img v-if="avatarOk && agent && agent.avatar_url" :src="agent.avatar_url" alt="" class="h-full w-full object-cover" @error="avatarOk = false">
-              <span v-else>{{ initials }}</span>
+              <span>ES</span>
             </span>
             <div class="flex items-center gap-1 rounded-2xl rounded-bl-md bg-white px-4 py-3.5 shadow-sm ring-1 ring-gray-200/70 dark:bg-gray-800 dark:ring-white/5">
               <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-gray-400 motion-reduce:animate-none"></span>
@@ -247,12 +227,12 @@
 
           <!-- Setting expectations after the first message -->
           <p v-if="awaitingFirstReply && !agentTyping" class="px-2 text-center text-xs text-gray-500 dark:text-gray-400">
-            {{ available ? 'Thanks! ' + agentName + ' usually replies within a few minutes.' : 'Thanks! ' + agentName + ' will reply by email.' }}
+            {{ available ? 'Thanks! We usually reply within an hour.' : "Thanks! We'll reply by email." }}
           </p>
 
           <!-- Stepped away mid-chat -->
           <div v-if="!available && allMessages.length" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700/60 dark:bg-amber-900/20 dark:text-amber-200">
-            {{ agentName }} stepped away. {{ hasEmail ? "You'll get the reply by email." : "Leave your email below and you'll get the reply there." }}
+            We're away right now. {{ hasEmail ? "You'll get the reply by email." : "Leave your email below and you'll get the reply there." }}
           </div>
 
           <!-- Where to send the reply -->
@@ -268,18 +248,9 @@
             @submit.prevent="saveContact"
           >
             <p class="text-sm font-medium">
-              {{ emailMode === 'required' ? 'Where should ' + agentName + ' send the reply?' : emailMode === 'prominent' ? "Don't miss " + agentName + "'s reply. Where should it go?" : 'Where should we send the reply if you step away?' }}
+              {{ emailMode === 'required' ? 'Where should we send the reply?' : "Leaving the page? We'll email you the reply." }}
             </p>
             <div class="mt-3 space-y-2">
-              <input
-                v-model="nameInput"
-                type="text"
-                autocomplete="name"
-                maxlength="100"
-                placeholder="Your name (optional)"
-                aria-label="Your name"
-                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#4E81FA] dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 sm:text-sm"
-              >
               <input
                 ref="emailField"
                 v-model="emailInput"
@@ -300,11 +271,11 @@
               :disabled="savingContact"
               class="mt-3 w-full rounded-lg bg-gradient-to-br from-[#4E81FA] to-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:opacity-95 disabled:opacity-60"
             >
-              Save
+              Email me the reply
             </button>
           </form>
           <p v-if="contactSaved" class="text-center text-xs text-green-600 dark:text-green-400">
-            Got it. If you step away, the reply will go to your email.
+            Thanks! If you've left when we reply, we'll email you.
           </p>
         </div>
 
@@ -328,7 +299,7 @@
               v-model="inputText"
               rows="1"
               maxlength="2000"
-              :placeholder="allMessages.length ? 'Write a message...' : 'Ask ' + agentName + ' anything...'"
+              :placeholder="allMessages.length ? 'Write a message...' : 'Ask us anything...'"
               aria-label="Message"
               class="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base text-gray-900 placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#4E81FA] dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 sm:text-sm"
               @input="autosize"
@@ -347,7 +318,6 @@
             </button>
           </div>
           <div class="mt-2 text-center text-[11px] text-gray-400 dark:text-gray-500">
-            A real person, not a bot ·
             <a :href="config.privacyUrl" target="_blank" rel="noopener" class="underline-offset-2 hover:underline">Privacy</a>
           </div>
         </div>
@@ -362,8 +332,7 @@ import { ACTIVE_KEY, TOKEN_KEY, storageGet, storageSet } from '../support-chat-b
 const OPEN_KEY = 'es_support_chat_open';
 const GREETED_KEY = 'es_support_chat_greeted';
 const PREVIEWED_KEY = 'es_support_chat_previewed';
-const GREETING_DELAY_MS = 10000;
-const NUDGE_AFTER_MS = 3 * 60 * 1000;
+const GREETING_DELAY_MS = 30000;
 const ACTIVE_WINDOW_MS = 30 * 60 * 1000;
 const URL_PATTERN = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -373,14 +342,11 @@ export default {
   props: {
     config: { type: Object, required: true },
     initialAvailable: { type: Boolean, default: false },
-    initialAgent: { type: Object, default: null },
     openOnMount: { type: Boolean, default: false },
   },
   data() {
     return {
       available: this.initialAvailable,
-      agent: this.initialAgent,
-      avatarOk: true,
       token: storageGet('localStorage', TOKEN_KEY),
       panelOpen: false,
       entered: false,
@@ -397,7 +363,6 @@ export default {
       lastPreviewId: parseInt(storageGet('sessionStorage', PREVIEWED_KEY) || '0', 10),
       emailFormOpen: false,
       emailInput: '',
-      nameInput: '',
       honeypot: '',
       sendError: '',
       // Sends made before a token exists wait for the first one, or two POSTs without a token
@@ -410,14 +375,11 @@ export default {
       forceEmail: false,
       savingContact: false,
       contactSaved: false,
-      firstSentAt: null,
-      now: Date.now(),
       isMobile: window.innerWidth < 640,
       bannerOffset: 0,
       ctaOffset: 0,
       pollTimer: null,
       greetingTimer: null,
-      clockTimer: null,
       flashTimer: null,
       originalTitle: document.title,
       bannerObserver: null,
@@ -425,12 +387,6 @@ export default {
     };
   },
   computed: {
-    agentName() {
-      return (this.agent && this.agent.name) || 'Event Schedule';
-    },
-    initials() {
-      return (this.agent && this.agent.initials) || 'ES';
-    },
     suggestions() {
       return ['How does pricing work?', 'Can I sell tickets?', 'How do I get started?'];
     },
@@ -475,12 +431,9 @@ export default {
       if (!this.messages.some((m) => !m.is_from_admin)) {
         return 'none';
       }
-      const lastAdmin = [...this.messages].reverse().find((m) => m.is_from_admin);
-      const waitingSince = this.firstSentAt || this.firstVisitorMessageAt();
-      if (!lastAdmin && waitingSince && this.now - waitingSince >= NUDGE_AFTER_MS) {
-        return 'prominent';
-      }
-      return 'subtle';
+      // Asked as soon as they wait: the chat stays on (SupportPresence::STAYS_ON), so a reply can be
+      // an hour away, and a visitor who leaves without an address cannot be told of it.
+      return this.messages[this.messages.length - 1].is_from_admin ? 'subtle' : 'prominent';
     },
   },
   watch: {
@@ -524,7 +477,6 @@ export default {
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('focus', this.stopFlash);
-    this.clockTimer = setInterval(() => { this.now = Date.now(); }, 15000);
 
     if (this.token) {
       this.fetchMessages();
@@ -543,7 +495,6 @@ export default {
   beforeUnmount() {
     clearTimeout(this.pollTimer);
     clearTimeout(this.greetingTimer);
-    clearInterval(this.clockTimer);
     this.stopFlash();
     if (this.ctaObserver) {
       this.ctaObserver.disconnect();
@@ -573,7 +524,7 @@ export default {
       clearTimeout(this.pollTimer);
       let delay = null;
       if (this.panelOpen && !document.hidden) {
-        delay = 3000;
+        delay = 10000;
       } else if (this.token && !document.hidden) {
         delay = 30000;
       } else if (this.token && Date.now() - this.lastMessageAt < ACTIVE_WINDOW_MS) {
@@ -601,9 +552,6 @@ export default {
         .then((data) => {
           if (data) {
             this.available = !!data.available;
-            if (data.agent) {
-              this.agent = data.agent;
-            }
           }
         })
         .catch(() => {});
@@ -633,9 +581,6 @@ export default {
           }
           this.messages = data.messages || [];
           this.available = !!data.available;
-          if (data.agent) {
-            this.agent = data.agent;
-          }
           this.agentTyping = !!data.agent_typing;
           this.hasEmail = !!data.has_email;
           this.unreadCount = data.unread_count || 0;
@@ -749,9 +694,6 @@ export default {
       if (this.emailInput.trim()) {
         payload.email = this.emailInput.trim();
       }
-      if (this.nameInput.trim()) {
-        payload.name = this.nameInput.trim();
-      }
 
       const request = fetch(this.config.messagesUrl, {
         method: 'POST',
@@ -790,9 +732,6 @@ export default {
             this.forceEmail = false;
             this.emailError = '';
           }
-          if (!this.firstSentAt) {
-            this.firstSentAt = Date.now();
-          }
           this.dropPending(key);
           if (data.message && !this.messages.some((m) => m.id === data.message.id)) {
             this.messages.push(data.message);
@@ -829,7 +768,7 @@ export default {
         method: 'POST',
         headers: this.headers(true),
         credentials: 'same-origin',
-        body: JSON.stringify({ email, name: this.nameInput.trim() || null, [this.config.honeypotField]: this.honeypot }),
+        body: JSON.stringify({ email, [this.config.honeypotField]: this.honeypot }),
       })
         .then((r) => {
           if (!r.ok) {
@@ -870,13 +809,13 @@ export default {
       this.greetingVisible = false;
     },
     scheduleGreeting() {
-      if (!this.config.greet || this.token || storageGet('sessionStorage', GREETED_KEY) === '1') {
+      if (!this.config.greet || this.token || storageGet('localStorage', GREETED_KEY) === '1') {
         return;
       }
       this.greetingTimer = setTimeout(() => this.tryGreeting(), GREETING_DELAY_MS);
     },
     tryGreeting() {
-      if (!this.available || this.panelOpen || this.token || document.hidden) {
+      if (!this.available || this.panelOpen || this.token || this.isMobile || document.hidden) {
         return;
       }
       // Never stack two pop-ups: wait for the cookie banner to be answered first.
@@ -884,7 +823,7 @@ export default {
         this.greetingTimer = setTimeout(() => this.tryGreeting(), 2000);
         return;
       }
-      storageSet('sessionStorage', GREETED_KEY, '1');
+      storageSet('localStorage', GREETED_KEY, '1');
       this.greetingVisible = true;
     },
 
@@ -990,10 +929,6 @@ export default {
         out.push({ text: value.slice(last) });
       }
       return out;
-    },
-    firstVisitorMessageAt() {
-      const first = this.messages.find((m) => !m.is_from_admin);
-      return first ? new Date(first.created_at).getTime() : null;
     },
     showTimestamp(idx) {
       if (idx === 0) {
