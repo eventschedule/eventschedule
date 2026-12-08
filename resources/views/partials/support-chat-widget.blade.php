@@ -69,7 +69,7 @@
                     <div class="font-semibold text-base">Support</div>
                     <div class="flex items-center gap-1.5 mt-1 text-sm opacity-90">
                         <span :class="available ? 'bg-green-400' : 'bg-gray-400'" class="w-2 h-2 rounded-full inline-block"></span>
-                        <span v-if="available">We're online</span>
+                        <span v-if="available">{{ config('app.is_nexus') ? 'Usually replies within an hour' : "We're online" }}</span>
                         <span v-else>Leave a message</span>
                     </div>
                     <div v-if="!available" class="text-xs opacity-75 mt-0.5">

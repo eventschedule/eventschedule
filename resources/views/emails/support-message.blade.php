@@ -3,7 +3,6 @@
     $app = config('app.name');
     $title = $isAdminReply ? __('messages.support_reply_title') : __('messages.support_new_message_title');
     $heading = match (true) {
-        $isAdminReply && $isGuest => __('messages.support_replied_heading', ['name' => $senderName]),
         $isAdminReply => __('messages.support_reply_title'),
         $isGuest => __('messages.support_new_chat_title'),
         default => __('messages.support_new_message_title'),
@@ -18,9 +17,7 @@
 <x-email.heading>{{ $heading }}</x-email.heading>
 
 <x-email.text>
-@if ($isAdminReply && $isGuest)
-{{ __('messages.support_answered_intro', ['name' => $senderName, 'app' => $app]) }}
-@elseif ($isAdminReply)
+@if ($isAdminReply)
 {{ __('messages.support_new_reply_intro', ['app' => $app]) }}
 @elseif ($isGuest && $senderName)
 {!! __('messages.support_visitor_named_intro', ['name' => '<strong>'.e($senderName).'</strong>']) !!}

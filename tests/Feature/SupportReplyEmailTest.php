@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\NotifyAdminOfUnreadSupport;
 use App\Jobs\SendSupportReplyEmail;
 use App\Mail\SupportMessageNotification;
 use App\Models\SupportConversation;
@@ -9,6 +10,7 @@ use App\Models\SupportMessage;
 use App\Models\User;
 use App\Utils\SupportPresence;
 use App\Utils\UrlUtils;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
@@ -161,7 +163,7 @@ class SupportReplyEmailTest extends TestCase
     public function test_the_lock_is_released_when_processing_starts(): void
     {
         $this->assertInstanceOf(
-            \Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing::class,
+            ShouldBeUniqueUntilProcessing::class,
             new SendSupportReplyEmail(1)
         );
     }
@@ -207,7 +209,8 @@ class SupportReplyEmailTest extends TestCase
 
             return $mail->hasTo('visitor@example.com')
                 && $mail->hasReplyTo(config('app.support_email'))
-                && $mail->envelope()->subject === 'New reply from Hillel at Event Schedule'
+                && $mail->envelope()->subject === 'New reply from Event Schedule Support'
+                && ! str_contains($html, 'Hillel')
                 && str_contains($html, 'First answer')
                 && str_contains($html, 'Second answer')
                 && str_contains($html, '/features#support-chat='.$conversation->guest_token);
@@ -222,7 +225,7 @@ class SupportReplyEmailTest extends TestCase
         $conversation->update(['guest_name' => 'Marie']);
         $message = SupportMessage::create(['support_conversation_id' => $conversation->id, 'body' => 'Anyone there?', 'is_from_admin' => false]);
 
-        (new \App\Jobs\NotifyAdminOfUnreadSupport($conversation->id))->handle();
+        (new NotifyAdminOfUnreadSupport($conversation->id))->handle();
 
         Mail::assertSent(SupportMessageNotification::class, function ($mail) use ($admin) {
             return $mail->hasTo($admin->email)
@@ -232,7 +235,7 @@ class SupportReplyEmailTest extends TestCase
 
         $message->update(['read_at' => now()]);
         Mail::fake();
-        (new \App\Jobs\NotifyAdminOfUnreadSupport($conversation->id))->handle();
+        (new NotifyAdminOfUnreadSupport($conversation->id))->handle();
         Mail::assertNothingSent();
     }
 
@@ -243,7 +246,7 @@ class SupportReplyEmailTest extends TestCase
         $conversation = SupportConversation::create(['user_id' => null, 'guest_token' => str_repeat('e', 48), 'status' => 'open', 'last_message_at' => now()]);
         SupportMessage::create(['support_conversation_id' => $conversation->id, 'body' => 'Hi', 'is_from_admin' => false]);
 
-        (new \App\Jobs\NotifyAdminOfUnreadSupport($conversation->id))->handle();
+        (new NotifyAdminOfUnreadSupport($conversation->id))->handle();
 
         Mail::assertSent(SupportMessageNotification::class, function ($mail) {
             return $mail->envelope()->subject === 'New chat from a website visitor'

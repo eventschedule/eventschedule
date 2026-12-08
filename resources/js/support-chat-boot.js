@@ -116,10 +116,9 @@ export function bootSupportChat() {
     const run = () => {
         fetchStatus(config.statusUrl).then((status) => {
             const available = !!(status && status.available);
-            const agent = status ? status.agent : null;
 
             if (available || resumed || (token && activeThisSession)) {
-                mount(host, config, { initialAvailable: available, initialAgent: agent, openOnMount: !!resumed });
+                mount(host, config, { initialAvailable: available, openOnMount: !!resumed });
                 return;
             }
 
@@ -127,7 +126,7 @@ export function bootSupportChat() {
             if (token) {
                 hasUnreadReply(config, token).then((unread) => {
                     if (unread) {
-                        mount(host, config, { initialAvailable: false, initialAgent: agent, openOnMount: false });
+                        mount(host, config, { initialAvailable: false, openOnMount: false });
                     }
                 });
             }

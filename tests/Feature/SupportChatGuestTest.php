@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\SupportChatController;
+use App\Http\Controllers\SupportChatGuestController;
+use App\Jobs\SendQueuedPush;
 use App\Jobs\SendSupportReplyEmail;
 use App\Mail\SupportMessageNotification;
 use App\Models\SupportConversation;
@@ -11,6 +14,7 @@ use App\Utils\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -68,8 +72,9 @@ class SupportChatGuestTest extends TestCase
         $this->getJson('/support-chat/guest/status')
             ->assertOk()
             ->assertJsonPath('available', false)
-            ->assertJsonPath('agent.name', 'Hillel')
-            ->assertJsonPath('agent.initials', 'HC');
+            // The team answers: which admin it is never reaches a visitor.
+            ->assertJsonMissingPath('agent')
+            ->assertDontSee('Hillel');
 
         SupportPresence::goOnline($admin);
         $this->getJson('/support-chat/guest/status')->assertJsonPath('available', true);
@@ -308,7 +313,7 @@ class SupportChatGuestTest extends TestCase
             ->assertJsonPath('messages.0.read', true)
             ->assertJsonPath('agent_typing', true);
 
-        $this->travel(\App\Http\Controllers\SupportChatController::TYPING_SECONDS + 1)->seconds();
+        $this->travel(SupportChatController::TYPING_SECONDS + 1)->seconds();
 
         $this->withHeaders([self::TOKEN_HEADER => $token])->getJson('/support-chat/guest/messages')
             ->assertJsonPath('agent_typing', false);
@@ -403,7 +408,7 @@ class SupportChatGuestTest extends TestCase
         Route::getRoutes()->refreshNameLookups();
         $this->assertSame(
             'marketing.support_404_probe',
-            Route::getRoutes()->match(\Illuminate\Http\Request::create($path))->getName(),
+            Route::getRoutes()->match(Request::create($path))->getName(),
             'The probe must be the route that answers, or this proves nothing.'
         );
 
@@ -432,14 +437,14 @@ class SupportChatGuestTest extends TestCase
         SupportPresence::goOnline($this->admin());
 
         $token = null;
-        for ($i = 0; $i < \App\Http\Controllers\SupportChatGuestController::NEW_CONVERSATIONS_PER_HOUR; $i++) {
+        for ($i = 0; $i < SupportChatGuestController::NEW_CONVERSATIONS_PER_HOUR; $i++) {
             $token = $this->startChat()->assertOk()->json('token');
         }
 
         $this->startChat()
             ->assertStatus(429)
             ->assertJsonPath('error', 'too_many_conversations');
-        $this->assertSame(\App\Http\Controllers\SupportChatGuestController::NEW_CONVERSATIONS_PER_HOUR, SupportConversation::count());
+        $this->assertSame(SupportChatGuestController::NEW_CONVERSATIONS_PER_HOUR, SupportConversation::count());
 
         // Carrying on in an existing conversation is not a new conversation.
         $this->startChat(['body' => 'Follow-up'], [self::TOKEN_HEADER => $token])->assertOk();
@@ -462,12 +467,12 @@ class SupportChatGuestTest extends TestCase
         $this->startChat(['body' => 'Two'], [self::TOKEN_HEADER => $token]);
         $this->startChat(['body' => 'Three'], [self::TOKEN_HEADER => $token]);
 
-        Queue::assertPushed(\App\Jobs\SendQueuedPush::class, 1);
+        Queue::assertPushed(SendQueuedPush::class, 1);
 
-        $this->travel(\App\Http\Controllers\SupportChatGuestController::PUSH_DEBOUNCE_MINUTES + 1)->minutes();
+        $this->travel(SupportChatGuestController::PUSH_DEBOUNCE_MINUTES + 1)->minutes();
         $this->startChat(['body' => 'Four'], [self::TOKEN_HEADER => $token]);
 
-        Queue::assertPushed(\App\Jobs\SendQueuedPush::class, 2);
+        Queue::assertPushed(SendQueuedPush::class, 2);
     }
 
     public function test_the_admin_push_is_limited_while_available_too(): void
@@ -483,7 +488,7 @@ class SupportChatGuestTest extends TestCase
         $this->startChat(['body' => 'Two'], [self::TOKEN_HEADER => $token]);
         $this->startChat(['body' => 'Three'], [self::TOKEN_HEADER => $token]);
 
-        Queue::assertPushed(\App\Jobs\SendQueuedPush::class, 1);
+        Queue::assertPushed(SendQueuedPush::class, 1);
     }
 
     /**
@@ -493,7 +498,7 @@ class SupportChatGuestTest extends TestCase
     public function test_the_new_conversation_cap_is_per_visitor_ip_behind_cloudflare(): void
     {
         SupportPresence::goOnline($this->admin());
-        $cap = \App\Http\Controllers\SupportChatGuestController::NEW_CONVERSATIONS_PER_HOUR;
+        $cap = SupportChatGuestController::NEW_CONVERSATIONS_PER_HOUR;
 
         for ($i = 0; $i < $cap; $i++) {
             $this->startChat([], ['CF-Connecting-IP' => '203.0.113.10'])->assertOk();

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Setting;
 use App\Models\SupportConversation;
 use App\Models\SupportMessage;
 use App\Models\User;
+use App\Utils\AdminReauthUtils;
 use App\Utils\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -199,7 +201,7 @@ class SupportPresenceTest extends TestCase
 
         $response = $this->withSession([
             'admin_password_confirmed_at' => now()->timestamp,
-            \App\Utils\AdminReauthUtils::USER_AGENT_KEY => 'The browser the password was typed in',
+            AdminReauthUtils::USER_AGENT_KEY => 'The browser the password was typed in',
         ])->withHeader('User-Agent', 'Somewhere else entirely')
             ->actingAs($admin)
             ->postJson(route('support-chat.presence.ping'))
@@ -308,5 +310,37 @@ class SupportPresenceTest extends TestCase
             ->assertSee('id="support-chat-widget"', false)
             ->assertDontSee('id="support-presence-app"', false)
             ->assertDontSee('data-popover="support"', false);
+    }
+
+    public function test_a_chat_that_stays_on_is_available_with_nobody_there_until_it_is_switched_off(): void
+    {
+        $admin = $this->createOwner(true);
+        $this->assertFalse(SupportPresence::isAvailable());
+
+        Setting::set(SupportPresence::STAYS_ON, '1');
+
+        $this->travel(3)->days();
+        $this->assertTrue(SupportPresence::isAvailable());
+        $state = SupportPresence::state($admin);
+        $this->assertTrue($state['available']);
+        $this->assertFalse($state['is_agent'], 'Nobody is asked whether they are still there.');
+        $this->assertGreaterThan(0, $state['confirm_in']);
+
+        SupportPresence::goOffline();
+        $this->assertFalse(SupportPresence::isOnline());
+        $this->assertFalse(SupportPresence::state($admin)['online']);
+
+        SupportPresence::goOnline($admin);
+        $this->travel(3)->days();
+        $this->assertTrue(SupportPresence::isAvailable(), 'Switched back on, it stays on.');
+    }
+
+    public function test_an_install_that_never_chose_to_stay_on_is_not_switched_to_it(): void
+    {
+        SupportPresence::goOnline($this->createOwner(true));
+
+        $this->assertNull(Setting::get(SupportPresence::STAYS_ON));
+        $this->travel(3)->days();
+        $this->assertFalse(SupportPresence::isOnline());
     }
 }
