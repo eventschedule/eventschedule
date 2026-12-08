@@ -647,7 +647,7 @@ class HomeController extends Controller
             return $this->sortPendingActionItems($items);
         }
 
-        $events = Event::whereIn('id', $referencedEventIds)
+        $events = $this->editableEvents(Event::whereIn('id', $referencedEventIds), $roleIds)
             ->with(['roles' => fn ($query) => $query->whereIn('roles.id', $roleIds)])
             ->get()
             ->keyBy('id');
@@ -704,6 +704,31 @@ class HomeController extends Controller
         }
 
         return $this->sortPendingActionItems($items);
+    }
+
+    /**
+     * The events whose form this person can open, User::canEditEvent() as one query: every
+     * event row of getPendingActionItems() links to that form. A curator that only lists an event, or a schedule
+     * that declined it, has no say over it, and its row answered "You are not authorized".
+     */
+    private function editableEvents(\Illuminate\Database\Eloquent\Builder $events, $roleIds): \Illuminate\Database\Eloquent\Builder
+    {
+        return $events->where(fn ($query) => $query
+            ->whereExists(fn ($link) => $link->selectRaw('1')
+                ->from('event_role')
+                ->join('roles', 'roles.id', '=', 'event_role.role_id')
+                ->whereColumn('event_role.event_id', 'events.id')
+                ->whereIn('event_role.role_id', $roleIds)
+                ->where(fn ($say) => $say
+                    ->whereColumn('event_role.role_id', 'events.creator_role_id')
+                    // Not answered yet (null) is not a refusal.
+                    ->orWhere(fn ($on) => $on->where('roles.type', '!=', 'curator')
+                        ->where(fn ($answer) => $answer->whereNull('event_role.is_accepted')->orWhere('event_role.is_accepted', true)))
+                    // From before creator_role_id: the schedule it was first put on owns it.
+                    ->orWhere(fn ($old) => $old->whereNull('events.creator_role_id')
+                        ->whereRaw('event_role.id = (select min(first.id) from event_role as first where first.event_id = events.id)'))))
+            // Made by this person on a schedule they run, which it has since been taken off.
+            ->orWhere(fn ($made) => $made->where('events.user_id', auth()->id())->whereIn('events.creator_role_id', $roleIds)));
     }
 
     /**
