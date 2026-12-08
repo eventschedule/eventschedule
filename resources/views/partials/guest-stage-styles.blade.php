@@ -100,6 +100,10 @@
     .gk-fact-cell-wide { grid-column: 1 / -1; order: 9; padding-top: 0; }
     .gk-stage .gk-more-dates { margin-top: 0; padding-inline-start: 0; }
     .gk-fact-cell-wide::before { content: none; }
+    {{-- A schedule's own facts, when it has several: a second row of cells, under the first. --}}
+    .gk-factrow-more { grid-column: 1 / -1; order: 10; border: 0; }
+    .gk-factrow-more > .gk-fact-cell { padding-top: 0; }
+    .gk-fact-cell-long { grid-column: 1 / -1; }
     .gk-tile { display: none; }
     .gk-fact-main { font-size: 1.1875rem; font-weight: 650; line-height: 1.3; color: var(--gk-ink); }
     .gk-fact-sub { font-size: .9375rem; line-height: 1.45; color: var(--gk-ink-2); }
@@ -451,7 +455,7 @@
         .gk-factrow > .gk-fact-cell:not(.gk-fact-cell-wide)::before { grid-row: 1 / span 6; padding-top: .1875rem; }
         .gk-factrow > .gk-fact-cell:not(.gk-fact-cell-wide) > * { grid-column: 2; }
         {{-- ~, not +: the "More dates" block between two cells is not a cell, and hid the line. --}}
-        .gk-factrow > .gk-fact-cell ~ .gk-fact-cell:not(.gk-fact-cell-wide) { border-top: 1px solid var(--gk-line); }
+        .gk-factrow > .gk-fact-cell ~ .gk-fact-cell:not(.gk-fact-cell-wide), .gk-factrow-more { border-top: 1px solid var(--gk-line); }
     }
 
     {{-- The schedule's rows on a phone: tighter, so a screen holds as many days as before. --}}

@@ -11,6 +11,7 @@ use App\Models\VenueMapMark;
 use App\Models\VenueMapSetting;
 use App\Queries\Events\EventConstraints;
 use App\Queries\Events\UpcomingEvents;
+use App\Utils\DateUtils;
 use App\Utils\UrlUtils;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -412,27 +413,13 @@ class VenueMap
 
     /**
      * A day in a few characters, in the order the language puts them: "Wed, Oct 14", "mer. 14
-     * oct.". The short sibling of DateUtils::dayLabel(), with the same fallback where the intl
-     * extension is missing.
+     * oct.". The short sibling of DateUtils::dayLabel().
      */
     private static function shortDay(CarbonInterface $day, string $locale): string
     {
         $withYear = ! $day->isSameYear(Carbon::now($day->getTimezone()));
 
-        if (class_exists(\IntlDatePatternGenerator::class)) {
-            try {
-                $pattern = (new \IntlDatePatternGenerator($locale))->getBestPattern($withYear ? 'yMMMEEEd' : 'MMMEEEd');
-                $text = $pattern ? (new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $day->getTimezone()->getName(), null, $pattern))->format($day) : false;
-
-                if (is_string($text) && $text !== '') {
-                    return $text;
-                }
-            } catch (\Throwable $e) {
-                // An unknown locale or zone name: the plain form below.
-            }
-        }
-
-        return $day->translatedFormat($withYear ? 'D, M j, Y' : 'D, M j');
+        return DateUtils::short($day, $withYear ? 'yMMMEEEd' : 'MMMEEEd', $withYear ? 'D, M j, Y' : 'D, M j', $locale);
     }
 
     /**

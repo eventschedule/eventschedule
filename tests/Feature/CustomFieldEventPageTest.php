@@ -141,36 +141,32 @@ class CustomFieldEventPageTest extends TestCase
         $several = $this->venue();
         $one = $this->venue(['event_custom_fields' => ['new_0' => ['name' => 'Room', 'type' => 'string', 'show_on_event' => true, 'index' => 1]]]);
 
-        $this->assertStringContainsString('gk-facts-pairs', $this->factsRow($several, $this->event($several, ['new_0' => 'Hall'])));
+        $this->assertStringContainsString('gk-factrow-more', $this->factsRow($several, $this->event($several, ['new_0' => 'Hall'])));
+        $this->assertStringNotContainsString('gk-factrow-more', $this->factsRow($one, $this->event($one, ['new_0' => 'Hall'])));
 
-        $row = $this->factsRow($one, $this->event($one, ['new_0' => 'Hall']));
-        $this->assertStringNotContainsString('gk-facts-pairs', $row);
-        $this->assertStringContainsString('class="gk-fact"', $row);
-
-        // A paragraph over its own label reads upside down: a long answer is a list of one.
-        $this->assertStringContainsString('gk-facts-pairs', $this->factsRow($one, $this->event($one, ['new_0' => str_repeat('A long answer. ', 6)], ['name' => 'Second Night'])));
+        // A long answer has no room in a cell beside When and Where.
+        $long = $this->factsRow($one, $this->event($one, ['new_0' => str_repeat('A long answer. ', 6)], ['name' => 'Second Night']));
+        $this->assertStringContainsString('gk-factrow-more', $long);
+        $this->assertStringContainsString('gk-fact-cell-long', $long);
     }
 
-    /** "Step-free access", not "Yes" over a caption. */
-    public function test_a_lone_switch_leads_with_its_name(): void
+    /** As Date and Location are (issue #145): the field's name is the cell's label, and what is under it is the answer. */
+    public function test_every_field_is_named_above_its_answer(): void
     {
-        $venue = $this->venue(['event_custom_fields' => ['new_0' => ['name' => 'Step-free access', 'type' => 'switch', 'show_on_event' => true, 'index' => 1]]]);
+        foreach (['string' => ['Punk', 'Punk'], 'switch' => ['1', __('messages.yes')], 'date' => ['2026-10-12', 'Oct 12, 2026']] as $type => [$stored, $shown]) {
+            $venue = $this->venue(['event_custom_fields' => ['new_0' => ['name' => 'The field', 'type' => $type, 'show_on_event' => true, 'index' => 1]]]);
 
-        $row = $this->factsRow($venue, $this->event($venue, ['new_0' => '1']));
+            $this->assertMatchesRegularExpression(
+                '/class="gk-fact-cell[^>]*data-label="The field"[^>]*>\s*<span class="gk-fact-main[^>]*><bdi>'.preg_quote($shown, '/').'<\/bdi><\/span>\s*<\/div>/',
+                $this->factsRow($venue, $this->event($venue, ['new_0' => $stored])),
+                $type,
+            );
+        }
 
-        $this->assertStringContainsString('gk-fact-flag', $row);
-        $this->assertMatchesRegularExpression('/<dt class="gk-fact-main[^"]*"[^>]*><bdi>Step-free access<\/bdi><\/dt>/', $row);
-    }
-
-    /** "Oct 12, 2026" in large type under the event's own date row reads as a second date for the event. */
-    public function test_a_lone_date_leads_with_its_name(): void
-    {
-        $venue = $this->venue(['event_custom_fields' => ['new_0' => ['name' => 'Sign up by', 'type' => 'date', 'show_on_event' => true, 'index' => 1]]]);
-
-        $row = $this->factsRow($venue, $this->event($venue, ['new_0' => '2026-10-12']));
-
-        $this->assertMatchesRegularExpression('/<dt class="gk-fact-main[^"]*"[^>]*><bdi>Sign up by<\/bdi><\/dt>/', $row);
-        $this->assertStringContainsString('Oct 12, 2026', $row);
+        $several = $this->venue();
+        $row = $this->factsRow($several, $this->event($several, ['new_0' => 'Hall', 'new_3' => '1']));
+        $this->assertSame(2, substr_count($row, 'gk-fact-cell'));
+        $this->assertMatchesRegularExpression('/data-label="Room"[^>]*>\s*<span[^>]*><bdi>Hall<\/bdi>/', $row);
     }
 
     /**
