@@ -64,6 +64,20 @@ class RoleSubscriberReviewController extends Controller
     }
 
     /**
+     * Every sign-up nobody confirmed, gone: what a flood of fakes leaves behind. A confirmed
+     * subscriber is never touched, and a held sign-up has its own list and its own button.
+     */
+    public function deleteUnconfirmed(Request $request, $subdomain)
+    {
+        $role = $this->editableRole($subdomain);
+
+        RoleSubscriber::where('role_id', $role->id)->whereNull('confirmed_at')->notHeld()->delete();
+
+        return redirect()->route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'followers'])
+            ->with('message', __('messages.unconfirmed_subscribers_deleted'));
+    }
+
+    /**
      * Owner-facing removal from the followers/audience tab.
      */
     public function remove(Request $request, $subdomain, $hash)

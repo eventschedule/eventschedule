@@ -70,6 +70,8 @@ Route::post('/sub/c/{token}', [RoleSubscriberController::class, 'confirm'])->nam
 // The GET half of confirm()'s post/redirect/get, and the one-shot "set a password" post. Both read
 // the claim credential from the session, never from the request - see SubscriberAccount::claim().
 Route::get('/sub/done', [RoleSubscriberController::class, 'confirmed'])->name('subscriber.confirmed')->middleware('app_subdomain');
+// The sign-up's challenge on its own page, framed by a schedule on a custom domain (partials/turnstile-lazy).
+Route::get('/sub/challenge', [RoleSubscriberController::class, 'challengeFrame'])->name('turnstile.frame');
 Route::post('/sub/account', [RoleSubscriberController::class, 'claimAccount'])->name('subscriber.claim_account')->middleware('throttle:5,1,audience_claim');
 // "Manage your account", the durable link in every announcement and newsletter footer. Same
 // GET-shows / POST-acts split as the pair above and below, for the same mail-gateway reason.

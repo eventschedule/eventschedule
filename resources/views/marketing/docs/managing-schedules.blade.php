@@ -771,6 +771,7 @@
             <li>An <strong>Account</strong> badge beside a name means that person also has an account here, so the schedule is on their Following page and they can manage it themselves</li>
             <li>A <strong>Website</strong> badge means the person signed up through the form embedded on your website</li>
             <li><strong>Delete</strong>, for owners and admins, removes a subscriber after a confirmation. It removes them from both lists at once, so they stop receiving newsletters as well as the digest</li>
+            <li><strong>Delete all unconfirmed sign-ups</strong>, for owners and admins, clears everyone still awaiting confirmation at once. Use it when names and addresses you do not recognize turn up together, which is usually spam. Confirmed subscribers stay, and a real person can sign up again</li>
         </ul>
 
         <h3 id="followers-review" class="doc-subheading">Reviewing sign-ups</h3>

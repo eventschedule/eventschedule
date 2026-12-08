@@ -209,7 +209,7 @@
             {{ $subscribePanelRole->customLabel('email_me_new_events') }}
         </button>
 
-        @if (\App\Utils\TurnstileUtils::isActiveForRequest())
+        @if (\App\Utils\TurnstileUtils::guardsSignups())
         {{-- The install's challenge (issue #144), drawn by the script at the foot of this file
              once the visitor starts on the form. Its hidden token input lands in here, inside the
              form, so a plain submit carries it. --}}
@@ -292,7 +292,7 @@
     .gk-sub-turnstile:empty { display: none; }
 </style>
 
-@if (\App\Utils\TurnstileUtils::isActiveForRequest() && ! $subscribeDone)
+@if (\App\Utils\TurnstileUtils::guardsSignups() && ! $subscribeDone)
 @include('partials.turnstile-lazy')
 {{-- The challenge is fetched when the visitor first touches the form, not with the page (see
      partials/turnstile-lazy). A submit that beats the token waits for it and then goes on by

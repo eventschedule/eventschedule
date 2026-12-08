@@ -55,6 +55,7 @@ class SecurityHeaders
             'ticket.view',               // Ticket confirmation page
             'event.rsvp',                // RSVP POST
             'role.audience.join_embed',  // Embedded subscribe form POST
+            'turnstile.frame',           // The sign-up challenge, inside a schedule's custom domain
             'vendor_map.public',         // A market's map, "Put the map on your website"
             'payment_url.success',       // Payment URL success
             'payment_url.cancel',        // Payment URL cancel

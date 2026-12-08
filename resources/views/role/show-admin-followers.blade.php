@@ -124,6 +124,16 @@
 {{-- The pending count and the recipient count on a send legitimately differ, because an
      unconfirmed row is never resolved as a recipient. --}}
 <p class="event-hint">{{ trans_choice('messages.subscriber_pending_notice', $subscriberPending, ['count' => number_format($subscriberPending)]) }}</p>
+@if ($canManageSubscribers)
+{{-- What a flood of fake sign-ups leaves behind, cleared in one go. --}}
+<form method="POST" action="{{ route('role.subscribers.delete_unconfirmed', ['subdomain' => $role->subdomain]) }}" class="mb-3">
+    @csrf
+    @method('DELETE')
+    <button type="submit" data-confirm="{{ __('messages.unconfirmed_subscribers_delete_confirm') }}" class="page-tool is-danger">
+        {{ trans_choice('messages.unconfirmed_subscribers_delete_all', $subscriberPending, ['count' => number_format($subscriberPending)]) }}
+    </button>
+</form>
+@endif
 @endif
 
 <div class="ap-card rounded-xl overflow-hidden">

@@ -11,7 +11,6 @@ use App\Models\Role;
 use App\Models\RoleSubscriber;
 use App\Models\User;
 use App\Rules\NoFakeEmail;
-use App\Rules\ValidTurnstile;
 use App\Services\Accounts\FirstPassword;
 use App\Services\Accounts\StubAccountUtils;
 use App\Services\Admin\AuditService;
@@ -21,6 +20,7 @@ use App\Services\Audience\SubscriberAccount;
 use App\Services\Audience\SubscriberConfirmation;
 use App\Services\Schedules\ScheduleAccess;
 use App\Utils\HoneypotUtils;
+use App\Utils\TurnstileUtils;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
@@ -195,14 +195,20 @@ class RoleSubscriberController extends Controller
             return $this->respond($request, $subdomain, __('messages.invalid_request'), false);
         }
 
-        // The challenge, where the install has one (issue #144). ValidTurnstile lets everything
-        // through where no widget is drawn: no keys, a custom domain, the test suite.
-        $challenge = $request->input('cf-turnstile-response');
-        if (! (new ValidTurnstile)->passes('cf-turnstile-response', is_string($challenge) ? $challenge : null)) {
+        // The challenge, where the install has one (issue #144), on a custom domain too.
+        if (! TurnstileUtils::passesForSignup($request->input('cf-turnstile-response'))) {
             return $this->respond($request, $subdomain, __('messages.turnstile_verification_failed'), false);
         }
 
         return null;
+    }
+
+    /** The challenge alone, for a page on a host the site key does not cover (TurnstileUtils::frameUrl()). */
+    public function challengeFrame()
+    {
+        abort_unless(TurnstileUtils::guardsSignups(), 404);
+
+        return view('turnstile-frame', ['siteKey' => TurnstileUtils::getSiteKey()]);
     }
 
     /**

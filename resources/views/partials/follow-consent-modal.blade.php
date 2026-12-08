@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // The install's Turnstile challenge (issue #144), drawn into turnstileBox when the
             // guest's form opens and taken away when it closes. A submit that beats the token waits
             // for it (sendWhenReady) and then goes on by itself.
-            const turnstileOn = @json(\App\Utils\TurnstileUtils::isActiveForRequest());
+            const turnstileOn = @json(\App\Utils\TurnstileUtils::guardsSignups());
             const turnstileBox = ref(null);
             const turnstileToken = ref('');
             let sendWhenReady = false;

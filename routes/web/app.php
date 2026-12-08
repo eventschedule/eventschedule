@@ -544,6 +544,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::post('/{subdomain}/subscribers/{hash}/approve', [RoleSubscriberReviewController::class, 'approve'])
         ->name('role.subscribers.approve')->where('hash', '[A-Za-z0-9+=]+');
     Route::delete('/{subdomain}/subscribers-held', [RoleSubscriberReviewController::class, 'deleteHeld'])->name('role.subscribers.delete_held');
+    Route::delete('/{subdomain}/subscribers-unconfirmed', [RoleSubscriberReviewController::class, 'deleteUnconfirmed'])->name('role.subscribers.delete_unconfirmed');
     Route::post('/{subdomain}/subscribers-review', [RoleSubscriberReviewController::class, 'saveSettings'])->name('role.subscribers.review_settings');
     Route::get('/{subdomain}/team/add-member', [RoleTeamController::class, 'createMember'])->name('role.create_member');
     Route::post('/{subdomain}/team/add-member', [RoleTeamController::class, 'storeMember'])->name('role.store_member');

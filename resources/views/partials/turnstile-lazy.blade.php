@@ -8,16 +8,79 @@
     one widget into el; options go to turnstile.render() (callback, expired-callback ...). reset(el)
     asks for a fresh token, remove(el) takes the widget away.
 
-    Printed only where TurnstileUtils::isActiveForRequest(): no keys, or a custom domain (whose host
-    the site key does not cover), and there is no widget, which ValidTurnstile matches by letting
-    the request through.
+    Printed only where TurnstileUtils::guardsSignups(). On a custom domain, whose host the site key
+    does not cover, the same three calls draw our own page with the widget in it (turnstile-frame)
+    and keep the token it hands up in the hidden field Turnstile itself would have added.
 --}}
-@if (\App\Utils\TurnstileUtils::isActiveForRequest())
+@if (\App\Utils\TurnstileUtils::guardsSignups())
 @once
 <script {!! nonce_attr() !!}>
 window.esTurnstile = window.esTurnstile || (function () {
     var siteKey = @json(\App\Utils\TurnstileUtils::getSiteKey());
+    var frameUrl = @json(\App\Utils\TurnstileUtils::frameUrl());
     var loading = null;
+
+    function framed() {
+        var origin = new URL(frameUrl).origin;
+        // By element: its frame, its field, what the form wants to hear.
+        var drawn = new Map();
+
+        window.addEventListener('message', function (e) {
+            if (e.origin !== origin || !e.data || !e.data.esChallenge) return;
+            drawn.forEach(function (box) {
+                if (box.frame.contentWindow !== e.source) return;
+                if (e.data.esChallenge === 'ready') { clearTimeout(box.timer); box.ready(); }
+                if (e.data.esChallenge === 'token') {
+                    box.field.value = String(e.data.token || '');
+                    if (box.options.callback) { box.options.callback(box.field.value); }
+                }
+                if (e.data.esChallenge === 'expired') {
+                    box.field.value = '';
+                    if (box.options['expired-callback']) { box.options['expired-callback'](); }
+                }
+                if (e.data.esChallenge === 'error' && box.options['error-callback']) { box.options['error-callback'](); }
+            });
+        });
+
+        function remove(el) {
+            // A dialog closed before the frame answered has not failed.
+            if (drawn.has(el)) { clearTimeout(drawn.get(el).timer); }
+            drawn.delete(el);
+            if (el) { el.textContent = ''; }
+        }
+
+        return {
+            render: function (el, options) {
+                if (drawn.has(el)) { return drawn.get(el).promise; }
+                var box = { options: options || {}, frame: document.createElement('iframe'), field: document.createElement('input') };
+                box.promise = new Promise(function (resolve, reject) {
+                    box.ready = resolve;
+                    box.timer = setTimeout(function () { reject(new Error('turnstile')); }, 15000);
+                });
+                box.promise.catch(function () { if (drawn.get(el) === box) { remove(el); } });
+                box.field.type = 'hidden';
+                box.field.name = 'cf-turnstile-response';
+                box.frame.title = 'Cloudflare Turnstile';
+                box.frame.style.cssText = 'display:block;width:100%;height:65px;border:0;background:transparent';
+                drawn.set(el, box);
+                el.appendChild(box.field);
+                el.appendChild(box.frame);
+                box.frame.src = frameUrl;
+                return box.promise;
+            },
+            reset: function (el) {
+                var box = drawn.get(el);
+                if (!box) return;
+                box.field.value = '';
+                box.frame.contentWindow.postMessage({ esChallenge: 'reset' }, origin);
+            },
+            remove: remove,
+        };
+    }
+
+    if (frameUrl) {
+        return framed();
+    }
 
     function load() {
         if (window.turnstile && window.turnstile.render) {
