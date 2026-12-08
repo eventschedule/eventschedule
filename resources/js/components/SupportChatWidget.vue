@@ -317,7 +317,8 @@
               </svg>
             </button>
           </div>
-          <div class="mt-2 text-center text-[11px] text-gray-400 dark:text-gray-500">
+          <div class="mt-2 text-center text-[11px] text-gray-500 dark:text-gray-400">
+            We use AI to help answer ·
             <a :href="config.privacyUrl" target="_blank" rel="noopener" class="underline-offset-2 hover:underline">Privacy</a>
           </div>
         </div>

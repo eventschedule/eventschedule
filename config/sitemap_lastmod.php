@@ -188,7 +188,7 @@ return [
     '/posh-alternative' => '2026-11-20',
     '/pretix-alternative' => '2026-11-20',
     '/pricing' => '2026-11-23',
-    '/privacy' => '2026-12-01',
+    '/privacy' => '2026-12-08',
     '/qr-code-generator-replacement' => '2026-11-20',
     '/replace' => '2026-11-23',
     '/saas' => '2026-11-18',
