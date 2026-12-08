@@ -447,6 +447,8 @@ Route::post('/sub/c/{token}', [RoleSubscriberController::class, 'confirm'])->nam
 // The GET half of confirm()'s post/redirect/get, and the one-shot "set a password" post. Both read
 // the claim credential from the session, never from the request - see claimState().
 Route::get('/sub/done', [RoleSubscriberController::class, 'confirmed'])->name('subscriber.confirmed')->middleware('app_subdomain');
+// The sign-up's challenge on its own page, framed by a schedule on a custom domain (partials/turnstile-lazy).
+Route::get('/sub/challenge', [RoleSubscriberController::class, 'challengeFrame'])->name('turnstile.frame');
 Route::post('/sub/account', [RoleSubscriberController::class, 'claimAccount'])->name('subscriber.claim_account')->middleware('throttle:5,1,audience_claim');
 // "Manage your account", the durable link in every announcement and newsletter footer. Same
 // GET-shows / POST-acts split as the pair above and below, for the same mail-gateway reason.
@@ -1010,6 +1012,7 @@ Route::middleware(['auth', 'verified', 'app_subdomain', 'active_day'])->group(fu
     Route::get('/{subdomain}/followers/qr-code', [RoleController::class, 'qrCode'])->name('role.qr_code');
     Route::delete('/{subdomain}/subscribers/{hash}', [RoleSubscriberController::class, 'remove'])
         ->name('role.subscribers.remove')->where('hash', '[A-Za-z0-9+=]+');
+    Route::delete('/{subdomain}/subscribers-unconfirmed', [RoleSubscriberController::class, 'deleteUnconfirmed'])->name('role.subscribers.delete_unconfirmed');
     Route::get('/{subdomain}/team/add-member', [RoleController::class, 'createMember'])->name('role.create_member');
     Route::post('/{subdomain}/team/add-member', [RoleController::class, 'storeMember'])->name('role.store_member');
     Route::delete('/{subdomain}/team/remove-member/{hash}', [RoleController::class, 'removeMember'])->name('role.remove_member');

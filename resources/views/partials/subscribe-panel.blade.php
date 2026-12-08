@@ -201,6 +201,13 @@
         <button type="submit" class="gk-sub-btn">
             {{ $subscribePanelRole->customLabel('email_me_new_events') }}
         </button>
+
+        @if (\App\Utils\TurnstileUtils::guardsSignups())
+        {{-- The install's challenge (issue #144), drawn by the script at the foot of this file
+             once the visitor starts on the form. Its hidden token input lands in here, inside the
+             form, so a plain submit carries it. --}}
+        <div class="gk-sub-turnstile" data-subscribe-turnstile></div>
+        @endif
     </form>
 
     @if ($subscribeError)
@@ -274,7 +281,59 @@
     .gk-sub-feed a { font-weight: 600; color: var(--es-accent-readable); text-decoration: underline; text-underline-offset: 3px; }
     .gk-sub-err { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--gk-bad); }
     .gk-sub .gk-note p { margin: 0; }
+    .gk-sub-turnstile { flex: 1 1 100%; }
+    .gk-sub-turnstile:empty { display: none; }
 </style>
+
+@if (\App\Utils\TurnstileUtils::guardsSignups() && ! $subscribeDone)
+@include('partials.turnstile-lazy')
+{{-- The challenge is fetched when the visitor first touches the form, not with the page (see
+     partials/turnstile-lazy). A submit that beats the token waits for it and then goes on by
+     itself, so nobody is told to press the button twice. --}}
+<script {!! nonce_attr() !!}>
+(function () {
+    var form = document.querySelector('#gp-subscribe form');
+    var box = form && form.querySelector('[data-subscribe-turnstile]');
+    if (!box || !window.esTurnstile) return;
+    var started = false;
+    var sendWhenReady = false;
+    // The challenge could not load or answered with an error (a blocked Cloudflare script, a site
+    // key that does not cover this host): the form is sent without a token and the server answers
+    // with its own message, instead of a button that does nothing.
+    var failed = false;
+    function giveUp() {
+        failed = true;
+        if (!sendWhenReady) return;
+        sendWhenReady = false;
+        if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+    }
+    function token() {
+        var input = form.querySelector('[name="cf-turnstile-response"]');
+        return input ? input.value : '';
+    }
+    function start() {
+        if (started) return;
+        started = true;
+        window.esTurnstile.render(box, {
+            callback: function () {
+                if (!sendWhenReady) return;
+                sendWhenReady = false;
+                if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+            },
+            'error-callback': function () { giveUp(); return true; },
+        }).catch(function () { started = false; giveUp(); });
+    }
+    form.addEventListener('focusin', start);
+    form.addEventListener('pointerdown', start);
+    form.addEventListener('submit', function (e) {
+        if (token() || failed) return;
+        e.preventDefault();
+        sendWhenReady = true;
+        start();
+    });
+})();
+</script>
+@endif
 
 @if (request()->boolean('subscribe') && ! $subscribeEmbed)
 {{-- Arrived from a scanned QR code or a shared link. Scroll rather than anchor-jump so the

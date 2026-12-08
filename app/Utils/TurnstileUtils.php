@@ -33,6 +33,29 @@ class TurnstileUtils
     }
 
     /**
+     * Whether a schedule's newsletter sign-up asks for the challenge: wherever the install has
+     * Turnstile, custom domains included (isActiveForRequest() leaves those out). A sign-up mails
+     * whoever's address was typed, and two of the four schedules flooded in 2026-12 were on a domain
+     * of their own.
+     */
+    public static function guardsSignups(): bool
+    {
+        return self::isEnabled();
+    }
+
+    /** The address of the challenge in a frame, or null where the page can draw its own widget. */
+    public static function frameUrl(): ?string
+    {
+        return request()->attributes->get('custom_domain_host') ? app_url(route('turnstile.frame', ['embed' => 'true'], false)) : null;
+    }
+
+    /** The answer to a sign-up's challenge, from whichever host it was posted to. */
+    public static function passesForSignup(mixed $token): bool
+    {
+        return ! self::guardsSignups() || config('app.is_testing') || self::verify(is_string($token) ? $token : null);
+    }
+
+    /**
      * Get the site key for frontend use
      */
     public static function getSiteKey(): ?string

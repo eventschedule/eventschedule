@@ -16,12 +16,15 @@ use App\Utils\GuestFunnel;
 use App\Utils\HoneypotUtils;
 use App\Utils\StubAccountUtils;
 use App\Utils\TimezoneUtils;
+use App\Utils\TurnstileUtils;
+use App\Utils\UrlUtils;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -118,6 +121,11 @@ class RoleSubscriberController extends Controller
             return $this->respond($request, $subdomain, __('messages.invalid_request'), false);
         }
 
+        // The challenge, where the install has one, on a custom domain too.
+        if (! TurnstileUtils::passesForSignup($request->input('cf-turnstile-response'))) {
+            return $this->respond($request, $subdomain, __('messages.turnstile_verification_failed'), false);
+        }
+
         // Validated by hand rather than $request->validate(), because a ValidationException is
         // INVISIBLE on these surfaces and actively harmful on one of them. Guest layouts toast
         // session('error') / session('message') and render no per-field errors, so a rejected
@@ -143,7 +151,7 @@ class RoleSubscriberController extends Controller
         $submittedName = $request->input('name');
         $request->merge(['name' => is_string($submittedName) ? trim(strip_tags($submittedName)) : '']);
 
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => array_merge(
                 ['required', 'string', 'email', 'max:255'],
@@ -254,6 +262,32 @@ class RoleSubscriberController extends Controller
         }
 
         return $this->respond($request, $subdomain, __('messages.subscription_check_your_email'), true);
+    }
+
+    /** The challenge alone, for a page on a host the site key does not cover (TurnstileUtils::frameUrl()). */
+    public function challengeFrame()
+    {
+        abort_unless(TurnstileUtils::guardsSignups(), 404);
+
+        return view('turnstile-frame', ['siteKey' => TurnstileUtils::getSiteKey()]);
+    }
+
+    /**
+     * Every sign-up nobody confirmed, gone: what a flood of fakes leaves behind. A confirmed
+     * subscriber is never touched. isEditor for the reason remove() gives.
+     */
+    public function deleteUnconfirmed(Request $request, $subdomain)
+    {
+        $role = Role::subdomain($subdomain)->firstOrFail();
+
+        if (! auth()->user() || ! auth()->user()->isEditor($subdomain)) {
+            abort(403);
+        }
+
+        RoleSubscriber::where('role_id', $role->id)->whereNull('confirmed_at')->delete();
+
+        return redirect()->route('role.view_admin', ['subdomain' => $role->subdomain, 'tab' => 'followers'])
+            ->with('message', __('messages.unconfirmed_subscribers_deleted'));
     }
 
     /**
@@ -993,7 +1027,7 @@ class RoleSubscriberController extends Controller
         }
 
         // Ids visible to users are encoded, per the repo rule and every sibling route on this page.
-        $id = \App\Utils\UrlUtils::decodeId($hash);
+        $id = UrlUtils::decodeId($hash);
 
         $subscriber = RoleSubscriber::where('role_id', $role->id)->where('id', $id)->first();
 
