@@ -291,6 +291,55 @@ class PendingActionsCharacterizationTest extends TestCase
         );
     }
 
+    /** Every event row leads to the event's form, so an event whose form refuses this person has none. */
+    public function test_an_event_this_person_cannot_edit_has_no_row(): void
+    {
+        $curator = $this->createRole($this->owner, 'curator', ['name' => 'My list', 'carpool_enabled' => true]);
+        $fan = User::factory()->create();
+        $waiting = function (string $name, Role $by, array $links) use ($fan): Event {
+            $event = $this->event($by, ['name' => $name, 'user_id' => $by->user_id]);
+            foreach ($links as [$role, $answer]) {
+                DB::table('event_role')->insert(['event_id' => $event->id, 'role_id' => $role->id, 'is_accepted' => $answer]);
+            }
+            DB::table('event_comments')->insert(['event_id' => $event->id, 'user_id' => $fan->id, 'comment' => 'Hi', 'is_approved' => false]);
+            DB::table('event_polls')->insert(['event_id' => $event->id, 'question' => 'Q', 'options' => '[]', 'pending_options' => '["C"]']);
+            $offer = DB::table('carpool_offers')->insertGetId(['event_id' => $event->id, 'user_id' => $fan->id, 'city' => 'Springfield', 'total_spots' => 3, 'status' => 'active']);
+            DB::table('carpool_reports')->insert(['reporter_user_id' => $this->owner->id, 'reported_user_id' => $fan->id, 'carpool_offer_id' => $offer, 'reason' => 'Late']);
+
+            return $event;
+        };
+
+        $events = [
+            $waiting('Listed', $this->stranger, [[$curator, true]]),
+            $waiting('Declined by the list', $this->stranger, [[$curator, false]]),
+            $waiting('Declined by the venue', $this->stranger, [[$this->mine, false]]),
+            $waiting('The list made it', $curator, []),
+            $waiting('At the venue', $this->stranger, [[$this->mine, true]]),
+            $waiting('Asked of the venue', $this->stranger, [[$this->mine, null]]),
+            $waiting('Listed and at the venue', $this->stranger, [[$curator, true], [$this->mine, true]]),
+        ];
+        // From before events.creator_role_id: whoever it was put on first owns it.
+        $events[] = $first = $waiting('Old, the list had it first', $curator, [[$this->stranger, true]]);
+        $events[] = $later = $waiting('Old, listed later', $this->stranger, [[$curator, true]]);
+        DB::table('events')->whereIn('id', [$first->id, $later->id])->update(['creator_role_id' => null]);
+        $taken = $events[] = $waiting('Made here, taken off', $this->mine, [[$curator, true]]);
+        DB::table('event_role')->where('event_id', $taken->id)->where('role_id', $this->mine->id)->delete();
+
+        $rows = $this->rows();
+        $named = fn (string $type) => collect($rows)->where('type', $type)->map(fn ($row) => Str::before($row['subtitle'], ' · '))->sort()->values()->all();
+        $open = collect($events)->filter(fn ($event) => auth()->user()->can('update', $event->fresh()))->pluck('name')->sort()->values()->all();
+
+        $this->assertSame(['Asked of the venue', 'At the venue', 'Listed and at the venue', 'Made here, taken off', 'Old, the list had it first', 'The list made it'], $open);
+        $this->assertSame($open, $named('fan_content'));
+        $this->assertSame($open, $named('polls'));
+        // Ride reports also want a schedule that offers rides, which the venue does not.
+        $this->assertSame(['Listed and at the venue', 'Made here, taken off', 'Old, the list had it first', 'The list made it'], $named('carpool'));
+
+        foreach ($rows as $row) {
+            $this->get($row['url'])->assertOk();
+        }
+    }
+
     public function test_ride_reports_are_counted_where_the_schedule_offers_rides(): void
     {
         $fans = User::factory()->count(3)->create();
