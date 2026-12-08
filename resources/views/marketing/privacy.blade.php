@@ -782,7 +782,7 @@
 
         // The date of the last change to what this policy says. A fact about the document: move it
         // only in a commit that changes a clause.
-        $lastUpdated = 'December 2, 2026';
+        $lastUpdated = 'December 8, 2026';
 
         // The AI providers this install actually calls (GeminiClient, OpenAIUtils).
         $aiProviders = array_values(array_filter([
@@ -814,7 +814,7 @@
         // verification read this page: keep the Wallet and Facebook Login rows' wording exact.
         $processors = array_values(array_filter([
             ['DigitalOcean', 'Hosting, database and file storage, in New York, United States. Everything described in this policy is stored here.'],
-            ['Cloudflare', 'Content delivery and security for every page, which means it sees every visitor\'s IP address; and the bot check on the sign-up, sign-in, password reset, checkout, booking, gift card and contact forms.'],
+            ['Cloudflare', 'Content delivery and security for every page, which means it sees every visitor\'s IP address; and the bot check on the sign-up, sign-in, password reset, checkout, booking, gift card, newsletter sign-up and contact forms.'],
             config('sentry.dsn') || browser_error_reporting() ? ['Sentry', 'Error reports. When something breaks: the address of the page or request, with ticket, reset and unsubscribe secrets removed and email addresses masked, your browser, the IP address it connects from, and the error. Never what you typed into a form.'] : null,
             ['Google Apps', 'Email and productivity services'],
             ['SendGrid/Twilio', 'Email delivery'],
@@ -861,8 +861,9 @@
                 ? ['Stay22', 'Accommodation search, on event pages where the schedule has enabled the accommodation map, and only once the map has been loaded']
                 : null,
             ...$mapProcessors,
-            config('app.growth_data_token')
-                ? ['Anthropic', 'Help analyzing product usage statistics that carry no names, email addresses, IP addresses or anything you wrote.']
+            // Clause 05 says what the assistant does. Named wherever it works: this is the only install it runs.
+            config('app.is_nexus')
+                ? ['Anthropic', 'The AI assistant that helps us run the service (clause 05). It receives what a task needs: the support message being answered, the newsletter or account being checked for abuse, and the account, schedule or event details that go with it. Also product usage statistics that carry no names, email addresses or IP addresses. Never passwords or card details.']
                 : null,
         ]));
 
@@ -1073,6 +1074,7 @@
                                                                 ['Send account holders product news, tips and schedule digests', 'Legitimate interests, with a way to say no on the sign-up page and in every email'],
                                                                 ['A schedule\'s newsletters and email updates', 'The organizer\'s basis, which is normally your consent: a confirmed sign-up, a Follow, or the unticked box at checkout'],
                                                                 ['AI features you use, and translations of what organizers publish', 'Contract'],
+                                                                ['Answer the questions you send us, with help from an AI assistant', 'Contract, or legitimate interests if you have no account'],
                                                             ] as [$purpose, $basis])
                                                                 <tr>
                                                                     <td>{{ $purpose }}</td>
@@ -1083,7 +1085,7 @@
                                                     </table>
                                                 </div>
                                                 <p>
-                                                    Where we rely on legitimate interests you can object, and where we rely on consent you can withdraw it at any time (clause 16). No decision about you is made by automated means alone.
+                                                    Where we rely on legitimate interests you can object, and where we rely on consent you can withdraw it at any time (clause 16). Automated checks, which can include the AI assistant (clause 05), may hold a newsletter, pause an account's email, or block an account that is clearly used for spam or fraud; write to us and a person will review it. No other decision about you is made by automated means alone.
                                                 </p>
                                                 @break
 
@@ -1095,6 +1097,11 @@
                                                     @endif
                                                     A provider receives only what the feature needs, such as the text or the image being read, and never your password or payment details. Translations are published as they come back, and an event sent by WhatsApp message is created straight away; everything else the provider returns is shown to be checked and edited before it is published.
                                                 </p>
+                                                @if (config('app.is_nexus'))
+                                                <p>
+                                                    We also use an AI assistant, Claude from Anthropic, to help run the service. It reads the support messages you send us and writes many of our replies, checks newsletters and accounts for spam and fraud, and helps us find and fix problems. It sees what it needs for that, which can include what you wrote and the details of your account, schedules, events and the people who signed up to them.
+                                                </p>
+                                                @endif
                                                 @break
 
                                             @case('follower-data')
