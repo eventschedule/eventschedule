@@ -229,6 +229,8 @@ class GuestHeaderTest extends TestCase
         $this->assertNull($washed->headerImageUrl());
         // The stylesheet draws it only where the card says so.
         $this->assertMatchesRegularExpression('~:where\(\.gk-head-washed\) \.gk-head-stage \{ background: linear-gradient~', $html);
+        // The panel reaches past the column, so the name keeps the list's left edge and still keeps off the panel's.
+        $this->assertStringContainsString('.gk-stage .gk-head-washed .gk-head-stage { inset-inline: calc(-1 * clamp(', $html);
         $this->assertDoesNotMatchRegularExpression('~\n\s*\.gk-head-stage \{[^}]*background~', $html, 'a card that did not choose it has no wash');
 
         // No page asks for a picture called "gradient": not the schedule's own, and not the two

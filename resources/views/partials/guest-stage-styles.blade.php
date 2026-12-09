@@ -236,9 +236,13 @@
          beside the name, the way to follow and share at the end of that row; then what it is,
          the facts and the links as chips. --}}
     .gk-stage .gk-head { --gk-head-pad: 0; --gk-head-logo: 4.75rem; --gk-head-name: clamp(2.25rem, 1.5rem + 3vw, 3.75rem); border-radius: 0; }
-    {{-- A washed header draws a tinted panel, so its content keeps off the panel's edges (with no
-         gutter the logo and the share button touched them). --}}
-    .gk-stage .gk-head-washed { --gk-head-pad: clamp(1.25rem, 3vw, 2.25rem); }
+    {{-- A washed header draws a tinted panel, and its content must keep off the panel's edges (with no
+         gutter the name, the logo and the share button touched them). The PANEL reaches out past
+         the column rather than the content stepping in, so the name, "Upcoming events" and the
+         list below keep one left edge. Never wider than the page's own gutter (at least 1rem and
+         4vw, layouts/app-guest), or a phone would scroll sideways. A --gk-head-pad here did
+         nothing: .gk-head-body's padding below is set without it. --}}
+    .gk-stage .gk-head-washed .gk-head-stage { inset-inline: calc(-1 * clamp(.75rem, 3vw, 2.25rem)); }
     {{-- The language switch, in the page's own column (layouts/app-guest sets --gk-col): its end
          is the header panel's end. --}}
     .gk-langbar { box-sizing: border-box; display: flex; justify-content: flex-end; width: 100%; padding: 1rem max(clamp(1rem, 4vw, 3.5rem), calc((100% - var(--gk-col, 70rem)) / 2)) 0; }
