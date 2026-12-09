@@ -497,6 +497,13 @@ return {
                     put(mid);
                     if (over(p)) hi = mid - 1; else lo = mid;
                 }
+                // Not one letter fits: the measure cannot be trusted (some browsers report a box
+                // that holds nothing), and "…" alone tells the reader nothing. Keep the whole name
+                // and let the box clip it (issue #146: a selfhost admin's month read "…" throughout).
+                if (lo === 0) {
+                    p.nm.textContent = p.nm.dataset.full || '';
+                    return;
+                }
                 put(lo);
                 p.nm.dataset.shown = lo;
                 p.name.classList.add('gk-cal-name-cut');
