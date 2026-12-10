@@ -174,7 +174,7 @@ trait RoleBillable
     {
         $end = $this->checkoutTrialEnd();
 
-        return $end ? max(1, (int) ceil(now()->floatDiffInDays($end))) : null;
+        return $end ? max(1, (int) ceil(now()->floatDiffInDays($end))) : null; // @phpstan-ignore method.notFound (Carbon answers floatDiff* through __call())
     }
 
     /**

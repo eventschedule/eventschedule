@@ -272,7 +272,7 @@ class BackfillImageVariants extends Command
     private function baseQuery(Builder $query, string $slot = 'default'): Builder
     {
         $retrySkipped = (bool) $this->option('retry-skipped');
-        [$column, $variants, $widths] = $query->getModel()->imageVariantSlots()[$slot];
+        [$column, $variants, $widths] = $query->getModel()->imageVariantSlots()[$slot]; // @phpstan-ignore method.notFound (every model swept here uses HasImageVariants)
 
         return $this->resizableSource($query, $column)
             ->where(function ($q) use ($retrySkipped, $variants, $widths) {
@@ -311,7 +311,7 @@ class BackfillImageVariants extends Command
      */
     private function animatedQuery(Builder $query, string $slot = 'default'): Builder
     {
-        [$column] = $query->getModel()->imageVariantSlots()[$slot];
+        [$column] = $query->getModel()->imageVariantSlots()[$slot]; // @phpstan-ignore method.notFound (every model swept here uses HasImageVariants)
 
         return $this->resizableSource($query, $column)
             ->where(function ($q) use ($column) {
@@ -337,7 +337,7 @@ class BackfillImageVariants extends Command
      */
     private function dimensionsQuery(Builder $query, string $slot = 'default'): Builder
     {
-        [$column, $variants] = $query->getModel()->imageVariantSlots()[$slot];
+        [$column, $variants] = $query->getModel()->imageVariantSlots()[$slot]; // @phpstan-ignore method.notFound (every model swept here uses HasImageVariants)
 
         return $this->resizableSource($query, $column)
             ->where(function ($q) use ($variants) {

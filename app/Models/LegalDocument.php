@@ -128,7 +128,7 @@ class LegalDocument extends Model
                     ->get()
                     ->mapWithKeys(fn ($row) => [$row->type => [
                         'url' => $row->url ?: null,
-                        'has_content' => $row->content_length > 0,
+                        'has_content' => $row->content_length > 0, // @phpstan-ignore property.notFound (an alias the query selects)
                     ]])
                     ->all();
             });

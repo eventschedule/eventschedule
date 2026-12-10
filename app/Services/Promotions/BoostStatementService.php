@@ -99,8 +99,8 @@ class BoostStatementService
         // Each currency is billed from its own first day of spend until two months after its last
         // (the window in which Meta still corrects a month), never across the whole history.
         foreach ($ranges as $range) {
-            $month = Carbon::parse($range->first_day, $tz)->startOfMonth();
-            $lastMonth = Carbon::parse($range->last_day, $tz)->startOfMonth()->addMonths(2);
+            $month = Carbon::parse($range->first_day, $tz)->startOfMonth(); // @phpstan-ignore property.notFound (an alias the query selects)
+            $lastMonth = Carbon::parse($range->last_day, $tz)->startOfMonth()->addMonths(2); // @phpstan-ignore property.notFound (an alias the query selects)
             while ($month->lte($lastMonth)) {
                 $closesAt = $month->copy()->addMonth()->startOfMonth()->addDays(self::CLOSE_AFTER_DAYS);
                 if ($now->lt($closesAt)) {

@@ -248,8 +248,8 @@ class GrowthExportService
                     .'COALESCE(SUM(signup_code_invalid), 0) as signup_code_invalid')
                 ->first();
             // Visitors are only recorded on the nexus; keep n/a on other deployments.
-            $visitors = config('app.is_nexus') ? (int) $sums->v : null;
-            $signupViews = (int) $sums->s;
+            $visitors = config('app.is_nexus') ? (int) $sums->v : null; // @phpstan-ignore property.notFound (an alias the query selects)
+            $signupViews = (int) $sums->s; // @phpstan-ignore property.notFound (an alias the query selects)
 
             // Per column, not per table: $rangeTracked only says the TABLE existed at the start
             // of the window. These columns arrived later with default(0), so a window opening
@@ -1960,21 +1960,21 @@ class GrowthExportService
      */
     private function subscriptionStateOf(Role $role, ?object $cancellation): array
     {
-        $sub = $role->subscriptions->first(fn ($s) => $s->type === 'default'
-            && ! in_array($s->stripe_status, ['incomplete', 'incomplete_expired'], true));
+        $sub = $role->subscriptions->first(fn ($s) => $s->type === 'default' // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
+            && ! in_array($s->stripe_status, ['incomplete', 'incomplete_expired'], true)); // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
 
-        $status = $sub ? (in_array($sub->stripe_status, self::SUB_STATUSES, true) ? $sub->stripe_status : 'other') : null;
+        $status = $sub ? (in_array($sub->stripe_status, self::SUB_STATUSES, true) ? $sub->stripe_status : 'other') : null; // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
 
         // Cancelled and not over yet. Still in billing and MRR only while active or past due: a
         // cancelled TRIAL keeps the status trialing with ends_at at the trial's end, pays nothing,
         // and will not convert.
-        $pending = $sub !== null && $sub->ends_at !== null && $sub->ends_at->isFuture();
+        $pending = $sub !== null && $sub->ends_at !== null && $sub->ends_at->isFuture(); // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
 
         // The reason given when THIS subscription was cancelled: a row older than it belongs to an
         // earlier one. Only the key; the comment is free text and never leaves.
         $reason = null;
-        if ($sub !== null && $sub->ends_at !== null && $cancellation !== null
-            && Carbon::parse($cancellation->created_at)->gte($sub->created_at)) {
+        if ($sub !== null && $sub->ends_at !== null && $cancellation !== null // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
+            && Carbon::parse($cancellation->created_at)->gte($sub->created_at)) { // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
             $reason = in_array($cancellation->reason, SubscriptionCancellation::REASONS, true) ? $cancellation->reason : 'none';
         }
 
@@ -1994,7 +1994,7 @@ class GrowthExportService
 
         return [
             $status,
-            $sub?->stripe_status === 'trialing' ? $this->daysAheadBucket($sub->trial_ends_at) : null,
+            $sub?->stripe_status === 'trialing' ? $this->daysAheadBucket($sub->trial_ends_at) : null, // @phpstan-ignore property.notFound, property.notFound (a Cashier Subscription, which Cashier types as Model)
             $pending,
             $reason,
             $pending ? $this->daysAheadBucket($sub->ends_at) : null,
@@ -3744,8 +3744,8 @@ class GrowthExportService
             ->selectRaw("DATE_FORMAT(date, '%Y-%m') as ym, page, device, ".$sums)
             ->get()
             ->each(function ($r) use (&$monthly, $groupOf) {
-                $key = $r->ym.'|'.$groupOf($r->page).'|'.$r->device;
-                $monthly[$key] ??= [$r->ym, $groupOf($r->page), $r->device, 0, 0, 0];
+                $key = $r->ym.'|'.$groupOf($r->page).'|'.$r->device; // @phpstan-ignore property.notFound (an alias the query selects)
+                $monthly[$key] ??= [$r->ym, $groupOf($r->page), $r->device, 0, 0, 0]; // @phpstan-ignore property.notFound (an alias the query selects)
                 $monthly[$key][3] += (int) $r->visitors;
                 $monthly[$key][4] += (int) $r->reached_end;
                 $monthly[$key][5] += (int) $r->signup_clicks;

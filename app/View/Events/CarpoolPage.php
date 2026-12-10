@@ -87,8 +87,8 @@ final class CarpoolPage
 
             foreach ($ratingsData as $userId => $data) {
                 $carpoolRatings[$userId] = [
-                    'rating' => $data->avg_rating,
-                    'count' => $data->review_count,
+                    'rating' => $data->avg_rating, // @phpstan-ignore property.notFound (an alias the query selects)
+                    'count' => $data->review_count, // @phpstan-ignore property.notFound (an alias the query selects)
                 ];
             }
         }

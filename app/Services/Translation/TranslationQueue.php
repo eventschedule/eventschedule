@@ -362,7 +362,7 @@ class TranslationQueue
                 $bindings
             )->first();
 
-            $pending = (int) $row->pending;
+            $pending = (int) $row->pending; // @phpstan-ignore property.notFound (an alias the query selects)
 
             // Only the roles pass has a coarse arm to subtract, and `roles` is the one table here
             // reached without a whereHas EXISTS - one row per schedule, no join - so the second
@@ -375,9 +375,9 @@ class TranslationQueue
                 'label' => $pass['label'],
                 'pending' => $pending,
                 'recheck' => $recheck,
-                'never_attempted' => (int) $row->never_attempted,
-                'cooling_off' => (int) $row->cooling_off,
-                'oldest' => $row->oldest,
+                'never_attempted' => (int) $row->never_attempted, // @phpstan-ignore property.notFound (an alias the query selects)
+                'cooling_off' => (int) $row->cooling_off, // @phpstan-ignore property.notFound (an alias the query selects)
+                'oldest' => $row->oldest, // @phpstan-ignore property.notFound (an alias the query selects)
             ];
         }
 

@@ -16,7 +16,7 @@ includes:
     - phpstan-baseline.neon
 
 parameters:
-    level: 1
+    level: 2
     paths:
         - app
         - routes
@@ -30,6 +30,7 @@ parameters:
     # __get(), as `$request->...` was before these took the request's place.
     universalObjectCratesClasses:
         - App\Actions\Events\Save\EventFields
+        - App\Actions\Events\Save\ListingChoice
         - App\Actions\Events\Save\RecurrenceChoice
         - App\Actions\Schedules\ScheduleForm
         # Vendor classes that answer any property through __get(): a Stripe object's fields, and

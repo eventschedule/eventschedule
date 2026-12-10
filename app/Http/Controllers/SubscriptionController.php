@@ -422,7 +422,7 @@ class SubscriptionController extends Controller
         // Read afresh: the subscriptions relation was loaded (empty) before create().
         $subscription = $role->subscriptions()->where('type', 'default')->latest('id')->first();
 
-        if ($subscription && ! in_array($subscription->stripe_status, ['incomplete', 'incomplete_expired'], true)) {
+        if ($subscription && ! in_array($subscription->stripe_status, ['incomplete', 'incomplete_expired'], true)) { // @phpstan-ignore property.notFound (a Cashier Subscription, which Cashier types as Model)
             $this->markTrialUsed($role);
         }
     }

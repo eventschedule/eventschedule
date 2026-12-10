@@ -28,7 +28,7 @@ final class SendingProgress
             ->groupBy('newsletter_id')
             ->get()
             ->each(function ($row) use (&$progress) {
-                $progress[$row->newsletter_id] = ['done' => (int) $row->done, 'total' => (int) $row->total];
+                $progress[$row->newsletter_id] = ['done' => (int) $row->done, 'total' => (int) $row->total]; // @phpstan-ignore property.notFound, property.notFound (an alias the query selects)
             });
 
         return $progress;

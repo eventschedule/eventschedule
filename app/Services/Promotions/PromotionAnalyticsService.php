@@ -65,8 +65,8 @@ class PromotionAnalyticsService
             ->get()
             ->map(fn ($row) => [
                 'date' => $row->date instanceof \DateTimeInterface ? $row->date->format('Y-m-d') : (string) $row->date,
-                'impressions' => (int) $row->impression_count,
-                'clicks' => (int) $row->click_count,
+                'impressions' => (int) $row->impression_count, // @phpstan-ignore property.notFound (an alias the query selects)
+                'clicks' => (int) $row->click_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -84,8 +84,8 @@ class PromotionAnalyticsService
             ->map(fn ($row) => [
                 'code' => $row->country_code,
                 'name' => CountryUtils::getName($row->country_code) ?: $row->country_code,
-                'impressions' => (int) $row->impression_count,
-                'clicks' => (int) $row->click_count,
+                'impressions' => (int) $row->impression_count, // @phpstan-ignore property.notFound (an alias the query selects)
+                'clicks' => (int) $row->click_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -109,9 +109,9 @@ class PromotionAnalyticsService
         return [
             'schedule_count' => (int) $rows->sum('schedule_count'),
             'by_type' => $rows->map(fn ($row) => [
-                'type' => $row->role_type,
-                'schedules' => (int) $row->schedule_count,
-                'impressions' => (int) $row->impression_count,
+                'type' => $row->role_type, // @phpstan-ignore property.notFound (an alias the query selects)
+                'schedules' => (int) $row->schedule_count, // @phpstan-ignore property.notFound (an alias the query selects)
+                'impressions' => (int) $row->impression_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ])->all(),
         ];
     }

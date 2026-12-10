@@ -220,7 +220,7 @@ class TicketPresets
         // Every stored row as it was saved, a pass and what it covers included: the form a new event
         // opens on is the owner's to edit, and this is what the old single default restored.
         $rows = array_values(array_filter((array) ($preset->settings['tickets'] ?? []), 'is_array'));
-        $event->tickets = collect($rows ? array_map(function (array $row) {
+        $event->tickets = collect($rows ? array_map(function (array $row) { // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
             $ticket = new Ticket;
             foreach ($row as $key => $value) {
                 $ticket->{$key} = $value;
@@ -229,7 +229,7 @@ class TicketPresets
             return $ticket;
         }, $rows) : [new Ticket]);
 
-        $event->addons = array_map(function (array $addon) {
+        $event->addons = array_map(function (array $addon) { // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
             $ticket = new Ticket;
             foreach ($addon as $key => $value) {
                 $ticket->{$key} = $value;

@@ -24,7 +24,7 @@ class AdminNewsletterSegmentController extends Controller
             ->get();
 
         foreach ($segments as $segment) {
-            $segment->recipient_count = $segment->recipientCount();
+            $segment->recipient_count = $segment->recipientCount(); // @phpstan-ignore property.notFound (set on the row for the page, not a column)
         }
 
         return view('admin.newsletters.segments', compact('segments'));

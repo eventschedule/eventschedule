@@ -690,18 +690,18 @@ class CalDAVService
 
         // Mark private events
         if ($event->is_private) {
-            $vcalendar->VEVENT->add('CLASS', 'PRIVATE');
+            $vcalendar->VEVENT->add('CLASS', 'PRIVATE'); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         }
 
         // Add location if venue exists
         if ($event->venue && $event->venue->bestAddress()) {
-            $vcalendar->VEVENT->add('LOCATION', $event->venue->bestAddress());
+            $vcalendar->VEVENT->add('LOCATION', $event->venue->bestAddress()); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         }
 
         // Add URL if available
         $guestUrl = $event->getGuestUrl();
         if ($guestUrl) {
-            $vcalendar->VEVENT->add('URL', $guestUrl);
+            $vcalendar->VEVENT->add('URL', $guestUrl); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         }
 
         return $vcalendar;

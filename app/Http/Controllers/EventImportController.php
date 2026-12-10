@@ -110,8 +110,8 @@ class EventImportController extends Controller
             }
 
             $allVenueRoles = $venueRoles->concat($connectedVenues)->sortBy([
-                fn ($a, $b) => strcmp($latestEventByVenue[$b->id] ?? '', $latestEventByVenue[$a->id] ?? ''),
-                fn ($a, $b) => strcasecmp($a->name ?? '', $b->name ?? ''),
+                fn ($a, $b) => strcmp($latestEventByVenue[$b->id] ?? '', $latestEventByVenue[$a->id] ?? ''), // @phpstan-ignore property.nonObject (sortBy() with a list of comparisons passes two rows)
+                fn ($a, $b) => strcasecmp($a->name ?? '', $b->name ?? ''), // @phpstan-ignore property.nonObject (sortBy() with a list of comparisons passes two rows)
             ]);
 
             // Only the fields the venue dropdown consumes. Never the full toData(): connected

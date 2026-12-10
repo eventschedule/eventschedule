@@ -77,8 +77,8 @@ final class FeedbackTab
             ->selectRaw('COUNT(*) as feedback_count, AVG(rating) as avg_rating')
             ->first();
 
-        $feedbackCount = $stats->feedback_count;
-        $averageRating = $stats->avg_rating ? round($stats->avg_rating, 1) : null;
+        $feedbackCount = $stats->feedback_count; // @phpstan-ignore property.notFound (an alias the query selects)
+        $averageRating = $stats->avg_rating ? round($stats->avg_rating, 1) : null; // @phpstan-ignore property.notFound (an alias the query selects)
 
         $totalEligibleSales = Sale::where('status', 'paid')
             ->where('is_deleted', false)

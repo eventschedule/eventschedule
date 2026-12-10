@@ -119,7 +119,7 @@ class AnalyticsService
             ->filter(fn ($item) => $item->event !== null)
             ->map(fn ($item) => [
                 'event' => $item->event,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -395,10 +395,10 @@ class AnalyticsService
         }
 
         return collect([
-            'desktop' => (int) $result->desktop,
-            'mobile' => (int) $result->mobile,
-            'tablet' => (int) $result->tablet,
-            'unknown' => (int) $result->unknown,
+            'desktop' => (int) $result->desktop, // @phpstan-ignore property.notFound (an alias the query selects)
+            'mobile' => (int) $result->mobile, // @phpstan-ignore property.notFound (an alias the query selects)
+            'tablet' => (int) $result->tablet, // @phpstan-ignore property.notFound (an alias the query selects)
+            'unknown' => (int) $result->unknown, // @phpstan-ignore property.notFound (an alias the query selects)
         ])->filter(fn ($count) => $count > 0);
     }
 
@@ -425,7 +425,7 @@ class AnalyticsService
             ->filter(fn ($item) => $item->role !== null)
             ->map(fn ($item) => [
                 'role' => $item->role,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -687,7 +687,7 @@ class AnalyticsService
             ->filter(fn ($item) => $item->role !== null)
             ->map(fn ($item) => [
                 'role' => $item->role,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -753,7 +753,7 @@ class AnalyticsService
             ->filter(fn ($item) => $item->scheduleRole !== null)
             ->map(fn ($item) => [
                 'role' => $item->scheduleRole,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -1042,16 +1042,16 @@ class AnalyticsService
         return $salesData
             ->filter(fn ($item) => isset($events[$item->event_id]))
             ->map(function ($item) use ($viewCounts, $events) {
-                $viewCount = isset($viewCounts[$item->event_id]) ? (int) $viewCounts[$item->event_id]->view_count : 0;
+                $viewCount = isset($viewCounts[$item->event_id]) ? (int) $viewCounts[$item->event_id]->view_count : 0; // @phpstan-ignore property.notFound (an alias the query selects)
                 $event = $events[$item->event_id];
 
                 return [
                     'event' => $event,
                     'view_count' => $viewCount,
-                    'sales_count' => (int) $item->sales_count,
-                    'revenue' => (float) $item->revenue,
+                    'sales_count' => (int) $item->sales_count, // @phpstan-ignore property.notFound (an alias the query selects)
+                    'revenue' => (float) $item->revenue, // @phpstan-ignore property.notFound (an alias the query selects)
                     'currency_code' => $event->ticket_currency_code ?: 'USD',
-                    'conversion_rate' => $viewCount > 0 ? round(($item->sales_count / $viewCount) * 100, 2) : 0,
+                    'conversion_rate' => $viewCount > 0 ? round(($item->sales_count / $viewCount) * 100, 2) : 0, // @phpstan-ignore property.notFound (an alias the query selects)
                 ];
             })
             ->values();
@@ -1079,7 +1079,7 @@ class AnalyticsService
             ->get()
             ->map(fn ($item) => [
                 'source' => $item->source,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -1110,7 +1110,7 @@ class AnalyticsService
             ->map(fn ($item) => [
                 'domain' => $item->domain,
                 'source' => $item->source,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -1138,7 +1138,7 @@ class AnalyticsService
             ->get()
             ->map(fn ($item) => [
                 'param_value' => $item->param_value,
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -1164,7 +1164,7 @@ class AnalyticsService
             ->get()
             ->map(fn ($item) => [
                 'platform' => $item->platform,
-                'click_count' => (int) $item->click_count,
+                'click_count' => (int) $item->click_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 
@@ -1192,7 +1192,7 @@ class AnalyticsService
             ->map(fn ($item) => [
                 'country_code' => $item->country_code,
                 'country_name' => CountryUtils::getName($item->country_code),
-                'view_count' => (int) $item->view_count,
+                'view_count' => (int) $item->view_count, // @phpstan-ignore property.notFound (an alias the query selects)
             ]);
     }
 

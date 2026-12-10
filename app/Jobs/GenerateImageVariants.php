@@ -99,14 +99,14 @@ abstract class GenerateImageVariants implements ShouldQueue
         }
 
         $slot = $this->variantSlot();
-        $raw = $model->imageVariantSource($slot);
+        $raw = $model->imageVariantSource($slot); // @phpstan-ignore method.notFound (findModel() answers a model that uses HasImageVariants)
 
         if ($raw === null || $raw !== $this->storedName()) {
             return;
         }
 
-        $widths = $model->imageVariantWidths($slot);
-        $existing = $model->imageVariants($slot);
+        $widths = $model->imageVariantWidths($slot); // @phpstan-ignore method.notFound (findModel() answers a model that uses HasImageVariants)
+        $existing = $model->imageVariants($slot); // @phpstan-ignore method.notFound (findModel() answers a model that uses HasImageVariants)
         // A size recorded by an earlier run (or --dimensions) survives a run that never got to
         // read the original, like the filenames below. So does the animated flag.
         $knownSrc = is_array($existing['src'] ?? null) ? $existing['src'] : null;
@@ -116,7 +116,7 @@ abstract class GenerateImageVariants implements ShouldQueue
         // and still needs one.
         $missing = array_filter(
             $widths,
-            fn (int $width) => ! $model->imageVariantFilename($width, $slot)
+            fn (int $width) => ! $model->imageVariantFilename($width, $slot) // @phpstan-ignore method.notFound (findModel() answers a model that uses HasImageVariants)
         );
 
         // Nothing to build, and nothing to record either. A row only arrives here complete from
@@ -137,7 +137,7 @@ abstract class GenerateImageVariants implements ShouldQueue
             // treated as deterministic: reported, recorded, swallowed.
             report($e);
             Log::warning(class_basename($this).' failed for '.$this->subject().': '.$e->getMessage());
-            $model->recordImageVariants($this->payload($widths, [], 'failed', $knownSrc, $knownAnimated), $slot);
+            $model->recordImageVariants($this->payload($widths, [], 'failed', $knownSrc, $knownAnimated), $slot); // @phpstan-ignore method.notFound (findModel() answers a model that uses HasImageVariants)
 
             return;
         }
@@ -241,7 +241,7 @@ abstract class GenerateImageVariants implements ShouldQueue
         // Transient wins the `skipped` slot when both happened, because it is the one the
         // backfill's un-flagged query keys on; a deterministic reason recorded over it would
         // strand the row until someone ran --retry-skipped by hand.
-        $model->recordImageVariants($this->payload($widths, $variants, $transient ?? $deterministic, $src, $animated), $slot);
+        $model->recordImageVariants($this->payload($widths, $variants, $transient ?? $deterministic, $src, $animated), $slot); // @phpstan-ignore method.notFound (findModel() answers a model that uses HasImageVariants)
     }
 
     /**

@@ -31,7 +31,7 @@ class NewsletterSegmentController extends Controller
 
         // Add recipient counts
         foreach ($segments as $segment) {
-            $segment->recipient_count = $segment->recipientCount();
+            $segment->recipient_count = $segment->recipientCount(); // @phpstan-ignore property.notFound (set on the row for the page, not a column)
         }
 
         $groups = $role->groups()->orderBy('name')->get();

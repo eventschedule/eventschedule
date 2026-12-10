@@ -640,10 +640,10 @@ class TranslationGlossary
                 $rows->load($ofEvent ? 'event.roles' : 'roles');
             }
             foreach ($rows as $row) {
-                $pairApplies = $fixedChange && $pairOf($ofEvent ? $row->event : $row);
+                $pairApplies = $fixedChange && $pairOf($ofEvent ? $row->event : $row); // @phpstan-ignore property.notFound (a row of whichever model is swept)
                 foreach ($fields as $source => $target) {
                     if (! self::handEdited($model, $row, $source) && self::needsRedo($row->{$source}, $row->{$target}, $changes, $pairApplies)) {
-                        $byField[$source][] = $row->id;
+                        $byField[$source][] = $row->id; // @phpstan-ignore property.notFound (a row of whichever model is swept)
                     }
                 }
             }

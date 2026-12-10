@@ -194,7 +194,7 @@ class NotificationEmailService
         }
 
         try {
-            $mailable->toNotificationEmail(self::unsubscribeUrl($role));
+            $mailable->toNotificationEmail(self::unsubscribeUrl($role)); // @phpstan-ignore method.notFound (every Mailable sent here uses SendsToNotificationEmail)
 
             SendQueuedEmail::dispatch($mailable, $address, $role->id, self::locale($role));
         } catch (\Throwable $e) {

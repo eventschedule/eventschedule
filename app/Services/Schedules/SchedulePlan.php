@@ -50,7 +50,7 @@ final class SchedulePlan
             return null;
         }
 
-        return (int) ceil(now()->floatDiffInDays($this->role->ticket_trial_ends_at, false));
+        return (int) ceil(now()->floatDiffInDays($this->role->ticket_trial_ends_at, false)); // @phpstan-ignore method.notFound (Carbon answers floatDiff* through __call())
     }
 
     /**

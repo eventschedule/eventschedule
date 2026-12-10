@@ -285,9 +285,9 @@ class IcsImportUtils
     private static function dueMoment(VEvent $vevent, \DateTimeZone $zone): string
     {
         try {
-            return self::moment($vevent->{'RECURRENCE-ID'}->getDateTime($zone));
+            return self::moment($vevent->{'RECURRENCE-ID'}->getDateTime($zone)); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         } catch (\Throwable $e) {
-            return trim((string) $vevent->{'RECURRENCE-ID'});
+            return trim((string) $vevent->{'RECURRENCE-ID'}); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         }
     }
 
@@ -383,7 +383,7 @@ class IcsImportUtils
      */
     private static function single(VEvent $vevent, \DateTimeZone $zone, bool $keepLocalClock, CarbonImmutable $now, CarbonImmutable $to, string $id = '', string &$why = 'past'): array
     {
-        $start = $vevent->DTSTART->getDateTime($zone);
+        $start = $vevent->DTSTART->getDateTime($zone); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         $end = self::endOf($vevent, $start, $zone);
 
         // Still to come, or still going on.
@@ -409,7 +409,7 @@ class IcsImportUtils
             throw new \DomainException('A rule that is not about days.');
         }
 
-        $masterStart = $master->DTSTART->getDateTime($zone);
+        $masterStart = $master->DTSTART->getDateTime($zone); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         $statesZone = self::statesZone($master);
 
         // Everything about a series is read on the series' own clock. A removed, added or moved
@@ -628,7 +628,7 @@ class IcsImportUtils
     {
         // No time to drift, its own clock is kept, or it is already on the schedule's clock
         // (a time with no zone at all was read in the schedule's).
-        if (! $master->DTSTART->hasTime()
+        if (! $master->DTSTART->hasTime() // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
             || ($statesZone && $keepLocalClock)
             || $masterStart->getTimezone()->getName() === $zone->getName()) {
             return true;
@@ -648,7 +648,7 @@ class IcsImportUtils
 
     private static function row(VEvent $vevent, \DateTimeInterface $start, ?\DateTimeInterface $end, \DateTimeZone $zone, bool $keepLocalClock, ?bool $statesZone = null): array
     {
-        $allDay = ! $vevent->DTSTART->hasTime();
+        $allDay = ! $vevent->DTSTART->hasTime(); // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         // A whole day is a date as written: it is on no clock, so it is not moved to one.
         [$placed, $otherZone] = $allDay
             ? [CarbonImmutable::instance($start), null]
@@ -686,14 +686,14 @@ class IcsImportUtils
             'sort_at' => $placed->format('Y-m-d H:i'),
             'recurrence' => null,
             'series' => null,
-            'source_uid' => (string) $vevent->UID,
+            'source_uid' => (string) $vevent->UID, // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
         ];
     }
 
     /** Whether the entry's start names a zone of its own, rather than UTC or none at all. */
     private static function statesZone(VEvent $vevent): bool
     {
-        $start = $vevent->DTSTART;
+        $start = $vevent->DTSTART; // @phpstan-ignore property.notFound (a VObject component answers its children through __get())
 
         return $start->hasTime() && ! $start->isFloating() && isset($start['TZID']);
     }

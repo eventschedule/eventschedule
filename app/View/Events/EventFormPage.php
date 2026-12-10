@@ -167,7 +167,7 @@ final class EventFormPage
         $event->setVisibilityState((new SchedulePlan($role))->defaultEventVisibility());
 
         // Set cloned tickets
-        $event->tickets = collect(array_map(function ($ticketData) {
+        $event->tickets = collect(array_map(function ($ticketData) { // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
             $ticket = new Ticket;
             foreach ($ticketData as $key => $value) {
                 $ticket->$key = $value;
@@ -178,7 +178,7 @@ final class EventFormPage
 
         // Set cloned add-ons
         if (! empty($clonedData['addons'])) {
-            $event->addons = array_map(function ($addonData) {
+            $event->addons = array_map(function ($addonData) { // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
                 $addon = new Ticket;
                 foreach ($addonData as $key => $value) {
                     $addon->$key = $value;
@@ -246,7 +246,7 @@ final class EventFormPage
         // (Tickets > Ticket presets, which took over from roles.default_tickets).
         $event->ticket_currency_code = MoneyUtils::getCurrencyForCountry($role->country_code);
         $event->payment_method = payment_gateways()->defaultMethodFor($user, $event->ticket_currency_code);
-        $event->tickets = collect([new Ticket]);
+        $event->tickets = collect([new Ticket]); // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
 
         $defaultPreset = TicketPresets::defaultFor($role);
         if ($defaultPreset) {
@@ -317,7 +317,7 @@ final class EventFormPage
     public function forOpen(User $user, Role $role, Role $effectiveRole, Event $event, $subdomain, array $onScreen): array
     {
         if ($event->tickets->count() == 0) {
-            $event->tickets = collect([new Ticket]);
+            $event->tickets = collect([new Ticket]); // @phpstan-ignore assign.propertyReadOnly (an attribute laid over the relation for the form, never saved)
         }
 
         $venue = $event->venue;

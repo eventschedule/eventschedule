@@ -467,7 +467,7 @@ class ParticipantDirectory
         $links = [];
         foreach (array_unique(array_merge($participantIds, $bookings->keys()->map(fn ($id) => (int) $id)->all())) as $id) {
             $encoded = UrlUtils::encodeId($id);
-            $files = (int) ($bookings->get($id)?->files_count ?? 0);
+            $files = (int) ($bookings->get($id)?->files_count ?? 0); // @phpstan-ignore property.notFound (an alias the query selects)
             $links[$encoded] = [
                 'url' => route('participant_booking.show', ['subdomain' => $role->subdomain, 'by' => 'p', 'ref' => $encoded]),
                 'files' => $files,

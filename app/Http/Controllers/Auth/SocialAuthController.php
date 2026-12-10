@@ -117,7 +117,7 @@ class SocialAuthController extends Controller
         // Socialite caches one driver instance per provider, and reRequest() is a flag on it, so
         // the re-request gets a provider of its own rather than marking the shared one.
         $driver = $reRequest && $provider === 'facebook'
-            ? Socialite::buildProvider(FacebookProvider::class, config('services.facebook'))->reRequest()
+            ? Socialite::buildProvider(FacebookProvider::class, config('services.facebook'))->reRequest() // @phpstan-ignore method.notFound (buildProvider() answers the FacebookProvider it is given)
             : Socialite::driver($provider);
 
         return $driver
@@ -151,7 +151,7 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)
-                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
+                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request())) // @phpstan-ignore method.notFound (every driver here is an OAuth2 AbstractProvider)
                 ->user();
         } catch (\Exception $e) {
             return redirect()->route($this->originRoute())
@@ -514,7 +514,7 @@ class SocialAuthController extends Controller
     private function redirectForReauth(string $provider, string $callbackRoute): RedirectResponse
     {
         return Socialite::driver($provider)
-            ->scopes(self::PROVIDERS[$provider]['scopes'])
+            ->scopes(self::PROVIDERS[$provider]['scopes']) // @phpstan-ignore method.notFound (every driver here is an OAuth2 AbstractProvider)
             ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
             ->redirect();
     }
@@ -535,7 +535,7 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)
-                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
+                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request())) // @phpstan-ignore method.notFound (every driver here is an OAuth2 AbstractProvider)
                 ->user();
         } catch (\Exception $e) {
             return redirect()->to($back)
@@ -573,7 +573,7 @@ class SocialAuthController extends Controller
 
         try {
             $socialUser = Socialite::driver($provider)
-                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request()))
+                ->redirectUrl(SiteAddress::registeredUrl(route($callbackRoute), request())) // @phpstan-ignore method.notFound (every driver here is an OAuth2 AbstractProvider)
                 ->user();
         } catch (\Exception $e) {
             return redirect()->to($back)

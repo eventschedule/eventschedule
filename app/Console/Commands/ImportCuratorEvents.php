@@ -405,7 +405,7 @@ class ImportCuratorEvents extends Command
             $nodes = $xpath->query($selector);
 
             foreach ($nodes as $node) {
-                $href = $node->getAttribute('href');
+                $href = $node->getAttribute('href'); // @phpstan-ignore method.notFound (the selectors above match <a> elements only)
                 if ($href) {
                     // Convert relative URLs to absolute
                     $absoluteUrl = $this->makeAbsoluteUrl($href, $baseUrl);

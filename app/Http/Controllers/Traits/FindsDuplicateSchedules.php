@@ -64,7 +64,7 @@ trait FindsDuplicateSchedules
             ->get(['id', 'subdomain', 'name', 'city', 'country_code', 'email_verified_at', 'phone_verified_at', 'user_id', 'is_deleted']);
 
         foreach ($venues as $venue) {
-            $venue->future_event_count = (int) ($countsByVenue[$venue->id] ?? 0);
+            $venue->future_event_count = (int) ($countsByVenue[$venue->id] ?? 0); // @phpstan-ignore property.notFound (set on the row for the page, not a column)
         }
 
         $grouped = VenueUtils::groupDuplicates($venues);
@@ -88,7 +88,7 @@ trait FindsDuplicateSchedules
                 continue;
             }
             foreach ($group as $venue) {
-                $venue->ids_hash = $hash;
+                $venue->ids_hash = $hash; // @phpstan-ignore property.notFound (set on the row for the page, not a column)
             }
             $groups[] = $group;
         }
@@ -131,7 +131,7 @@ trait FindsDuplicateSchedules
             ->get();
 
         foreach ($allRoles as $venue) {
-            $venue->future_event_count = (int) $venue->events_count;
+            $venue->future_event_count = (int) $venue->events_count; // @phpstan-ignore property.notFound (set on the row for the page, not a column)
         }
 
         // Dismissals share the venue table: a hash is of role ids, which are unique across types.

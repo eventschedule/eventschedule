@@ -65,10 +65,10 @@ class PromotionModerationService
             ->selectRaw("SUM(moderation_status = 'rejected') as rejected_count")
             ->first();
 
-        if (! $counts || (int) $counts->rejected_count > 0) {
+        if (! $counts || (int) $counts->rejected_count > 0) { // @phpstan-ignore property.notFound (an alias the query selects)
             return false;
         }
 
-        return (int) $counts->approved_count >= $threshold;
+        return (int) $counts->approved_count >= $threshold; // @phpstan-ignore property.notFound (an alias the query selects)
     }
 }

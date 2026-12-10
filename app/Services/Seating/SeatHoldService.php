@@ -436,7 +436,7 @@ class SeatHoldService
             ->orderBy('id')
             ->get();
 
-        $lines->each(fn ($line) => $line->seatsLeftToAssign = (int) $line->quantity);
+        $lines->each(fn ($line) => $line->seatsLeftToAssign = (int) $line->quantity); // @phpstan-ignore property.notFound (a working value kept on the row, not a column)
 
         return $lines;
     }

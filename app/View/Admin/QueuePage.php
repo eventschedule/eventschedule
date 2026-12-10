@@ -134,7 +134,7 @@ final class QueuePage
         $scheduledTasks = SchedulerHealth::tasks()
             ->filter(fn ($task) => SchedulerHealth::appliesHere($task->name))
             ->sortBy([
-                fn ($a, $b) => ($severity[$a->state] ?? 9) <=> ($severity[$b->state] ?? 9),
+                fn ($a, $b) => ($severity[$a->state] ?? 9) <=> ($severity[$b->state] ?? 9), // @phpstan-ignore property.nonObject (sortBy() with a list of comparisons passes two rows)
                 fn ($a, $b) => ($a->lastSeenAt?->timestamp ?? 0) <=> ($b->lastSeenAt?->timestamp ?? 0),
             ])
             ->values();

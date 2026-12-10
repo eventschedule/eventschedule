@@ -297,7 +297,7 @@ class SupportChatController extends Controller
                     'last_message_preview' => Str::limit(
                         $conv->latestMessage?->body ?? '', 80
                     ),
-                    'unread_count' => $conv->unread_count,
+                    'unread_count' => $conv->unread_count, // @phpstan-ignore property.notFound (an alias the query selects)
                 ];
             });
 

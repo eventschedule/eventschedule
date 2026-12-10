@@ -676,7 +676,7 @@ class RoleMergeController extends Controller
         DismissedVenueMergeSuggestion::firstOrCreate([
             'user_id' => auth()->user()->id,
             'role_id' => null,
-            'venue_ids_hash' => $group[0]->dismiss_hash,
+            'venue_ids_hash' => $group[0]->dismiss_hash, // @phpstan-ignore property.notFound (set on the row by FindsDuplicateSchedules, not a column)
         ]);
 
         return redirect()->route(self::myMergeRoute($type));

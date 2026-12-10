@@ -509,8 +509,8 @@ final class HeroExperiment
             ->select(DB::raw('DATE(created_at) AS day'), 'hero_variant', DB::raw('COUNT(*) AS signups'))
             ->get();
         foreach ($signups as $row) {
-            $days[$row->day][$row->hero_variant] ??= ['visitors' => 0, 'clicks' => 0, 'signups' => 0];
-            $days[$row->day][$row->hero_variant]['signups'] = (int) $row->signups;
+            $days[$row->day][$row->hero_variant] ??= ['visitors' => 0, 'clicks' => 0, 'signups' => 0]; // @phpstan-ignore property.notFound (an alias the query selects)
+            $days[$row->day][$row->hero_variant]['signups'] = (int) $row->signups; // @phpstan-ignore property.notFound, property.notFound (an alias the query selects)
         }
 
         ksort($days);

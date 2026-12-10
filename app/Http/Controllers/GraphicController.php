@@ -444,7 +444,7 @@ class GraphicController extends Controller
             set_time_limit(120);
 
             // Queued, the events come back as rows alone, and each one's price asks for its tickets.
-            $events->loadMissing('tickets');
+            $events->loadMissing('tickets'); // @phpstan-ignore method.notFound (caption() hands back the Eloquent collection it was given)
 
             $result = CaptionWriter::rewrite($text, $aiPrompt, $events, $role, $aiModel, $numberEvents, $forceEnglish);
 
