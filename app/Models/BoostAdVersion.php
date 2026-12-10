@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Storage\StoredFiles;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One version of a partner boost's ad: what the partner approved (or is asked to approve) and
@@ -40,7 +41,7 @@ class BoostAdVersion extends Model
         ];
     }
 
-    public function campaign()
+    public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');
     }

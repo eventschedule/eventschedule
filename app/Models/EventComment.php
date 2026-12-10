@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasFanSubmitter;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventComment extends Model
 {
@@ -24,17 +25,17 @@ class EventComment extends Model
         'is_approved' => 'boolean',
     ];
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function eventPart()
+    public function eventPart(): BelongsTo
     {
         return $this->belongsTo(EventPart::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

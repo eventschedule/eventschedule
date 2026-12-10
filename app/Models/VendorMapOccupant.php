@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\VendorMaps\VendorMapImages;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -52,17 +53,17 @@ class VendorMapOccupant extends Model
         });
     }
 
-    public function map()
+    public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');
     }
 
-    public function spot()
+    public function spot(): BelongsTo
     {
         return $this->belongsTo(VendorMapSpot::class, 'spot_id');
     }
 
-    public function vendor()
+    public function vendor(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'vendor_role_id');
     }

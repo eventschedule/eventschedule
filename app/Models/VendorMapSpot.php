@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One stall, table or booth on a vendor map. Never deleted while a vendor has stood on it:
@@ -23,12 +24,12 @@ class VendorMapSpot extends Model
         'retired_at' => 'datetime',
     ];
 
-    public function map()
+    public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');
     }
 
-    public function area()
+    public function area(): BelongsTo
     {
         return $this->belongsTo(VendorMapArea::class, 'area_id');
     }

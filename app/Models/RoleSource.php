@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A talent/venue schedule whose events a curator pulls in automatically.
@@ -20,19 +21,19 @@ class RoleSource extends Model
     ];
 
     /** The curator. */
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
     /** The talent/venue being followed. */
-    public function sourceRole()
+    public function sourceRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'source_role_id');
     }
 
     /** Optional sub-schedule on the curator to file this source's events under. */
-    public function group()
+    public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }

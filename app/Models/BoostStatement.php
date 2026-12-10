@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One month's fee for a boost partner: a line per campaign that spent that month, adjustment
@@ -45,12 +47,12 @@ class BoostStatement extends Model
         ];
     }
 
-    public function partner()
+    public function partner(): BelongsTo
     {
         return $this->belongsTo(BoostPartner::class, 'boost_partner_id');
     }
 
-    public function lines()
+    public function lines(): HasMany
     {
         return $this->hasMany(BoostStatementLine::class);
     }

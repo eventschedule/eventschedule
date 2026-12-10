@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Jobs\NotifyWaitlist;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Sale extends Model
 {
@@ -248,23 +251,23 @@ class Sale extends Model
         });
     }
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
     /** The promoter link the buyer arrived through (the schedule's Promoters tab), if any. */
-    public function promoterLink()
+    public function promoterLink(): BelongsTo
     {
         return $this->belongsTo(PromoterLink::class);
     }
 
-    public function refunds()
+    public function refunds(): HasMany
     {
         return $this->hasMany(SaleRefund::class);
     }
 
-    public function saleTickets()
+    public function saleTickets(): HasMany
     {
         return $this->hasMany(SaleTicket::class);
     }
@@ -276,7 +279,7 @@ class Sale extends Model
      * check-in timestamp and carries no location at all. Seat LOCATION only ever lives
      * here, on seating_seats.sale_id.
      */
-    public function seatAssignments()
+    public function seatAssignments(): HasMany
     {
         return $this->hasMany(SeatingSeat::class);
     }
@@ -391,27 +394,27 @@ class Sale extends Model
         return ($target && $request->hasSession() && $request->session()->has('translate')) ? $target : null;
     }
 
-    public function boostCampaign()
+    public function boostCampaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class);
     }
 
-    public function promoCode()
+    public function promoCode(): BelongsTo
     {
         return $this->belongsTo(PromoCode::class);
     }
 
-    public function giftCard()
+    public function giftCard(): BelongsTo
     {
         return $this->belongsTo(GiftCard::class);
     }
 
-    public function feedback()
+    public function feedback(): HasOne
     {
         return $this->hasOne(EventFeedback::class);
     }
 
-    public function installmentPlan()
+    public function installmentPlan(): HasOne
     {
         return $this->hasOne(SaleInstallmentPlan::class);
     }
@@ -467,12 +470,12 @@ class Sale extends Model
         };
     }
 
-    public function groupedSales()
+    public function groupedSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'group_id', 'group_id');
     }
 
-    public function guestSales()
+    public function guestSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'group_id', 'id')
             ->whereColumn('sales.id', '!=', 'sales.group_id');
@@ -489,7 +492,7 @@ class Sale extends Model
      * Guest rows carry order_id too, not just the leg primaries, so this is the complete set and
      * never needs a second hop through group_id.
      */
-    public function orderSales()
+    public function orderSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'order_id', 'order_id');
     }

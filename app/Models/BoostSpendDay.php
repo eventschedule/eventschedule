@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A partner boost's spend on one day, in the ad account's timezone, as Meta's daily insights
@@ -25,7 +26,7 @@ class BoostSpendDay extends Model
         ];
     }
 
-    public function campaign()
+    public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');
     }

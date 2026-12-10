@@ -23,6 +23,10 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -419,22 +423,22 @@ class Event extends Model
             || (int) $this->user_id === (int) $role->user_id;
     }
 
-    public function tickets()
+    public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class)->where('is_deleted', false)->where('is_addon', false)->orderBy('price', 'desc');
     }
 
-    public function addons()
+    public function addons(): HasMany
     {
         return $this->hasMany(Ticket::class)->where('is_deleted', false)->where('is_addon', true)->orderBy('price', 'desc');
     }
 
-    public function seatingPlan()
+    public function seatingPlan(): BelongsTo
     {
         return $this->belongsTo(SeatingPlan::class);
     }
 
-    public function seatingMaps()
+    public function seatingMaps(): HasMany
     {
         return $this->hasMany(EventSeatingMap::class);
     }
@@ -448,53 +452,53 @@ class Event extends Model
         return ! empty($this->seating_plan_id);
     }
 
-    public function promoCodes()
+    public function promoCodes(): HasMany
     {
         return $this->hasMany(PromoCode::class);
     }
 
-    public function parts()
+    public function parts(): HasMany
     {
         return $this->hasMany(EventPart::class)->orderBy('sort_order');
     }
 
     /** The event's FAQ in its order, answered or not (EventFaq::scopeAnswered() for a guest). */
-    public function faqs()
+    public function faqs(): HasMany
     {
         return $this->hasMany(EventFaq::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    public function videos()
+    public function videos(): HasMany
     {
         return $this->hasMany(EventVideo::class);
     }
 
-    public function approvedVideos()
+    public function approvedVideos(): HasMany
     {
         return $this->hasMany(EventVideo::class)->where('is_approved', true);
     }
 
-    public function pendingVideos()
+    public function pendingVideos(): HasMany
     {
         return $this->hasMany(EventVideo::class)->where('is_approved', false);
     }
 
-    public function comments()
+    public function comments(): HasMany
     {
         return $this->hasMany(EventComment::class);
     }
 
-    public function approvedComments()
+    public function approvedComments(): HasMany
     {
         return $this->hasMany(EventComment::class)->where('is_approved', true);
     }
 
-    public function pendingComments()
+    public function pendingComments(): HasMany
     {
         return $this->hasMany(EventComment::class)->where('is_approved', false);
     }
 
-    public function photos()
+    public function photos(): HasMany
     {
         return $this->hasMany(EventPhoto::class);
     }
@@ -503,7 +507,7 @@ class Event extends Model
      * The organizer's gallery (not fan photos - those are photos()), committed rows only, in the
      * order the organizer arranged them.
      */
-    public function galleryImages()
+    public function galleryImages(): HasMany
     {
         return $this->hasMany(GalleryImage::class)->whereNull('draft_token')->orderBy('sort_order')->orderBy('id');
     }
@@ -525,32 +529,32 @@ class Event extends Model
             : $this->galleryImages()->exists();
     }
 
-    public function approvedPhotos()
+    public function approvedPhotos(): HasMany
     {
         return $this->hasMany(EventPhoto::class)->where('is_approved', true);
     }
 
-    public function pendingPhotos()
+    public function pendingPhotos(): HasMany
     {
         return $this->hasMany(EventPhoto::class)->where('is_approved', false);
     }
 
-    public function polls()
+    public function polls(): HasMany
     {
         return $this->hasMany(EventPoll::class)->orderBy('sort_order');
     }
 
-    public function activePolls()
+    public function activePolls(): HasMany
     {
         return $this->hasMany(EventPoll::class)->where('is_active', true)->orderBy('sort_order');
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function venue()
+    public function venue(): BelongsToMany
     {
         // Load venue from event_role table where the role is a venue
         return $this->belongsToMany(Role::class, 'event_role', 'event_id', 'role_id')
@@ -593,12 +597,12 @@ class Event extends Model
         return $role ? $role->pivot->group_id : null;
     }
 
-    public function creatorRole()
+    public function creatorRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'creator_role_id');
     }
 
-    public function appointmentType()
+    public function appointmentType(): BelongsTo
     {
         return $this->belongsTo(AppointmentType::class);
     }
@@ -607,7 +611,7 @@ class Event extends Model
      * The team member a booking was made with (events.appointment_host_user_id, stamped by
      * AppointmentService::book() and kept when the type's host changes). Not fillable.
      */
-    public function appointmentHost()
+    public function appointmentHost(): BelongsTo
     {
         return $this->belongsTo(User::class, 'appointment_host_user_id');
     }
@@ -671,7 +675,7 @@ class Event extends Model
         return null;
     }
 
-    public function roles()
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class)
             ->withPivot('id', 'name_translated', 'short_description_translated', 'description_translated', 'description_html_translated', 'is_accepted', 'is_auto_sourced', 'group_id', 'google_event_id', 'caldav_event_uid', 'caldav_event_etag')
@@ -722,22 +726,22 @@ class Event extends Model
         return $query;
     }
 
-    public function sales()
+    public function sales(): HasMany
     {
         return $this->hasMany(Sale::class)->where('is_deleted', false);
     }
 
-    public function ticketWaitlists()
+    public function ticketWaitlists(): HasMany
     {
         return $this->hasMany(TicketWaitlist::class);
     }
 
-    public function feedbacks()
+    public function feedbacks(): HasMany
     {
         return $this->hasMany(EventFeedback::class);
     }
 
-    public function carpoolOffers()
+    public function carpoolOffers(): HasMany
     {
         return $this->hasMany(CarpoolOffer::class);
     }
@@ -898,7 +902,7 @@ class Event extends Model
      * care about visibility have to read the pivot. It is loaded here so they can: the event
      * form uses it to avoid ticking a schedule that declined the event.
      */
-    public function curators()
+    public function curators(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'event_role', 'event_id', 'role_id')
             ->withPivot('is_accepted', 'is_auto_sourced');
@@ -1572,7 +1576,7 @@ class Event extends Model
         return $values[$key] ?? null;
     }
 
-    public function boostCampaigns()
+    public function boostCampaigns(): HasMany
     {
         return $this->hasMany(BoostCampaign::class);
     }
@@ -1586,7 +1590,7 @@ class Event extends Model
      * has nothing to do with Meta, so without this filter promoting an event on this platform
      * would silently start sending its purchase data to Facebook.
      */
-    public function activeBoostCampaign()
+    public function activeBoostCampaign(): HasOne
     {
         return $this->hasOne(BoostCampaign::class)
             ->where('channel', 'meta')
@@ -1597,7 +1601,7 @@ class Event extends Model
     /**
      * The event's active on-network promotion, if any.
      */
-    public function activeNetworkPromotion()
+    public function activeNetworkPromotion(): HasOne
     {
         return $this->hasOne(BoostCampaign::class)
             ->where('channel', 'network')

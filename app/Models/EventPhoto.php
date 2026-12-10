@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\Storage\StoredFiles;
 use App\Traits\HasFanSubmitter;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventPhoto extends Model
 {
@@ -41,17 +42,17 @@ class EventPhoto extends Model
         return StoredFiles::url($value);
     }
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function eventPart()
+    public function eventPart(): BelongsTo
     {
         return $this->belongsTo(EventPart::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

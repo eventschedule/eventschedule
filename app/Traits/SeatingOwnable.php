@@ -6,6 +6,7 @@ use App\Models\EventSeatingMap;
 use App\Models\SeatingPlan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Shared by every row that belongs to EITHER a seating plan template or one
@@ -35,12 +36,12 @@ trait SeatingOwnable
         });
     }
 
-    public function seatingPlan()
+    public function seatingPlan(): BelongsTo
     {
         return $this->belongsTo(SeatingPlan::class);
     }
 
-    public function eventSeatingMap()
+    public function eventSeatingMap(): BelongsTo
     {
         return $this->belongsTo(EventSeatingMap::class);
     }

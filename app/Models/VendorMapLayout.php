@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\VendorMaps\VendorMapImages;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One saved way of setting up a vendor map's space (VendorMapLayouts). The drawing only: no
@@ -26,7 +27,7 @@ class VendorMapLayout extends Model
         });
     }
 
-    public function map()
+    public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');
     }

@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Services\Links\SocialPlatforms;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Newsletter extends Model
@@ -183,28 +185,28 @@ class Newsletter extends Model
         return $query->where('type', 'schedule');
     }
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function recipients()
+    public function recipients(): HasMany
     {
         return $this->hasMany(NewsletterRecipient::class);
     }
 
-    public function abTest()
+    public function abTest(): BelongsTo
     {
         return $this->belongsTo(NewsletterAbTest::class, 'ab_test_id');
     }
 
     /** The repeating newsletter a copy was sent by. */
-    public function repeatParent()
+    public function repeatParent(): BelongsTo
     {
         return $this->belongsTo(Newsletter::class, 'repeat_parent_id');
     }

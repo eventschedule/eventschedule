@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A round or rectangular dining table inside a kind=table section.
@@ -35,12 +37,12 @@ class SeatingTable extends Model
         'height' => 'integer',
     ];
 
-    public function section()
+    public function section(): BelongsTo
     {
         return $this->belongsTo(SeatingSection::class, 'seating_section_id');
     }
 
-    public function seats()
+    public function seats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class, 'seating_table_id')->orderBy('position');
     }

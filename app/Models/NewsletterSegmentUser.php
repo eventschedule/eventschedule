@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NewsletterSegmentUser extends Model
 {
@@ -41,12 +42,12 @@ class NewsletterSegmentUser extends Model
             ->all();
     }
 
-    public function segment()
+    public function segment(): BelongsTo
     {
         return $this->belongsTo(NewsletterSegment::class, 'newsletter_segment_id');
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A selfhosted install that has asked Event Schedule for help (support chat for selfhost admins).
@@ -36,7 +37,7 @@ class SupportInstall extends Model
         ];
     }
 
-    public function conversation()
+    public function conversation(): HasOne
     {
         return $this->hasOne(SupportConversation::class);
     }

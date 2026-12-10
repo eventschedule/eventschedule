@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CarpoolReport extends Model
 {
@@ -13,17 +14,17 @@ class CarpoolReport extends Model
         'reason',
     ];
 
-    public function reporter()
+    public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reporter_user_id');
     }
 
-    public function reported()
+    public function reported(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_user_id');
     }
 
-    public function offer()
+    public function offer(): BelongsTo
     {
         return $this->belongsTo(CarpoolOffer::class, 'carpool_offer_id');
     }

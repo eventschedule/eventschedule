@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Referral extends Model
 {
@@ -24,22 +25,22 @@ class Referral extends Model
         'credited_at' => 'datetime',
     ];
 
-    public function referrer()
+    public function referrer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referrer_user_id');
     }
 
-    public function referredUser()
+    public function referredUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referred_user_id');
     }
 
-    public function referredRole()
+    public function referredRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'referred_role_id');
     }
 
-    public function creditedRole()
+    public function creditedRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'credited_role_id');
     }

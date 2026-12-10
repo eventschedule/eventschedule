@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Photos uploaded for the AI map and what the AI made of them. Kept on the server so a phone that
@@ -18,7 +19,7 @@ class VendorMapDraft extends Model
         'result' => 'array',
     ];
 
-    public function map()
+    public function map(): BelongsTo
     {
         return $this->belongsTo(VendorMap::class, 'vendor_map_id');
     }

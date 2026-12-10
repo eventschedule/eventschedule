@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EventPoll extends Model
 {
@@ -25,12 +27,12 @@ class EventPoll extends Model
         'pending_options' => 'array',
     ];
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function votes()
+    public function votes(): HasMany
     {
         return $this->hasMany(EventPollVote::class);
     }

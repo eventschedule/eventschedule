@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\SeatingOwnable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A stage or a text label drawn on one level of a seat map.
@@ -39,7 +40,7 @@ class SeatingDecoration extends Model
         'position' => 'integer',
     ];
 
-    public function level()
+    public function level(): BelongsTo
     {
         return $this->belongsTo(SeatingLevel::class, 'seating_level_id');
     }

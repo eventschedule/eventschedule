@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One campaign's spend and fee for the month a line is billed for. `period` is the month the
@@ -29,12 +30,12 @@ class BoostStatementLine extends Model
         ];
     }
 
-    public function statement()
+    public function statement(): BelongsTo
     {
         return $this->belongsTo(BoostStatement::class, 'boost_statement_id');
     }
 
-    public function campaign()
+    public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');
     }

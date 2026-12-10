@@ -6,6 +6,7 @@ use App\Services\Links\ShortLinks;
 use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -105,7 +106,7 @@ class Group extends Model
         return $slug;
     }
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }

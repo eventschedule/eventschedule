@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SaleTicket extends Model
 {
@@ -80,17 +82,17 @@ class SaleTicket extends Model
             ->all();
     }
 
-    public function seatingSeats()
+    public function seatingSeats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class);
     }
 
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
-    public function ticket()
+    public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
     }

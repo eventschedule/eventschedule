@@ -6,6 +6,7 @@ use App\Services\Media\ImageUtils;
 use App\Services\Storage\StoredFiles;
 use App\Traits\HasImageVariants;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -82,7 +83,7 @@ class FederatedEvent extends Model
         });
     }
 
-    public function instance()
+    public function instance(): BelongsTo
     {
         return $this->belongsTo(FederatedInstance::class, 'federated_instance_id');
     }

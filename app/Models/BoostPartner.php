@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Casts\EncryptedString;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,17 +47,17 @@ class BoostPartner extends Model
         ];
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function campaigns()
+    public function campaigns(): HasMany
     {
         return $this->hasMany(BoostCampaign::class);
     }
 
-    public function statements()
+    public function statements(): HasMany
     {
         return $this->hasMany(BoostStatement::class);
     }

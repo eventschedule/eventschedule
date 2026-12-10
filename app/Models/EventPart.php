@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Utils\MarkdownUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EventPart extends Model
 {
@@ -91,37 +93,37 @@ class EventPart extends Model
             : $this->description_html;
     }
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function videos()
+    public function videos(): HasMany
     {
         return $this->hasMany(EventVideo::class);
     }
 
-    public function approvedVideos()
+    public function approvedVideos(): HasMany
     {
         return $this->hasMany(EventVideo::class)->where('is_approved', true);
     }
 
-    public function comments()
+    public function comments(): HasMany
     {
         return $this->hasMany(EventComment::class);
     }
 
-    public function approvedComments()
+    public function approvedComments(): HasMany
     {
         return $this->hasMany(EventComment::class)->where('is_approved', true);
     }
 
-    public function photos()
+    public function photos(): HasMany
     {
         return $this->hasMany(EventPhoto::class);
     }
 
-    public function approvedPhotos()
+    public function approvedPhotos(): HasMany
     {
         return $this->hasMany(EventPhoto::class)->where('is_approved', true);
     }

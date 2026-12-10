@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventFeedback extends Model
 {
@@ -21,12 +22,12 @@ class EventFeedback extends Model
         'rating' => 'integer',
     ];
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }

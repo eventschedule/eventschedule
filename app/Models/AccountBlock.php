@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A blocked account: who blocked it, the operator's note and the schedules the block took down.
@@ -16,17 +18,17 @@ class AccountBlock extends Model
         'role_ids' => 'array',
     ];
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function blocker()
+    public function blocker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'blocked_by');
     }
 
-    public function entries()
+    public function entries(): HasMany
     {
         return $this->hasMany(BlocklistEntry::class);
     }

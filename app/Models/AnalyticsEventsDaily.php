@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AnalyticsEventsDaily extends Model
 {
@@ -28,7 +29,7 @@ class AnalyticsEventsDaily extends Model
         'date' => 'date',
     ];
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }

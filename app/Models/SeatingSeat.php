@@ -6,6 +6,7 @@ use App\Traits\SeatingOwnable;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * The seat itself - and, on a snapshot, its live state.
@@ -54,7 +55,7 @@ class SeatingSeat extends Model
         'state_version' => 'integer',
     ];
 
-    public function section()
+    public function section(): BelongsTo
     {
         return $this->belongsTo(SeatingSection::class, 'seating_section_id');
     }
@@ -64,17 +65,17 @@ class SeatingSeat extends Model
      * holding the table NAME, so $seat->table would silently return the string
      * "seating_seats" instead of this relation.
      */
-    public function seatingTable()
+    public function seatingTable(): BelongsTo
     {
         return $this->belongsTo(SeatingTable::class, 'seating_table_id');
     }
 
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
-    public function saleTicket()
+    public function saleTicket(): BelongsTo
     {
         return $this->belongsTo(SaleTicket::class);
     }

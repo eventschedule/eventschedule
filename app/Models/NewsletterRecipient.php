@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class NewsletterRecipient extends Model
 {
@@ -29,17 +31,17 @@ class NewsletterRecipient extends Model
         'clicked_at' => 'datetime',
     ];
 
-    public function newsletter()
+    public function newsletter(): BelongsTo
     {
         return $this->belongsTo(Newsletter::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function clicks()
+    public function clicks(): HasMany
     {
         return $this->hasMany(NewsletterClick::class);
     }

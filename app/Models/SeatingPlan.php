@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,27 +42,27 @@ class SeatingPlan extends Model
         ];
     }
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function levels()
+    public function levels(): HasMany
     {
         return $this->hasMany(SeatingLevel::class)->orderBy('position');
     }
 
-    public function sections()
+    public function sections(): HasMany
     {
         return $this->hasMany(SeatingSection::class)->where('is_deleted', false)->orderBy('position');
     }
 
-    public function seats()
+    public function seats(): HasMany
     {
         return $this->hasMany(SeatingSeat::class);
     }
 
-    public function maps()
+    public function maps(): HasMany
     {
         return $this->hasMany(EventSeatingMap::class);
     }

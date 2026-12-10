@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Events\Faq\FaqMarkdown;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One question of an event's FAQ. `anchor` is the answer's address on the event page
@@ -59,7 +60,7 @@ class EventFaq extends Model
         });
     }
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }

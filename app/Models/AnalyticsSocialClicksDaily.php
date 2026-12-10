@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AnalyticsSocialClicksDaily extends Model
 {
@@ -22,7 +23,7 @@ class AnalyticsSocialClicksDaily extends Model
         'date' => 'date',
     ];
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }

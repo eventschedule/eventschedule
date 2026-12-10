@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\SeatingOwnable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A floor or tier with its own drawing canvas (Stalls, Circle, Balcony). Belongs to
@@ -28,7 +29,7 @@ class SeatingLevel extends Model
         'height' => 'integer',
     ];
 
-    public function sections()
+    public function sections(): HasMany
     {
         return $this->hasMany(SeatingSection::class)->where('is_deleted', false)->orderBy('position');
     }

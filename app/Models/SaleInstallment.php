@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One scheduled payment within a plan. Installment 1 is taken at checkout; the rest are charged
@@ -62,12 +64,12 @@ class SaleInstallment extends Model
      * sale's balance - and this relation is what lets a retried plan refund skip the legs it has
      * already claimed instead of aborting on the first one.
      */
-    public function refunds()
+    public function refunds(): HasMany
     {
         return $this->hasMany(SaleRefund::class, 'sale_installment_id');
     }
 
-    public function plan()
+    public function plan(): BelongsTo
     {
         return $this->belongsTo(SaleInstallmentPlan::class, 'sale_installment_plan_id');
     }

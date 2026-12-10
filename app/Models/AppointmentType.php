@@ -7,6 +7,8 @@ use App\Services\Payments\PaymentGatewayManager;
 use App\Services\Schedules\Subdomains;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class AppointmentType extends Model
@@ -108,12 +110,12 @@ class AppointmentType extends Model
         'is_deleted' => 'boolean',
     ];
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function events()
+    public function events(): HasMany
     {
         return $this->hasMany(Event::class);
     }
@@ -122,7 +124,7 @@ class AppointmentType extends Model
      * The team member this type is booked with, or none (AppointmentHostService). Not fillable:
      * set only by AppointmentTypeController, which checks the person is an owner or admin here.
      */
-    public function host()
+    public function host(): BelongsTo
     {
         return $this->belongsTo(User::class, 'host_user_id');
     }

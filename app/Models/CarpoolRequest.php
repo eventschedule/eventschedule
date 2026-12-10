@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CarpoolRequest extends Model
 {
@@ -18,12 +19,12 @@ class CarpoolRequest extends Model
         'reminder_sent_at' => 'datetime',
     ];
 
-    public function offer()
+    public function offer(): BelongsTo
     {
         return $this->belongsTo(CarpoolOffer::class, 'carpool_offer_id');
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One thing a new account is refused for: an email address, an email domain, a network address
@@ -26,7 +27,7 @@ class BlocklistEntry extends Model
      */
     public ?string $renewal = null;
 
-    public function accountBlock()
+    public function accountBlock(): BelongsTo
     {
         return $this->belongsTo(AccountBlock::class);
     }

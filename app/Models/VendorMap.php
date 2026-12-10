@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Services\VendorMaps\VendorMapKinds;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -27,47 +29,47 @@ class VendorMap extends Model
         'cancelled_days' => 'array',
     ];
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function spots()
+    public function spots(): HasMany
     {
         return $this->hasMany(VendorMapSpot::class)->whereNull('retired_at');
     }
 
-    public function allSpots()
+    public function allSpots(): HasMany
     {
         return $this->hasMany(VendorMapSpot::class);
     }
 
-    public function areas()
+    public function areas(): HasMany
     {
         return $this->hasMany(VendorMapArea::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    public function landmarks()
+    public function landmarks(): HasMany
     {
         return $this->hasMany(VendorMapLandmark::class);
     }
 
-    public function occupants()
+    public function occupants(): HasMany
     {
         return $this->hasMany(VendorMapOccupant::class);
     }
 
-    public function drafts()
+    public function drafts(): HasMany
     {
         return $this->hasMany(VendorMapDraft::class);
     }
 
-    public function layouts()
+    public function layouts(): HasMany
     {
         return $this->hasMany(VendorMapLayout::class);
     }

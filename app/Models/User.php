@@ -15,7 +15,10 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -317,7 +320,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return in_array($this->arrival_intent, self::SELLER_INTENTS, true);
     }
 
-    public function roles()
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class)
             ->withTimestamps()
@@ -326,7 +329,7 @@ class User extends Authenticatable implements MustVerifyEmail
             ->orderBy('name');
     }
 
-    public function defaultRole()
+    public function defaultRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'default_role_id');
     }
@@ -335,7 +338,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * Schedules this user created/owns directly (roles.user_id), as counted by the
      * admin schedules metric. Distinct from roles() which is the role_user membership pivot.
      */
-    public function createdRoles()
+    public function createdRoles(): HasMany
     {
         return $this->hasMany(Role::class, 'user_id');
     }
@@ -343,7 +346,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Events this user created (events.user_id). Used by the onboarding funnel.
      */
-    public function createdEvents()
+    public function createdEvents(): HasMany
     {
         return $this->hasMany(Event::class, 'user_id');
     }
@@ -456,17 +459,17 @@ class User extends Authenticatable implements MustVerifyEmail
             ->values();
     }
 
-    public function carpoolOffers()
+    public function carpoolOffers(): HasMany
     {
         return $this->hasMany(CarpoolOffer::class);
     }
 
-    public function carpoolRequests()
+    public function carpoolRequests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class);
     }
 
-    public function supportConversation()
+    public function supportConversation(): HasOne
     {
         return $this->hasOne(SupportConversation::class);
     }
@@ -501,7 +504,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->editor()->type('curator');
     }
 
-    public function tickets()
+    public function tickets(): HasMany
     {
         return $this->hasMany(Sale::class);
     }
@@ -518,7 +521,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->tickets()->where('is_deleted', false)->exists();
     }
 
-    public function webhooks()
+    public function webhooks(): HasMany
     {
         return $this->hasMany(Webhook::class);
     }
@@ -607,7 +610,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return ! is_null($this->blocked_at);
     }
 
-    public function accountBlock()
+    public function accountBlock(): HasOne
     {
         return $this->hasOne(AccountBlock::class);
     }
@@ -800,12 +803,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return (bool) config('services.stripe_platform.secret');
     }
 
-    public function referrals()
+    public function referrals(): HasMany
     {
         return $this->hasMany(Referral::class, 'referrer_user_id');
     }
 
-    public function referredBy()
+    public function referredBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referred_by_user_id');
     }

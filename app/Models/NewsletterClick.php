@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NewsletterClick extends Model
 {
@@ -18,7 +19,7 @@ class NewsletterClick extends Model
         'clicked_at' => 'datetime',
     ];
 
-    public function recipient()
+    public function recipient(): BelongsTo
     {
         return $this->belongsTo(NewsletterRecipient::class, 'newsletter_recipient_id');
     }

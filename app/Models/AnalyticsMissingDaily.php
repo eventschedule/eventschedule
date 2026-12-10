@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AnalyticsMissingDaily extends Model
 {
@@ -25,7 +26,7 @@ class AnalyticsMissingDaily extends Model
     /** Distinct slugs one visitor can open a row for on one schedule in a day. */
     private const MAX_NEW_SLUGS_PER_IP_PER_DAY = 5;
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }

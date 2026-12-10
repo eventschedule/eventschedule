@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventTemplate extends Model
 {
@@ -18,12 +19,12 @@ class EventTemplate extends Model
         'template_data' => 'array',
     ];
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(\App\Models\Role::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class);
     }

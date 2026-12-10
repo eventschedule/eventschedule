@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BoostCampaign extends Model
 {
@@ -92,42 +94,42 @@ class BoostCampaign extends Model
         'spend_final_at' => 'datetime',
     ];
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function ads()
+    public function ads(): HasMany
     {
         return $this->hasMany(BoostAd::class);
     }
 
-    public function billingRecords()
+    public function billingRecords(): HasMany
     {
         return $this->hasMany(BoostBillingRecord::class);
     }
 
-    public function partner()
+    public function partner(): BelongsTo
     {
         return $this->belongsTo(BoostPartner::class, 'boost_partner_id');
     }
 
-    public function versions()
+    public function versions(): HasMany
     {
         return $this->hasMany(BoostAdVersion::class)->orderBy('version');
     }
 
-    public function spendDays()
+    public function spendDays(): HasMany
     {
         return $this->hasMany(BoostSpendDay::class);
     }

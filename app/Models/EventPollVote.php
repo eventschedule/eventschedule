@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EventPollVote extends Model
 {
@@ -13,12 +14,12 @@ class EventPollVote extends Model
         'event_date',
     ];
 
-    public function poll()
+    public function poll(): BelongsTo
     {
         return $this->belongsTo(EventPoll::class, 'event_poll_id');
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }

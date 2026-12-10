@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Daily count of visitors sent from this site out to a federated instance.
@@ -23,7 +24,7 @@ class FederationClicksDaily extends Model
         'clicks' => 'integer',
     ];
 
-    public function instance()
+    public function instance(): BelongsTo
     {
         return $this->belongsTo(FederatedInstance::class, 'federated_instance_id');
     }

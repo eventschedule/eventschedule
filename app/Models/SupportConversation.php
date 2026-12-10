@@ -6,6 +6,9 @@ use App\Mail\SupportMessageNotification;
 use App\Services\Support\SupportPresence;
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
@@ -41,23 +44,23 @@ class SupportConversation extends Model
         ];
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
     /** The selfhosted install this conversation is with (support chat for selfhost admins). */
-    public function install()
+    public function install(): BelongsTo
     {
         return $this->belongsTo(SupportInstall::class, 'support_install_id');
     }
 
-    public function messages()
+    public function messages(): HasMany
     {
         return $this->hasMany(SupportMessage::class)->orderBy('created_at', 'asc');
     }
 
-    public function latestMessage()
+    public function latestMessage(): HasOne
     {
         return $this->hasOne(SupportMessage::class)->latestOfMany();
     }

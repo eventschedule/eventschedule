@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Analytics\CounterUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AnalyticsAppearancesDaily extends Model
 {
@@ -28,7 +29,7 @@ class AnalyticsAppearancesDaily extends Model
     /**
      * The talent/venue being tracked
      */
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
@@ -36,7 +37,7 @@ class AnalyticsAppearancesDaily extends Model
     /**
      * The schedule where the view occurred
      */
-    public function scheduleRole()
+    public function scheduleRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'schedule_role_id');
     }

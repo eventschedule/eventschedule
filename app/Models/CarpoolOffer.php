@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CarpoolOffer extends Model
 {
@@ -25,42 +27,42 @@ class CarpoolOffer extends Model
         'total_spots' => 'integer',
     ];
 
-    public function event()
+    public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function role()
+    public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
-    public function requests()
+    public function requests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class);
     }
 
-    public function approvedRequests()
+    public function approvedRequests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class)->where('status', 'approved');
     }
 
-    public function pendingRequests()
+    public function pendingRequests(): HasMany
     {
         return $this->hasMany(CarpoolRequest::class)->where('status', 'pending');
     }
 
-    public function reviews()
+    public function reviews(): HasMany
     {
         return $this->hasMany(CarpoolReview::class);
     }
 
-    public function reports()
+    public function reports(): HasMany
     {
         return $this->hasMany(CarpoolReport::class);
     }

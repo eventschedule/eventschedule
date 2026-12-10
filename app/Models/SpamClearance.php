@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An account an operator marked not spam on /admin/blocked. Written and removed only by
@@ -12,12 +13,12 @@ class SpamClearance extends Model
 {
     protected $guarded = [];
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function clearer()
+    public function clearer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cleared_by');
     }

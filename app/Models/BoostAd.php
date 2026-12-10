@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BoostAd extends Model
 {
@@ -36,7 +37,7 @@ class BoostAd extends Model
         'ctr' => 'decimal:4',
     ];
 
-    public function campaign()
+    public function campaign(): BelongsTo
     {
         return $this->belongsTo(BoostCampaign::class, 'boost_campaign_id');
     }

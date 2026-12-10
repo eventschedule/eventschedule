@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Traits\SeatingOwnable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A pricing band and colour block within a level.
@@ -63,12 +65,12 @@ class SeatingSection extends Model
         'is_deleted' => 'boolean',
     ];
 
-    public function level()
+    public function level(): BelongsTo
     {
         return $this->belongsTo(SeatingLevel::class, 'seating_level_id');
     }
 
-    public function ticket()
+    public function ticket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class);
     }
@@ -101,17 +103,17 @@ class SeatingSection extends Model
         ];
     }
 
-    public function tableTicket()
+    public function tableTicket(): BelongsTo
     {
         return $this->belongsTo(Ticket::class, 'table_ticket_id');
     }
 
-    public function tables()
+    public function tables(): HasMany
     {
         return $this->hasMany(SeatingTable::class, 'seating_section_id');
     }
 
-    public function seats()
+    public function seats(): HasMany
     {
         // row_position, not row_label: a lexicographic sort puts row AA before row B.
         return $this->hasMany(SeatingSeat::class, 'seating_section_id')

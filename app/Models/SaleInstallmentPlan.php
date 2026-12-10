@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -71,12 +73,12 @@ class SaleInstallmentPlan extends Model
         });
     }
 
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
-    public function installments()
+    public function installments(): HasMany
     {
         return $this->hasMany(SaleInstallment::class)->orderBy('sequence');
     }

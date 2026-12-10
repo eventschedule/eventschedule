@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Utils\UrlUtils;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -71,7 +72,7 @@ class FederatedInstance extends Model
             && $this->welcome_sent_at->gte($this->welcomed_at);
     }
 
-    public function events()
+    public function events(): HasMany
     {
         return $this->hasMany(FederatedEvent::class);
     }
