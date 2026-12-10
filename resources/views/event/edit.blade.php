@@ -3559,7 +3559,7 @@
                                                 <button type="button" role="switch" :aria-checked="ticket.is_pass ? 'true' : 'false'" @click="toggleTicketPass(index)"
                                                     :data-modal-open="(!isPro && !ticket.is_pass) ? 'upgrade-tickets' : null"
                                                     :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', ticket.is_pass ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-                                                    <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', ticket.is_pass ? 'translate-x-5' : 'translate-x-0.5']"></span>
+                                                    <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', ticket.is_pass ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
                                                 </button>
                                                 <span class="min-w-0">
                                                     <span class="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.pass_or_subscription') }}<span v-if="!isPro" class="event-pro-chip">{{ __('messages.pro') }}</span></span>
@@ -3644,7 +3644,7 @@
                                                     <label class="flex items-center gap-3 cursor-pointer">
                                                         <button type="button" role="switch" :aria-checked="ticket.pass_allow_booking ? 'true' : 'false'" @click="ticket.pass_allow_booking = !ticket.pass_allow_booking"
                                                             :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', ticket.pass_allow_booking ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-                                                            <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', ticket.pass_allow_booking ? 'translate-x-5' : 'translate-x-0.5']"></span>
+                                                            <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', ticket.pass_allow_booking ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
                                                         </button>
                                                         <span class="text-sm text-gray-700 dark:text-gray-300">{{ __('messages.pass_allow_booking_label') }}</span>
                                                     </label>
@@ -4054,7 +4054,7 @@
                                             @click="(isPro || event.installments_enabled) && (event.installments_enabled = !event.installments_enabled)"
                                             :class="[event.installments_enabled ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700', (!isPro && !event.installments_enabled) ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer']"
                                             class="relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800">
-                                            <span aria-hidden="true" :class="event.installments_enabled ? 'translate-x-5' : 'translate-x-0'"
+                                            <span aria-hidden="true" :class="event.installments_enabled ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'"
                                                 class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200"></span>
                                         </button>
                                     </div>
@@ -4496,7 +4496,9 @@
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
                                             <div>
                                                 <x-input-label :value="__('messages.discount_value')" class="text-xs" />
-                                                <div class="relative mt-1">
+                                                {{-- Left to right: a number field writes its number from the left whatever the
+                                                     page's direction, and in Hebrew the sign at its end sat on it. --}}
+                                                <div class="relative mt-1" dir="ltr">
                                                     <x-text-input type="number" step="0.01" min="0.01" v-bind:max="promoCode.type === 'percentage' ? 100 : undefined" v-bind:name="`promo_codes[${pcIndex}][value]`" v-model="promoCode.value" class="block w-full text-sm pe-14 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" required />
                                                     <span class="absolute inset-y-0 end-0 flex items-center pe-3 text-gray-400 text-sm">@{{ promoCode.type === 'percentage' ? '%' : event.ticket_currency_code }}</span>
                                                 </div>
@@ -5039,7 +5041,7 @@
                                 <label class="flex items-center gap-3 cursor-pointer">
     <button type="button" role="switch" :aria-checked="agendaShowTimes ? 'true' : 'false'" @click="agendaShowTimes = ! agendaShowTimes; markTabDirty('section-agenda')"
         :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', agendaShowTimes ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', agendaShowTimes ? 'translate-x-5' : 'translate-x-0.5']"></span>
+        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', agendaShowTimes ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
     </button>
     <span><span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.show_times') }}</span></span>
 </label>
@@ -5170,7 +5172,7 @@
                                         <label class="flex items-center gap-3 cursor-pointer">
     <button type="button" role="switch" :aria-checked="savePartsAiPromptDefault ? 'true' : 'false'" @click="savePartsAiPromptDefault = ! savePartsAiPromptDefault; markTabDirty('section-agenda')"
         :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', savePartsAiPromptDefault ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', savePartsAiPromptDefault ? 'translate-x-5' : 'translate-x-0.5']"></span>
+        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', savePartsAiPromptDefault ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
     </button>
     <span><span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.use_instructions_for_every_event') }}</span></span>
 </label>
@@ -5182,7 +5184,7 @@
                                     <label class="flex items-start gap-3 cursor-pointer">
     <button type="button" role="switch" :aria-checked="saveAgendaImage ? 'true' : 'false'" @click="saveAgendaImage = ! saveAgendaImage; markTabDirty('section-agenda')"
         :class="['relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-blue)] focus:ring-offset-2 dark:focus:ring-offset-gray-800', saveAgendaImage ? 'bg-[var(--brand-button-bg)]' : 'bg-gray-200 dark:bg-gray-700']">
-        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', saveAgendaImage ? 'translate-x-5' : 'translate-x-0.5']"></span>
+        <span :class="['inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform mt-0.5', saveAgendaImage ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0.5 rtl:-translate-x-0.5']"></span>
     </button>
     <span><span class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('messages.keep_the_photo') }}</span><span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('messages.keep_the_photo_help') }}</span></span>
 </label>

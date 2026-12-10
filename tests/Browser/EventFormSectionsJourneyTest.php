@@ -925,6 +925,65 @@ class EventFormSectionsJourneyTest extends DuskTestCase
         $this->assertSame('demo_flyer_dj.jpg', $stored[2]['logo']);
     }
 
+    /** Every switch on screen whose knob is outside its track, as "label: track / knob". */
+    private function knobsOutside(Browser $browser): array
+    {
+        return $browser->script('
+            return Array.from(document.querySelectorAll("#edit-form button[role=switch]")).filter(function (sw) {
+                return sw.offsetParent !== null && sw.querySelector("span");
+            }).map(function (sw) {
+                var t = sw.getBoundingClientRect(), k = sw.querySelector("span").getBoundingClientRect();
+                return k.left >= t.left - 1 && k.right <= t.right + 1 ? null : (sw.closest("label, div").innerText.trim().slice(0, 30) + ": " + [t.left, t.right] + " / " + [k.left, k.right]);
+            }).filter(Boolean);
+        ')[0];
+    }
+
+    /**
+     * In Hebrew the knob of a switch drawn with translate-x went the left-to-right way, out of its
+     * track (the agenda's Show times, a ticket type's pass switches, installments, the agenda
+     * import's two), and a promo code's "%" sat on its number, which a number field writes from
+     * the left whatever the page's direction.
+     */
+    public function test_in_hebrew_a_switch_knob_stays_in_its_track_and_the_promo_sign_clears_its_number(): void
+    {
+        $this->owner->forceFill(['language_code' => 'he'])->save();
+        $event = $this->makeEvent(['tickets_enabled' => true, 'ticket_currency_code' => 'USD', 'payment_method' => 'cash']);
+        EventPart::create(['event_id' => $event->id, 'name' => 'Doors', 'start_time' => '19:00', 'end_time' => '20:00', 'description' => '', 'sort_order' => 0]);
+        $ticket = new Ticket;
+        $ticket->event_id = $event->id;
+        $ticket->type = 'General';
+        $ticket->price = 25;
+        $ticket->quantity = 100;
+        $ticket->save();
+        PromoCode::create(['event_id' => $event->id, 'code' => 'EARLY', 'type' => 'percentage', 'value' => 15, 'is_active' => true]);
+
+        $this->browse(function (Browser $browser) use ($event) {
+            $this->open($browser, $event, '#section-agenda');
+            $this->assertSame('rtl', $browser->script('return document.documentElement.getAttribute("dir");')[0]);
+            $this->assertSame([], $this->knobsOutside($browser), 'Show times, on');
+            $this->press($browser, self::SHOW_TIMES);
+            $this->assertSame([], $this->knobsOutside($browser), 'and off');
+
+            $browser->script('window.showEventSection("section-tickets");');
+            $browser->pause(500);
+            $this->assertSame([], $this->knobsOutside($browser), 'the ticket type');
+            $this->press($browser, '.ticket-tab[data-tab="payment"]');
+            $this->assertSame([], $this->knobsOutside($browser), 'payment');
+
+            $this->press($browser, '.ticket-tab[data-tab="promo_codes"]');
+            $clear = $browser->script('
+                var field = document.querySelector("input[name=\'promo_codes[0][value]\']");
+                var sign = field.parentNode.querySelector("span.absolute").getBoundingClientRect();
+                var box = field.getBoundingClientRect(), style = getComputedStyle(field);
+                // A number is written from the left of its field (it has no right-to-left letters).
+                var from = style.direction === "ltr" ? box.left + parseFloat(style.paddingLeft) : box.right - parseFloat(style.paddingRight);
+                return { value: field.value, overlaps: from >= sign.left && from <= sign.right, sign: field.parentNode.querySelector("span.absolute").innerText };
+            ')[0];
+            $this->assertSame(['overlaps' => false, 'sign' => '%'], ['overlaps' => $clear['overlaps'], 'sign' => trim($clear['sign'])]);
+            $this->assertSame(15.0, (float) $clear['value']);
+        });
+    }
+
     /**
      * The agenda's times, a ticket type's sales times and a promo code's. Every key was an unsaved
      * change, which redraws the form, and the redraw put the field back to what is stored: from
