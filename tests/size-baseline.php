@@ -15,7 +15,6 @@ return [
     'App\\Services\\Outbound\\YouTubeSearch::searchYouTube' => 175, // Lane 18b: GeminiUtils::searchYouTube() moved whole out of app/Utils (not budgeted there), not new code
     'App\\Services\\Events\\Api\\EventApiData::toApiData' => 176, // P-B: Event::toApiData() moved whole out of the model (not budgeted there), not new code
     'App\\Http\\Controllers\\Traits\\CalendarDataTrait::calendarEventToVueArray' => 198,
-    'App\\Services\\Analytics\\AnalyticsService::getCheckinStats' => 197,
     'App\\Services\\Growth\\GrowthExportService::build' => 268,
     'App\\Services\\Growth\\GrowthExportService::funnelData' => 253,
     'App\\Services\\Growth\\GrowthExportService::scheduleRows' => 319,

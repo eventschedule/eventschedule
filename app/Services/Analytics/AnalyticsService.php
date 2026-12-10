@@ -1541,30 +1541,7 @@ class AnalyticsService
             return ['has_data' => false];
         }
 
-        // Get all sale tickets for paid sales in the date range.
-        //
-        // event_date is the EVENT's date, not the sale's, so an upper bound of "now" hid every
-        // upcoming show: the tickets were sold and the door list existed, but the event only
-        // surfaced here on the day it happened. $eventDateEnd is null for every range that runs up
-        // to today and set only for a closed historical range (see AnalyticsController).
-        //
-        // is_deleted matches getConversionStats(): a deleted sale was still counting toward
-        // total_sold and dragging the attendance rate down with it.
-        //
-        // Appointment bookings are left out, as on the check-in dashboard (CheckInController). A
-        // booking is a paid sale with a sale ticket, but nobody scans a booking at a door, so each
-        // one read as a no-show and a schedule that takes bookings showed a meaningless attendance
-        // rate. The filter is on the query, so the single-event path gets it too.
-        $saleTickets = SaleTicket::whereHas('sale', function ($q) use ($eventIds, $start, $eventDateEnd) {
-            $q->whereIn('event_id', $eventIds)
-                ->where('status', 'paid')
-                ->where('is_deleted', false)
-                ->whereHas('event', fn ($e) => $e->whereNull('events.appointment_type_id'))
-                ->where('event_date', '>=', $start->toDateString())
-                ->when($eventDateEnd, fn ($q2) => $q2->where('event_date', '<=', $eventDateEnd->toDateString()));
-        })
-            ->with(['sale:id,event_id,event_date', 'sale.event:id,name,name_en,creator_role_id,starts_at', 'sale.event.creatorRole:id,timezone', 'ticket:id,type'])
-            ->get();
+        $saleTickets = $this->checkinSaleTickets($eventIds, $start, $eventDateEnd);
 
         if ($saleTickets->isEmpty()) {
             return ['has_data' => false];
@@ -1676,6 +1653,47 @@ class AnalyticsService
             $ticketTypesData[$typeKey]['checked_in'] += $checkedIn;
         }
 
+        return self::checkinSummary($totalSold, $pastSold, $totalCheckedIn, $arrivalHours, $eventsData, $ticketTypesData);
+    }
+
+    /**
+     * The sale tickets getCheckinStats() counts: paid, not deleted, not an appointment booking,
+     * for an event date in the range, with what the counting reads loaded.
+     */
+    private function checkinSaleTickets(Collection $eventIds, Carbon $start, ?Carbon $eventDateEnd): Collection
+    {
+        // Get all sale tickets for paid sales in the date range.
+        //
+        // event_date is the EVENT's date, not the sale's, so an upper bound of "now" hid every
+        // upcoming show: the tickets were sold and the door list existed, but the event only
+        // surfaced here on the day it happened. $eventDateEnd is null for every range that runs up
+        // to today and set only for a closed historical range (see AnalyticsController).
+        //
+        // is_deleted matches getConversionStats(): a deleted sale was still counting toward
+        // total_sold and dragging the attendance rate down with it.
+        //
+        // Appointment bookings are left out, as on the check-in dashboard (CheckInController). A
+        // booking is a paid sale with a sale ticket, but nobody scans a booking at a door, so each
+        // one read as a no-show and a schedule that takes bookings showed a meaningless attendance
+        // rate. The filter is on the query, so the single-event path gets it too.
+        return SaleTicket::whereHas('sale', function ($q) use ($eventIds, $start, $eventDateEnd) {
+            $q->whereIn('event_id', $eventIds)
+                ->where('status', 'paid')
+                ->where('is_deleted', false)
+                ->whereHas('event', fn ($e) => $e->whereNull('events.appointment_type_id'))
+                ->where('event_date', '>=', $start->toDateString())
+                ->when($eventDateEnd, fn ($q2) => $q2->where('event_date', '<=', $eventDateEnd->toDateString()));
+        })
+            ->with(['sale:id,event_id,event_date', 'sale.event:id,name,name_en,creator_role_id,starts_at', 'sale.event.creatorRole:id,timezone', 'ticket:id,type'])
+            ->get();
+    }
+
+    /**
+     * What getCheckinStats() answers: the totals and rates over the nights that have begun, the
+     * events by date and the ticket types by tickets sold, each with its attendance rate.
+     */
+    private static function checkinSummary(int $totalSold, int $pastSold, int $totalCheckedIn, array $arrivalHours, array $eventsData, array $ticketTypesData): array
+    {
         // Calculate rates, over the nights that have begun
         $attendanceRate = $pastSold > 0 ? round(($totalCheckedIn / $pastSold) * 100, 1) : 0;
 
